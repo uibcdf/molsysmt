@@ -1,5 +1,8 @@
 # MolSysMT Developer Guide
 
+[Issue tracking](ISSUE_TRACKING.md) records the internal tracker,
+GitHub issue mappings and recovery status.
+
 `devguide/` contains the maintained engineering and scientific-development
 contract for MolSysMT. It is not a session log and it is not a claim that every
 described capability is implemented.
