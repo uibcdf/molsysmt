@@ -10,6 +10,7 @@ from molsysmt._private.argdigest.argument.colormap import digest_colormap
 from molsysmt._private.argdigest.argument.file import digest_file
 from molsysmt._private.argdigest.argument.form import digest_form
 from molsysmt._private.smonitor import ArgumentError
+from tests.legacy_h5msm import legacy_h5msm_path
 
 WRITE_H5_CALLER = "molsysmt.form.molsysmt_Topology.write_topology_in_h5msm"
 COMPARE_CALLER = "molsysmt.basic.compare.compare"
@@ -84,7 +85,9 @@ def test_digest_file_accepts_h5msm_path_and_handler_for_h5_writer(tmp_path):
     source = msm.systems["T4 lysozyme L99A"]["181l.h5msm"]
     assert digest_file(source, caller=WRITE_H5_CALLER) == source
 
-    handler = msm.convert(source, to_form="molsysmt.H5MSMFileHandler")
+    handler = msm.convert(
+        legacy_h5msm_path("181l.h5msm"), to_form="molsysmt.H5MSMFileHandler"
+    )
     try:
         assert digest_file(handler, caller=WRITE_H5_CALLER) is handler
     finally:

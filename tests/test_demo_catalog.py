@@ -9,6 +9,11 @@ import numpy as np
 import pytest
 
 import molsysmt as msm
+from devtools.scripts.validate_demo_assets import validate
+
+
+def test_bundled_h5msm_assets_match_current_schema_and_legacy_receipts():
+    validate()
 
 
 def test_alanine_catalog_and_manifest_match_public_inventory():
@@ -73,8 +78,8 @@ def test_1l17_catalog_variant_matches_deposited_sequence_labels(filename):
         }
     else:
         with h5py.File(path, "r") as source:
-            ids = source["topology/groups/group_id"].asstr()[:]
-            names = source["topology/groups/group_name"].asstr()[:]
+            ids = source["topology/groups/group_id/values"].asstr()[:]
+            names = source["topology/groups/group_name/values"].asstr()[:]
             groups = dict(zip(ids, names, strict=True))
     # These are deposited group IDs, not zero-based native group indices.
     assert groups["3"] == "VAL" and groups["99"] == "LEU"

@@ -1,13 +1,12 @@
 """
 Fixtures for heavy trajectory tests.
 
-Uses the bundled pentalanine h5msm trajectory (5000 frames, 62 atoms)
-directly from molsysmt.data.h5msm.
+Uses the preserved 0.4 pentalanine trajectory for legacy handler tests.
 """
 
 import pytest
 
-import molsysmt as msm
+from tests.legacy_h5msm import legacy_h5msm_path
 
 N_ATOMS = 62
 N_STRUCTURES = 5000
@@ -18,4 +17,4 @@ def pentalanine_h5msm():
     """
     Path to the bundled pentalanine h5msm trajectory (5000 frames, 62 atoms).
     """
-    return msm.systems["pentalanine"]["traj_pentalanine.h5msm"]
+    return legacy_h5msm_path("traj_pentalanine.h5msm")

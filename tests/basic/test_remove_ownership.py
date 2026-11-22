@@ -8,6 +8,7 @@ import molsysmt as msm
 from molsysmt._private.smonitor import ArgumentError
 from molsysmt.native import MolSys
 from molsysmt.native.h5msm_file_handler import H5MSMFileHandler
+from tests.legacy_h5msm import legacy_h5msm_path
 
 
 @pytest.fixture
@@ -438,8 +439,8 @@ def test_file_handler_requires_explicit_independent_output(tmp_path):
     from shutil import copyfile
 
     path = tmp_path / "source.h5msm"
-    copyfile(msm.systems["alanine dipeptide"]["alanine_dipeptide.h5msm"], path)
-    # Native file handlers currently read legacy schemas, not H5MSM 0.5.
+    copyfile(legacy_h5msm_path("alanine_dipeptide.h5msm"), path)
+    # Use the preserved legacy schema supported by the handler.
     handler = H5MSMFileHandler(path)
     try:
         with pytest.raises(ArgumentError, match="to_form"):

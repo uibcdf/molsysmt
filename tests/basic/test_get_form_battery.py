@@ -24,6 +24,7 @@ import pytest
 
 import molsysmt as msm
 from molsysmt import systems
+from tests.legacy_h5msm import legacy_h5msm_path
 
 # --- how to obtain an item of each form -------------------------------------------------
 #
@@ -78,7 +79,7 @@ ROUTES = {
     "mdtraj.Topology": ("convert", "molsys"),
     "mdtraj.Trajectory": ("convert", "molsys"),
     "molsysmt.GROFileHandler": ("convert_file", "nglview", "md_1u19.gro"),
-    "molsysmt.H5MSMFileHandler": ("convert", "h5msm_file"),
+    "molsysmt.H5MSMFileHandler": ("convert", "legacy_h5msm_file"),
     "molsysmt.MolSys": ("convert", "molsys"),
     "molsysmt.MolSysBuilder": ("convert", "molsys"),
     "molsysmt.MolSysDict": ("convert", "molsys"),
@@ -170,6 +171,7 @@ def origins():
             Path(__file__).parents[1] / "form/data/vina_examples/1iep_ligand.pdbqt"
         ),
         "h5msm_file": h5msm_file,
+        "legacy_h5msm_file": legacy_h5msm_path("alanine_dipeptide.h5msm"),
         "molsys": molsys,
         "chemical_states": msm.convert(molsys, to_form="molsysmt.ChemicalStates"),
         "interactions": msm.Interactions.from_records(

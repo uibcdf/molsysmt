@@ -12,6 +12,7 @@ import pytest
 
 import molsysmt as msm
 from molsysmt import pyunitwizard as puw
+from tests.legacy_h5msm import legacy_h5msm_path
 
 pytestmark = pytest.mark.heavy
 
@@ -25,8 +26,10 @@ def h5msm_path():
 
 
 @pytest.fixture(scope="module")
-def handler(h5msm_path):
-    h = msm.convert(h5msm_path, to_form="molsysmt.H5MSMFileHandler")
+def handler():
+    h = msm.convert(
+        legacy_h5msm_path("traj_pentalanine.h5msm"), to_form="molsysmt.H5MSMFileHandler"
+    )
     yield h
     h.close()
 

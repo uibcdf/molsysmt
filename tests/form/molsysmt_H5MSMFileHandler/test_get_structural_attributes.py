@@ -16,6 +16,7 @@ import pytest
 
 import molsysmt as msm
 from molsysmt.form.molsysmt_H5MSMFileHandler import get_structural_attributes as aux
+from tests.legacy_h5msm import legacy_h5msm_path
 
 puw = msm.pyunitwizard
 
@@ -24,22 +25,22 @@ puw = msm.pyunitwizard
 # ---------------------------------------------------------------------------
 
 handler_traj = msm.convert(
-    msm.systems["pentalanine"]["traj_pentalanine.h5msm"],
+    legacy_h5msm_path("traj_pentalanine.h5msm"),
     to_form="molsysmt.H5MSMFileHandler",
 )
 
 handler_bb = msm.convert(
-    msm.systems["Barnase-Barstar"]["barnase_barstar.h5msm"],
+    legacy_h5msm_path("barnase_barstar.h5msm"),
     to_form="molsysmt.H5MSMFileHandler",
 )
 
 handler_hp35 = msm.convert(
-    msm.systems["chicken villin HP35"]["traj_chicken_villin_HP35_solvated.h5msm"],
+    legacy_h5msm_path("traj_chicken_villin_HP35_solvated.h5msm"),
     to_form="molsysmt.H5MSMFileHandler",
 )
 
 handler_tctim = msm.convert(
-    msm.systems["TcTIM"]["1tcd.h5msm"],
+    legacy_h5msm_path("1tcd.h5msm"),
     to_form="molsysmt.H5MSMFileHandler",
 )
 

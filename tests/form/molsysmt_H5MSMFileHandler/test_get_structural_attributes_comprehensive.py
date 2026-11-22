@@ -30,6 +30,7 @@ import pytest
 
 import molsysmt as msm
 from molsysmt.form.molsysmt_H5MSMFileHandler import get_structural_attributes as aux
+from tests.legacy_h5msm import legacy_h5msm_path
 
 puw = msm.pyunitwizard
 
@@ -38,13 +39,13 @@ puw = msm.pyunitwizard
 # ---------------------------------------------------------------------------
 
 handler_t4 = msm.convert(
-    msm.systems["T4 lysozyme L99A"]["181l.h5msm"],
+    legacy_h5msm_path("181l.h5msm"),
     to_form="molsysmt.H5MSMFileHandler",
 )
 # 1 frame, 1441 atoms, b_factor shape (1, 1441), no velocities
 
 handler_hp35 = msm.convert(
-    msm.systems["chicken villin HP35"]["traj_chicken_villin_HP35_solvated.h5msm"],
+    legacy_h5msm_path("traj_chicken_villin_HP35_solvated.h5msm"),
     to_form="molsysmt.H5MSMFileHandler",
 )
 # 1 frame, constant_time_step=True, time_step=20000 ps, constant_id_step=True

@@ -412,10 +412,15 @@ Changes to H5MSM require tests for:
 - structural round trips and structure-to-state alignment;
 - direct file getters that expose a compatibility projection.
 
-Current bundled demos use H5MSM 0.4 and are validated against
-`molsysmt/data/demo_manifest.json`. One immutable 0.3 alanine-dipeptide fixture
-is isolated under `tests/form/file_h5msm/data/` for read-compatibility tests.
-Regenerating a file is not itself validation.
+The bundled H5MSM demos use 1.0 and are validated against
+`molsysmt/data/demo_manifest.json`. The manifest records the source commit and
+per-file SHA-256 values of the 0.4 inputs, independently of the original 0.3
+receipts. To reproduce the upgrade, recover those inputs from the recorded
+commit and use public `msm.convert(source, to_form=destination, format_version="1.0")`
+with a new destination. The 0.4 path decodes and writes the native domains.
+The 1.0 `migration_source` field is reserved for modular 0.5/0.6 inputs.
+The immutable 0.3 fixture and the 0.4 fixtures required by the legacy handler
+tests are isolated under `tests/form/file_h5msm/data/`.
 
 ## Declared hydrogen annotations
 

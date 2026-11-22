@@ -4,6 +4,7 @@
 
 import molsysmt as msm
 from molsysmt.form.molsysmt_H5MSMFileHandler import get_topological_attributes as aux
+from tests.legacy_h5msm import legacy_h5msm_path
 
 
 def _to_int(value):
@@ -31,10 +32,10 @@ def _wrap_id_getters():
 _wrap_id_getters()
 
 molsys_Hk2 = msm.convert(
-    msm.systems["Hexokinase 2"]["2nzt.h5msm"], to_form="molsysmt.H5MSMFileHandler"
+    legacy_h5msm_path("2nzt.h5msm"), to_form="molsysmt.H5MSMFileHandler"
 )
 molsys_BB = msm.convert(
-    msm.systems["Barnase-Barstar"]["1brs.h5msm"], to_form="molsysmt.H5MSMFileHandler"
+    legacy_h5msm_path("1brs.h5msm"), to_form="molsysmt.H5MSMFileHandler"
 )
 
 # From atom

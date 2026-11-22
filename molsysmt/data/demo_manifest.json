@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "h5msm_target_version": "0.4",
+  "h5msm_target_version": "1.0",
   "units": {
     "coordinates": "nm",
     "box": "nm",
@@ -11,6 +11,30 @@
     "source_format": "H5MSM 0.3",
     "formal_charge": "unavailable_in_legacy_source",
     "component_evidence": "unknown"
+  },
+  "upgrade_to_1_0": {
+    "source_format": "H5MSM 0.4",
+    "source_commit": "be9aadc06bdb6e5ad2da3dcf35736a24d6ac0b44",
+    "legacy_fixtures": ["181l.h5msm", "1brs.h5msm", "1tcd.h5msm", "2nzt.h5msm", "alanine_dipeptide.h5msm", "barnase_barstar.h5msm", "traj_chicken_villin_HP35_solvated.h5msm", "traj_pentalanine.h5msm"],
+    "source_sha256": {
+      "181l.h5msm": "9d4093f5f74efab74386f2c8be2b5934bb0d15c3d675e3b8af673ba45dc48178",
+      "1brs.h5msm": "1d0c710d6477e3131f7df9a7bf14f82ba0402621aa90ed5e0c10b6f5b89c81c2",
+      "1l17.h5msm": "2b2942c1b29bd198f52a940cd1c882503d9dadd2ecded508816121b3214af604",
+      "1l2y.h5msm": "fb1fcfdf51f323d3fcaf3157660d1b4f4ed7a16e3232c1f29d08e5bacf6d649b",
+      "1tcd.h5msm": "e54e46f3d2275965beed164e4d2bb481eb8435eaac52365e2339923c1b341d00",
+      "2nzt.h5msm": "a0162cb11daf04bcb7f7efc6fdf5a9c08cac823885bcf7932274cc2d6ef9ff2b",
+      "alanine_dipeptide.h5msm": "92ec5f1d3e2b2e753891488c7e984631609819ab07b1b046b2c7b312bed47069",
+      "barnase_barstar.h5msm": "90478b3da6ec8cb15a889571d5a6cfdbfd3d0c7a2c2bd414441261930e82db43",
+      "chicken_villin_HP35.h5msm": "3405e36f856e16926c07c652f263d75cf692bdc2dc2976c4e51a699c3522e43f",
+      "chicken_villin_HP35_solvated.h5msm": "27f9025a3c6c779bff4589260713e63a4fd5d19acc13e0d22adcee985c8b5efd",
+      "lysine_dipeptide.h5msm": "e7250203bbc5ed5a1fa656e4c52ea4fc744a23f08fcbd8fc7643b96b8175939c",
+      "met_enkephalin.h5msm": "a4d1862f6efc3115499e071e82a8f073a9d3303683fa7151ac639955e9866f0f",
+      "proline_dipeptide.h5msm": "c2c8ae1b6b5324185a94c16dfebb588d7abf6c7df08e4b111af7fa53cc69c03f",
+      "t4_lysozyme_L99A.h5msm": "6139eb7f24f610fd82a67c4e202bcfa17e6057b071b36fce66d9be831aadb0d6",
+      "traj_chicken_villin_HP35_solvated.h5msm": "696349ed5ee495160c04be05c24a476296d86acb469996ff5f7b92678c185c31",
+      "traj_pentalanine.h5msm": "d882572a520fe0cb7dbd4c3254e8f38171d4c788d739ab81ee387acd495433b6",
+      "valine_dipeptide.h5msm": "97c8784608e3b0d6ffa0eadc543954336cd25cf1ba29133671254a4f63a9cc65"
+    }
   },
   "artifacts": [
     {"file":"181l.h5msm","source":{"kind":"pdb","id":"181L"},"recipe":"molsysmt/data/_make/t4_lysozyme_L99A.py","source_sha256":"9a5ca27dd389627c038d901c186f7e437f7955281bda333b42ec7ddb4676bb34","expected":[1441,302,141,141,5,6,1322,1]},

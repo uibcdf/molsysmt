@@ -13,6 +13,7 @@ import pytest
 
 import molsysmt as msm
 from molsysmt.form.file_h5msm import get_structural_attributes as aux
+from tests.legacy_h5msm import legacy_h5msm_path
 
 puw = msm.pyunitwizard
 
@@ -141,12 +142,16 @@ class TestGetNStructuresFromSystem:
         n = aux.get_n_structures_from_system(file_bb, skip_digestion=True)
         assert n == 1
 
-    def test_subset_structure_indices_ignored(self):
-        # n_structures returns total count regardless of structure_indices
+    @pytest.mark.parametrize(
+        ("path", "expected"),
+        [(file_traj, 3), (legacy_h5msm_path("traj_pentalanine.h5msm"), 5000)],
+        ids=["modular-selected-count", "legacy-total-count"],
+    )
+    def test_subset_structure_indices(self, path, expected):
         n = aux.get_n_structures_from_system(
-            file_traj, structure_indices=[0, 1, 2], skip_digestion=True
+            path, structure_indices=[0, 1, 2], skip_digestion=True
         )
-        assert n == 5000
+        assert n == expected
 
 
 class TestGetCoordinatesFromSystem:

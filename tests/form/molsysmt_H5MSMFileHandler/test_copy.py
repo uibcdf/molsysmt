@@ -9,6 +9,7 @@ import molsysmt as msm
 from molsysmt._private.smonitor import NotImplementedMethodError
 from molsysmt.form.molsysmt_H5MSMFileHandler.copy import copy as adapter_copy
 from molsysmt.native import H5MSMFileHandler
+from tests.legacy_h5msm import legacy_h5msm_path
 
 
 @pytest.mark.parametrize("direct", [False, True])
@@ -17,7 +18,7 @@ from molsysmt.native import H5MSMFileHandler
 def test_unavailable_handler_copy_refuses_without_touching_source_or_destination(
     tmp_path, direct, explicit, skip
 ):
-    source = Path(msm.systems["pentalanine"]["traj_pentalanine.h5msm"])
+    source = Path(legacy_h5msm_path("traj_pentalanine.h5msm"))
     original = hashlib.sha256(source.read_bytes()).hexdigest()
     destination = tmp_path / "copy.h5msm"
     kwargs = dict(skip_digestion=skip)
