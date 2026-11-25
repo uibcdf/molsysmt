@@ -12,11 +12,13 @@ The fixture reuses the same MolSysBuilder system as the builder test:
 """
 
 import numpy as np
+import pandas as pd
 import pytest
 
 import molsysmt as msm
 from molsysmt.form.molsysmt_MolSys import get_topological_attributes as aux
 from molsysmt.form.molsysmt_Topology import get_topological_attributes as stable
+from molsysmt.native import Topology
 
 
 def _getter(name):
@@ -43,6 +45,53 @@ N_MOLECULES = 4
 N_ENTITIES = 3
 N_COMPONENTS = 4
 N_BONDS = 9
+
+
+@pytest.mark.parametrize("form", ["topology", "molsys", "h5msm"])
+def test_group_chain_attributes_follow_the_group_axis(form, tmp_path):
+    topology = Topology(n_atoms=6, n_groups=4, n_chains=2)
+    topology.groups["group_id"] = ["g0", "g1", "g2", "g3"]
+    topology.atoms["group_index"] = pd.array([1, 0, 2, 2, 2, None], dtype="Int64")
+    topology.atoms["chain_index"] = pd.array([1, 0, 1, 0, None, 0], dtype="Int64")
+    topology.chains["chain_id"] = ["A", "B"]
+    topology.chains["chain_name"] = ["first", "second"]
+    topology.chains["chain_type"] = ["protein", "water"]
+    if form == "h5msm":
+        system = str(tmp_path / "group_order.h5msm")
+        msm.convert(topology, to_form=system)
+    elif form == "molsys":
+        system = msm.convert(topology, to_form="molsysmt.MolSys")
+    else:
+        system = topology
+    expected = {
+        "group_index": [0, 1, 2, 3],
+        "group_id": ["g0", "g1", "g2", "g3"],
+        "chain_index": [0, 1, [0, 1], None],
+        "chain_id": ["A", "B", ["A", "B"], None],
+        "chain_name": ["first", "second", ["first", "second"], None],
+        "chain_type": ["protein", "water", ["protein", "water"], None],
+        "n_chains": [1, 1, 2, 0],
+    }
+    requested = dict.fromkeys(expected, True)
+
+    def query(selection):
+        result = msm.get(
+            system,
+            element="group",
+            selection=selection,
+            output_type="dictionary",
+            **requested,
+        )
+        return {field: list(values) for field, values in result.items()}
+
+    assert query("all") == expected
+    order = [3, 2, 0]
+    assert query(order) == {
+        field: [values[index] for index in order] for field, values in expected.items()
+    }
+    if form == "topology":
+        assert stable.get_total_n_chains_from_group(topology, indices=[3]) == 0
+        assert stable.get_total_n_chains_from_group(topology, indices=[3, 2]) == 2
 
 
 @pytest.fixture(scope="module")

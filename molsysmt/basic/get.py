@@ -3,7 +3,7 @@ from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.chemical_state import resolve_chemical_state
-from molsysmt._private.variables import is_all, is_iterable_of_iterables
+from molsysmt._private.variables import is_all, is_iterable
 
 
 @signal(tags=["api", "get"])
@@ -649,7 +649,11 @@ def _coerce_ids_to_string(value):
 
     if value is None:
         return None
-    if is_iterable_of_iterables(value):
+    if (
+        is_iterable(value)
+        and (not isinstance(value, np.ndarray) or value.ndim > 0)
+        and any(is_iterable(item) for item in value)
+    ):
         return [_coerce_ids_to_string(aux_value) for aux_value in value]
     else:
         # A mixed Python list must not coerce NaN to the literal text 'nan',

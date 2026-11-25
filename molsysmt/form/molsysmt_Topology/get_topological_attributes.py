@@ -6,6 +6,7 @@ import pandas as pd
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
+from molsysmt.native._chain_groups import by_group as _chains_by_group
 from molsysmt.native._chain_groups import (
     uses_declared_hierarchy as _uses_declared_hierarchy,
 )
@@ -58,6 +59,20 @@ def _get_hierarchy_from_parent(item, source, level, attribute, indices):
     if source == "group" and level == "entity":
         parents = parents.map(item.molecules["entity_index"])
     return _hierarchy_values(item, parents, level, attribute)
+
+
+def _get_chain_from_group(item, attribute, indices):
+    if _uses_declared_hierarchy(item):
+        return _project_hierarchy(item, "group", attribute, indices)
+
+    memberships = _chains_by_group(item)
+    if not is_all(indices):
+        memberships = [memberships[index] for index in indices]
+
+    if attribute != "chain_index":
+        values = item.chains[attribute].to_numpy(dtype=object, na_value=None)
+        memberships = [values[chains].tolist() for chains in memberships]
+    return [chains[0] if len(chains) == 1 else chains or None for chains in memberships]
 
 
 def _get_hierarchy_from_atom(item, level, attribute, indices):
@@ -2408,34 +2423,7 @@ def get_chain_index_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if _uses_declared_hierarchy(item):
-        return _project_hierarchy(item, "group", "chain_index", indices)
-
-    group_index_from_atom = item.atoms["group_index"].to_numpy()
-    chain_index_from_atom = item.atoms["chain_index"].to_numpy(
-        dtype=object, na_value=None
-    )
-
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            aux_dict[group_index].add(chain_index_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            if group_index in aux_dict:
-                aux_dict[group_index].add(chain_index_from_atom[atom_index])
-
-        output = [aux_dict[m] for m in indices]
-
-    del group_index_from_atom, chain_index_from_atom, aux_dict
-
-    output = [next(iter(ii)) if len(ii) == 1 else list(ii) for ii in output]
-
-    return output
+    return _get_chain_from_group(item, "chain_index", indices)
 
 
 @arg_digest(form=form)
@@ -2461,38 +2449,7 @@ def get_chain_id_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if _uses_declared_hierarchy(item):
-        return _project_hierarchy(item, "group", "chain_id", indices)
-
-    group_index_from_atom = item.atoms["group_index"].to_numpy()
-    chain_index_from_atom = item.atoms["chain_index"].to_numpy()
-    chain_id_from_chain = item.chains["chain_id"].to_numpy()
-
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            aux_dict[group_index].add(chain_index_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            if group_index in aux_dict:
-                aux_dict[group_index].add(chain_index_from_atom[atom_index])
-
-        output = [aux_dict[m] for m in indices]
-
-    output = [
-        chain_id_from_chain[next(iter(ii))]
-        if len(ii) == 1
-        else chain_id_from_chain[list(ii)].tolist()
-        for ii in output
-    ]
-
-    del group_index_from_atom, chain_index_from_atom, chain_id_from_chain, aux_dict
-
-    return output
+    return _get_chain_from_group(item, "chain_id", indices)
 
 
 @arg_digest(form=form)
@@ -2518,38 +2475,7 @@ def get_chain_name_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if _uses_declared_hierarchy(item):
-        return _project_hierarchy(item, "group", "chain_name", indices)
-
-    group_index_from_atom = item.atoms["group_index"].to_numpy()
-    chain_index_from_atom = item.atoms["chain_index"].to_numpy()
-    chain_name_from_chain = item.chains["chain_name"].to_numpy()
-
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            aux_dict[group_index].add(chain_index_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            if group_index in aux_dict:
-                aux_dict[group_index].add(chain_index_from_atom[atom_index])
-
-        output = [aux_dict[m] for m in indices]
-
-    output = [
-        chain_name_from_chain[next(iter(ii))]
-        if len(ii) == 1
-        else chain_name_from_chain[list(ii)].tolist()
-        for ii in output
-    ]
-
-    del group_index_from_atom, chain_index_from_atom, chain_name_from_chain, aux_dict
-
-    return output
+    return _get_chain_from_group(item, "chain_name", indices)
 
 
 @arg_digest(form=form)
@@ -2575,38 +2501,7 @@ def get_chain_type_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if _uses_declared_hierarchy(item):
-        return _project_hierarchy(item, "group", "chain_type", indices)
-
-    group_index_from_atom = item.atoms["group_index"].to_numpy()
-    chain_index_from_atom = item.atoms["chain_index"].to_numpy()
-    chain_type_from_chain = item.chains["chain_type"].to_numpy()
-
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            aux_dict[group_index].add(chain_index_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            if group_index in aux_dict:
-                aux_dict[group_index].add(chain_index_from_atom[atom_index])
-
-        output = [aux_dict[m] for m in indices]
-
-    output = [
-        chain_type_from_chain[next(iter(ii))]
-        if len(ii) == 1
-        else chain_type_from_chain[list(ii)].tolist()
-        for ii in output
-    ]
-
-    del group_index_from_atom, chain_index_from_atom, chain_type_from_chain, aux_dict
-
-    return output
+    return _get_chain_from_group(item, "chain_type", indices)
 
 
 @arg_digest(form=form)
@@ -2885,7 +2780,7 @@ def get_n_chains_from_group(item, indices="all", skip_digestion=False):
         return _project_hierarchy(item, "group", "n_chains", indices)
 
     output = get_chain_index_from_group(item, indices, skip_digestion=True)
-    output = [len(ii) if isinstance(ii, list) else 1 for ii in output]
+    output = [len(ii) if isinstance(ii, list) else int(ii is not None) for ii in output]
 
     return output
 
@@ -2921,7 +2816,7 @@ def get_total_n_chains_from_group(item, indices="all", skip_digestion=False):
         for ii in aux:
             if isinstance(ii, list):
                 output.update(ii)
-            else:
+            elif ii is not None:
                 output.add(ii)
         output = len(output)
 

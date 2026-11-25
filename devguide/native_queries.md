@@ -104,6 +104,12 @@ native table. There is no persistent cache of mutable values/counts and no
 whole-system copy/build just to locate an attribute. Explicit indices retain
 order/repetitions; mask intersections retain existing sorted-unique semantics.
 
+Group-level chain attributes follow the queried group axis. An all-groups
+query follows native group indices even after an atom permutation. A group
+with several chains reports its memberships in chain-index order, and a group
+with no known chain reports `None` for chain attributes and zero chains.
+[Regression and consumer context](https://git.uibcdf.org/MolI/molsysmt/issues/663).
+
 ## Supported domains
 
 | Object | Current molecular query scope |
