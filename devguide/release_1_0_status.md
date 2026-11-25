@@ -103,6 +103,25 @@ defines both modes. Internal, documentation and consumer callers that need to
 mutate explicitly pass `in_place=True`. The corresponding keyword works
 with both provider defaults, so consumer migration can precede the release.
 
+The [provider migration](https://git.uibcdf.org/MolI/molsysmt/commit/d7b8af5da9842b28d9693e26c41767d3c14a1384)
+passed 424 focused tests and doctests on `MolI_dev@3.14`. Nine affected
+notebooks executed, and Sphinx built with warnings treated as errors.
+The [H5MSM iterator repair](https://git.uibcdf.org/MolI/molsysmt/commit/65e31a436)
+also restores the streaming paths exposed by the focused cohort.
+
+| Consumer | Local receiving | Owner delivery |
+| --- | --- | --- |
+| BindingMT | 41 tests passed | [PR #98](https://git.uibcdf.org/MolI/bindingmt/pulls/98) |
+| ElastNetMT | 32 tests passed | [PR #11](https://git.uibcdf.org/MolI/elastnetmt/pulls/11) |
+| MolSysViewer | 1 affected test passed | [PR #368](https://git.uibcdf.org/MolI/molsysviewer/pulls/368) |
+| TopoMT | 111 tests passed, four optional-provider skips | [#153 and tested branch](https://git.uibcdf.org/MolI/topomt/issues/153) |
+
+TopoMT's full suite was interrupted after nine minutes and remains
+incomplete. A representative AlphaSpace2 periodic SASA failure and the
+MOLE/MoloVol collection collision reproduced on its unchanged base. Keep
+the consumer receiving open under #632 until the owners have integrated
+their call-site changes.
+
 The audit also reproduced partial publication with
 `append_structures([first, second], source, attribute_policy="strict")`:
 all three inputs have two atoms and one structure, `first` and `source`
