@@ -1,7 +1,7 @@
 <!--
 SYNCHRONIZED MOLSYSSUITE GUIDE — DO NOT EDIT COMPONENT COPIES.
-Canonical source: https://github.com/uibcdf/molsyssuite/blob/main/MOLSYSSUITE_GUIDE.md
-Propose changes in: https://github.com/uibcdf/molsyssuite/issues
+Canonical source: https://git.uibcdf.org/MolI/MolSysSuite/src/branch/main/MOLSYSSUITE_GUIDE.md
+Propose changes in: https://git.uibcdf.org/MolI/MolSysSuite/issues
 -->
 
 # MolSysSuite component guide
@@ -10,6 +10,7 @@ This file is the local ambassador of `uibcdf/molsyssuite` in every component. It
 contributors the operational rules needed during ordinary development and routes them
 to the complete, authoritative governance documents. Component copies are synchronized
 from the canonical file above; changes belong in the MolSysSuite repository.
+Consult the [MolI Git operations guide](https://git.uibcdf.org/MolI/MolI-git/src/branch/main/MOLI_GIT_GUIDE.md) to identify the current tracker, push and publication destinations.
 
 ## Mandatory common instructions and local scope
 
@@ -106,9 +107,9 @@ Moli reasoning.
 
 Start with these central documents:
 
-- [repository ownership contract](https://github.com/uibcdf/molsyssuite/blob/main/devguide/repository_contract.md);
-- [issue and developer-guide reporting protocol](https://github.com/uibcdf/molsyssuite/blob/main/devguide/reporting_protocol.md);
-- [cross-component feedback policy](https://github.com/uibcdf/molsyssuite/blob/main/devguide/cross_component_feedback.md);
+- [repository ownership contract](https://git.uibcdf.org/MolI/MolSysSuite/src/branch/main/devguide/repository_contract.md);
+- [issue and developer-guide reporting protocol](https://git.uibcdf.org/MolI/MolSysSuite/src/branch/main/devguide/reporting_protocol.md);
+- [cross-component feedback policy](https://git.uibcdf.org/MolI/MolSysSuite/src/branch/main/devguide/cross_component_feedback.md);
 - [MolSysSuite Python support policy](https://github.com/uibcdf/molsyssuite/blob/main/devguide/python_policy.md);
 - [MolSysSuite CI policy](https://github.com/uibcdf/molsyssuite/blob/main/devguide/python_ci_policy.md) and [quality tooling policy](https://github.com/uibcdf/molsyssuite/blob/main/devguide/python_tooling_policy.md);
 - [MolSysSuite support-library and developer-tool policy](https://github.com/uibcdf/molsyssuite/blob/main/devguide/python_ecosystem_policy.md);
@@ -227,7 +228,7 @@ remain useful for exploration; they do not establish absence. Failed, truncated,
 malformed or unavailable acquisition is partial/unknown, not an empty inventory.
 Preserve valid local records and distinguish REST pull-request entries when
 the audit targets issues. Follow the
-[remote-inventory contract](https://github.com/uibcdf/molsyssuite/blob/main/devguide/reporting_protocol.md#remote-inventory-completeness)
+[remote-inventory contract](https://git.uibcdf.org/MolI/MolSysSuite/src/branch/main/devguide/reporting_protocol.md#remote-inventory-completeness)
 and reuse qualified owner tooling before adding another reader.
 
 Decide ownership before filing:
@@ -236,7 +237,7 @@ Decide ownership before filing:
 - a shared rule or coordinated change is tracked in `uibcdf/molsyssuite`;
 - a central decision may link concrete implementation issues in affected components.
 
-For work that needs durable analysis, open the owning GitHub issue first and then create
+For work that needs durable analysis, open an issue in the owning repository first and then create
 the component's `pending_bugs` or `pending_proposals` record. The issue is its stable
 identity; the document holds measurements, alternatives, reasoning, and acceptance
 criteria. Every queued document has an issue, although not every incoming issue needs a
@@ -266,8 +267,9 @@ protocol.
 
 Agents must obtain prior explicit permission from **Diego Prada Gracia** or
 **Liliana Marisol Moreno Vargas** before creating or publishing issues or pull
-requests outside MolI's scope or in repositories not owned by us, in particular
-outside `github.com/uibcdf`. A remote draft PR is also an external write.
+requests in third-party repositories. A write outside the destinations
+listed in the MolI Git operations guide is external.
+A remote draft PR is also an external write.
 Prepare a reviewable local/internal report or patch identifying the destination,
 action and material to disclose; without permission, retain it internally and
 hand it to the human. Read-only research and local preparation remain possible.
@@ -276,11 +278,11 @@ Generic bug-reporting duties, autonomy, credentials, principal-maintainer
 supervision and internal direct-push permission do not grant external publication
 authority. Existing explicit permission remains valid for the same repository,
 action and content scope; an expansion needs permission. Do not bypass the rule
-through a fork, another agent, account, tool or automation. Internal UIBCDF work
-retains its normal ownership and authorization rules; namespace membership alone
-is not blanket write authority.
+through a fork, another agent, account, tool or automation. Internal UIBCDF
+issues and PRs within the authorized task do not require this extra publication
+approval; owner review and normal contribution rules still apply.
 
-Follow the [external-publication authorization rule](https://github.com/uibcdf/molsyssuite/blob/main/devguide/cross_component_feedback.md#agents-external-publication-authorization),
+Follow the [external-publication authorization rule](https://git.uibcdf.org/MolI/MolSysSuite/src/branch/main/devguide/cross_component_feedback.md#agents-external-publication-authorization),
 adopted for members in [MolSysSuite #159](https://github.com/uibcdf/molsyssuite/issues/159)
 and coordinated with the platform instruction in
 [MolI #80](https://github.com/uibcdf/moli/issues/80). The feedback commitment above
@@ -334,15 +336,16 @@ own triage and priority, while the discovering contributor owns a clear evidence
 A local workaround may unblock work, but it must name the provider issue and its removal
 condition. Do not silently fork sibling functionality.
 
-For a fix in another owner's repository, use its issue for a nonurgent need
-without a ready fix, or submit a concrete fix as a linked pull request for owner
-review. For urgent work by or directly supervised by Diego (`dprada`) or Liliana
-(`LMMV`), ask which route to use; direct commit and push require their explicit
-authorization. Authorization already given for the same work remains valid
-within its scope; do not request it again for every commit. Other contributors
-do not inherit it. Owner-local development and the accepted internal-maintainer
-direct-push/CI routes retain their own rules. Follow the
-[cross-repository contribution route](https://github.com/uibcdf/molsyssuite/blob/main/devguide/cross_component_feedback.md#contributing-a-fix-to-another-repository)
+In the repository currently owning the work, use its normal internal-maintainer
+direct-push and CI route. For changes to another UIBCDF repository, open or
+update its owning issue when there is no ready fix, or submit a concrete fix as
+a linked PR for owner review. Do not add a publication-permission question for
+that ordinary internal issue/PR route or pause to request a direct-push exception.
+Mandatory prior explicit permission applies to external writes under the
+MolI Git operations guide. Existing scoped authorization, confidentiality and
+owner review retain their authority; this grants no cross-owner merge permission.
+Follow the
+[cross-repository contribution route](https://git.uibcdf.org/MolI/MolSysSuite/src/branch/main/devguide/cross_component_feedback.md#contributing-a-fix-to-another-repository)
 for applicability and bounded exceptions.
 
 When changing any shared auxiliary library, reusable workflow, development/publication
@@ -356,7 +359,7 @@ adoption commits and tested/public artifacts separately. Reuse the issue for the
 theme. Provider implementation and release ownership, internal direct pushes and the
 accepted CI lanes follow their existing policies.
 
-Use the [shared-provider impact rule](https://github.com/uibcdf/molsyssuite/blob/main/devguide/cross_component_feedback.md#shared-provider-changes-and-consumer-impact)
+Use the [shared-provider impact rule](https://git.uibcdf.org/MolI/MolSysSuite/src/branch/main/devguide/cross_component_feedback.md#shared-provider-changes-and-consumer-impact)
 for applicability, timing and bounded exceptions. Cross-link MolI when its direct
 components or platform contracts are affected. One-consumer findings stay local until
 wider impact becomes plausible; confidential findings use private reporting first.
@@ -514,7 +517,7 @@ This adds no complete suite before each internal push.
 
 ### Local development workspace
 
-New Linux development environments use `molsyssuite_dev@3.14`, with the actual
+New Linux development environments use `MolSysSuite_dev@3.14`, with the actual
 Python major.minor in the suffix, created and verified from the suite's
 [canonical recipe](https://github.com/uibcdf/molsyssuite/blob/main/devtools/conda-envs/molsyssuite-dev-py314.yaml).
 Install every participating eligible local clone with `python -m pip install
@@ -526,9 +529,9 @@ The legacy `molsyssuite@uibcdf_3.14` prefix and its original receipts remain val
 only for their recorded scope during the controlled #175 migration; the #82
 shared-prefix pause remains in force. Preserve that prefix until its replacement
 has verified tools, closure, origins and selected notebooks. Names do not rename
-installed environments. Future `molsyssuite@<python>` production profiles have
+installed environments. Future `MolSysSuite@<python>` production profiles have
 separate runtime/engine/reproducibility qualification; MolI owns its corresponding
-`moli_dev@<python>` and `moli@<python>` profiles. The development/docs recipe
+`MolI_dev@<python>` and `MolI@<python>` profiles. The development/docs recipe
 includes the Sphinx PlantUML extension, executable, Java and Graphviz; the
 `development_environment.py documentation` operation must render a real diagram,
 not just import the extension.
@@ -1042,9 +1045,9 @@ release continues to own frozen automated values.
 | `python-distribution` | [devguide/python_distribution_policy.md](https://github.com/uibcdf/molsyssuite/blob/main/devguide/python_distribution_policy.md) |
 | `ci-dependency-resolution` | [devguide/ci_dependency_resolution.md](https://github.com/uibcdf/molsyssuite/blob/main/devguide/ci_dependency_resolution.md) |
 | `release-version` | [devguide/release_version_policy.md](https://github.com/uibcdf/molsyssuite/blob/main/devguide/release_version_policy.md) |
-| `reporting-lifecycle` | [devguide/reporting_protocol.md](https://github.com/uibcdf/molsyssuite/blob/main/devguide/reporting_protocol.md) |
-| `cross-component-feedback` | [devguide/cross_component_feedback.md](https://github.com/uibcdf/molsyssuite/blob/main/devguide/cross_component_feedback.md) |
-| `cross-component-issue-labels` | [devguide/reporting_protocol.md](https://github.com/uibcdf/molsyssuite/blob/main/devguide/reporting_protocol.md) |
+| `reporting-lifecycle` | [devguide/reporting_protocol.md](https://git.uibcdf.org/MolI/MolSysSuite/src/branch/main/devguide/reporting_protocol.md) |
+| `cross-component-feedback` | [devguide/cross_component_feedback.md](https://git.uibcdf.org/MolI/MolSysSuite/src/branch/main/devguide/cross_component_feedback.md) |
+| `cross-component-issue-labels` | [devguide/reporting_protocol.md](https://git.uibcdf.org/MolI/MolSysSuite/src/branch/main/devguide/reporting_protocol.md) |
 | `component-guide` | [MOLSYSSUITE_GUIDE.md](https://github.com/uibcdf/molsyssuite/blob/main/MOLSYSSUITE_GUIDE.md) |
 | `component-starter-kit` | [devguide/new_component_starter_kit.md](https://github.com/uibcdf/molsyssuite/blob/main/devguide/new_component_starter_kit.md) |
 | `vendored-guides` | [devguide/vendored_guides.md](https://github.com/uibcdf/molsyssuite/blob/main/devguide/vendored_guides.md) |
