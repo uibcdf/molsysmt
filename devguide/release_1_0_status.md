@@ -96,12 +96,13 @@ counts or coordinates and check whether the result is owned or `None`.
 Existing tests cover independent no-ops, unavailable operations, failure
 before publication on a single native target, and named analysis invalidation.
 
-The [1.0 interface contract](INTERFACES.md#mutation-and-independent-results)
-preserves the three existing `True` defaults as documented exceptions.
-New dual-mode operations default to `False`. Calls that rely on mutation pass
-`True` explicitly in new examples. Changing the three defaults would
-silently stop mutations in current omitted-flag calls, including BindingMT's
-complex adapter and TopoMT's handoff tooling.
+The [interface contract](INTERFACES.md#mutation-and-independent-results)
+records the current defaults and the two explicit modes. The earlier
+closeout retained the three `True` defaults for compatibility. The
+maintainer reopened the question of uniform defaults before 1.0, and #632
+is open for that decision. A move to `False` requires updating callers that
+rely on omitted flags and mutation, including BindingMT's complex adapter
+and TopoMT's handoff tooling.
 
 The audit also reproduced partial publication with
 `append_structures([first, second], source, attribute_policy="strict")`:
