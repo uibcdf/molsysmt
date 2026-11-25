@@ -18,6 +18,7 @@ import pytest
 import molsysmt as msm
 from molsysmt.form.molsysmt_MolSys import get_topological_attributes as aux
 from molsysmt.form.molsysmt_Topology import get_topological_attributes as stable
+from molsysmt.form.molsysmt_Topology.to_file_h5msm import to_file_h5msm
 from molsysmt.native import Topology
 
 
@@ -47,7 +48,7 @@ N_COMPONENTS = 4
 N_BONDS = 9
 
 
-@pytest.mark.parametrize("form", ["topology", "molsys", "h5msm"])
+@pytest.mark.parametrize("form", ["topology", "molsys", "h5msm", "h5msm_legacy"])
 def test_group_chain_attributes_follow_the_group_axis(form, tmp_path):
     topology = Topology(n_atoms=6, n_groups=4, n_chains=2)
     topology.groups["group_id"] = ["g0", "g1", "g2", "g3"]
@@ -59,6 +60,9 @@ def test_group_chain_attributes_follow_the_group_axis(form, tmp_path):
     if form == "h5msm":
         system = str(tmp_path / "group_order.h5msm")
         msm.convert(topology, to_form=system)
+    elif form == "h5msm_legacy":
+        system = str(tmp_path / "group_order_legacy.h5msm")
+        to_file_h5msm(topology, output_filename=system)
     elif form == "molsys":
         system = msm.convert(topology, to_form="molsysmt.MolSys")
     else:

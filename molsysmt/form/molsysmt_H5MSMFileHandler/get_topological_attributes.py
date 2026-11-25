@@ -6,7 +6,9 @@ import numpy as np
 from networkx import Graph
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.h5msm_storage.indexing import read_rows
 from molsysmt._private.variables import is_all
+from molsysmt.native._chain_groups import infer_by_group, project_by_group
 
 form = "molsysmt.H5MSMFileHandler"
 
@@ -3362,12 +3364,8 @@ def get_group_id_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["groups"]["group_id"][:].astype("str")
-    else:
-        output = item.file["topology"]["groups"]["group_id"][indices].astype("str")
-
-    return output.tolist()
+    dataset = item.file["topology"]["groups"]["group_id"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -3393,12 +3391,8 @@ def get_group_name_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["groups"]["group_name"][:].astype("str")
-    else:
-        output = item.file["topology"]["groups"]["group_name"][indices].astype("str")
-
-    return output.tolist()
+    dataset = item.file["topology"]["groups"]["group_name"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -3424,12 +3418,8 @@ def get_group_type_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["groups"]["group_type"][:].astype("str")
-    else:
-        output = item.file["topology"]["groups"]["group_type"][indices].astype("str")
-
-    return output.tolist()
+    dataset = item.file["topology"]["groups"]["group_type"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -4022,6 +4012,23 @@ def get_component_type_from_group(item, indices="all", skip_digestion=False):
     return output
 
 
+def _get_chain_from_group(item, attribute, indices):
+    topology = item.file["topology"]
+    atoms = topology["atoms"]
+    memberships = infer_by_group(
+        atoms["group_index"][:].astype(int),
+        atoms["chain_index"][:].astype(int),
+        topology.attrs["n_groups"],
+        topology.attrs["n_chains"],
+    )
+    values = (
+        None
+        if attribute == "chain_index"
+        else topology["chains"][attribute][:].astype(str)
+    )
+    return project_by_group(memberships, indices, values)
+
+
 @arg_digest(form=form)
 def get_chain_index_from_group(item, indices="all", skip_digestion=False):
     """
@@ -4045,33 +4052,7 @@ def get_chain_index_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-    chain_index_from_atom = item.file["topology"]["atoms"]["chain_index"][:].astype(
-        "int"
-    )
-
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            aux_dict[group_index].add(chain_index_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            if group_index in aux_dict:
-                aux_dict[group_index].add(chain_index_from_atom[atom_index])
-
-        output = [aux_dict[m] for m in indices]
-
-    del group_index_from_atom, chain_index_from_atom, aux_dict
-
-    output = [next(iter(ii)) if len(ii) == 1 else list(ii) for ii in output]
-
-    return output
+    return _get_chain_from_group(item, "chain_index", indices)
 
 
 @arg_digest(form=form)
@@ -4097,39 +4078,7 @@ def get_chain_id_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-    chain_index_from_atom = item.file["topology"]["atoms"]["chain_index"][:].astype(
-        "int"
-    )
-    chain_id_from_chain = item.file["topology"]["chains"]["chain_id"][:].astype("str")
-
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            aux_dict[group_index].add(chain_index_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            if group_index in aux_dict:
-                aux_dict[group_index].add(chain_index_from_atom[atom_index])
-
-        output = [aux_dict[m] for m in indices]
-
-    output = [
-        chain_id_from_chain[next(iter(ii))]
-        if len(ii) == 1
-        else chain_id_from_chain[list(ii)].tolist()
-        for ii in output
-    ]
-
-    del group_index_from_atom, chain_index_from_atom, chain_id_from_chain, aux_dict
-
-    return output
+    return _get_chain_from_group(item, "chain_id", indices)
 
 
 @arg_digest(form=form)
@@ -4155,41 +4104,7 @@ def get_chain_name_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-    chain_index_from_atom = item.file["topology"]["atoms"]["chain_index"][:].astype(
-        "int"
-    )
-    chain_name_from_chain = item.file["topology"]["chains"]["chain_name"][:].astype(
-        "str"
-    )
-
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            aux_dict[group_index].add(chain_index_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            if group_index in aux_dict:
-                aux_dict[group_index].add(chain_index_from_atom[atom_index])
-
-        output = [aux_dict[m] for m in indices]
-
-    output = [
-        chain_name_from_chain[next(iter(ii))]
-        if len(ii) == 1
-        else chain_name_from_chain[list(ii)].tolist()
-        for ii in output
-    ]
-
-    del group_index_from_atom, chain_index_from_atom, chain_name_from_chain, aux_dict
-
-    return output
+    return _get_chain_from_group(item, "chain_name", indices)
 
 
 @arg_digest(form=form)
@@ -4215,41 +4130,7 @@ def get_chain_type_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-    chain_index_from_atom = item.file["topology"]["atoms"]["chain_index"][:].astype(
-        "int"
-    )
-    chain_type_from_chain = item.file["topology"]["chains"]["chain_type"][:].astype(
-        "str"
-    )
-
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            aux_dict[group_index].add(chain_index_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            if group_index in aux_dict:
-                aux_dict[group_index].add(chain_index_from_atom[atom_index])
-
-        output = [aux_dict[m] for m in indices]
-
-    output = [
-        chain_type_from_chain[next(iter(ii))]
-        if len(ii) == 1
-        else chain_type_from_chain[list(ii)].tolist()
-        for ii in output
-    ]
-
-    del group_index_from_atom, chain_index_from_atom, chain_type_from_chain, aux_dict
-
-    return output
+    return _get_chain_from_group(item, "chain_type", indices)
 
 
 @arg_digest(form=form)
@@ -4904,7 +4785,7 @@ def get_n_chains_from_group(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     output = get_chain_index_from_group(item, indices, skip_digestion=True)
-    output = [len(ii) if isinstance(ii, list) else 1 for ii in output]
+    output = [len(ii) if isinstance(ii, list) else int(ii is not None) for ii in output]
 
     return output
 
@@ -4940,7 +4821,7 @@ def get_total_n_chains_from_group(item, indices="all", skip_digestion=False):
         for ii in aux:
             if isinstance(ii, list):
                 output.update(ii)
-            else:
+            elif ii is not None:
                 output.add(ii)
         output = len(output)
 

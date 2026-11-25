@@ -7,6 +7,7 @@ import pandas as pd
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
 from molsysmt.native._chain_groups import by_group as _chains_by_group
+from molsysmt.native._chain_groups import project_by_group
 from molsysmt.native._chain_groups import (
     uses_declared_hierarchy as _uses_declared_hierarchy,
 )
@@ -66,13 +67,12 @@ def _get_chain_from_group(item, attribute, indices):
         return _project_hierarchy(item, "group", attribute, indices)
 
     memberships = _chains_by_group(item)
-    if not is_all(indices):
-        memberships = [memberships[index] for index in indices]
-
-    if attribute != "chain_index":
-        values = item.chains[attribute].to_numpy(dtype=object, na_value=None)
-        memberships = [values[chains].tolist() for chains in memberships]
-    return [chains[0] if len(chains) == 1 else chains or None for chains in memberships]
+    values = (
+        None
+        if attribute == "chain_index"
+        else item.chains[attribute].to_numpy(dtype=object, na_value=None)
+    )
+    return project_by_group(memberships, indices, values)
 
 
 def _get_hierarchy_from_atom(item, level, attribute, indices):

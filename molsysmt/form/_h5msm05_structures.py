@@ -5,6 +5,7 @@ from math import gcd
 import h5py
 import numpy as np
 
+from molsysmt._private.h5msm_storage.indexing import read_rows
 from molsysmt._private.hdf5_validation import integer_metadata, schema_version
 from molsysmt.native._structure_array import _StructureArray
 from molsysmt.native.structures import Structures
@@ -91,15 +92,6 @@ def _selection(indices, size, name):
     if np.any(values < 0) or np.any(values >= size):
         raise IndexError(f"{name} contains an index outside the stored axis.")
     return values.astype(np.int64, copy=False)
-
-
-def _rows(dataset, indices):
-    if indices is None:
-        return dataset[:]
-    if len(indices) == 0:
-        return np.empty((0, *dataset.shape[1:]), dtype=dataset.dtype)
-    unique, inverse = np.unique(indices, return_inverse=True)
-    return dataset[unique][inverse]
 
 
 def _atom_rows(dataset, frame_indices, atom_indices):
@@ -496,13 +488,13 @@ def read_independent_structures(
                 )
                 if atoms is not None:
                     return _atom_rows(dataset, selected, atoms)
-                return _rows(dataset, selected)
+                return read_rows(dataset, selected)
 
             values = _StructureArray._from_reader(shape, read_geometry)
         elif name in _ATOM_FIELDS and atom_selection is not None:
             values = _atom_rows(dataset, frame_selection, atom_selection)
         else:
-            values = _rows(dataset, frame_selection)
+            values = read_rows(dataset, frame_selection)
         if name == "structure_id" and dataset.attrs.get("value_kind") == "string":
             values = np.asarray(
                 [

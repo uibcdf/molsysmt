@@ -5,6 +5,7 @@ import pandas as pd
 
 from molsysmt._private.argdigest.argument._correspondence_axes import flat_axis
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
+from molsysmt._private.variables import is_all
 
 
 def pack(topology, memberships):
@@ -74,11 +75,36 @@ def by_chain(topology):
 
 
 def by_group(topology):
+    if getattr(topology, "_chain_group_membership", None) is None:
+        return infer_by_group(
+            topology.atoms["group_index"].to_numpy(dtype=np.int64, na_value=-1),
+            topology.atoms["chain_index"].to_numpy(dtype=np.int64, na_value=-1),
+            topology.n_groups,
+            topology.n_chains,
+        )
     result = [[] for _ in range(topology.n_groups)]
     for chain, groups in enumerate(by_chain(topology)):
         for group in groups:
             result[int(group)].append(chain)
     return result
+
+
+def infer_by_group(group_indices, chain_indices, n_groups, n_chains):
+    """Collect known chain positions at each group position from atom columns."""
+    memberships = [set() for _ in range(n_groups)]
+    for group, chain in zip(group_indices, chain_indices, strict=True):
+        if 0 <= group < n_groups and 0 <= chain < n_chains:
+            memberships[group].add(int(chain))
+    return [sorted(chains) for chains in memberships]
+
+
+def project_by_group(memberships, indices, values=None):
+    """Return one chain value, several ordered values, or None per group."""
+    if not is_all(indices):
+        memberships = [memberships[index] for index in indices]
+    if values is not None:
+        memberships = [values[chains].tolist() for chains in memberships]
+    return [chains[0] if len(chains) == 1 else chains or None for chains in memberships]
 
 
 def uses_declared_hierarchy(topology):
