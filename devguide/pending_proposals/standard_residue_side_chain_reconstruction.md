@@ -144,8 +144,17 @@ in the [verified handoff archive](https://git.uibcdf.org/attachments/ae045880-a3
 The archive includes a separately prepared receptor with declared chemistry for
 the writer check. Both `nm/ps` and `pm/fs` readbacks preserved observed positions
 exactly in H5MSM and all 84 direct correspondences and containment through the
-actual PDBQT. BindingMT's current staged admission refuses the multi-stage
-lineage that starts on the 745-atom original axis. BindingMT owns receiving of
-that additional lineage. The generic placement and validation criteria above
-remain open. [MolSysMT #48 result](https://git.uibcdf.org/MolI/molsysmt/issues/48#issuecomment-11500)
+actual PDBQT. BindingMT's initial staged admission refused the multi-stage
+lineage that starts on the 745-atom original axis.
+[MolSysMT #48 result](https://git.uibcdf.org/MolI/molsysmt/issues/48#issuecomment-11500)
 · [BindingMT #43 handoff](https://git.uibcdf.org/MolI/bindingmt/issues/43#issuecomment-11497).
+
+BindingMT subsequently accepted the finite T1 case at source `658e47b`. Its
+public `DockingProblem` intake admits the prepared receptor and original
+correspondence as separate inputs. Pre-engine validation of the exact PDBQT
+retained all 84 direct member correspondences in both `nm/ps` and `pm/fs`
+and rejected a map with two members swapped under both policies. The receipt
+records four package checks and 36 focused regressions. It reaches the engine
+boundary with a test double. The generic reconstruction proposal and the K/N
+export cases retain their own scope.
+[BindingMT T1 acceptance](https://git.uibcdf.org/MolI/bindingmt/issues/43#issuecomment-11555).
