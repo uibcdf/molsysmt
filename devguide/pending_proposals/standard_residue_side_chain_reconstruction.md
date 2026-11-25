@@ -129,5 +129,23 @@ constraints; reporting a selected reconstruction must not imply an observed pose
 
 Source inspection on 2026-10-05 at MolSysMT
 `93f8f28b6b0cf23673d845ccd5a679013d4fbcd4`. Historical measurements belong to
-the linked #322 record, dated 2026-10-04. This proposal carries no new execution,
-benchmark, consumer adoption or scientific-validation receipt.
+the linked #322 record, dated 2026-10-04. The opening assessment recorded no new
+execution, benchmark, consumer adoption or scientific validation.
+
+## Bounded 2PK4 handoff on 2026-11-25
+
+The TopoMT `pocketeer:0` control now has a mapped protein derivative on source
+structure 1, reference chemical state 0. PDBFixer 1.12.0 with OpenMM 8.6.1 modeled
+eight missing heavy atoms in groups 19 (THR) and 33 (ARG) with observed atoms
+fixed. Native supplied-coordinate attachment retained 630 observed protein
+atoms, including all 84 fixed members. The H5MSM, maps and geometry checks are
+in the [verified handoff archive](https://git.uibcdf.org/attachments/ae045880-a376-4e89-969d-2ae78ac4889a).
+
+The archive includes a separately prepared receptor with declared chemistry for
+the writer check. Both `nm/ps` and `pm/fs` readbacks preserved observed positions
+exactly in H5MSM and all 84 direct correspondences and containment through the
+actual PDBQT. BindingMT's current staged admission refuses the multi-stage
+lineage that starts on the 745-atom original axis. BindingMT owns receiving of
+that additional lineage. The generic placement and validation criteria above
+remain open. [MolSysMT #48 result](https://git.uibcdf.org/MolI/molsysmt/issues/48#issuecomment-11500)
+· [BindingMT #43 handoff](https://git.uibcdf.org/MolI/bindingmt/issues/43#issuecomment-11497).
