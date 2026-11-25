@@ -289,6 +289,11 @@ jobs:
             tests/molsysviewer_molsysmt/test_continuous_session.py \
             tests/molsysviewer_molsysmt/test_jupyter_runtime_files.py \
             tests/molsysviewer_molsysmt/test_jupyter_stage_diagnostics.py \
+            tests/molsysviewer_molsysmt/test_jupyter_node_selection.py \
+            tests/molsysviewer_molsysmt/test_jupyter_import_observer.py \
+            tests/molsysviewer_molsysmt/test_jupyter_cell_receiving.py \
+            tests/molsysviewer_molsysmt/test_initial_canvas_acceptance.py \
+            tests/molsysviewer_molsysmt/test_prolonged_memory_receipt.py \
             tests/molsysviewer_molsysmt/test_remove_tools.py \
             tests/molsysviewer_molsysmt/test_set_tools.py \
             tests/molsysviewer_molsysmt/test_conversion_tools.py \
