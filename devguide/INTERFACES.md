@@ -28,6 +28,26 @@ tests.
 Selection normalization does not excuse loss of topology. Forms lacking the
 attributes required by an expression must fail or use a tested conversion path.
 
+## Mutation and independent results
+
+For operations with both modes, `in_place=True` edits the documented
+destination and returns `None`. When `in_place=False` is supported for the
+given form, it returns an independent result and preserves the input, even
+for an edit with no changes. An independent result can share immutable storage
+as long as subsequent edits do not affect the input. In-place mode can still
+allocate working data. A recognized input form must supply the relevant write
+or independent-copy route.
+
+Use `in_place=False` by default in new dual-mode APIs. MolSysMT 1.0 retains
+the mutating defaults of `basic.add`, `basic.append_structures` and
+`build.add_missing_bonds`. Calls that rely on mutation should pass the flag
+explicitly. Native setters and explicit mutating methods document their one
+mode without a Boolean switch.
+
+In-place `append_structures` requires one writable destination. Select its
+writable item or assemble a single MolSys before updating complementary items.
+This avoids partial publication across independently owned destinations.
+
 ## Attribute delivery
 
 Adapter `attributes` declarations are capability metadata, not proof of working

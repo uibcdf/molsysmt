@@ -43,6 +43,75 @@ Use the [dependency-floor report](pending_proposals/runtime_dependency_api_floor
 for the #524 evidence and [#334](https://github.com/uibcdf/molsysmt/issues/334)
 for the active release decision.
 
+### Joint review intake — 2026-11-25
+
+- [MolSysMT #663](https://git.uibcdf.org/MolI/molsysmt/issues/663) is admitted
+  as a correctness fix. Querying all groups after an atom permutation used
+  the order of first observed atom memberships to label the stable group
+  axis. The native, legacy H5MSM and H5MSM 1.0 regressions check the same
+  expected positions, labels, ambiguous memberships and unknown values.
+  The wider selection passes 2,179 cases, including the migrated H5MSM
+  demos. It also covers file adapter count dispatch through the owning
+  native topology and chemical-state routes.
+- The `compose_atom_maps` provider change is published on Forgejo as
+  `8d580c07830da9488f7a741435711695064f8553`. The consumer checks stay
+  with [MolSysViewer #356](https://git.uibcdf.org/MolI/molsysviewer/issues/356)
+  and [BindingMT #41](https://git.uibcdf.org/MolI/bindingmt/issues/41).
+  The bounded addon smoke command includes five receiver modules omitted by
+  the earlier list. Its local preflight passed 77 cases with loopback and Node
+  available. Hosted execution remains part of exact-candidate qualification.
+- [MolSysMT #631](https://git.uibcdf.org/MolI/molsysmt/issues/631) retains the
+  [scene refresh inventory](notebook_compilation_and_visualization.md#6-scene-inventory-for-the-coordinated-10-refresh).
+  Regeneration waits for the final exporter and runtime identity.
+
+#### Public in-place contract audit
+
+[MolSysMT #632](https://git.uibcdf.org/MolI/molsysmt/issues/632) covers 20
+public functions and methods carrying `in_place` and the applicable addon
+mirrors. The source signatures have these defaults:
+
+| Owner | Default | Operations |
+| --- | --- | --- |
+| Basic | `True` | `add`, `append_structures` |
+| Basic | `False` | `remove` |
+| Build | `True` | `add_missing_bonds` |
+| Build | `False` | `reconcile_protonation`, `ProtonationAssessment.apply` |
+| Structure | `False` | `align_principal_axes`, `center`, `flip`, `least_rmsd_align`, `least_rmsd_fit`, `move_away`, `rotate`, `set_dihedral_angles`, `shift_dihedral_angles`, `translate` |
+| PBC | `False` | `unwrap`, `wrap_to_mic`, `wrap_to_pbc` |
+| Molecular mechanics | `False` | `potential_energy_minimization` |
+
+The 19 corresponding addon wrappers match these defaults. Explicit mutators
+such as `basic.set`, `MolSys.add`, `Structures.append` and
+`ChemicalStates.add_bonds` update the supplied object and do not offer the
+two modes. Constructors and query methods have no in-place mode. Editing
+and independent-copy support depend on the input form. For example, native
+in-place removal and protonation reconciliation reject an unsupported
+owner, and the existing OpenMM live-engine minimization route requires
+explicit in-place execution because a faithful independent copy is unavailable.
+
+The focused mutation controls exercise the default and both explicit modes
+of `add`, `append_structures`, `add_missing_bonds`, `remove` and
+`translate`. They compare the target and source with independent expected
+counts or coordinates and check whether the result is owned or `None`.
+Existing tests cover independent no-ops, unavailable operations, failure
+before publication on a single native target, and named analysis invalidation.
+
+The [1.0 interface contract](INTERFACES.md#mutation-and-independent-results)
+preserves the three existing `True` defaults as documented exceptions.
+New dual-mode operations default to `False`. Calls that rely on mutation pass
+`True` explicitly in new examples. Changing the three defaults would
+silently stop mutations in current omitted-flag calls, including BindingMT's
+complex adapter and TopoMT's handoff tooling.
+
+The audit also reproduced partial publication with
+`append_structures([first, second], source, attribute_policy="strict")`:
+all three inputs have two atoms and one structure, `first` and `source`
+have time, and `second` does not. The later time mismatch raises a typed
+error after `first` has grown to two structures. [MolSysMT #666](https://git.uibcdf.org/MolI/molsysmt/issues/666)
+records the defect. The edit now refuses multiple in-place destinations
+before touching any input. Multiple independent results remain available
+with `in_place=False` for supported forms.
+
 ### Evidence carried forward
 
 | Work reviewed | Evidence and scope |
