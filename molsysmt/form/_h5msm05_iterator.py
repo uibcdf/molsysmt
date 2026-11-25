@@ -4,13 +4,13 @@ import h5py
 import numpy as np
 
 from molsysmt import pyunitwizard as puw
+from molsysmt._private.h5msm_storage.indexing import read_rows
 from molsysmt._private.variables import is_all
 
 from ._h5msm05_alternate_location import read_alternate_location
 from ._h5msm05_structures import (
     _FIELDS,
     _atom_rows,
-    _rows,
     _selection,
     validate_structures_metadata,
 )
@@ -112,7 +112,7 @@ class _StructuresIterator05:
             values = (
                 _atom_rows(dataset, frames, self._atoms)
                 if name == "coordinates" and self._atoms is not None
-                else _rows(dataset, frames)
+                else read_rows(dataset, frames)
             )
             if name == "structure_id" and dataset.attrs.get("value_kind") == "string":
                 values = np.asarray(
