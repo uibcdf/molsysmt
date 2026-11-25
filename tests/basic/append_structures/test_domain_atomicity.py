@@ -8,8 +8,34 @@ import pytest
 
 import molsysmt as msm
 from molsysmt import pyunitwizard as puw
-from molsysmt._private.smonitor import StructuralInconsistencyError
+from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 from molsysmt.native import MolSys, Structures
+
+
+@pytest.mark.parametrize("container", [list, tuple])
+def test_composite_in_place_append_rejects_before_changing_any_target(container):
+    coordinates = puw.quantity(np.zeros((1, 2, 3)), "nm")
+    first = Structures(coordinates=coordinates, time=puw.quantity([0], "ps"))
+    second = Structures(coordinates=coordinates)
+    source = Structures(coordinates=coordinates, time=puw.quantity([1], "ps"))
+    targets = container([first, second])
+
+    with pytest.raises(ArgumentError, match="single writable destination"):
+        msm.append_structures(targets, source, attribute_policy="strict")
+
+    for system in (first, second, source):
+        assert system.n_structures == 1
+        np.testing.assert_array_equal(
+            puw.get_value(system.coordinates, to_unit="nm"), np.zeros((1, 2, 3))
+        )
+    assert puw.get_value(first.time, to_unit="ps").tolist() == [0]
+    assert second.time is None
+    assert puw.get_value(source.time, to_unit="ps").tolist() == [1]
+
+    independent = msm.append_structures([first, first.copy()], source, in_place=False)
+    assert [item.n_structures for item in independent] == [2, 2]
+    assert first.n_structures == 1
+    assert source.n_structures == 1
 
 
 def _target(mode, populated=True):

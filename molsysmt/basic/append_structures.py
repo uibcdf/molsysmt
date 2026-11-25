@@ -1,7 +1,7 @@
 from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import StructuralInconsistencyError
+from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 
 
 @signal(tags=["api", "structure"])
@@ -47,7 +47,8 @@ def append_structures(
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     in_place : bool, default=True
-        Whether to modify the input molecular system in place.
+        Whether to modify the target. In-place appending requires a single
+        writable destination.
     attribute_policy : {'intersection', 'strict'}, default='intersection'
         Policy for attributes available in only one input system.
     skip_digestion : bool, default=False
@@ -64,6 +65,8 @@ def append_structures(
     ------
     NotSupportedFormError
         If either molecular system is not provided in a supported form.
+    ArgumentError
+        If in-place appending is requested for multiple target items.
     StructuralInconsistencyError
         If atom counts differ, structural axes are inconsistent, or strict policy
         rejects one-sided attributes.
@@ -125,10 +128,19 @@ def append_structures(
 
     from . import copy, extract, get, get_form
 
+    _input_was_sequence = isinstance(to_molecular_system, (list, tuple))
+    if in_place and _input_was_sequence and len(to_molecular_system) != 1:
+        raise ArgumentError(
+            "to_molecular_system",
+            caller="molsysmt.basic.append_structures",
+            message=(
+                "In-place appending requires a single writable destination. "
+                "Pass the writable item, assemble a single MolSys with convert, "
+                "or use in_place=False for independent results."
+            ),
+        )
     if not in_place:
         to_molecular_system = copy(to_molecular_system)
-
-    _input_was_sequence = isinstance(to_molecular_system, (list, tuple))
 
     if not _input_was_sequence:
         to_molecular_system = [to_molecular_system]
