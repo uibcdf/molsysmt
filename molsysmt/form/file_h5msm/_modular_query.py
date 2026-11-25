@@ -390,7 +390,11 @@ class _ModularQuery:
         return values[0]
 
     def get(self, name, **kwargs):
-        from molsysmt.form import molsysmt_MolSys, molsysmt_Structures
+        from molsysmt.form import (
+            molsysmt_MolSys,
+            molsysmt_Structures,
+            molsysmt_Topology,
+        )
 
         attribute, element = name[4:].rsplit("_from_", 1)
         indices = kwargs.get("indices", "all")
@@ -469,9 +473,17 @@ class _ModularQuery:
                     mechanics, skip_digestion=True, **kwargs
                 )
             )
-        source = self.static(attribute, element)
-        return (
-            None
-            if source is None
-            else getattr(molsysmt_MolSys, name)(source, skip_digestion=True, **kwargs)
+        # The adapter also exposes aggregate getters used by older form callers.
+        # Their total_ names share the ordinary count's domain requirements.
+        source = self.static(attribute.removeprefix("total_"), element)
+        if source is None:
+            return None
+        target = getattr(molsysmt_MolSys, name, None)
+        if target is not None:
+            return target(source, skip_digestion=True, **kwargs)
+        # Some hierarchy getters only belong to the topology adapter.
+        if source.topology is None:
+            return None
+        return getattr(molsysmt_Topology, name)(
+            source.topology, skip_digestion=True, **kwargs
         )
