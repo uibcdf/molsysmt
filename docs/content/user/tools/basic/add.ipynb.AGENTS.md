@@ -11,7 +11,7 @@ This document defines micro-governance rules for the `add.ipynb` tutorial unit (
   3. `## Basic usage` header + opening sentence *"Let's show how this function works with three peptides..."*.
   4. Code cell: `import molsysmt as msm`.
 - **H2 Headings**:
-  - `## Basic usage` (combines in-place and out-of-place `in_place=False`)
+  - `## Basic usage` (shows explicit `in_place=True` and the independent default)
   - `## Adding selected elements`
   - `## Specifying structure indices`
   - `## What is kept and what is dropped` (includes `### Refusing instead of dropping`)

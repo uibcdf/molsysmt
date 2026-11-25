@@ -77,7 +77,7 @@ from an unassessed target name. Retain native mask/naming/provider/H limits and
 all original notebook code, outputs, metadata, IDs and biological scenarios.
 
 
-Preserve the managed add_missing_bonds guidance: native in-place default,
+Preserve the managed add_missing_bonds guidance: independent default, explicit in-place editing,
 retained identities, reference-state components/coverage effects and true
 no-op behavior. Deferred projection and its retry never repeat science;
 independent results remain caller-owned. Preserve original code and outputs.

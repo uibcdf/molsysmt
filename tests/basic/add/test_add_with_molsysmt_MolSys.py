@@ -18,8 +18,8 @@ def test_add_with_molsysmt_MolSys(proline_molsys, valine_molsys, lysine_molsys):
     n_atoms_A = msm.get(molsys_A, element="system", n_atoms=True)
     n_atoms_B = msm.get(molsys_B, element="system", n_atoms=True)
     n_atoms_C = msm.get(molsys_C, element="system", n_atoms=True)
-    msm.add(molsys_A, molsys_B)
-    msm.add(molsys_A, molsys_C)
+    msm.add(molsys_A, molsys_B, in_place=True)
+    msm.add(molsys_A, molsys_C, in_place=True)
     n_atoms, n_structures = msm.get(
         molsys_A, element="system", n_atoms=True, n_structures=True
     )
@@ -68,7 +68,7 @@ def test_public_add_assembles_a_composite_source_before_adding_it():
         Structures(coordinates=puw.quantity(np.full((1, 1, 3), 2.0), "nm")),
     ]
 
-    msm.add(target, source)
+    msm.add(target, source, in_place=True)
 
     assert target.coordinates.shape == (1, 2, 3)
     np.testing.assert_allclose(
@@ -94,7 +94,7 @@ def test_molsys_add_is_atomic_when_structure_counts_do_not_match(
     original_coordinates = proline_molsys.structures.coordinates.copy()
 
     with pytest.raises(ArgumentLengthError):
-        msm.add(proline_molsys, source)
+        msm.add(proline_molsys, source, in_place=True)
 
     assert proline_molsys.topology.n_atoms == original_n_atoms
     np.testing.assert_allclose(

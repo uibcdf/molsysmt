@@ -1101,7 +1101,7 @@ class _BuildTools:
         structure_index=0,
         syntax="MolSysMT",
         engine="MolSysMT",
-        in_place=True,
+        in_place=False,
         skip_digestion=False,
         *,
         update_view=True,

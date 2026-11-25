@@ -48,7 +48,7 @@ def test_a_one_sided_atom_aligned_attribute_is_dropped_with_a_warning(
     )
 
     with pytest.warns(StructuralAttributeDropWarning):
-        msm.add(target, source)
+        msm.add(target, source, in_place=True)
 
     # The column cannot cover only part of the atom axis, so it goes entirely.
     assert not _atom_aligned(target, attribute)
@@ -66,7 +66,7 @@ def test_an_attribute_present_on_both_sides_is_concatenated(
 
     with warnings.catch_warnings():
         warnings.simplefilter("error", StructuralAttributeDropWarning)
-        msm.add(target, source)
+        msm.add(target, source, in_place=True)
 
     b_factor = target.structures.b_factor
     assert b_factor.shape == (1, n_target + n_source)
@@ -81,7 +81,7 @@ def test_an_attribute_absent_on_both_sides_stays_absent(proline_molsys, valine_m
 
     with warnings.catch_warnings():
         warnings.simplefilter("error", StructuralAttributeDropWarning)
-        msm.add(target, source)
+        msm.add(target, source, in_place=True)
 
     assert not _atom_aligned(target, "velocities")
 
@@ -100,7 +100,7 @@ def test_a_structure_count_mismatch_leaves_the_target_untouched(
     n_atoms = msm.get(proline_molsys, n_atoms=True)
 
     with pytest.raises(ArgumentLengthError):
-        msm.add(proline_molsys, source)
+        msm.add(proline_molsys, source, in_place=True)
 
     assert msm.get(proline_molsys, n_atoms=True) == n_atoms
 
@@ -115,7 +115,7 @@ def test_a_drop_warning_raised_as_an_error_leaves_the_target_untouched(
     with warnings.catch_warnings():
         warnings.simplefilter("error", StructuralAttributeDropWarning)
         with pytest.raises(StructuralAttributeDropWarning):
-            msm.add(target, source)
+            msm.add(target, source, in_place=True)
 
     # Atomicity has to survive the warning filter, not only a raised exception.
     assert msm.get(target, n_atoms=True) == n_atoms
@@ -146,7 +146,7 @@ def test_in_place_true_returns_none_and_mutates_the_target(
         valine_molsys, n_atoms=True
     )
 
-    assert msm.add(proline_molsys, valine_molsys) is None
+    assert msm.add(proline_molsys, valine_molsys, in_place=True) is None
     assert msm.get(proline_molsys, n_atoms=True) == expected
 
 
@@ -158,7 +158,7 @@ def test_the_source_selection_is_applied_before_concatenating(
 ):
     n_target = msm.get(proline_molsys, n_atoms=True)
 
-    msm.add(proline_molsys, valine_molsys, selection=[0, 1, 2])
+    msm.add(proline_molsys, valine_molsys, selection=[0, 1, 2], in_place=True)
 
     assert msm.get(proline_molsys, n_atoms=True) == n_target + 3
 
@@ -192,7 +192,7 @@ def test_structure_indices_select_structures_of_the_source(
     )
     n_target = msm.get(proline_molsys, n_atoms=True)
 
-    msm.add(proline_molsys, source, structure_indices=[0])
+    msm.add(proline_molsys, source, structure_indices=[0], in_place=True)
 
     assert msm.get(proline_molsys, n_structures=True) == 1
     assert msm.get(proline_molsys, n_atoms=True) == n_target + coordinates.shape[1]

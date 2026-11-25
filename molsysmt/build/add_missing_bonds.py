@@ -9,7 +9,7 @@ def add_missing_bonds(
     structure_index=0,
     syntax="MolSysMT",
     engine="MolSysMT",
-    in_place=True,
+    in_place=False,
     skip_digestion=False,
 ):
     """
@@ -39,8 +39,9 @@ def add_missing_bonds(
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     engine : str, default='MolSysMT'
         Reconstruction engine. Defaults to 'MolSysMT'.
-    in_place : bool, default=True
-        Whether to modify the source or return a modified copy. Defaults to True.
+    in_place : bool, default=False
+        Set to True to update the input. By default, return an independent
+        system with the inferred bonds.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -80,11 +81,11 @@ def add_missing_bonds(
     :func:`molsysmt.build.get_missing_bonds`
         Inspect candidates and their selection and chain constraints before adding them.
 
-    :meth:`molsysmt.Topology.add_bonds`
-        Manually add specific bonds to a native topology.
+    :meth:`molsysmt.ChemicalStates.add_bonds`
+        Manually add specific bonds to a native chemical state.
 
-    :meth:`molsysmt.Topology.remove_bonds`
-        Remove covalent bonds from a native topology.
+    :meth:`molsysmt.ChemicalStates.remove_bonds`
+        Remove covalent bonds from a native chemical state.
 
     :func:`molsysmt.basic.get()`
         Access attributes like `bonded_atoms`.
@@ -99,7 +100,7 @@ def add_missing_bonds(
     >>> molsys = msm.systems['alanine dipeptide']['alanine_dipeptide.h5msm']
     >>> system = msm.convert(molsys)
     >>> system.chemical_states.remove_bonds('all')
-    >>> msm.build.add_missing_bonds(system)
+    >>> msm.build.add_missing_bonds(system, in_place=True)
     >>> msm.get(system, bonded_atom_pairs=True)[:3]
     [[0, 1], [1, 2], [1, 3]]
 
@@ -113,7 +114,7 @@ def add_missing_bonds(
     """
 
     if engine == "MolSysMT":
-        from molsysmt.basic import where_is_attribute
+        from molsysmt.basic import copy, where_is_attribute
         from molsysmt.build import get_missing_bonds
         from molsysmt.form import _dict_modules
 
@@ -136,7 +137,7 @@ def add_missing_bonds(
             add_bonds_function(item, bonds, skip_digestion=True)
             return None
 
-        tmp_item = molecular_system.copy()
+        tmp_item = copy(molecular_system, skip_digestion=True)
         item, form = where_is_attribute(
             tmp_item, "bonded_atom_pairs", include_none=False, skip_digestion=True
         )

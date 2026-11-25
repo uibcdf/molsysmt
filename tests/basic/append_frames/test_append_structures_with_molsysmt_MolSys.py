@@ -26,8 +26,8 @@ def test_append_structures_with_molsysmt_MolSys_1(proline_molsys):
     )
     n_structures_B = msm.get(molsys_B, element="system", n_structures=True)
     n_structures_C = msm.get(molsys_C, element="system", n_structures=True)
-    msm.append_structures(molsys_A, molsys_B)
-    msm.append_structures(molsys_A, molsys_C)
+    msm.append_structures(molsys_A, molsys_B, in_place=True)
+    msm.append_structures(molsys_A, molsys_C, in_place=True)
     n_atoms, n_structures = msm.get(
         molsys_A, element="system", n_atoms=True, n_structures=True
     )
@@ -63,7 +63,7 @@ def test_append_structures_accepts_coordinate_only_native_source(proline_molsys)
     )
     initial_n_structures = proline_molsys.structures.n_structures
 
-    msm.append_structures(proline_molsys, source)
+    msm.append_structures(proline_molsys, source, in_place=True)
 
     assert proline_molsys.structures.n_structures == initial_n_structures + 1
     assert msm.get(proline_molsys, structure_chemical_state_index=True) == [0, 0]
@@ -77,7 +77,7 @@ def test_append_structures_keeps_single_state_association_implicit():
         skip_digestion=True,
     )
 
-    msm.append_structures(target, source)
+    msm.append_structures(target, source, in_place=True)
 
     assert target._structure_chemical_state_indices is None
     assert msm.get(target, structure_chemical_state_index=True) == [0, 0]
@@ -97,6 +97,7 @@ def test_append_structures_accepts_topology_free_xtc(md_1u19_pdb_molsys):
         md_1u19_pdb_molsys,
         xtc,
         structure_indices=[0, 1],
+        in_place=True,
     )
 
     assert md_1u19_pdb_molsys.structures.n_structures == initial_n_structures + 2
@@ -113,4 +114,4 @@ def test_append_structures_rejects_coordinate_only_atom_count_mismatch(proline_m
     )
 
     with pytest.raises(StructuralInconsistencyError, match="do not match target"):
-        msm.append_structures(proline_molsys, source)
+        msm.append_structures(proline_molsys, source, in_place=True)

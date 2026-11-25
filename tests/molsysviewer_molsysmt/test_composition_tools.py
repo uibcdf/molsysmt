@@ -126,7 +126,7 @@ def test_bound_native_semantics_and_deferred_ownership(
     before = xyz(target).copy()
     region = view.regions.add(atom_indices=[1, 2], tag="preserved")
     expected = msm.copy(target)
-    assert getattr(msm.basic, name)(expected, source) is None
+    assert getattr(msm.basic, name)(expected, source, in_place=True) is None
     result = getattr(view.addons.molsysmt.basic, name)(
         source, in_place=in_place, update_view=update, skip_digestion=skip
     )
@@ -155,7 +155,7 @@ def test_native_repeated_nonconsecutive_source_structures(view, name):
     if name == "add":
         kwargs["selection"] = [0, 2, 3]
     expected = getattr(msm.basic, name)(view.molsys, source, in_place=False, **kwargs)
-    getattr(view.addons.molsysmt.basic, name)(source, **kwargs)
+    getattr(view.addons.molsysmt.basic, name)(source, in_place=True, **kwargs)
     same_system(view.molsys, expected)
 
 
@@ -176,7 +176,7 @@ def test_native_strict_rejection_preserves_previous_scientific_and_scene_state(
     status = tools.get_sync_status()
     before = xyz(view.molsys).copy()
     with pytest.raises(StructuralInconsistencyError):
-        getattr(tools.basic, name)(source, attribute_policy="strict")
+        getattr(tools.basic, name)(source, attribute_policy="strict", in_place=True)
     np.testing.assert_array_equal(xyz(view.molsys), before)
     after = tools.get_sync_status()
     # An attempted operation has its own ID, including atomic native rejection.
@@ -197,7 +197,7 @@ def test_named_target_coverage_remains_native_and_incoming_analyses_reject(view,
     )
     view.interactions.attach(analysis, name="retained", assume_aligned=True)
     visual = view.interactions.add("retained", tag="visual", structure_indices=[2])
-    getattr(view.addons.molsysmt.basic, name)(source)
+    getattr(view.addons.molsysmt.basic, name)(source, in_place=True)
     kept = view.molsys.interactions["retained"]
     assert kept.evaluated_structure_indices.tolist() == [0, 2]
     assert view.interactions["visual"] is visual
@@ -212,7 +212,7 @@ def test_named_target_coverage_remains_native_and_incoming_analyses_reject(view,
     incoming = msm.copy(view.molsys)
     status = view.addons.molsysmt.get_sync_status()
     with pytest.raises(ValueError, match="explicit analysis"):
-        getattr(view.addons.molsysmt.basic, name)(incoming)
+        getattr(view.addons.molsysmt.basic, name)(incoming, in_place=True)
     after = view.addons.molsysmt.get_sync_status()
     assert {k: v for k, v in after.items() if k != "operation_id"} == {
         k: v for k, v in status.items() if k != "operation_id"
@@ -238,7 +238,7 @@ def test_append_named_analysis_with_implicit_single_state_keeps_coverage():
             method="receiving.implicit-state",
         )
         view.interactions.attach(analysis, name="saved", assume_aligned=True)
-        view.addons.molsysmt.basic.append_structures(incoming)
+        view.addons.molsysmt.basic.append_structures(incoming, in_place=True)
         result = view.molsys.interactions["saved"]
         assert result.n_structures == 6
         assert result.evaluated_structure_indices.tolist() == [0, 2]
@@ -263,11 +263,11 @@ def test_append_named_analysis_and_explicit_state_links_receive_native_outcome(v
     # outcomes: a future provider repair must keep coverage and correspondence;
     # a partial scientific write must never be mistaken for atomic rejection.
     try:
-        msm.append_structures(native, incoming)
+        msm.append_structures(native, incoming, in_place=True)
     except ValueError as error:
         assert "atom/structure domains" in str(error)
         with pytest.raises(ValueError, match="atom/structure domains"):
-            view.addons.molsysmt.basic.append_structures(incoming)
+            view.addons.molsysmt.basic.append_structures(incoming, in_place=True)
         assert target.structures.n_structures == native.structures.n_structures == 6
         assert view.addons.molsysmt.get_sync_status()["state"] == "uncertain"
         with pytest.raises(SystemEditPendingError):
@@ -276,7 +276,7 @@ def test_append_named_analysis_and_explicit_state_links_receive_native_outcome(v
         assert view.molsys.structures.n_structures == 3
         assert target.structures.n_structures == 6  # Replacement is not molecular undo.
     else:
-        view.addons.molsysmt.basic.append_structures(incoming)
+        view.addons.molsysmt.basic.append_structures(incoming, in_place=True)
         same_system(target, native)
         assert target.interactions["saved"].evaluated_structure_indices.tolist() == [
             0,
@@ -299,7 +299,8 @@ def test_cached_destination_tracks_replacement_and_closed_view(view, name):
     with msv.demo["dialanine"] as source:
         view.load(source.molsys, mode="replace")
     source = msm.copy(view.molsys)
-    result = method(source, in_place=False)
+    result = method(source)
+    assert view.molsys.get_n_atoms() == 22 and view.molsys.structures.n_structures == 1
     assert result.get_n_atoms() == (44 if name == "add" else 22)
     assert result.structures.n_structures == (1 if name == "add" else 2)
     assert original.get_n_atoms() == 62 and original.structures.n_structures == 3
@@ -322,9 +323,12 @@ def test_growth_and_removal_compose_from_last_scene_without_rerunning_science(vi
     tools = view.addons.molsysmt
     source = msm.copy(view.molsys)
     region = view.regions.add(atom_indices=[0, 2], tag="prefix")
-    tools.basic.add(source, update_view=False)
+    tools.basic.add(source, update_view=False, in_place=True)
     tools.basic.append_structures(
-        msm.copy(view.molsys), structure_indices=[2, 0], update_view=False
+        msm.copy(view.molsys),
+        structure_indices=[2, 0],
+        update_view=False,
+        in_place=True,
     )
     tools.basic.remove(
         selection=[1], structure_indices=[0, 3], in_place=True, update_view=False
@@ -349,7 +353,7 @@ def test_append_unknown_per_structure_visual_data_rejects_before_native_write(vi
     )
     state = copy.deepcopy(view.export_state())
     with pytest.raises(ValueError, match="per-structure shapes"):
-        view.addons.molsysmt.basic.append_structures(source)
+        view.addons.molsysmt.basic.append_structures(source, in_place=True)
     assert view.molsys.structures.n_structures == 3
     assert view.export_state() == state
 
@@ -361,7 +365,9 @@ def test_coordinate_only_and_h5msm_sources_preserve_native_scope(view, tmp_path)
     expected = msm.append_structures(
         view.molsys, source, structure_indices=[2, 0], in_place=False
     )
-    view.addons.molsysmt.basic.append_structures(source, structure_indices=[2, 0])
+    view.addons.molsysmt.basic.append_structures(
+        source, structure_indices=[2, 0], in_place=True
+    )
     same_system(view.molsys, expected)
     filename = str(tmp_path / "incoming.h5msm")
     msm.h5msm.write(msm.extract(view.molsys, structure_indices=[0]), filename)
@@ -381,7 +387,7 @@ def test_native_coordinate_drop_is_completed_science_and_retry_never_repeats_it(
     before = xyz(source).copy()
     source.structures.coordinates = None
     with pytest.raises(SystemEditSyncError) as failure:
-        getattr(view.addons.molsysmt.basic, name)(source)
+        getattr(view.addons.molsysmt.basic, name)(source, in_place=True)
     assert failure.value.science_completed is True
     assert failure.value.scientific_result is None
     tools = view.addons.molsysmt
@@ -408,7 +414,7 @@ def test_complementary_source_items_are_one_system(view, name):
     source = msm.copy(view.molsys)
     items = [source.topology, source.chemical_states, source.structures]
     expected = getattr(msm.basic, name)(view.molsys, items, in_place=False)
-    getattr(view.addons.molsysmt.basic, name)(items)
+    getattr(view.addons.molsysmt.basic, name)(items, in_place=True)
     same_system(view.molsys, expected)
 
 

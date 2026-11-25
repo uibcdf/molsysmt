@@ -68,7 +68,7 @@ for the active release decision.
 
 [MolSysMT #632](https://git.uibcdf.org/MolI/molsysmt/issues/632) covers 20
 public functions and methods carrying `in_place` and the applicable addon
-mirrors. The source signatures have these defaults:
+mirrors. The source signatures had these defaults before standardization:
 
 | Owner | Default | Operations |
 | --- | --- | --- |
@@ -96,13 +96,12 @@ counts or coordinates and check whether the result is owned or `None`.
 Existing tests cover independent no-ops, unavailable operations, failure
 before publication on a single native target, and named analysis invalidation.
 
-The [interface contract](INTERFACES.md#mutation-and-independent-results)
-records the current defaults and the two explicit modes. The earlier
-closeout retained the three `True` defaults for compatibility. The
-maintainer reopened the question of uniform defaults before 1.0, and #632
-is open for that decision. A move to `False` requires updating callers that
-rely on omitted flags and mutation, including BindingMT's complex adapter
-and TopoMT's handoff tooling.
+The maintainer selected `in_place=False` for 1.0. The three former
+`True` defaults and their addon mirrors now use `False`. The
+[interface contract](INTERFACES.md#mutation-and-independent-results)
+defines both modes. Internal, documentation and consumer callers that need to
+mutate explicitly pass `in_place=True`. The corresponding keyword works
+with both provider defaults, so consumer migration can precede the release.
 
 The audit also reproduced partial publication with
 `append_structures([first, second], source, attribute_policy="strict")`:

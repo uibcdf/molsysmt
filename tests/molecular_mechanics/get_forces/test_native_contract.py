@@ -121,7 +121,7 @@ def native(alanine_molsys):
     for xyz in (second, third):
         incoming = msm.extract(native, structure_indices=0)
         msm.set(incoming, coordinates=puw.quantity(xyz, "nm"), structure_indices=0)
-        msm.append_structures(native, incoming)
+        msm.append_structures(native, incoming, in_place=True)
     return native
 
 

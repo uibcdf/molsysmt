@@ -14,7 +14,7 @@ def test_add_missing_bonds_molsysmt_MolSys_1():
     molsys = msm.convert(systems["T4 lysozyme L99A"]["t4_lysozyme_L99A.h5msm"])
     n_bonds_before = msm.get(molsys, n_bonds=True)
     molsys.chemical_states.remove_bonds("all", skip_digestion=True)
-    msm.build.add_missing_bonds(molsys)
+    msm.build.add_missing_bonds(molsys, in_place=True)
     n_bonds_after = msm.get(molsys, n_bonds=True)
 
     assert n_bonds_before == n_bonds_after
@@ -26,7 +26,7 @@ def test_add_missing_bonds_molsysmt_MolSys_2():
     molsys = msm.convert(molsys)
     bonded_atom_pairs = msm.get(molsys, bonded_atom_pairs=True)
     molsys.chemical_states.remove_bonds("all", skip_digestion=True)
-    msm.build.add_missing_bonds(molsys)
+    msm.build.add_missing_bonds(molsys, in_place=True)
     new_bonded_atom_pairs = msm.get(molsys, bonded_atom_pairs=True)
 
     assert new_bonded_atom_pairs == bonded_atom_pairs

@@ -48,7 +48,7 @@ def test_a_composite_source_list_is_assembled_before_being_added(proline_molsys)
     composite = msm.convert([prmtop, inpcrd], to_form="molsysmt.MolSys")
     expected = msm.get(proline_molsys, n_atoms=True) + msm.get(composite, n_atoms=True)
 
-    msm.add(proline_molsys, [prmtop, inpcrd])
+    msm.add(proline_molsys, [prmtop, inpcrd], in_place=True)
 
     assert msm.get(proline_molsys, n_atoms=True) == expected
     assert msm.get(proline_molsys, n_structures=True) == 1
@@ -76,7 +76,7 @@ def test_adding_a_topology_to_a_system_with_coordinates_reports_the_real_cause(
     source.structures.coordinates = None
 
     with pytest.warns(StructuralAttributeDropWarning, match="coordinates"):
-        msm.add(proline_molsys, source)
+        msm.add(proline_molsys, source, in_place=True)
 
 
 def test_the_topology_adapter_raises_the_catalogued_error(proline_molsys):
@@ -98,7 +98,7 @@ def test_incompatible_boxes_keep_the_targets_and_warn(proline_molsys, valine_mol
     valine_molsys.structures.box = _cubic_box(9.0)
 
     with pytest.warns(IncompatibleBoxWarning):
-        msm.add(proline_molsys, valine_molsys)
+        msm.add(proline_molsys, valine_molsys, in_place=True)
 
     box = puw.get_value(proline_molsys.structures.box, to_unit="nm")
     np.testing.assert_allclose(np.diag(box[0]), [2.0, 2.0, 2.0])
@@ -110,7 +110,7 @@ def test_compatible_boxes_do_not_warn(proline_molsys, valine_molsys):
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        msm.add(proline_molsys, valine_molsys)
+        msm.add(proline_molsys, valine_molsys, in_place=True)
 
     assert not [w for w in caught if issubclass(w.category, IncompatibleBoxWarning)]
 
@@ -125,7 +125,7 @@ def test_a_one_sided_box_warns(proline_molsys, valine_molsys, side):
     other.structures.box = None
 
     with pytest.warns(IncompatibleBoxWarning):
-        msm.add(proline_molsys, valine_molsys)
+        msm.add(proline_molsys, valine_molsys, in_place=True)
 
 
 # =====================================================================================
@@ -147,7 +147,7 @@ def test_system_level_observables_are_dropped_when_the_system_grows(
     setattr(proline_molsys.structures, attribute, puw.quantity(np.array([1.0]), unit))
 
     with pytest.warns(StructuralAttributeDropWarning, match=attribute):
-        msm.add(proline_molsys, valine_molsys)
+        msm.add(proline_molsys, valine_molsys, in_place=True)
 
     assert getattr(proline_molsys.structures, attribute) is None
 
@@ -159,7 +159,7 @@ def test_the_structure_axis_identity_survives(proline_molsys, valine_molsys):
     proline_molsys.structures.time = puw.quantity(np.array([7.0]), "ps")
     proline_molsys.structures.structure_id = np.array([42])
 
-    msm.add(proline_molsys, valine_molsys)
+    msm.add(proline_molsys, valine_molsys, in_place=True)
 
     np.testing.assert_allclose(
         puw.get_value(proline_molsys.structures.time, to_unit="ps"), [7.0]
@@ -175,7 +175,7 @@ def test_an_empty_selection_keeps_the_observables(proline_molsys, valine_molsys)
     )
     n_atoms = msm.get(proline_molsys, n_atoms=True)
 
-    msm.add(proline_molsys, valine_molsys, selection=[])
+    msm.add(proline_molsys, valine_molsys, selection=[], in_place=True)
 
     assert msm.get(proline_molsys, n_atoms=True) == n_atoms
     np.testing.assert_allclose(
@@ -209,7 +209,7 @@ def test_strict_refuses_instead_of_discarding_the_targets_data(
     proline_molsys.structures.b_factor = np.ones((1, n_atoms))
 
     with pytest.raises(StructuralInconsistencyError):
-        msm.add(proline_molsys, valine_molsys, attribute_policy="strict")
+        msm.add(proline_molsys, valine_molsys, attribute_policy="strict", in_place=True)
 
     # Refusing must not mutate: the atom axis and the column are both intact.
     assert msm.get(proline_molsys, n_atoms=True) == n_atoms
@@ -226,7 +226,7 @@ def test_the_targets_time_step_survives(proline_molsys, valine_molsys):
     proline_molsys.structures.time_step = puw.quantity(2.0, "ps")
     valine_molsys.structures.time_step = puw.quantity(5.0, "ps")
 
-    msm.add(proline_molsys, valine_molsys)
+    msm.add(proline_molsys, valine_molsys, in_place=True)
 
     assert puw.get_value(proline_molsys.structures.time_step, to_unit="ps") == 2.0
 
@@ -250,7 +250,7 @@ def test_bioassemblies_are_merged_with_chain_indices_remapped(
         }
     }
 
-    msm.add(proline_molsys, valine_molsys)
+    msm.add(proline_molsys, valine_molsys, in_place=True)
 
     assemblies = proline_molsys.structures.bioassembly
     assert set(assemblies) == {"A", "B"}
@@ -272,7 +272,7 @@ def test_a_colliding_bioassembly_identifier_is_renamed_with_a_warning(
         }
 
     with pytest.warns(BioassemblyIdentifierCollisionWarning):
-        msm.add(proline_molsys, valine_molsys)
+        msm.add(proline_molsys, valine_molsys, in_place=True)
 
     assemblies = proline_molsys.structures.bioassembly
     assert len(assemblies) == 2
@@ -293,7 +293,7 @@ def test_a_one_sided_force_field_clears_the_molecular_mechanics(
     )
 
     with pytest.warns(StructuralAttributeDropWarning):
-        msm.add(proline_molsys, valine_molsys)
+        msm.add(proline_molsys, valine_molsys, in_place=True)
 
     assert proline_molsys.molecular_mechanics.atoms_ff is None
 
@@ -309,7 +309,7 @@ def test_a_list_of_independent_systems_is_still_refused(proline_molsys, valine_m
     from molsysmt._private.smonitor import MultipleMolecularSystemsError
 
     with pytest.raises(MultipleMolecularSystemsError):
-        msm.add(proline_molsys, [valine_molsys, valine_molsys.copy()])
+        msm.add(proline_molsys, [valine_molsys, valine_molsys.copy()], in_place=True)
 
 
 def test_the_dispatcher_has_no_target_by_source_loop():
@@ -335,6 +335,6 @@ def test_alternate_locations_are_merged_with_atom_indices_remapped(
     proline_molsys.structures.alternate_location = [{0: "A"}]
     valine_molsys.structures.alternate_location = [{3: "B"}]
 
-    msm.add(proline_molsys, valine_molsys)
+    msm.add(proline_molsys, valine_molsys, in_place=True)
 
     assert proline_molsys.structures.alternate_location == [{0: "A", n_target + 3: "B"}]

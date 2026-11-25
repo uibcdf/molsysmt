@@ -11,8 +11,8 @@ from molsysmt import pyunitwizard as puw
 def molecular_system_with_factors(hp35_pdb_molsys):
     source = msm.extract(hp35_pdb_molsys, selection=[0, 1, 2])
     second = msm.copy(source)
-    msm.append_structures(source, second)
-    msm.append_structures(source, second)
+    msm.append_structures(source, second, in_place=True)
+    msm.append_structures(source, second, in_place=True)
     factors = np.array([[1, 2, 3], [11, 12, 13], [21, 22, 23]], dtype=float)
     msm.set(source, b_factor=puw.quantity(factors, "angstrom**2"))
     return source, factors / 100

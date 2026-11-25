@@ -11,7 +11,7 @@ This document defines micro-governance rules for the `append_structures.ipynb` t
   3. `## Basic usage` header + opening sentence *"Let's show how this method works with alanine dipeptide..."*.
   4. Code cell: `import molsysmt as msm`.
 - **H2 Headings**:
-  - `## Basic usage` (combines in-place and out-of-place `in_place=False`)
+  - `## Basic usage` (shows explicit `in_place=True` and the independent default)
   - `## Appending selected structures`
   - `## Appending structural subsets`
 - **Admonitions**: `API documentation`, `{tip}`, and `{seealso}` are collapsible dropdowns; `{warning}` is non-collapsible.

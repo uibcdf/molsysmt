@@ -463,7 +463,7 @@ keyword-only from_naming_scheme. Preserve stored source
 context and native conflict rejection without defaulting to legacy.
 
 
-Preserve native add_missing_bonds in-place defaults, retained axes and atomic
+Preserve the independent add_missing_bonds default, retained axes and atomic
 reference-state graph/component publication. Distinguish true no-op coverage/
 history preservation from deferred projection and synchronization-only retry;
 never duplicate candidate calculation or infer complete chemical validity.

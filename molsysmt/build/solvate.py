@@ -928,7 +928,9 @@ def solvate(
             get_missing_bonds=False,
             skip_digestion=True,
         )
-        add_missing_bonds(water_tile, engine="MolSysMT", skip_digestion=True)
+        add_missing_bonds(
+            water_tile, engine="MolSysMT", in_place=True, skip_digestion=True
+        )
         water_tile.topology.rebuild_molecules(force=True)
         water_tile.topology.rebuild_chains(
             redefine_indices=False,

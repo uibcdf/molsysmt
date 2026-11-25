@@ -3932,10 +3932,8 @@ are read without synchronizing the scene. See
 ## Adding missing covalent bonds to the loaded system
 
 `view.addons.molsysmt.build.add_missing_bonds()` keeps the native default
-`in_place=True`: it modifies `view.molsys`, returns `None` and reconciles the
-scene. `in_place=False` returns an independent system without adopting it,
-regardless of `update_view`. This differs from the independent
-`infer_covalent_bonds` route.
+`in_place=False` and returns an independent system. Pass `in_place=True`
+to modify `view.molsys`, return `None` and reconcile the scene.
 
 ```python
 import molsysviewer as msv
@@ -3945,7 +3943,7 @@ molsys = msm.build.build_peptide("AlaAla", engine="MolSysMT")
 molsys.chemical_states.remove_bonds("all")  # Explicit fixture preparation.
 with msv.new_view(molsys) as view:
     tools = view.addons.molsysmt
-    tools.build.add_missing_bonds(update_view=False)
+    tools.build.add_missing_bonds(update_view=False, in_place=True)
     assert msm.get(view.molsys, n_bonds=True) > 0
     assert tools.get_sync_status()["state"] == "pending"
     tools.sync_view()  # Project the completed graph; do not repeat the calculation.
@@ -5095,13 +5093,13 @@ The expert API preserves the native two-by-two composition model:
 
 | Axis | Edit the current primary | Return an independent result |
 | --- | --- | --- |
-| Atoms | `basic.add(from_molecular_system, ...)` | `basic.merge(molecular_systems, ...)` |
-| Structures | `basic.append_structures(from_molecular_system, ...)` | `basic.concatenate_structures(molecular_systems, ...)` |
+| Atoms | `basic.add(source, in_place=True)` | `basic.add(source)` or `basic.merge(systems)` |
+| Structures | `basic.append_structures(source, in_place=True)` | `basic.append_structures(source)` or `basic.concatenate_structures(systems)` |
 
 `add` and `append_structures` bind only the destination to `view.molsys`.
-`from_molecular_system` stays explicit. Their native `in_place=True` default
-modifies that actual object and returns `None`. With `in_place=False`, the
-serialized reader returns the native independent result, without adoption.
+`from_molecular_system` stays explicit. By default the serialized reader
+returns an independent result and leaves the view unchanged. Pass
+`in_place=True` to modify the current primary and return `None`.
 `update_view=True` synchronizes an admitted in-place edit; False performs the
 science now and leaves a pending scene update for `tools.sync_view()`.
 
@@ -5111,13 +5109,13 @@ import molsysviewer as msv
 with msv.demo["dialanine"] as view:
     tools = view.addons.molsysmt
     incoming = tools.basic.copy()
-    independent = tools.basic.add(incoming, in_place=False)
+    independent = tools.basic.add(incoming)
     assert independent.get_n_atoms() == 44
     assert view.molsys.get_n_atoms() == 22
     region = view.regions.add(atom_indices=[0, 1], tag="original-atoms")
-    tools.basic.add(incoming, update_view=False)
+    tools.basic.add(incoming, update_view=False, in_place=True)
     structures = tools.basic.copy()
-    tools.basic.append_structures(structures, update_view=False)
+    tools.basic.append_structures(structures, update_view=False, in_place=True)
     assert tools.get_sync_status()["state"] == "pending"
     tools.sync_view()
     assert view.molsys.get_n_atoms() == 44 and view.player.n_structures == 2

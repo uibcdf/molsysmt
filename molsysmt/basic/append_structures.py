@@ -12,7 +12,7 @@ def append_structures(
     selection="all",
     structure_indices="all",
     syntax="MolSysMT",
-    in_place=True,
+    in_place=False,
     attribute_policy="intersection",
     skip_digestion=False,
 ):
@@ -30,8 +30,8 @@ def append_structures(
     the source system must be provided using the `selection` argument. Matching atom ordering
     is the caller's responsibility when the source has no topology.
 
-    By default, the operation modifies the input molecular system in place. This behavior can be
-    changed by setting `in_place=False`, in which case a new molecular system is returned.
+    By default, this function returns a new molecular system. Pass
+    `in_place=True` to append directly to the target.
 
 
     Parameters
@@ -46,7 +46,7 @@ def append_structures(
         Structure indices (0-based) to include or process.
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
-    in_place : bool, default=True
+    in_place : bool, default=False
         Whether to modify the target. In-place appending requires a single
         writable destination.
     attribute_policy : {'intersection', 'strict'}, default='intersection'
@@ -111,7 +111,7 @@ def append_structures(
     >>> molsys_B = msm.structure.translate(molsys_A, translation='[0.1, 0.1, 0.1] nanometers')
     >>> msm.get(molsys_A, n_structures=True)
     1
-    >>> msm.append_structures(molsys_A, molsys_B)
+    >>> msm.append_structures(molsys_A, molsys_B, in_place=True)
     >>> msm.get(molsys_A, n_structures=True)
     2
 

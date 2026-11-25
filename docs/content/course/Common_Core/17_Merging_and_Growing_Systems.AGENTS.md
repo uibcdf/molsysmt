@@ -31,7 +31,7 @@ Any future revision or enhancement of this notebook **MUST preserve** the follow
 * Must include a `:::{hint}` dropdown box for `{func}`molsysmt.basic.concatenate_structures`.
 
 ### 5. Section 4: Appending Structures In-Place (`msm.append_structures`)
-* Must demonstrate in-place structure appending onto an existing system using `msm.append_structures()`.
+* Must demonstrate in-place structure appending onto an existing system using `msm.append_structures(..., in_place=True)`. Cover the independent default in the composition overview.
 * Must include a `:::{hint}` dropdown box for `{func}`molsysmt.basic.append_structures`.
 
 ### 6. Challenge & See Also

@@ -116,7 +116,9 @@ def test_stale_or_foreign_source_is_rejected_before_removal(
     elif edit == "bonds":
         native.chemical_states.remove_bonds([0])
     elif edit == "structures":
-        msm.append_structures(native, msm.extract(native, structure_indices=0))
+        msm.append_structures(
+            native, msm.extract(native, structure_indices=0), in_place=True
+        )
     else:
         target = native.copy()
 

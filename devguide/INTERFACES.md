@@ -38,12 +38,13 @@ as long as subsequent edits do not affect the input. In-place mode can still
 allocate working data. A recognized input form must supply the relevant write
 or independent-copy route.
 
-The current defaults are `True` for `basic.add`, `basic.append_structures`
-and `build.add_missing_bonds`, and `False` for the other audited dual-mode
-APIs. [MolSysMT #632](https://git.uibcdf.org/MolI/molsysmt/issues/632)
-tracks the decision for 1.0. Calls that rely on mutation should pass the flag
-explicitly. Native setters and explicit mutating methods document their one
-mode without a Boolean switch.
+The default is `in_place=False` in every API that offers the switch,
+including the corresponding MolSysViewer addon methods. Pass
+`in_place=True` explicitly to modify the destination. Native setters and
+explicit mutating methods document their one mode without a Boolean switch.
+The [pre-1.0 migration](https://git.uibcdf.org/MolI/molsysmt/issues/632)
+changed the previous defaults of `basic.add`, `basic.append_structures`
+and `build.add_missing_bonds`.
 
 In-place `append_structures` requires one writable destination. Select its
 writable item or assemble a single MolSys before updating complementary items.

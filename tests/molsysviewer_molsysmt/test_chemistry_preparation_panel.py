@@ -139,7 +139,7 @@ def test_heavy_completion_retains_all_structures_and_their_observed_coordinates(
         coordinates=puw.quantity(coordinates[1:], "nm"),
         time=puw.quantity([2], "ps"),
     )
-    msm.append_structures(source, incoming)
+    msm.append_structures(source, incoming, in_place=True)
     with msv.new_view(source) as view:
         sent = transport(view)
         mount(view)

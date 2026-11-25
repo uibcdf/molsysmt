@@ -9,20 +9,14 @@ from molsysmt import pyunitwizard as puw
 
 @pytest.mark.parametrize("mode", [None, False, True])
 @pytest.mark.parametrize(
-    "operation,default",
-    [
-        ("add", True),
-        ("append_structures", True),
-        ("add_missing_bonds", True),
-        ("remove", False),
-        ("translate", False),
-    ],
+    "operation",
+    ["add", "append_structures", "add_missing_bonds", "remove", "translate"],
 )
-def test_edit_modes_select_the_destination_and_own_the_result(operation, default, mode):
+def test_edit_modes_select_the_destination_and_own_the_result(operation, mode):
     source = msm.convert(msm.systems["alanine dipeptide"]["alanine_dipeptide.h5msm"])
     target = source.copy()
     options = {} if mode is None else {"in_place": mode}
-    in_place = default if mode is None else mode
+    in_place = mode is True
 
     if operation == "translate":
 

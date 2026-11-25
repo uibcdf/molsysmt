@@ -186,7 +186,7 @@ def test_recovered_append_rejects_real_inventory_changes_atomically(
         state.atom_attributes.at[1, "is_aromatic"] = False
 
     with pytest.raises(StructuralInconsistencyError, match="alignment"):
-        msm.append_structures(target, source)
+        msm.append_structures(target, source, in_place=True)
     assert target.structures.n_structures == 3
     np.testing.assert_array_equal(
         puw.get_value(target.structures.coordinates, to_unit="nm"), before

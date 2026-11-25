@@ -21,7 +21,7 @@ def test_composite_in_place_append_rejects_before_changing_any_target(container)
     targets = container([first, second])
 
     with pytest.raises(ArgumentError, match="single writable destination"):
-        msm.append_structures(targets, source, attribute_policy="strict")
+        msm.append_structures(targets, source, attribute_policy="strict", in_place=True)
 
     for system in (first, second, source):
         assert system.n_structures == 1

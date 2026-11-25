@@ -22,9 +22,12 @@ Governance rules and frozen contracts for `docs/content/user/tools/build/add_mis
    - `bonded_atom_pairs = msm.get(molsys, bonded_atom_pairs=True)`
    - `molsys.chemical_states.remove_bonds()`
    - `msm.get(molsys, n_bonds=True)`
-   - `msm.build.add_missing_bonds(molsys)`
+   - `msm.build.add_missing_bonds(molsys, in_place=True)`
    - `msm.get(molsys, n_bonds=True)`
    - `new_bonded_atom_pairs = msm.get(molsys, bonded_atom_pairs=True)`
    - `new_bonded_atom_pairs == bonded_atom_pairs`
 8. **Final Cell (Markdown)**:
    - Collapsible `{seealso}` dropdown listing related tools and Foundations in strict chronological order of first appearance.
+
+State that the default returns an independent result. Keep the in-place flag
+explicit in the example that verifies bonds on the working system.

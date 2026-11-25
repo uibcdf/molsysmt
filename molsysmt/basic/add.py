@@ -14,7 +14,7 @@ def add(
     selection="all",
     structure_indices="all",
     keep_ids=True,
-    in_place=True,
+    in_place=False,
     syntax="MolSysMT",
     attribute_policy="intersection",
     skip_digestion=False,
@@ -44,8 +44,9 @@ def add(
     keep_ids : bool, default=True
         Whether to preserve element identifiers from the input systems. Native
         chain IDs are string labels and may coincide between distinct chains.
-    in_place : bool, default=True
-        Whether to modify the input molecular system in place.
+    in_place : bool, default=False
+        Set to True to modify the target system. By default the result is
+        independent of the target.
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     attribute_policy : {'intersection', 'strict'}, default='intersection'
@@ -118,7 +119,7 @@ def add(
     >>> molsys_B = msm.convert(systems['valine dipeptide']['valine_dipeptide.h5msm'])
     >>> msm.get(molsys_A, n_molecules=True)
     1
-    >>> msm.add(molsys_A, molsys_B)
+    >>> msm.add(molsys_A, molsys_B, in_place=True)
     >>> msm.get(molsys_A, n_molecules=True)
     2
 

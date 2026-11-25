@@ -187,6 +187,6 @@ def test_public_append_preserves_association_for_native_molsys():
     target = _multistate_molsys((0,))
     source = _multistate_molsys((1, 1))
 
-    msm.append_structures(target, source)
+    msm.append_structures(target, source, in_place=True)
 
     assert msm.get(target, structure_chemical_state_index=True) == [0, 1, 1]

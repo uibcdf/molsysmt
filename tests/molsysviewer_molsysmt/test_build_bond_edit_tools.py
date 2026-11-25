@@ -146,7 +146,7 @@ def test_selected_bond_addition_preserves_native_science_and_ownership(
 @pytest.mark.parametrize("update_view", [False, True])
 def test_no_new_bonds_preserves_coverage_history_and_revision(view, update_view):
     tools = view.addons.molsysmt
-    tools.build.add_missing_bonds()
+    tools.build.add_missing_bonds(in_place=True)
     # New evidence after reconstruction must survive another no-op call.
     view.interactions.attach(
         source().interactions["empty"], name="evaluated", assume_aligned=True
@@ -154,7 +154,7 @@ def test_no_new_bonds_preserves_coverage_history_and_revision(view, update_view)
     view.regions["kept"].hide()
     before = snapshot(view)
     stored = view.molsys.chemical_states._resolve_chemical_state().bonds
-    assert tools.build.add_missing_bonds(update_view=update_view) is None
+    assert tools.build.add_missing_bonds(update_view=update_view, in_place=True) is None
     assert view.molsys.chemical_states._resolve_chemical_state().bonds is stored
     unchanged_attempt(view, before)
 
@@ -200,14 +200,16 @@ def test_deferred_bonds_compose_with_removal_and_noop_can_sync_earlier_work(view
     source_id = view.load_blocks[0]["source_id"]
     region = view.regions["kept"]
     sphere = view.shapes["anchor"]
-    tools.build.add_missing_bonds(update_view=False)
+    tools.build.add_missing_bonds(update_view=False, in_place=True)
     assert tools.get_sync_status()["state"] == "pending"
     with pytest.raises(SystemEditPendingError):
         region.hide(skip_digestion=True)
     tools.basic.remove(selection=[0], in_place=True, update_view=False)
     assert tools.get_sync_status()["pending_operations"] == 2
     expected = msm.get(view.molsys, bonded_atom_pairs=True)
-    tools.build.add_missing_bonds()  # no new bond; synchronize retained work
+    tools.build.add_missing_bonds(
+        in_place=True
+    )  # no new bond; synchronize retained work
     assert tools.get_sync_status()["state"] == "synchronized"
     assert tools.get_sync_status()["target_revision"] == 2
     assert msm.get(view.molsys, bonded_atom_pairs=True) == expected
@@ -247,7 +249,7 @@ def test_scene_retry_does_not_repeat_bond_publication():
         sys.setprofile(observe)
         try:
             with pytest.raises(SystemEditSyncError) as error:
-                view.addons.molsysmt.build.add_missing_bonds()
+                view.addons.molsysmt.build.add_missing_bonds(in_place=True)
             state = view.molsys.chemical_states._resolve_chemical_state()
             stored = state.bonds
             view.addons.molsysmt.sync_view()
@@ -265,21 +267,27 @@ def test_cached_method_rebinds_and_rejects_closed_or_empty_owner(view):
     method = view.addons.molsysmt.build.add_missing_bonds
     view.load(source(), mode="replace")
     replacement = view.molsys
-    method()
+    independent = method()
+    assert view.molsys is replacement and msm.get(replacement, n_bonds=True) == 0
+    assert msm.get(independent, n_bonds=True) > 0
+    assert independent is not replacement
+    method(in_place=True)
     assert view.molsys is replacement and msm.get(replacement, n_bonds=True) > 0
     view.close()
     with pytest.raises(RuntimeError, match="closed view"):
         method()
     with msv.new_view() as empty:
         with pytest.raises(ValueError, match="Load a molecular system"):
-            empty.addons.molsysmt.build.add_missing_bonds()
+            empty.addons.molsysmt.build.add_missing_bonds(in_place=True)
 
 
 @pytest.mark.parametrize("cutoff", ["2 angstroms", "0.2 nm", "200 pm"])
 def test_length_units_and_numeric_selection_retain_literal_pairs(view, cutoff):
     indices = msm.select(view.molsys, selection="group_index==1")
     view.addons.molsysmt.build.add_missing_bonds(
-        selection=indices, max_bond_length=cutoff
+        selection=indices,
+        max_bond_length=cutoff,
+        in_place=True,
     )
     assert msm.get(view.molsys, bonded_atom_pairs=True) == [
         [6, 7],
@@ -304,7 +312,9 @@ def test_other_states_associations_and_both_payload_encoders_keep_identity():
     with msv.new_view(molecular) as view:
         other = view.molsys.chemical_states._states[1]
         other_bonds = other.bonds
-        view.addons.molsysmt.build.add_missing_bonds(selection="group_index==1")
+        view.addons.molsysmt.build.add_missing_bonds(
+            selection="group_index==1", in_place=True
+        )
         assert other.bonds is other_bonds
         assert view.molsys.chemical_states._states[1].bonds.equals(
             before.chemical_states._states[1].bonds
