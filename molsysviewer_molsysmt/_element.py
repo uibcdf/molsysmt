@@ -20,11 +20,22 @@ from ._element_templates import _GroupTemplates
 
 class _AtomTools(_ElementUtilities):
     _NAMES = (
+        "compose_atom_maps",
         "is_atom_type",
         "normalize_atom_types",
         "get_atom_type_from_atom_name",
         "get_atom_type_from_atom_ff_type",
     )
+
+    @_utility_documentation("compose_atom_maps", "element.atom")
+    @signal(tags=["addon", "element", "maps"])
+    @arg_digest(config="molsysviewer_molsysmt._argdigest")
+    def compose_atom_maps(self, atom_maps, skip_digestion=False):
+        return self._call_explicit(
+            ("atom",),
+            "compose_atom_maps",
+            {"atom_maps": atom_maps, "skip_digestion": skip_digestion},
+        )
 
     @_utility_documentation("is_atom_type", "element.atom")
     @signal(tags=["addon", "element"])

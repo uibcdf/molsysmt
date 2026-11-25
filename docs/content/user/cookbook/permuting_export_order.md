@@ -26,7 +26,7 @@ assert transformed['report']['output_to_source_atom_indices'].tolist() == order
 This changes the whole molecular atom axis, including stored bond references.
 It does not add coordinates, establish chemical equivalence or recalculate a
 scientific assignment. Keep the original preparation/export reports; their axes
-remain historical. Use {func}`molsysmt.basic.compose_atom_maps` to compose the
+remain historical. Use {func}`molsysmt.element.atom.compose_atom_maps` to compose the
 new transform at its actual position in a workflow.
 
 If only structural data is available, the same permutation accepts native

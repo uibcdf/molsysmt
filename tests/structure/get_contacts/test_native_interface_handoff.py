@@ -98,7 +98,7 @@ def test_extraction_permutation_and_footprints_keep_source_structure_and_state(
     context = permuted["molecular_system"]
     inverse = np.full(31, -1, dtype=np.int64)
     inverse[selected] = np.arange(4)
-    report = msm.compose_atom_maps(
+    report = msm.element.atom.compose_atom_maps(
         [
             dict(
                 schema="molsysmt.atom_map@1",

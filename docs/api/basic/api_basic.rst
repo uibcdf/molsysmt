@@ -42,4 +42,3 @@ API Basic
    where_is_attribute
 
    permute_atoms
-   compose_atom_maps

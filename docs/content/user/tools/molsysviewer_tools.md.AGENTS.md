@@ -293,7 +293,8 @@ updates. Extend course prose without changing declared notebook schemas or
 existing cell IDs, code and outputs; validate raw stored schemas.
 
 
-Preserve primary-bound independent permute_atoms and explicit compose_atom_maps:
+Preserve primary-bound independent `basic.permute_atoms` and explicit
+`element.atom.compose_atom_maps`:
 full new-to-old bijections, native domain remapping, historical axes, generated
 versus representative lineage, detached reports, resident-output limits and no
 implicit adoption. File tools retain Python-process paths and explicit caller

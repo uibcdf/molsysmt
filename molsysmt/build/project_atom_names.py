@@ -44,7 +44,7 @@ def project_atom_names(
         Independent native domains with projected labels. Geometry uses protected
         shared blocks until edited. The optional molsysmt.atom_map@1 report
         retains original/output names and IDs, identity index maps and selection
-        evidence; it can be passed to compose_atom_maps.
+        evidence for molsysmt.element.atom.compose_atom_maps.
 
     Raises
     ------
@@ -79,7 +79,7 @@ def project_atom_names(
 
     See Also
     --------
-    molsysmt.basic.compose_atom_maps : Compose preparation and export maps.
+    molsysmt.element.atom.compose_atom_maps : Compose preparation and export maps.
     molsysmt.basic.set : Apply explicitly chosen atom names.
 
     Examples

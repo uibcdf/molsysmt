@@ -18,6 +18,7 @@ from molsysmt._private.smonitor import ArgumentError, UnknownAtomNameWarning
 PATHS = (
     "is_element",
     "is_composed_of",
+    "atom.compose_atom_maps",
     "atom.is_atom_type",
     "atom.normalize_atom_types",
     "atom.get_atom_type_from_atom_name",
@@ -34,6 +35,17 @@ LOCAL_SKIP = {
 ARGS = {
     "is_element": ("atom",),
     "is_composed_of": ("group", "atom"),
+    "atom.compose_atom_maps": (
+        [
+            dict(
+                schema="molsysmt.atom_map@1",
+                n_source_atoms=1,
+                n_output_atoms=1,
+                source_to_output_atom_indices=[0],
+                output_to_source_atom_indices=[0],
+            )
+        ],
+    ),
     "atom.is_atom_type": ("Ca",),
     "atom.normalize_atom_types": ("D",),
     "atom.get_atom_type_from_atom_name": ("CA",),
@@ -301,11 +313,13 @@ def test_cached_methods_replacement_close_and_other_view_lifetime(path):
         expected = method(*ARGS[path])
         with msv.demo["dialanine"] as source:
             first.load(source.molsys, mode="replace")
-        assert method(*ARGS[path]) == expected
+        np.testing.assert_equal(method(*ARGS[path]), expected)
         first.close()
         with pytest.raises(RuntimeError, match="closed view"):
             method(*ARGS[path], skip_digestion=True)
-        assert _path(other.addons.molsysmt.element, path)(*ARGS[path]) == expected
+        np.testing.assert_equal(
+            _path(other.addons.molsysmt.element, path)(*ARGS[path]), expected
+        )
         assert other.molsys is None
 
 
@@ -323,6 +337,7 @@ def test_inherited_native_examples_execute(path):
         outcome = doctest.DocTestRunner().run(example)
         assert outcome.failed == 0
         if path in {
+            "atom.compose_atom_maps",
             "atom.is_atom_type",
             "atom.normalize_atom_types",
             "atom.get_atom_type_from_atom_ff_type",

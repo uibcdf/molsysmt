@@ -336,7 +336,7 @@ def test_projection_report_composition_detached_metadata_and_public_output_edit(
             "autodock4", return_report=True
         )
         report = result["report"]
-        composed = view.addons.molsysmt.basic.compose_atom_maps([report])
+        composed = view.addons.molsysmt.element.atom.compose_atom_maps([report])
         assert composed["output_to_source_atom_indices"].tolist() == [0, 1, 5]
         assert composed["source_to_representative_atom_indices"].tolist() == [
             0,

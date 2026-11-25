@@ -60,7 +60,7 @@ def permute_atoms(
     --------
     extract
         Extracting subsets of atoms and structures.
-    compose_atom_maps
+    molsysmt.element.atom.compose_atom_maps
         Composing declared correspondence stages.
 
     Examples

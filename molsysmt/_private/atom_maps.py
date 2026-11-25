@@ -10,7 +10,7 @@ from molsysmt._private.smonitor import (
     StructuralInconsistencyError,
 )
 
-CALLER = "molsysmt.basic.compose_atom_maps"
+CALLER = "molsysmt.element.atom.compose_atom_maps"
 SCHEMA = "molsysmt.atom_map@1"
 _DIRECT = {
     SCHEMA,

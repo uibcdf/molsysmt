@@ -48,7 +48,7 @@ def test_inventory_records_real_complete_and_missing_public_routes():
         assert rows[f"build.{name}"]["exposed"]
         assert rows[f"build.{name}"]["input_kind"] == "primary"
     for path in [
-        "basic.compose_atom_maps",
+        "element.atom.compose_atom_maps",
         "basic.add",
         "basic.append_structures",
         "basic.concatenate_structures",
@@ -64,6 +64,7 @@ def test_inventory_records_real_complete_and_missing_public_routes():
         "h5msm.migrate_to_05",
     ]:
         assert rows[path]["exposed"]
+    assert "basic.compose_atom_maps" not in rows
     assert inventory["modules"]["h5msm"]["missing"] == []
     for name in (
         "get_donor_atoms",
@@ -149,6 +150,7 @@ def test_inventory_records_real_complete_and_missing_public_routes():
     received_elements = {
         "element.is_element",
         "element.is_composed_of",
+        "element.atom.compose_atom_maps",
         "element.atom.is_atom_type",
         "element.atom.normalize_atom_types",
         "element.atom.get_atom_type_from_atom_name",

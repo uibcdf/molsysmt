@@ -296,8 +296,8 @@ and installed/platform qualification remain separate.
    scope, units, PBC images and evidence. Do not attach results or override the
    core visualization API. Receive each detector/profile; do not infer that a
    generic interaction wrapper qualifies all scientific families.
-4. **Independent outputs and explicit utilities.** Receive basic.compose_atom_maps,
-   basic.permute_atoms and collection-composition routes individually. Native
+4. **Independent outputs and explicit utilities.** Receive `element.atom.compose_atom_maps`,
+   `basic.permute_atoms` and collection-composition routes individually. Native
    to/from targets and molecular_systems collections are not automatically the
    current primary. File utilities and element helpers preserve their explicit
    inputs and ownership; some are useful before any system is loaded.

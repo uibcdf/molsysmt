@@ -177,8 +177,8 @@ def test_maps_compose_with_the_existing_explicit_native_map_contract(view):
     result = view.addons.molsysmt.build.project_atom_names(
         "file:pdbqt", return_report=True
     )
-    actual = view.addons.molsysmt.basic.compose_atom_maps([result["report"]])
-    expected = msm.basic.compose_atom_maps([result["report"]])
+    actual = view.addons.molsysmt.element.atom.compose_atom_maps([result["report"]])
+    expected = msm.element.atom.compose_atom_maps([result["report"]])
     same(actual, expected)
     np.testing.assert_array_equal(actual["source_to_output_atom_indices"], np.arange(6))
     unchanged(view, before)

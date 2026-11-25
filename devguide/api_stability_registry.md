@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 178 |
+| experimental | 177 |
 | outside-contract | 11 |
 | deprecated lifecycle | 0 |
 
@@ -63,7 +63,6 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.build` | stable | active | pre-1.0 |
 | `molsysmt.chemical_states` | stable | active | 1.0.0 |
 | `molsysmt.compare` | stable | active | pre-1.0 |
-| `molsysmt.compose_atom_maps` | experimental | active | 1.0.0 |
 | `molsysmt.concatenate_structures` | stable | active | pre-1.0 |
 | `molsysmt.configure` | experimental | active | pre-1.0 |
 | `molsysmt.contains` | stable | active | pre-1.0 |
@@ -116,7 +115,6 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.basic.append_structures` | stable | active | pre-1.0 |
 | `molsysmt.basic.are_multiple_molecular_systems` | stable | active | pre-1.0 |
 | `molsysmt.basic.compare` | stable | active | pre-1.0 |
-| `molsysmt.basic.compose_atom_maps` | experimental | active | 1.0.0 |
 | `molsysmt.basic.concatenate_structures` | stable | active | pre-1.0 |
 | `molsysmt.basic.contains` | stable | active | pre-1.0 |
 | `molsysmt.basic.convert` | stable | active | pre-1.0 |
@@ -399,6 +397,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 
 | Symbol | Stability | Lifecycle | Introduced |
 | --- | --- | --- | --- |
+| `molsysmt.element.atom.compose_atom_maps` | experimental | active | 1.0.0 |
 | `molsysmt.element.atom.get_atom_type_from_atom_ff_type` | experimental | active | pre-1.0 |
 | `molsysmt.element.atom.get_atom_type_from_atom_name` | experimental | active | pre-1.0 |
 | `molsysmt.element.atom.is_atom_type` | experimental | active | pre-1.0 |

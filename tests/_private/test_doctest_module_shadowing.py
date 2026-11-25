@@ -35,7 +35,6 @@ COLLIDING_BASIC_SYMBOLS = [
     "append_structures",
     "are_multiple_molecular_systems",
     "compare",
-    "compose_atom_maps",
     "concatenate_structures",
     "contains",
     "convert",

@@ -305,7 +305,7 @@ def test_two_completed_maps_compose_through_the_existing_public_tool(native):
     second = msm.build.assess_protonation(intermediate, pH=12.0)
     output = second.apply(intermediate)
     assert output.get(n_atoms=True) == 590
-    composed = msm.basic.compose_atom_maps(
+    composed = msm.element.atom.compose_atom_maps(
         [first.to_dict()["atom_map"], second.to_dict()["atom_map"]]
     )
     direct = msm.build.assess_protonation(native, pH=12.0).to_dict()["atom_map"]

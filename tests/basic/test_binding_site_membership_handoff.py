@@ -182,7 +182,9 @@ def test_extraction_permutation_saved_axes_and_repeated_occurrences(
         )
         permuted = msm.permute_atoms(subset, [2, 0, 1], return_report=True)
         target = permuted["molecular_system"]
-        maps = msm.compose_atom_maps([declared_extraction_map(), permuted["report"]])
+        maps = msm.element.atom.compose_atom_maps(
+            [declared_extraction_map(), permuted["report"]]
+        )
         assert maps["output_to_source_atom_indices"].tolist() == [5, 1, 2]
         assert maps["source_to_output_atom_indices"].tolist() == [-1, 1, 2, -1, -1, 0]
         assert target.get(element="atom", group_index=True) == [2, 0, 1]
@@ -235,12 +237,12 @@ def test_contradictory_or_out_of_range_maps_refuse_without_partial_success(
     record[field] = value
     before = copy.deepcopy(record)
     with pytest.raises(StructuralInconsistencyError):
-        msm.compose_atom_maps([record])
+        msm.element.atom.compose_atom_maps([record])
     assert record == before
 
 
 def test_omitted_members_are_exposed_and_missing_maps_are_not_identity():
-    mapped = msm.compose_atom_maps([declared_extraction_map()])
+    mapped = msm.element.atom.compose_atom_maps([declared_extraction_map()])
     assert mapped["source_atom_status"].tolist() == [
         "omitted",
         "retained",
@@ -251,7 +253,7 @@ def test_omitted_members_are_exposed_and_missing_maps_are_not_identity():
     ]
     assert mapped["source_to_output_atom_indices"][[0, 5]].tolist() == [-1, 2]
     with pytest.raises(ArgumentError):
-        msm.compose_atom_maps([None])
+        msm.element.atom.compose_atom_maps([None])
 
 
 def test_generated_current_group_member_has_no_original_atom_index():
@@ -265,7 +267,7 @@ def test_generated_current_group_member_has_no_original_atom_index():
         puw.quantity([[[0.0, 0.0, 0.109]]], "nm"),
     )
     target = result["molecular_system"]
-    mapped = msm.compose_atom_maps([result["report"]])
+    mapped = msm.element.atom.compose_atom_maps([result["report"]])
     assert original.get(element="group", selection=[0], atom_index=True) == [[0]]
     assert target.get(element="group", selection=[0], atom_index=True) == [[0, 1]]
     assert mapped["output_to_source_atom_indices"].tolist() == [0, -1]

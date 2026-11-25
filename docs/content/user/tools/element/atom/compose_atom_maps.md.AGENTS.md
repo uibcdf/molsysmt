@@ -1,5 +1,7 @@
 # Atom-map composition contract
 
+Use the public `molsysmt.element.atom.compose_atom_maps` entry point.
+
 Preserve `Tutorial_Compose_Atom_Maps`, direct forward/inverse axes with -1,
 the separate representative map and the prohibition on treating it as a merged
 H coordinate. Keep generated atoms' absent original indices, local stage axes,

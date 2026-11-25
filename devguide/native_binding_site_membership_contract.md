@@ -53,7 +53,7 @@ completeness, binding relevance or evidence applicability after an edit.
 | `msm.select(..., chemical_state="structure", structure_indices=[s])` | Resolves the actual associated state for a chemical predicate; missing or mixed-state scope refuses | Choose one occurrence/state or separate per-state calls; do not silently use the reference state. Static inventory facts require no chemical inference. |
 | `msm.extract(...)` | Independent selected native domains, sorted unique source atoms and requested structure occurrences | Keep the known extraction correspondence explicitly: this API does not return a general atom/group/structure map report. |
 | `msm.permute_atoms(..., return_report=True)` | Complete atom bijection, both atom directions and available labels; preserved other axes and state associations | The experimental report is an atom report, not a group/structure identity certificate. |
-| `msm.compose_atom_maps(reports)` | Typed schema, counts, ranges, inverse consistency and available adjacent labels/bindings; explicit omitted/generated atoms | Declare adjacent axis association. Missing/contradictory maps refuse; valid maps do not authenticate origin or current finding. |
+| `msm.element.atom.compose_atom_maps(reports)` | Typed schema, counts, ranges, inverse consistency and available adjacent labels/bindings; explicit omitted/generated atoms | Declare adjacent axis association. Missing/contradictory maps refuse; valid maps do not authenticate origin or current finding. |
 
 Native domain attachment also checks applicable shared atom/structure alignment
 before publishing a replacement. That is an operation boundary, not proof that
@@ -99,7 +99,7 @@ extraction_map = dict(
 )
 subset = msm.extract(molsys, selection=[5, 1, 2], structure_indices=[2, 0, 2])
 permuted = msm.permute_atoms(subset, [2, 0, 1], return_report=True)
-atom_map = msm.compose_atom_maps([extraction_map, permuted["report"]])
+atom_map = msm.element.atom.compose_atom_maps([extraction_map, permuted["report"]])
 # output_to_source_atom_indices: [5, 1, 2]
 # source_to_output_atom_indices: [-1, 1, 2, -1, -1, 0]
 ```

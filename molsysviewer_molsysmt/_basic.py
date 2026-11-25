@@ -192,7 +192,7 @@ def _native_documentation(name, module="basic", *, bind_primary=True):
                     "after completed science; retry never repeats the operation. "
                     "Requires the host axis_growth capability.\n"
                 )
-        if module == "basic" and name in {"compose_atom_maps", "permute_atoms"}:
+        if module == "basic" and name == "permute_atoms":
             function.__doc__ += (
                 "\n\nView integration\n----------------\n"
                 "The native result remains independent; there is no scene update, "
@@ -200,26 +200,15 @@ def _native_documentation(name, module="basic", *, bind_primary=True):
                 "positions, not labels. Native types, errors, memory limits, "
                 "provenance and quantity records remain unchanged.\n"
             )
-            if name == "compose_atom_maps":
-                function.__doc__ += (
-                    "Explicit caller-owned reports may be composed before loading a "
-                    "system while the view is open. No managed molecular lock is "
-                    "acquired for them; inputs must remain stable during the call. "
-                    "This transports declared correspondence, not matching, "
-                    "coordinates, generated atom positions, charges or authenticated "
-                    "identity. Keep direct absent-origin -1 distinct from merged "
-                    "representatives. The map is a sidecar, not an H5MSM 0.5 domain.\n"
-                )
-            else:
-                function.__doc__ += (
-                    "The current primary is read through the serialized reader, "
-                    "including pending edits. atom_indices is the full new-to-old "
-                    "bijection; output is a separate MolSys, not an extraction or "
-                    "an in-place scene reorder. Named interactions and scientific "
-                    "domains follow native remapping; historical reports keep their "
-                    "old axes. Output remains resident; numeric estimates do not "
-                    "guarantee process RSS. Unsupported domains retain rejection.\n"
-                )
+            function.__doc__ += (
+                "The current primary is read through the serialized reader, "
+                "including pending edits. atom_indices is the full new-to-old "
+                "bijection; output is a separate MolSys, not an extraction or "
+                "an in-place scene reorder. Named interactions and scientific "
+                "domains follow native remapping; historical reports keep their "
+                "old axes. Output remains resident; numeric estimates do not "
+                "guarantee process RSS. Unsupported domains retain rejection.\n"
+            )
         if module == "h5msm":
             function.__doc__ += (
                 "\n\nView integration\n----------------\n"
@@ -1286,7 +1275,6 @@ class _BasicTools:
         "copy",
         "convert",
         "get_conversion_report",
-        "compose_atom_maps",
         "permute_atoms",
         "add",
         "append_structures",
@@ -1712,15 +1700,6 @@ class _BasicTools:
                 "from_naming_scheme": from_naming_scheme,
             },
         )
-
-    @_native_documentation("compose_atom_maps", bind_primary=False)
-    @signal(tags=["addon", "basic", "maps"])
-    @arg_digest(config="molsysviewer_molsysmt._argdigest")
-    def compose_atom_maps(self, atom_maps, skip_digestion=False):
-        from molsysmt.basic import compose_atom_maps
-
-        self._owner._view()
-        return compose_atom_maps(atom_maps, skip_digestion=skip_digestion)
 
     @_native_documentation("permute_atoms")
     @signal(tags=["addon", "basic", "maps"])

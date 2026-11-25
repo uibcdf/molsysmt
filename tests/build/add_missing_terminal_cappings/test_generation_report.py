@@ -115,7 +115,7 @@ def test_substeps_compose_heavy_repair_and_cap_new_to_new_bonds(two_chains):
     assert len(evidence["template"]["sha256"]) == 64
     assert evidence["anchor_atom_names"]["CB"]
     assert report["references"][0]["doi"] == "10.1364/JOSAA.4.000629"
-    mapped = msm.basic.compose_atom_maps([report])
+    mapped = msm.element.atom.compose_atom_maps([report])
     np.testing.assert_array_equal(
         mapped["source_to_output_atom_indices"], report["source_to_output_atom_indices"]
     )
@@ -241,7 +241,7 @@ def test_report_maps_reject_misdeclared_generation_and_bond_axes(two_chains):
         invalid = deepcopy(report)
         invalid[field] = value
         with pytest.raises(StructuralInconsistencyError):
-            msm.basic.compose_atom_maps([invalid])
+            msm.element.atom.compose_atom_maps([invalid])
 
 
 @pytest.mark.parametrize("pH,n_hydrogens", [(7.4, 2), (10.0, 1)])

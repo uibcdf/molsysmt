@@ -63,7 +63,7 @@ def test_exact_counts_whole_waters_and_maps(water):
         [1, 1, -1, -1, -1],
     )
     assert output.molecular_mechanics.partial_charge is None
-    composed = msm.basic.compose_atom_maps([report])
+    composed = msm.element.atom.compose_atom_maps([report])
     np.testing.assert_array_equal(composed["source_to_output_atom_indices"], old2new)
     report["source_to_output_atom_indices"][:] = -3
     assert not np.any(

@@ -319,7 +319,9 @@ def test_presentation_composes_through_hydrogen_projection_and_known_poses(
     parsed = msm.form.string_pdbqt_text.read_poses(
         ensemble(text), reduced, exported, return_report=True
     )
-    combined = msm.compose_atom_maps([projected["report"], exported, parsed["report"]])
+    combined = msm.element.atom.compose_atom_maps(
+        [projected["report"], exported, parsed["report"]]
+    )
     assert combined["output_to_source_atom_indices"].tolist() == [0, 1, 5]
     assert combined["source_to_representative_atom_indices"].tolist() == [
         0,

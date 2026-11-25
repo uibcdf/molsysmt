@@ -128,7 +128,7 @@ report = result["report"]
 old_to_new = report["source_to_output_atom_indices"]
 new_to_old = report["output_to_source_atom_indices"]
 generated = report["generated_atom_indices"]
-composed = msm.basic.compose_atom_maps([report])
+composed = msm.element.atom.compose_atom_maps([report])
 ```
 
 The optional result always contains native MolSys, even with another supported

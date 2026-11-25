@@ -22,7 +22,7 @@ from molsysmt.native import MolSys, Structures
 
 puw = msm.pyunitwizard
 PATHS = [
-    "basic.compose_atom_maps",
+    "element.atom.compose_atom_maps",
     "basic.permute_atoms",
     *[
         f"h5msm.{name}"
@@ -115,8 +115,10 @@ def test_compose_explicit_maps_before_loading_and_preserve_inputs():
     with msv.new_view() as view:
         tools = view.addons.molsysmt
         state, status = view.export_state(), tools.get_sync_status()
-        first = tools.basic.compose_atom_maps(maps)
-        second = tools.basic.compose_atom_maps(json.loads(json.dumps(maps)))
+        assert not hasattr(tools, "compose_atom_maps")
+        assert not hasattr(tools.basic, "compose_atom_maps")
+        first = tools.element.atom.compose_atom_maps(maps)
+        second = tools.element.atom.compose_atom_maps(json.loads(json.dumps(maps)))
         assert first["source_to_output_atom_indices"].tolist() == [1, -1]
         assert first["output_to_source_atom_indices"].tolist() == [-1, 0]
         first["output_to_source_atom_indices"][0] = 55
@@ -135,9 +137,9 @@ def test_compose_explicit_maps_before_loading_and_preserve_inputs():
 )
 def test_compose_retains_native_errors(view, maps, error):
     with pytest.raises(error) as native:
-        msm.basic.compose_atom_maps(maps)
+        msm.element.atom.compose_atom_maps(maps)
     with pytest.raises(type(native.value)):
-        view.addons.molsysmt.basic.compose_atom_maps(maps)
+        view.addons.molsysmt.element.atom.compose_atom_maps(maps)
 
 
 @pytest.mark.parametrize("report", [False, True])
@@ -479,7 +481,7 @@ def test_primary_methods_need_system_and_cached_utilities_observe_closed_view(tm
         tools.h5msm.write(tmp_path / "missing.h5msm")
     view.close()
     for method, arguments in [
-        (tools.basic.compose_atom_maps, ([atom_map(0, [])],)),
+        (tools.element.atom.compose_atom_maps, ([atom_map(0, [])],)),
         (tools.basic.permute_atoms, ([],)),
         (tools.h5msm.read, (tmp_path / "absent.h5msm",)),
         (tools.h5msm.write, (tmp_path / "absent.h5msm",)),

@@ -190,11 +190,6 @@ sections:
             agents_file: docs/content/user/tools/basic/permute_atoms.md.AGENTS.md
             description: Complete declared atom permutation with fixed non-atom axes, domain remapping and inverse maps.
             status: reviewed
-          - name: compose_atom_maps
-            file: docs/content/user/tools/basic/compose_atom_maps.md
-            agents_file: docs/content/user/tools/basic/compose_atom_maps.md.AGENTS.md
-            description: Typed atom-lineage composition, generated origins, separate fusion representatives and declared stage axes.
-            status: reviewed
           - name: capability_reports
             file: docs/content/user/tools/basic/capability_reports.md
             agents_file: docs/content/user/tools/basic/capability_reports.md.AGENTS.md
@@ -685,6 +680,11 @@ sections:
           - name: atom_types
             file: docs/content/user/tools/element/atom/atom_types.md
             agents_file: docs/content/user/tools/element/atom/atom_types.md.AGENTS.md
+          - name: compose_atom_maps
+            file: docs/content/user/tools/element/atom/compose_atom_maps.md
+            agents_file: docs/content/user/tools/element/atom/compose_atom_maps.md.AGENTS.md
+            description: Typed atom-lineage composition, generated origins, separate fusion representatives and declared stage axes.
+            status: reviewed
           - name: reference_bond_pairs
             file: docs/content/user/tools/element/group/get_bonded_atom_pairs.ipynb
             agents_file: docs/content/user/tools/element/group/get_bonded_atom_pairs.ipynb.AGENTS.md

@@ -80,7 +80,7 @@ their original method and producing software and receive a derived
 `atom_order_transform`; already stale assignments remain stale. Preparation
 history keeps its historical operation axes. The optional atom map describes
 this new transform and can be joined to earlier reports with
-{func}`molsysmt.basic.compose_atom_maps`.
+{func}`molsysmt.element.atom.compose_atom_maps`.
 
 ## Supported limits
 
@@ -106,6 +106,6 @@ See {doc}`../../cookbook/permuting_export_order` for a complete workflow.
 :::{admonition} Related Tools & References
 :class: dropdown seealso
 
-- {ref}`Tutorial_Compose_Atom_Maps`: composing declared transformation stages with {func}`molsysmt.basic.compose_atom_maps`.
+- {ref}`Tutorial_Compose_Atom_Maps`: composing declared transformation stages with {func}`molsysmt.element.atom.compose_atom_maps`.
 - {func}`molsysmt.basic.extract`: selecting subsets; a full selection does not declare a permutation.
 :::

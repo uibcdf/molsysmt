@@ -43,6 +43,10 @@ def _utility_documentation(name, module="element", *, local_skip=False):
                 "This is the native declared relation between two element-level "
                 "names, not a query of the actual contents of view.molsys.\n"
             )
+        if name == "compose_atom_maps":
+            function.__doc__ += (
+                "Keep the caller-owned reports stable during the call.\n"
+            )
         return function
 
     return decorate

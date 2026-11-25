@@ -83,7 +83,7 @@ Retain those known operation maps explicitly.
 For local input order `[8, 2, 30, 10]`, apply the complete local permutation
 `[1, 0, 3, 2]` with `msm.permute_atoms(..., return_report=True)` after extraction.
 Its atom-map report can be combined with the declared extraction map through
-`msm.compose_atom_maps`. The public composition checks map schemas, counts and
+`msm.element.atom.compose_atom_maps`. The public composition checks map schemas, counts and
 inverse/available-label consistency. It does not authenticate that two arbitrary
 assets represent the same molecule.
 

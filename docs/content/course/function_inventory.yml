@@ -40,11 +40,11 @@ molsysmt.build.project_atom_names:
   summary: "Projects export atom labels explicitly while retaining original names, IDs and index maps."
   doc_ref: "{func}`molsysmt.build.project_atom_names`"
 
-molsysmt.basic.compose_atom_maps:
-  name: "msm.basic.compose_atom_maps"
+molsysmt.element.atom.compose_atom_maps:
+  name: "msm.element.atom.compose_atom_maps"
   first_introduced_in: "Common_Core/12_Building_Repairing_and_Auditing_Systems.ipynb"
   summary: "Composes declared direct and representative atom axes across preparation and export."
-  doc_ref: "{func}`molsysmt.basic.compose_atom_maps`"
+  doc_ref: "{func}`molsysmt.element.atom.compose_atom_maps`"
 
 molsysmt.form.string_pdbqt_text.read_poses:
   name: "msm.form.string_pdbqt_text.read_poses"

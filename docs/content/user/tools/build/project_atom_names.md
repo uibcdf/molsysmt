@@ -87,11 +87,11 @@ by source index even when they were duplicated. Name matching is unnecessary.
 ```python
 import json
 
-lineage = msm.basic.compose_atom_maps([report])
+lineage = msm.element.atom.compose_atom_maps([report])
 assert lineage['source_to_output_atom_indices'].tolist() == [0, 1, 2]
 assert lineage['source_atom_names'].tolist() == ['C-long', 'H1291', 'H0']
 encoded = json.dumps(report, default=lambda value: value.tolist())
-restored = msm.basic.compose_atom_maps([json.loads(encoded)])
+restored = msm.element.atom.compose_atom_maps([json.loads(encoded)])
 assert restored['stages'][0]['renamed_atom_indices'].tolist() == [0, 1]
 ```
 

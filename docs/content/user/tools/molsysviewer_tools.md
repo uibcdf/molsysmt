@@ -3449,7 +3449,7 @@ with msv.demo["pentalanine"] as view:
     np.testing.assert_array_equal(
         report["source_to_output_atom_indices"], np.arange(source.get_n_atoms()),
     )
-    composed = view.addons.molsysmt.basic.compose_atom_maps([report])
+    composed = view.addons.molsysmt.element.atom.compose_atom_maps([report])
     assert composed["source_to_output_atom_indices"].shape == (source.get_n_atoms(),)
 ```
 
@@ -3546,7 +3546,7 @@ with msv.new_view(molsys) as view:
     assert abs(report["selected_total_charge"] - report["output_total_charge"]) <= (
         report["charge_conservation_tolerance"]
     )
-    lineage = view.addons.molsysmt.basic.compose_atom_maps([report])
+    lineage = view.addons.molsysmt.element.atom.compose_atom_maps([report])
     assert len(lineage["source_to_representative_atom_indices"]) == 24
     assert view.molsys is source
 ```
@@ -3562,7 +3562,7 @@ With `return_report=False`, the result is the independent MolSys itself. The
 optional report keeps direct output/source identity, omitted atoms, merged
 hydrogen–parent pairs and charge transfers separate. Its charge fields declare
 canonical elementary-charge units even under another presentation policy.
-`basic.compose_atom_maps` can compose this lineage; a representative parent
+`element.atom.compose_atom_maps` can compose this lineage; a representative parent
 index is not the removed hydrogen's identity or coordinate. Retained coordinates
 belong to retained atoms. Native typing/charge assignment records become derived
 and preserve their source provenance. Native scientific attribution remains
@@ -4839,13 +4839,13 @@ See {ref}`Tutorial_Get_Atom_Name_Correspondence`.
 
 ## Keeping atom correspondence and independent atom order
 
-Use `tools.basic.compose_atom_maps(atom_maps)` to compose explicit native map
+Use `tools.element.atom.compose_atom_maps(atom_maps)` to compose explicit native map
 reports, including before loading a system. It carries declared correspondence;
 it does not match molecules, authenticate identity, transfer coordinates or
 recalculate charges. Direct absent-origin `-1` and merged representatives have
-different meanings. Inputs can contain JSON lists; the result keeps native typed
-arrays and quantity records. Keep reports as sidecars: they are not an H5MSM 0.5
-domain. See {func}`molsysmt.basic.compose_atom_maps`.
+different meanings. Inputs can contain JSON lists and the result keeps native
+typed arrays and quantity records. Save reports as sidecars. See
+{func}`molsysmt.element.atom.compose_atom_maps`.
 
 ```python
 import molsysviewer as msv
@@ -4857,7 +4857,7 @@ second = dict(schema="molsysmt.atom_map@1", n_source_atoms=3, n_output_atoms=2,
               source_to_output_atom_indices=[1, -1, 0],
               output_to_source_atom_indices=[2, 0])
 with msv.new_view() as view:
-    report = view.addons.molsysmt.basic.compose_atom_maps([first, second])
+    report = view.addons.molsysmt.element.atom.compose_atom_maps([first, second])
     assert report["output_to_source_atom_indices"].tolist() == [-1, 0]
     assert view.molsys is None
 ```

@@ -24,7 +24,6 @@ _ensure_smonitor_configured(_SMONITOR_PACKAGE_ROOT)
 # to their respective internal import submodules.
 _LAZY_ATTRIBUTES = {
     "permute_atoms": (".basic", "permute_atoms"),
-    "compose_atom_maps": (".basic", "compose_atom_maps"),
     # Submodules
     "configure": ".configure",
     "core": ".core",

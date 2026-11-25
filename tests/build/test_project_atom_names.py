@@ -142,7 +142,7 @@ def test_empty_atom_axis_has_shaped_maps():
     ]:
         assert result["report"][name].shape == (0,)
         assert result["report"][name].dtype == np.int64
-    composed = msm.basic.compose_atom_maps([result["report"]])
+    composed = msm.element.atom.compose_atom_maps([result["report"]])
     assert composed["source_atom_status"].shape == (0,)
 
 
@@ -243,7 +243,7 @@ def test_rename_merge_rooted_export_pose_and_json_composition():
         ensemble(text), output, exported, return_report=True
     )
     maps = [renamed["report"], reduced["report"], exported, read["report"]]
-    result = msm.basic.compose_atom_maps(maps)
+    result = msm.element.atom.compose_atom_maps(maps)
     assert result["source_atom_names"].tolist() == [
         "C_long",
         "O_long",
@@ -255,7 +255,7 @@ def test_rename_merge_rooted_export_pose_and_json_composition():
     assert result["output_atom_names"].tolist() == ["C0", "O0", "H3"]
     assert result["output_to_source_atom_indices"].tolist() == [0, 1, 5]
     assert result["stages"][0]["renamed_atom_indices"].tolist() == list(range(6))
-    restored = msm.basic.compose_atom_maps(
+    restored = msm.element.atom.compose_atom_maps(
         json.loads(json.dumps(maps, default=lambda value: value.tolist()))
     )
     np.testing.assert_array_equal(
@@ -334,7 +334,7 @@ def test_real_generation_named_assignments_rename_and_export_preserve_provenance
     read = msm.form.string_pdbqt_text.read_poses(
         ensemble(text), output, exported, return_report=True
     )
-    mapped = msm.basic.compose_atom_maps(
+    mapped = msm.element.atom.compose_atom_maps(
         [
             added["report"],
             renamed["report"],
@@ -395,4 +395,4 @@ def test_composition_rejects_invalid_declared_name_scope(changes):
     report = project(declared_methanol(), return_report=True)["report"]
     report.update(changes)
     with pytest.raises(StructuralInconsistencyError):
-        msm.basic.compose_atom_maps([report])
+        msm.element.atom.compose_atom_maps([report])

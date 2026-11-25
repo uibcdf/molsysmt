@@ -74,7 +74,7 @@ for group in range(len(groups)):
             )
             == 1
         )
-mapped = msm.basic.compose_atom_maps([report])
+mapped = msm.element.atom.compose_atom_maps([report])
 assert mapped["source_atom_names"].tolist() == before.atom_name.tolist()
 summary = {
     "archive_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),

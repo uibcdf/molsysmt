@@ -5,7 +5,7 @@ from smonitor import signal
 from molsysmt._private.argdigest import arg_digest
 
 
-@signal(tags=["api", "basic"])
+@signal(tags=["api", "element", "atom"])
 @arg_digest()
 def compose_atom_maps(atom_maps, skip_digestion=False):
     """Composing sequential preparation, projection, export and pose atom maps.
@@ -55,7 +55,7 @@ def compose_atom_maps(atom_maps, skip_digestion=False):
     This tool transports correspondence/provenance, not coordinates, a chemical
     state, new charges or structures. It credits no scientific calculation anew.
     Save the original reports for full scientific/preparation evidence. The
-    compact result is a sidecar, not a native H5MSM 0.5 domain.
+    compact result is a sidecar.
 
     See Also
     --------
@@ -70,7 +70,7 @@ def compose_atom_maps(atom_maps, skip_digestion=False):
     ...     source_to_output_atom_indices=[0, 1], output_to_source_atom_indices=[0, 1, -1])
     >>> second = dict(schema='molsysmt.atom_map@1', n_source_atoms=3, n_output_atoms=2,
     ...     source_to_output_atom_indices=[1, -1, 0], output_to_source_atom_indices=[2, 0])
-    >>> mapped = msm.basic.compose_atom_maps([first, second])
+    >>> mapped = msm.element.atom.compose_atom_maps([first, second])
     >>> mapped['output_to_source_atom_indices'].tolist()
     [-1, 0]
     >>> mapped['source_to_output_atom_indices'].tolist()

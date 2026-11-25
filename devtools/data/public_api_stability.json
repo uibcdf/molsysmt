@@ -2365,19 +2365,12 @@
       "contract_tests": "tests/build/test_merge_nonpolar_hydrogens.py",
       "owner": "build"
     },
-    "molsysmt.compose_atom_maps": {
+    "molsysmt.element.atom.compose_atom_maps": {
       "stability": "experimental",
       "introduced": "1.0.0",
-      "owner": "root",
-      "documentation": "docs/content/user/tools/basic/compose_atom_maps.md",
-      "contract_tests": "tests/basic/test_compose_atom_maps.py"
-    },
-    "molsysmt.basic.compose_atom_maps": {
-      "stability": "experimental",
-      "introduced": "1.0.0",
-      "owner": "basic",
-      "documentation": "docs/content/user/tools/basic/compose_atom_maps.md",
-      "contract_tests": "tests/basic/test_compose_atom_maps.py"
+      "owner": "element.atom",
+      "documentation": "docs/content/user/tools/element/atom/compose_atom_maps.md",
+      "contract_tests": "tests/element/atom/test_compose_atom_maps.py"
     },
     "molsysmt.build.project_atom_names": {
       "stability": "experimental",

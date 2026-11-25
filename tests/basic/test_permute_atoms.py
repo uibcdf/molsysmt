@@ -436,7 +436,9 @@ def test_permutation_map_composes_with_projection_origins():
     permuted = msm.permute_atoms(
         source["molecular_system"], [2, 0, 1], return_report=True
     )
-    combined = msm.compose_atom_maps([source["report"], permuted["report"]])
+    combined = msm.element.atom.compose_atom_maps(
+        [source["report"], permuted["report"]]
+    )
     assert combined["source_to_output_atom_indices"].tolist() == [1, 2, -1, -1, -1, 0]
     assert combined["output_to_source_atom_indices"].tolist() == [5, 0, 1]
     assert combined["source_to_representative_atom_indices"].tolist() == [
