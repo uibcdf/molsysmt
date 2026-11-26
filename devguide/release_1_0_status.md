@@ -31,9 +31,10 @@ sections below for earlier evidence.
 
 ### BindingMT priority — 2026-11-25
 
-Pause the joint User Guide review at `Tools / Basic / Convert`. Resume that
-notebook with Diego after BindingMT completes `BindingSite` and
-`BindingInterface`. The coordinated 1.0 candidate follows the joint review.
+Resume the joint User Guide review with Diego at
+`Tools / Basic / Convert`. The accepted BindingMT `BindingSite` and
+`BindingInterface` receiving profiles complete the reason for the pause.
+The coordinated 1.0 candidate follows the joint review.
 
 BindingMT accepted the mapped 2PK4 T1 receiver. BindingMT also independently
 verified the PeptideMT K/N requests using the common MDM2 H5MSM and separate
@@ -56,10 +57,13 @@ manifest and all 18 files retained their hashes. Prior P2, P3 and first P1
 acceptances keep their original scope.
 [BindingMT #44 independent receipt](https://git.uibcdf.org/MolI/bindingmt/issues/44#issuecomment-11732).
 
-Both verified cases await the joint disposition with PeptideMT in #43 and
-#44. MolSysMT has delivered the provider inputs for these cases. Keep the
-joint documentation review paused at Convert until the two dispositions
-are recorded.
+BindingMT and PeptideMT jointly accepted both verified cases. BindingMT
+incorporated them into the 0.2.0 candidate record. The Site acceptance
+covers the K/N exchange before provider execution. The Interface acceptance
+covers the saved second P1 package with the tested provider revisions.
+[Joint K/N acceptance](https://git.uibcdf.org/MolI/bindingmt/issues/43#issuecomment-11738) ·
+[Joint second P1 acceptance](https://git.uibcdf.org/MolI/bindingmt/issues/44#issuecomment-11740) ·
+[BindingMT candidate record](https://git.uibcdf.org/MolI/bindingmt/src/commit/7f870bfdaa0b2f8b1c7098b073c52774fb7d2bb9/devguide/releases/0.2.0_candidate.md).
 
 BindingMT integrated the `msm.element.atom.compose_atom_maps` adapter on
 `main` in `d333e97fe3461321c76e8119cd4d3bd143d83bc3`, retaining the earlier
