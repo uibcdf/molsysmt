@@ -35,23 +35,31 @@ Pause the joint User Guide review at `Tools / Basic / Convert`. Resume that
 notebook with Diego after BindingMT completes `BindingSite` and
 `BindingInterface`. The coordinated 1.0 candidate follows the joint review.
 
-BindingMT accepted the mapped 2PK4 T1 receiver. The verified common MDM2
-receptor and separate C15 projection cover the molecular inputs for the first
-K/N export. BindingMT proposes `export_binding_request` with the H5MSM
-receptor, peptide sequence and declared chemistry. K supplies the verified
-region and N is built independently with the site absent. BindingMT owns the
-export and PeptideMT owns the peptide chemistry declaration. The public
-exports and their readback remain due. Revisit MolSysMT preparation if the
-later integration defines a need for partner coordinates and correspondence. [BindingMT #43 agreement](https://git.uibcdf.org/MolI/bindingmt/issues/43#issuecomment-11647).
+BindingMT accepted the mapped 2PK4 T1 receiver. BindingMT also independently
+verified the PeptideMT K/N requests using the common MDM2 H5MSM and separate
+C15 projection. The public export and readback reproduced both manifests
+byte for byte under Pint `nm/ps` and `pm/fs`. K preserved the ordered 15
+groups and 130 atoms. N ran in separate processes with access to K, C15
+and the evaluation reference blocked. The eight public calls and ten
+negative controls passed. This covers the exchange before provider
+execution. Revisit MolSysMT preparation if later integration needs
+coordinates for the partner and their correspondence.
+[BindingMT #43 independent receipt](https://git.uibcdf.org/MolI/bindingmt/issues/43#issuecomment-11731).
 
-BindingMT independently accepted the finite second P1 export from PeptideMT
-`220d4e8` with MolSysMT `be9aadc06`. The 14 schema-v2 controls verified all
-43 retained correspondences, the lost destination, generated endpoint and
-confidence on the original axis. Four schema-v1 regressions also passed. Replay
-with the current MolSysMT is due after PeptideMT migrates the two root
-`compose_atom_maps` calls in that export. Prior P2, P3 and first P1
+BindingMT repeated the finite second P1 receiving with PeptideMT `b2d15ea`,
+MolSysMT `98d662b` and BindingMT `3fe543e`. The 14 schema-v2 controls and
+four schema-v1 regressions passed across the two Pint unit policies. The
+replay exercised `molsysmt.element.atom.compose_atom_maps`, preserved the
+correspondence and original-context confidence, and retained
+`not_evaluated` with null values for the derivative observations. The
+manifest and all 18 files retained their hashes. Prior P2, P3 and first P1
 acceptances keep their original scope.
-[BindingMT #44 receipt](https://git.uibcdf.org/MolI/bindingmt/issues/44#issuecomment-11649).
+[BindingMT #44 independent receipt](https://git.uibcdf.org/MolI/bindingmt/issues/44#issuecomment-11732).
+
+Both verified cases await the joint disposition with PeptideMT in #43 and
+#44. MolSysMT has delivered the provider inputs for these cases. Keep the
+joint documentation review paused at Convert until the two dispositions
+are recorded.
 
 BindingMT integrated the `msm.element.atom.compose_atom_maps` adapter on
 `main` in `d333e97fe3461321c76e8119cd4d3bd143d83bc3`, retaining the earlier
