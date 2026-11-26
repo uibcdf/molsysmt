@@ -256,6 +256,13 @@ The {ref}`observed receptor recipe <cookbook-polymer-context-template>` tests
 1QKU ligand shells with 12/19/23 residues. Its nine missing heavy atoms remain
 outside the scope, and the complete receptor remains partial.
 
+An extracted fragment can have open covalent boundaries. Keep the parent
+atom correspondence and the boundary-bond records with the fragment. RDKit
+sanitation can perceive radicals at the cut endpoints. Conversion to
+`rdkit.Mol` raises `NotCompatibleConversionError` when that perception changes
+an explicitly declared radical electron count. Use the native fragment and
+its recorded boundary for inspection in the parent context.
+
 (Tutorial_Normalize_Aromatic_Bond_Orders)=
 ## Normalizing declared aromatic bond orders
 

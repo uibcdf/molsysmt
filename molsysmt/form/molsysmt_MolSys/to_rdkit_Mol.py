@@ -81,10 +81,12 @@ def to_rdkit_Mol(
     -----
     Declared prohibitions of implicit hydrogens are retained after sanitation,
     including aromatic NH atoms whose RDKit Kekule conversion resets that flag.
-    If sanitation inferred forbidden implicit hydrogens, conversion fails rather
-    than removing them. Charges, stored hydrogen counts and aromaticity are not
-    replaced to accommodate sanitation. A later external RDKit sanitation can
-    reinterpret its returned molecule independently of this conversion.
+    If sanitation infers forbidden implicit hydrogens or changes an explicitly
+    declared radical electron count, conversion raises NotCompatibleConversionError.
+    For example, cutting a covalent bond can produce an open fragment whose
+    endpoints are interpreted as radicals by RDKit. Charges, stored hydrogen counts
+    and aromaticity are not replaced to accommodate sanitation. A later external
+    RDKit sanitation can reinterpret the returned molecule.
 
     .. versionadded:: 1.0.0
     """
@@ -211,6 +213,23 @@ def to_rdkit_Mol(
             caller="molsysmt.form.molsysmt_MolSys.to_rdkit_Mol",
             message=f"RDKit could not sanitize the converted chemical graph: {error}",
         ) from error
+
+    if radicals is not None:
+        for atom_index, declared in enumerate(radicals):
+            if pd.isna(declared):
+                continue
+            perceived = molecule.GetAtomWithIdx(atom_index).GetNumRadicalElectrons()
+            if perceived != int(declared):
+                raise NotCompatibleConversionError(
+                    "molsysmt.MolSys",
+                    "rdkit.Mol",
+                    {"n_unpaired_electrons"},
+                    caller="molsysmt.form.molsysmt_MolSys.to_rdkit_Mol",
+                    message=(
+                        f"RDKit changed the declared radical electrons on atom "
+                        f"{atom_index} from {int(declared)} to {perceived}."
+                    ),
+                )
 
     # Kekulization temporarily permits implicit H on neutral aromatic NH atoms.
     # Restore a declared prohibition only after sanitation retained zero implicit H;

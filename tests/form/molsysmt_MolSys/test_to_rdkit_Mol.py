@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 import molsysmt as msm
+from molsysmt import NotCompatibleConversionError
 
 
 @pytest.mark.parametrize("residue_name", ["HID", "HIE", "TRP"])
@@ -30,6 +31,22 @@ def test_declared_no_implicit_hydrogen_policy_survives_aromatic_nh_sanitization(
         [atom.GetNumExplicitHs() for atom in result.GetAtoms()], expected_counts
     )
     assert all(atom.GetNumImplicitHs() == 0 for atom in result.GetAtoms())
+
+
+def test_open_peptide_fragment_rejects_inferred_radicals():
+    pytest.importorskip("rdkit")
+    template = msm.physchem.get_peptide_chemical_template(
+        ["GLY", "GLY", "GLY"], "ammonium", "carboxylate"
+    )["template"]
+    selection = msm.select(template, selection="group_index == 1")
+    fragment = msm.extract(template, selection=selection)
+    assert list(msm.get(fragment, n_unpaired_electrons=True)) == [0, 0, 0, 0]
+
+    with pytest.raises(NotCompatibleConversionError, match="declared radical electrons"):
+        msm.convert(fragment, to_form="rdkit.Mol")
+
+    molecule = msm.convert(template, to_form="rdkit.Mol")
+    assert all(atom.GetNumRadicalElectrons() == 0 for atom in molecule.GetAtoms())
 
 
 @pytest.mark.tier3

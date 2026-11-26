@@ -757,7 +757,9 @@ chemical contracts:
 
 - RDKit preserves supported native graph fields, atom and bond stereo,
   aromaticity, isotope, formal charge, conformers, namespaced identity, and
-  complete supported partial-charge properties.
+  complete supported partial-charge properties. Native export rejects changes
+  to explicitly declared radical electron counts during RDKit sanitation. This
+  includes open fragments whose covalent cut changes the perceived valence.
 - OpenFF Molecule preserves conformers, complete partial charges, rich atom and
   bond chemistry, and E/Z reference atoms. OpenFF Topology combines molecule
   graphs and complete charges but does not invent a synchronized trajectory
