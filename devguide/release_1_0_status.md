@@ -29,6 +29,30 @@ maintainer decision in #334 and a corresponding consumer return in
 Use the [frozen scope](release_1_0_scope.md) for issue admission and the dated
 sections below for earlier evidence.
 
+### BindingMT priority — 2026-11-25
+
+Pause the joint User Guide review at `Tools / Basic / Convert`. Resume that
+notebook with Diego after BindingMT completes `BindingSite` and
+`BindingInterface`. The coordinated 1.0 candidate still follows the joint
+review.
+
+BindingMT accepted the mapped 2PK4 T1 receiver and verified the shared MDM2
+receptor and the separate C15 correspondence. The remaining Site controls
+require the actual PeptideMT K and N exports. The remaining Interface P1
+control requires the export for partial atom correspondence and confidence
+bound to the original evidence. Prior T1, P2, P3 and first P1 acceptances keep
+their original scope.
+[Site #43](https://git.uibcdf.org/MolI/bindingmt/issues/43) ·
+[Interface #44](https://git.uibcdf.org/MolI/bindingmt/issues/44).
+
+[BindingMT PR #99](https://git.uibcdf.org/MolI/bindingmt/pulls/99) is ready
+for owner review under [#41](https://git.uibcdf.org/MolI/bindingmt/issues/41).
+It receives `molsysmt.element.atom.compose_atom_maps` and retains access to
+older supported providers during the dependency transition. The 461 focused
+BindingMT tests passed on each of MolSysMT `928701104` and `be9aadc06`.
+Direct replay preserved the saved T1 and MDM2/C15 maps and file digests.
+This is source evidence; package qualification is separate.
+
 ### Issue intake
 
 The 18 November board check finds zero open pull requests. MolSysMT #776
