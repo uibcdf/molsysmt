@@ -15,6 +15,8 @@ def to_openmm_System(
     dispersion_correction=False,
     ewald_error_tolerance=0.0005,
     skip_digestion=False,
+    *,
+    chemical_state="reference",
 ):
     """
     Converting from molsysmt.MolSys to openmm.System.
@@ -46,6 +48,9 @@ def to_openmm_System(
         Argument ewald_error_tolerance.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    chemical_state : str or int, default='reference'
+        State supplying the topology for parameterization. Use an explicit index
+        or 'structure' when the selected structures resolve to one state.
 
     Returns
     -------
@@ -70,6 +75,7 @@ def to_openmm_System(
         item,
         atom_indices=atom_indices,
         structure_indices=structure_indices,
+        chemical_state=chemical_state,
         skip_digestion=True,
     )
 

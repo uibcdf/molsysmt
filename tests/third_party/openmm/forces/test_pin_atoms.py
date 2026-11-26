@@ -74,6 +74,52 @@ def test_pin_atoms_1():
     assert f_expression == "0.5*k*periodicdistance(x, y, z, x0, y0, z0)^2"
 
 
+@pytest.mark.parametrize("use_simulation", [False, True])
+def test_update_pinning_centers_preserves_live_state_and_particle_order(use_simulation):
+    system = mm.System()
+    physical = mm.CustomExternalForce("500*(x*x+y*y+z*z)")
+    for i in range(2):
+        system.addParticle(1.0)
+        physical.addParticle(i, [])
+    system.addForce(physical)
+    integrator = mm.VerletIntegrator(0.001)
+    platform = mm.Platform.getPlatformByName("Reference")
+    if use_simulation:
+        item = app.Simulation(topology, system, integrator, platform)
+        context = item.context
+    else:
+        item = context = mm.Context(system, integrator, platform)
+    context.setPositions(np.zeros((2, 3)) * unit.nanometer)
+    context.setVelocities(np.full((2, 3), 0.1) * unit.nanometer / unit.picosecond)
+    forces = msm.thirds.openmm.forces
+    index = forces.pin_atoms(
+        item, force_constant="1000 kJ/(mol*nm**2)", force_group=4, pbc=False
+    )
+    before = context.getState(getPositions=True, getVelocities=True)
+    coordinates = msm.pyunitwizard.quantity([[2.0, 0, 0], [1.0, 0, 0]], "angstrom")
+    forces.set_pinned_atom_centers(item, index, [1, 0], coordinates)
+    after = context.getState(
+        getPositions=True, getVelocities=True, getEnergy=True, groups={4}
+    )
+    np.testing.assert_array_equal(
+        after.getPositions(asNumpy=True), before.getPositions(asNumpy=True)
+    )
+    np.testing.assert_array_equal(
+        after.getVelocities(asNumpy=True), before.getVelocities(asNumpy=True)
+    )
+    assert after.getPotentialEnergy().value_in_unit(
+        unit.kilojoule_per_mole
+    ) == pytest.approx(25.0)
+
+    with pytest.raises(msm.ArgumentError, match="every restrained particle"):
+        forces.set_pinned_atom_centers(item, index, [1, 1], coordinates)
+    mm.LocalEnergyMinimizer.minimize(context, tolerance=1e-7, maxIterations=50)
+    positions = context.getState(getPositions=True).getPositions(asNumpy=True)
+    np.testing.assert_allclose(
+        positions.value_in_unit(unit.nanometer), [[0.05, 0, 0], [0.1, 0, 0]], atol=1e-8
+    )
+
+
 def test_pin_atoms_2():
 
     system = mm.System()

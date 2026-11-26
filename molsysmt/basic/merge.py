@@ -69,6 +69,8 @@ def merge(
       the chosen `to_form`.
     - Lists and tuples always express per-system intent. Use a NumPy array or range when one
       index collection should be applied to every system.
+    - Native occupancy follows the selected structure and atom axes. The output
+      supplies occupancy when every contributing input supplies it.
     - For native ``MolSys`` or ``MolecularMechanics`` inputs, prepared charge/type
       columns follow the combined selected atom axis. Native charges remain numerical
       values in elementary charge. A column missing from a contributing input is

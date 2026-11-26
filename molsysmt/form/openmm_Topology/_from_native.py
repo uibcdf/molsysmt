@@ -23,7 +23,13 @@ def _openmm_element(atom_type, app):
 
 @dep_digest("openmm")
 def export_native(
-    item, box=None, atom_indices="all", skip_digestion=False, *, chemical_states=None
+    item,
+    box=None,
+    atom_indices="all",
+    skip_digestion=False,
+    *,
+    chemical_states=None,
+    chemical_state_index=None,
 ):
     """
     Converting from molsysmt.Topology to openmm.Topology.
@@ -84,7 +90,9 @@ def export_native(
     formal_charges = (
         None
         if chemical_states is None
-        else chemical_states._get_chemical_state_atom_attribute("formal_charge")
+        else chemical_states._get_chemical_state_atom_attribute(
+            "formal_charge", state_index=chemical_state_index
+        )
     )
     for atom in item.atoms.itertuples(index=True):
         tmp_element = _openmm_element(atom.atom_type, app)
@@ -106,7 +114,7 @@ def export_native(
     bonds = (
         Bonds_DataFrame()
         if chemical_states is None
-        else chemical_states._resolve_chemical_state().bonds
+        else chemical_states._resolve_chemical_state(chemical_state_index).bonds
     )
     type_by_order = {1: app.Single, 2: app.Double, 3: app.Triple}
     for bond in bonds.itertuples(index=True):

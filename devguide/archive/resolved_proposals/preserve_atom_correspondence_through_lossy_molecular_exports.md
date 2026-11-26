@@ -6,7 +6,7 @@ opened: 2026-09-22
 closed: 2026-10-24
 verification: reproduced
 area: [form, convert]
-guard: tests/basic/test_compose_atom_maps.py
+guard: tests/element/atom/test_compose_atom_maps.py
 normative:
 blocked_by: []
 supersedes: []
@@ -217,7 +217,7 @@ retains its written output axis and reuses the existing PDBQT tree validator.
 Full original readiness/inventory reports and coordinates are not duplicated.
 The result is a typed sidecar, not a molecular form or H5MSM schema extension.
 
-Primary guard: `tests/basic/test_compose_atom_maps.py`. It uses independent
+Primary guard: `tests/element/atom/test_compose_atom_maps.py`. It uses independent
 expected arrays; actual terminal/H generation, charge aggregation, writer order
 and pose pipelines; omission after a merge; incremental/JSON stages; explicit
 rename evidence; malformed maps/creation/charge records; rooted branch direction;

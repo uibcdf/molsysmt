@@ -85,6 +85,33 @@ def to_openmm_System(
     .. versionadded:: 1.0.0
     """
 
+    return _parameterize_topology(
+        item,
+        forcefield=forcefield,
+        water_model=water_model,
+        implicit_solvent=implicit_solvent,
+        non_bonded_method=non_bonded_method,
+        constraints=constraints,
+        switch_distance=switch_distance,
+        dispersion_correction=dispersion_correction,
+        ewald_error_tolerance=ewald_error_tolerance,
+    )
+
+
+def _parameterize_topology(
+    item,
+    *,
+    forcefield,
+    water_model,
+    implicit_solvent,
+    non_bonded_method,
+    constraints,
+    switch_distance=None,
+    dispersion_correction=None,
+    ewald_error_tolerance=None,
+    extra_resources=(),
+    residue_templates=None,
+):
     import openmm
     from openmm import app
 
@@ -147,10 +174,39 @@ def to_openmm_System(
         constraints, caller="molsysmt.form.openmm_Topology.to_openmm_System"
     )
 
-    engine_forcefield = app.ForceField(*resources)
-    system = engine_forcefield.createSystem(
-        item, nonbondedMethod=non_bonded_method, constraints=constraints
-    )
+    engine_forcefield = app.ForceField(*resources, *extra_resources)
+    if residue_templates:
+        # Check forced assignments before createSystem, which otherwise emits
+        # a generic exception for an explicitly mismatched template.
+        try:
+            unmatched = [
+                residue.index
+                for residue in engine_forcefield.getUnmatchedResidues(
+                    item, residue_templates
+                )
+                if residue in residue_templates
+            ]
+        except KeyError as error:
+            raise ValueError(f"Unknown OpenMM template: {error.args[0]}.") from error
+        if unmatched:
+            raise ValueError(
+                f"Explicit OpenMM templates do not match group indices {unmatched}."
+            )
+    options = {"residueTemplates": residue_templates} if residue_templates else {}
+    try:
+        system = engine_forcefield.createSystem(
+            item,
+            nonbondedMethod=non_bonded_method,
+            constraints=constraints,
+            **options,
+        )
+    except ValueError as error:
+        state_index = getattr(item, "_molsysmt_chemical_state_index", None)
+        if state_index is not None:
+            error.add_note(
+                f"MolSysMT chemical state used for parameterization: {state_index}."
+            )
+        raise
 
     if any(
         value is not None

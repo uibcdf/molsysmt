@@ -902,6 +902,7 @@ CONVERTER_ARGUMENTS = {
     ),
     "openmm.Context": (
         "atom_indices",
+        "chemical_state",
         "compression",
         "compression_opts",
         "constraints",
@@ -974,6 +975,7 @@ CONVERTER_ARGUMENTS = {
     ),
     "openmm.Simulation": (
         "atom_indices",
+        "chemical_state",
         "collisions_rate",
         "compression",
         "compression_opts",
@@ -1010,6 +1012,7 @@ CONVERTER_ARGUMENTS = {
     ),
     "openmm.System": (
         "atom_indices",
+        "chemical_state",
         "compression",
         "compression_opts",
         "constraints",
@@ -1035,6 +1038,7 @@ CONVERTER_ARGUMENTS = {
     "openmm.Topology": (
         "atom_indices",
         "box",
+        "chemical_state",
         "compression",
         "compression_opts",
         "copy_if_all",

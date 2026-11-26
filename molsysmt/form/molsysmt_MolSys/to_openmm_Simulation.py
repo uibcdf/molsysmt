@@ -23,6 +23,8 @@ def to_openmm_Simulation(
     integration_timestep="2.0 fs",
     platform="CPU",
     skip_digestion=False,
+    *,
+    chemical_state="reference",
 ):
     """
     Converting from molsysmt.MolSys to openmm.Simulation.
@@ -68,6 +70,9 @@ def to_openmm_Simulation(
         No different platform is selected on failure.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    chemical_state : str or int, default='reference'
+        State supplying the topology for parameterization. Use an explicit index
+        or 'structure' when the selected structures resolve to one state.
 
     Returns
     -------
@@ -84,7 +89,9 @@ def to_openmm_Simulation(
     )
 
     from . import get_coordinates_from_atom
-    from .to_openmm_Topology import to_openmm_Topology
+    from .to_openmm_Topology import _openmm_chemical_state_index, to_openmm_Topology
+
+    state_index = _openmm_chemical_state_index(item, chemical_state, structure_indices)
 
     if is_all(structure_indices):
         topology_structure_indices = [0]
@@ -98,6 +105,7 @@ def to_openmm_Simulation(
         item,
         atom_indices=atom_indices,
         structure_indices=topology_structure_indices,
+        chemical_state=state_index,
         skip_digestion=True,
     )
     coordinates = get_coordinates_from_atom(

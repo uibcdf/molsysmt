@@ -27,6 +27,7 @@ def molsys():
         coordinates=result.structures.coordinates,
         time=puw.quantity([5.0, 15.0, 40.0], "ps"),
         structure_id=["label-A", "label-B", "label-C"],
+        occupancy=np.arange(1, 13).reshape(3, 4) / 12,
         bioassembly={"1": _operation([0, 1])},
     )
     return result
@@ -50,6 +51,10 @@ def _assert_selected_geometry(assembled, indices, atom_indices):
         np.array([5.0, 15.0, 40.0])[indices],
     )
     assert assembled.topology.n_atoms == len(atom_indices) * 2
+    occupancy = (np.arange(1, 13).reshape(3, 4) / 12)[indices][:, atom_indices]
+    np.testing.assert_array_equal(
+        assembled.structures.occupancy, np.concatenate([occupancy, occupancy], axis=1)
+    )
 
 
 @pytest.mark.parametrize(

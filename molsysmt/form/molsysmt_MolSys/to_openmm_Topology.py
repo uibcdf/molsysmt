@@ -3,10 +3,31 @@ from smonitor import signal
 from molsysmt._private.argdigest import arg_digest
 
 
+def _openmm_chemical_state_index(item, chemical_state, structure_indices):
+    states = item.chemical_states
+    if chemical_state is None or chemical_state == "reference":
+        return states.reference_chemical_state_index if states is not None else None
+    if states is None:
+        from molsysmt._private.smonitor import StructuralInconsistencyError
+
+        raise StructuralInconsistencyError(
+            reason="OpenMM export requires an existing chemical state for this selection.",
+            caller=__name__,
+        )
+    if chemical_state == "structure":
+        return item._resolve_structure_chemical_state_index(structure_indices)
+    return states._resolve_index(chemical_state)
+
+
 @signal(tags=["conversion"])
 @arg_digest(form="molsysmt.MolSys")
 def to_openmm_Topology(
-    item, atom_indices="all", structure_indices="all", skip_digestion=False
+    item,
+    atom_indices="all",
+    structure_indices="all",
+    skip_digestion=False,
+    *,
+    chemical_state="reference",
 ):
     """
     Converting from molsysmt.MolSys to openmm.Topology.
@@ -22,6 +43,9 @@ def to_openmm_Topology(
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    chemical_state : str or int, default='reference'
+        Chemical state that supplies the stored bonds and formal charges. Use an
+        explicit index or 'structure' when all selected structures resolve to one state.
 
     Returns
     -------
@@ -43,10 +67,14 @@ def to_openmm_Topology(
             item, structure_indices=structure_indices, skip_digestion=True
         )
     )
-    return export_native(
+    state_index = _openmm_chemical_state_index(item, chemical_state, structure_indices)
+    topology = export_native(
         item.topology,
         atom_indices=atom_indices,
         chemical_states=item.chemical_states,
+        chemical_state_index=state_index,
         box=box,
         skip_digestion=True,
     )
+    topology._molsysmt_chemical_state_index = state_index
+    return topology

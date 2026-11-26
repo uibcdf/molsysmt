@@ -138,35 +138,35 @@ Use the [dependency-floor report](pending_proposals/runtime_dependency_api_floor
 for the #524 evidence and [#334](https://github.com/uibcdf/molsysmt/issues/334)
 for the active release decision.
 
-### Provider issue intake — 2026-11-26
+### Provider issue validation — 2026-11-26
 
-Forgejo has 104 open MolSysMT issues and no open MolSysMT pull requests.
-Six issues arrived since the previous intake. Two correctness concerns
-were reproduced on `853e97600` in `MolI_dev@3.14`:
+These issues are tracked on Forgejo. The same numbers on the historical
+GitHub board refer to different work. The joint documentation review and
+coordinated release qualification retain their existing order.
 
-- [#667](https://git.uibcdf.org/MolI/molsysmt/issues/667). Native merge
-  drops occupancy from the frozen 1STP witness. The two-atom input has
-  occupancies 1.0 and 0.42; both one-input and two-input merge outputs
-  report missing occupancy. The input values survive. Prioritize this
-  provider data-loss repair and verify both selected axes and assembly use.
-- [#672](https://git.uibcdf.org/MolI/molsysmt/issues/672). OpenMM
-  topology export uses the 21-bond reference graph when the input
-  structure is linked to an explicit zero-bond state. The
-  `chemical_state` keyword is rejected at the public conversion
-  boundary. Review state selection through Topology, System and Context
-  before parameterizing or reporting an explicitly selected state.
+| Forgejo issue | Verified provider result |
+| --- | --- |
+| [#667](https://git.uibcdf.org/MolI/molsysmt/issues/667) | Native merge retains occupancy when every input that contributes atoms supplies it. The frozen 1STP file preserves the 0.42 occupancy in one-input and two-input merges and all 4,004 occupancies in the four-operation assembly. The test controls both selected axes, identity and replicated assemblies, and missing occupancy. |
+| [#668](https://git.uibcdf.org/MolI/molsysmt/issues/668) | Updating installed pinning forces uses OpenMM's live parameter update. The atom axis, positions, velocities and periodic convention survive. Analytic and reordered-particle controls cover set membership, length units and isolated energy queries. |
+| [#669](https://git.uibcdf.org/MolI/molsysmt/issues/669) | An opt-in tolerance and a shared callback-iteration budget support repeated minimizations in an owned context. The reports distinguish stop reason and convergence. The controls cover a moving restraint, constrained budget exhaustion and detached alanine dipeptide. OpenMM's own nominal iteration limit applies separately to penalty cycles. |
+| [#670](https://git.uibcdf.org/MolI/molsysmt/issues/670) | The single-structure native OpenMM pH route records retained and added atoms and bonded-parent evidence. The 181L mapping composes with native terminal completion and preserves all 162 Cα coordinates. Reordered atoms, repeated IDs and a no-op are covered separately. |
+| [#671](https://git.uibcdf.org/MolI/molsysmt/issues/671) | A prepared MolSys can bind named OpenMM templates to exact group indices and include compatible XML parameter files. The 181L control builds a 2,615-particle model with the OpenMM CHARMM36 and CGenFF BENZ resources, verifies ligand bonded and nonbonded terms and has finite energy on Reference. It maps all 162 Cα and six observed ligand carbons. A separate test consumes and fingerprints a supplied XML and the mixed model rejects an incompatible forced template. |
+| [#672](https://git.uibcdf.org/MolI/molsysmt/issues/672) | The native OpenMM conversions accept an explicit or structure-resolved state and keep the reference default. Tests cover distinct bonds and formal charges, extraction, ambiguity and explicit rejection by parameterization. The conversion report names the state and audits detected limits. |
 
-The adjacent ElastNetMT requests concern
-[live restraint-center updates #668](https://git.uibcdf.org/MolI/molsysmt/issues/668),
-[minimization controls #669](https://git.uibcdf.org/MolI/molsysmt/issues/669),
-[protein hydrogen-addition maps #670](https://git.uibcdf.org/MolI/molsysmt/issues/670)
-and [explicit mixed parameters #671](https://git.uibcdf.org/MolI/molsysmt/issues/671).
-Review scope with the consumer before expanding the 1.0 candidate.
-The local OpenMM source at `ba0aa236a` supplies existing force-parameter
-updates and template registration. Its constrained minimizer can exceed
-the nominal `maxIterations` as constraint penalties change. A strict
-budget and convergence report must state which iterations and force
-measure are counted.
+The mixed-model control starts from the deposited 181L protein and benzene,
+completes native termini and supplies one explicitly declared hydrogen per
+benzene carbon to OpenMM Modeller. The 181L Amber-capped preparation is a
+different recipe. Its ACE/NME inventory did not qualify for this CHARMM36
+control. The shipped OpenMM `charmm36.xml` names the underlying CHARMM36
+and CGenFF files in its `Info` block. The validation is a provider construction
+and mapping check, independent of restraint-path validation in ElastNetMT.
+The 1STP source SHA-256 is
+`b774a319f3dd603fa3e056890e4b45a86c87ee0e45f248d7912e51b111d1a90c`.
+The OpenMM tests ran on 8.6.1 with Python 3.14 in `MolI_dev@3.14`.
+The local OpenMM source reference is `ba0aa236a`.
+The focused provider regression set passed 141 tests with Pytest Receptor.
+The two reported warnings describe terminal completion's existing
+intersection policy for B factors and occupancy.
 
 ### MolSysSketcher open-fragment receiving — 2026-11-25
 

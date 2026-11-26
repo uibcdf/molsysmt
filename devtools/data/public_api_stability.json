@@ -100,6 +100,12 @@
     }
   },
   "signature_waivers": {
+    "molsysmt/form/molsysmt_MolSys/to_openmm_Topology.py:to_openmm_Topology": "Forgejo MolSysMT #672: add keyword-only chemical_state with the existing reference default.",
+    "molsysmt/form/molsysmt_MolSys/to_openmm_System.py:to_openmm_System": "Forgejo MolSysMT #672: forward the optional chemical_state to native topology export.",
+    "molsysmt/form/molsysmt_MolSys/to_openmm_Context.py:to_openmm_Context": "Forgejo MolSysMT #672: parameterize the optional selected chemical state before creating the context.",
+    "molsysmt/form/molsysmt_MolSys/to_openmm_Simulation.py:to_openmm_Simulation": "Forgejo MolSysMT #672: parameterize the optional selected chemical state before creating the simulation.",
+    "molsysmt/third_party/openmm/forces/pin_atoms.py:pin_atoms": "Forgejo MolSysMT #668: add optional keyword-only force_group for isolated restraint-energy queries. Preserve prior positional arguments and return modes.",
+    "molsysmt/molecular_mechanics/potential_energy_minimization.py:potential_energy_minimization": "Forgejo MolSysMT #669: add keyword-only force_tolerance, max_iterations and return_report while preserving existing argument defaults and ordinary returns.",
     "molsysmt/basic/add.py:add": "Maintainer-approved pre-1.0 change under MolI/molsysmt#632: in_place defaults to False. Mutating callers pass True explicitly. Guard: tests/basic/test_in_place_contract.py::test_edit_modes_select_the_destination_and_own_the_result.",
     "molsysmt/basic/append_structures.py:append_structures": "Maintainer-approved pre-1.0 change under MolI/molsysmt#632: in_place defaults to False. Mutating callers pass True explicitly. Guard: tests/basic/test_in_place_contract.py::test_edit_modes_select_the_destination_and_own_the_result.",
     "molsysmt/build/add_missing_bonds.py:add_missing_bonds": "Maintainer-approved pre-1.0 change under MolI/molsysmt#632: in_place defaults to False. Mutating callers pass True explicitly. Guard: tests/basic/test_in_place_contract.py::test_edit_modes_select_the_destination_and_own_the_result.",

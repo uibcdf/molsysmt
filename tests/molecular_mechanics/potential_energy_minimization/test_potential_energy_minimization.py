@@ -21,6 +21,114 @@ LESSONS = [
 ] + ["Path_Alzheimer/54_Final_Project.ipynb"]
 
 
+def test_minimization_reports_budget_and_reuses_live_restraint():
+    from openmm import (
+        Context,
+        CustomExternalForce,
+        Platform,
+        System,
+        VerletIntegrator,
+        unit,
+    )
+
+    from molsysmt.third_party.openmm.forces import pin_atoms, set_pinned_atom_centers
+
+    system = System()
+    system.addParticle(1.0)
+    well = CustomExternalForce("500*(x*x+y*y+z*z)")
+    well.addParticle(0, [])
+    system.addForce(well)
+    context = Context(
+        system, VerletIntegrator(0.001), Platform.getPlatformByName("Reference")
+    )
+    context.setPositions([[0, 0, 0]] * unit.nanometer)
+    force_index = pin_atoms(
+        context, selection=[0], force_constant="1000 kJ/(mol*nm**2)", pbc=False
+    )
+    minimize = msm.molecular_mechanics.potential_energy_minimization
+    for center, expected in [(0.1, 0.05), (0.2, 0.1)]:
+        set_pinned_atom_centers(
+            context, force_index, [0], [[center, 0, 0]] * unit.nanometer
+        )
+        result = minimize(
+            context,
+            in_place=True,
+            force_tolerance="0.001 kJ/(mol*angstrom)",
+            max_iterations=20,
+            return_report=True,
+        )
+        assert result["molecular_system"] is None
+        assert result["report"]["converged"]
+        assert result["report"]["iterations"] <= 20
+        assert puw.get_value(
+            result["report"]["force_tolerance"], to_unit="kJ/(mol*nm)"
+        ) == pytest.approx(0.01)
+        xyz = context.getState(getPositions=True).getPositions(asNumpy=True)
+        np.testing.assert_allclose(
+            xyz.value_in_unit(unit.nanometer), [[expected, 0, 0]], atol=1e-6
+        )
+
+
+def test_minimization_reports_constrained_budget_and_preserves_distance():
+    from openmm import (
+        Context,
+        CustomExternalForce,
+        Platform,
+        System,
+        VerletIntegrator,
+        unit,
+    )
+
+    system = System()
+    system.addParticle(1.0)
+    system.addParticle(1.0)
+    system.addConstraint(0, 1, 0.2)
+    well = CustomExternalForce("x^4+y*y+z*z")
+    well.addParticle(0, [])
+    system.addForce(well)
+    context = Context(
+        system, VerletIntegrator(0.001), Platform.getPlatformByName("Reference")
+    )
+    context.setPositions([[2, 0, 0], [2.2, 0, 0]] * unit.nanometer)
+    result = msm.molecular_mechanics.potential_energy_minimization(
+        context,
+        in_place=True,
+        force_tolerance="1e-8 kJ/(mol*nm)",
+        max_iterations=1,
+        return_report=True,
+    )
+    report = result["report"]
+    assert report["stop_reason"] == "iteration_budget"
+    assert report["iterations"] == 1
+    assert not report["converged"]
+    assert (
+        report["force_measure"]
+        == "last_objective_gradient_rms_including_constraint_penalties"
+    )
+    assert report["final_constraint_error"] < 1e-5
+    xyz = context.getState(getPositions=True).getPositions(asNumpy=True)
+    assert np.linalg.norm(
+        np.diff(xyz.value_in_unit(unit.nanometer), axis=0)
+    ) == pytest.approx(0.2)
+
+
+def test_minimization_report_on_detached_alanine(alanine_molsys):
+    molecule = msm.extract(alanine_molsys, structure_indices=0)
+    before = puw.get_value(molecule.get(coordinates=True), to_unit="nm").copy()
+    result = msm.molecular_mechanics.potential_energy_minimization(
+        molecule,
+        platform="Reference",
+        force_tolerance="0.001 kJ/(mol*nm)",
+        max_iterations=1,
+        return_report=True,
+    )
+    assert result["molecular_system"] is not molecule
+    assert result["report"]["stop_reason"] == "iteration_budget"
+    np.testing.assert_array_equal(
+        puw.get_value(molecule.get(coordinates=True), to_unit="nm"), before
+    )
+
+
 @pytest.fixture
 def existing_engine_input(alanine_molsys, request):
     import openmm

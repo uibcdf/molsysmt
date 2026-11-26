@@ -3,12 +3,13 @@
 import tomllib
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 from packaging.requirements import Requirement
 
 import molsysmt as msm
-from molsysmt.native import MolSys
+from molsysmt.native import MolSys, Structures
 
 
 def test_optional_requirement_excludes_the_pre_formal_charge_api():
@@ -95,3 +96,51 @@ def test_exported_topology_copy_keeps_declared_charges_and_independence(source):
     assert list(target.atoms())[0].name == "N0"
     recovered = msm.convert(copied, to_form="molsysmt.MolSys")
     assert recovered.get(formal_charge=True) == [1, None, -1]
+
+
+def test_openmm_export_uses_the_explicit_or_structure_linked_state(source):
+    pytest.importorskip("openmm")
+    source.structures = Structures(
+        coordinates=msm.pyunitwizard.quantity(np.zeros((2, 3, 3)), "nm")
+    )
+    index = source.chemical_states.append_state()
+    msm.set(source, chemical_state=index, formal_charge=[-1, 0, 1])
+    msm.set(source, structure_chemical_state_index=[0, index])
+
+    explicit, report = msm.convert(
+        source, to_form="openmm.Topology", chemical_state=index, return_report=True
+    )
+    assert explicit.getNumBonds() == 0
+    assert [atom.formalCharge for atom in explicit.atoms()] == [-1, 0, 1]
+    assert report.chemical_state_index == index
+
+    extracted = msm.extract(source, selection=[2, 0], structure_indices=[1])
+    linked = msm.convert(
+        extracted, to_form="openmm.Topology", chemical_state="structure"
+    )
+    assert [atom.formalCharge for atom in linked.atoms()] == [-1, 1]
+    assert linked.getNumBonds() == 0
+    default = msm.convert(source, to_form="openmm.Topology", chemical_state="reference")
+    assert default.getNumBonds() == 2
+    assert [atom.formalCharge for atom in default.atoms()] == [1, None, -1]
+    with pytest.raises(
+        msm.StructuralInconsistencyError, match="multiple chemical states"
+    ):
+        msm.convert(source, to_form="openmm.Topology", chemical_state="structure")
+    assert source.chemical_states.reference_chemical_state_index == 0
+
+
+@pytest.mark.parametrize(
+    "target", ["openmm.System", "openmm.Context", "openmm.Simulation"]
+)
+def test_openmm_parameterization_refuses_the_incompatible_selected_state(target):
+    pytest.importorskip("openmm")
+    source = msm.convert(msm.systems["alanine dipeptide"]["alanine_dipeptide.h5msm"])
+    index = source.chemical_states.append_state()
+    msm.set(source, structure_chemical_state_index=[index])
+    with pytest.raises(ValueError, match="No template found") as caught:
+        msm.convert(source, to_form=target, chemical_state="structure")
+    assert any(
+        f"chemical state used for parameterization: {index}" in note
+        for note in caught.value.__notes__
+    )

@@ -14,6 +14,25 @@ import pytest
 import molsysmt as msm
 from molsysmt import systems
 from molsysmt._private.smonitor import NotImplementedMethodError
+from molsysmt.native import Structures
+
+
+def test_merge_retains_occupancy_on_both_selected_axes():
+    first = Structures(
+        coordinates=msm.pyunitwizard.quantity(np.zeros((3, 3, 3)), "nm"),
+        occupancy=np.arange(1, 10).reshape(3, 3) / 10,
+    )
+    second = first.copy()
+    np.testing.assert_array_equal(msm.merge([first]).occupancy, first.occupancy)
+
+    merged = msm.merge(
+        [first, second], selections=[[2, 0], [1]], structure_indices=[[2, 0], [1, 2]]
+    )
+    np.testing.assert_array_equal(merged.occupancy, [[0.9, 0.7, 0.5], [0.3, 0.1, 0.8]])
+
+    second.occupancy = None
+    assert msm.merge([first, second]).occupancy is None
+    np.testing.assert_array_equal(first.occupancy, np.arange(1, 10).reshape(3, 3) / 10)
 
 
 @pytest.fixture()

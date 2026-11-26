@@ -8,7 +8,10 @@ def digest_constraints(constraints, caller=None):
     if caller == "molsysmt.basic.get.get":
         return digest_query_flag("constraints", constraints, caller=caller)
 
-    if constraints is None and caller == "molsysmt.basic.convert.convert":
+    if constraints is None and caller in {
+        "molsysmt.basic.convert.convert",
+        "molsysmt.third_party.openmm.build_parameterized_system.build_parameterized_system",
+    }:
         return None
     if caller is not None and caller.startswith("molsysmt.form.") and ".to_" in caller:
         return constraints

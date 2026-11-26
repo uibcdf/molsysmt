@@ -1,6 +1,13 @@
 OpenMM
 ======
 
+.. currentmodule:: molsysmt.third_party.openmm
+
+.. autosummary::
+   :toctree: autosummary
+
+   build_parameterized_system
+
 .. toctree::
    :name: openmm-items
    :caption: Items

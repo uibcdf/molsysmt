@@ -46,6 +46,28 @@ remain arguments of `convert`; the report query does not interpret them. For
 example, you can inspect SD property loss without first authorizing its discard,
 but a later SDF conversion still requires explicit authorization.
 
+## Selecting a chemical state for OpenMM
+
+When converting a native MolSys to OpenMM, the default uses the source's reference
+chemical state. Use `chemical_state=2` to select state index 2, or
+`chemical_state="structure"` to follow the selected structures' association. The
+association must resolve to one state across the selection. For example, to
+export the topology associated with structure index 3 and inspect the result:
+
+```python
+topology, report = msm.convert(
+    molsys, to_form="openmm.Topology", structure_indices=3,
+    chemical_state="structure", return_report=True,
+)
+report.chemical_state_index
+```
+
+The resulting topology uses the chosen state's stored bonds and formal charges.
+For OpenMM System, Context, and Simulation, the force field still supplies the
+mechanical parameters. If it cannot parameterize the selected graph, the
+conversion raises an error that identifies the selected state. The source
+retains its complete state inventory and its structure associations.
+
 ## Retaining naming context
 
 Group labels and their declared vocabulary are distinct information. Native

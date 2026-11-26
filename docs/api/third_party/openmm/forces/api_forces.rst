@@ -15,4 +15,5 @@ API Forces
    add_plane_harmonic_restraint
    add_point_harmonic_restraint
    pin_atoms
+   set_pinned_atom_centers
 

@@ -14,6 +14,10 @@ def potential_energy_minimization(
     to_form=None,
     in_place=False,
     verbose=False,
+    *,
+    force_tolerance=None,
+    max_iterations=0,
+    return_report=False,
 ):
     """
     Minimizing potential energy with the selected engine's local optimizer.
@@ -52,14 +56,26 @@ def potential_energy_minimization(
         instead of being returned in a new molecular system.
     verbose : bool, default=False
         Whether the potential energy before and after the minimization is printed.
+    force_tolerance : quantity or None, default=None
+        Positive force threshold with dimensions of energy per length. None
+        lets the engine use its default threshold.
+    max_iterations : int, default=0
+        Budget of reported optimizer iterations. Zero removes this limit.
+        OpenMM counts across constraint-penalty cycles and projects positions
+        back onto the constraints after a budget stop.
+    return_report : bool, default=False
+        Return the result and a convergence report as a dictionary.
 
     Returns
     -------
-    molecular system or None
+    molecular system, dict or None
         When ``in_place=False``, returns a molecular system with the minimized
         coordinates in the form specified by ``to_form`` (or the original form).
         When ``in_place=True``, returns None and updates ``molecular_system`` in
         place. Existing Context/Simulation inputs operate on their engine context.
+        With return_report, the dictionary contains 'molecular_system' with the
+        ordinary value (including None in place) and 'report' with the settings,
+        stopping reason and force measure.
 
 
     Raises
@@ -86,9 +102,14 @@ def potential_energy_minimization(
     integrator, temperature, etc.).
 
     The implemented OpenMM path uses LocalEnergyMinimizer's L-BFGS algorithm
-    with engine default stopping settings. This public function does not expose
-    tolerance or iteration-count parameters. Constrained force components need
-    not all vanish. Local optimization does not guarantee the nearest or global
+    with engine default stopping settings when no overrides are supplied.
+    Convergence reports for unconstrained models measure the final force RMS.
+    Constrained reports use the last reported objective gradient, including
+    constraint penalties, and give relative distance errors at that iterate
+    and after the final constraint projection. If there was no iteration to
+    report, constrained convergence remains unavailable. The reported predicate
+    uses the requested force threshold and these distance errors.
+    Local optimization does not guarantee the nearest or global
     minimum, thermodynamic stability, equilibrium or a stable bound complex.
     Chemistry, spatial assembly and force-field parameters must already be
     appropriate. Extract one structure explicitly for a native MolSys input.
@@ -131,7 +152,7 @@ def potential_energy_minimization(
     from molsysmt import convert, copy, get_form, set
 
     if engine == "OpenMM":
-        from openmm import LocalEnergyMinimizer
+        from ._openmm_minimization import minimize
 
         form_in = get_form(molecular_system)
         source_forms = form_in if isinstance(form_in, (list, tuple)) else [form_in]
@@ -163,9 +184,10 @@ def potential_energy_minimization(
                 platform=platform,
             )
 
-        state_pre_min = context.getState(getEnergy=True)
-        LocalEnergyMinimizer.minimize(context)
-        state_post_min = context.getState(getEnergy=True, getPositions=True)
+        if verbose:
+            state_pre_min = context.getState(getEnergy=True)
+        report = minimize(context, force_tolerance, max_iterations, return_report)
+        state_post_min = context.getState(getEnergy=verbose, getPositions=True)
 
         if verbose:
             energy_pre_min = state_pre_min.getPotentialEnergy()
@@ -179,7 +201,7 @@ def potential_energy_minimization(
             if form_in not in ["openmm.Context", "openmm.Simulation"]:
                 coordinates = state_post_min.getPositions(asNumpy=True)
                 set(molecular_system, coordinates=coordinates)
-            pass
+            output = None
         else:
             if to_form is None:
                 output = (
@@ -189,7 +211,9 @@ def potential_energy_minimization(
                 output = convert(calculation_system, to_form=to_form)
             coordinates = state_post_min.getPositions(asNumpy=True)
             set(output, coordinates=coordinates)
-            return output
+        if return_report:
+            return {"molecular_system": output, "report": report}
+        return output
 
     else:
         raise NotImplementedError

@@ -1,5 +1,7 @@
 from copy import deepcopy
 
+import numpy as np
+
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
@@ -89,12 +91,14 @@ def merge(items, atom_indices="all", structure_indices="all", skip_digestion=Fal
     list_coordinates = []
     list_velocities = []
     list_b_factor = []
+    list_occupancy = []
 
     count_n_atoms = 0
 
     for aux_item, aux_atom_indices, aux_structure_indices in zip(
         items, atom_indices, structure_indices
     ):
+        aux_n_atoms = 0
         if is_all(aux_structure_indices):
             aux_n_atoms = (
                 aux_item.n_atoms if is_all(aux_atom_indices) else len(aux_atom_indices)
@@ -203,6 +207,16 @@ def merge(items, atom_indices="all", structure_indices="all", skip_digestion=Fal
                                         key + count_n_atoms
                                     ] = value
 
+        if aux_n_atoms > 0:
+            occupancy = aux_item.occupancy
+            if occupancy is not None:
+                occupancy = np.asarray(occupancy)
+                if not is_all(aux_structure_indices):
+                    occupancy = occupancy[aux_structure_indices, :]
+                if not is_all(aux_atom_indices):
+                    occupancy = occupancy[:, aux_atom_indices]
+            list_occupancy.append(occupancy)
+
         count_n_atoms += aux_n_atoms
 
     if not list_coordinates or any(ii is None for ii in list_coordinates):
@@ -220,6 +234,7 @@ def merge(items, atom_indices="all", structure_indices="all", skip_digestion=Fal
     else:
         output.b_factor = puw.utils.numpy.hstack(list_b_factor)
 
-    del (list_coordinates, list_velocities, list_b_factor)
+    if list_occupancy and all(values is not None for values in list_occupancy):
+        output.occupancy = np.concatenate(list_occupancy, axis=1)
 
     return output

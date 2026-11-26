@@ -20,6 +20,8 @@ def to_openmm_Context(
     time_step="2 femtoseconds",
     platform="CUDA",
     skip_digestion=False,
+    *,
+    chemical_state="reference",
 ):
     """
     Converting from molsysmt.MolSys to openmm.Context.
@@ -65,6 +67,9 @@ def to_openmm_Context(
         No different platform is selected on failure.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    chemical_state : str or int, default='reference'
+        State supplying the topology for parameterization. Use an explicit index
+        or 'structure' when the selected structures resolve to one state.
 
     Returns
     -------
@@ -86,6 +91,7 @@ def to_openmm_Context(
         item,
         atom_indices=atom_indices,
         structure_indices=structure_indices,
+        chemical_state=chemical_state,
         skip_digestion=True,
     )
     coordinates = get_coordinates_from_atom(

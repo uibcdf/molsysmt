@@ -1088,7 +1088,7 @@ def _audit_registered_profile(
     return []
 
 
-def _native_multistate_has(item, source_form, attribute):
+def _native_multistate_has(item, source_form, attribute, state_index=None):
     states = (
         item.chemical_states
         if source_form in {"molsysmt.MolSys", "molsysmt.MolSysBuilder"}
@@ -1096,6 +1096,11 @@ def _native_multistate_has(item, source_form, attribute):
     )
     if states is None:
         return None
+    inventory = (
+        states._states
+        if state_index is None
+        else (states._resolve_chemical_state(state_index),)
+    )
     atom_columns = {
         "formal_charge": "formal_charge",
         "atom_is_aromatic": "is_aromatic",
@@ -1124,13 +1129,13 @@ def _native_multistate_has(item, source_form, attribute):
         return any(
             column in state.atom_attributes
             and state.atom_attributes[column].notna().any()
-            for state in states._states
+            for state in inventory
         )
     if attribute in bond_columns:
         column = bond_columns[attribute]
         return any(
             column in state.bonds and state.bonds[column].notna().any()
-            for state in states._states
+            for state in inventory
         )
     if attribute in {
         "connectivity_completeness",
@@ -1149,29 +1154,30 @@ def _native_multistate_has(item, source_form, attribute):
         "inner_bonded_atoms",
         "inner_bonded_atom_pairs",
     }:
-        return any(len(state.bonds) for state in states._states)
+        return any(len(state.bonds) for state in inventory)
     if attribute == "component_index":
         return any(
             len(state.components) or state.component_indices.notna().any()
-            for state in states._states
+            for state in inventory
         )
     if attribute in {"component_id", "component_name", "component_type"}:
-        return any(
-            state.components[attribute].notna().any() for state in states._states
-        )
+        return any(state.components[attribute].notna().any() for state in inventory)
     return None
 
 
-def _instance_has(module, item, attribute, source_form):
+def _instance_has(module, item, attribute, source_form, state_index=None):
     if not module.attributes.get(attribute, False):
         return False
     if source_form in {"molsysmt.MolSys", "molsysmt.MolSysBuilder"}:
         states = item.chemical_states
         if states is not None and (
-            states.n_chemical_states != 1
-            and states.reference_chemical_state_index is None
+            state_index is not None
+            or (
+                states.n_chemical_states != 1
+                and states.reference_chemical_state_index is None
+            )
         ):
-            output = _native_multistate_has(item, source_form, attribute)
+            output = _native_multistate_has(item, source_form, attribute, state_index)
             if output is not None:
                 return output
     return bool(
@@ -1196,6 +1202,22 @@ def build_conversion_report(
 
     target_form = _canonical_target_form(to_form)
     source_item, source_form = _single_source(molecular_system, from_form)
+    chemical_state_index = None
+    if (
+        source_item is not None
+        and source_form == "molsysmt.MolSys"
+        and target_form
+        in {"openmm.Topology", "openmm.System", "openmm.Context", "openmm.Simulation"}
+    ):
+        from molsysmt.form.molsysmt_MolSys.to_openmm_Topology import (
+            _openmm_chemical_state_index,
+        )
+
+        chemical_state_index = _openmm_chemical_state_index(
+            source_item,
+            (converter_options or {}).get("chemical_state", "reference"),
+            structure_indices,
+        )
     from molsysmt._private.naming_fidelity import audit as audit_naming
     from molsysmt._private.naming_fidelity import audit_analysis_projection
 
@@ -1385,7 +1407,11 @@ def build_conversion_report(
                     # reports still describe the dependency-free default.
                     continue
                 if _instance_has(
-                    inspection_module, inspection_item, attribute, inspection_form
+                    inspection_module,
+                    inspection_item,
+                    attribute,
+                    inspection_form,
+                    chemical_state_index,
                 ) and not target_attributes.get(attribute, False):
                     issues.append(
                         ConversionIssue(
@@ -1602,4 +1628,5 @@ def build_conversion_report(
         audited_scopes=audited_scopes,
         is_exhaustive=is_exhaustive,
         issues=tuple(issues),
+        chemical_state_index=chemical_state_index,
     )
