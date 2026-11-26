@@ -138,6 +138,36 @@ Use the [dependency-floor report](pending_proposals/runtime_dependency_api_floor
 for the #524 evidence and [#334](https://github.com/uibcdf/molsysmt/issues/334)
 for the active release decision.
 
+### Provider issue intake — 2026-11-26
+
+Forgejo has 104 open MolSysMT issues and no open MolSysMT pull requests.
+Six issues arrived since the previous intake. Two correctness concerns
+were reproduced on `853e97600` in `MolI_dev@3.14`:
+
+- [#667](https://git.uibcdf.org/MolI/molsysmt/issues/667). Native merge
+  drops occupancy from the frozen 1STP witness. The two-atom input has
+  occupancies 1.0 and 0.42; both one-input and two-input merge outputs
+  report missing occupancy. The input values survive. Prioritize this
+  provider data-loss repair and verify both selected axes and assembly use.
+- [#672](https://git.uibcdf.org/MolI/molsysmt/issues/672). OpenMM
+  topology export uses the 21-bond reference graph when the input
+  structure is linked to an explicit zero-bond state. The
+  `chemical_state` keyword is rejected at the public conversion
+  boundary. Review state selection through Topology, System and Context
+  before parameterizing or reporting an explicitly selected state.
+
+The adjacent ElastNetMT requests concern
+[live restraint-center updates #668](https://git.uibcdf.org/MolI/molsysmt/issues/668),
+[minimization controls #669](https://git.uibcdf.org/MolI/molsysmt/issues/669),
+[protein hydrogen-addition maps #670](https://git.uibcdf.org/MolI/molsysmt/issues/670)
+and [explicit mixed parameters #671](https://git.uibcdf.org/MolI/molsysmt/issues/671).
+Review scope with the consumer before expanding the 1.0 candidate.
+The local OpenMM source at `ba0aa236a` supplies existing force-parameter
+updates and template registration. Its constrained minimizer can exceed
+the nominal `maxIterations` as constraint penalties change. A strict
+budget and convergence report must state which iterations and force
+measure are counted.
+
 ### MolSysSketcher open-fragment receiving — 2026-11-25
 
 [MolSysMT #662](https://git.uibcdf.org/MolI/molsysmt/issues/662) requests
@@ -164,6 +194,13 @@ atom. Receiving the open-fragment boundary in a depiction remains with
 MolSysSketcher under the shared #662 scope. The ZIP was downloaded from the
 Forgejo attachment and its SHA-256 matched the local reference.
 [Delivery and consumer request](https://git.uibcdf.org/MolI/molsysmt/issues/662#issuecomment-11824).
+
+MolSysSketcher integrated the four source-bound continuations in
+`3b8affd26026bfed3738c5eb978ceaed7c325c63`. Chromium and Qt checks
+confirmed the drawing, inspection and preservation through saved files and
+SVG. The consumer confirmed that the delivered fields suffice for this
+profile. #662 retains the broader chemistry-ready reference scope.
+[MolSysSketcher acceptance](https://git.uibcdf.org/MolI/molsysmt/issues/662#issuecomment-11870).
 
 ### Joint review intake — 2026-11-25
 
