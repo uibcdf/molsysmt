@@ -65,6 +65,53 @@ the import from that artifact and notify BindingMT #41 of its exact version
 and build so BindingMT can set its dependency floor.
 [BindingMT #41 integration and version request](https://git.uibcdf.org/MolI/bindingmt/issues/41#issuecomment-11651).
 
+#### BindingMT #41 package verification
+
+The [Anaconda file inventory](https://anaconda.org/uibcdf/molsysmt/files)
+still puts 0.23.0 build 0 on the public `main` label and 1.0.0 ABI3 build 0
+on `staging` only. Both producers predate the move in `8d580c078`. On
+2026-11-25, SHA-256 verification and direct inspection of the two Linux x86-64
+archives confirmed that both lack the `element.atom` export and implementation.
+The public archive's SHA-256 is
+`7ff102db1ceb3a6098b5c020193a2bef1c5eaa4dbcbc5a0b472ee2fa44a1971b`.
+The historical staging archive's SHA-256 is
+`f3354b2d34ed9152d41c71119b46b13f064b40e076af20e97771891e032640dd`.
+
+When the coordinated release produces the new payload, run this check using
+the clean environment that received the exact SHA-256-verified Conda file.
+Invoke it from outside the checkouts. Preserve the reported distribution
+version, the producer SHA, the archive filename, build, platform, channel
+label and SHA-256 in the existing installed receipt before notifying
+BindingMT #41.
+
+```bash
+python -I - <<'PYTHON'
+from importlib.metadata import version
+from pathlib import Path
+import sys
+
+import molsysmt as msm
+
+module_path = Path(msm.__file__).resolve()
+assert module_path.is_relative_to(Path(sys.prefix).resolve())
+report = {
+    "schema": "molsysmt.atom_map@1",
+    "n_source_atoms": 3,
+    "n_output_atoms": 3,
+    "source_to_output_atom_indices": [1, -1, 0],
+    "output_to_source_atom_indices": [2, 0, -1],
+}
+result = msm.element.atom.compose_atom_maps([report])
+assert result["source_to_output_atom_indices"].tolist() == [1, -1, 0]
+assert result["output_to_source_atom_indices"].tolist() == [2, 0, -1]
+assert result["generated_output_atom_indices"].tolist() == [2]
+print(version("molsysmt"), module_path)
+PYTHON
+```
+
+The minimum compatible version remains pending the verified distribution.
+BindingMT's integrated adapter lets source receiving continue in the meantime.
+
 ### Issue intake
 
 The 18 November board check finds zero open pull requests. MolSysMT #776
