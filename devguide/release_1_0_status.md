@@ -141,7 +141,7 @@ for the active release decision.
 ### MolSysSketcher open-fragment receiving — 2026-11-25
 
 [MolSysMT #662](https://git.uibcdf.org/MolI/molsysmt/issues/662) requests
-a source-mapped reference with explicit covalent boundaries. The local
+a source-mapped reference with explicit covalent boundaries. The delivered
 1BRS reference prepared using `fb179e027` contains the deposited model 1,
 assembly 1 glycine groups A 40 and D 43 as open H5MSM 1.0 fragments.
 Each fragment keeps four deposited heavy atoms and records two boundary
@@ -161,7 +161,9 @@ real fragments refuse RDKit export and keep their native atom records. A
 declared methyl radical still round-trips. The consumer's current
 prepared-molecule profile binds every depiction atom to a real source
 atom. Receiving the open-fragment boundary in a depiction remains with
-MolSysSketcher under the shared #662 scope.
+MolSysSketcher under the shared #662 scope. The ZIP was downloaded from the
+Forgejo attachment and its SHA-256 matched the local reference.
+[Delivery and consumer request](https://git.uibcdf.org/MolI/molsysmt/issues/662#issuecomment-11824).
 
 ### Joint review intake — 2026-11-25
 
