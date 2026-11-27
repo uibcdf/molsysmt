@@ -57,6 +57,9 @@ def merge(
         If any input molecular system has an unsupported form.
     ArgumentError
         If input arguments are invalid or inconsistent in length or compatibility.
+    StructuralInconsistencyError
+        If the native inputs cannot align the represented domains or the number
+        of selected structures.
 
 
     Notes
@@ -69,6 +72,15 @@ def merge(
       the chosen `to_form`.
     - Lists and tuples always express per-system intent. Use a NumPy array or range when one
       index collection should be applied to every system.
+    - Native ``MolSys`` inputs can all omit chemistry or all supply one chemical
+      state and a topology each. When chemistry is absent throughout, the
+      topology must also be present throughout or absent throughout.
+    - For geometry from sources with different domain availability, choose
+      ``to_form='molsysmt.Structures'``. Converting that result to ``MolSys``
+      leaves topology and chemical states absent. When an explicit atom order
+      matters, convert the complete atom axes to ``Structures`` before passing
+      the ordered selections to ``merge``. Conversion can use source order for
+      atom subsets.
     - Native occupancy follows the selected structure and atom axes. The output
       supplies occupancy when every contributing input supplies it.
     - For native ``MolSys`` or ``MolecularMechanics`` inputs, prepared charge/type
@@ -102,6 +114,12 @@ def merge(
     >>> msm.basic.get(molsys_merged, n_peptides=True)
     2
 
+    >>> from molsysmt.native import Structures
+    >>> points = msm.pyunitwizard.quantity([[[0., 0., 0.], [1., 0., 0.]]], 'nm')
+    >>> geometry = msm.convert(Structures(coordinates=points), to_form='molsysmt.MolSys')
+    >>> combined = msm.merge([geometry, geometry], selections=[[1], [0]])
+    >>> msm.get(combined, n_atoms=True), combined.chemical_states is None
+    (2, True)
 
     .. admonition:: Tutorial with more examples
 

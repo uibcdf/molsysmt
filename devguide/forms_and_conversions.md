@@ -1100,6 +1100,30 @@ missing ChemicalStates stays absent. Full-axis conflicts and malformed copy
 options retain the existing public rejection. No whole-system intermediate
 snapshot or new reconstruction algorithm is required.
 
+## Geometry-only merge
+
+`basic.merge` with `to_form='molsysmt.Structures'` combines geometry from
+inputs that provide coordinates, including mixtures of chemistry-bearing
+systems and coordinate-only nodes. Resolve the source atom indices first and
+convert the full atom axes to `Structures` before applying an ordered atom
+selection. A converter can canonicalize a requested atom subset, as the XYZ
+adapter does. The native `Structures` merge then retains input order and the
+selected atom order within each input block. Converting the result to `MolSys`
+preserves geometry with both topology and chemistry absent.
+
+A native `MolSys` merge of sources that all omit `ChemicalStates` now leaves
+that domain absent. Topology is merged when every input provides it. An assembly
+of structures-only systems keeps topology absent. Mixed topology availability
+requires an explicit geometry projection. A represented chemical domain still
+requires one state per source with full topology availability. A present
+zero-state collection and a multistate collection require an alignment policy.
+
+The [source guard](../tests/basic/merge/test_merge_extended.py) checks reordered
+atom and structure axes, absence and alignment, and a H5MSM 1.0 round trip of
+162 lysozyme Cα nodes plus two points. The
+[User Guide example](../docs/content/user/tools/basic/merge.ipynb) gives the
+source-index mapping recipe. [Forgejo #677](https://git.uibcdf.org/MolI/molsysmt/issues/677).
+
 ## Trusted native object checkpoints
 
 Native `MolSys` objects support Python's ordinary `pickle.dump`/`pickle.load`

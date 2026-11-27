@@ -138,6 +138,19 @@ Use the [dependency-floor report](pending_proposals/runtime_dependency_api_floor
 for the #524 evidence and [#334](https://github.com/uibcdf/molsysmt/issues/334)
 for the active release decision.
 
+### Geometry composition for ElastNetMT — 2026-11-27
+
+[Forgejo #677](https://git.uibcdf.org/MolI/molsysmt/issues/677) has a public
+geometry route through `merge(..., to_form='molsysmt.Structures')` and an
+optional conversion to a partial `MolSys`. The executed control maps all 162
+Cα coordinates from 181L and two explicitly ordered coordinate-only nodes.
+The H5MSM 1.0 readback retains the coordinate axis and the absent topology
+and chemical domains. The native merge now also composes systems that all
+lack chemistry and share topology availability. The 113-case local
+regression set covers the strict one-state union, selected axes, native
+partial-domain operations, H5MSM and assembly occupancy. [Contract and
+source guard](forms_and_conversions.md#geometry-only-merge).
+
 ### Provider issue validation — 2026-11-26
 
 These issues are tracked on Forgejo. The same numbers on the historical

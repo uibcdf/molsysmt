@@ -1,5 +1,5 @@
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import ArgumentError
+from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 from molsysmt._private.variables import is_all
 
 
@@ -31,7 +31,9 @@ def merge(
     Returns
     -------
     molsysmt.MolSys
-        Resulting object in molsysmt.MolSys form.
+        Combined system with a chemical domain only when its inputs supply
+        chemical states. The topology domain also remains absent when every
+        input lacks it.
 
 
     .. versionadded:: 1.0.0
@@ -67,38 +69,62 @@ def merge(
             caller="molsysmt.form.molsysmt_MolSys.merge.py",
         )
 
+    caller = "molsysmt.form.molsysmt_MolSys.merge"
+    if any(item.interactions for item in items):
+        raise ValueError(
+            "Merging source analyses requires an explicit analysis-merge policy."
+        )
+
+    chemistries = [item.chemical_states for item in items]
+    has_chemistry = any(current is not None for current in chemistries)
+    if has_chemistry and any(
+        current is None or current.n_chemical_states != 1 for current in chemistries
+    ):
+        raise StructuralInconsistencyError(
+            reason=(
+                "Molecular merge requires one state per source when a chemical "
+                "domain is present. For a geometry-only result, use "
+                "to_form='molsysmt.Structures'."
+            ),
+            caller=caller,
+        )
+
     topologies = [item.topology for item in items]
-    topology = merge_molsysmt_Topology(
-        topologies, atom_indices=atom_indices, keep_ids=keep_ids, skip_digestion=True
-    )
-    from molsysmt.native._chemical_merge import union
+    if all(topology is not None for topology in topologies):
+        topology = merge_molsysmt_Topology(
+            topologies, atom_indices=atom_indices, keep_ids=keep_ids, skip_digestion=True
+        )
+    elif has_chemistry or any(topology is not None for topology in topologies):
+        raise StructuralInconsistencyError(
+            reason=(
+                "Molecular merge requires a topology from each source when a "
+                "topology or chemical domain is present. For a geometry-only "
+                "result, use to_form='molsysmt.Structures'."
+            ),
+            caller=caller,
+        )
+    else:
+        topology = None
 
     states = None
-    offset_topology = None
-    for item, selected in zip(items, atom_indices):
-        if item.interactions:
-            raise ValueError(
-                "Merging source analyses requires an explicit analysis-merge policy."
-            )
-        current = item.chemical_states
-        if current is None or current.n_chemical_states != 1:
-            from molsysmt._private.smonitor import StructuralInconsistencyError
+    if has_chemistry:
+        from molsysmt.native._chemical_merge import union
 
-            raise StructuralInconsistencyError(
-                reason="Molecular merge requires one state per source and explicit alignment otherwise.",
-                caller="molsysmt.form.molsysmt_MolSys.merge",
+        offset_topology = None
+        for source_topology, current, selected in zip(
+            topologies, chemistries, atom_indices
+        ):
+            projected = source_topology.extract(
+                atom_indices=selected, copy_if_all=True, skip_digestion=True
             )
-        projected = item.topology.extract(
-            atom_indices=selected, copy_if_all=True, skip_digestion=True
-        )
-        if states is None:
-            states = (
-                current.copy() if is_all(selected) else current._extract_atoms(selected)
-            )
-            offset_topology = projected
-        else:
-            offset_topology.add(projected, keep_ids=keep_ids, skip_digestion=True)
-            states = union(states, current, selected, offset_topology, keep_ids)
+            if states is None:
+                states = (
+                    current.copy() if is_all(selected) else current._extract_atoms(selected)
+                )
+                offset_topology = projected
+            else:
+                offset_topology.add(projected, keep_ids=keep_ids, skip_digestion=True)
+                states = union(states, current, selected, offset_topology, keep_ids)
     structures = merge_molsysmt_Structures(
         [ii.structures for ii in items],
         atom_indices=atom_indices,

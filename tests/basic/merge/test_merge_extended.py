@@ -12,8 +12,12 @@ import pandas as pd
 import pytest
 
 import molsysmt as msm
+from molsysmt import pyunitwizard as puw
 from molsysmt import systems
-from molsysmt._private.smonitor import NotImplementedMethodError
+from molsysmt._private.smonitor import (
+    NotImplementedMethodError,
+    StructuralInconsistencyError,
+)
 from molsysmt.native import Structures
 
 
@@ -216,6 +220,100 @@ def test_merge_offsets_normalized_bond_atom_references(ala_molsys):
     assert directional["acceptor_atom_index"] == atom1 + offset
     assert directional["stereo_atom1_index"] == atom1 + offset
     assert directional["stereo_atom2_index"] == atom2 + offset
+
+
+@pytest.mark.parametrize("with_topology", [False, True])
+def test_merge_without_chemical_states_preserves_both_ordered_axes(with_topology):
+    first_xyz = np.arange(27.0).reshape(3, 3, 3)
+    second_xyz = np.arange(18.0).reshape(3, 2, 3) + 50.0
+    inputs = []
+    for values in (first_xyz, second_xyz):
+        coordinates = puw.quantity(values, "nm")
+        source = coordinates if with_topology else Structures(coordinates=coordinates)
+        inputs.append(msm.convert(source, to_form="molsysmt.MolSys"))
+
+    merged = msm.merge(
+        inputs,
+        selections=[[2, 0], [1, 0]],
+        structure_indices=[[2, 0], [0, 2]],
+    )
+    assert msm.get_form(merged) == "molsysmt.MolSys"
+    assert merged.chemical_states is None
+    assert (merged.topology is not None) is with_topology
+    if with_topology:
+        assert merged.topology.n_atoms == 4
+
+    expected = np.concatenate(
+        [first_xyz[[2, 0]][:, [2, 0]], second_xyz[[0, 2]][:, [1, 0]]], axis=1
+    )
+    coordinates = msm.get(merged, coordinates=True)
+    assert puw.has_unit(coordinates, "nm")
+    np.testing.assert_array_equal(puw.get_value(coordinates, to_unit="nm"), expected)
+    for source, values in zip(inputs, (first_xyz, second_xyz)):
+        actual = puw.get_value(msm.get(source, coordinates=True), to_unit="nm")
+        np.testing.assert_array_equal(actual, values)
+
+
+def test_merge_projects_protein_and_coordinate_only_nodes_in_source_order(tmp_path):
+    protein = systems["T4 lysozyme L99A"]["181l.pdb"]
+    bead_xyz = np.array([[[1.0, 0.5, 0.2], [1.4, 0.5, 0.2]]])
+    beads = msm.convert(puw.quantity(bead_xyz, "nm"), to_form="molsysmt.MolSys")
+    protein_indices = msm.select(protein, selection='atom_name == "CA"')
+    assert len(protein_indices) == 162
+    bead_indices = [1, 0]
+    selections = [protein_indices, bead_indices]
+
+    with pytest.raises(StructuralInconsistencyError, match="one state per source"):
+        msm.merge([protein, beads], selections=selections, to_form="molsysmt.MolSys")
+    cloud = msm.merge(
+        [protein, beads],
+        selections=selections,
+        structure_indices=[0, 0],
+        to_form="molsysmt.Structures",
+    )
+    expected_protein = puw.get_value(msm.get(protein, coordinates=True), to_unit="nm")
+    assert cloud.n_structures == 1
+    assert cloud.n_atoms == 164
+    output = puw.get_value(cloud.coordinates, to_unit="nm")
+    np.testing.assert_array_equal(output[:, :162], expected_protein[:, protein_indices])
+    np.testing.assert_array_equal(output[:, 162:], bead_xyz[:, bead_indices])
+
+    geometry = msm.convert(cloud, to_form="molsysmt.MolSys")
+    path = str(tmp_path / "nodes.h5msm")
+    msm.h5msm.write(geometry, path)
+    restored = msm.convert(path, to_form="molsysmt.MolSys")
+    assert restored.topology is None
+    assert restored.chemical_states is None
+    restored_xyz = puw.get_value(msm.get(restored, coordinates=True), to_unit="nm")
+    np.testing.assert_array_equal(restored_xyz, output)
+
+
+@pytest.mark.parametrize("n_states", [0, 2])
+def test_merge_preserves_rejection_of_unaligned_declared_chemistry(ala_molsys, n_states):
+    source = msm.convert(
+        [ala_molsys.topology, ala_molsys.structures], to_form="molsysmt.MolSys"
+    )
+    states = msm.ChemicalStates(n_atoms=source.topology.n_atoms)
+    for _ in range(n_states):
+        states.append_state()
+    source.chemical_states = states
+
+    with pytest.raises(StructuralInconsistencyError, match="one state per source"):
+        msm.merge([ala_molsys, source])
+
+
+def test_merge_requests_explicit_geometry_projection_for_mixed_topology_availability():
+    coordinates = puw.quantity([[[1.0, 2.0, 3.0]]], "nm")
+    with_inventory = msm.convert(coordinates, to_form="molsysmt.MolSys")
+    without_inventory = msm.convert(
+        Structures(coordinates=coordinates), to_form="molsysmt.MolSys"
+    )
+    with pytest.raises(
+        StructuralInconsistencyError, match="requires a topology from each source"
+    ):
+        msm.merge([with_inventory, without_inventory])
+    cloud = msm.merge([with_inventory, without_inventory], to_form="molsysmt.Structures")
+    assert cloud.n_atoms == 2
 
 
 # ---------------------------------------------------------------------------
