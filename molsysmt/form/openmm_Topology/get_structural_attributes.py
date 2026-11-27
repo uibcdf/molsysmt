@@ -9,6 +9,20 @@ from molsysmt._private.variables import is_all
 form = "openmm.Topology"
 
 
+def _box_quantity(item, structure_indices):
+    """Select periodic box vectors in the units provided by OpenMM."""
+    if structure_indices is None:
+        return None
+    box = item.getPeriodicBoxVectors()
+    if box is None:
+        return None
+    unit = puw.get_unit(box)
+    vectors = np.array(puw.get_value(box)).reshape(1, 3, 3)
+    if not is_all(structure_indices):
+        vectors = vectors[structure_indices]
+    return vectors * unit
+
+
 #######################################################################
 #                 To be customized for each form                      #
 #######################################################################
@@ -39,23 +53,8 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if structure_indices is None:
-        return None
-
-    box = item.getPeriodicBoxVectors()
-
-    output = None
-
-    if box is not None:
-        unit = puw.get_unit(box)
-        box = np.array(puw.get_value(box))
-        box = box.reshape(1, box.shape[0], box.shape[1])
-        box = box * unit
-        output = puw.standardize(box)
-        if not is_all(structure_indices):
-            output = output[structure_indices, :, :]
-
-    return output
+    box = _box_quantity(item, structure_indices)
+    return None if box is None else puw.standardize(box)
 
 
 # List of functions to be imported

@@ -22,6 +22,23 @@ import pandas as pd
 
 from molsysmt._private.residue_templates import load_residue_template
 
+_ATOM_MECHANICS_FIELDS = ("atoms_ff", "partial_charge_assignment", "atom_type_assignment")
+
+
+def _check_mechanics_expansion(mechanics, policy, caller):
+    if policy == "strict" and mechanics is not None:
+        fields = [
+            name for name in _ATOM_MECHANICS_FIELDS if getattr(mechanics, name) is not None
+        ]
+        if fields:
+            from molsysmt._private.smonitor import StructuralInconsistencyError
+
+            raise StructuralInconsistencyError(
+                reason="Atom-domain expansion cannot retain these mechanical attributes: "
+                + ", ".join(fields),
+                caller=caller,
+            )
+
 # ---------------------------------------------------------------------------
 # Least-RMSD placement of missing atoms within an existing group
 # ---------------------------------------------------------------------------
@@ -220,7 +237,9 @@ def append_atoms_to_molsys(
     native_molsys : object
         Argument native_molsys.
     new_atom_info : object
-        Argument new_atom_info.
+        Group index, atom name and coordinates in nm for each added row.
+        An optional fourth field supplies the element. Explicit None
+        represents an elementless particle without a covalent component.
     new_bonds_info : object
         Argument new_bonds_info.
 
@@ -247,16 +266,11 @@ def append_atoms_to_molsys(
             reason="Native atom repair requires one chemical state; extract it explicitly first.",
             caller="molsysmt.build._native_placers.append_atoms_to_molsys",
         )
-    mechanics = native_molsys.molecular_mechanics
-    if (
-        attribute_policy == "strict"
-        and mechanics is not None
-        and mechanics.atoms_ff is not None
-    ):
-        raise StructuralInconsistencyError(
-            reason="Atom-domain expansion cannot retain atoms_ff without new parameters.",
-            caller="molsysmt.build._native_placers.append_atoms_to_molsys",
-        )
+    _check_mechanics_expansion(
+        native_molsys.molecular_mechanics,
+        attribute_policy,
+        "molsysmt.build._native_placers.append_atoms_to_molsys",
+    )
     n_orig = topo.n_atoms
     component_indices = native_molsys.chemical_states._get_component_indices()
 
@@ -268,15 +282,16 @@ def append_atoms_to_molsys(
 
     used_ids = set(topo.atoms["atom_id"].dropna().astype(str))
     next_id = n_orig
+    first_groups = topo.atoms["group_index"].dropna().drop_duplicates()
+    first_atoms = pd.Series(first_groups.index, index=first_groups.array)
     for entry in new_atom_info:
         group_idx, atom_name, atom_coords = entry[:3]
         atom_type = (
             entry[3] if len(entry) > 3 else get_atom_type_from_atom_name(atom_name)
         )
-        group_mask = topo.atoms["group_index"] == group_idx
-        first_row = topo.atoms[group_mask].iloc[0]
-        comp_idx = component_indices.loc[group_mask].iloc[0]
-        chain_idx = first_row["chain_index"]
+        first_atom = first_atoms.at[group_idx]
+        comp_idx = pd.NA if atom_type is None else component_indices.at[first_atom]
+        chain_idx = topo.atoms.at[first_atom, "chain_index"]
 
         while str(next_id) in used_ids:
             next_id += 1
@@ -332,6 +347,10 @@ def append_atoms_to_molsys(
         .reset_index(drop=True)
     )
     state.component_indices = new_component_indices.reset_index(drop=True)
+    if state.component_completeness == "complete" and any(
+        row["atom_type"] is None for row in new_rows
+    ):
+        state.component_completeness = "partial"
     new_topo.atoms = new_atoms.drop(columns="component_index")
     new_states._resize_atom_domain(len(new_atoms))
     # Placement does not assign all chemical fields for the new atoms or edges.
@@ -417,17 +436,19 @@ def _assemble_expanded_molsys(
     mechanics = native_molsys.molecular_mechanics
     if mechanics is not None:
         new_molsys.molecular_mechanics = mechanics.copy()
-        if mechanics.atoms_ff is not None:
+        dropped = [
+            name for name in _ATOM_MECHANICS_FIELDS if getattr(mechanics, name) is not None
+        ]
+        if dropped:
             from warnings import warn
 
             from molsysmt._private.smonitor import StructuralAttributeDropWarning
 
-            new_molsys.molecular_mechanics.atoms_ff = None
-            new_molsys.molecular_mechanics.partial_charge_assignment = None
-            new_molsys.molecular_mechanics.atom_type_assignment = None
+            for name in dropped:
+                setattr(new_molsys.molecular_mechanics, name, None)
             warn(
                 StructuralAttributeDropWarning(
-                    attributes=["atoms_ff"],
+                    attributes=dropped,
                     caller="molsysmt.build._native_placers._assemble_expanded_molsys",
                 ),
                 stacklevel=3,
@@ -763,16 +784,11 @@ def rebuild_molsys_with_new_groups(
                 native_molsys, output, dict(enumerate(range(topo.n_atoms))), []
             )
         return output
-    mechanics = native_molsys.molecular_mechanics
-    if (
-        attribute_policy == "strict"
-        and mechanics is not None
-        and mechanics.atoms_ff is not None
-    ):
-        raise StructuralInconsistencyError(
-            reason="Atom-domain expansion cannot retain atoms_ff without new parameters.",
-            caller="molsysmt.build._native_placers.rebuild_molsys_with_new_groups",
-        )
+    _check_mechanics_expansion(
+        native_molsys.molecular_mechanics,
+        attribute_policy,
+        "molsysmt.build._native_placers.rebuild_molsys_with_new_groups",
+    )
     component_indices = native_molsys.chemical_states._get_component_indices()
 
     all_coords = puw.get_value(structs.coordinates, to_unit="nm")  # (n_s, n_orig, 3)

@@ -13,6 +13,18 @@ from molsysmt._private.variables import is_all
 form = "openmm.Modeller"
 
 
+def _coordinates_quantity(item, indices, structure_indices):
+    """Select the coordinate axes in the units provided by OpenMM."""
+    unit = puw.get_unit(item.positions)
+    coordinates = np.array(puw.get_value(item.positions))
+    coordinates = coordinates.reshape(1, coordinates.shape[0], coordinates.shape[1])
+    if not is_all(structure_indices):
+        coordinates = coordinates[structure_indices, :, :]
+    if not is_all(indices):
+        coordinates = coordinates[:, indices, :]
+    return coordinates * unit
+
+
 ## From atom
 
 
@@ -43,20 +55,7 @@ def get_coordinates_from_atom(
 
     .. versionadded:: 1.0.0
     """
-    unit = puw.get_unit(item.positions)
-    coordinates = np.array(puw.get_value(item.positions))
-    coordinates = coordinates.reshape(1, coordinates.shape[0], coordinates.shape[1])
-
-    if not is_all(structure_indices):
-        coordinates = coordinates[structure_indices, :, :]
-
-    if not is_all(indices):
-        coordinates = coordinates[:, indices, :]
-
-    coordinates = coordinates * unit
-    coordinates = puw.standardize(coordinates)
-
-    return coordinates
+    return puw.standardize(_coordinates_quantity(item, indices, structure_indices))
 
 
 ## From system

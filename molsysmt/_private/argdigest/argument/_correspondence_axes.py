@@ -14,6 +14,7 @@ CALLERS = {
     "molsysmt.form.string_pdbqt_text.iterators.__init__",
     "molsysmt.form.molsysmt_PDBQTFileHandler.iterators.__init__",
     "molsysmt.build.project_atom_names.project_atom_names",
+    "molsysmt.build.add_missing_virtual_sites.add_missing_virtual_sites",
     "molsysmt.form.file_pdbqt.read_poses.read_poses",
     "molsysmt.form.string_pdbqt_text.read_poses.read_poses",
     "molsysmt.native.pdbqt_file_handler.read_poses",

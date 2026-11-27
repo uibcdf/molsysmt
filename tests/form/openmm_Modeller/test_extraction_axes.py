@@ -47,3 +47,24 @@ def test_modeller_copy_is_independent_and_full_extract_can_reuse(openmm_pdb_ense
     independent.topology.addChain("new")
     assert source.topology.getNumChains() == 1
     assert msm.extract(source, copy_if_all=False) is source
+
+
+def test_native_modeller_conversion_avoids_standard_unit_round_trip(openmm_pdb_ensemble):
+    from openmm import Vec3, unit
+    from openmm.app import Modeller
+
+    top = openmm_pdb_ensemble.topology
+    coordinates = np.full((top.getNumAtoms(), 3), 0.4)
+    source = Modeller(top, unit.Quantity(coordinates, unit.nanometer))
+    box = np.diag([2.4, 2.3, 2.7])
+    top.setPeriodicBoxVectors(tuple(Vec3(*row) for row in box) * unit.nanometer)
+    with puw.context(standard_units=["pm", "fs"]):
+        native = msm.convert(source, to_form="molsysmt.MolSys", structure_indices=0)
+        np.testing.assert_array_equal(
+            puw.get_value(native.structures.coordinates, to_unit="nm"), coordinates[None]
+        )
+        np.testing.assert_array_equal(
+            puw.get_value(native.structures.box, to_unit="nm"), box[None]
+        )
+        displayed = msm.get(source, element="atom", coordinates=True)
+        assert puw.get_unit(displayed) == puw.get_unit("1 pm")

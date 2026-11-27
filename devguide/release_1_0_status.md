@@ -161,6 +161,38 @@ atom axis paired with positions in the coordinate-carrying conversions.
 The local 782-test block and the executed guide recipes qualify this
 source checkpoint. [Scope and evidence](archive/resolved_proposals/support_explicit_periodic_cell_basis_conversion_for_openmm_export.md).
 
+### Water virtual-site preparation — 2026-11-27
+
+[Forgejo #681](https://git.uibcdf.org/MolI/molsysmt/issues/681) introduces
+experimental `build.add_missing_virtual_sites` for AMBER14/TIP4P-EW and
+CHARMM36/TIP5P. The explicit OpenMM route works on whole water groups of a
+single selected structure and one chemical state. It preserves existing
+positions, IDs and chemical assignments, reports source/target atom indices
+and leaves solute template matching to parameterization. A conflicting site
+inventory or stale site geometry fails before any publication.
+
+Local Python 3.14 and OpenMM 8.6.1 checks independently compare the affine
+TIP4P-EW point and the two TIP5P local-coordinate points. Both unit
+policies, nm/ps and pm/fs, retain the physical atoms exactly and reproduce
+massless virtual sites after H5MSM 1.0 readback and parameterization. Native
+Modeller import avoids an unnecessary standard-unit round trip during
+coordinate and box transfer. The historical report records the original
+indices, the chosen resources and the model/engine attribution. The live
+site rules are obtained by specifying the same model again. There is no
+new required dependency or H5MSM format revision.
+[Verification](../tests/build/test_add_missing_virtual_sites.py).
+
+The focused source block passes 183 tests with Pytest Receptor in a single
+worker. Both User Guide code blocks execute and the example recovers 33
+TIP4P-EW sites. The Sphinx strict documentation check excludes the two
+existing unindexed static README files for that invocation only.
+
+The adjacent OpenMM export regression [#682](https://git.uibcdf.org/MolI/molsysmt/issues/682)
+replaces the missing-group index crash with an actionable argument error.
+A grouped subset can still be exported from an inventory that contains
+ungrouped atoms. The native form checks cover both MolSys and Topology,
+and the invalid pH hydrogen-reporting control passes again.
+
 ### Provider issue validation — 2026-11-26
 
 These issues are tracked on Forgejo. The same numbers on the historical

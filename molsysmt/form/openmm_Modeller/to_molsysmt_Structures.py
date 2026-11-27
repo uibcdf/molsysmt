@@ -29,32 +29,25 @@ def to_molsysmt_Structures(
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt.form.openmm_Topology.get_structural_attributes import _box_quantity
     from molsysmt.native.structures import Structures
 
-    from . import (
-        get_box_from_system,
-        get_coordinates_from_atom,
+    from .get_structural_attributes import (
+        _coordinates_quantity,
         get_structure_id_from_system,
         get_time_from_system,
     )
 
     tmp_item = Structures()
 
-    coordinates = get_coordinates_from_atom(
-        item,
-        indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
-    )
+    coordinates = _coordinates_quantity(item, atom_indices, structure_indices)
     structure_id = get_structure_id_from_system(
         item, structure_indices=structure_indices, skip_digestion=True
     )
     time = get_time_from_system(
         item, structure_indices=structure_indices, skip_digestion=True
     )
-    box = get_box_from_system(
-        item, structure_indices=structure_indices, skip_digestion=True
-    )
+    box = _box_quantity(item.topology, structure_indices)
 
     tmp_item.append(
         coordinates=coordinates,
