@@ -14,6 +14,7 @@ API Forces
    add_harmonic_bond_force
    add_plane_harmonic_restraint
    add_point_harmonic_restraint
+   build_distance_restraint
    build_rmsd_force
    pin_atoms
    set_pinned_atom_centers

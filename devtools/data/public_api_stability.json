@@ -100,6 +100,7 @@
     }
   },
   "signature_waivers": {
+    "molsysmt/molecular_mechanics/get_degrees_of_freedom.py:get_degrees_of_freedom": "Forgejo MolSysMT #678: add keyword-only definition, defaulting to the corrected mechanical count. Keep all existing positional parameters and expose OpenMM kinetic-temperature counting explicitly. Guard: tests/molecular_mechanics/get_degrees_of_freedom/test_get_degrees_of_freedom.py.",
     "molsysmt/form/molsysmt_MolSys/to_openmm_Topology.py:to_openmm_Topology": "Forgejo MolSysMT #672: add keyword-only chemical_state with the existing reference default.",
     "molsysmt/form/molsysmt_MolSys/to_openmm_System.py:to_openmm_System": "Forgejo MolSysMT #672: forward the optional chemical_state to native topology export.",
     "molsysmt/form/molsysmt_MolSys/to_openmm_Context.py:to_openmm_Context": "Forgejo MolSysMT #672: parameterize the optional selected chemical state before creating the context.",

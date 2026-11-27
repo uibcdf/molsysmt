@@ -114,9 +114,10 @@ def _mechanical_documentation(name, *, bind_primary):
                 "chemical prerequisites apply; the addon does not add atoms, "
                 "protonate or assign stored mechanics. There is no implicit "
                 "visible-structure selection or update_view control, and no "
-                "scene/history change. The native definition is three times "
-                "the particle count minus the constraint count; it adds no "
-                "center-of-mass or thermostat correction. Native conversion "
+                "scene/history change. The mechanical definition counts "
+                "mobile coordinates and distance constraints. Choose the "
+                "kinetic-temperature definition to include OpenMM momentum "
+                "removal. Native conversion "
                 "can reject multiple-structure boxes; use an explicitly "
                 "selected single-structure view for the qualified route. "
                 "Native failures and optional-engine requirements propagate.\n"
@@ -206,6 +207,8 @@ class _MolecularMechanicsTools:
         water_model=None,
         implicit_solvent=None,
         skip_digestion=False,
+        *,
+        definition="mechanical",
     ):
         from molsysmt.molecular_mechanics import get_degrees_of_freedom
 
@@ -215,6 +218,7 @@ class _MolecularMechanicsTools:
                 "forcefield": forcefield,
                 "water_model": water_model,
                 "implicit_solvent": implicit_solvent,
+                "definition": definition,
                 "skip_digestion": skip_digestion,
             },
         )

@@ -227,9 +227,11 @@ class _MechanicalReports:
                     implicit_solvent=fields["implicit_solvent"],
                 )
                 values, unit = np.asarray([int(native)]), "dimensionless"
-                metadata["terms"] = ["3 × engine particles − engine constraints"]
+                metadata["terms"] = [
+                    "3 × mobile particles − mobile distance constraints"
+                ]
                 metadata["notice"] = (
-                    "Native mechanical count, including engine particles and constraints. No center-of-mass, thermal or virtual-site correction is inferred. This is not a thermodynamic degrees-of-freedom estimate."
+                    "The mechanical count uses mobile coordinates and their declared distance constraints. Center-of-mass momentum removal belongs to the kinetic-temperature convention."
                 )
             else:
                 native = reader(

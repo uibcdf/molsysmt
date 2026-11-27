@@ -37,6 +37,17 @@ def digest_definition(definition, caller=None):
 
     if (
         caller
+        == "molsysmt.molecular_mechanics.get_degrees_of_freedom.get_degrees_of_freedom"
+    ):
+        if isinstance(definition, str) and definition in {
+            "mechanical",
+            "kinetic_temperature",
+        }:
+            return definition
+        raise ArgumentError("definition", value=definition, caller=caller)
+
+    if (
+        caller
         == "molsysmt.physchem.get_secondary_structure_propensity.get_secondary_structure_propensity"
     ):
         if isinstance(definition, str) and definition == "levitt_1978_weighted":

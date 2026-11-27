@@ -189,6 +189,17 @@ intersection policy for B factors and occupancy.
   rotated and translated controls, agreement with native least RMSD, and an
   analytical two-particle bias force. A protocol combining distinct
   references remains an ElastNetMT concern.
+- [Forgejo #678](https://git.uibcdf.org/MolI/molsysmt/issues/678).
+  The mechanical degree-of-freedom count excludes fixed particles and
+  dependent virtual sites. The opt-in kinetic-temperature definition also
+  accounts for center-of-mass momentum removal. Tests include live OpenMM
+  objects, native parameterization and the MolSysMT tools for MolSysViewer.
+- [Forgejo #679](https://git.uibcdf.org/MolI/molsysmt/issues/679).
+  OpenMM distance restraints support harmonic and flat-bottom potentials
+  between two mapped atom selections. Analytical controls cover energies,
+  forces, weights, units and periodicity. The
+  [capability review](pending_proposals/openmm_openmmtools_capability_review_20261117.md#delivered-openmm-operations)
+  records validation and the OpenMMTools reference.
 - [Forgejo #662](https://git.uibcdf.org/MolI/molsysmt/issues/662).
   The checksum-bound BindingMT 1IEP receptor PDB and ligand SDF support a
   scoped aromaticity and ring-geometry reference.

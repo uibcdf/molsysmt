@@ -1260,9 +1260,11 @@ with msv.demo["pentalanine"] as source:
         assert dof == 154
 ```
 
-The native mechanical definition is `3 * n_particles - n_constraints`. This
-example has 62 particles and 32 constraints. It adds no center-of-mass or
-thermostat correction and returns a dimensionless integer. Native conversion
+The native mechanical definition counts three coordinates per mobile
+particle and subtracts independent distance constraints. This example has
+62 mobile particles and 32 constraints. The result is a dimensionless
+integer. Use `definition="kinetic_temperature"` to include OpenMM
+center-of-mass momentum removal. Native conversion
 can reject multiple-structure boxes; this API does not silently select the
 visible structure. Completed pending edits are read without synchronizing the
 scene. Cached tools resolve a replaced primary and reject a closed owner.
@@ -6371,8 +6373,9 @@ structure. The native readers have no trajectory argument; the panel extracts
 that one structure independently, without evaluating structure zero implicitly
 or hiding a loop. Energy is displayed in kJ/mol. Decomposition retains native
 force-class terms, not embedded atom/group contributions. Mechanical degrees
-of freedom mean `3 × engine particles − engine constraints`, without inferred
-center-of-mass, thermal or virtual-site corrections.
+of freedom use mobile coordinates and independent declared distance
+constraints. Fixed particles and dependent virtual sites contribute zero
+independent coordinates.
 
 Atomic forces use the complete molecular environment; selecting atoms filters
 the returned values. Choose Cartesian components or native magnitude, in

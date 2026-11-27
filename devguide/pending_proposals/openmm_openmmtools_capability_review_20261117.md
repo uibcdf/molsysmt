@@ -92,7 +92,7 @@ findings.
 [Forgejo #678](https://git.uibcdf.org/MolI/molsysmt/issues/678) records a
 reproduced defect in
 [`molecular_mechanics.get_degrees_of_freedom`](../../molsysmt/molecular_mechanics/get_degrees_of_freedom.py).
-The helper counts every OpenMM particle before subtracting constraints.
+The inspected helper counted every OpenMM particle before subtracting constraints.
 Zero-mass fixed particles and dependent virtual sites add no independent
 mobile coordinates. For kinetic temperature, also declare whether the
 convention accounts for removal of center-of-mass momentum.
@@ -123,17 +123,45 @@ system.setVirtualSite(2, openmm.TwoParticleAverageSite(0, 1, 0.5, 0.5))
 assert msm.molecular_mechanics.get_degrees_of_freedom(system) == 6
 ```
 
-The assertion currently fails with 9. The temperature-reporting comparison
-initializes OpenMM's reporter on the constructed System without allocating a
-simulation context.
+At the inspected revision the call returned 9 and failed the assertion. The
+temperature-reporting comparison initializes OpenMM's reporter on the
+constructed System without allocating a simulation context.
+
+### Delivered OpenMM operations
+
+- [Forgejo #678](https://git.uibcdf.org/MolI/molsysmt/issues/678) corrects the
+  default mechanical count and adds the keyword-only definition
+  `kinetic_temperature`. Fixed and virtual particles contribute no independent
+  coordinates. A distance constraint is counted when it constrains mobile
+  motion, under the assumption of independent declarations. The kinetic
+  convention deducts three dimensions once when a `CMMotionRemover` acts on
+  mobile particles. A live Context or Simulation supplies its own System. The
+  [regression suite](../../tests/molecular_mechanics/get_degrees_of_freedom/test_get_degrees_of_freedom.py)
+  checks both counts, the native conversion and the live OpenMM routes. The
+  executed user-guide notebook also uses a bundled parameterizable alanine
+  dipeptide for its native example.
+- [Forgejo #679](https://git.uibcdf.org/MolI/molsysmt/issues/679) adds
+  `third_party.openmm.forces.build_distance_restraint` on OpenMM's
+  `CustomCentroidBondForce`. The harmonic profile penalizes departures in
+  either direction and the flat-bottom profile penalizes separations above its
+  radius. Centers use equal weights by default and also accept source masses
+  or explicit weights. The two ordered particle maps must agree on shared
+  atoms. Under PBC the minimum-image convention applies to separation between
+  centers of selections that are kept whole. The optional report retains
+  parameters with units, the full index correspondence, effective weights
+  and method attribution. OpenMMTools is credited as a reference for the
+  flat-bottom profile. [Analytical tests](../../tests/third_party/openmm/forces/test_build_distance_restraint.py)
+  check energies, forces, unit policies, mapping and periodic images on OpenMM
+  8.6.1 Reference. [User guide](../../docs/content/user/tools/third_party/openmm/forces/index.md).
+
+The local source regression set passed 270 tests with Pytest Receptor on
+Python 3.14 and OpenMM 8.6.1. It includes both feature guards, the existing
+RMSD and pinning regressions, weighted centers, the mechanical addon routes
+and the native MolSysViewer preflight. Both docstring examples passed and
+the degrees-of-freedom tutorial notebook was executed in `MolI_dev@3.14`.
 
 ### Practical candidates
 
-- A mapped harmonic or flat-bottom distance restraint between two atom
-  selections fits the existing OpenMM force utilities. OpenMMTools provides
-  the scientific and API reference. OpenMM's `CustomCentroidBondForce` can
-  evaluate the potential and its derivatives. A MolSysMT adapter can own
-  particle correspondence, center weighting, units and periodic-image policy.
 - OpenMMTools integrators are OpenMM `CustomIntegrator` subclasses. The existing
   configured-integrator Context route can receive that kind of object.
   An optional named factory would need a consumer, installed-provider tests

@@ -404,6 +404,7 @@ def test_degrees_match_independent_openmm_particle_constraint_count(view, engine
         {"water_model": "TIP3P"},
         {"implicit_solvent": "OBC1"},
         {"forcefield": "AMBER99SB"},
+        {"definition": "kinetic_temperature"},
     ],
 )
 def test_degrees_forward_explicit_native_model_choices(view, engine, parameters):

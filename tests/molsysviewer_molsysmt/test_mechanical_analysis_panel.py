@@ -160,7 +160,8 @@ def test_degrees_of_freedom_matches_particle_constraint_count(case):
     result = calculate(case, review(case, "mechanical_dof"))
     assert result["page"]["rows"][0][-1] == expected
     assert panel._report.values.tolist() == [expected]
-    assert "not a thermodynamic" in result["report"]["notice"]
+    assert "mobile coordinates" in result["report"]["notice"]
+    assert "kinetic-temperature convention" in result["report"]["notice"]
     unchanged(view, before)
 
 

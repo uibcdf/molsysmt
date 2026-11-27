@@ -65,7 +65,9 @@ def build_rmsd_force(
     from molsysmt import pyunitwizard as puw
     from molsysmt._private.scientific_attribution import credit_executed_software
     from molsysmt._private.smonitor import ArgumentError
-    from molsysmt.basic import get, has_attribute, select
+    from molsysmt.basic import get, has_attribute
+
+    from ._particle_axes import mapped_selection
 
     caller = "molsysmt.third_party.openmm.forces.build_rmsd_force"
     ref = reference_molecular_system
@@ -80,42 +82,17 @@ def build_rmsd_force(
             "reference_structure_index", value=reference_structure_index, caller=caller
         )
 
-    if isinstance(reference_selection, str):
-        selected = select(
-            ref,
-            selection=reference_selection,
-            structure_indices=reference_structure_index,
-            syntax=syntax,
-        )
-    else:
-        selected = reference_selection
-    source = np.asarray(selected)
-    if (
-        source.ndim != 1
-        or not source.size
-        or source.dtype.kind not in "iu"
-        or np.any(source < 0)
-        or np.any(source >= n_reference_atoms)
-        or np.unique(source).size != source.size
-    ):
-        raise ArgumentError(
-            "reference_selection", value=reference_selection, caller=caller
-        )
-    if particle_indices is None and n_particles != n_reference_atoms:
-        raise ArgumentError(
-            "particle_indices",
-            caller=caller,
-            message="Provide an explicit particle map for an unequal atom axis.",
-        )
-    target = source if particle_indices is None else np.asarray(particle_indices)
-    if (
-        target.shape != source.shape
-        or target.dtype.kind not in "iu"
-        or np.any(target < 0)
-        or np.any(target >= n_particles)
-        or np.unique(target).size != target.size
-    ):
-        raise ArgumentError("particle_indices", value=particle_indices, caller=caller)
+    source, target = mapped_selection(
+        ref,
+        reference_selection,
+        particle_indices,
+        n_atoms=n_reference_atoms,
+        n_particles=n_particles,
+        syntax=syntax,
+        caller=caller,
+        structure_indices=reference_structure_index,
+        selection_argument="reference_selection",
+    )
 
     # Read canonical atom order through the form, then restore explicit mapping order.
     order = np.argsort(source)

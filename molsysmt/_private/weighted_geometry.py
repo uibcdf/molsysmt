@@ -16,6 +16,7 @@ def prepare_weights(
     syntax="MolSysMT",
     group_sizes=None,
     caller=None,
+    weights_argument="weights",
 ):
     """Return finite, non-negative float64 weights with non-zero group sums."""
 
@@ -49,28 +50,28 @@ def prepare_weights(
 
     if output.ndim != 1:
         raise ArgumentError(
-            "weights",
+            weights_argument,
             value=weights,
             caller=caller,
             message="Weights must be one-dimensional on the selected atom axis.",
         )
     if output.size != n_atoms:
         raise ArgumentLengthError(
-            argument="weights",
+            argument=weights_argument,
             expected=n_atoms,
             actual=output.size,
             caller=caller,
         )
     if not np.all(np.isfinite(output)):
         raise ArgumentError(
-            "weights",
+            weights_argument,
             value=weights,
             caller=caller,
             message="Weights must contain only finite values.",
         )
     if np.any(output < 0.0):
         raise ArgumentError(
-            "weights",
+            weights_argument,
             value=weights,
             caller=caller,
             message="Weights must be non-negative.",
@@ -85,7 +86,7 @@ def prepare_weights(
         )
     if np.any(sums <= 0.0):
         raise ArgumentError(
-            "weights",
+            weights_argument,
             value=weights,
             caller=caller,
             message="The weights of every atom group must have a positive sum.",

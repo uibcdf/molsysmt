@@ -26,6 +26,14 @@ def digest_method(method, caller=None):
         If the method is not a string or its name is not supported.
     """
 
+    if (
+        caller
+        == "molsysmt.third_party.openmm.forces.build_distance_restraint.build_distance_restraint"
+    ):
+        if isinstance(method, str) and method in {"harmonic", "flat_bottom"}:
+            return method
+        raise ArgumentError("method", value=method, caller=caller)
+
     pairwise_methods = {
         "molsysmt.structure.get_pairwise_rmsd.get_pairwise_rmsd": {
             "positional",
