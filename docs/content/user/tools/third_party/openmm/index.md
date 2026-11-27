@@ -28,6 +28,28 @@ template names, force-field resources and OpenMM version. Its `atom_map`
 connects prepared atom indices to particles. Compose it with the maps from
 earlier preparation to locate observed atoms and identify additions.
 
+## Using a configured integrator
+
+Pass an unbound OpenMM Integrator to `msm.convert(..., to_form="openmm.Context")`
+when you need exact settings such as the random seed. OpenMM binds that
+instance to the returned context. Each additional context needs a separate
+unbound integrator.
+
+```python
+from openmm import LangevinMiddleIntegrator, unit
+
+integrator = LangevinMiddleIntegrator(
+    300 * unit.kelvin, 1 / unit.picosecond, 2 * unit.femtosecond
+)
+integrator.setRandomNumberSeed(7)
+context = msm.convert(molsys, to_form="openmm.Context", structure_indices=0,
+                      integrator=integrator, platform="Reference")
+```
+
+With a configured instance, supply temperature, friction and time step to
+the OpenMM constructor. MolSysMT's convenience arguments for those settings
+go with the named integrator route.
+
 | Section | Description |
 | :--- | :--- |
 | [Forces](forces/index.md) | Custom external forces, geometric half-space constraints, and harmonic restraints for OpenMM Systems |

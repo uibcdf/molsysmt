@@ -1266,6 +1266,25 @@ def convert(
         reject_unsupported,
     )
 
+    supplied_integrator = kwargs.get("integrator")
+    if supplied_integrator is not None and not isinstance(supplied_integrator, str):
+        from molsysmt._private.smonitor import ArgumentConflictError, ArgumentError
+
+        if to_form != "openmm.Context":
+            raise ArgumentError(
+                "integrator",
+                caller="molsysmt.convert",
+                message="A configured OpenMM Integrator is supported for openmm.Context.",
+            )
+        for option in ("temperature", "friction", "time_step"):
+            if option in kwargs:
+                raise ArgumentConflictError(
+                    "integrator",
+                    option,
+                    caller="molsysmt.convert",
+                    reason="Set integration parameters on the supplied integrator.",
+                )
+
     if to_form in CONSTRUCTION_TARGETS:
         reject_unsupported(
             molecular_system, caller="molsysmt.basic.convert", overrides=kwargs

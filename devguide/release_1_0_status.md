@@ -168,6 +168,48 @@ The focused provider regression set passed 141 tests with Pytest Receptor.
 The two reported warnings describe terminal completion's existing
 intersection policy for B factors and occupancy.
 
+### Provider follow-up — 2026-11-26
+
+- [Forgejo #674](https://git.uibcdf.org/MolI/molsysmt/issues/674).
+  The prepared-mechanics merge warning recommends preserving the inputs
+  because discarded assignments belong to their original atom axes.
+  The strict-policy hint remains available for operations with that option.
+- [Forgejo #673](https://git.uibcdf.org/MolI/molsysmt/issues/673).
+  Public Context conversion binds a caller-configured OpenMM Integrator.
+  The configured seed and physical settings survive, convenience settings
+  conflict explicitly, and an already-bound object retains the OpenMM
+  ownership diagnostic. Reference controls include repeatable seeded dynamics
+  and a prepared native alanine system.
+- [Forgejo #675](https://git.uibcdf.org/MolI/molsysmt/issues/675).
+  The detached RMSD collective variable delegates alignment and analytic
+  derivatives to OpenMM. OpenMMTools `a42cbdc`,
+  `openmmtools/utils/equilibration.py`, shows the composition of one
+  `RMSDForce` with an outer `CustomCVForce`. MolSysMT adds an explicitly
+  mapped reference subset and a provenance report. Tests cover Å and nm,
+  rotated and translated controls, agreement with native least RMSD, and an
+  analytical two-particle bias force. A protocol combining distinct
+  references remains an ElastNetMT concern.
+- [Forgejo #662](https://git.uibcdf.org/MolI/molsysmt/issues/662).
+  The checksum-bound BindingMT 1IEP receptor PDB and ligand SDF support a
+  scoped aromaticity and ring-geometry reference.
+  [The executable recipe](../devtools/scripts/qualify_1iep_aromatic_reference.py)
+  verifies ordered elements, coordinates, receptor serials and the full
+  heavy-atom bond graph before projecting RDKit-model aromaticity onto the
+  native atom and bond axes. The ligand has 24 aromatic atoms and 24
+  aromatic bonds. The receptor has 255 and 262. The two extra RDKit
+  hydrogen edges remain recorded as provider hypotheses. All native
+  bonds and input coordinates are preserved, and the artifact carries maps for
+  atom, group, chain and structure indices, input hashes and software versions.
+  The geometry control records one evaluated structure and one pi-pi
+  observation at 0.50015477 nm centroid distance. H5MSM 1.0 readback
+  reproduces the assignment, support and measures. The scope is aromaticity
+  and ring geometry. Full valence, protonation, stereochemistry and readiness
+  for other calculations require separate evidence.
+
+The focused provider run passed 111 tests sequentially in `MolI_dev@3.14`
+with OpenMM 8.6.1. The 1IEP control qualified an explicitly selected pair of inputs,
+not every PDB/SDF or receptor preparation route.
+
 ### MolSysSketcher open-fragment receiving — 2026-11-25
 
 [MolSysMT #662](https://git.uibcdf.org/MolI/molsysmt/issues/662) requests

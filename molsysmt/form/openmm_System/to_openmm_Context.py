@@ -29,7 +29,9 @@ def to_openmm_Context(
     coordinates : object, default=None
         Argument coordinates.
     integrator : object, default='Langevin'
-        Argument integrator.
+        A supported integrator name or an unbound OpenMM Integrator instance.
+        A supplied instance is bound directly to the new Context and keeps its
+        configured settings. The convenience settings apply to named integrators.
     temperature : object, default='300 kelvin'
         Argument temperature.
     friction : object, default='1.0/picoseconds'
@@ -59,12 +61,12 @@ def to_openmm_Context(
     from molsysmt import pyunitwizard as puw
     from molsysmt.form.openmm_Context import set_coordinates_to_atom
 
-    temperature = puw.convert(temperature, to_form="openmm.unit")
-    friction = puw.convert(friction, to_form="openmm.unit")
-    time_step = puw.convert(time_step, to_form="openmm.unit")
-
     if integrator == "Langevin":
-        integrator = mm.LangevinIntegrator(temperature, friction, time_step)
+        integrator = mm.LangevinIntegrator(
+            puw.convert(temperature, to_form="openmm.unit"),
+            puw.convert(friction, to_form="openmm.unit"),
+            puw.convert(time_step, to_form="openmm.unit"),
+        )
 
     from molsysmt.third_party.openmm.platforms._resolve import resolve_platform
 
@@ -72,7 +74,14 @@ def to_openmm_Context(
         platform, "molsysmt.form.openmm_System.to_openmm_Context"
     )
 
-    context = mm.Context(item, integrator, platform)
+    try:
+        context = mm.Context(item, integrator, platform)
+    except mm.OpenMMException as error:
+        if "already bound to a context" in str(error).lower():
+            error.add_note(
+                "Supply a separate unbound Integrator for each OpenMM Context."
+            )
+        raise
 
     if coordinates is not None:
         set_coordinates_to_atom(

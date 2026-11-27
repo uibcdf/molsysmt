@@ -85,9 +85,13 @@ def test_merge_invalidates_named_reports_without_mutating_input_provenance():
     left.partial_charge_assignment = {"producer": "original", "atom_indices": [0]}
     right.atom_type_assignment = {"producer": "other", "atom_indices": [0]}
 
-    with pytest.warns(StructuralAttributeDropWarning):
+    with pytest.warns(StructuralAttributeDropWarning) as warnings:
         merged = msm.merge([left, right])
 
+    hint = str(warnings[0].message)
+    assert "Keep the input systems" in hint
+    assert "original atom axes" in hint
+    assert "attribute_policy" not in hint
     assert merged.partial_charge_assignment is None
     assert merged.atom_type_assignment is None
     np.testing.assert_allclose(merged.partial_charge.astype(float), [0.25, 0.25])

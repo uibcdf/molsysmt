@@ -261,6 +261,12 @@ class StructuralAttributeDropWarning(UserMolSysMTWarning):
             extra={
                 "attributes": ", ".join(attributes),
                 "caller": caller,
+                "attribute_drop_hint": (
+                    "Keep the input systems to inspect these attributes on their "
+                    "original atom axes."
+                    if caller == "molsysmt.merge"
+                    else "Use attribute_policy='strict' to reject the operation instead."
+                ),
             },
         )
 

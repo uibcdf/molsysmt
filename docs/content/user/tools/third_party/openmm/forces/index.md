@@ -1,5 +1,18 @@
 # Custom External Forces
 
+## Building an RMSD collective variable
+
+Use {func}`molsysmt.third_party.openmm.forces.build_rmsd_force` with a reference
+molecular system, its selected atoms and the total particle count of the target
+OpenMM System. When preparation changed the order or size, supply
+`particle_indices` in the same order as `reference_selection`.
+
+The function returns a detached OpenMM `RMSDForce`. Add it with
+`CustomCVForce.addCollectiveVariable` to define the bias energy. OpenMM computes
+the aligned, unweighted RMSD in nanometers and its derivatives. Make the
+molecule whole beforehand when coordinates span periodic images. Use
+`return_report=True` to keep the index correspondence and reference metadata.
+
 | Force / Restraint | Description |
 | :--- | :--- |
 | [add_allowed_plane_region](add_allowed_plane_region.ipynb) | Constraining atoms to a half-space bounded by a 3D plane using custom OpenMM forces |

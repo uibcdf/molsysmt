@@ -18,4 +18,16 @@ def digest_integrator(integrator, caller=None):
         if integrator in attributes["integrator"]["values"]:
             return integrator
 
+    elif caller == "molsysmt.basic.convert.convert" or (
+        caller is not None and caller.endswith(".to_openmm_Context")
+    ):
+        # Used only when the caller supplied a configured provider object.
+        try:
+            from openmm import Integrator
+        except ImportError:
+            pass
+        else:
+            if isinstance(integrator, Integrator):
+                return integrator
+
     raise ArgumentError("integrator", value=integrator, caller=caller, message=None)

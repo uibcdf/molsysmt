@@ -618,13 +618,13 @@ CODES = {
     "MSM-WARN-STRUCT-005": {
         "title": "One-sided structural attributes discarded",
         "user_message": "Structural attributes were discarded during concatenation: {attributes}.",
-        "user_hint": "Use attribute_policy='strict' to reject the operation instead. Docs: {doc_url}",
+        "user_hint": "{attribute_drop_hint} Docs: {doc_url}",
         "dev_message": "Structural concatenation discarded one-sided attributes: {attributes}.",
-        "dev_hint": "Provide the same structural series in every block or use strict policy.",
+        "dev_hint": "{attribute_drop_hint}",
         "qa_message": "Structural concatenation discarded one-sided attributes: {attributes}.",
         "qa_hint": "Verify that intersection semantics are intended for this test.",
         "agent_message": "Discarded one-sided structural attributes: {attributes}.",
-        "agent_hint": "Use strict policy when dropping any structural series is unacceptable.",
+        "agent_hint": "{attribute_drop_hint}",
     },
     "MSM-WARN-STRUCT-006": {
         "title": "Structural attributes off the structure axis",
