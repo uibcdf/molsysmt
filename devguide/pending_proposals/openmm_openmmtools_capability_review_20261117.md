@@ -77,3 +77,84 @@ original methods, adaptations and software actually executed.
 The two local witnesses distinguish a correctness issue from an interoperability
 proposal. Claims in other rows are source comparisons. Performance, cross-engine
 scientific equivalence and installed release compatibility require separate evidence.
+
+## Follow-up on OpenMMTools reuse — 2026-11-26
+
+The capability review was revisited on MolSysMT
+`bfe3bdde0e3e7eaa7433cb1a7c15f67df73b8481` after the configurable OpenMM
+Context and mapped RMSD builder landed. The upstream source revisions above
+still apply. Runtime probes used Python 3.14 and OpenMM 8.6.1 in
+`MolI_dev@3.14`. The OpenMMTools and PyMBAR observations are source-level
+findings.
+
+### Mechanical and kinetic degrees of freedom
+
+[Forgejo #678](https://git.uibcdf.org/MolI/molsysmt/issues/678) records a
+reproduced defect in
+[`molecular_mechanics.get_degrees_of_freedom`](../../molsysmt/molecular_mechanics/get_degrees_of_freedom.py).
+The helper counts every OpenMM particle before subtracting constraints.
+Zero-mass fixed particles and dependent virtual sites add no independent
+mobile coordinates. For kinetic temperature, also declare whether the
+convention accounts for removal of center-of-mass momentum.
+[OpenMM StateDataReporter source](https://github.com/openmm/openmm/blob/ba0aa236ac4d07241382869604c4d2ea58c4f3f5/wrappers/python/openmm/app/statedatareporter.py#L297-L309).
+
+| OpenMM model | MolSysMT count | OpenMM temperature-reporting count |
+| --- | ---: | ---: |
+| Two mobile particles | 6 | 6 |
+| Two mobile particles with one distance constraint | 5 | 5 |
+| One mobile particle and one fixed particle | 6 | 3 |
+| Two mobile particles and one virtual site | 9 | 6 |
+| Three mobile particles with center-of-mass momentum removal | 9 | 6 |
+
+The last row compares distinct conventions. Removing linear momentum
+affects the kinetic-temperature denominator, while positions retain their
+global translation freedom. A future contract should identify the requested
+quantity before choosing the convention. The virtual-site failure needs
+only a local analytical witness:
+
+```python
+import molsysmt as msm
+import openmm
+
+system = openmm.System()
+for mass in (12.0, 12.0, 0.0):
+    system.addParticle(mass)
+system.setVirtualSite(2, openmm.TwoParticleAverageSite(0, 1, 0.5, 0.5))
+assert msm.molecular_mechanics.get_degrees_of_freedom(system) == 6
+```
+
+The assertion currently fails with 9. The temperature-reporting comparison
+initializes OpenMM's reporter on the constructed System without allocating a
+simulation context.
+
+### Practical candidates
+
+- A mapped harmonic or flat-bottom distance restraint between two atom
+  selections fits the existing OpenMM force utilities. OpenMMTools provides
+  the scientific and API reference. OpenMM's `CustomCentroidBondForce` can
+  evaluate the potential and its derivatives. A MolSysMT adapter can own
+  particle correspondence, center weighting, units and periodic-image policy.
+- OpenMMTools integrators are OpenMM `CustomIntegrator` subclasses. The existing
+  configured-integrator Context route can receive that kind of object.
+  An optional named factory would need a consumer, installed-provider tests
+  and a qualified acquisition route. Geodesic BAOAB and external-perturbation
+  protocol work are more distinct uses than another named Langevin default.
+- A dimensionless reduced-potential evaluator could reuse the existing
+  OpenMM energy and box operations. Keep configuration and thermodynamic
+  state axes distinct. Begin with explicit NVT and isotropic NPT cases,
+  then consider a bounded evaluator for compatible Hamiltonians. The sampler
+  and its analysis retain the protocol or method owner.
+- OpenMMTools delegates statistical inefficiency to PyMBAR. A general
+  time-series result could carry the estimated initial transient, statistical
+  inefficiency, effective sample count and the selected structure indices.
+  Treat the estimate as evidence about the chosen observable and sampling
+  intervals.
+- The OpenMMTools FIRE implementation divides the Euclidean force norm by
+  the number of degrees of freedom in its convergence check. A conventional
+  component RMS uses the square root of that count. Qualify stopping,
+  constraints and context ownership before using that implementation as a
+  route for the MolSysMT minimization contract.
+
+The scientific owners define restrained paths, replica exchange, alchemical
+sampling and binding standard-state corrections. General force construction
+and energy evaluation belong in MolSysMT.
