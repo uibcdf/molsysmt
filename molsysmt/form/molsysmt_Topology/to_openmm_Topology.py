@@ -48,6 +48,10 @@ def to_openmm_Topology(
     openmm.Topology
         Resulting object in openmm.Topology form.
 
+    Raises
+    ------
+    ArgumentError
+        If any selected atom lacks a declared group for the OpenMM topology.
 
     .. versionadded:: 1.0.0
     """

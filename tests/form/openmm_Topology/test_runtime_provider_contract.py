@@ -9,6 +9,7 @@ import pytest
 from packaging.requirements import Requirement
 
 import molsysmt as msm
+from molsysmt._private.smonitor import ArgumentError
 from molsysmt.native import MolSys, Structures
 
 
@@ -49,6 +50,18 @@ def source():
     msm.set(system, formal_charge=[1, None, -1])
     msm.set(system, element="bond", bond_order=[2, 1])
     return system
+
+
+@pytest.mark.parametrize("inventory_only", [False, True])
+def test_openmm_export_requires_groups_only_for_selected_atoms(source, inventory_only):
+    pytest.importorskip("openmm")
+    source.topology.atoms["group_index"] = pd.array([0, 0, pd.NA], dtype="Int64")
+    item = source.topology if inventory_only else source
+    with pytest.raises(ArgumentError, match="belong to a declared group"):
+        msm.convert(item, to_form="openmm.Topology")
+    target = msm.convert(item, selection=[0, 1], to_form="openmm.Topology")
+    assert [atom.id for atom in target.atoms()] == ["11", "22"]
+    assert source.topology.atoms.group_index.isna().tolist() == [False, False, True]
 
 
 @pytest.mark.parametrize("inventory_only", [False, True])

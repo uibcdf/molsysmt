@@ -63,6 +63,12 @@ def export_native(
     openmm.Topology
         Resulting object in openmm.Topology form.
 
+    Raises
+    ------
+    ArgumentError
+        If a selected atom lacks a valid declared group. OpenMM requires
+        group membership for every atom in its topology.
+
 
     .. versionadded:: 1.0.0
     """
@@ -79,10 +85,19 @@ def export_native(
         chemical_states = chemical_states._extract_atoms(atom_indices)
     import openmm.app as app
 
+    from molsysmt._private.smonitor import ArgumentError
+
     if not is_all(atom_indices):
         from molsysmt.form.molsysmt_Topology.extract import extract
 
         item = extract(item, atom_indices=atom_indices, skip_digestion=True)
+    groups = item.atoms["group_index"]
+    if groups.isna().any() or ((groups < 0) | (groups >= item.n_groups)).any():
+        raise ArgumentError(
+            "molecular_system",
+            caller="molsysmt.form.openmm_Topology.export_native",
+            message="OpenMM export requires every selected atom to belong to a declared group.",
+        )
     tmp_item = app.Topology()
     list_new_atoms = []
     list_new_residues = []
