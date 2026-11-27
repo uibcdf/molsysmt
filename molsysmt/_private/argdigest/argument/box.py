@@ -16,6 +16,7 @@ _RAW_NM_ARRAY_CALLERS = {
     "molsysmt.pbc.get_lengths_from_box.get_lengths_from_box",
     "molsysmt.pbc.get_lengths_and_angles_from_box.get_lengths_and_angles_from_box",
     "molsysmt.pbc.get_volume_from_box.get_volume_from_box",
+    "molsysmt.pbc.reduce_triclinic_box.reduce_triclinic_box",
 }
 
 

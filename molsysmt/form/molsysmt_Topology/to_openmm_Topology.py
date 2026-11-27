@@ -23,7 +23,9 @@ def _openmm_element(atom_type, app):
 
 @arg_digest(form="molsysmt.Topology")
 @dep_digest("openmm")
-def to_openmm_Topology(item, box=None, atom_indices="all", skip_digestion=False):
+def to_openmm_Topology(
+    item, box=None, atom_indices="all", skip_digestion=False, *, box_basis="preserve"
+):
     """
     Converting from molsysmt.Topology to openmm.Topology.
 
@@ -38,6 +40,8 @@ def to_openmm_Topology(item, box=None, atom_indices="all", skip_digestion=False)
         Atom indices (0-based) to include.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    box_basis : {'preserve', 'reduce'}, default='preserve'
+        'reduce' uses integer shears for an already aligned single periodic box.
 
     Returns
     -------
@@ -49,4 +53,6 @@ def to_openmm_Topology(item, box=None, atom_indices="all", skip_digestion=False)
     """
     from molsysmt.form.openmm_Topology._from_native import export_native
 
-    return export_native(item, atom_indices=atom_indices, box=box, skip_digestion=True)
+    return export_native(
+        item, atom_indices=atom_indices, box=box, box_basis=box_basis, skip_digestion=True
+    )

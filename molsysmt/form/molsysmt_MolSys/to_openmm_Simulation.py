@@ -25,6 +25,7 @@ def to_openmm_Simulation(
     skip_digestion=False,
     *,
     chemical_state="reference",
+    box_basis="preserve",
 ):
     """
     Converting from molsysmt.MolSys to openmm.Simulation.
@@ -73,6 +74,9 @@ def to_openmm_Simulation(
     chemical_state : str or int, default='reference'
         State supplying the topology for parameterization. Use an explicit index
         or 'structure' when the selected structures resolve to one state.
+    box_basis : {'preserve', 'reduce'}, default='preserve'
+        'reduce' uses an equivalent basis for the selected already aligned
+        periodic box. Positions stay in the input Cartesian axes.
 
     Returns
     -------
@@ -84,6 +88,7 @@ def to_openmm_Simulation(
     """
 
     from molsysmt._private.variables import is_all
+    from molsysmt.form.openmm_Topology._from_native import native_atom_order
     from molsysmt.form.openmm_Topology.to_openmm_Simulation import (
         to_openmm_Simulation as openmm_Topology_to_openmm_Simulation,
     )
@@ -101,11 +106,13 @@ def to_openmm_Simulation(
         except TypeError:
             topology_structure_indices = [structure_indices]
 
+    atom_indices = native_atom_order(atom_indices)
     topology = to_openmm_Topology(
         item,
         atom_indices=atom_indices,
         structure_indices=topology_structure_indices,
         chemical_state=state_index,
+        box_basis=box_basis,
         skip_digestion=True,
     )
     coordinates = get_coordinates_from_atom(

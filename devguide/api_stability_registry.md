@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 177 |
+| experimental | 178 |
 | outside-contract | 11 |
 | deprecated lifecycle | 0 |
 
@@ -225,6 +225,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.pbc.get_volume_from_box` | stable | active | pre-1.0 |
 | `molsysmt.pbc.get_volume_from_lengths_and_angles` | stable | active | pre-1.0 |
 | `molsysmt.pbc.has_pbc` | stable | active | pre-1.0 |
+| `molsysmt.pbc.reduce_triclinic_box` | experimental | active | 1.0.0 |
 | `molsysmt.pbc.unwrap` | stable | active | pre-1.0 |
 | `molsysmt.pbc.wrap_to_mic` | stable | active | pre-1.0 |
 | `molsysmt.pbc.wrap_to_pbc` | stable | active | pre-1.0 |

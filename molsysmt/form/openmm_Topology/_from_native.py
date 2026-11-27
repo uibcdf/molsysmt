@@ -1,7 +1,15 @@
+import numpy as np
 import pandas as pd
 from depdigest import dep_digest
 
 from molsysmt._private.variables import is_all
+
+
+def native_atom_order(atom_indices):
+    """Return the source order used by native Topology extraction."""
+    if is_all(atom_indices):
+        return atom_indices
+    return np.sort(np.asarray(atom_indices, dtype=np.int64))
 
 
 def _openmm_element(atom_type, app):
@@ -30,6 +38,7 @@ def export_native(
     *,
     chemical_states=None,
     chemical_state_index=None,
+    box_basis="preserve",
 ):
     """
     Converting from molsysmt.Topology to openmm.Topology.
@@ -45,6 +54,9 @@ def export_native(
         Atom indices (0-based) to include.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    box_basis : {'preserve', 'reduce'}, default='preserve'
+        Control the representation of the box passed to OpenMM. 'reduce'
+        applies integer shears to an already aligned triclinic box.
 
     Returns
     -------
@@ -54,12 +66,17 @@ def export_native(
 
     .. versionadded:: 1.0.0
     """
-    import numpy as np
+    from molsysmt._private.argdigest.argument.box_basis import digest_box_basis
 
+    box_basis = digest_box_basis(box_basis, caller=__name__)
+    if box is not None and box_basis == "reduce":
+        from molsysmt.pbc import reduce_triclinic_box
+
+        box = reduce_triclinic_box(box)
+
+    atom_indices = native_atom_order(atom_indices)
     if chemical_states is not None and not is_all(atom_indices):
-        chemical_states = chemical_states._extract_atoms(
-            np.sort(np.asarray(atom_indices, dtype=np.int64))
-        )
+        chemical_states = chemical_states._extract_atoms(atom_indices)
     import openmm.app as app
 
     if not is_all(atom_indices):

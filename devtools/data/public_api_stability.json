@@ -101,10 +101,12 @@
   },
   "signature_waivers": {
     "molsysmt/molecular_mechanics/get_degrees_of_freedom.py:get_degrees_of_freedom": "Forgejo MolSysMT #678: add keyword-only definition, defaulting to the corrected mechanical count. Keep all existing positional parameters and expose OpenMM kinetic-temperature counting explicitly. Guard: tests/molecular_mechanics/get_degrees_of_freedom/test_get_degrees_of_freedom.py.",
-    "molsysmt/form/molsysmt_MolSys/to_openmm_Topology.py:to_openmm_Topology": "Forgejo MolSysMT #672: add keyword-only chemical_state with the existing reference default.",
-    "molsysmt/form/molsysmt_MolSys/to_openmm_System.py:to_openmm_System": "Forgejo MolSysMT #672: forward the optional chemical_state to native topology export.",
-    "molsysmt/form/molsysmt_MolSys/to_openmm_Context.py:to_openmm_Context": "Forgejo MolSysMT #672: parameterize the optional selected chemical state before creating the context.",
-    "molsysmt/form/molsysmt_MolSys/to_openmm_Simulation.py:to_openmm_Simulation": "Forgejo MolSysMT #672: parameterize the optional selected chemical state before creating the simulation.",
+    "molsysmt/form/molsysmt_MolSys/to_openmm_Topology.py:to_openmm_Topology": "Forgejo MolSysMT #672: keyword-only chemical_state with the reference default. #81 adds keyword-only box_basis with the preserve default.",
+    "molsysmt/form/molsysmt_MolSys/to_openmm_System.py:to_openmm_System": "Forgejo MolSysMT #672 and #81: forward keyword-only chemical_state and box_basis to native topology export with the reference and preserve defaults.",
+    "molsysmt/form/molsysmt_MolSys/to_openmm_Context.py:to_openmm_Context": "Forgejo MolSysMT #672 and #81: use keyword-only chemical_state and box_basis during native parameterization with the reference and preserve defaults.",
+    "molsysmt/form/molsysmt_MolSys/to_openmm_Simulation.py:to_openmm_Simulation": "Forgejo MolSysMT #672 and #81: use keyword-only chemical_state and box_basis during native parameterization with the reference and preserve defaults.",
+    "molsysmt/form/molsysmt_MolSys/to_openmm_Modeller.py:to_openmm_Modeller": "Forgejo MolSysMT #81: add keyword-only box_basis with the preserve default.",
+    "molsysmt/form/molsysmt_Topology/to_openmm_Topology.py:to_openmm_Topology": "Forgejo MolSysMT #81: add keyword-only box_basis with the preserve default.",
     "molsysmt/third_party/openmm/forces/pin_atoms.py:pin_atoms": "Forgejo MolSysMT #668: add optional keyword-only force_group for isolated restraint-energy queries. Preserve prior positional arguments and return modes.",
     "molsysmt/molecular_mechanics/potential_energy_minimization.py:potential_energy_minimization": "Forgejo MolSysMT #669: add keyword-only force_tolerance, max_iterations and return_report while preserving existing argument defaults and ordinary returns.",
     "molsysmt/basic/add.py:add": "Maintainer-approved pre-1.0 change under MolI/molsysmt#632: in_place defaults to False. Mutating callers pass True explicitly. Guard: tests/basic/test_in_place_contract.py::test_edit_modes_select_the_destination_and_own_the_result.",
@@ -1590,6 +1592,13 @@
       "owner": "pbc",
       "documentation": "docs/content/user/tools/pbc",
       "contract_tests": "tests/pbc"
+    },
+    "molsysmt.pbc.reduce_triclinic_box": {
+      "stability": "experimental",
+      "introduced": "1.0.0",
+      "owner": "pbc",
+      "documentation": "docs/content/user/tools/pbc/index.md",
+      "contract_tests": "tests/pbc/test_reduce_triclinic_box.py"
     },
     "molsysmt.pbc.unwrap": {
       "stability": "stable",

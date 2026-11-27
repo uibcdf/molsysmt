@@ -16,6 +16,7 @@ API Periodic Boundary Conditions
    get_volume_from_box
    get_volume_from_lengths_and_angles
    has_pbc
+   reduce_triclinic_box
    unwrap
    wrap_to_mic
    wrap_to_pbc

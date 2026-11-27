@@ -17,6 +17,7 @@ def to_openmm_System(
     skip_digestion=False,
     *,
     chemical_state="reference",
+    box_basis="preserve",
 ):
     """
     Converting from molsysmt.MolSys to openmm.System.
@@ -51,6 +52,8 @@ def to_openmm_System(
     chemical_state : str or int, default='reference'
         State supplying the topology for parameterization. Use an explicit index
         or 'structure' when the selected structures resolve to one state.
+    box_basis : {'preserve', 'reduce'}, default='preserve'
+        'reduce' uses an equivalent basis for a single already aligned periodic box.
 
     Returns
     -------
@@ -76,6 +79,7 @@ def to_openmm_System(
         atom_indices=atom_indices,
         structure_indices=structure_indices,
         chemical_state=chemical_state,
+        box_basis=box_basis,
         skip_digestion=True,
     )
 

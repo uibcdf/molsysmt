@@ -151,6 +151,16 @@ regression set covers the strict one-state union, selected axes, native
 partial-domain operations, H5MSM and assembly occupancy. [Contract and
 source guard](forms_and_conversions.md#geometry-only-merge).
 
+### Periodic basis export receiving — 2026-11-27
+
+[Forgejo #81](https://git.uibcdf.org/MolI/molsysmt/issues/81) adds an
+experimental, explicit basis reduction for aligned cells and an opt-in
+native OpenMM export. The correction from
+[#680](https://git.uibcdf.org/MolI/molsysmt/issues/680) keeps the selected
+atom axis paired with positions in the coordinate-carrying conversions.
+The local 782-test block and the executed guide recipes qualify this
+source checkpoint. [Scope and evidence](archive/resolved_proposals/support_explicit_periodic_cell_basis_conversion_for_openmm_export.md).
+
 ### Provider issue validation — 2026-11-26
 
 These issues are tracked on Forgejo. The same numbers on the historical

@@ -335,7 +335,7 @@ prioritized proposals. Its static checks distinguish a present scientific
 correctness defect in energy decomposition from an optional extension for
 periodic-cell export. [#773](archive/resolved_bugs/potential_energy_decomposition_drops_terms_and_ignores_live_openmm_context_state.md)
 has a completed correction with 60 local cases and a strict documentation build.
-[#774](pending_proposals/support_explicit_periodic_cell_basis_conversion_for_openmm_export.md)
+[#774](archive/resolved_proposals/support_explicit_periodic_cell_basis_conversion_for_openmm_export.md)
 is post-1.0. The study itself adds no mandatory qualification or dependency.
 
 MolSysViewer `d8c10784` has the source correction and a passing complete local

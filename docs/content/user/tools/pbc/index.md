@@ -12,9 +12,43 @@
 | [Get volume from box](get_volume_from_box.ipynb) | Getting the volume of a PBC box |
 | [Get volume from lengths and angles](get_volume_from_lengths_and_angles.ipynb) | Getting the volume of a PBC box defined by its lengths and angles |
 | [Has PBC](has_pbc.ipynb) | Checking if a molecular system has PBC |
+| {ref}`Reduce a triclinic box <Tutorial_Reduce_triclinic_box>` | Changing to an equivalent lattice basis with smaller tilt |
 | [Unwrap](unwrap.ipynb) | Unwrapping coordinates across periodic boundaries to restore spatial continuity |
 | [Wrap to MIC](wrap_to_mic.ipynb) | Wrapping coordinates into the Minimum Image Convention (MIC) box |
 | [Wrap to PBC](wrap_to_pbc.ipynb) | Wrapping coordinates into the primary periodic unit cell |
+
+(Tutorial_Reduce_triclinic_box)=
+## Reducing a triclinic box
+
+Use {func}`molsysmt.pbc.reduce_triclinic_box` when a receiving program
+requires smaller tilt components. The rows must already form a lower
+triangular matrix with a positive diagonal. The integer basis change
+preserves all periodic translations, the cell volume and the Cartesian axes.
+The returned quantity follows your active PyUnitWizard length standard.
+
+```python
+import molsysmt as msm
+
+box = msm.pbc.get_box_from_lengths_and_angles(
+    "[2, 2, 3] nm", "[90, 90, 30] degrees"
+)
+result = msm.pbc.reduce_triclinic_box(box, return_report=True)
+reduced_box = result["box"]
+old_to_new = result["report"]["inverse_basis_transform"]
+```
+
+The original second row is approximately `[1.732051, 1, 0] nm`.
+Subtracting the first row gives `[-0.267949, 1, 0] nm`. The lengths and
+angles measured from these rows can change, while the lattice represented
+by them stays equivalent.
+
+Use `basis_transform` to construct the new rows from the old rows.
+For a row of fractional coordinates or integer image coefficients, multiply
+on the right by `inverse_basis_transform` to express the same point or
+translation in the new basis. Coordinate and velocity vectors already in
+Cartesian units stay in their original axes. A tilted orientation requires
+a coordinated rotation of the cell, positions and vector quantities before
+basis reduction. See {ref}`Exporting a periodic box to OpenMM <Tutorial_OpenMM_periodic_box_export>`.
 
 ```{eval-rst}
 .. toctree::

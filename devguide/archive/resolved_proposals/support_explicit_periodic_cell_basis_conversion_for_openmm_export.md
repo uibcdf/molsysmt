@@ -1,13 +1,13 @@
 ---
 summary: Support explicit periodic-cell basis conversion for OpenMM export
 issue: uibcdf/molsysmt#774
-status: open
+status: resolved
 opened: 2026-11-17
-closed:
-verification: reproduced
+closed: 2026-11-27
+verification: measured
 area: [convert]
-guard:
-normative:
+guard: tests/form/molsysmt_MolSys/test_openmm_box_basis.py
+normative: devguide/forms_and_conversions.md
 blocked_by: []
 supersedes: []
 ---
@@ -16,7 +16,7 @@ supersedes: []
 
 ## Observation
 
-The [OpenMM capability study](openmm_openmmtools_capability_review_20261117.md)
+The [OpenMM capability study](../../pending_proposals/openmm_openmmtools_capability_review_20261117.md)
 confirmed a representation gap. MolSysMT constructs a valid row-vector cell with
 lengths `[2, 2, 3] nm` and angles `[90, 90, 30] degrees`. The emitted rows in nm
 are `(2, 0, 0)`, `(1.732051, 1, 0)`, and `(0, 0, 3)`, with volume
@@ -59,6 +59,36 @@ Start with a real consumer and the smallest admitted domain.
   general native box factory or normalize only the box when a rotation must
   also move coordinates and velocities.
 
-This is a post-1.0 proposal. Existing compiled cell construction and geometry
-are the starting point. Use small deterministic fixtures before considering
-any new compiled code or performance work.
+## Implemented scope — 2026-11-27
+
+[Forgejo #81](https://git.uibcdf.org/MolI/molsysmt/issues/81) delivers
+`pbc.reduce_triclinic_box` for finite, right-handed, lower-triangular cells
+and `box_basis='reduce'` on native OpenMM exports. The reduction preserves
+the system's Cartesian axes. Rotated cells
+require coordinated alignment before using this route. Left-handed,
+numerically singular and unreliable shear cases raise an argument error.
+
+The detached report supplies integer matrices `T` and `T_inverse`
+with `B_new = T @ B_old`. Fractional coordinates and image coefficients
+transform by right multiplication with `T_inverse`. The receiving OpenMM
+object uses the new rows and the original Cartesian geometry. The
+MolSysMT source and its analyses retain their own basis and coverage.
+The rounding convention follows the pinned OpenMM reference and is credited
+through Ackredit. Cardinality, active units and source selection remain
+explicit in the conversion contract.
+
+[Forgejo #680](https://git.uibcdf.org/MolI/molsysmt/issues/680) records
+the separate observed correspondence defect. Native selection [8, 1]
+had returned OpenMM atom IDs for source indices [1, 8] with
+coordinates for [8, 1]. Native Modeller, Context and Simulation now
+read coordinates on the same canonical source axis used for their topology.
+The earlier #598 covered projections from existing OpenMM objects.
+
+The [pure geometry guards](../../../tests/pbc/test_reduce_triclinic_box.py)
+and [adapter guards](../../../tests/form/molsysmt_MolSys/test_openmm_box_basis.py)
+check analytical lattice translations, volume and fractional maps, exact
+ties, nm and pm, rotated-cell refusal and explicitly aligned Cartesian and
+periodic distances, empty and multiple structures, OpenMM's reference
+reduction and live one-structure exports. The broader local set passed
+782 tests with Pytest Receptor on Python 3.14.10 and OpenMM 8.6.1.
+Both guide examples and the docstring examples executed.

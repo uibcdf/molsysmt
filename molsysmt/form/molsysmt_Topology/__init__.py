@@ -48,3 +48,5 @@ _convert_to = {
     "pytraj.Topology": "to_pytraj_Topology",
     "nglview.NGLWidget": "to_nglview_NGLWidget",
 }
+
+_conversion_opt_kwargs = {"openmm.Topology": ["box_basis"]}

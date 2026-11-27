@@ -875,6 +875,29 @@ not an additional required dependency or a claim of full compatibility.
 
 ## OpenMM coordinate projections and runtime snapshots
 
+### Explicit periodic basis reduction
+
+Native `MolSys` exports to OpenMM Topology, Modeller, System, Context and
+Simulation accept `box_basis='reduce'`. Standalone native Topology
+accepts the same option with an explicit `box`. The default forwards
+the supplied basis to OpenMM. The explicit option delegates to
+`pbc.reduce_triclinic_box` for the selected cell. A right-handed,
+already aligned lower-triangular box retains its lattice and Cartesian
+axes, and the independent source retains its native geometry and analyses.
+
+The reduction report gives integer maps for fractional positions and image
+coefficients. Changing a stored box through a native editing operation still
+uses the normal interaction invalidation policy. A rotated box requires
+coordinated alignment of the system and cell before export. The engine
+forms retain their existing one-box convention.
+
+Native coordinate-carrying exports read their positions in the canonical
+source atom order used for the receiving topology. The
+[resolved basis record](archive/resolved_proposals/support_explicit_periodic_cell_basis_conversion_for_openmm_export.md)
+contains validation for both the lattice and atom correspondences. [Forgejo
+#81](https://git.uibcdf.org/MolI/molsysmt/issues/81) and
+[#680](https://git.uibcdf.org/MolI/molsysmt/issues/680).
+
 `openmm.PDBFile` exposes all loaded coordinate models on the structure axis.
 Direct coordinate queries retain requested atom/model order and repetitions;
 the count query counts those selected entries. Its one topology box is repeated

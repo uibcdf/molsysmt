@@ -28,6 +28,7 @@ def to_openmm_Topology(
     skip_digestion=False,
     *,
     chemical_state="reference",
+    box_basis="preserve",
 ):
     """
     Converting from molsysmt.MolSys to openmm.Topology.
@@ -46,6 +47,9 @@ def to_openmm_Topology(
     chemical_state : str or int, default='reference'
         Chemical state that supplies the stored bonds and formal charges. Use an
         explicit index or 'structure' when all selected structures resolve to one state.
+    box_basis : {'preserve', 'reduce'}, default='preserve'
+        'reduce' uses integer shears for a single already aligned periodic box.
+        The lattice and Cartesian axes are preserved.
 
     Returns
     -------
@@ -74,6 +78,7 @@ def to_openmm_Topology(
         chemical_states=item.chemical_states,
         chemical_state_index=state_index,
         box=box,
+        box_basis=box_basis,
         skip_digestion=True,
     )
     topology._molsysmt_chemical_state_index = state_index

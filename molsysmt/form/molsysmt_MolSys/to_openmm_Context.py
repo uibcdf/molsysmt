@@ -22,6 +22,7 @@ def to_openmm_Context(
     skip_digestion=False,
     *,
     chemical_state="reference",
+    box_basis="preserve",
 ):
     """
     Converting from molsysmt.MolSys to openmm.Context.
@@ -70,6 +71,9 @@ def to_openmm_Context(
     chemical_state : str or int, default='reference'
         State supplying the topology for parameterization. Use an explicit index
         or 'structure' when the selected structures resolve to one state.
+    box_basis : {'preserve', 'reduce'}, default='preserve'
+        'reduce' uses an equivalent basis for a single already aligned periodic box.
+        Positions stay in the input Cartesian axes.
 
     Returns
     -------
@@ -80,6 +84,7 @@ def to_openmm_Context(
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt.form.openmm_Topology._from_native import native_atom_order
     from molsysmt.form.openmm_Topology.to_openmm_Context import (
         to_openmm_Context as openmm_Topology_to_openmm_Context,
     )
@@ -87,11 +92,13 @@ def to_openmm_Context(
     from . import get_coordinates_from_atom
     from .to_openmm_Topology import to_openmm_Topology
 
+    atom_indices = native_atom_order(atom_indices)
     tmp_item = to_openmm_Topology(
         item,
         atom_indices=atom_indices,
         structure_indices=structure_indices,
         chemical_state=chemical_state,
+        box_basis=box_basis,
         skip_digestion=True,
     )
     coordinates = get_coordinates_from_atom(
