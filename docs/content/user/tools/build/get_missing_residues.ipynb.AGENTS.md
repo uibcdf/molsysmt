@@ -23,5 +23,8 @@ The canonical variable representing the molecular system MUST be `molsys`.
    - `molsys = msm.convert('1BRS', to_form='mmcif_PdbxContainers_DataContainer')`
    - `missing_residues = msm.build.get_missing_residues(molsys)`
    - `missing_residues`
-6. **Final Cell (Markdown)**:
+6. **Supplying a reference sequence**:
+   - Preserve the executed native `1TCD` example with the explicit UniProt P52270 sequence and single-chain selection.
+   - Describe the one-letter and three-letter text forms, optional alignment provider, and reference-relative insertion positions.
+7. **Final Cell (Markdown)**:
    - Collapsible `{seealso}` dropdown listing related tools and Foundations in strict chronological order of first appearance, with explicit titles `{ref}`Title <AnchorLabel>``.

@@ -193,6 +193,23 @@ A grouped subset can still be exported from an inventory that contains
 ungrouped atoms. The native form checks cover both MolSys and Topology,
 and the invalid pH hydrogen-reporting control passes again.
 
+### Explicit amino-acid references for missing residues — 2026-11-27
+
+[Forgejo #683](https://git.uibcdf.org/MolI/molsysmt/issues/683) addresses
+the text-reference failure reproduced with a native 1TCD and the UniProt
+P52270 sequence from Sabueso. The `build.get_missing_residues` text route
+validates one selected amino-acid chain, reuses
+`topology.get_sequence_alignment` and maps observed gaps to the existing
+insertion-position result. Both sequence forms report MET, ALA and SER
+against the full reference. The live Sabueso and RCSB workflow and the
+executed tutorial agree.
+
+The local block passes 90 offline checks, including the doctest and sequence
+alignment/identity regressions. Seven existing network-marked missing-residue
+tests also pass. A blocked-Biopython control keeps the chain-dictionary route
+available and reports the optional provider requirement on text input.
+[Source guard](../tests/build/get_missing_residues/test_get_missing_residues.py).
+
 ### Provider issue validation — 2026-11-26
 
 These issues are tracked on Forgejo. The same numbers on the historical

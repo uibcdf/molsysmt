@@ -15,11 +15,13 @@ Systems used
 """
 
 import warnings
+from pathlib import Path
 
 import pytest
 
 import molsysmt as msm
 from molsysmt import systems
+from molsysmt._private.smonitor import ArgumentError
 
 
 @pytest.fixture(scope="module")
@@ -30,6 +32,11 @@ def t4_lysozyme_h5msm():
 @pytest.fixture(scope="module")
 def villin():
     return systems["chicken villin HP35"]["chicken_villin_HP35.h5msm"]
+
+
+@pytest.fixture(scope="module")
+def tctim():
+    return msm.convert(systems["TcTIM"]["1tcd.bcif.gz"])
 
 
 @pytest.fixture(scope="module")
@@ -133,6 +140,63 @@ def test_get_missing_residues_explicit_sequence(t4_lysozyme_h5msm):
     )
     assert (0, len(struct_seq)) in result
     assert result[(0, len(struct_seq))] == ["ASN", "LEU"]
+
+
+@pytest.mark.parametrize(
+    "sequence_form", ["string:amino_acids_1", "string:amino_acids_3"]
+)
+def test_native_tctim_accepts_both_text_reference_forms(tctim, sequence_form):
+    pytest.importorskip("Bio")
+    text = Path(systems["TcTIM"]["1tcd.pdb"]).read_text()
+    # DBREF maps the deposited sequence from positions 3–251 of UniProt P52270.
+    # Add the two residues preceding the deposited sequence for the full reference.
+    names = [
+        name
+        for line in text.splitlines()
+        if line.startswith("SEQRES") and line[11] == "A"
+        for name in line[19:70].split()
+    ]
+    assert len(names) == 249
+    sequence = msm.convert(
+        "amino_acids_3:METALA" + "".join(names), to_form=sequence_form
+    )
+
+    assert msm.build.get_missing_residues(
+        tctim, selection="chain_index==0", sequence=sequence
+    ) == {(0, 0): ["MET", "ALA", "SER"]}
+
+
+def test_text_reference_reports_internal_and_terminal_gaps():
+    pytest.importorskip("Bio")
+    molsys = msm.convert("AceGluAlaCysPheGlyHisNme", to_form="molsysmt.Topology")
+    assert msm.build.get_missing_residues(
+        molsys, selection="chain_index==0", sequence="MEACDFGHK"
+    ) == {(0, 0): ["MET"], (0, 3): ["ASP"], (0, 6): ["LYS"]}
+
+
+@pytest.mark.parametrize(
+    ("observed", "reference"), [("ACQEF", "ACDEF"), ("EACSFGH", "EACFGH")]
+)
+def test_text_reference_distinguishes_present_substitutions_and_insertions(
+    observed, reference
+):
+    pytest.importorskip("Bio")
+    molsys = msm.convert(observed, to_form="molsysmt.Topology")
+    assert msm.build.get_missing_residues(molsys, sequence=reference) == {}
+
+
+@pytest.mark.parametrize("selection", ["all", "chain_index==2", "chain_index==99"])
+def test_text_reference_requires_one_amino_acid_chain(tctim, selection):
+    with pytest.raises(ArgumentError, match="one amino-acid chain"):
+        msm.build.get_missing_residues(tctim, selection=selection, sequence="MASKPQ")
+
+
+@pytest.mark.parametrize("sequence", ["1TCD", "", "amino_acids_3:ALAZZZ"])
+def test_text_reference_rejects_non_sequence_or_unassigned_groups(tctim, sequence):
+    with pytest.raises(ArgumentError, match="amino.acid"):
+        msm.build.get_missing_residues(
+            tctim, selection="chain_index==0", sequence=sequence
+        )
 
 
 # ---------------------------------------------------------------------------
