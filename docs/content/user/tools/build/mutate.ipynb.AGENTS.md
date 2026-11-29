@@ -27,5 +27,6 @@ The canonical variable representing the molecular system MUST be `molsys` (`new_
    - `new_molsys = msm.build.mutate(molsys, mutations={1: 'ALA', 2: 'VAL'})`
    - `new_molsys = msm.build.mutate(molsys, mutations={'GLY': 'ALA'}, keys='group_name')`
 6. **Selection Contract**: Atom-axis selections restrict all mutation specifications; partial atom selections enable whole groups, empty/disjoint valid requests return independent copies, and bounded provider/repair scope stays explicit.
+   Keep the rotamer example and the explicit refusal to remove intergroup covalent links.
 7. **Final Cell (Markdown)**:
    - Collapsible `{seealso}` dropdown listing related tools and Foundations in strict chronological order of first appearance, with explicit titles `{ref}`Title <AnchorLabel>``.

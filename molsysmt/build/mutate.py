@@ -75,7 +75,8 @@ def mutate(
 
     StructuralInconsistencyError
         If an ID identifies several selected groups, or the optional provider's
-        chain/ID addressing cannot distinguish the requested group.
+        chain/ID addressing cannot distinguish the requested group. The native
+        engine also refuses removal of an intergroup covalent link.
 
     NotImplementedMethodError
         Raised if the requested ``engine`` is not supported.
@@ -91,14 +92,15 @@ def mutate(
     selection. Identical repeated substitutions are deduplicated; conflicting
     targets for one selected group are rejected before engine edits.
 
-    Target amino-acid names are converted to uppercase. Native mutation removes
-    non-backbone atoms from each target and delegates reconstruction to
-    ``add_missing_heavy_atoms(engine='MolSysMT')`` on target groups. Its preflight
-    rejects multiple missing side-chain atoms, invalid anchors and conflicting
-    local geometry with ``UnassessedResidueWarning``. For example, a target TRP
-    can retain only its observed backbone. Inspect ``get_missing_heavy_atoms``
-    on the result: the target name and added H do not certify complete chemistry,
-    a validated rotamer, resolved clashes or an energy minimum.
+    Target amino-acid names are converted to uppercase. Native mutation retains
+    the observed backbone and delegates side-chain reconstruction to
+    ``add_missing_heavy_atoms(side_chain_method='rotamer')`` on target groups.
+    It evaluates rotamer centers from the Top8000 reference in frequency order.
+    Geometry and short contacts are evaluated separately in each structure.
+    The native preparation history records the heavy-atom completion stage.
+    Inspect the remaining inventory with ``get_missing_heavy_atoms`` if placement
+    emits an ``UnassessedResidueWarning``. Resolve covalent links such as a
+    disulfide explicitly before substituting the linked residue.
 
     The explicit ``PDBFixer`` engine uses ``applyMutations``,
     ``findMissingResidues``, ``findMissingAtoms`` and ``addMissingAtoms``.
@@ -133,6 +135,10 @@ def mutate(
     ...     keys='group_name', selection=atom_indices[:1])
     >>> msm.get(new_molsys, element='group', group_name=True)
     ['ALA', 'GLY', 'PRO']
+
+    >>> new_molsys = msm.build.mutate(molsys, mutations={1: 'TRP'})
+    >>> msm.build.get_missing_heavy_atoms(new_molsys)
+    {}
 
     .. admonition:: User guide
 
@@ -179,6 +185,7 @@ def mutate(
     elif engine == "MolSysMT":
         from molsysmt.basic import contains, convert, get_form
         from molsysmt.basic import remove as msm_remove
+        from molsysmt.build._mutation_targets import check_removed_crosslinks
         from molsysmt.build.add_missing_heavy_atoms import add_missing_heavy_atoms
         from molsysmt.build.add_missing_hydrogens import add_missing_hydrogens
 
@@ -191,30 +198,37 @@ def mutate(
         had_h = contains(molecular_system, selection='atom_type=="H"')
         tmp = convert(molecular_system, to_form="molsysmt.MolSys", skip_digestion=True)
 
-        # ── 1. Rename groups ─────────────────────────────────────────────────
+        atoms = tmp.topology.atoms
+        atoms_to_remove = atoms.index[
+            atoms.group_index.isin(group_indices)
+            & ~atoms.atom_name.isin(_BACKBONE_HEAVY)
+        ].tolist()
+        check_removed_crosslinks(tmp, atoms_to_remove)
+
+        # Rename groups only after checking their covalent links.
         for group_index, new_name in zip(group_indices, to_group_names):
             tmp.topology.groups.at[group_index, "group_name"] = new_name
             tmp.topology.groups.at[group_index, "group_type"] = "amino acid"
         tmp.topology._groups_dirty = True
 
-        # ── 2. Strip non-backbone atoms from every mutated group ─────────────
-        atoms_to_remove = []
-        for group_index in group_indices:
-            atoms_in_group = tmp.topology.atoms[
-                tmp.topology.atoms["group_index"] == group_index
-            ]
-            non_backbone = atoms_in_group.index[
-                ~atoms_in_group["atom_name"].isin(_BACKBONE_HEAVY)
-            ].tolist()
-            atoms_to_remove.extend(non_backbone)
-
         if atoms_to_remove:
             tmp = msm_remove(tmp, selection=atoms_to_remove, skip_digestion=True)
 
-        # ── 3. Rebuild sidechain heavy atoms (Kabsch alignment on backbone) ──
-        tmp = add_missing_heavy_atoms(tmp, selection=group_indices, engine="MolSysMT")
+        can_report = (
+            tmp.chemical_states is not None
+            and tmp.chemical_states.n_chemical_states == 1
+            and tmp.structures is not None
+        )
+        reconstructed = add_missing_heavy_atoms(
+            tmp,
+            selection=group_indices,
+            engine="MolSysMT",
+            side_chain_method="rotamer",
+            return_report=can_report,
+        )
+        tmp = reconstructed["molecular_system"] if can_report else reconstructed
 
-        # ── 4. Re-add hydrogens if original system had them ──────────────────
+        # Re-add hydrogens if original system had them.
         if had_h:
             tmp = add_missing_hydrogens(tmp, engine="MolSysMT")
 

@@ -1,10 +1,10 @@
 ---
 summary: Reconstruct ambiguous standard-residue side chains with explicit geometric evidence
 issue: uibcdf/molsysmt#327
-status: open
+status: partial
 opened: 2026-10-05
 closed:
-verification: inspected
+verification: measured
 area: [build]
 guard:
 normative:
@@ -16,7 +16,9 @@ supersedes: []
 
 **Reported:** 2026-10-05, when reviewing the original acceptance scope of
 uibcdf/molsysmt#298 after its template-transfer and consumer qualification.
-**Status:** Future capability; no new reconstruction method selected or implemented.
+**Status:** The bounded native rotamer profile covers complete distal side-chain
+gaps with a fixed backbone and optional observed Cβ. Broader partial and
+ring-constrained cases remain under this proposal.
 
 ## What
 
@@ -73,13 +75,18 @@ python -m pytest --receptor=llm \
     tests/build/add_missing_heavy_atoms/test_standard_residue_preflight.py
 ```
 
-**Inspected:** this guard and the provider's preflight do not implement a
-validated multi-atom side-chain search. The fixture qualification intentionally
-uses the closed fragment 304–550 and does not certify a repaired full receptor.
+**Historical source inspection:** the default preflight leaves the lysine
+gaps unassessed. The earlier consumer fixture used the closed fragment 304–550.
 
-**Assumed:** a rotamer/reference search with independently validated local
-geometry and, where justified, explicit environmental refinement could extend
-coverage. No chosen method, energy minimum or performance advantage is claimed.
+**Contract-tested on 2026-11-29:** the opt-in
+`add_missing_heavy_atoms(side_chain_method="rotamer")` route places all missing
+side-chain heavy atoms for the two 1QKU lysines and retains the 1,990 input
+coordinates. The Cβ–Cγ, Cγ–Cδ, Cδ–Cε and Cε–Nζ bonds are measured separately
+from the placement report. A blocker rejects higher-frequency tryptophan
+rotamer centers under Cartesian and periodic geometry. A second structure
+with a blocked Cβ leaves the inventory unchanged in both structures. The
+H5MSM round trip retains the recorded source map and references under pm/fs.
+[Contract tests](../../tests/build/add_missing_heavy_atoms/test_side_chain_rotamers.py).
 
 ## What was refuted
 
@@ -120,10 +127,10 @@ Those independent themes need not be implemented to close this one.
 ## Dependencies and risks
 
 Related provider issues: uibcdf/molsysmt#298, uibcdf/molsysmt#322,
-uibcdf/molsysmt#249 and uibcdf/molsysmt#323. No implementation dependency has yet
-been established. No new runtime dependency or Rust routine is proposed without
-method review and workload evidence. Several conformations may satisfy local
-constraints; reporting a selected reconstruction must not imply an observed pose.
+uibcdf/molsysmt#249 and uibcdf/molsysmt#323. The bounded profile uses the bundled
+peptide geometry, the shared Rust contact search and the licensed Top8000
+rotamer centers. Several conformations can satisfy the local constraints.
+Treat the chosen geometry as a model and retain its frequency and contact evidence.
 
 ## Provenance
 

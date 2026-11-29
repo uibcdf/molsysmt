@@ -488,6 +488,55 @@ against a different generator and validation of the resulting geometries
 remain open. [Contract tests](../tests/build/test_model_missing_loop.py) ·
 [User Guide](../docs/content/user/tools/build/add_missing_residues.md#sampling-an-internal-gap).
 
+### Native rotamer placement — 2026-11-29
+
+[Forgejo #690](https://git.uibcdf.org/MolI/molsysmt/issues/690) uses a shared
+rotamer profile in native `build.mutate` and explicitly through
+`build.add_missing_heavy_atoms(side_chain_method="rotamer")` for
+[Forgejo #48](https://git.uibcdf.org/MolI/molsysmt/issues/48). Its table retains
+210 rotamer centers and frequencies for 17 standard residue types from the
+pinned Richardson Lab Top8000 source. The native peptide builder supplies the
+atom and bond geometry. The method tries library centers in descending
+frequency and selects the first whose new bonds, handedness and close
+heavy-atom contacts pass local checks. The report retains the specific
+geometry resource, table checksum, frequency and measured contacts. The
+generated coordinates and reports travel through the existing native
+expansion and H5MSM preparation history. [Bundled data and license](../molsysmt/data/databases/side_chain_rotamers/README.md).
+
+On AlaValPro, the native VAL-to-TRP substitution completes ten missing
+heavy atoms, preserves observed backbone positions, and passes independent
+indole bond, planarity, chirality and torsion checks. In a separate crowded
+control, a fixed blocker rejects the three most frequent centers
+(33.76%, 18.09%, 15.46%). The 11.73% center passes the 0.18 nm contact screen.
+A periodic copy places the blocker in the neighboring image and exercises
+the same exclusion. When one of two structures has every center blocked,
+the group retains its original inventory in both. Native mutation also
+refuses to remove a stored disulfide before changing the system.
+
+Native expansion applies the existing attribute policy to structural and
+mechanical fields. Under the rotamer option, the bundled 1QKU receptor
+reaches 1,999 atoms from 1,990,
+including the bounded SER301 repair and all four distal atoms of each
+LYS302 and LYS303. The two lysines choose the `mttt` center and their
+new C–C/C–N lengths satisfy the independent `0.135 < length < 0.165 nm`
+check. The focused test checks the unchanged positions and exact source
+map through the selected two-lysine repair, a MolSysDict input and an H5MSM
+1.0 readback under the pm/fs policy.
+
+The focused run on Python 3.14.10 passed 234 tests, with one LEaP case
+skipped because the executable was unavailable. It covers native and
+optional mutations, heavy-atom expansion, preparation-history reuse and
+MolSysViewer addon calls. Nineteen doctest examples and both new User Guide
+examples executed successfully. The three edited notebooks preserve their
+saved code cells and results.
+
+Ring-constrained proline and gaps with observed distal side-chain atoms
+remain unassessed by the new profile. The control measures local geometry
+and short contacts for the chosen candidates. Experimental accuracy over
+larger validation sets and optional energy refinement are wider tasks.
+[Mutation guard](../tests/build/mutate/test_mutate_engine_MolSysMT.py) ·
+[Shared-operator guard](../tests/build/add_missing_heavy_atoms/test_side_chain_rotamers.py).
+
 ### Named structure columns — 2026-11-28
 
 [Forgejo #676](https://git.uibcdf.org/MolI/molsysmt/issues/676) provides typed

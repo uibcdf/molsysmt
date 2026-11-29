@@ -282,11 +282,23 @@ bond orders from the CCD source, retains existing atom coordinates and residue
 identity, and reports ambiguous or unsupported modified residues with
 `UnassessedResidueWarning`. It skips a modified residue when its observed
 chemistry conflicts with the template or its placed bond lengths are implausible.
-Standard residue gaps also reject duplicate names, nonfinite/collinear anchors,
+The default standard residue route rejects duplicate names, nonfinite/collinear anchors,
 multiple missing side-chain atoms without validated placement, and new-to-observed
 bond lengths differing by more than 0.04 nm from their template in any structure.
 Unassessed groups remain unchanged. A complete atom count does not certify
 geometry or imply parity with PDBFixer's reconstruction of larger gaps.
+
+The explicit `side_chain_method="rotamer"` option screens multiple missing heavy
+atoms in supported standard residues with an observed backbone and optional Cβ.
+It fits the bundled Amber-derived builder geometry, rotates the distal branches
+at the [Top8000](https://doi.org/10.1002/prot.25039) rotamer centers and tries them
+in descending empirical frequency. Reported distances use nm. New bonds must
+agree with the geometry template within 0.02 nm and the Cα center must retain
+its handedness. The shared sparse kernel checks for nonbonded heavy-atom pairs
+involving generated atoms within 0.18 nm, with minimum images when boxes are
+present. Each structure may choose its own geometry. A failure in any structure
+leaves the group unassessed in all structures. The archived report includes
+the actual attempt ledger and references.
 
 The template snapshots and their SHA-256 checksums live under
 `molsysmt/data/_make/ccd_components/`; the offline generator writes the four
@@ -427,18 +439,18 @@ fractional-coordinate filtering (`s = xyz @ M⁻¹`, keep if all sᵢ ∈ [0, 1)
 
 1. Parses the `mutations` argument (list of strings, dict by group index,
    dict by group id, or dict by group name) — same logic as the PDBFixer branch.
-2. Renames the target groups directly in the topology DataFrame.
-3. Strips all non-backbone atoms from each mutated group.
-   Kept atoms: `{'N', 'CA', 'C', 'O', 'OXT'}`.
-4. Calls `add_missing_heavy_atoms(engine='MolSysMT')` to rebuild the sidechain
-   via Kabsch alignment against the residue template.
+2. Checks which stored intergroup bonds would be removed. A linked target
+   requires an explicit chemical decision before substitution.
+3. Renames the target groups and removes their non-backbone atoms, retaining
+   N, CA, C, O and OXT where present.
+4. Calls `add_missing_heavy_atoms(side_chain_method='rotamer')` on the target
+   groups. The heavy-atom preparation record describes this operation's axes
+   before any later hydrogen addition. Unassessed groups retain the warning.
 5. If the original system had hydrogen atoms, calls
    `add_missing_hydrogens(engine='MolSysMT')`.
 
-**No energy minimisation is performed.** It is strongly recommended to
-minimise the structure afterwards to resolve any steric clashes introduced
-by the new sidechain. A future `engine='PyRosetta'` option is planned for
-rotamer-library-based placement with full energy minimisation.
+The native placement uses geometric checks and empirical frequencies.
+Energy refinement is a separate operation.
 
 **PDBFixer engine**: uses `pdbfixer.applyMutations` (removes old sidechain,
 Kabsch alignment on backbone, adds missing atoms via Langevin +

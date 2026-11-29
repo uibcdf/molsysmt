@@ -9,7 +9,6 @@ import pytest
 from argdigest import UnknownArgumentError
 
 import molsysmt as msm
-from molsysmt._private.smonitor import UnassessedResidueWarning
 from molsysmt.native import Structures
 from tests.molsysviewer_molsysmt.test_build_assignment_tools import (
     same,
@@ -210,15 +209,17 @@ def test_heavy_only_mutation_retains_all_structures_axes_and_observed_coordinate
         unchanged(view, before)
 
 
-def test_unsupported_native_sidechain_is_reported_incomplete_without_fallback():
+def test_native_sidechain_reconstruction_returns_the_detached_result():
     with msv.new_view(source()) as view:
         before = snapshot(view)
-        with pytest.warns(UnassessedResidueWarning, match="TRP.*multiple missing"):
-            output = view.addons.molsysmt.build.mutate(mutations={1: "TRP"})
-        assert output.get_n_atoms() == 30
-        assert msm.build.get_missing_heavy_atoms(output) == {
-            1: ["CB", "CD1", "CD2", "CE2", "CE3", "CG", "CH2", "CZ2", "CZ3", "NE1"]
-        }
+        output = view.addons.molsysmt.build.mutate(mutations={1: "TRP"})
+        assert msm.build.get_missing_heavy_atoms(output) == {}
+        assert output is not view.molsys
+        step = output.chemical_states.get_preparation_history()[-1]["report"]["steps"][
+            0
+        ]
+        assert step["coordinate_evidence"][0]["method"] == "rotamer_centers"
+        same(output, msm.build.mutate(view.molsys, mutations={1: "TRP"}))
         unchanged(view, before)
 
 

@@ -18,7 +18,6 @@ The tests therefore focus on what must agree:
 import pytest
 
 import molsysmt as msm
-from molsysmt._private.smonitor import UnassessedResidueWarning
 
 
 @pytest.fixture(scope="module")
@@ -127,15 +126,14 @@ def test_parity_val_to_gly_reduces_heavy_count(ala_val_pro_heavy):
 # ── Sidechain build (VAL→TRP) ─────────────────────────────────────────────────
 
 
-def test_native_trp_sidechain_remains_unassessed(ala_val_pro_heavy):
-    """Heavy-only native mutation retains the backbone and declares every gap."""
-    with pytest.warns(UnassessedResidueWarning, match="TRP.*multiple missing"):
-        r = msm.build.mutate(
-            ala_val_pro_heavy,
-            mutations={1: "TRP"},
-            keys="group_index",
-            engine="MolSysMT",
-        )
+def test_native_trp_reconstructs_heavy_atoms_without_adding_hydrogen(ala_val_pro_heavy):
+    """The heavy-only route reconstructs the complete indole inventory."""
+    r = msm.build.mutate(
+        ala_val_pro_heavy,
+        mutations={1: "TRP"},
+        keys="group_index",
+        engine="MolSysMT",
+    )
     heavy = set(
         msm.get(
             r,
@@ -144,10 +142,24 @@ def test_native_trp_sidechain_remains_unassessed(ala_val_pro_heavy):
             atom_name=True,
         )
     )
-    assert heavy == {"N", "CA", "C", "O"}
-    assert msm.build.get_missing_heavy_atoms(r) == {
-        1: ["CB", "CD1", "CD2", "CE2", "CE3", "CG", "CH2", "CZ2", "CZ3", "NE1"]
+    assert heavy == {
+        "N",
+        "CA",
+        "C",
+        "O",
+        "CB",
+        "CD1",
+        "CD2",
+        "CE2",
+        "CE3",
+        "CG",
+        "CH2",
+        "CZ2",
+        "CZ3",
+        "NE1",
     }
+    assert msm.build.get_missing_heavy_atoms(r) == {}
+    assert not msm.select(r, 'atom_type=="H"')
 
 
 def test_parity_trp_sidechain_present_pdbfixer(ala_val_pro_heavy):

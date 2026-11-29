@@ -53,7 +53,7 @@ def attach_reconstruction_attribution(report, caller):
     from molsysmt import _ackredit
     from molsysmt._private.scientific_citations import ARTICLES
 
-    references = {}
+    references = {item["id"]: deepcopy(item) for item in report.get("references", [])}
     for step in report["steps"]:
         for item in step.get("references", []):
             references[item["id"]] = deepcopy(item)

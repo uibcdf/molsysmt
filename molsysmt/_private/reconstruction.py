@@ -93,7 +93,18 @@ class Reconstruction:
         )
         self.steps.append(step)
 
-    def finish(self, output, schema, parameters, atoms, groups, *, archive=True):
+    def finish(
+        self,
+        output,
+        schema,
+        parameters,
+        atoms,
+        groups,
+        *,
+        archive=True,
+        geometry_validation=None,
+        references=(),
+    ):
         from molsysmt import __version__
         from molsysmt._private.preparation_history import append_report
         from molsysmt._private.smonitor import StructuralInconsistencyError
@@ -154,9 +165,12 @@ class Reconstruction:
             steps=deepcopy(self.steps),
             unassessed=deepcopy(self.unassessed),
             complete_chemical_state_assigned=False,
-            geometry_validation="placement_checks_only; no clash, rotamer or energy-minimum assessment",
+            geometry_validation=geometry_validation
+            or "placement_checks_only; no clash, rotamer or energy-minimum assessment",
             software=dict(molsysmt=__version__),
         )
+        if references:
+            report["references"] = deepcopy(references)
         if archive:
             from molsysmt._private.scientific_attribution import (
                 attach_reconstruction_attribution,

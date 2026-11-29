@@ -9,7 +9,14 @@ from molsysmt._private.residue_templates import VALIDATED_MISSING_ATOMS
 
 
 def assess_residue(
-    topo, group_idx, missing_names, template, coordinates, *, chemical_states
+    topo,
+    group_idx,
+    missing_names,
+    template,
+    coordinates,
+    *,
+    chemical_states,
+    require_observed_bonds=False,
 ):
     """Return local anchors and a reason when repair cannot be assessed."""
 
@@ -58,6 +65,7 @@ def assess_residue(
         frozenset(pair): order
         for pair, order in zip(template["bonds"], template.get("bond_orders", []))
     }
+    observed_pairs = set()
     for bond in current_bonds.itertuples():
         atom1, atom2 = int(bond.atom1_index), int(bond.atom2_index)
         if atom1 not in group_indices or atom2 not in group_indices:
@@ -69,6 +77,7 @@ def assess_residue(
             continue  # The curated template contains heavy-atom bonds only.
         if pair not in template_pairs:
             return None, "observed connectivity conflicts with the exact template"
+        observed_pairs.add(pair)
         observed_order = getattr(bond, "bond_order", pd.NA)
         if (
             pair in template_orders
@@ -79,6 +88,10 @@ def assess_residue(
 
     anchors_by_atom = {}
     present = set(heavy_names)
+    if require_observed_bonds and any(
+        pair <= present and pair not in observed_pairs for pair in template_pairs
+    ):
+        return None, "observed heavy-atom connectivity is incomplete"
     for missing in missing_names:
         distance = {missing: 0}
         frontier = [missing]

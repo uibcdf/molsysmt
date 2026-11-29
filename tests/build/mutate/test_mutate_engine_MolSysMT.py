@@ -7,7 +7,10 @@ import pandas as pd
 import pytest
 
 import molsysmt as msm
-from molsysmt._private.smonitor import UnassessedResidueWarning
+from molsysmt._private.smonitor import (
+    StructuralInconsistencyError,
+    UnassessedResidueWarning,
+)
 
 
 @pytest.fixture(scope="module")
@@ -48,18 +51,97 @@ def test_mutate_val_to_gly_atom_count(ala_val_pro):
     assert n_after < n_before
 
 
-def test_mutate_val_to_trp_keeps_unsupported_inventory_explicit(ala_val_pro):
-    """Native mutation reports an unmodeled indole instead of inventing a rotamer."""
+def test_mutate_val_to_trp_builds_an_indole_with_retained_backbone(ala_val_pro):
+    """Check both ring closures, handedness and exact observed positions."""
     original = ala_val_pro.copy()
-    with pytest.warns(UnassessedResidueWarning, match="TRP.*multiple missing"):
-        mutated = msm.build.mutate(
-            ala_val_pro, mutations={1: "TRP"}, keys="group_index", engine="MolSysMT"
-        )
-    assert msm.build.get_missing_heavy_atoms(mutated) == {
-        1: ["CB", "CD1", "CD2", "CE2", "CE3", "CG", "CH2", "CZ2", "CZ3", "NE1"]
-    }
-    assert mutated.get_n_atoms() == 30
+    mutated = msm.build.mutate(
+        ala_val_pro, mutations={1: "TRP"}, keys="group_index", engine="MolSysMT"
+    )
+    assert msm.build.get_missing_heavy_atoms(mutated) == {}
     assert msm.get(mutated, element="group", group_name=True) == ["ALA", "TRP", "PRO"]
+    indices = msm.select(mutated, 'group_index==1 and atom_type!="H"')
+    atoms = dict(zip(msm.get(mutated, selection=indices, atom_name=True), indices))
+    assert set(atoms) == {
+        "N",
+        "CA",
+        "C",
+        "O",
+        "CB",
+        "CG",
+        "CD1",
+        "CD2",
+        "CE2",
+        "CE3",
+        "CZ2",
+        "CZ3",
+        "CH2",
+        "NE1",
+    }
+    expected_ring = [
+        ("CG", "CD1"),
+        ("CD1", "NE1"),
+        ("NE1", "CE2"),
+        ("CE2", "CD2"),
+        ("CD2", "CG"),
+        ("CD2", "CE3"),
+        ("CE3", "CZ3"),
+        ("CZ3", "CH2"),
+        ("CH2", "CZ2"),
+        ("CZ2", "CE2"),
+    ]
+    bonds = mutated.chemical_states.get_bonds()
+    pairs = {frozenset(row) for row in bonds[["atom1_index", "atom2_index"]].values}
+    xyz = msm.pyunitwizard.get_value(mutated.structures.coordinates, to_unit="nm")[0]
+    for left, right in expected_ring:
+        assert frozenset((atoms[left], atoms[right])) in pairs
+        assert 0.125 < np.linalg.norm(xyz[atoms[left]] - xyz[atoms[right]]) < 0.160
+    ring = xyz[
+        [
+            atoms[name]
+            for name in sorted({name for pair in expected_ring for name in pair})
+        ]
+    ]
+    _, singular_values, _ = np.linalg.svd(ring - ring.mean(axis=0))
+    assert singular_values[-1] < 0.015
+    n, ca, c, cb = xyz[[atoms[name] for name in ("N", "CA", "C", "CB")]]
+    original_indices = msm.select(ala_val_pro, "group_index==1")
+    original_atoms = dict(
+        zip(
+            msm.get(ala_val_pro, selection=original_indices, atom_name=True),
+            original_indices,
+        )
+    )
+    original_xyz = msm.pyunitwizard.get_value(
+        ala_val_pro.structures.coordinates, to_unit="nm"
+    )[0]
+    old_n, old_ca, old_c, old_cb = original_xyz[
+        [original_atoms[name] for name in ("N", "CA", "C", "CB")]
+    ]
+    chirality = np.dot(np.cross(n - ca, c - ca), cb - ca)
+    original_chirality = np.dot(
+        np.cross(old_n - old_ca, old_c - old_ca), old_cb - old_ca
+    )
+    assert chirality * original_chirality > 1e-8
+    record = mutated.chemical_states.get_preparation_history()[-1]["report"]
+    checked_rotamer = record["steps"][0]["coordinate_evidence"][0]["structures"][0][
+        "attempts"
+    ][-1]
+    assert checked_rotamer["status"] == "chosen"
+    assert (
+        checked_rotamer["intragroup_close_pairs"]
+        == checked_rotamer["environment_close_pairs"]
+        == 0
+    )
+    torsions = msm.structure.get_dihedral_angles(
+        mutated,
+        dihedral_quartets=[
+            [atoms[name] for name in ("N", "CA", "CB", "CG")],
+            [atoms[name] for name in ("CA", "CB", "CG", "CD1")],
+        ],
+    )
+    measured = msm.pyunitwizard.get_value(torsions, to_unit="degrees")[0]
+    error = (measured - checked_rotamer["chi_degrees"] + 180) % 360 - 180
+    np.testing.assert_allclose(error, 0, atol=1e-8)
     for group_index in (0, 2):
         before = msm.get(
             original, selection=f"group_index=={group_index}", coordinates=True
@@ -86,6 +168,45 @@ def test_mutate_val_to_trp_keeps_unsupported_inventory_explicit(ala_val_pro):
     np.testing.assert_array_equal(
         msm.pyunitwizard.get_value(ala_val_pro.structures.coordinates),
         msm.pyunitwizard.get_value(original.structures.coordinates),
+    )
+
+
+def test_mutate_refuses_to_remove_a_disulfide_link():
+    peptide = msm.build.build_peptide("CysAlaCys")
+    sulfur = msm.select(peptide, 'atom_name=="SG"')
+    peptide.chemical_states.add_bonds([sulfur])
+    original = peptide.copy()
+    with pytest.raises(
+        StructuralInconsistencyError, match="link between groups 0 and 2"
+    ):
+        msm.build.mutate(peptide, mutations={0: "ALA"})
+    pd.testing.assert_frame_equal(
+        peptide.chemical_states.get_bonds(), original.chemical_states.get_bonds()
+    )
+    pd.testing.assert_frame_equal(peptide.topology.groups, original.topology.groups)
+
+
+def test_mutate_val_to_trp_keeps_unsupported_inventory_explicit(ala_val_pro):
+    """Degenerate placement anchors leave the new target openly incomplete."""
+    source = msm.extract(ala_val_pro, selection='atom_type!="H"')
+    indices = msm.select(source, 'group_index==1 and atom_name in ["N", "CA", "C"]')
+    coordinates = msm.pyunitwizard.get_value(
+        source.structures.coordinates, to_unit="nm"
+    ).copy()
+    coordinates[0, indices] = coordinates[0, indices[0]]
+    source.structures.coordinates = msm.pyunitwizard.quantity(coordinates, "nm")
+    with pytest.warns(UnassessedResidueWarning, match="TRP.*invalid observed anchors"):
+        result = msm.build.mutate(source, {1: "TRP"})
+    assert msm.build.get_missing_heavy_atoms(result) == {
+        1: ["CB", "CD1", "CD2", "CE2", "CE3", "CG", "CH2", "CZ2", "CZ3", "NE1"]
+    }
+    source_ids = source.topology.atoms.atom_id
+    result_ids = result.topology.atoms.atom_id
+    retained = pd.Index(source_ids).get_indexer(result_ids)
+    assert (retained >= 0).all()
+    np.testing.assert_array_equal(
+        msm.pyunitwizard.get_value(result.structures.coordinates, to_unit="nm"),
+        coordinates[:, retained],
     )
 
 

@@ -12,6 +12,7 @@ def add_missing_heavy_atoms(
     *,
     attribute_policy="intersection",
     return_report=False,
+    side_chain_method=None,
 ):
     """
     Adding missing non-hydrogen atoms to a molecular system.
@@ -47,6 +48,11 @@ def add_missing_heavy_atoms(
         archived in the returned native ChemicalStates preparation history.
         This result always contains native MolSys, including for other input
         forms, so the maps describe its actual atom axis.
+    side_chain_method : {'rotamer'} or None, default=None
+        Enable the native rotamer screen for multiple missing side-chain
+        heavy atoms in supported standard residues. None uses bounded local
+        placement for all selected groups. The rotamer profile requires a
+        complete observed backbone. Cβ may also be observed.
 
     Returns
     -------
@@ -71,7 +77,8 @@ def add_missing_heavy_atoms(
         attribute policy cannot retain an existing attribute.
 
     NotImplementedMethodError
-        Raised if strict attribute policy or an exact report is requested with PDBFixer.
+        Raised if strict attribute policy, an exact report, or a native
+        side-chain method is requested with PDBFixer.
 
 
     Notes
@@ -88,9 +95,9 @@ def add_missing_heavy_atoms(
     are matched by atom name, element, and connectivity; supported missing atoms
     are placed from local coordinates. MLY has an exact heavy-atom inventory,
     but its missing atoms remain unassessed because no placement is validated.
-    Standard residues use the same bounded local preflight: duplicate names,
-    element/connectivity conflicts, nonfinite or collinear anchors, and multiple
-    missing side-chain atoms are unassessed. New-to-observed template bonds must
+    The default standard-residue route uses the same bounded local preflight.
+    Duplicate names, element/connectivity conflicts, invalid anchors and
+    multiple missing side-chain atoms are unassessed. New-to-observed bonds must
     agree within 0.04 nm of reference lengths in every structure. These checks
     do not validate clashes, stereochemistry, rotamers or an energy minimum.
     Residues with unvalidated side-chain gaps or conflicting chemistry are left
@@ -98,6 +105,20 @@ def add_missing_heavy_atoms(
     curated templates are also reported as unassessed. Hydrogen atoms require a
     separate operation. Coordinate placement is an estimate and does not replace
     experimental refinement.
+
+    The rotamer option uses the heavy-atom geometry from the native peptide
+    builder and the Top8000 mean torsions and empirical frequencies
+    (Hintze et al., 2016, DOI 10.1002/prot.25039). It tries the centers in
+    descending frequency and chooses the first in each structure to preserve
+    Cα handedness, keep new bond lengths within 0.02 nm of the template,
+    and have zero nonbonded heavy-atom contacts within 0.18 nm of new atoms.
+    The contact check uses the minimum image when a box is present. The
+    entire group stays unassessed if a structure has no passing candidate.
+    This profile visits groups in index order. Generated atoms in an earlier
+    group contribute to later contact checks.
+    Ring-closed proline and partially observed distal side chains require
+    other methods. The report retains the attempted frequencies, torsions,
+    bond-length deviations and contact counts.
 
     Native expansion preserves existing atom IDs and chemical assignments in
     one selected state, including its ID and provenance. New chemical values
@@ -175,6 +196,11 @@ def add_missing_heavy_atoms(
     form_out = form_in
 
     if engine == "PDBFixer":
+        if side_chain_method is not None:
+            raise NotImplementedMethodError(
+                method="PDBFixer with a native side-chain method",
+                caller="molsysmt.build.add_missing_heavy_atoms",
+            )
         if return_report:
             raise NotImplementedMethodError(
                 method="PDBFixer reconstruction correspondence report",
@@ -352,20 +378,22 @@ def add_missing_heavy_atoms(
 
         reconstruction = Reconstruction(native_ms) if return_report else None
         placement_evidence = []
+        rotamer_evaluated = False
         selected_groups = select(
             native_ms, element="group", selection=selection, syntax=syntax
         )
 
-        def warn_unassessed(group_index, group_name, reason):
+        def warn_unassessed(group_index, group_name, reason, evidence=None):
             if reconstruction is not None:
-                reconstruction.unassessed.append(
-                    dict(
-                        group_index=int(group_index),
-                        group_name=group_name,
-                        reason=reason,
-                        index_scope="source",
-                    )
+                record = dict(
+                    group_index=int(group_index),
+                    group_name=group_name,
+                    reason=reason,
+                    index_scope="source",
                 )
+                if evidence:
+                    record["coordinate_evidence"] = evidence
+                reconstruction.unassessed.append(record)
             warn(
                 UnassessedResidueWarning(
                     group_index=group_index, group_name=group_name, reason=reason
@@ -382,14 +410,25 @@ def add_missing_heavy_atoms(
                         "least_rmsd_template_alignment",
                         evidence=placement_evidence,
                     )
+                parameters = dict(
+                    attribute_policy=attribute_policy, selection_syntax=syntax
+                )
+                if side_chain_method is not None:
+                    parameters["side_chain_method"] = side_chain_method
                 result = reconstruction.finish(
                     output,
                     "molsysmt.heavy_atom_completion@1",
-                    dict(attribute_policy=attribute_policy, selection_syntax=syntax),
+                    parameters,
                     topo.atoms.index[
                         topo.atoms["group_index"].isin(selected_groups)
                     ].tolist(),
                     selected_groups,
+                    geometry_validation=(
+                        "see the per-group placement and rotamer screen evidence"
+                        if rotamer_evaluated
+                        else None
+                    ),
+                    references=rotamers.references() if rotamer_evaluated else (),
                 )
             if result is not None:
                 return result
@@ -465,8 +504,12 @@ def add_missing_heavy_atoms(
         # Track new atom indices by (group_idx, atom_name) for bond resolution
         new_atom_index_map = {}  # (group_idx, atom_name) -> new_atom_idx
         n_orig = topo.n_atoms
+        gaps = missing_atoms.items()
+        if side_chain_method == "rotamer":
+            from . import _side_chain_rotamers as rotamers
 
-        for group_idx, missing_names in missing_atoms.items():
+            gaps = sorted(gaps)
+        for group_idx, missing_names in gaps:
             group_name = topo.groups["group_name"].values[group_idx]
             template = load_residue_template(group_name)
             if template is None:
@@ -486,6 +529,44 @@ def add_missing_heavy_atoms(
                 continue
 
             curated = group_name in CURATED_MODIFIED_RESIDUES
+            if (
+                side_chain_method == "rotamer"
+                and family(group_name, schemes[group_idx], caller=__name__)
+                == "standard"
+                and len(frozenset(missing_names) - {"N", "CA", "C", "O", "OXT"}) > 1
+            ):
+                if (
+                    native_ms.chemical_states is None
+                    or native_ms.chemical_states.n_chemical_states != 1
+                ):
+                    warn_unassessed(
+                        group_idx,
+                        group_name,
+                        "rotamer placement requires one chemical state",
+                    )
+                    continue
+                placed, evidence, reason = rotamers.place(
+                    native_ms,
+                    all_coords,
+                    group_idx,
+                    template,
+                    missing_names,
+                    new_atom_info,
+                )
+                rotamer_evaluated |= bool(evidence.get("structures"))
+                if reason:
+                    warn_unassessed(group_idx, group_name, reason, evidence)
+                    continue
+                if reconstruction is not None:
+                    placement_evidence.append(
+                        dict(group_index=int(group_idx), **evidence)
+                    )
+                for atom_name in missing_names:
+                    new_atom_index_map[(group_idx, atom_name)] = n_orig + len(
+                        new_atom_info
+                    )
+                    new_atom_info.append((group_idx, atom_name, placed[atom_name]))
+                continue
             if curated and native_ms.chemical_states.n_chemical_states != 1:
                 anchors, reason = (
                     None,

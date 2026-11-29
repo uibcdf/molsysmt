@@ -145,6 +145,39 @@ def _validate_name(name):
         )
 
 
+def check_removed_crosslinks(native, removed):
+    """Require an explicit decision before dropping a stored intergroup bond."""
+    import pandas as pd
+
+    states = native.chemical_states
+    if states is None or len(removed) == 0:
+        return
+    groups = native.topology.atoms.group_index
+    for state_index in range(states.n_chemical_states):
+        bonds = states.get_bonds(chemical_state=state_index)
+        candidates = bonds[
+            bonds.atom1_index.isin(removed) | bonds.atom2_index.isin(removed)
+        ]
+        for first, second in candidates[["atom1_index", "atom2_index"]].itertuples(
+            index=False, name=None
+        ):
+            first_group, second_group = groups.iat[first], groups.iat[second]
+            if (
+                pd.isna(first_group)
+                or pd.isna(second_group)
+                or first_group != second_group
+            ):
+                raise StructuralInconsistencyError(
+                    reason=(
+                        f"Substitution would remove a covalent link between groups "
+                        f"{first_group} and {second_group} "
+                        f"(atoms {first} and {second}, chemical state {state_index}). "
+                        "Resolve the link and the affected chemistry explicitly before mutation."
+                    ),
+                    caller=_CALLER,
+                )
+
+
 def pdbfixer_mutation_arguments(fixer, targets):
     """Refuse provider addresses that could select a different source group."""
     groups = list(fixer.topology.residues())

@@ -28,5 +28,6 @@ The canonical variable representing the molecular system MUST be `molsys`.
    - `msm.build.get_missing_heavy_atoms(molsys)`
    - `molsys = msm.build.add_missing_heavy_atoms(molsys)`
    - `msm.info(molsys, element='atom')`
-6. **Final Cell (Markdown)**:
+6. **Placement profiles**: Retain the bounded default and show optional rotamer placement with its bond, handedness and contact checks, evidence and group-wide failure rule.
+7. **Final Cell (Markdown)**:
    - Collapsible `{seealso}` dropdown listing related tools and Foundations in strict chronological order of first appearance.

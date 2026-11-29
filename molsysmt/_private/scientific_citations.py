@@ -6,6 +6,20 @@ what the source supplies. Declaration never records runtime use.
 """
 
 ARTICLES = {
+    "hintze_2016": dict(
+        doi="10.1002/prot.25039",
+        title="MolProbity's ultimate rotamer-library distributions for model validation",
+        authors=[
+            "Hintze, Bradley J.",
+            "Lewis, Steven M.",
+            "Richardson, Jane S.",
+            "Richardson, David C.",
+        ],
+        year=2016,
+        journal="Proteins",
+        volume="84",
+        pages="1177-1189",
+    ),
     "horn_1987": dict(
         doi="10.1364/JOSAA.4.000629",
         title="Closed-form solution of absolute orientation using unit quaternions",
