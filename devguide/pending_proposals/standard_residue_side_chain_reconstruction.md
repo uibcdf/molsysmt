@@ -16,9 +16,10 @@ supersedes: []
 
 **Reported:** 2026-10-05, when reviewing the original acceptance scope of
 uibcdf/molsysmt#298 after its template-transfer and consumer qualification.
-**Status:** The bounded native rotamer profile covers complete distal side-chain
-gaps with a fixed backbone and optional observed Cβ. Broader partial and
-ring-constrained cases remain under this proposal.
+**Status:** The bounded native rotamer profile covers complete side-chain gaps,
+one-sided distal gaps with retained anchors and selected proline ring closures.
+General gaps with several fixed attachments and the comparison with constrained
+energy refinement remain under this proposal.
 
 ## What
 
@@ -34,7 +35,7 @@ Inspect and extend the public `build.add_missing_heavy_atoms` contract rather
 than implementing a placer inside template application or interaction detectors.
 Compare local internal-coordinate construction, reference rotamers and optional
 constrained energy refinement before choosing a scientific method. Reuse
-`topology` connectivity, `structure` geometry and `pbc` reconstruction tools;
+`chemical_states` connectivity, `structure` geometry and `pbc` reconstruction tools;
 energy operations and parameter-coverage checks belong to their owning provider.
 Do not create another chemical store or infer a protonation state during repair.
 
@@ -87,6 +88,16 @@ rotamer centers under Cartesian and periodic geometry. A second structure
 with a blocked Cβ leaves the inventory unchanged in both structures. The
 H5MSM round trip retains the recorded source map and references under pm/fs.
 [Contract tests](../../tests/build/add_missing_heavy_atoms/test_side_chain_rotamers.py).
+
+The one-sided branch extension reconstructs Cε and Nζ in synthetic AlaLysAla.
+The retained Cβ–Cγ–Cδ frame preserves both observed χ angles and all input
+coordinates. The two new bonds fall between 0.135 and 0.165 nm. The observed
+torsions exclude the most frequent lysine rotamer. A separate AlaProAla control
+recovers Cγ alone or Cγ and Cδ together. It tests both Top8000 ring conformations
+and refuses an input whose retained ring anchors cannot be bridged. The native
+VAL-to-PRO control verifies closure and the preceding peptide plane in a capped
+peptide. [Side-chain checks](../../tests/build/add_missing_heavy_atoms/test_side_chain_rotamers.py) ·
+[Mutation checks](../../tests/build/mutate/test_mutate_engine_MolSysMT.py).
 
 ## What was refuted
 

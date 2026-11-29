@@ -35,6 +35,12 @@ def _attempts(report):
     return report["steps"][0]["coordinate_evidence"][0]["structures"][0]["attempts"]
 
 
+def _group_atoms(system):
+    atoms = system.topology.atoms
+    group = atoms.loc[atoms.group_index.eq(1)]
+    return dict(zip(group.atom_name, group.index))
+
+
 def _place_blocker(source, xyz):
     builder = msm.MolSysBuilder()
     atom = builder.add_atom(atom_name="HE", atom_type="He")
@@ -103,6 +109,93 @@ def test_a_failed_structure_preserves_the_group_in_both_structures(incomplete_tr
     np.testing.assert_array_equal(
         puw.get_value(outcome["molecular_system"].structures.coordinates, to_unit="nm"),
         before,
+    )
+
+
+def test_a_distal_lysine_gap_preserves_the_observed_torsions():
+    source = msm.extract(
+        msm.build.build_peptide("AlaLysAla"),
+        selection='atom_type!="H" and atom_name not in ["CE","NZ"]',
+    )
+    with pytest.warns(StructuralAttributeDropWarning):
+        outcome = _repair(source)
+    output, report = outcome["molecular_system"], outcome["report"]
+    assert msm.build.get_missing_heavy_atoms(output) == {}
+    assert output.get_n_atoms() == source.get_n_atoms() + 2
+    assert _attempts(report)[0]["status"] == "observed_torsion_mismatch"
+    atom = _group_atoms(output)
+    xyz = puw.get_value(output.structures.coordinates, to_unit="nm")[0]
+    bonds = output.chemical_states.get_bonds()
+    pairs = {frozenset(pair) for pair in bonds[["atom1_index", "atom2_index"]].values}
+    for left, right in [(atom["CD"], atom["CE"]), (atom["CE"], atom["NZ"])]:
+        assert frozenset((left, right)) in pairs
+        assert 0.135 < np.linalg.norm(xyz[left] - xyz[right]) < 0.165
+    before = puw.get_value(source.structures.coordinates, to_unit="nm")[0]
+    np.testing.assert_array_equal(xyz[report["source_to_output_atom_indices"]], before)
+
+    quartets = [("N", "CA", "CB", "CG"), ("CA", "CB", "CG", "CD")]
+    torsions = msm.structure.get_dihedral_angles(
+        output, dihedral_quartets=[[atom[name] for name in q] for q in quartets]
+    )
+    observed = _attempts(report)[-1]["observed_chi_degrees"]
+    measured = puw.get_value(torsions, to_unit="degrees")[0]
+    np.testing.assert_allclose(measured, observed[:2], atol=1e-10)
+    assert observed[2:] == [None, None]
+
+
+@pytest.mark.parametrize(
+    "missing, pucker",
+    [(["CG"], "Cg_exo"), (["CG", "CD"], "Cg_endo")],
+)
+def test_partially_observed_proline_preserves_its_retained_ring_atoms(missing, pucker):
+    source = msm.extract(
+        msm.build.build_peptide("AlaProAla"),
+        selection=f'atom_type!="H" and (group_index!=1 or atom_name not in {missing})',
+    )
+    with pytest.warns(StructuralAttributeDropWarning):
+        outcome = _repair(source)
+    output, report = outcome["molecular_system"], outcome["report"]
+    assert msm.build.get_missing_heavy_atoms(output) == {}
+    generated = output.topology.atoms.iloc[report["generated_atom_indices"]]
+    assert set(generated.atom_name) == set(missing)
+    attempts = _attempts(report)
+    if pucker == "Cg_endo":
+        assert attempts[0]["rotamer"] == "Cg_exo"
+        assert attempts[0]["status"] == "ring_geometry_rejected"
+    assert attempts[-1]["rotamer"] == pucker
+    assert attempts[-1]["status"] == "chosen"
+    atoms = _group_atoms(output)
+    xyz = puw.get_value(output.structures.coordinates, to_unit="nm")[0]
+    before = puw.get_value(source.structures.coordinates, to_unit="nm")[0]
+    np.testing.assert_array_equal(xyz[report["source_to_output_atom_indices"]], before)
+    gamma = xyz[atoms["CG"]]
+    for neighbor in ("CB", "CD"):
+        assert 0.135 < np.linalg.norm(gamma - xyz[atoms[neighbor]]) < 0.165
+
+
+def test_incompatible_observed_proline_anchors_are_left_unchanged():
+    source = msm.extract(
+        msm.build.build_peptide("AlaProAla"),
+        selection='atom_type!="H" and (group_index!=1 or atom_name!="CG")',
+    )
+    atoms = _group_atoms(source)
+    before = puw.get_value(source.structures.coordinates, to_unit="nm").copy()
+    before[0, atoms["CD"]] = before[0, atoms["CB"]] + [0.4, 0.0, 0.0]
+    source.structures.coordinates = puw.quantity(before, "nm")
+
+    with pytest.warns(UnassessedResidueWarning, match="no rotamer passed the screen"):
+        outcome = _repair(source)
+    output, report = outcome["molecular_system"], outcome["report"]
+    assert report["generated_atom_indices"].size == 0
+    assert msm.build.get_missing_heavy_atoms(output) == {1: ["CG"]}
+    assert report["status"] == "unchanged"
+    unassessed = report["unassessed"][0]["coordinate_evidence"]
+    attempts = unassessed["structures"][0]["attempts"]
+    assert attempts and all(
+        row["status"] == "ring_geometry_rejected" for row in attempts
+    )
+    np.testing.assert_array_equal(
+        puw.get_value(output.structures.coordinates, to_unit="nm"), before
     )
 
 

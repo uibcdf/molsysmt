@@ -55,7 +55,7 @@ def render(clone):
     ).splitlines()
     residues = []
     for name in names:
-        if not name.endswith(".csv") or name == "PRO.csv":
+        if not name.endswith(".csv"):
             continue
         source = subprocess.check_output(
             ["git", "-C", str(clone), "show", f"{SOURCE_REVISION}:{SOURCE_PATH}/{name}"]

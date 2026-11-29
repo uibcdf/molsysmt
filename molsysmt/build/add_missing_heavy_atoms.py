@@ -50,9 +50,9 @@ def add_missing_heavy_atoms(
         forms, so the maps describe its actual atom axis.
     side_chain_method : {'rotamer'} or None, default=None
         Enable the native rotamer screen for multiple missing side-chain
-        heavy atoms in supported standard residues. None uses bounded local
-        placement for all selected groups. The rotamer profile requires a
-        complete observed backbone. Cβ may also be observed.
+        heavy atoms in supported standard residues, including single-atom
+        gaps in proline. It requires an observed backbone and one chemical
+        state. None uses bounded local placement for all selected groups.
 
     Returns
     -------
@@ -116,9 +116,19 @@ def add_missing_heavy_atoms(
     entire group stays unassessed if a structure has no passing candidate.
     This profile visits groups in index order. Generated atoms in an earlier
     group contribute to later contact checks.
-    Ring-closed proline and partially observed distal side chains require
-    other methods. The report retains the attempted frequencies, torsions,
-    bond-length deviations and contact counts.
+    Partially observed side chains retain their measured torsions and positions.
+    A missing distal fragment connected at one observed atom is placed in the
+    local frame of retained covalent neighbors. Library torsions differing
+    from observed torsions by more than 30 degrees are skipped. The screen
+    also checks Cβ handedness for isoleucine and threonine.
+
+    Proline uses a separate closure within the rotamer profile. It samples
+    the intersection of two spheres to satisfy both bonds to a missing ring
+    atom and compares candidate shapes to the two Top8000 proline centers.
+    When generating Cδ next to an observed preceding carbonyl, it also checks
+    the direction set by the peptide plane. The report retains the candidates,
+    measured torsions, bond-length deviations, ring-angle checks and contact
+    counts. All placement keeps the existing coordinates fixed.
 
     Native expansion preserves existing atom IDs and chemical assignments in
     one selected state, including its ID and provenance. New chemical values
@@ -529,11 +539,15 @@ def add_missing_heavy_atoms(
                 continue
 
             curated = group_name in CURATED_MODIFIED_RESIDUES
+            side_chain_gaps = frozenset(missing_names) - {"N", "CA", "C", "O", "OXT"}
             if (
                 side_chain_method == "rotamer"
                 and family(group_name, schemes[group_idx], caller=__name__)
                 == "standard"
-                and len(frozenset(missing_names) - {"N", "CA", "C", "O", "OXT"}) > 1
+                and (
+                    len(side_chain_gaps) > 1
+                    or (group_name == "PRO" and side_chain_gaps)
+                )
             ):
                 if (
                     native_ms.chemical_states is None

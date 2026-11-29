@@ -4,11 +4,18 @@ import json
 from functools import lru_cache
 from hashlib import sha256
 from importlib.resources import files
+from typing import NamedTuple
 
 import numpy as np
 
 from molsysmt._private.peptide_builder_data import reference, templates
 
+from ._proline_ring import (
+    AMIDE_DIRECTION_TOLERANCE_DEGREES,
+    RING_ANGLE_TOLERANCE_DEGREES,
+    RING_TORSION_TOLERANCE_DEGREES,
+    closed_ring_poses,
+)
 from .build_peptide import (
     _apply_rotation,
     _dihedral_degrees,
@@ -21,6 +28,7 @@ _BACKBONE = frozenset({"N", "CA", "C", "O", "OXT"})
 _ANCHORS = ("N", "CA", "C")
 _CLASH_DISTANCE_NM = 0.18
 _BOND_TOLERANCE_NM = 0.02
+_OBSERVED_TORSION_TOLERANCE_DEGREES = 30.0
 _SOURCE = "molsysmt.data.databases.side_chain_rotamers"
 _SOURCE_FILE = "top8000.json"
 
@@ -44,6 +52,19 @@ _CHI_PATHS = {
     "TYR": ("CG", "CD1"),
     "VAL": ("CG1",),
 }
+_EXTRA_STEREOCENTERS = {
+    "ILE": ("CB", "CA", "CG1", "CG2"),
+    "THR": ("CB", "CA", "OG1", "CG2"),
+}
+
+
+class _Geometry(NamedTuple):
+    name: str
+    indices: dict
+    coordinates: np.ndarray
+    bonds: list
+    adjacency: dict
+    rotations: list
 
 
 @lru_cache(maxsize=1)
@@ -85,7 +106,7 @@ def _geometry(group_name):
     # HIE supplies the generic HIS heavy-atom scaffold. No H or charge is used.
     name = "HIE" if group_name == "HIS" else group_name
     data = templates().get(name)
-    if data is None or group_name not in _CHI_PATHS:
+    if data is None or (group_name != "PRO" and group_name not in _CHI_PATHS):
         return None
 
     heavy = {
@@ -108,6 +129,8 @@ def _geometry(group_name):
     for left, right in bonds:
         adjacency[left].add(right)
         adjacency[right].add(left)
+    if group_name == "PRO":
+        return _Geometry(name, indices, xyz, bonds, adjacency, [])
     path = [indices[atom] for atom in ("N", "CA", "CB", *_CHI_PATHS[group_name])]
     rotations = []
     for a, b, c, d in zip(path, path[1:], path[2:], path[3:]):
@@ -115,12 +138,25 @@ def _geometry(group_name):
         if b in rotating or d not in rotating:
             return None
         rotations.append(((a, b, c, d), np.asarray(sorted(rotating - {c}))))
-    return name, names, indices, xyz, bonds, rotations
+    return _Geometry(name, indices, xyz, bonds, adjacency, rotations)
 
 
 def _chirality(xyz, indices):
     n, ca, c, cb = (xyz[indices[atom]] for atom in ("N", "CA", "C", "CB"))
     return np.dot(np.cross(n - ca, c - ca), cb - ca)
+
+
+def _preserves_chirality(pose, geometry):
+    indices, reference = geometry.indices, geometry.coordinates
+    if _chirality(pose, indices) * _chirality(reference, indices) <= 1e-8:
+        return False
+    site = _EXTRA_STEREOCENTERS.get(geometry.name)
+    if site is None:
+        return True
+    center, *neighbors = (indices[atom] for atom in site)
+    observed = np.linalg.det(pose[neighbors] - pose[center])
+    expected = np.linalg.det(reference[neighbors] - reference[center])
+    return observed * expected > 1e-8
 
 
 def _fit(template, indices, known, known_xyz):
@@ -159,10 +195,74 @@ def _fit(template, indices, known, known_xyz):
             fitted[ca],
         )
         fitted[side_chain] = moved + observed_cb - moved[side_chain.index(cb)]
-    fitted[[indices[atom] for atom in known]] = known_xyz
+    for atom, point in zip(known, known_xyz, strict=True):
+        if atom in _BACKBONE or atom == "CB":
+            fitted[indices[atom]] = point
     if _chirality(fitted, indices) * _chirality(template, indices) <= 1e-8:
         return None
     return fitted
+
+
+def _observed_paths(geometry, known):
+    root = geometry.indices["CA"]
+    pending = [root]
+    paths = {root: (root,)}
+    for atom in pending:
+        for neighbor in sorted(geometry.adjacency[atom] & known):
+            if neighbor not in paths:
+                paths[neighbor] = (*paths[atom], neighbor)
+                pending.append(neighbor)
+    return paths
+
+
+def _distal_attachments(geometry, known, paths):
+    """Find the retained local frames at the ends of one-sided gaps."""
+    if geometry.name == "PRO":
+        return []
+    missing = set(geometry.indices.values()) - known
+    neighbors = {atom: geometry.adjacency[atom] & missing for atom in missing}
+    attachments = []
+    remaining = missing.copy()
+    while remaining:
+        fragment = _get_connected_component(neighbors, min(remaining), (-1, -1))
+        remaining -= fragment
+        anchors = set().union(*(geometry.adjacency[atom] for atom in fragment)) & known
+        if len(anchors) != 1:
+            return None
+        path = paths[next(iter(anchors))]
+        if len(path) >= 3:
+            attachments.append((np.asarray(sorted(fragment)), list(path[-3:])))
+    return attachments
+
+
+def _local_basis(points):
+    first, second, anchor = points
+    axis = second - anchor
+    length = np.linalg.norm(axis)
+    if length < 1e-8:
+        return None
+    axis /= length
+    radial = first - second
+    radial -= (radial @ axis) * axis
+    length = np.linalg.norm(radial)
+    if length < 1e-8:
+        return None
+    radial /= length
+    return np.stack((axis, radial, np.cross(axis, radial)))
+
+
+def _graft(pose, observed, known, attachments):
+    for fragment, frame in attachments:
+        source_basis = _local_basis(pose[frame])
+        observed_basis = _local_basis(observed[frame])
+        if source_basis is None or observed_basis is None:
+            return None
+        anchor = frame[-1]
+        pose[fragment] = (
+            pose[fragment] - pose[anchor]
+        ) @ source_basis.T @ observed_basis + observed[anchor]
+    pose[known] = observed[known]
+    return pose
 
 
 def _rotate_to_centers(xyz, rotations, centers):
@@ -202,8 +302,62 @@ def _clashes(pose, external, missing, bonded, box):
     return n_internal, n_external
 
 
-def _choose(fitted, external, box, missing, geometry, rows):
-    _, _, _, xyz, bonds, rotations = geometry
+def _observed_torsions(observed, known, rotations):
+    retained = set(known)
+    values = {}
+    for index, (quartet, _) in enumerate(rotations):
+        if retained.issuperset(quartet):
+            angle = _dihedral_degrees(*observed[list(quartet)])
+            if angle is None:
+                return None
+            values[index] = angle
+    return values
+
+
+def _matching_ring(candidates, target):
+    best = None
+    score = np.inf
+    for pose, torsions, angle_error in candidates:
+        delta = _wrap_degrees(torsions - target)
+        if (
+            target[0] * torsions[0] <= 0
+            or np.max(np.abs(delta)) > RING_TORSION_TOLERANCE_DEGREES
+        ):
+            continue
+        candidate_score = float(delta @ delta)
+        if candidate_score < score:
+            best = pose, torsions, angle_error
+            score = candidate_score
+    return best
+
+
+def _choose(
+    fitted,
+    fixed,
+    external,
+    box,
+    missing,
+    geometry,
+    rows,
+    attachments,
+    *,
+    previous_carbon=None,
+):
+    known, local = fixed
+    observed = fitted.copy()
+    observed[known] = local
+    xyz, bonds, rotations = geometry.coordinates, geometry.bonds, geometry.rotations
+    proline = geometry.name == "PRO"
+    rings = []
+    if proline:
+        rings = [
+            item
+            for item in closed_ring_poses(
+                observed, xyz, geometry.indices, missing, previous_carbon
+            )
+            if _preserves_chirality(item[0], geometry)
+        ]
+    chis = _observed_torsions(observed, known, rotations)
     bonded = {frozenset(pair) for pair in bonds}
     measured = np.asarray(
         [pair for pair in bonds if any(atom in missing for atom in pair)],
@@ -213,12 +367,47 @@ def _choose(fitted, external, box, missing, geometry, rows):
     reference_lengths = np.linalg.norm(xyz[left] - xyz[right], axis=1)
     attempts = []
     for name, _, frequency, centers in rows:
-        pose = _rotate_to_centers(fitted, rotations, centers)
         evidence = dict(rotamer=name, frequency_percent=frequency, chi_degrees=centers)
         attempts.append(evidence)
-        if pose is None:
-            evidence.update(status="degenerate_torsion")
-            continue
+        if proline:
+            ring = _matching_ring(rings, centers)
+            if ring is None:
+                evidence.update(status="ring_geometry_rejected")
+                continue
+            pose, angles, ring_error = ring
+            evidence.update(
+                measured_chi_degrees=angles.tolist(),
+                max_ring_angle_error_degrees=ring_error,
+            )
+        else:
+            if chis is None:
+                evidence.update(status="degenerate_observed_torsion")
+                break
+            if chis:
+                evidence["observed_chi_degrees"] = [
+                    chis.get(index) for index in range(len(centers))
+                ]
+            if any(
+                abs(_wrap_degrees(centers[index] - angle))
+                > _OBSERVED_TORSION_TOLERANCE_DEGREES
+                for index, angle in chis.items()
+            ):
+                evidence.update(status="observed_torsion_mismatch")
+                continue
+            target = [chis.get(index, value) for index, value in enumerate(centers)]
+            pose = _rotate_to_centers(fitted, rotations, target)
+            if pose is not None:
+                pose = _graft(pose, observed, known, attachments)
+            if pose is None:
+                evidence.update(status="degenerate_torsion")
+                continue
+            if not _preserves_chirality(pose, geometry):
+                evidence.update(status="chirality_rejected")
+                continue
+            if attachments:
+                evidence["measured_chi_degrees"] = [
+                    _dihedral_degrees(*pose[list(quartet)]) for quartet, _ in rotations
+                ]
         lengths = np.linalg.norm(pose[left] - pose[right], axis=1)
         error = float(np.max(np.abs(lengths - reference_lengths)))
         evidence.update(max_bond_length_error_nm=error)
@@ -234,6 +423,49 @@ def _choose(fitted, external, box, missing, geometry, rows):
     return None, attempts
 
 
+def _proline_n_neighbor(native, observed, in_group):
+    """Find the stored peptide carbon bonded to the proline nitrogen."""
+    from molsysmt.element.group.terminal_capping import is_n_terminal_capping
+
+    nitrogen = observed.index[observed.atom_name.eq("N")].item()
+    atoms = native.topology.atoms
+    bonds = native.chemical_states._get_chemical_state_bonds()
+    if "bond_type" in bonds:
+        bonds = bonds.loc[bonds.bond_type.ne("dative").fillna(True)]
+    first, second = bonds[["atom1_index", "atom2_index"]].to_numpy(dtype=int).T
+
+    def neighbors(atom_index):
+        return np.concatenate(
+            (second[first == atom_index], first[second == atom_index])
+        )
+
+    linked = neighbors(nitrogen)
+    outside = atoms.iloc[linked[~in_group.iloc[linked].to_numpy(dtype=bool)]]
+    outside = outside.loc[outside.atom_type.ne("H").fillna(True)]
+    if outside.empty:
+        return None, None
+    reason = "proline nitrogen lacks a unique observed peptide carbonyl attachment"
+    if len(outside) != 1:
+        return None, reason
+    carbon = outside.iloc[0]
+    if str(carbon.atom_name) != "C" or str(carbon.atom_type) != "C":
+        return None, reason
+    groups = native.topology.groups
+    if carbon.group_index not in groups.index:
+        return None, reason
+    previous = groups.loc[carbon.group_index]
+    if str(previous.group_type) != "amino acid" and not is_n_terminal_capping(
+        str(previous.group_name)
+    ):
+        return None, reason
+    carbon_index = int(carbon.name)
+    attached = atoms.iloc[neighbors(carbon_index)]
+    oxygen = attached.group_index.eq(carbon.group_index) & attached.atom_name.eq("O")
+    if (oxygen & attached.atom_type.eq("O")).sum() != 1:
+        return None, reason
+    return carbon_index, None
+
+
 def place(native, coordinates, group_index, residue_template, missing_names, staged):
     """Return complete placement only when all coordinate structures pass."""
 
@@ -247,9 +479,10 @@ def place(native, coordinates, group_index, residue_template, missing_names, sta
     geometry = _geometry(group_name)
     if geometry is None:
         return {}, {}, "no supported rotamer geometry for this group"
-    name, names, indices, xyz, bonds, _ = geometry
+    indices = geometry.indices
+    names = list(indices)
     if set(names) != set(residue_template["atoms"]) or {
-        frozenset((names[i], names[j])) for i, j in bonds
+        frozenset((names[i], names[j])) for i, j in geometry.bonds
     } != {frozenset(pair) for pair in residue_template["bonds"]}:
         return (
             {},
@@ -275,14 +508,22 @@ def place(native, coordinates, group_index, residue_template, missing_names, sta
     known = observed.atom_name.tolist()
     if len(coordinates) == 0 or not set(_ANCHORS) <= set(known):
         return {}, {}, "rotamer placement requires observed N, CA and C coordinates"
-    if not set(known) <= _BACKBONE | {"CB"}:
-        return (
-            {},
-            {},
-            "rotamer placement requires all distal side-chain atoms to be absent",
-        )
     if set(missing_names) != set(names) - set(known) or set(missing_names) & _BACKBONE:
         return {}, {}, "rotamer placement requires an intact observed backbone"
+    known_names = [atom for atom in known if atom in indices]
+    fixed = [indices[atom] for atom in known_names]
+    retained = set(fixed)
+    paths = _observed_paths(geometry, retained)
+    if set(paths) != retained:
+        return {}, {}, "observed side-chain atoms are disconnected from the backbone"
+    attachments = _distal_attachments(geometry, retained, paths)
+    if attachments is None:
+        return {}, {}, "missing side-chain fragment has multiple observed attachments"
+    previous_carbon_index = None
+    if geometry.name == "PRO" and "CD" in missing_names:
+        previous_carbon_index, reason = _proline_n_neighbor(native, observed, in_group)
+        if reason is not None:
+            return {}, {}, reason
 
     box_quantity = native.structures.box
     boxes = None if box_quantity is None else puw.get_value(box_quantity, to_unit="nm")
@@ -297,7 +538,7 @@ def place(native, coordinates, group_index, residue_template, missing_names, sta
     rows = record["rotamers"]
     evidence = dict(
         method="rotamer_centers",
-        geometry_template=name,
+        geometry_template=geometry.name,
         geometry_resource=reference()["id"],
         rotamer_reference_sha256=digest,
         rotamer_reference_blob=record["source_blob"],
@@ -308,14 +549,33 @@ def place(native, coordinates, group_index, residue_template, missing_names, sta
         minimum_image=boxes is not None,
         structures=[],
     )
+    if geometry.name == "PRO":
+        evidence.update(
+            ring_placement="sphere_intersection",
+            ring_angle_tolerance_degrees=RING_ANGLE_TOLERANCE_DEGREES,
+            ring_torsion_tolerance_degrees=RING_TORSION_TOLERANCE_DEGREES,
+            amide_direction_tolerance_degrees=AMIDE_DIRECTION_TOLERANCE_DEGREES,
+            previous_carbonyl_atom_index=previous_carbon_index,
+        )
+    elif attachments:
+        evidence.update(
+            attachment_atom_names=[
+                [names[index] for index in frame] for _, frame in attachments
+            ],
+            observed_torsion_tolerance_degrees=_OBSERVED_TORSION_TOLERANCE_DEGREES,
+        )
 
     positions = []
-    known_names = [a for a in known if a in indices]
     known_indices = observed.index[[a in indices for a in known]]
     extra_indices = observed.index[[a not in indices for a in known]]
     for structure_index, structure_coordinates in enumerate(coordinates):
         box = None if boxes is None else boxes[structure_index]
         local = structure_coordinates[known_indices]
+        previous_carbon = (
+            None
+            if previous_carbon_index is None
+            else structure_coordinates[previous_carbon_index]
+        )
         env = structure_coordinates[outside_indices]
         # OXT is an observed atom but absent from the interior template.
         extras = structure_coordinates[extra_indices]
@@ -337,10 +597,25 @@ def place(native, coordinates, group_index, residue_template, missing_names, sta
                     for vector in local
                 ]
             )
-        fitted = _fit(xyz, indices, known_names, local)
+            if previous_carbon is not None:
+                nitrogen = local[known_names.index("N")]
+                previous_carbon = nitrogen + wrap_to_mic_vector_single_structure(
+                    previous_carbon - nitrogen, box
+                )
+        fitted = _fit(geometry.coordinates, indices, known_names, local)
         if fitted is None:
             return {}, evidence, "invalid observed anchors or C-alpha chirality"
-        result, attempts = _choose(fitted, external, box, missing, geometry, rows)
+        result, attempts = _choose(
+            fitted,
+            (fixed, local),
+            external,
+            box,
+            missing,
+            geometry,
+            rows,
+            attachments,
+            previous_carbon=previous_carbon,
+        )
         evidence["structures"].append(
             dict(structure_index=structure_index, attempts=attempts)
         )

@@ -10,8 +10,8 @@ Each row retains the source `rotamer`, `n`, `frequency%` and `chiN_mean`
 fields. The arrays preserve the published chi means in degrees, and
 the rows are sorted by descending frequency with the rotamer name as
 the tie break. Each residue records the Git blob of its input CSV.
-The subset contains the 17 standard residues with side-chain torsion
-paths that can be rotated without breaking a covalent ring.
+The subset contains 17 standard residues with rotatable side-chain branches
+and the two proline ring conformations.
 
 The frequencies are empirical, backbone-independent priors used to order
 geometric candidates. The placement uses MolSysMT's bundled Amber-derived

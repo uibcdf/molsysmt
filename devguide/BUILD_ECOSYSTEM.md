@@ -289,12 +289,21 @@ Unassessed groups remain unchanged. A complete atom count does not certify
 geometry or imply parity with PDBFixer's reconstruction of larger gaps.
 
 The explicit `side_chain_method="rotamer"` option screens multiple missing heavy
-atoms in supported standard residues with an observed backbone and optional Cβ.
+atoms in supported standard residues with an observed backbone. It also screens
+single-atom gaps in proline.
 It fits the bundled Amber-derived builder geometry, rotates the distal branches
 at the [Top8000](https://doi.org/10.1002/prot.25039) rotamer centers and tries them
-in descending empirical frequency. Reported distances use nm. New bonds must
-agree with the geometry template within 0.02 nm and the Cα center must retain
-its handedness. The shared sparse kernel checks for nonbonded heavy-atom pairs
+in descending empirical frequency. For one-sided distal gaps, it attaches the
+missing fragment using a frame of three retained covalent neighbors. Centers
+that differ by more than 30° from an observed torsion are skipped. In proline,
+it samples the intersection of two bond-length spheres for a missing ring atom.
+The candidate must match a Top8000 pucker within 30° in each χ torsion and keep
+ring angles within 15° of the template. A stored preceding peptide attachment
+provides the preferred direction of a new Cδ in the observed peptide plane.
+
+Reported distances use nm. New bonds must agree with the geometry template
+within 0.02 nm. The screen checks Cα handedness and the Cβ handedness of
+isoleucine and threonine. The shared sparse kernel checks nonbonded heavy-atom pairs
 involving generated atoms within 0.18 nm, with minimum images when boxes are
 present. Each structure may choose its own geometry. A failure in any structure
 leaves the group unassessed in all structures. The archived report includes

@@ -530,12 +530,44 @@ MolSysViewer addon calls. Nineteen doctest examples and both new User Guide
 examples executed successfully. The three edited notebooks preserve their
 saved code cells and results.
 
-Ring-constrained proline and gaps with observed distal side-chain atoms
-remain unassessed by the new profile. The control measures local geometry
-and short contacts for the chosen candidates. Experimental accuracy over
-larger validation sets and optional energy refinement are wider tasks.
+At this checkpoint the profile could not assess ring-constrained proline or
+gaps with observed distal side-chain atoms. The control measured local geometry
+and short contacts for the chosen candidates.
 [Mutation guard](../tests/build/mutate/test_mutate_engine_MolSysMT.py) ·
 [Shared-operator guard](../tests/build/add_missing_heavy_atoms/test_side_chain_rotamers.py).
+
+### Proline rings and partially observed side chains — 2026-11-29
+
+The [#690](https://git.uibcdf.org/MolI/molsysmt/issues/690) mutation route and the
+opt-in heavy-atom repair share the same extended placement. The Top8000 table
+now records 212 centers for 18 standard residue types. The two proline centers
+have frequencies of 50.62% and 49.05%. The profile fits the native geometry to
+the retained backbone, samples candidate ring closures and measures their
+angles, torsions and heavy-atom contacts. For a newly generated Cδ, a stored
+preceding carbonyl constrains the direction at N. The capped AceValNme
+substitution keeps the backbone and both caps fixed, closes all five ring
+bonds within 0.135–0.165 nm and retains Cα handedness. The chosen pucker has
+no close heavy-atom contacts and a maximum ring-angle deviation of 7.53°.
+An AlaProAla control recovers Cγ alone or Cγ and Cδ together from retained atoms.
+A separate control refuses incompatible retained ring anchors.
+
+For a distal gap with one connection to the observed side chain, the placement
+uses a fixed local frame of covalent neighbors. AlaLysAla keeps all observed
+atoms and reconstructs Cε and Nζ. The most frequent candidate disagrees with
+the observed torsions and the next passes. The archived report records the
+attachment frame, observed torsions and generated atom indices. Geometry that
+cannot pass these local checks remains incomplete, including the measured
+interior AlaValAla substitution. General multi-attachment gaps and comparisons
+against constrained refinement remain under [Forgejo #48](https://git.uibcdf.org/MolI/molsysmt/issues/48).
+
+The focused Python 3.14 run passed 239 tests and skipped one optional LEaP
+case. It covered native and optional mutation, heavy-atom repair, capping
+reports and MolSysViewer addon calls. It used one CPU with a peak resident
+memory of 532 MiB. Nineteen docstring examples and the two User Guide examples
+passed. The edited notebooks retain their executable cells and outputs.
+[Geometry and attribution](../molsysmt/data/databases/side_chain_rotamers/README.md) ·
+[Shared placement checks](../tests/build/add_missing_heavy_atoms/test_side_chain_rotamers.py) ·
+[Native mutation checks](../tests/build/mutate/test_mutate_engine_MolSysMT.py).
 
 ### Named structure columns — 2026-11-28
 

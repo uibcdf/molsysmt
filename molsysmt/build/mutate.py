@@ -97,6 +97,8 @@ def mutate(
     ``add_missing_heavy_atoms(side_chain_method='rotamer')`` on target groups.
     It evaluates rotamer centers from the Top8000 reference in frequency order.
     Geometry and short contacts are evaluated separately in each structure.
+    Proline placement checks ring closure against the observed backbone and
+    the preceding peptide attachment, when present.
     The native preparation history records the heavy-atom completion stage.
     Inspect the remaining inventory with ``get_missing_heavy_atoms`` if placement
     emits an ``UnassessedResidueWarning``. Resolve covalent links such as a

@@ -8,6 +8,7 @@ import pytest
 
 import molsysmt as msm
 from molsysmt._private.smonitor import (
+    StructuralAttributeDropWarning,
     StructuralInconsistencyError,
     UnassessedResidueWarning,
 )
@@ -169,6 +170,65 @@ def test_mutate_val_to_trp_builds_an_indole_with_retained_backbone(ala_val_pro):
         msm.pyunitwizard.get_value(ala_val_pro.structures.coordinates),
         msm.pyunitwizard.get_value(original.structures.coordinates),
     )
+
+
+def test_mutate_to_proline_closes_the_ring_against_a_fixed_peptide_bond():
+    source = msm.build.build_peptide("AceValNme")
+    with pytest.warns(StructuralAttributeDropWarning):
+        mutated = msm.build.mutate(source, mutations={1: "PRO"})
+    assert msm.build.get_missing_heavy_atoms(mutated) == {}
+    assert msm.get(mutated, element="group", group_name=True) == ["ACE", "PRO", "NME"]
+
+    atoms = mutated.topology.atoms
+    target = atoms.loc[atoms.group_index.eq(1)]
+    indices = dict(zip(target.atom_name, target.index))
+    ring = [indices[name] for name in ("N", "CA", "CB", "CG", "CD")]
+    bonds = mutated.chemical_states.get_bonds()
+    pairs = {frozenset(pair) for pair in bonds[["atom1_index", "atom2_index"]].values}
+    puw = msm.pyunitwizard
+    xyz = puw.get_value(mutated.structures.coordinates, to_unit="nm")[0]
+    for left, right in zip(ring, ring[1:] + ring[:1], strict=True):
+        assert frozenset((left, right)) in pairs
+        assert 0.135 < np.linalg.norm(xyz[left] - xyz[right]) < 0.165
+
+    (previous_carbon,) = msm.select(mutated, 'group_index==0 and atom_name=="C"')
+    n, ca, cb, _, cd = xyz[ring]
+    previous = xyz[previous_carbon] - n
+    assert frozenset((previous_carbon, indices["N"])) in pairs
+    assert np.linalg.norm(cd - xyz[previous_carbon]) > 0.18
+    assert abs(np.dot(np.cross(previous, ca - n), cd - n)) < 1e-12
+    original_atoms = source.topology.atoms
+    original_target = original_atoms.loc[original_atoms.group_index.eq(1)]
+    original_indices = dict(zip(original_target.atom_name, original_target.index))
+    original_xyz = puw.get_value(source.structures.coordinates, to_unit="nm")[0]
+    old_n, old_ca, old_c, old_cb = original_xyz[
+        [original_indices[name] for name in ("N", "CA", "C", "CB")]
+    ]
+    handedness = np.dot(np.cross(n - ca, xyz[indices["C"]] - ca), cb - ca)
+    old_handedness = np.dot(np.cross(old_n - old_ca, old_c - old_ca), old_cb - old_ca)
+    assert handedness * old_handedness > 1e-8
+    retained = 'group_index!=1 or atom_name in ["N","CA","C","O"]'
+    np.testing.assert_array_equal(
+        puw.get_value(
+            msm.get(mutated, selection=retained, coordinates=True), to_unit="nm"
+        ),
+        puw.get_value(
+            msm.get(source, selection=retained, coordinates=True), to_unit="nm"
+        ),
+    )
+
+    report = mutated.chemical_states.get_preparation_history()[-1]["report"]
+    evidence = report["steps"][0]["coordinate_evidence"][0]
+    chosen = evidence["structures"][0]["attempts"][-1]
+    assert evidence["ring_placement"] == "sphere_intersection"
+    assert chosen["status"] == "chosen"
+    assert chosen["environment_close_pairs"] == chosen["intragroup_close_pairs"] == 0
+    torsions = msm.structure.get_dihedral_angles(
+        mutated, dihedral_quartets=[ring[:4], ring[1:], ring[2:] + ring[:1]]
+    )
+    measured = puw.get_value(torsions, to_unit="degrees")[0]
+    np.testing.assert_allclose(measured, chosen["measured_chi_degrees"], atol=1e-10)
+    assert np.max(np.abs(measured - chosen["chi_degrees"])) < 30.0
 
 
 def test_mutate_refuses_to_remove_a_disulfide_link():
