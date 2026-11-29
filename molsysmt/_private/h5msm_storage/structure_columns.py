@@ -5,13 +5,13 @@ import json
 import h5py
 import numpy as np
 
+from molsysmt._private.argdigest.structure_columns import column_name
 from molsysmt._private.hdf5_validation import numbered_group_count
 from molsysmt._private.smonitor import ArgumentError
 from molsysmt.native._structure_columns import (
     _HISTORICAL,
     _StructureColumn,
     column_dtype,
-    column_name,
     source_record,
 )
 

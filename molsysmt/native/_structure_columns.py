@@ -13,12 +13,6 @@ _CALLER = "molsysmt.native.Structures"
 _MISSING, _CURRENT, _HISTORICAL = 0, 1, 2
 
 
-def column_name(name, caller=None):
-    if isinstance(name, str) and name.strip() and "\x00" not in name:
-        return name
-    raise ArgumentError("name", value=name, caller=caller or _CALLER)
-
-
 def source_record(source, caller=None):
     """Capture JSON-compatible provenance without retaining caller-owned objects."""
     try:

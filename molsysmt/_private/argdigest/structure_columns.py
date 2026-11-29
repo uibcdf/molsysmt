@@ -4,7 +4,6 @@ import numpy as np
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.smonitor import ArgumentError
-from molsysmt.native._structure_columns import column_name
 
 from .argument.filename import digest_filename
 from .argument.skip_digestion import digest_skip_digestion
@@ -15,6 +14,15 @@ DIGEST_OPTIONS = {
     "digestion_style": "registry",
     "strictness": "error",
 }
+
+
+def column_name(name, caller=None):
+    """Validate column names for both API arguments and stored declarations."""
+    if isinstance(name, str) and name.strip() and "\x00" not in name:
+        return name
+    raise ArgumentError(
+        "name", value=name, caller=caller or "molsysmt.native.Structures"
+    )
 
 
 def _values(values, caller=None):

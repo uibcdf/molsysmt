@@ -1,5 +1,9 @@
 """H5MSM 1.0 preserves named scalar data without reading geometry for column queries."""
 
+import subprocess
+import sys
+from pathlib import Path
+
 import h5py
 import numpy as np
 import pytest
@@ -7,6 +11,46 @@ import pytest
 import molsysmt as msm
 from molsysmt import pyunitwizard as puw
 from molsysmt.native import MolSys, Structures
+
+
+@pytest.mark.parametrize("order", ["h5msm_first", "native_first"])
+def test_named_column_round_trip_in_a_fresh_process(tmp_path, order):
+    script = """
+import sys
+
+import molsysmt as msm
+
+order, filename = sys.argv[1:]
+assert "molsysmt.native" not in sys.modules
+if order == "native_first":
+    import molsysmt.native
+assert callable(msm.h5msm.read_layers)
+
+from molsysmt import pyunitwizard as puw
+from molsysmt.native import Structures
+
+source = Structures(structure_id=[11, 24])
+source.set_column("score", puw.quantity([-0.25, -0.5], "kcal/mol"))
+msm.h5msm.write_layers(filename, structures=source)
+
+restored = msm.h5msm.read_layers(filename, layers="structures")["structures"]
+assert restored.column_names == ("score",)
+assert restored.structure_id.tolist() == [11, 24]
+for result in (
+    restored.get_column("score", [1, 0, 1]),
+    msm.h5msm.read_structure_column(filename, "score", [1, 0, 1]),
+):
+    assert puw.get_value(result["values"], to_unit="kcal/mol").tolist() == [-0.5, -0.25, -0.5]
+    assert result["covered"].tolist() == [True, True, True]
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script, order, str(tmp_path / "scores.h5msm")],
+        cwd=Path(__file__).resolve().parents[3],
+        capture_output=True,
+        text=True,
+        timeout=45,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 def _poses():

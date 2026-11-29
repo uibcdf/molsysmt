@@ -563,6 +563,31 @@ The documented example, course and API registry checks pass.
 [Persistence checks](../tests/form/file_h5msm/test_named_structure_columns.py) ·
 [User Guide](../docs/content/user/foundations/native_world/classes/molsysmt_Structures.md#named-columns).
 
+### H5MSM startup and named columns — 2026-11-29
+
+[Forgejo #691](https://git.uibcdf.org/MolI/molsysmt/issues/691) reproduces on
+source `4e8f171ac` in a fresh process running
+`python -c 'import molsysmt as msm; print(msm.h5msm.read_layers)'`.
+The named-column argument registry imported the native column helper,
+causing `native.Structures` to load the same registry before initialization
+finished. Native-first initialization happened to supply the reverse order
+successfully. Name validation now lives in the argument registry. The
+native API and H5MSM decoder use the same validation rule.
+
+The regression test fails on the old H5MSM-first path and passes on the
+old native-first path. Both orders pass after the change, each in a separate
+process with a typed Structures-layer round trip and selected rows
+`[1, 0, 1]`. The focused Python 3.14 run passes 55 tests. The Python
+summary for an empty MolSysViewer view also reports its interaction
+provider available from the local `77cd7712` sources, starting before
+`molsysmt.native` loads. Browser and popup receiving belong to
+[MolSysViewer #27](https://git.uibcdf.org/MolI/molsysviewer/issues/27).
+[Regression guard](../tests/form/file_h5msm/test_named_structure_columns.py).
+
+The board also received [Forgejo #692](https://git.uibcdf.org/MolI/molsysmt/issues/692)
+for reading selected force-group energies from a live OpenMM context.
+Its scope is independent of the import correction.
+
 ### Provider issue validation — 2026-11-26
 
 These issues are tracked on Forgejo. The same numbers on the historical
