@@ -308,6 +308,67 @@ The User Guide example and the course structure validator pass.
 [Report checks](../tests/build/get_missing_residues/test_missing_residue_report.py) ·
 [User Guide](../docs/content/user/tools/build/get_missing_residues.ipynb).
 
+### Insertion with supplied residue coordinates — 2026-11-29
+
+[Forgejo #687](https://git.uibcdf.org/MolI/molsysmt/issues/687) adds the
+experimental `build.add_missing_residues` and `build.assess_peptide_junctions`.
+The caller supplies every standard heavy-atom position as a length quantity.
+The insertion takes one coordinate structure and one chemical state, stages a new
+native system and resolves every requested position in the original chain order.
+An optional #686 report maps a selected chain to the original input and
+supplies available reference labels. The insertion consults exact native
+templates for new atom names and intra-residue connectivity.
+
+The report gives forward and inverse atom and group correspondence, new junctions,
+old terminal atoms and bonds removed, and affected endpoint assignments. It
+records the native template identities and the source of the supplied geometry.
+Calculated interaction coverage is invalidated on the edited structure.
+Geometry-dependent columns retain their historical values. The report survives
+H5MSM round trips in the chemical state's preparation history.
+
+The independent geometry check measures C–N distances, adjacent angles and
+omega. It can also report nearby nonbonded heavy-atom pairs using the shared
+neighbor search with a distance threshold and an explicit atom selection.
+These measurements characterize a candidate. Coordinate generation and
+refinement are separate tasks under [#688](https://git.uibcdf.org/MolI/molsysmt/issues/688)
+and [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689).
+
+#### Comparison with other libraries
+
+| Source inspected | Relevant behavior | Implication for MolSysMT |
+| --- | --- | --- |
+| [PDBFixer](https://github.com/openmm/pdbfixer/blob/5e658a4/pdbfixer/pdbfixer.py#L579) | Addresses gaps by chain and position, builds the revised atom inventory and removes an old `OXT` when extending a chain. Its missing-atom workflow places coordinates. | Use the same source-position convention and handle obsolete terminal atoms explicitly. Keep candidate generation outside this insertion operation. |
+| [OpenMM Modeller](https://docs.openmm.org/latest/api-python/generated/openmm.app.modeller.Modeller.html) | Adds supplied topology and positions together and rebuilds them on deletion. Add appends the supplied chains. | Stage the topology and coordinates together. Preserve atom and group maps and native-domain data across the edit. |
+| [OpenMMTools](https://github.com/choderalab/openmmtools/blob/a42cbdc/openmmtools/data/src-explicit/prepare_pdb.py) | The preparation script inspected calls PDBFixer. | Treat the script as an example of orchestration. |
+| [MDAnalysis](https://docs.mdanalysis.org/dev/documentation_pages/core/universe.html) | `add_Residue` adds membership. `Merge` assembles atom groups into a new universe with one coordinate structure and common topology attributes. | Use explicit maps and an attribute policy to preserve data through inventory edits. |
+| [MDTraj](https://github.com/mdtraj/mdtraj/blob/432af8f5/mdtraj/core/topology.py#L807) | `Topology.insert_atom` updates positional indices. `Trajectory.stack` combines atom axes with equal numbers of structures. | Distinguish positional indices from IDs and handle peptide connectivity at a higher level. |
+
+For template transfer in #688, MDAnalysis `alignto` and MDTraj `superpose`
+both fit declared atom populations. MolSysMT can reuse its own
+`topology.get_sequence_alignment` and `structure.least_rmsd_fit` for those
+steps. The transfer still needs explicit flank correspondence and the insertion
+report. [MDAnalysis fit](https://github.com/MDAnalysis/mdanalysis/blob/f44c1e090/package/MDAnalysis/analysis/align.py#L375) ·
+[MDTraj fit](https://github.com/mdtraj/mdtraj/blob/432af8f5/mdtraj/core/trajectory.py#L1083).
+
+For #689, PDBFixer's placement is a comparison for candidate geometry.
+Use the same junction measurements across candidate providers. For #690,
+`build.mutate(engine="PDBFixer")` already provides the provider's
+substitution-and-completion path as a comparison for the native engine.
+[PDBFixer manual](https://github.com/openmm/pdbfixer/blob/master/Manual.html) ·
+[Mutation implementation](../molsysmt/build/mutate.py).
+
+The acceptance cases cover two gaps resolved against one input chain order,
+selected-chain correspondence, C-terminal extension with removal of the old
+`OXT`, H5MSM history and residue insertion on the bundled 1TCD inventory.
+For 1TCD, the supplied test coordinates exercise the insertion contract.
+Both chains contain 249 residues afterwards, the Ser3–Lys4 bond is present
+and retained coordinates agree exactly with their mapped inputs.
+The focused regression run passes 105 tests with 7 deselected. The 13
+docstring examples pass, and the User Guide example gives equivalent
+junction distances under the nm/ps and pm/fs unit policies.
+[Contract tests](../tests/build/test_add_missing_residues.py) ·
+[User Guide](../docs/content/user/tools/build/add_missing_residues.md).
+
 ### Named structure columns — 2026-11-28
 
 [Forgejo #676](https://git.uibcdf.org/MolI/molsysmt/issues/676) provides typed

@@ -995,12 +995,26 @@
       "documentation": "docs/content/user/tools/build",
       "contract_tests": "tests/build"
     },
+    "molsysmt.build.add_missing_residues": {
+      "stability": "experimental",
+      "introduced": "1.0.0",
+      "owner": "build",
+      "documentation": "docs/content/user/tools/build/add_missing_residues.md",
+      "contract_tests": "tests/build/test_add_missing_residues.py"
+    },
     "molsysmt.build.add_missing_virtual_sites": {
       "stability": "experimental",
       "introduced": "1.0.0",
       "owner": "build",
       "documentation": "docs/content/user/tools/build/add_missing_virtual_sites.md",
       "contract_tests": "tests/build/test_add_missing_virtual_sites.py"
+    },
+    "molsysmt.build.assess_peptide_junctions": {
+      "stability": "experimental",
+      "introduced": "1.0.0",
+      "owner": "build",
+      "documentation": "docs/content/user/tools/build/add_missing_residues.md",
+      "contract_tests": "tests/build/test_add_missing_residues.py"
     },
     "molsysmt.build.add_missing_terminal_cappings": {
       "stability": "experimental",

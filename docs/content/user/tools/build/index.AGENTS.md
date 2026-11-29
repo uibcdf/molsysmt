@@ -15,6 +15,7 @@ Governance rules for `docs/content/user/tools/build/index.md` (the Build Tools s
       add_missing_bonds.ipynb
       add_missing_heavy_atoms.ipynb
       add_missing_hydrogens.ipynb
+      add_missing_residues.md
       add_missing_virtual_sites.md
       add_missing_terminal_cappings.ipynb
       build_peptide.ipynb

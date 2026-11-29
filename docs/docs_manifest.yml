@@ -251,6 +251,10 @@ sections:
             file: docs/content/user/tools/build/add_ions.ipynb
             agents_file: docs/content/user/tools/build/add_ions.ipynb.AGENTS.md
             description: Added monovalent counts, explicit charge sources, periodic whole-water replacement, seeded bounded placement, composable atom maps and retained preparation evidence.
+          - name: add_missing_residues
+            file: docs/content/user/tools/build/add_missing_residues.md
+            agents_file: docs/content/user/tools/build/add_missing_residues.md.AGENTS.md
+            description: Insertion with supplied coordinates, input-axis correspondence, terminal changes and reusable peptide-junction diagnostics.
           - name: add_missing_virtual_sites
             file: docs/content/user/tools/build/add_missing_virtual_sites.md
             agents_file: docs/content/user/tools/build/add_missing_virtual_sites.md.AGENTS.md

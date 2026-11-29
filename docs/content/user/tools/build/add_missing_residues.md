@@ -1,0 +1,107 @@
+(Tutorial_Add_missing_residues)=
+# Add missing residues
+
+Use {func}`molsysmt.build.add_missing_residues` when you know which
+amino-acid residues are missing and already have candidate coordinates.
+The input supplies one coordinate structure and one chemical state.
+The result is a new `MolSys` with the groups inserted and the peptide
+bonds at the new junctions recorded in its chemical state.
+
+:::{versionadded} 1.0.0
+This operation is experimental.
+:::
+
+:::{admonition} API documentation
+:class: dropdown
+
+{func}`molsysmt.build.add_missing_residues`
+:::
+
+## Basic usage
+
+Start with an example peptide and extract its first and last groups to
+simulate a missing glycine. The complete peptide supplies the candidate
+coordinates, including a length unit for each of the four heavy atoms.
+
+```python
+import molsysmt as msm
+
+# Prepare a peptide with a gap and keep its reference geometry at hand.
+reference = msm.build.build_peptide("AlaGlyVal")
+molsys = msm.extract(reference, selection="group_index!=1")
+
+atom_indices = msm.select(reference, selection='group_index==1 and atom_type!="H"')
+names = msm.get(reference, selection=atom_indices, atom_name=True)
+coordinates = reference.structures.get_coordinates(indices=atom_indices)[0]
+glycine = dict(zip(names, coordinates, strict=True))
+
+# Insert Gly before the second group in the input chain.
+result = msm.build.add_missing_residues(
+    molsys, {(0, 1): ["GLY"]}, {(0, 1): [glycine]}, return_report=True
+)
+repaired = result["molecular_system"]
+report = result["report"]
+```
+
+Each dictionary key gives a chain index and a zero-based position in its
+input group order. Position zero means before the first observed group.
+The number of observed groups is the position after the last group. All
+positions refer to the same input, including when you fill several gaps.
+List the new residues and their coordinate mappings in the same order.
+Each mapping needs all standard heavy-atom names and accepts `OXT` on the
+last inserted residue when extending a C terminus.
+
+## Using a detection report
+
+Pass the gap dictionary from {func}`molsysmt.build.get_missing_residues`
+directly when it refers to the system you are editing. If you detected
+gaps on a selection and want to edit its original system, also pass the
+report returned by `return_report=True` as `detection_report`. Each edited
+chain must have all its observed groups in the selection. The report
+locates the flanking groups in the original system and can supply the new
+group IDs. See {ref}`Reporting source positions <user-tools-build-missing-residue-report>`.
+
+## What is kept and what is dropped
+
+The retained atoms keep their coordinates and IDs. Their indices may
+change. Use the forward and inverse arrays in `report["atom_map"]` to
+locate retained atoms. The forward map uses `-1` for removed atoms and the
+inverse map uses `-1` for added atoms. The report also contains group maps.
+
+At altered junctions, the operation updates bonds and may remove obsolete
+terminal atoms or clear affected chemical assignments. The state has
+partial connectivity coverage and can be prepared further. Under the
+default `attribute_policy="intersection"`, MolSysMT reports losses of
+attributes that cannot cover the new inventory, such as B factors or
+atom parameters. Use `"strict"` to reject such losses. Calculated
+interaction coverage for the edited structure is invalidated and
+geometry-dependent custom columns become historical. H5MSM preserves
+the insertion report in the chemical state's preparation history.
+
+(Tutorial_Assess_peptide_junctions)=
+## Assessing the geometry
+
+The result includes `report["geometry"]` for the new junctions. Use
+{func}`molsysmt.build.assess_peptide_junctions` independently to check
+another candidate or a different structure. Give ordered group-index
+pairs with the carbonyl C on the left and the peptide N on the right.
+
+```python
+geometry = msm.build.assess_peptide_junctions(
+    repaired, [(0, 1), (1, 2)], selection="group_index==1"
+)
+```
+
+The report gives the C–N distances in nm and the two adjacent angles and
+omega in radians. The distance check uses the existing MolSysMT C–N
+reference and tolerance. With a selection, the report also lists close
+nonbonded heavy-atom pairs involving selected atoms. These measurements
+describe the supplied coordinates and help decide whether further modeling,
+relaxation or validation is needed.
+
+:::{seealso}
+:class: dropdown
+
+* {ref}`Get missing residues <Tutorial_Get_missing_residues>`
+* {func}`molsysmt.build.assess_peptide_junctions`
+:::

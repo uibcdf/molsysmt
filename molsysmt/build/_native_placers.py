@@ -22,13 +22,19 @@ import pandas as pd
 
 from molsysmt._private.residue_templates import load_residue_template
 
-_ATOM_MECHANICS_FIELDS = ("atoms_ff", "partial_charge_assignment", "atom_type_assignment")
+_ATOM_MECHANICS_FIELDS = (
+    "atoms_ff",
+    "partial_charge_assignment",
+    "atom_type_assignment",
+)
 
 
 def _check_mechanics_expansion(mechanics, policy, caller):
     if policy == "strict" and mechanics is not None:
         fields = [
-            name for name in _ATOM_MECHANICS_FIELDS if getattr(mechanics, name) is not None
+            name
+            for name in _ATOM_MECHANICS_FIELDS
+            if getattr(mechanics, name) is not None
         ]
         if fields:
             from molsysmt._private.smonitor import StructuralInconsistencyError
@@ -38,6 +44,7 @@ def _check_mechanics_expansion(mechanics, policy, caller):
                 + ", ".join(fields),
                 caller=caller,
             )
+
 
 # ---------------------------------------------------------------------------
 # Least-RMSD placement of missing atoms within an existing group
@@ -142,7 +149,11 @@ def _remap_alternate_locations(series, old_to_new):
             remapped.append({})
             continue
         remapped.append(
-            {old_to_new.get(int(key), int(key)): value for key, value in entry.items()}
+            {
+                old_to_new[int(key)]: value
+                for key, value in entry.items()
+                if int(key) in old_to_new
+            }
         )
     return remapped
 
@@ -402,26 +413,30 @@ def append_atoms_to_molsys(
 def _assemble_expanded_molsys(
     native_molsys, new_topo, new_structures, old_to_new, new_states
 ):
-    """Retain independent domains and invalidate observations after atom expansion."""
+    """Retain independent domains and invalidate observations after atom changes."""
     from molsysmt.native import MolSys
-    from molsysmt.native.molsys import _extend_interaction_atoms
-
-    expanded_order = np.empty(new_topo.n_atoms, dtype=np.int64)
-    existing = np.zeros(new_topo.n_atoms, dtype=bool)
-    for old, new in old_to_new.items():
-        expanded_order[new] = old
-        existing[new] = True
-    expanded_order[~existing] = np.arange(native_molsys.get_n_atoms(), new_topo.n_atoms)
-    analyses = {}
-    for name, analysis in native_molsys.interactions.items():
-        pending = analysis.invalidate_structures(np.arange(analysis.n_structures))
-        expanded = _extend_interaction_atoms(pending, new_topo.n_atoms)
-        analyses[name] = expanded.remap(atom_indices=expanded_order)
     from molsysmt.native._atom_molecules import transport
+    from molsysmt.native.molsys import _extend_interaction_atoms
 
     stable_map = np.full(new_topo.n_atoms, -1, dtype=np.int64)
     for old, new in old_to_new.items():
         stable_map[new] = old
+    analyses = {}
+    if native_molsys.interactions:
+        existing = stable_map >= 0
+        retained = stable_map[existing]
+        removed = len(retained) != native_molsys.get_n_atoms()
+        expanded_order = stable_map.copy()
+        if removed:
+            retained_source = np.sort(retained)
+            expanded_order[existing] = np.searchsorted(retained_source, retained)
+        expanded_order[~existing] = np.arange(len(retained), new_topo.n_atoms)
+        for name, analysis in native_molsys.interactions.items():
+            pending = analysis.invalidate_structures(np.arange(analysis.n_structures))
+            if removed:
+                pending = pending.remap(atom_indices=retained_source)
+            expanded = _extend_interaction_atoms(pending, new_topo.n_atoms)
+            analyses[name] = expanded.remap(atom_indices=expanded_order)
     new_topo._atom_molecule_membership = transport(native_molsys.topology, stable_map)
     new_molsys = MolSys._from_partial_domains(
         topology=new_topo,
@@ -437,7 +452,9 @@ def _assemble_expanded_molsys(
     if mechanics is not None:
         new_molsys.molecular_mechanics = mechanics.copy()
         dropped = [
-            name for name in _ATOM_MECHANICS_FIELDS if getattr(mechanics, name) is not None
+            name
+            for name in _ATOM_MECHANICS_FIELDS
+            if getattr(mechanics, name) is not None
         ]
         if dropped:
             from warnings import warn

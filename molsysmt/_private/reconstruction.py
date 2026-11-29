@@ -1,5 +1,6 @@
 """Record exact reconstruction axes without matching atoms or copying coordinates."""
 
+from collections.abc import Mapping
 from copy import deepcopy
 from hashlib import sha256
 from importlib.resources import files
@@ -30,9 +31,16 @@ def expansion(source, output, old_to_new, introduced_bonds):
     )
 
     n_source, n_output = source.get_n_atoms(), output.get_n_atoms()
-    forward = np.asarray([old_to_new[i] for i in range(n_source)], dtype=np.int64)
+    forward = np.fromiter(
+        (old_to_new.get(i, -1) for i in range(n_source))
+        if isinstance(old_to_new, Mapping)
+        else iter(old_to_new),
+        dtype=np.int64,
+        count=n_source,
+    )
     inverse = np.full(n_output, -1, dtype=np.int64)
-    inverse[forward] = np.arange(n_source)
+    retained = np.flatnonzero(forward >= 0)
+    inverse[forward[retained]] = retained
     dropped = [
         name
         for name in _ATOM_ALIGNED_ATTRIBUTES + _SYSTEM_LEVEL_OBSERVABLES
@@ -58,7 +66,7 @@ def expansion(source, output, old_to_new, introduced_bonds):
         bond_index_scope="output",
         dropped_attributes=dropped,
         invalidated_interactions=list(output.interactions)
-        if n_output != n_source
+        if n_output != n_source or len(retained) != n_source
         else [],
     )
 

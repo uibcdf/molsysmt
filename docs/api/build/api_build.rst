@@ -11,11 +11,13 @@ API Build
    add_missing_bonds
    add_missing_heavy_atoms
    add_missing_hydrogens
+   add_missing_residues
    add_missing_virtual_sites
    add_terminal_atoms
    add_missing_terminal_cappings
    assign_autodock_atom_types
    assign_partial_charges
+   assess_peptide_junctions
    assess_protonation
    ProtonationAssessment
    reconcile_protonation
