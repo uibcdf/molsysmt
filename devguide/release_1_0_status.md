@@ -267,6 +267,19 @@ tests also pass. A blocked-Biopython control keeps the chain-dictionary route
 available and reports the optional provider requirement on text input.
 [Source guard](../tests/build/get_missing_residues/test_get_missing_residues.py).
 
+### Deposited sequences in compressed BinaryCIF — 2026-11-28
+
+[Forgejo #684](https://git.uibcdf.org/MolI/molsysmt/issues/684) fixes the
+compressed-file dispatch in `build.get_missing_residues`. The registered
+form is `file:bcif.gz`. Both BinaryCIF file forms now use their existing
+adapters to read the deposited polymer sequence. The offline regression
+compares the bundled 1TCD archive with the same bytes decompressed and
+expects `{(0, 0): ["SER"]}` for chain A in both cases. It failed on the
+compressed route before the fix. The 797 focused offline checks pass,
+including the warning for an absent reference and the explicit-sequence
+route from #683. The tutorial and course module document both file forms.
+[Regression guard](../tests/build/get_missing_residues/test_get_missing_residues.py).
+
 ### Provider issue validation — 2026-11-26
 
 These issues are tracked on Forgejo. The same numbers on the historical

@@ -89,7 +89,7 @@ def _get_reference_sequence(molecular_system):
 
     Supported sources:
     * file:pdb          — SEQRES records parsed by PDBFileHandler
-    * file:bcif / gz    — ``_entity_poly_seq`` table from the mmCIF binary container
+    * file:bcif and file:bcif.gz — ``_entity_poly_seq`` from the binary container
     * string:pdb_id     — downloads the bcif and uses the same path
 
     Returns
@@ -116,7 +116,7 @@ def _get_reference_sequence(molecular_system):
         return result
 
     # ── BCIF / BCIF.GZ / PDB-ID → use mmcif DataContainer ───────────────────
-    if form in ("file:bcif", "file:bcif_gz", "string:pdb_id"):
+    if form in ("file:bcif", "file:bcif.gz", "string:pdb_id"):
         if form == "string:pdb_id":
             # Convert PDB ID → bcif file in memory (temp), then read
             import os
@@ -130,13 +130,11 @@ def _get_reference_sequence(molecular_system):
             finally:
                 os.unlink(tmp.name)
 
-        from mmcif.io.BinaryCifReader import BinaryCifReader
-
-        reader = BinaryCifReader()
-        containers = reader.deserialize(molecular_system)
-        if not containers:
-            return None
-        dc = containers[0]
+        dc = convert(
+            molecular_system,
+            to_form="mmcif.PdbxContainers.DataContainer",
+            skip_digestion=True,
+        )
 
         poly_seq = dc.getObj("entity_poly_seq")
         poly = dc.getObj("entity_poly")
@@ -225,7 +223,8 @@ def get_missing_residues(
         An amino-acid sequence in one-letter (for example, 'MASKPQ') or
         three-letter form (for example, 'MetAlaSerLysProGln') for one selected chain.
         A dictionary maps chain IDs to ordered lists of group names.
-        None looks for the reference sequence in the input PDB or BCIF data.
+        None reads the deposited reference sequence when available in the
+        input PDB, BinaryCIF (``.bcif`` or ``.bcif.gz``), or PDB ID.
         This argument applies to the MolSysMT engine.
     selection : str, list, tuple, or numpy.ndarray, default='all'
         Selection string or boolean/integer array specifying elements.

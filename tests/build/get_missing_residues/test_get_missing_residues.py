@@ -14,6 +14,7 @@ Systems used
 - chicken villin HP35 (h5msm): complete structure → {}
 """
 
+import gzip
 import warnings
 from pathlib import Path
 
@@ -108,6 +109,25 @@ def test_get_missing_residues_bcif_detects_missing(t4_bcif):
     assert result[(0, 162)] == ["ASN", "LEU"]
 
 
+def test_bcif_and_bcif_gz_use_the_same_deposited_reference(tmp_path):
+    compressed = systems["TcTIM"]["1tcd.bcif.gz"]
+    uncompressed = tmp_path / "1tcd.bcif"
+    with gzip.open(compressed, "rb") as source:
+        uncompressed.write_bytes(source.read())
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        missing_uncompressed = msm.build.get_missing_residues(
+            uncompressed, selection="chain_index==0"
+        )
+        missing_compressed = msm.build.get_missing_residues(
+            compressed, selection="chain_index==0"
+        )
+
+    assert missing_uncompressed == missing_compressed == {(0, 0): ["SER"]}
+    assert not any("no reference sequence available" in str(w.message) for w in caught)
+
+
 def test_get_missing_residues_villin_complete(villin):
     """Villin h5msm is complete: MolSysMT returns {} with warning (no SEQRES)."""
     with warnings.catch_warnings(record=True) as w:
@@ -119,11 +139,9 @@ def test_get_missing_residues_villin_complete(villin):
 
 def test_get_missing_residues_no_seqres_warns(t4_lysozyme_h5msm):
     """h5msm has no SEQRES → UserWarning emitted, {} returned."""
-    with warnings.catch_warnings(record=True) as w:
-        warnings.simplefilter("always")
+    with pytest.warns(UserWarning, match="no reference sequence available"):
         result = msm.build.get_missing_residues(t4_lysozyme_h5msm, engine="MolSysMT")
     assert result == {}
-    assert any(issubclass(x.category, UserWarning) for x in w)
 
 
 def test_get_missing_residues_explicit_sequence(t4_lysozyme_h5msm):
