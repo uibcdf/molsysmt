@@ -181,6 +181,34 @@ recipe still reports one pi–pi observation, and 174 focused tests pass.
 Consumer integration and any broader chemical qualification remain outside
 the validated reference scopes.
 
+### Deuterated one-water reference for MolSysSketcher — 2026-11-29
+
+The mmCIF and BinaryCIF native conversion now retains D and T as hydrogen
+with isotope mass number 2 or 3, respectively. It preserves the deposited
+names, IDs and coordinates. Models with differing isotopes remain on
+separate topologies. [Conversion checks](../tests/form/mmcif_PdbxContainers_DataContainer/test_isotope_fidelity.py).
+
+[The 4G0C receiving recipe](../devtools/scripts/qualify_4g0c_water_bridge_reference.py)
+uses the checksum-pinned revision 1.4 deposit, model label `1` and structure
+index 0. The 4,509-position source retains 741 deuteriums. The prepared
+35-atom, 34-bond scope contains all deposited atoms of AZM302, DOD1106 and
+Pro201. Its CCD graph retains explicit bond orders and aromaticity. The
+formal-charge declaration sets AZM N1 to −1 following the bound anion
+reported in the source paper. The report lists the cut peptide continuations
+and omitted zinc coordination. The graph completeness assumption applies
+to the retained scope. [PDB entry](https://www.rcsb.org/structure/4G0C) ·
+[Experimental paper](https://doi.org/10.1021/ja3068098).
+
+The exact native Baker–Hubbard water path has source roles
+`[4392, 4394, 3050, 4066, 4076, 4392]` in native leg order. Water D2 and
+ligand DN4 are indexed H with isotope 2. The two H–A distances are
+0.1743339898 and 0.2499456941 nm, and the corresponding D–H–A angles are
+166.7611° and 149.2720°. All ten sealed measurements, units, roles and
+source maps survive public H5MSM 1.0 write and read. The independent
+coordinate calculation agrees under Pint nm/ps and pm/fs. The 366 focused
+tests pass. The H5MSM, native page JSON, receipt and manifest are delivered
+under [Forgejo #662](https://git.uibcdf.org/MolI/molsysmt/issues/662).
+
 ### Issue intake
 
 The 18 November board check finds zero open pull requests. MolSysMT #776

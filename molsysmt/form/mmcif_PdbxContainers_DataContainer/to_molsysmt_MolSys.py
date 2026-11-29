@@ -3,6 +3,7 @@ import pandas as pd
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.atom_types import normalize_atom_type
 from molsysmt._private.smonitor import (
     CrossChainCovalentBondsWarning,
     FormatError,
@@ -64,6 +65,9 @@ def to_molsysmt_MolSys(
     known occupancy and preferring label A on a tie, then source order. If
     every alternate occupancy is unknown, the first source variant is retained.
     All variants and their original observations remain in ``alternate_location``.
+    Deposited deuterium and tritium element symbols are represented as
+    hydrogen with isotope mass number 2 or 3 on the native atom axis.
+    The deposited atom names, IDs and coordinates are retained.
 
     Deposited atom_site.pdbx_PDB_model_num spelling is retained as string
     structure_id values on the existing ascending numeric model axis. Selected
@@ -996,6 +1000,11 @@ def to_molsysmt_MolSys(
 
     tmp_item.topology.atoms["atom_name"] = atom_name
     tmp_item.topology.atoms["atom_id"] = atom_id
+    for element in ("D", "T"):
+        aliases = atom_type == element
+        if aliases.any():
+            atom_type[aliases], mass_number = normalize_atom_type(element)
+            tmp_item.topology.atoms.loc[aliases, "isotope"] = mass_number
     tmp_item.topology.atoms["atom_type"] = atom_type
     tmp_item.topology.atoms["group_index"] = group_index_from_atom
     tmp_item.topology.atoms["chain_index"] = chain_index_from_atom
@@ -1130,7 +1139,12 @@ def to_molsysmt_MolSys(
                 molecule_name=True,
                 skip_digestion=True,
             )
-            comparison.append(aux)
+            comparison.append(
+                aux
+                and item_per_model[0]
+                .topology.atoms["isotope"]
+                .equals(item_per_model[ii].topology.atoms["isotope"])
+            )
 
         if all(comparison):
             for ii in range(1, n_models):
