@@ -2,7 +2,7 @@ from depdigest import dep_digest
 from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import NotImplementedMethodError
+from molsysmt._private.smonitor import ArgumentError, NotImplementedMethodError
 from molsysmt.basic import convert
 
 
@@ -40,8 +40,9 @@ def get_sequence_alignment(
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     prettyprint : object, default=False
         Argument prettyprint.
-    alignment_index : object, default=0
-        Argument alignment_index.
+    alignment_index : int or None, default=0
+        Index of the requested optimal alignment. Use None to require a
+        unique optimal alignment.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -59,7 +60,8 @@ def get_sequence_alignment(
         If the requested Biopython engine is unavailable.
     ArgumentError
         If sequence conversion requires missing naming context or cannot project
-        a declared component to an amino-acid sequence.
+        a declared component to an amino-acid sequence, or if a unique
+        alignment is required and several optimal alignments exist.
 
     Notes
     -----
@@ -117,8 +119,17 @@ def get_sequence_alignment(
         alignment = aligner.align(tmp_ref_seq, tmp_seq)
         del (aligner, Align, tmp_ref_seq, tmp_seq)
 
-        seq_ref = alignment[alignment_index][0]
-        seq = alignment[alignment_index][1]
+        if alignment_index is None:
+            chosen = next(alignment)
+            if next(alignment, None) is not None:
+                raise ArgumentError(
+                    "alignment_index",
+                    caller="molsysmt.topology.get_sequence_alignment",
+                    message="Several optimal alignments exist. Supply an explicit alignment_index.",
+                )
+        else:
+            chosen = alignment[alignment_index]
+        seq_ref, seq = chosen[0], chosen[1]
 
     else:
         raise NotImplementedMethodError(

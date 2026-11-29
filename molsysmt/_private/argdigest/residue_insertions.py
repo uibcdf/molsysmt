@@ -1,10 +1,16 @@
-"""Argument registry for explicit residue insertion and peptide geometry."""
+"""Argument registry for explicit residue insertion, transfer, and geometry."""
 
+import json
 from collections.abc import Mapping
+from numbers import Integral
+
+import numpy as np
 
 from molsysmt._private.smonitor import ArgumentError
 
 from .argument._quantity_parsing import parse_quantity_string
+from .argument.alignment_index import digest_alignment_index
+from .argument.atom_names import _flat_atom_name_list
 from .argument.attribute_policy import digest_attribute_policy
 from .argument.molecular_system import digest_molecular_system
 from .argument.pbc import digest_pbc
@@ -13,6 +19,7 @@ from .argument.selection import digest_selection
 from .argument.skip_digestion import digest_skip_digestion
 from .argument.structure_index import digest_structure_index
 from .argument.syntax import digest_syntax
+from .argument.template import digest_template
 
 DIGEST_OPTIONS = {
     "digestion_source": "molsysmt._private.argdigest.residue_insertions",
@@ -51,10 +58,64 @@ def _threshold(clash_distance, caller=None):
     return clash_distance
 
 
+def _position(value, argument, caller, *, minimum):
+    if (
+        isinstance(value, Integral)
+        and not isinstance(value, (bool, np.bool_))
+        and value >= minimum
+    ):
+        return int(value)
+    raise ArgumentError(argument, caller=caller, value=value)
+
+
+def _template_chain(template_chain_index, caller=None):
+    return _position(template_chain_index, "template_chain_index", caller, minimum=0)
+
+
+def _flanks(flank_size, caller=None):
+    return _position(flank_size, "flank_size", caller, minimum=1)
+
+
+def _fit_names(fit_atom_names, caller=None):
+    names = _flat_atom_name_list(fit_atom_names, caller, argument="fit_atom_names")
+    if not names or any(not name for name in names) or len(set(names)) != len(names):
+        raise ArgumentError("fit_atom_names", caller=caller, value=fit_atom_names)
+    return names
+
+
+def _source(template_source, caller=None):
+    if template_source is None:
+        return {}
+    if isinstance(template_source, dict):
+        try:
+            return json.loads(json.dumps(template_source, allow_nan=False))
+        except (TypeError, ValueError) as error:
+            raise ArgumentError(
+                "template_source", caller=caller, cause=error
+            ) from error
+    raise ArgumentError("template_source", caller=caller)
+
+
+def _confidence(template_confidence, caller=None):
+    if template_confidence is None or (
+        isinstance(template_confidence, dict)
+        and template_confidence.keys() <= {"plddt", "pae"}
+    ):
+        return template_confidence
+    raise ArgumentError("template_confidence", caller=caller)
+
+
 ARGUMENT_DIGESTERS = {
     "molecular_system": digest_molecular_system,
     "missing_residues": _missing,
     "residue_coordinates": _positions,
+    "template": digest_template,
+    "template_chain_index": _template_chain,
+    "flank_size": _flanks,
+    "fit_atom_names": _fit_names,
+    "alignment_index": digest_alignment_index,
+    "template_source": _source,
+    "template_confidence": _confidence,
     "detection_report": _report,
     "group_pairs": _pairs,
     "selection": digest_selection,

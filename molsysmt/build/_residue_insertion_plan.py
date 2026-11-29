@@ -47,7 +47,7 @@ def _key(value):
     )
 
 
-def _reported_sites(report):
+def reported_sites(report, *, caller=CALLER):
     if report is None:
         return {}
     try:
@@ -62,18 +62,20 @@ def _reported_sites(report):
                 sites[key] = (chain, gap)
         return sites
     except (AttributeError, KeyError, TypeError, ValueError) as error:
-        raise ArgumentError("detection_report", caller=CALLER, cause=error) from error
+        raise ArgumentError("detection_report", caller=caller, cause=error) from error
 
 
 def _label(value):
     return None if pd.isna(value) else str(value)
 
 
-def _resolve_site(topology, chains, key, names, report, sites):
+def resolve_site(topology, chains, key, names, report, sites, *, caller=CALLER):
+    if not _key(key) or not isinstance(names, (list, tuple)) or not names:
+        raise ArgumentError("missing_residues", caller=caller, value=key)
     if report is None:
         chain, position = key
-        if chain >= len(chains) or position > len(chains[chain]):
-            raise ArgumentError("missing_residues", caller=CALLER, value=key)
+        if chain >= len(chains) or not chains[chain] or position > len(chains[chain]):
+            raise ArgumentError("missing_residues", caller=caller, value=key)
         return int(chain), int(position), [None] * len(names)
 
     try:
@@ -117,7 +119,7 @@ def _resolve_site(topology, chains, key, names, report, sites):
             labels.append(label)
         return int(chain), position, labels
     except (AttributeError, KeyError, TypeError, ValueError) as error:
-        raise ArgumentError("detection_report", caller=CALLER, cause=error) from error
+        raise ArgumentError("detection_report", caller=caller, cause=error) from error
 
 
 def _residue(name, label, supplied, allow_oxt):
@@ -178,7 +180,7 @@ def plan_insertions(topology, missing, coordinates, report):
             message="Use the same (chain index, insertion position) keys as missing_residues.",
         )
     chains = [list(groups) for groups in topology.chain_groups]
-    sites = _reported_sites(report)
+    sites = reported_sites(report)
     plans = []
     used_sites = set()
     used_ids = [
@@ -198,7 +200,7 @@ def plan_insertions(topology, missing, coordinates, report):
                 caller=CALLER,
                 message="Supply one atom-coordinate mapping per listed residue.",
             )
-        chain, position, labels = _resolve_site(
+        chain, position, labels = resolve_site(
             topology, chains, key, list(names), report, sites
         )
         members = chains[chain]

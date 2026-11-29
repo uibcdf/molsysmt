@@ -75,3 +75,63 @@ def junction_quartets(topology, group_pairs, atoms, caller):
             ]
         )
     return np.asarray(quartets, dtype=np.int64).reshape(-1, 4)
+
+
+def measure_junctions(molecular_system, quartets, structure_index=0, pbc=False):
+    """Measure ordered CA-C-N-CA quartets on the supplied coordinate axis."""
+    from molsysmt import pyunitwizard as puw
+    from molsysmt.element.bond import bond_length_tolerance, max_expected_bond_length
+    from molsysmt.structure import get_angles, get_dihedral_angles, get_distances
+
+    structure = [structure_index]
+    if len(quartets):
+        lengths = puw.get_value(
+            get_distances(
+                molecular_system,
+                selection=quartets[:, 1],
+                selection_2=quartets[:, 2],
+                structure_indices=structure,
+                pbc=pbc,
+                pairs=True,
+            ),
+            to_unit="nm",
+        )[0]
+        angles = (
+            puw.get_value(
+                get_angles(
+                    molecular_system,
+                    np.concatenate((quartets[:, :3], quartets[:, 1:]), axis=0),
+                    structure_indices=structure,
+                    pbc=pbc,
+                ),
+                to_unit="radian",
+            )[0]
+            .reshape(2, -1)
+            .T
+        )
+        omega = puw.get_value(
+            get_dihedral_angles(
+                molecular_system,
+                dihedral_quartets=quartets,
+                structure_indices=structure,
+                pbc=pbc,
+            ),
+            to_unit="radian",
+        )[0]
+    else:
+        lengths, angles, omega = np.empty(0), np.empty((0, 2)), np.empty(0)
+
+    reference = float(
+        puw.get_value(max_expected_bond_length["protein"]["C"]["N"], to_unit="nm")
+    )
+    tolerance = float(puw.get_value(bond_length_tolerance, to_unit="nm"))
+    bounds = np.array([reference - tolerance, reference + tolerance])
+    return {
+        "cn_distance": lengths,
+        "cn_check_bounds": bounds,
+        "cn_distance_within_bounds": (bounds[0] <= lengths) & (lengths <= bounds[1]),
+        "adjacent_angles": angles,
+        "omega": omega,
+        "distance_unit": "nm",
+        "angle_unit": "radian",
+    }

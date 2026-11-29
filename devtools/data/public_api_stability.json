@@ -1058,6 +1058,13 @@
       "documentation": "docs/content/user/tools/build",
       "contract_tests": "tests/build"
     },
+    "molsysmt.build.get_missing_residue_coordinates_from_template": {
+      "stability": "experimental",
+      "introduced": "1.0.0",
+      "owner": "build",
+      "documentation": "docs/content/user/tools/build/add_missing_residues.md",
+      "contract_tests": "tests/build/test_residue_template_transfer.py"
+    },
     "molsysmt.build.get_missing_residues": {
       "stability": "experimental",
       "introduced": "pre-1.0",

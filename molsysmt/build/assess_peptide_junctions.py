@@ -6,7 +6,7 @@ from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.argdigest.residue_insertions import DIGEST_OPTIONS
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 
-from ._peptide_junctions import junction_quartets, named_atoms
+from ._peptide_junctions import junction_quartets, measure_junctions, named_atoms
 
 _CALLER = "molsysmt.build.assess_peptide_junctions"
 
@@ -128,9 +128,7 @@ def assess_peptide_junctions(
     .. versionadded:: 1.0.0
     """
     from molsysmt.basic import convert, select
-    from molsysmt.element.bond import bond_length_tolerance, max_expected_bond_length
     from molsysmt.native import MolSys
-    from molsysmt.structure import get_angles, get_dihedral_angles, get_distances
 
     native = (
         molecular_system
@@ -150,46 +148,7 @@ def assess_peptide_junctions(
     quartets = junction_quartets(
         native.topology, group_pairs, named_atoms(native.topology), _CALLER
     )
-    structure = [structure_index]
-    if len(quartets):
-        lengths = puw.get_value(
-            get_distances(
-                native,
-                selection=quartets[:, 1],
-                selection_2=quartets[:, 2],
-                structure_indices=structure,
-                pbc=pbc,
-                pairs=True,
-            ),
-            to_unit="nm",
-        )[0]
-        angles = (
-            puw.get_value(
-                get_angles(
-                    native,
-                    np.concatenate((quartets[:, :3], quartets[:, 1:]), axis=0),
-                    structure_indices=structure,
-                    pbc=pbc,
-                ),
-                to_unit="radian",
-            )[0]
-            .reshape(2, -1)
-            .T
-        )
-        omega = puw.get_value(
-            get_dihedral_angles(
-                native, dihedral_quartets=quartets, structure_indices=structure, pbc=pbc
-            ),
-            to_unit="radian",
-        )[0]
-    else:
-        lengths, angles, omega = np.empty(0), np.empty((0, 2)), np.empty(0)
-
-    reference = float(
-        puw.get_value(max_expected_bond_length["protein"]["C"]["N"], to_unit="nm")
-    )
-    tolerance = float(puw.get_value(bond_length_tolerance, to_unit="nm"))
-    bounds = np.array([reference - tolerance, reference + tolerance])
+    geometry = measure_junctions(native, quartets, structure_index, pbc)
     clash_report = None
     if selection is not None:
         if not (
@@ -208,12 +167,6 @@ def assess_peptide_junctions(
         "pbc": pbc,
         "group_pairs": group_pairs.copy(),
         "atom_quartets": quartets,
-        "cn_distance": lengths,
-        "cn_check_bounds": bounds,
-        "cn_distance_within_bounds": (bounds[0] <= lengths) & (lengths <= bounds[1]),
-        "adjacent_angles": angles,
-        "omega": omega,
-        "distance_unit": "nm",
-        "angle_unit": "radian",
+        **geometry,
         "clashes": clash_report,
     }

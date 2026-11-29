@@ -61,6 +61,46 @@ chain must have all its observed groups in the selection. The report
 locates the flanking groups in the original system and can supply the new
 group IDs. See {ref}`Reporting source positions <user-tools-build-missing-residue-report>`.
 
+(Tutorial_Get_missing_residue_coordinates_from_template)=
+## Getting coordinates from a template
+
+When a donor structure covers a gap, use
+{func}`molsysmt.build.get_missing_residue_coordinates_from_template` to
+obtain a candidate. In this example the complete peptide is the donor.
+Pass one gap, one structure of each system and the index of the donor chain.
+
+```python
+gap = {(0, 1): ["GLY"]}
+candidate = msm.build.get_missing_residue_coordinates_from_template(
+    molsys, gap, reference, template_chain_index=0
+)
+junction_distances = candidate["report"]["geometry"]["cn_distance"]
+```
+
+The sequence alignment locates the missing groups in the donor. MolSysMT
+uses the N, Cα and C atoms of up to two aligned groups on each available
+side to fit the coordinates. A terminal gap uses one side. Use
+`flank_size` and `fit_atom_names` to specify other anchors. The report
+records the group and atom pairs and their fit RMSD. When several
+alignments are optimal, inspect them and supply an explicit
+`alignment_index`. Keep periodically imaged chains whole before fitting.
+
+The report uses the same C–N bounds as the insertion tool.
+`requires_adjustment` indicates an out-of-range junction distance.
+If the donor lacks heavy atoms, the `missing_heavy_atoms` entries identify
+each affected group and atom name. With complete heavy-atom coverage,
+`candidate["residue_coordinates"]` has the format required by
+`add_missing_residues`. Check the geometry before inserting and retain
+the detached report alongside the inserted system to preserve donor provenance.
+
+For a saved predicted model, pass its identity and version in
+`template_source`. When available, pass the pLDDT vector and the directional
+PAE matrix as `template_confidence={"plddt": scores, "pae": errors}`.
+Use a length quantity for PAE and place both arrays on the donor's
+group-index axes. The report retains the values for the groups used in the
+fit and transfer. These values describe the prediction in its original
+model context. [AlphaFold DB confidence definitions](https://alphafold.ebi.ac.uk/faq).
+
 ## What is kept and what is dropped
 
 The retained atoms keep their coordinates and IDs. Their indices may

@@ -30,6 +30,7 @@ API Build
    get_peptide_bond_candidates
    get_missing_bonds
    get_missing_heavy_atoms
+   get_missing_residue_coordinates_from_template
    get_missing_residues
    get_missing_terminal_cappings
    get_non_standard_residues

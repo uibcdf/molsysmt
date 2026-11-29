@@ -12,6 +12,24 @@ from molsysmt import systems
 # Distance between atoms in space and time
 
 
+def test_alignment_can_require_uniqueness_without_changing_default():
+    pytest.importorskip("Bio")
+    align = msm.topology.get_sequence_alignment
+    query = "amino_acids_1:AA"
+    reference = "amino_acids_1:AAA"
+    with pytest.raises(msm.ArgumentError, match="Several optimal alignments"):
+        align(query, reference_molecular_system=reference, alignment_index=None)
+    first = align(query, reference_molecular_system=reference, alignment_index=0)
+    assert align(query, reference_molecular_system=reference) == first
+    assert (
+        align(query, reference_molecular_system=reference, alignment_index=1) != first
+    )
+    assert align(query, reference_molecular_system=query, alignment_index=None) == (
+        "AA",
+        "AA",
+    )
+
+
 def test_get_sequence_alignment_molsysmt_MolSys_1():
     molsys = msm.convert(
         systems["T4 lysozyme L99A"]["181l.h5msm"], to_form="molsysmt.MolSys"

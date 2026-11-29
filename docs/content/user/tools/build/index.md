@@ -23,6 +23,7 @@
 | [Infer covalent bonds](infer_covalent_bonds.md) | Applying supported native candidates with persisted historical provenance |
 | [Get missing bonds](get_missing_bonds.ipynb) | Getting the missing bonds of a molecular system |
 | [Get missing heavy atoms](get_missing_heavy_atoms.ipynb) | Getting the missing heavy atoms of a molecular system |
+| {ref}`Get missing residue coordinates from a template <Tutorial_Get_missing_residue_coordinates_from_template>` | Fitting donor coordinates and measuring candidate junctions |
 | [Get missing residues](get_missing_residues.ipynb) | Getting the missing residues of a molecular system |
 | [Get missing terminal cappings](get_missing_terminal_cappings.ipynb) | Getting the missing terminal cappings of a molecular system |
 | [Get non standard residues](get_non_standard_residues.ipynb) | Getting the non standard residues of a molecular system |

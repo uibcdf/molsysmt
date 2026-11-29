@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 182 |
+| experimental | 183 |
 | outside-contract | 11 |
 | deprecated lifecycle | 0 |
 
@@ -196,6 +196,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.build.get_disulfide_bonds` | experimental | active | pre-1.0 |
 | `molsysmt.build.get_missing_bonds` | experimental | active | pre-1.0 |
 | `molsysmt.build.get_missing_heavy_atoms` | experimental | active | pre-1.0 |
+| `molsysmt.build.get_missing_residue_coordinates_from_template` | experimental | active | 1.0.0 |
 | `molsysmt.build.get_missing_residues` | experimental | active | pre-1.0 |
 | `molsysmt.build.get_missing_terminal_cappings` | experimental | active | pre-1.0 |
 | `molsysmt.build.get_non_standard_residues` | experimental | active | pre-1.0 |

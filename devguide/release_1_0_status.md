@@ -369,6 +369,47 @@ junction distances under the nm/ps and pm/fs unit policies.
 [Contract tests](../tests/build/test_add_missing_residues.py) ·
 [User Guide](../docs/content/user/tools/build/add_missing_residues.md).
 
+### Coordinate transfer from a template — 2026-11-29
+
+[Forgejo #688](https://git.uibcdf.org/MolI/molsysmt/issues/688) adds
+`build.get_missing_residue_coordinates_from_template` as an experimental
+candidate operation. It accepts one declared gap, one donor chain and one
+coordinate structure per system. The existing sequence alignment maps the
+completed receiver sequence to the donor. `alignment_index=None` rejects an
+ambiguous optimal alignment. `get_sequence_alignment` keeps its existing
+default of choosing the first optimal result.
+
+The local fit uses the existing native `least_rmsd_fit` once the paired
+atoms are known. By default up to two contiguous groups on each available
+side provide their N, Cα and C atoms. The report preserves their input
+indices, the donor atom maps and the RMSD. The shared peptide-junction
+calculation measures the fitted segment against the retained coordinates.
+Models from files and in-memory systems use the same route. A donor with
+incomplete side chains can still supply backbone geometry and reports
+the missing heavy atoms by donor group index. Candidate generation leaves
+the receiver and donor intact.
+
+For saved predicted models, the caller can declare the exact identity and
+version and provide pLDDT and PAE on the donor's group axes. The report
+retains only the selected groups with the original score and PAE direction.
+PAE carries length units. Confidence from the original prediction remains
+separate from measurements after the fit. [AlphaFold DB documentation](https://alphafold.ebi.ac.uk/faq).
+
+On the bundled 1BRS coordinates, the fit on groups labeled 62–63 and 66–67
+reproduces C–N distances of 1.71 and 0.83 Å for the two candidate
+junctions. Both measurements require adjustment. The donor also lacks
+seven heavy atoms in the requested segment. On 1TCD, the single terminal
+junction has a C–N distance of 1.24 Å, with all six candidate heavy atoms
+present. These outcomes characterize the candidate geometry and atom
+coverage. Refinement remains under [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689).
+
+The 204-test focused run checks the bundled witnesses, coordinate recovery
+within numerical tolerance after a known rigid transform, sequence-alignment
+compatibility, composition with insertion and the two Pint unit policies
+nm/ps and pm/fs. It also verifies that both inputs keep their coordinates.
+[Contract tests](../tests/build/test_residue_template_transfer.py) ·
+[User Guide](../docs/content/user/tools/build/add_missing_residues.md).
+
 ### Named structure columns — 2026-11-28
 
 [Forgejo #676](https://git.uibcdf.org/MolI/molsysmt/issues/676) provides typed

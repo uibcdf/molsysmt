@@ -35,6 +35,9 @@ from .add_missing_residues import add_missing_residues
 from .assess_peptide_junctions import assess_peptide_junctions
 from .assess_protonation import assess_protonation
 from .assign_autodock_atom_types import assign_autodock_atom_types
+from .get_missing_residue_coordinates_from_template import (
+    get_missing_residue_coordinates_from_template,
+)
 from .merge_nonpolar_hydrogens import merge_nonpolar_hydrogens
 from .project_atom_names import project_atom_names
 from .protonation_assessment import ProtonationAssessment

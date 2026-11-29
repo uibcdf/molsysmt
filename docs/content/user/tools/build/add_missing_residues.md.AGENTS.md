@@ -8,5 +8,9 @@ report, and the atom and group correspondence.
 Document terminal atom changes, partial chemical assignments, attribute
 losses and invalidated coverage. Keep the geometry section reusable for
 other workflows and distinguish distance and angle measurements from
-structural validation. Retain both tutorial anchors and the executable
+structural validation. Retain the insertion and geometry anchors and the executable
 peptide example.
+
+Keep the template-transfer example on the same peptide. Preserve its anchor
+and describe the alignment choice, fit populations, missing donor atoms and
+the original group axes of any confidence values.
