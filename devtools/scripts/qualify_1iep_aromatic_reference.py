@@ -22,9 +22,9 @@ def file_digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def aromatic_part(path, is_receptor):
+def read_mapped_pair(path, is_receptor):
     import numpy as np
-    from rdkit import Chem, rdBase
+    from rdkit import Chem
 
     import molsysmt as msm
     from molsysmt import pyunitwizard as puw
@@ -67,6 +67,18 @@ def aromatic_part(path, is_receptor):
         "H" not in atoms.loc[list(pair), "atom_type"].values for pair in extra_edges
     ):
         raise ValueError("Only the recorded hydrogen-edge discrepancy is supported.")
+    return source, probe, native_bonds, extra_edges
+
+
+def aromatic_part(path, is_receptor):
+    import numpy as np
+    from rdkit import rdBase
+
+    import molsysmt as msm
+
+    source, probe, native_bonds, extra_edges = read_mapped_pair(path, is_receptor)
+    atoms = source.topology.atoms
+    native_edges = {tuple(sorted(pair)) for pair in native_bonds}
 
     perceived = msm.physchem.get_aromaticity(probe)
     np.testing.assert_array_equal(perceived["atom_indices"], np.arange(len(atoms)))
@@ -101,6 +113,33 @@ def aromatic_part(path, is_receptor):
         n_aromatic_bonds=len(aromatic_bonds),
         unmapped_provider_hydrogen_bonds=sorted(extra_edges),
     )
+
+
+def source_axis_maps(merged_system, parts, intervals):
+    import numpy as np
+
+    maps = {}
+    for axis in ("group_index", "chain_index"):
+        indices = []
+        for source, positions in zip(parts, intervals, strict=True):
+            origin = source.topology.atoms[axis].to_numpy(dtype=np.int64, na_value=-1)
+            merged = (
+                merged_system.topology.atoms[axis]
+                .iloc[positions]
+                .to_numpy(dtype=np.int64, na_value=-1)
+            )
+            defined = origin >= 0
+            source_size = source.get(**{f"n_{axis.removesuffix('_index')}s": True})
+            axis_map = np.full(source_size or 0, -1, dtype=np.int64)
+            unique, first = np.unique(origin[defined], return_index=True)
+            targets = merged[defined][first]
+            if np.any(targets < 0) or np.unique(targets).size != len(targets):
+                raise ValueError(f"The merge did not preserve the {axis} source axis.")
+            axis_map[unique] = targets
+            np.testing.assert_array_equal(axis_map[origin[defined]], merged[defined])
+            indices.append(axis_map.tolist())
+        maps[f"source_to_output_{axis.removesuffix('_index')}_indices"] = indices
+    return maps
 
 
 def main():
@@ -162,30 +201,9 @@ def main():
             f"The frozen geometry should produce one observation, found {analysis.n_interactions}."
         )
 
-    source_axes = {}
-    for axis in ("group_index", "chain_index"):
-        indices = []
-        for source, positions in (
-            (receptor, receptor_indices),
-            (ligand, ligand_indices),
-        ):
-            origin = source.topology.atoms[axis].to_numpy(dtype=np.int64, na_value=-1)
-            merged = (
-                complex_molsys.topology.atoms[axis]
-                .iloc[positions]
-                .to_numpy(dtype=np.int64, na_value=-1)
-            )
-            defined = origin >= 0
-            source_size = source.get(**{f"n_{axis.removesuffix('_index')}s": True})
-            axis_map = np.full(source_size or 0, -1, dtype=np.int64)
-            unique, first = np.unique(origin[defined], return_index=True)
-            targets = merged[defined][first]
-            if np.any(targets < 0) or np.unique(targets).size != len(targets):
-                raise ValueError(f"The merge did not preserve the {axis} source axis.")
-            axis_map[unique] = targets
-            np.testing.assert_array_equal(axis_map[origin[defined]], merged[defined])
-            indices.append(axis_map)
-        source_axes[f"source_to_output_{axis.removesuffix('_index')}_indices"] = indices
+    source_axes = source_axis_maps(
+        complex_molsys, [receptor, ligand], [receptor_indices, ligand_indices]
+    )
 
     report = dict(
         schema="molsysmt.1iep_aromaticity_receiving@1",

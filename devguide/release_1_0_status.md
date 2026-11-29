@@ -124,6 +124,63 @@ PYTHON
 The minimum compatible version remains pending the verified distribution.
 BindingMT's integrated adapter lets source receiving continue in the meantime.
 
+### BindingMT interaction references — 2026-11-28
+
+[Forgejo #665](https://git.uibcdf.org/MolI/molsysmt/issues/665) has a
+[three-structure executable reference](../devtools/scripts/qualify_temporal_interaction_reference.py)
+for I3.2. It reads `evaluated_structure_indices` and bounded occurrence pages
+from one named analysis. Structure 0 has two parallel observations of one
+relation. Structure 1 was evaluated and is empty. Structure 2 is unevaluated.
+Each distinct sampled structure contributes its weight at most once. Each
+relation, identified within the analysis by its catalog index, contributes at
+most once per structure. The report retains each occurrence index, the
+interaction type, ordered participant roles and local/source atom indices.
+Uniform weights give `1/2`. Weights `{0: 2, 1: 1, 2: 50}` give `2/3` because
+the unevaluated structure contributes to neither sum. A zero denominator
+gives an undefined fraction. The reduction applies to one analysis with a
+shared declared search scope. It leaves the original occurrences, criteria,
+units and producer unchanged and provides a receiving example while the
+general temporal projection remains open.
+
+[Forgejo #662](https://git.uibcdf.org/MolI/molsysmt/issues/662) has two
+independent H5MSM 1.0 references:
+
+- [1IEP cation–pi](../devtools/scripts/qualify_1iep_cation_pi_reference.py)
+  preserves the 4,481 retained atom positions in the same checksum-bound Vina
+  PDB/SDF pair. The report maps atoms, groups, chains and structure to both
+  inputs. The ligand's formal charges match the native SDF read. RDKit
+  2025.09.6 supplies the explicit receptor model, including two inferred
+  source-H edges and 44 implicit hydrogens represented as counts, among them
+  the 39 Asp/Glu acidic H inferred by the PDB reader. Net charges are +37 for
+  the receptor model and +1 for the ligand. This scoped inference tests the
+  detector with a fully specified formal charge column. It does not establish
+  a receptor protonation state at a given pH. The native
+  `centroid_angle_offset` method evaluates structure 0 across both selections
+  and stores an empty result with its eligible atoms, cutoffs and units.
+- [1BRS ionic interface](../devtools/scripts/qualify_1brs_ionic_reference.py)
+  links an observation to the declared state of the open heavy-atom groups
+  A:ARG83 and D:ASP39, deposited model 1, assembly 1, revision 1.4. The
+  Meeko-derived templates use the two adjacent groups as context. Swapping
+  the ARG template's terminal N correspondence preserves the source's bond
+  orders and the guanidinium net charge. The combined carrier contains 19
+  atoms, 17 bonds, stored H counts and unassigned stereochemistry. The report
+  maps atoms, groups, chains, structure and the four cut peptide bonds to the
+  deposit. No caps or indexed H were generated. The native `minimum_distance`
+  method gives one positive/negative observation at approximately 0.249725 nm
+  (tested cutoff 0.35 nm), with independently verified source coordinates for
+  the NH2–OD1 distance. The charge-center search uses the complete induced
+  side-chain graphs. This is a separate control from the historical 16
+  Baker–Hubbard observations and from the two glycine depiction fragments.
+
+Run the recipes from the checkout with MolSysMT installed. Pass the directory
+of the two original 1IEP files to its recipe. All three scripts accept a new
+`.h5msm` path and emit their report as JSON. The reference runs verify public
+write and read, including selected-state association, producer metadata and
+coverage, with both Pint `nm/ps` and `pm/fs`. The previous 1IEP aromaticity
+recipe still reports one pi–pi observation, and 174 focused tests pass.
+Consumer integration and any broader chemical qualification remain outside
+the validated reference scopes.
+
 ### Issue intake
 
 The 18 November board check finds zero open pull requests. MolSysMT #776
