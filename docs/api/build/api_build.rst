@@ -39,6 +39,7 @@ API Build
    is_solvated
    make_bioassembly
    make_water_box
+   model_missing_loop
    add_ions
    mutate
    remove_overlapping_molecules

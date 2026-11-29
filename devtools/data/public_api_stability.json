@@ -1114,6 +1114,13 @@
       "documentation": "docs/content/user/tools/build",
       "contract_tests": "tests/build"
     },
+    "molsysmt.build.model_missing_loop": {
+      "stability": "experimental",
+      "introduced": "1.0.0",
+      "owner": "build",
+      "documentation": "docs/content/user/tools/build/add_missing_residues.md",
+      "contract_tests": "tests/build/test_model_missing_loop.py"
+    },
     "molsysmt.build.mutate": {
       "stability": "experimental",
       "introduced": "pre-1.0",

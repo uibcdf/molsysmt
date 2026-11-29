@@ -313,6 +313,7 @@ SOFTWARE = {
         title="RCSB mmCIF Core Access Library", url="https://github.com/rcsb/py-mmcif"
     ),
     "openmm": dict(title="OpenMM", url="https://openmm.org"),
+    "pdbfixer": dict(title="PDBFixer", url="https://github.com/openmm/pdbfixer"),
     "molsysmt": dict(
         title="MolSysMT",
         authors=["Prada-Gracia, Diego", "Moreno-Vargas, Liliana M."],

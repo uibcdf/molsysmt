@@ -101,6 +101,37 @@ group-index axes. The report retains the values for the groups used in the
 fit and transfer. These values describe the prediction in its original
 model context. [AlphaFold DB confidence definitions](https://alphafold.ebi.ac.uk/faq).
 
+(Tutorial_Model_missing_loop)=
+## Sampling an internal gap
+
+Use {func}`molsysmt.build.model_missing_loop` to try the experimental
+PDBFixer profile when you have the missing sequence and observed groups on
+both sides. The provider generates candidates in the fixed environment.
+Each attempt uses one CPU thread. Set a limit on attempts and a shared
+wall-clock budget, and record a seed if you want to repeat the run.
+
+```python
+trial = msm.build.model_missing_loop(
+    molsys, gap, max_attempts=2, max_seconds=10, random_seed=711
+)
+accepted_indices = trial["report"]["accepted_candidate_indices"]
+```
+
+Candidate assessments report C–N lengths, adjacent angles, omega and
+close nonbonded heavy-atom pairs. The screen requires the existing
+MolSysMT C–N interval, adjacent angles from 90° to 150°, omega within 30°
+of a planar orientation and no close pairs at `clash_distance`.
+The report separates contacts within the loop from contacts with the
+retained environment, and records timeouts, failures and repeated
+conformations by attempt. An empty accepted list can coexist with
+several distinct candidates whose geometry was measured.
+
+Inspect the assessment before passing a chosen candidate's
+`residue_coordinates` to `add_missing_residues`. Fit targets and candidate
+quality depend on the observed flanks and the chosen generator.
+[PDBFixer documentation](https://github.com/openmm/pdbfixer/blob/master/Manual.html) ·
+[Peptide torsion windows](https://doi.org/10.1002/pro.3330).
+
 ## What is kept and what is dropped
 
 The retained atoms keep their coordinates and IDs. Their indices may

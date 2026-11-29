@@ -39,5 +39,6 @@ from .get_missing_residue_coordinates_from_template import (
     get_missing_residue_coordinates_from_template,
 )
 from .merge_nonpolar_hydrogens import merge_nonpolar_hydrogens
+from .model_missing_loop import model_missing_loop
 from .project_atom_names import project_atom_names
 from .protonation_assessment import ProtonationAssessment

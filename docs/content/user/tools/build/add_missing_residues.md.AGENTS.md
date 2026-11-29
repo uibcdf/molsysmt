@@ -14,3 +14,7 @@ peptide example.
 Keep the template-transfer example on the same peptide. Preserve its anchor
 and describe the alignment choice, fit populations, missing donor atoms and
 the original group axes of any confidence values.
+
+Keep the loop example on one internal gap. Describe the provider and
+its budgets, the attempt statuses, and how the geometry screen reaches
+an accepted or rejected result.

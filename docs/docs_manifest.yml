@@ -254,7 +254,7 @@ sections:
           - name: add_missing_residues
             file: docs/content/user/tools/build/add_missing_residues.md
             agents_file: docs/content/user/tools/build/add_missing_residues.md.AGENTS.md
-            description: Insertion with supplied or template-fitted coordinates, source correspondence, confidence evidence, terminal changes and peptide-junction diagnostics.
+            description: Insertion with supplied coordinates, template fitting and confidence evidence, bounded loop candidates, source correspondence and junction diagnostics.
           - name: add_missing_virtual_sites
             file: docs/content/user/tools/build/add_missing_virtual_sites.md
             agents_file: docs/content/user/tools/build/add_missing_virtual_sites.md.AGENTS.md

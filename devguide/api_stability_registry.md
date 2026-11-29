@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 183 |
+| experimental | 184 |
 | outside-contract | 11 |
 | deprecated lifecycle | 0 |
 
@@ -208,6 +208,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.build.make_bioassembly` | experimental | active | pre-1.0 |
 | `molsysmt.build.make_water_box` | experimental | active | pre-1.0 |
 | `molsysmt.build.merge_nonpolar_hydrogens` | experimental | active | 1.0.0 |
+| `molsysmt.build.model_missing_loop` | experimental | active | 1.0.0 |
 | `molsysmt.build.mutate` | experimental | active | pre-1.0 |
 | `molsysmt.build.project_atom_names` | experimental | active | 1.0.0 |
 | `molsysmt.build.reconcile_protonation` | experimental | active | 1.0.0 |

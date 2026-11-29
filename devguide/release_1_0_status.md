@@ -438,6 +438,56 @@ nm/ps and pm/fs. It also verifies that both inputs keep their coordinates.
 [Contract tests](../tests/build/test_residue_template_transfer.py) ·
 [User Guide](../docs/content/user/tools/build/add_missing_residues.md).
 
+### Bounded internal loop sampling — 2026-11-29
+
+[Forgejo #689](https://git.uibcdf.org/MolI/molsysmt/issues/689) has an
+experimental `build.model_missing_loop` entry point. It takes one gap with
+observed flanks and returns detached heavy-atom coordinates for insertion.
+PDBFixer's `addMissingAtoms` runs in a subprocess on the OpenMM CPU
+platform. MolSysMT retains the observed environment and rebuilds the
+candidate with the existing insertion and junction tools for assessment.
+The attempt ledger records actual seeds, software versions, duplicate
+conformations, failures and timeout. The existing PDBFixer and OpenMM
+optional dependencies supply this route. [Provider manual](https://github.com/openmm/pdbfixer/blob/master/Manual.html).
+
+The screen checks every introduced peptide junction using the shared C–N
+bounds, adjacent angles from 90° to 150° and omega within 30° of cis or
+trans planarity. It counts close nonbonded heavy-atom pairs with a default
+cutoff of 0.18 nm. The report separates contacts within the proposed loop
+from contacts with the observed environment. The angle and contact criteria
+are screening policies. [Peptide torsion windows](https://doi.org/10.1002/pro.3330).
+
+Two initial probes use the bundled BinaryCIF source structures. In 1CEN,
+the deposited sequence identifies the six missing groups at position 95 of
+chain A. In 1TCD, remove the groups with deposited IDs 169–179 from both
+chains and request the corresponding segment at position 166 of chain B.
+Measure RMSD over N, Cα, C and O against the withheld B coordinates in the
+shared Cartesian reference. The observed flanks retain their coordinates
+exactly. Each probe starts cold with two attempts, seeds 711 and 712, and
+budgets of 85 s and 105 s respectively. The host is Linux x86-64 with a
+Xeon E5-2630 v4, one CPU thread per attempt, Python 3.14.10, PDBFixer
+1.12.0 and OpenMM 8.6.1.
+
+| Probe | End C–N lengths by seed (Å) | Environment and within-loop close pairs by seed | Passing candidates | Wall time | Peak process RSS |
+| --- | --- | --- | --- | --- | --- |
+| 1CEN A, natural gap | (1.219, 1.444), (1.354, 1.330) | (11, 26), (9, 31) | 0/2 | 48.16 s | 273 MiB |
+| 1TCD B, withheld segment | (1.401, 1.394), (1.392, 1.398) | (4, 33), (15, 13) | 0/2 | 106.47 s | 282 MiB |
+
+The narrowed probes closed both ends and still had close contacts. The
+1TCD backbone RMSDs were 7.610 and 7.589 Å. The later angle and planarity
+checks also reject poor local arrangements, and the recorded contacts
+suffice to reject all four probe candidates. Peak RSS is the maximum for
+one process as reported by GNU `time`, with parent and child potentially
+overlapping. It does not measure aggregate memory.
+
+The focused run passes 87 tests with 7 deselected. It includes an accepted
+one-residue control on structure index 0 of bundled Trp-Cage, an exact
+source-coordinate check, a cutoff check and timeout handling. The real
+longer gaps show that this provider is a baseline for #689. Comparison
+against a different generator and validation of the resulting geometries
+remain open. [Contract tests](../tests/build/test_model_missing_loop.py) ·
+[User Guide](../docs/content/user/tools/build/add_missing_residues.md#sampling-an-internal-gap).
+
 ### Named structure columns — 2026-11-28
 
 [Forgejo #676](https://git.uibcdf.org/MolI/molsysmt/issues/676) provides typed

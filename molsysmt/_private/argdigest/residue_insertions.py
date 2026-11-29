@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Mapping
-from numbers import Integral
+from numbers import Integral, Real
 
 import numpy as np
 
@@ -12,8 +12,10 @@ from .argument._quantity_parsing import parse_quantity_string
 from .argument.alignment_index import digest_alignment_index
 from .argument.atom_names import _flat_atom_name_list
 from .argument.attribute_policy import digest_attribute_policy
+from .argument.engine import digest_engine
 from .argument.molecular_system import digest_molecular_system
 from .argument.pbc import digest_pbc
+from .argument.random_seed import digest_random_seed
 from .argument.return_report import digest_return_report
 from .argument.selection import digest_selection
 from .argument.skip_digestion import digest_skip_digestion
@@ -76,6 +78,21 @@ def _flanks(flank_size, caller=None):
     return _position(flank_size, "flank_size", caller, minimum=1)
 
 
+def _attempts(max_attempts, caller=None):
+    return _position(max_attempts, "max_attempts", caller, minimum=1)
+
+
+def _seconds(max_seconds, caller=None):
+    if (
+        isinstance(max_seconds, Real)
+        and not isinstance(max_seconds, (bool, np.bool_))
+        and np.isfinite(max_seconds)
+        and max_seconds > 0
+    ):
+        return float(max_seconds)
+    raise ArgumentError("max_seconds", caller=caller, value=max_seconds)
+
+
 def _fit_names(fit_atom_names, caller=None):
     names = _flat_atom_name_list(fit_atom_names, caller, argument="fit_atom_names")
     if not names or any(not name for name in names) or len(set(names)) != len(names):
@@ -117,6 +134,10 @@ ARGUMENT_DIGESTERS = {
     "template_source": _source,
     "template_confidence": _confidence,
     "detection_report": _report,
+    "engine": digest_engine,
+    "random_seed": digest_random_seed,
+    "max_attempts": _attempts,
+    "max_seconds": _seconds,
     "group_pairs": _pairs,
     "selection": digest_selection,
     "structure_index": digest_structure_index,

@@ -32,6 +32,7 @@
 | [Is solvated](is_solvated.ipynb) | Checking if a molecular system is solvated |
 | [Make bioassembly](make_bioassembly.ipynb) | Making a bioassembly of a molecular system |
 | [Make water box](make_water_box.ipynb) | Making a water box system |
+| {ref}`Model a missing loop <Tutorial_Model_missing_loop>` | Generating bounded candidates and screening their junctions and contacts |
 | [Add ions](add_ions.ipynb) | Replacing complete waters with reproducible periodic monovalent ion placement |
 | [Mutate](mutate.ipynb) | Mutating residues in a molecular system |
 | [Remove overlapping molecules](remove_overlapping_molecules.ipynb) | Removing overlapping molecules in a molecular system |

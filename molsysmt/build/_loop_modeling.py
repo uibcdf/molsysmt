@@ -1,0 +1,282 @@
+"""Resolve a gap, evaluate candidates, and retain the complete attempt ledger."""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import monotonic
+
+import numpy as np
+
+from molsysmt import pyunitwizard as puw
+from molsysmt._private.amino_acid_templates import family
+from molsysmt._private.residue_templates import load_residue_template
+from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
+
+from ._peptide_junctions import group_atom, named_atoms
+from ._residue_insertion_plan import plan_insertions, reported_sites, resolve_site
+
+CALLER = "molsysmt.build.model_missing_loop"
+_DUPLICATE_TOLERANCE_NM = 1e-4
+_MAX_PROVIDER_SEED = 2**31 - 1
+_ADJACENT_ANGLE_BOUNDS = np.deg2rad([90.0, 150.0])
+_OMEGA_MAX_DEVIATION = np.deg2rad(30.0)
+_PLANARITY_REFERENCE = "https://doi.org/10.1002/pro.3330"
+
+
+def _gap(molecular_system, missing_residues, detection_report):
+    from molsysmt.basic import convert
+    from molsysmt.native import MolSys
+
+    if len(missing_residues) != 1:
+        raise ArgumentError(
+            "missing_residues", caller=CALLER, message="Supply one internal gap."
+        )
+    source = (
+        molecular_system
+        if isinstance(molecular_system, MolSys)
+        else convert(molecular_system, to_form="molsysmt.MolSys")
+    )
+    if (
+        source.topology is None
+        or source.structures is None
+        or source.structures.n_structures != 1
+        or source.structures._coordinates is None
+        or source.chemical_states is None
+        or source.chemical_states.n_chemical_states != 1
+    ):
+        raise StructuralInconsistencyError(
+            reason="Loop modeling requires a topology, one coordinate structure and one chemical state.",
+            caller=CALLER,
+        )
+    key, names = next(iter(missing_residues.items()))
+    chains = [list(members) for members in source.topology.chain_groups]
+    chain, position, _ = resolve_site(
+        source.topology,
+        chains,
+        key,
+        names,
+        detection_report,
+        reported_sites(detection_report, caller=CALLER),
+        caller=CALLER,
+    )
+    if not 0 < position < len(chains[chain]):
+        raise ArgumentError(
+            "missing_residues",
+            caller=CALLER,
+            message="Loop modeling requires an observed group on both sides of the gap.",
+        )
+    if any(
+        family(name, None, caller=CALLER, require_context=False) != "standard"
+        for name in names
+    ):
+        raise ArgumentError(
+            "missing_residues",
+            caller=CALLER,
+            message="Supply standard amino-acid names.",
+        )
+    flanks = chains[chain][position - 1 : position + 1]
+    atoms = named_atoms(source.topology)
+    for group in flanks:
+        if str(source.topology.groups["group_type"].iat[group]) != "amino acid":
+            raise StructuralInconsistencyError(
+                reason="Both flanks must be observed amino acids.", caller=CALLER
+            )
+        for name in ("N", "CA", "C"):
+            group_atom(atoms, group, name, CALLER)
+    coords = source.structures.get_coordinates()
+    xyz = puw.get_value(coords, to_unit="nm")[0]
+    if not np.isfinite(xyz).all():
+        raise StructuralInconsistencyError(
+            reason="Loop modeling requires finite environment coordinates.",
+            caller=CALLER,
+        )
+    return source, xyz, key, names, chain, position, [int(group) for group in flanks]
+
+
+def _assess(source, gaps, report, payload, cutoff):
+    from ._residue_insertion import insert
+    from .assess_peptide_junctions import assess_peptide_junctions
+
+    plans = plan_insertions(source.topology, gaps, payload, report)
+    assembled, correspondence = insert(source, plans, "intersection")
+    geometry = assess_peptide_junctions(
+        assembled,
+        correspondence["introduced_group_pairs"],
+        selection=correspondence["generated_atom_indices"],
+        clash_distance=cutoff,
+    )
+    clashes = geometry["clashes"]["clash_atom_pairs"]
+    generated = correspondence["generated_atom_indices"]
+    environment = np.count_nonzero(~np.isin(clashes, generated).all(axis=1))
+    angles = geometry["adjacent_angles"]
+    omega = np.abs(geometry["omega"])
+    lower, upper = _ADJACENT_ANGLE_BOUNDS
+    angle_ok = (lower <= angles) & (angles <= upper)
+    omega_ok = np.minimum(omega, np.abs(np.pi - omega)) <= _OMEGA_MAX_DEVIATION
+    passes = bool(
+        geometry["cn_distance_within_bounds"].all()
+        and angle_ok.all()
+        and omega_ok.all()
+        and len(clashes) == 0
+    )
+    return {
+        "passes_geometry_screen": passes,
+        "adjacent_angle_within_bounds": angle_ok,
+        "omega_planar": omega_ok,
+        "environment_clashes": int(environment),
+        "within_loop_clashes": int(len(clashes) - environment),
+        "geometry": geometry,
+        "atom_map": correspondence["atom_map"],
+        "source_to_output_group_indices": correspondence[
+            "source_to_output_group_indices"
+        ],
+    }
+
+
+def model(
+    source, gaps, detection, max_attempts, max_seconds, random_seed, clash_distance
+):
+    from molsysmt import __version__
+    from molsysmt._private.scientific_attribution import credit_executed_software
+    from molsysmt.native import MolSys, Structures
+
+    from ._pdbfixer_loop import attempt, stage
+
+    if not puw.is_quantity(clash_distance) or not puw.check(
+        clash_distance, dimensionality={"[L]": 1}
+    ):
+        raise ArgumentError("clash_distance", caller=CALLER)
+    cutoff = np.asarray(puw.get_value(clash_distance, to_unit="nm"))
+    if cutoff.ndim or not np.isfinite(cutoff) or cutoff <= 0:
+        raise ArgumentError("clash_distance", caller=CALLER)
+    source, xyz, key, names, chain, position, flanks = _gap(source, gaps, detection)
+    # One independent coordinate and chemistry view for every validation preview.
+    validation = MolSys._from_partial_domains(
+        topology=source.topology.copy(),
+        chemical_states=source.chemical_states.copy(),
+        structures=Structures(coordinates=puw.quantity(xyz[None], "nm")),
+    )
+    expected = [load_residue_template(name)["atoms"] for name in names]
+    candidates, attempts, distinct_positions = [], [], []
+    if random_seed is None:
+        start_seed = int(np.random.default_rng().integers(1, _MAX_PROVIDER_SEED + 1))
+    else:
+        start_seed = max(1, random_seed)
+    stop = "attempt_limit"
+    started = monotonic()
+    with TemporaryDirectory(prefix="molsysmt-loop-") as scratch:
+        directory = Path(scratch)
+        stage(directory, source, xyz, chain, position, names)
+        for number in range(max_attempts):
+            remaining = max_seconds - (monotonic() - started)
+            if remaining <= 0:
+                stop = "time_budget"
+                break
+            seed = ((start_seed + number - 1) % _MAX_PROVIDER_SEED) + 1
+            result = attempt(directory, seed, remaining)
+            entry = {"attempt_index": number, "seed": seed, "status": result["status"]}
+            attempts.append(entry)
+            if result["status"] == "time_budget":
+                stop = "time_budget"
+                break
+            if result["status"] == "provider_terminated":
+                stop = "provider_terminated"
+                entry["message"] = result["message"]
+                break
+            if result["status"] == "provider_error":
+                entry["message"] = result["message"]
+                continue
+            entry["software"] = result["software"]
+            entry["transport_normalized_name_rows"] = result[
+                "transport_normalized_name_rows"
+            ]
+            residues = result["residues"]
+            if len(residues) != len(expected) or any(
+                not set(atoms) <= group.keys()
+                for atoms, group in zip(expected, residues)
+            ):
+                entry["status"] = "incomplete_candidate"
+                continue
+            points = [
+                {atom: group[atom] for atom in atoms}
+                for atoms, group in zip(expected, residues, strict=True)
+            ]
+            positions = np.asarray([point for row in points for point in row.values()])
+            duplicate = next(
+                (
+                    index
+                    for index, other in enumerate(distinct_positions)
+                    if np.max(np.linalg.norm(positions - other, axis=1))
+                    <= _DUPLICATE_TOLERANCE_NM
+                ),
+                None,
+            )
+            if duplicate is not None:
+                entry.update(status="duplicate", candidate_index=duplicate)
+                continue
+            payload = {
+                key: [
+                    {name: puw.quantity(point, "nm") for name, point in row.items()}
+                    for row in points
+                ]
+            }
+            assessment = _assess(validation, gaps, detection, payload, clash_distance)
+            index = len(candidates)
+            entry["candidate_index"] = index
+            distinct_positions.append(positions)
+            candidates.append(
+                {
+                    "candidate_index": index,
+                    "attempt_index": number,
+                    "residue_coordinates": payload,
+                    "assessment": assessment,
+                }
+            )
+    accepted = [
+        item["candidate_index"]
+        for item in candidates
+        if item["assessment"]["passes_geometry_screen"]
+    ]
+    software = {"molsysmt": __version__}
+    for entry in attempts:
+        software.update(entry.get("software", {}))
+    for provider in ("pdbfixer", "openmm"):
+        if software.get(provider) is not None:
+            credit_executed_software(
+                provider, software[provider], CALLER, method="PDBFixer.addMissingAtoms"
+            )
+    return {
+        "candidates": candidates,
+        "report": {
+            "schema": "molsysmt.loop_modeling@1",
+            "engine": "PDBFixer",
+            "method": "addMissingAtoms",
+            "platform": "CPU",
+            "software": software,
+            "status": "accepted_candidates" if accepted else "no_accepted_candidate",
+            "max_attempts": max_attempts,
+            "max_seconds": max_seconds,
+            "elapsed_seconds": monotonic() - started,
+            "stop_reason": stop,
+            "random_seed": random_seed,
+            "attempts": attempts,
+            "accepted_candidate_indices": accepted,
+            "source_chain_index": chain,
+            "source_insertion_position": position,
+            "source_flank_group_indices": flanks,
+            "source_structure_index": 0,
+            "missing_residue_names": list(names),
+            "clash_cutoff": {"value": float(cutoff), "unit": "nm"},
+            "geometry_screen": {
+                "adjacent_angle_bounds": {
+                    "values": _ADJACENT_ANGLE_BOUNDS.copy(),
+                    "unit": "rad",
+                },
+                "omega_max_deviation_from_planarity": {
+                    "value": _OMEGA_MAX_DEVIATION,
+                    "unit": "rad",
+                },
+                "omega_reference": _PLANARITY_REFERENCE,
+            },
+            "duplicate_tolerance": {"value": _DUPLICATE_TOLERANCE_NM, "unit": "nm"},
+        },
+    }
