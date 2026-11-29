@@ -1348,6 +1348,13 @@
       "documentation": "docs/content/user/tools/form/file/h5msm_06.md",
       "contract_tests": "tests/form/file_h5msm/test_public_mechanics_v06.py"
     },
+    "molsysmt.h5msm.read_structure_column": {
+      "stability": "experimental",
+      "introduced": "1.0.0",
+      "owner": "h5msm",
+      "documentation": "docs/content/user/tools/form/file/h5msm_10.md",
+      "contract_tests": "tests/form/file_h5msm/test_named_structure_columns.py"
+    },
     "molsysmt.h5msm.write": {
       "stability": "experimental",
       "introduced": "1.0.0",

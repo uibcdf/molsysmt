@@ -144,7 +144,7 @@ def _declared_sizes(root):
     return sizes
 
 
-def _preflight(payload, mechanics_n_atoms):
+def _preflight(payload, mechanics_n_atoms, *, allow_columns=False):
     from molsysmt.interactions.result import Interactions
     from molsysmt.native import ChemicalStates, Structures, Topology
 
@@ -184,7 +184,9 @@ def _preflight(payload, mechanics_n_atoms):
             ):
                 raise ValueError("Untyped chemical table metadata cannot be discarded.")
     if payload["structures"] is not None:
-        _validate_structures_extensions(payload["structures"])
+        _validate_structures_extensions(
+            payload["structures"], allow_columns=allow_columns
+        )
         _prepared_series(payload["structures"])
     if payload["interactions"] is not None:
         analyses = payload["interactions"]
@@ -231,7 +233,9 @@ def write_modular_file(
     )
     if all(value is None for value in payload.values()):
         raise ValueError("A modular file requires at least one declared domain.")
-    prepared_mechanics = _preflight(payload, mechanics_n_atoms)
+    prepared_mechanics = _preflight(
+        payload, mechanics_n_atoms, allow_columns=format_version == "1.0"
+    )
     links = normalize_associations(
         associations, _sizes(payload, mechanics_n_atoms), layers=_DOMAINS
     )

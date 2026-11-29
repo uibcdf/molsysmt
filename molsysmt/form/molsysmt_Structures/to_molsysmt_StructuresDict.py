@@ -34,6 +34,9 @@ def to_molsysmt_StructuresDict(
     .. versionadded:: 1.0.0
     """
 
+    if item.column_names:
+        raise ValueError("Named structure columns require H5MSM 1.0 transport.")
+
     from . import (
         get_alternate_location_from_atom,
         get_b_factor_from_atom,

@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from copy import deepcopy
 
 import numpy as np
@@ -5,6 +6,9 @@ from smonitor import signal
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.argdigest.structure_columns import (
+    DIGEST_OPTIONS as _COLUMN_DIGEST,
+)
 from molsysmt._private.smonitor import (
     ArgumentLengthError,
     NotImplementedMethodError,
@@ -14,6 +18,13 @@ from molsysmt._private.smonitor import (
 from molsysmt._private.variables import is_all
 
 from ._structure_array import _StructureArray
+from ._structure_columns import (
+    append_columns,
+    column_positions,
+    mark_historical,
+    new_column,
+    validate_column_lengths,
+)
 from .queries import NativeQueries
 
 
@@ -259,18 +270,18 @@ class Structures(NativeQueries):
                 reason="Periodic boxes must have shape (n_structures, 3, 3).",
                 caller="molsysmt.native.Structures",
             )
-        if not self.__dict__.get("_initializing_geometry", False):
-            # Both geometry series share axes with the other stored series,
-            # independently of a MolSys owner or attached interaction analyses.
-            payload = self._frame_payload()
-            payload[name] = candidate
-            self._payload_dimensions(payload, caller="molsysmt.native.Structures")
-        owner_ref = getattr(self, "_molsys_owner_ref", None)
-        owner = None if owner_ref is None else owner_ref()
-        if owner is None:
+        if self.__dict__.get("_initializing_geometry", False):
             setattr(self, "_" + name, candidate)
             return
-        if name == "coordinates" and candidate is not None:
+        payload = self._frame_payload()
+        payload[name] = candidate
+        n_structures, n_atoms = self._payload_dimensions(
+            payload, caller="molsysmt.native.Structures"
+        )
+        validate_column_lengths(self._structure_columns, n_structures)
+        owner_ref = getattr(self, "_molsys_owner_ref", None)
+        owner = None if owner_ref is None else owner_ref()
+        if owner is not None and name == "coordinates" and candidate is not None:
             expected_atoms = owner._get_n_atoms()
             if expected_atoms is not None and candidate.shape[1] != expected_atoms:
                 raise StructuralInconsistencyError(
@@ -283,11 +294,6 @@ class Structures(NativeQueries):
         # Builders may populate a fresh domain in stages. Once analyses exist,
         # geometry edits must preserve their declared axes and series alignment.
         if getattr(owner, "_interactions", {}):
-            payload = self._frame_payload()
-            payload[name] = candidate
-            n_structures, n_atoms = self._payload_dimensions(
-                payload, caller="molsysmt.native.Structures"
-            )
             if any(
                 result.n_structures != n_structures
                 or (
@@ -301,10 +307,16 @@ class Structures(NativeQueries):
                     reason="Geometry edits cannot resize axes with attached interactions; use extraction or append_structures.",
                     caller="molsysmt.native.Structures",
                 )
-        with owner._invalidating_interaction_frames(
-            structure_indices, atom_indices=atom_indices
-        ):
-            setattr(self, "_" + name, candidate)
+        columns = mark_historical(self._structure_columns, structure_indices)
+        invalidation = (
+            nullcontext()
+            if owner is None
+            else owner._invalidating_interaction_frames(
+                structure_indices, atom_indices=atom_indices
+            )
+        )
+        with invalidation:
+            self.__dict__.update({"_" + name: candidate, "_structure_columns": columns})
 
     @property
     def b_factor(self):
@@ -365,6 +377,130 @@ class Structures(NativeQueries):
     def n_atoms(self):
         _, n_atoms = self._validate_alignment()
         return n_atoms
+
+    @property
+    def column_names(self):
+        """Returning the names of custom columns in insertion order."""
+        return tuple(self._structure_columns)
+
+    @arg_digest(**_COLUMN_DIGEST)
+    def set_column(
+        self,
+        name,
+        values,
+        structure_indices="all",
+        *,
+        source=None,
+        depends_on_geometry=False,
+        skip_digestion=False,
+    ):
+        """Storing or replacing a named scalar column on the structure axis.
+
+        Parameters
+        ----------
+        name : str
+            Nonempty name in the custom column collection.
+        values : scalar, array-like or quantity
+            One value per selected structure. Supports real numbers, booleans
+            and strings. Supply a PyUnitWizard quantity for physical values.
+        structure_indices : 'all', int or array-like of int, default='all'
+            Distinct positions covered by the values, in the supplied order.
+        source : dict or None, default=None
+            JSON-compatible provenance, such as method and evaluation identity.
+        depends_on_geometry : bool, default=False
+            Mark covered values historical after edits to their coordinates or
+            boxes, or when their atom scope changes.
+        skip_digestion : bool, default=False
+            Skip argument digestion for already validated arguments.
+
+        Returns
+        -------
+        None
+            The Structures object owns the new column.
+
+        Notes
+        -----
+        The structure axis is defined by the existing structural series.
+        Replacing a column replaces its coverage and provenance. Only supplied
+        positions become covered. The source describes the original evaluation.
+
+        .. versionadded:: 1.0.0
+        """
+        count = self.n_structures
+        indices = column_positions(structure_indices, count)
+        candidate = new_column(values, indices, count, source, depends_on_geometry)
+        self._structure_columns = {**self._structure_columns, name: candidate}
+
+    @arg_digest(**_COLUMN_DIGEST)
+    def get_column(self, name, structure_indices="all", *, skip_digestion=False):
+        """Reading selected scalar values with coverage and provenance.
+
+        Parameters
+        ----------
+        name : str
+            Name of a stored custom column.
+        structure_indices : 'all', int or array-like of int, default='all'
+            Structure positions. Order and repetitions are retained.
+        skip_digestion : bool, default=False
+            Skip argument digestion for already validated arguments.
+
+        Returns
+        -------
+        dict
+            Detached ``structure_indices``, ``values``, ``covered`` and
+            ``current`` arrays, with ``unit``, ``source`` and
+            ``depends_on_geometry`` metadata. Physical values are quantities
+            in the stored unit. Uncovered rows have zero, false or empty text
+            placeholders. A covered row can keep its historical value after
+            a geometry edit, with ``current`` set to false.
+
+        Raises
+        ------
+        KeyError
+            If the column name is absent.
+
+        Examples
+        --------
+        >>> from molsysmt.native import Structures
+        >>> molsys = Structures(structure_id=[10, 11, 12])
+        >>> molsys.set_column('score', [0.0, -1.0], structure_indices=[0, 2])
+        >>> result = molsys.get_column('score', [2, 0, 1, 2])
+        >>> result['values'].tolist(), result['covered'].tolist()
+        ([-1.0, 0.0, 0.0, -1.0], [True, True, False, True])
+
+        .. versionadded:: 1.0.0
+        """
+        indices = column_positions(structure_indices, self.n_structures)
+        column = self._structure_columns[name]
+        rows = None if is_all(structure_indices) else indices
+        return column.report(indices, rows=rows)
+
+    @arg_digest(**_COLUMN_DIGEST)
+    def remove_column(self, name, *, skip_digestion=False):
+        """Removing one named custom column.
+
+        Parameters
+        ----------
+        name : str
+            Name of the column to remove.
+        skip_digestion : bool, default=False
+            Skip argument digestion for already validated arguments.
+
+        Returns
+        -------
+        None
+            The column is removed from this Structures object.
+
+        Raises
+        ------
+        KeyError
+            If the column name is absent.
+
+        .. versionadded:: 1.0.0
+        """
+        columns = dict(self._structure_columns)
+        del columns[name]
+        self._structure_columns = columns
 
     def _atom_axis_size(self):
         """Return the declared atom-axis size, or None for observable-only data."""
@@ -486,6 +622,7 @@ class Structures(NativeQueries):
         self._temperature = None
         self._potential_energy = None
         self._kinetic_energy = None
+        self._structure_columns = {}
 
         self.constant_time_step = constant_time_step
         self.time_step = time_step
@@ -602,15 +739,21 @@ class Structures(NativeQueries):
     def _validate_alignment(self):
         """Validating and returning the native structure and atom dimensions."""
 
-        return self._payload_dimensions(
+        dimensions = self._payload_dimensions(
             self._frame_payload(),
             caller="molsysmt.native.Structures",
         )
+        validate_column_lengths(self._structure_columns, dimensions[0])
+        return dimensions
 
-    def _assign_frame_payload(self, payload):
+    def _assign_frame_payload(self, payload, *, columns=None):
         """Preparing owned raw series before publishing a validated replacement."""
-        self._payload_dimensions(payload, caller="molsysmt.native.Structures")
-        candidate = {}
+        n_structures, _ = self._payload_dimensions(
+            payload, caller="molsysmt.native.Structures"
+        )
+        columns = self._structure_columns if columns is None else columns
+        validate_column_lengths(columns, n_structures)
+        candidate = {"_structure_columns": columns}
         for name in _FRAME_ATTRIBUTES:
             value = payload.get(name)
             if name in {"coordinates", "box"}:
@@ -756,15 +899,6 @@ class Structures(NativeQueries):
         .. versionadded:: 1.0.0
         """
 
-        if attribute_policy not in {"intersection", "strict"}:
-            from molsysmt._private.smonitor import ArgumentError
-
-            raise ArgumentError(
-                "attribute_policy",
-                value=attribute_policy,
-                caller="molsysmt.native.Structures.append",
-            )
-
         incoming = {
             "structure_id": structure_id,
             "time": _raw_value(time, "ps"),
@@ -779,10 +913,29 @@ class Structures(NativeQueries):
             "kinetic_energy": _raw_value(kinetic_energy, "kJ/mol"),
         }
 
+        return self._append_frame_payload(
+            incoming, {}, structure_indices, atom_indices, attribute_policy
+        )
+
+    def _append_frame_payload(
+        self, incoming, columns, structure_indices, atom_indices, attribute_policy
+    ):
+        if attribute_policy not in {"intersection", "strict"}:
+            from molsysmt._private.smonitor import ArgumentError
+
+            raise ArgumentError(
+                "attribute_policy",
+                value=attribute_policy,
+                caller="molsysmt.native.Structures.append",
+            )
+
         if not is_all(structure_indices):
             for name, value in incoming.items():
                 if value is not None:
                     incoming[name] = np.asarray(value)[structure_indices]
+            columns = {
+                name: column.take(structure_indices) for name, column in columns.items()
+            }
         if not is_all(atom_indices):
             for name in _ATOM_ALIGNED_ATTRIBUTES:
                 value = incoming[name]
@@ -859,6 +1012,18 @@ class Structures(NativeQueries):
             candidate,
             caller="molsysmt.native.Structures.append",
         )
+        left_columns = self._structure_columns
+        dropped_geometry = {"coordinates", "box"}.intersection(dropped)
+        if dropped_geometry & current_present:
+            left_columns = mark_historical(left_columns)
+        if dropped_geometry & incoming_present:
+            columns = mark_historical(columns)
+        columns = append_columns(
+            left_columns,
+            columns,
+            current_n_structures,
+            incoming_n_structures,
+        )
         if dropped:
             from molsysmt._private.smonitor import StructuralAttributeDropWarning
 
@@ -866,7 +1031,7 @@ class Structures(NativeQueries):
                 StructuralAttributeDropWarning(attributes=dropped),
                 stacklevel=2,
             )
-        self._assign_frame_payload(candidate)
+        self._assign_frame_payload(candidate, columns=columns)
 
         return
 
@@ -879,23 +1044,12 @@ class Structures(NativeQueries):
         attribute_policy="intersection",
         skip_digestion=False,
     ):
-
-        return self.append(
-            structure_id=item.structure_id,
-            time=item.time,
-            coordinates=item.coordinates,
-            velocities=item.velocities,
-            box=item.box,
-            temperature=item.temperature,
-            potential_energy=item.potential_energy,
-            kinetic_energy=item.kinetic_energy,
-            b_factor=item.b_factor,
-            alternate_location=item.alternate_location,
-            occupancy=item.occupancy,
-            atom_indices="all",
-            structure_indices=structure_indices,
-            attribute_policy=attribute_policy,
-            skip_digestion=True,
+        return self._append_frame_payload(
+            item._frame_payload(),
+            item._structure_columns,
+            structure_indices,
+            "all",
+            attribute_policy,
         )
 
     def _puw_concatenate(self, items, axis=0):
@@ -1286,6 +1440,19 @@ class Structures(NativeQueries):
                     self.kinetic_energy[structure_indices]
                 )
 
+        if self._structure_columns:
+            rows = slice(None) if is_all(structure_indices) else structure_indices
+            columns = {
+                name: column.take(rows)
+                for name, column in self._structure_columns.items()
+            }
+            if not is_all(atom_indices) and (
+                len(atom_indices) != self.n_atoms
+                or len(np.unique(atom_indices)) != self.n_atoms
+            ):
+                columns = mark_historical(columns)
+            tmp_item._structure_columns = columns
+
         return tmp_item
 
     @arg_digest()
@@ -1317,12 +1484,13 @@ class Structures(NativeQueries):
         current_n_structures, current_n_atoms = self._payload_dimensions(
             current, caller=caller
         )
-        incoming = item.extract(
+        source = item.extract(
             atom_indices=atom_indices,
             structure_indices=structure_indices,
             copy_if_all=True,
             skip_digestion=True,
-        )._frame_payload()
+        )
+        incoming = source._frame_payload()
         incoming_n_structures, incoming_n_atoms = self._payload_dimensions(
             incoming, caller=caller, payload_error=True
         )
@@ -1347,6 +1515,13 @@ class Structures(NativeQueries):
 
         candidate = dict(current)
         dropped = []
+        if source.column_names:
+            if attribute_policy == "strict":
+                raise StructuralInconsistencyError(
+                    reason="Atom addition cannot attach the source's structural columns to the target.",
+                    caller=caller,
+                )
+            dropped.extend(f"column:{name}" for name in source.column_names)
         one_sided = []
         for name in _ATOM_ALIGNED_ATTRIBUTES:
             left = current.get(name)
@@ -1402,7 +1577,10 @@ class Structures(NativeQueries):
                 ),
                 stacklevel=2,
             )
-        self._assign_frame_payload(candidate)
+        columns = self._structure_columns
+        if n_atoms_added:
+            columns = mark_historical(columns)
+        self._assign_frame_payload(candidate, columns=columns)
         return
 
     @arg_digest()
@@ -1498,7 +1676,6 @@ class Structures(NativeQueries):
     def get_velocities(
         self, indices="all", structure_indices="all", skip_digestion=False
     ):
-
         if is_all(indices):
             if is_all(structure_indices):
                 return self.velocities.copy()
@@ -1516,7 +1693,6 @@ class Structures(NativeQueries):
     def set_velocities(
         self, indices="all", structure_indices="all", value=None, skip_digestion=False
     ):
-
         if is_all(indices):
             if is_all(structure_indices):
                 self.velocities = value
@@ -1534,7 +1710,6 @@ class Structures(NativeQueries):
     def get_b_factor(
         self, indices="all", structure_indices="all", skip_digestion=False
     ):
-
         if is_all(indices):
             if is_all(structure_indices):
                 return self.b_factor.copy()
@@ -1640,7 +1815,6 @@ class Structures(NativeQueries):
 
     @arg_digest()
     def get_structure_id(self, structure_indices="all", skip_digestion=False):
-
         if is_all(structure_indices):
             return self.structure_id.copy()
         else:
@@ -1652,7 +1826,6 @@ class Structures(NativeQueries):
     def set_structure_id(
         self, structure_indices="all", value=None, skip_digestion=False
     ):
-
         if is_all(structure_indices):
             self.structure_id = value
         else:
@@ -1662,7 +1835,6 @@ class Structures(NativeQueries):
 
     @arg_digest()
     def get_time(self, structure_indices="all", skip_digestion=False):
-
         if is_all(structure_indices):
             return self.time.copy()
         else:
@@ -1670,7 +1842,6 @@ class Structures(NativeQueries):
 
     @arg_digest()
     def set_time(self, structure_indices="all", value=None, skip_digestion=False):
-
         if is_all(structure_indices):
             self.time = value
         else:

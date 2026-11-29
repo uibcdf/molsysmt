@@ -34,7 +34,9 @@ def _validate_topology_extensions(topology):
     )
 
 
-def _validate_structures_extensions(structures):
+def _validate_structures_extensions(structures, *, allow_columns=False):
+    if structures.column_names and not allow_columns:
+        raise ValueError("Named structure columns require H5MSM 1.0 transport.")
     _reject_extensions(
         structures,
         {
@@ -48,6 +50,7 @@ def _validate_structures_extensions(structures):
             "_temperature",
             "_potential_energy",
             "_kinetic_energy",
+            "_structure_columns",
             "constant_box",
             "constant_time_step",
             "constant_id_step",

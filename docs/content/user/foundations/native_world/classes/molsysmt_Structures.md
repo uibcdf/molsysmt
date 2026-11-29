@@ -107,6 +107,50 @@ thermodynamic series. Converting to those formats does not extend their schema.
 Scalar temperatures in simulation settings keep their existing contract.
 See the {ref}`native input reference <API Native Structure Inputs>`.
 
+(user-foundations-structures-columns)=
+## Named Columns
+
+Use a named column to keep one scalar per structure, such as an imported
+score or a label. Set it on `molsys.structures` or on a standalone
+`Structures`. Columns accept real numbers, booleans and text. Use a
+PyUnitWizard quantity when the values have physical units.
+
+```python
+import molsysmt as msm
+from molsysmt.native import Structures
+
+structures = Structures(structure_id=["pose_A", "pose_B"])
+scores = msm.pyunitwizard.quantity([-0.332, -0.331], "kcal/mol")
+structures.set_column(
+    "dock_score",
+    scores,
+    source={"producer": "example", "method": "Vina", "policy": "fixed receptor"},
+    depends_on_geometry=True,
+)
+
+# Keep the requested order, including repeated structures.
+result = structures.get_column("dock_score", structure_indices=[1, 0, 1])
+print(result["values"])
+```
+
+The values are −0.331, −0.332 and −0.331 kcal/mol. Specify distinct
+`structure_indices` when supplying values for only part of the structure
+axis. Each call to `set_column` replaces that column's values, coverage and
+provenance. Use `column_names` to list the columns and `remove_column` to
+delete one. `get_column` returns detached data and provenance. Use its
+`covered` mask to interpret zero, false or empty text in the returned values.
+
+For a geometry-dependent column, editing coordinates or the periodic box
+sets `current` to false on covered rows of the affected structures. The
+original values and provenance stay available as historical data. Extracting
+a smaller atom scope also makes those values historical. Appending native
+structures keeps one-sided columns with explicit uncovered rows and requires
+matching declarations for columns shared by both inputs.
+
+{ref}`H5MSM 1.0 <user-tools-form-h5msm-10>` preserves the columns. You can
+also read selected values from a file using
+{func}`molsysmt.h5msm.read_structure_column`.
+
 ## Assembly Operations
 
 `bioassembly` maps assembly names to dictionaries with `chain_indices`,

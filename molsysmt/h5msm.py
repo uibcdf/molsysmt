@@ -3,6 +3,9 @@
 import h5py
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.argdigest.structure_columns import (
+    DIGEST_OPTIONS as _COLUMN_DIGEST,
+)
 from molsysmt._private.h5msm_storage.versions import DEFAULT_WRITE_VERSION
 
 __all__ = [
@@ -10,6 +13,7 @@ __all__ = [
     "write",
     "read_layers",
     "read_axis_sizes",
+    "read_structure_column",
     "write_layers",
     "append_structures",
     "migrate_04_to_05",
@@ -63,6 +67,61 @@ def read(filename, skip_digestion=False):
 
         return convert(filename, to_form="molsysmt.MolSys")
     return read_molsys_file(filename)
+
+
+@arg_digest(**_COLUMN_DIGEST)
+def read_structure_column(
+    filename, name, structure_indices="all", *, skip_digestion=False
+):
+    """Reading one named scalar column directly from an H5MSM 1.0 file.
+
+    Parameters
+    ----------
+    filename : str or pathlib.Path
+        Path to an H5MSM 1.0 file.
+    name : str
+        Name of a stored custom structure column.
+    structure_indices : 'all', int or array-like of int, default='all'
+        Structure positions, with order and repetitions retained.
+    skip_digestion : bool, default=False
+        Skip argument digestion for already validated arguments.
+
+    Returns
+    -------
+    dict
+        The selected values, coverage, current status and provenance in the
+        same representation as ``Structures.get_column()``.
+
+    Raises
+    ------
+    KeyError
+        If the file contains no column with the requested name.
+    ValueError
+        If the file schema or column data are incompatible.
+
+    Notes
+    -----
+    The reader inspects structure headers and reads only the requested rows
+    of the named column. Coordinates and other domain payloads stay on disk.
+
+    .. versionadded:: 1.0.0
+    """
+    from molsysmt._private.h5msm_storage.modular import _header
+    from molsysmt._private.h5msm_storage.structure_columns import read_column
+    from molsysmt._private.variables import is_all
+    from molsysmt.form._h5msm05_structures import validate_structures_metadata
+    from molsysmt.native._structure_columns import column_positions
+
+    with h5py.File(filename, "r") as file:
+        if _header(file) != "1.0":
+            raise ValueError("Named structure columns require H5MSM 1.0.")
+        metadata = validate_structures_metadata(file)
+        if metadata is None or "columns" not in metadata[0]:
+            raise KeyError(name)
+        group, count, _ = metadata
+        indices = column_positions(structure_indices, count)
+        rows = None if is_all(structure_indices) else indices
+        return read_column(group["columns"], count, name, rows).report(indices)
 
 
 @arg_digest()
@@ -386,6 +445,7 @@ def append_structures(
     input before resizing datasets but is not crash transactional. Stored and
     incoming alternate-location fields must have matching presence; sparse
     site records grow with the structural series when both are present.
+    Named columns require appending in memory and writing a new file.
 
     .. versionadded:: 1.0.0
     """

@@ -68,7 +68,7 @@ sections:
           - name: structures
             file: docs/content/user/foundations/native_world/classes/molsysmt_Structures.md
             agents_file: docs/content/user/foundations/native_world/classes/molsysmt_Structures.md.AGENTS.md
-            description: Aligned structural series, exact box-edit cardinality independent of owner/analyses, retained deposited model labels, row-vector periodic cells, canonical units, independent copies and protected geometry.
+            description: Aligned structural series, named scalar columns with coverage and provenance, exact box-edit cardinality independent of owner/analyses, retained deposited model labels, row-vector periodic cells, canonical units, independent copies and protected geometry.
           - name: molsysbuilder
             file: docs/content/user/foundations/native_world/classes/molsysmt_MolSysBuilder.md
             agents_file: docs/content/user/foundations/native_world/classes/molsysmt_MolSysBuilder.md.AGENTS.md
@@ -1133,6 +1133,8 @@ sections:
           - file: docs/content/user/tools/form/file/h5msm_06.md
             agents_file: docs/content/user/tools/form/file/h5msm_06.md.AGENTS.md
             description: Explicit experimental mechanical snapshots, producer/units/presence semantics, independent axes, field-specific encoding/refused global precision overrides, public queries, bounded storage measurements and source-preserving operations.
+          - file: docs/content/user/tools/form/file/h5msm_10.md
+            description: Default 1.0 schema, independently readable layers, declared axes, model snapshots, named structure columns and migration.
           - file: docs/content/user/tools/form/file/file_structures_yaml.ipynb
             agents_file: docs/content/user/tools/form/file/file_structures_yaml.ipynb.AGENTS.md
             description: Structures YAML 0.2 quantity records, sparse alternate geometry, local indices and explicit 0.1 migration.

@@ -820,6 +820,8 @@ def write_molsys_file(filename, molsys):
 
     if not isinstance(molsys, MolSys):
         raise TypeError("H5MSM 0.5 requires a native MolSys.")
+    if molsys.structures is not None and molsys.structures.column_names:
+        raise ValueError("Named structure columns require H5MSM 1.0.")
     if (
         molsys.topology is None
         and molsys.chemical_states is None

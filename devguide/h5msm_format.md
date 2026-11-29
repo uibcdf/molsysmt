@@ -32,7 +32,8 @@ scientific model or completion of a requested force-field parameterization.
 
 The wire contract selected for the first stable release is root **1.0** with
 the represented field types, units, presence distinctions and index associations
-specified here and in the linked 1.0/0.6/0.5 schema pages. Its admitted layers are:
+specified here and in the linked 1.0/0.6/0.5 schema pages. Its admitted layers
+at that checkpoint were:
 
 | Layer | Supported schema revisions |
 | --- | --- |
@@ -61,6 +62,32 @@ an old native binary generally, another platform, or the final installed pair.
 The native domain/APIs and scientific profiles retain their separately declared
 Experimental classifications. Candidate construction and publication remain
 paused; a source/schema decision is not a published release.
+
+### Named structure columns — 2026-11-28
+
+[Forgejo #676](https://git.uibcdf.org/MolI/molsysmt/issues/676) adds Structures
+layer schema 2 to H5MSM 1.0. This layer contains the schema 1 series plus a
+nonempty `columns` group. Writers continue to emit layer schema 1 for
+`Structures` with no named columns.
+
+`columns` has one scalar integer attribute `n_columns` and numbered
+groups `0` through `n_columns - 1`. Each entry declares a unique `name`,
+a NumPy `dtype` string, JSON `source` (a dictionary or null), and Boolean
+`depends_on_geometry`. An optional `unit` string qualifies numeric values.
+`values` and `status` datasets each have shape `(n_structures,)`.
+`values` stores its declared Boolean, integer or floating dtype. NumPy
+Unicode dtypes use fixed-width UTF-8 storage with width in bytes equal to the
+declared dtype's item size. `status` is `uint8`. Code 0 means uncovered,
+1 means current, and 2 means historical for a covered geometry-dependent row.
+Uncovered locations carry placeholders. Interpret presence from `status`.
+
+Full domain readers preserve the rows and metadata. Structure selections
+preserve order and repetition. A reduced or duplicated atom scope marks
+covered geometry-dependent values historical. A named-column read validates
+the Structures and column headers, then reads the requested value and status
+rows for that column. Ordinary structural field queries continue to select
+their own payloads. Explicit writes to 0.5/0.6 and in-file structural append
+with named columns fail before modifying a destination.
 
 ## Root contract
 

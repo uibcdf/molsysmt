@@ -18,7 +18,7 @@ CALLER = "molsysmt.basic.permute_atoms"
 _FIELDS = {
     "MolSys": "_chemical_states_domain _interactions _structure_chemical_state_indices _structures _topology molecular_mechanics",
     "Topology": "_atom_molecule_membership _chain_group_membership _group_naming_codes _atoms_dirty _chains_dirty _entities_dirty _groups_dirty _molecules_dirty _molsys_owner_ref atoms chains entities groups molecules",
-    "Structures": "_b_factor _box _coordinates _kinetic_energy _molsys_owner_ref _occupancy _potential_energy _temperature _time _time_step _velocities alternate_location bioassembly constant_box constant_id_step constant_time_step id_step structure_id",
+    "Structures": "_b_factor _box _coordinates _kinetic_energy _molsys_owner_ref _occupancy _potential_energy _structure_columns _temperature _time _time_step _velocities alternate_location bioassembly constant_box constant_id_step constant_time_step id_step structure_id",
     "ChemicalStates": "_molsys_owner_ref _n_atoms _reference_index _states",
     "_ChemicalStateStorage": "_component_completeness _component_evidence _connectivity_completeness _preparation_history _provenance_index atom_attributes bonds component_indices components state_id",
     "MolecularMechanics": "atom_type_assignment atoms_ff constraints cutoff_distance dispersion_correction ewald_error_tolerance flexible_constraints forcefield hydrogen_mass implicit_solvent kappa non_bonded_method partial_charge_assignment rigid_water salt_concentration solute_dielectric solvent_dielectric switch_distance water_model",

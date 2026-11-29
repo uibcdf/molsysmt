@@ -1382,7 +1382,7 @@ class MolSys(NativeQueries):
             structure_chemical_state_index=incoming,
             preserve_association=item._structure_chemical_state_indices is not None,
             attribute_policy=attribute_policy,
-            **other._frame_payload(),
+            source_structures=other,
         )
 
     def _append_structure_payload(
@@ -1390,6 +1390,7 @@ class MolSys(NativeQueries):
         *,
         structure_chemical_state_index=None,
         preserve_association=False,
+        source_structures=None,
         **payload,
     ):
         """Prepare aligned structure payload and analyses before publication."""
@@ -1401,7 +1402,12 @@ class MolSys(NativeQueries):
             )
         candidate = self.structures.copy(deep=False, skip_digestion=True)
         old_count = self.structures.n_structures
-        candidate.append(**payload, skip_digestion=True)
+        if source_structures is None:
+            candidate.append(**payload, skip_digestion=True)
+        else:
+            candidate.append_structures(
+                source_structures, **payload, skip_digestion=True
+            )
         added = candidate.n_structures - old_count
         n_states = (
             0

@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 179 |
+| experimental | 180 |
 | outside-contract | 11 |
 | deprecated lifecycle | 0 |
 
@@ -328,6 +328,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.h5msm.read` | experimental | active | 1.0.0 |
 | `molsysmt.h5msm.read_axis_sizes` | experimental | active | 1.0.0 |
 | `molsysmt.h5msm.read_layers` | experimental | active | 1.0.0 |
+| `molsysmt.h5msm.read_structure_column` | experimental | active | 1.0.0 |
 | `molsysmt.h5msm.write` | experimental | active | 1.0.0 |
 | `molsysmt.h5msm.write_layers` | experimental | active | 1.0.0 |
 

@@ -71,6 +71,30 @@ nm/ps, temperature in K and energies in kJ/mol. Typed chemistry and mechanics
 columns retain their declared encodings. Scalar mechanical quantities retain
 their recorded units. Public queries follow your PyUnitWizard policy.
 
+## Named structure columns
+
+Save a `Structures` or `MolSys` containing
+{ref}`named scalar columns <user-foundations-structures-columns>`
+using the default writer. The file preserves values, stored units, coverage,
+historical status and provenance. A file with named columns uses Structures
+layer schema 2 within H5MSM 1.0. A file without them uses layer schema 1.
+
+```python
+result = msm.h5msm.read_structure_column(
+    path, "dock_score", structure_indices=[1, 0, 1]
+)
+```
+
+The reader keeps the order and repetitions in the request. It reads the
+requested values and status rows without loading coordinates or other column
+payloads. Use `result["covered"]` for missing rows and `result["current"]`
+for covered values that remain current under the column's declared
+dependency on geometry.
+
+To extend a file that contains named columns, load the system, append to it
+in memory and write a new file. In-file append rejects this layer schema
+before resizing the file. The 0.5 and 0.6 writers also reject named columns.
+
 ## Migrating and choosing older schemas
 
 For a complete modular source, `msm.convert(source, to_form=destination)`

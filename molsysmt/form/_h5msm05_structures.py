@@ -6,8 +6,14 @@ import h5py
 import numpy as np
 
 from molsysmt._private.h5msm_storage.indexing import read_rows
+from molsysmt._private.h5msm_storage.structure_columns import (
+    read_columns,
+    write_columns,
+)
+from molsysmt._private.h5msm_storage.versions import root_version
 from molsysmt._private.hdf5_validation import integer_metadata, schema_version
 from molsysmt.native._structure_array import _StructureArray
+from molsysmt.native._structure_columns import mark_historical
 from molsysmt.native.structures import Structures
 
 from ._h5msm05_alternate_location import (
@@ -157,9 +163,12 @@ def write_independent_structures(
     if not isinstance(block_size, int) or block_size < 1:
         raise ValueError("block_size must be a positive integer.")
     n_structures, n_atoms, values = _prepared_series(structures)
+    columns = structures._structure_columns
+    if columns and root_version(root) != "1.0":
+        raise ValueError("Named structure columns require H5MSM 1.0.")
 
     group = root.create_group("structures")
-    group.attrs["schema_version"] = 1
+    group.attrs["schema_version"] = 2 if columns else 1
     group.attrs["n_structures"] = n_structures
     group.attrs["n_atoms"] = n_atoms
     group.attrs["constant_time_step"] = bool(structures.constant_time_step)
@@ -216,6 +225,8 @@ def write_independent_structures(
                 structures.alternate_location, n_structures, n_atoms
             ),
         )
+    if columns:
+        write_columns(group, columns, compression, block_size)
 
 
 def _append_flags(group, structures, values, old_count):
@@ -293,6 +304,8 @@ def append_independent_structures(root, structures, *, block_size=256):
         raise ValueError("block_size must be a positive integer.")
     count, n_atoms, values = _prepared_series(structures)
     group = root["structures"]
+    if structures.column_names or "columns" in group:
+        raise ValueError("In-file append does not support named structure columns.")
     schema_version(group, (1,), "H5MSM 0.5 structures layer")
     stored_bioassembly = read_bioassembly(group)
     if structures.bioassembly is not None and not same_bioassembly(
@@ -408,14 +421,20 @@ def validate_structures_metadata(root):
     if "structures" not in root:
         return None
     group = root["structures"]
-    schema_version(group, (1,), "H5MSM 0.5 structures layer")
+    versions = (1, 2) if root_version(root) == "1.0" else (1,)
+    version = schema_version(group, versions, "H5MSM structures layer")
     n_structures = integer_metadata(
         group.attrs["n_structures"], "structures.n_structures"
     )
     n_atoms = integer_metadata(group.attrs["n_atoms"], "structures.n_atoms", minimum=-1)
     if n_structures < 0 or n_atoms < -1:
         raise ValueError("Invalid structures layer axis cardinality.")
-    unknown = set(group) - set(_FIELDS) - {"bioassembly", "alternate_location"}
+    extensions = {"bioassembly", "alternate_location"}
+    if version == 2:
+        if "columns" not in group or not isinstance(group["columns"], h5py.Group):
+            raise ValueError("Structures schema 2 requires a named column group.")
+        extensions.add("columns")
+    unknown = set(group) - set(_FIELDS) - extensions
     if unknown:
         raise ValueError(f"Unknown structural series {sorted(unknown)}.")
     for name in set(group).intersection(_FIELDS):
@@ -512,6 +531,14 @@ def read_independent_structures(
             group, n_structures, n_atoms, frame_selection, atom_selection
         )
     structures = Structures(skip_digestion=True, **data)
+    if fields is None and "columns" in group:
+        columns = read_columns(group["columns"], n_structures, frame_selection)
+        if atom_selection is not None and (
+            len(atom_selection) != n_atoms or len(np.unique(atom_selection)) != n_atoms
+        ):
+            columns = mark_historical(columns)
+        structures._structure_columns = columns
+        structures._validate_alignment()
     complete_order = frame_selection is None or np.array_equal(
         frame_selection, np.arange(n_structures)
     )

@@ -30,6 +30,10 @@ def append_structures(
     the source system must be provided using the `selection` argument. Matching atom ordering
     is the caller's responsibility when the source has no topology.
 
+    Native MolSys and Structures targets preserve named structure columns from
+    native and H5MSM sources, with explicit coverage for missing rows. A source
+    with named columns requires one of these target forms.
+
     By default, this function returns a new molecular system. Pass
     `in_place=True` to append directly to the target.
 
@@ -147,6 +151,24 @@ def append_structures(
 
     to_forms = get_form(to_molecular_system)
     from_form = get_form(from_molecular_system)
+    native_forms = ("molsysmt.MolSys", "molsysmt.Structures")
+    source_has_columns = False
+    if from_form in native_forms:
+        structures = (
+            from_molecular_system.structures
+            if from_form == "molsysmt.MolSys"
+            else from_molecular_system
+        )
+        source_has_columns = structures is not None and bool(structures.column_names)
+    elif from_form == "file:h5msm":
+        from molsysmt._private.h5msm_storage.structure_columns import file_has_columns
+
+        source_has_columns = file_has_columns(from_molecular_system)
+    if source_has_columns and any(form not in native_forms for form in to_forms):
+        raise StructuralInconsistencyError(
+            reason="Appending named structure columns requires a native MolSys or Structures target.",
+            caller="molsysmt.basic.append_structures",
+        )
 
     coordinates, velocities, b_factor, occupancy, alternate_location = get(
         from_molecular_system,
@@ -198,6 +220,7 @@ def append_structures(
         )
         n_source_atoms = len(atom_indices)
 
+    selected_structures = None
     for aux_to_item, aux_to_form in zip(to_molecular_system, to_forms):
         n_target_atoms = get(
             aux_to_item,
@@ -229,6 +252,29 @@ def append_structures(
                 attribute_policy=attribute_policy,
                 skip_digestion=True,
             )
+            continue
+
+        if source_has_columns:
+            if selected_structures is None:
+                selected_structures = extract(
+                    from_molecular_system,
+                    selection=selection,
+                    structure_indices=structure_indices,
+                    syntax=syntax,
+                    to_form="molsysmt.Structures",
+                    skip_digestion=True,
+                )
+            if aux_to_form == "molsysmt.MolSys":
+                aux_to_item._append_structure_payload(
+                    source_structures=selected_structures,
+                    attribute_policy=attribute_policy,
+                )
+            else:
+                aux_to_item.append_structures(
+                    selected_structures,
+                    attribute_policy=attribute_policy,
+                    skip_digestion=True,
+                )
             continue
 
         kwargs = {

@@ -280,6 +280,32 @@ including the warning for an absent reference and the explicit-sequence
 route from #683. The tutorial and course module document both file forms.
 [Regression guard](../tests/build/get_missing_residues/test_get_missing_residues.py).
 
+### Named structure columns — 2026-11-28
+
+[Forgejo #676](https://git.uibcdf.org/MolI/molsysmt/issues/676) provides typed
+scalar columns on `Structures`, including `molsys.structures`. The delivered
+contract records units, coverage, provenance and historical status. The
+two-pose reference recovers `[-0.331, -0.332, -0.331]` kcal/mol at structure
+indices `[1, 0, 1]`. Covered zero and uncovered rows remain distinguishable.
+Geometry edits mark affected rows historical for columns that declare a
+geometry dependency. Native appends preserve columns with matching
+declarations, and full atom permutations preserve their status.
+
+H5MSM 1.0 adds an optional [Structures layer revision](h5msm_format.md#named-structure-columns--2026-11-28).
+The named-column reader handles selected rows without materializing
+coordinates or other column payloads. To extend a file with named columns,
+append in memory and save to a new path. Older H5MSM writers refuse the
+columns before publication.
+
+The source validation passes 1,707 selected native, public operation and
+H5MSM checks and five documentation-source checks. The Sphinx navigation
+fixture includes the real atom-map tutorial anchor after its namespace move.
+The documented example, course and API registry checks pass.
+
+[Native checks](../tests/native/test_named_structure_columns.py) ·
+[Persistence checks](../tests/form/file_h5msm/test_named_structure_columns.py) ·
+[User Guide](../docs/content/user/foundations/native_world/classes/molsysmt_Structures.md#named-columns).
+
 ### Provider issue validation — 2026-11-26
 
 These issues are tracked on Forgejo. The same numbers on the historical
