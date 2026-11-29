@@ -10,11 +10,16 @@ from ._chain_groups import by_chain
 from ._group_hierarchy import TABLES, members
 
 
-def extract(topology, indices, element, *, copy_if_all=True):
+def extract(
+    topology, indices, element, *, copy_if_all=True, return_source_indices=False
+):
     if topology.n_atoms:
         raise ValueError("Group-inventory extraction requires zero stored atoms.")
     if is_all(indices):
-        return topology.copy() if copy_if_all else topology
+        output = topology.copy() if copy_if_all else topology
+        if return_source_indices:
+            return output, range(topology.n_groups), range(topology.n_chains)
+        return output
     axis = flat_axis(indices, "selection", "group inventory extraction")
     count = len(getattr(topology, TABLES[element]))
     if axis is None or isinstance(axis, str) or np.any(axis >= count):
@@ -67,4 +72,6 @@ def extract(topology, indices, element, *, copy_if_all=True):
         getattr(output, table)[kind + "_id"] = getattr(output, table)[
             kind + "_id"
         ].astype("string")
+    if return_source_indices:
+        return output, chosen["group"], chosen["chain"]
     return output

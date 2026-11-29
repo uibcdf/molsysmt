@@ -242,6 +242,11 @@ sections:
             file: docs/content/user/tools/build/mutate.ipynb
             agents_file: docs/content/user/tools/build/mutate.ipynb.AGENTS.md
             description: Atom-axis selection for all mutation specifications, literal IDs, independent no-op copies, preflight diagnostics and explicit native/provider reconstruction scope.
+          - name: get_missing_residues
+            file: docs/content/user/tools/build/get_missing_residues.ipynb
+            agents_file: docs/content/user/tools/build/get_missing_residues.ipynb.AGENTS.md
+            description: Deposited or explicit amino-acid references, insertion positions, source-axis correspondence and evaluation status.
+            status: pending_review
           - name: add_ions
             file: docs/content/user/tools/build/add_ions.ipynb
             agents_file: docs/content/user/tools/build/add_ions.ipynb.AGENTS.md

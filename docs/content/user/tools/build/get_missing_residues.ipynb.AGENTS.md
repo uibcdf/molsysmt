@@ -26,5 +26,9 @@ The canonical variable representing the molecular system MUST be `molsys`.
 6. **Supplying a reference sequence**:
    - Preserve the executed native `1TCD` example with the explicit UniProt P52270 sequence and single-chain selection.
    - Describe the one-letter and three-letter text forms, optional alignment provider, and reference-relative insertion positions.
-7. **Final Cell (Markdown)**:
+7. **Reporting source positions**:
+   - Preserve the label `user-tools-build-missing-residue-report` and the bundled 1BRS chain E example.
+   - Distinguish the local and input axes, flanking groups and reference numbering.
+   - Explain unevaluated chains and the coverage limit of partial selections.
+8. **Final Cell (Markdown)**:
    - Collapsible `{seealso}` dropdown listing related tools and Foundations in strict chronological order of first appearance, with explicit titles `{ref}`Title <AnchorLabel>``.

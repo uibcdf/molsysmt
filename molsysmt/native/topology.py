@@ -703,11 +703,15 @@ class Topology(NativeQueries):
         .. versionadded:: 1.0.0
         """
 
+        return self._extract_with_source_indices(atom_indices, copy_if_all=copy_if_all)[
+            0
+        ]
+
+    def _extract_with_source_indices(self, atom_indices, *, copy_if_all=False):
+        """Return the topology subset and its group and chain source axes."""
         if is_all(atom_indices):
-            if copy_if_all:
-                return self.copy()
-            else:
-                return self
+            subset = self.copy() if copy_if_all else self
+            return subset, range(self.n_groups), range(self.n_chains)
 
         invalid_indices = (
             "atom_indices must contain flat unique valid source atom indices."
@@ -740,10 +744,8 @@ class Topology(NativeQueries):
         atom_indices = atom_indices.astype(np.int64, copy=False)
 
         if len(atom_indices) == self.atoms.shape[0]:
-            if copy_if_all:
-                return self.copy()
-            else:
-                return self
+            subset = self.copy() if copy_if_all else self
+            return subset, range(self.n_groups), range(self.n_chains)
 
         else:
             tmp_item = Topology(skip_digestion=True)
@@ -833,7 +835,7 @@ class Topology(NativeQueries):
                 "string"
             )
             tmp_item.chains["chain_id"] = tmp_item.chains["chain_id"].astype("string")
-            return tmp_item
+            return tmp_item, old_group_indices, old_chain_indices
 
     @signal(tags=["native"])
     @arg_digest()

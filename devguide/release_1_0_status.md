@@ -280,6 +280,34 @@ including the warning for an absent reference and the explicit-sequence
 route from #683. The tutorial and course module document both file forms.
 [Regression guard](../tests/build/get_missing_residues/test_get_missing_residues.py).
 
+### Missing-residue correspondence report — 2026-11-28
+
+[Forgejo #686](https://git.uibcdf.org/MolI/molsysmt/issues/686) narrows the
+proposal to an opt-in detection report. References are read from the input
+file or supplied explicitly at each call. The agreed design discards
+persistent deposited sequences in `MolSys`.
+
+`get_missing_residues(..., return_report=True)` returns the established gap
+dictionary and a detached report on the selected and input axes. Chain
+records distinguish evaluated gaps, evaluated empty results and missing
+reference coverage. An explicit selection-coverage flag records whether
+the selection retained every observed group of the input chain. The
+flanking group indices refer to observed groups. Optional metadata for
+the missing reference positions keeps author numbering, PDB numbering
+and insertion codes distinct.
+
+In 1BRS, chain E maps from local index 0 to input index 4. Its internal
+gap is anchored by input groups 474 and 475. In 1TCD, the deposited
+reference gives the single SER gap in A and an evaluated-empty B result.
+The SER reference row declares PDB sequence number 3 and leaves the
+author sequence number unknown. The opt-in report belongs to the MolSysMT
+engine. The insertion operation is tracked in [Forgejo #687](https://git.uibcdf.org/MolI/molsysmt/issues/687).
+
+The local regression run passes 393 checks with two optional LEaP skips.
+The User Guide example and the course structure validator pass.
+[Report checks](../tests/build/get_missing_residues/test_missing_residue_report.py) ·
+[User Guide](../docs/content/user/tools/build/get_missing_residues.ipynb).
+
 ### Named structure columns — 2026-11-28
 
 [Forgejo #676](https://git.uibcdf.org/MolI/molsysmt/issues/676) provides typed
