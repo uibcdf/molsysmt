@@ -123,15 +123,15 @@ Run from the MolSysMT test checkout with the interpreter of the clean Conda
 prefix that contains the selected pair. Use the
 `molsysmt.installed-conda-pair@1` receipt from the installed matrix cell for the
 same platform and Python minor. The prefix also needs JupyterLab, ipykernel,
-anywidget, ipywidgets, pytest and the existing workload dependencies. The
-MolSysViewer checkout supplies Playwright only. Use the same approved Chromium
+anywidget, ipywidgets, pytest, pytest-receptor and the existing workload
+dependencies. The MolSysViewer checkout supplies Playwright only. Use the same approved Chromium
 and resource limits as for the source runs. Leave `MOLSYSVIEWER_PROVIDER_ROOT`
 unset for installed receiving.
 
 ```bash
 export MOLSYSVIEWER_ROOT=/path/to/molsysviewer-checkout
 export MOLSYSVIEWER_INSTALLED_PAIR_RECEIPT=/path/to/installed-pair.json
-/path/to/conda-prefix/bin/python -m pytest --receptor=llm \
+/path/to/conda-prefix/bin/python -I -m pytest --import-mode=importlib --receptor=llm \
   tests/molsysviewer_molsysmt/jupyter_receiving_guard.py::test_actual_continuous_scientific_session_and_recovery \
   tests/molsysviewer_molsysmt/jupyter_receiving_guard.py::test_actual_jupyter_prolonged_memory_campaign
 ```
