@@ -1,0 +1,1109 @@
+{
+  "schema": "molsysmt.loop_kinematic_closure_qualification@1",
+  "date": "2026-11-30",
+  "host": "ixtlilton",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+  "cpu": "Intel Xeon E5-2630 v4",
+  "assessment_runtime_commit": "cf88578e1243bef72d46e4ab0e3043994dbd8437",
+  "python": "3.14.10",
+  "openmm": "8.6.1.dev-b399af4",
+  "refinement": {
+    "hydrogen_pH": 7.0,
+    "hydrogen_seed": 711,
+    "max_iterations": 350,
+    "obstacle_distance_nm": 0.2,
+    "obstacle_stiffness_kj_per_mol_nm2": 5000.0,
+    "omega_stiffness_kj_per_mol": 100.0
+  },
+  "refinement_cpu_properties": {
+    "Threads": "1",
+    "DeterministicForces": "true"
+  },
+  "context": "Chain heavy atoms during generation; complete retained source during contact scoring and refinement.",
+  "ccd_evidence_sha256": "a8480763eefed29c10342f64b2b0b7df7b6d928e0a77d4f17e48b7b7b56285a6",
+  "generation_driver_sha256": "02b1c0579956274dfdacb7754cd1ec23030c2d70bca2261017f5ba1375d831b2",
+  "shared_worker_sha256": "09491d16b108aa45e9ad4b8519b7ae58b200dac8336b9c59fc968c125b2942e0",
+  "refinement_driver_sha256": "82c5f3065e4e7437f992ffb55bfafbb6a735e38ed2ee017a33ea5933f1f1925a",
+  "cases": [
+    {
+      "case": "1ubq-6",
+      "source_sha256": "056f98710cb2b36f633c45e41902a02eb446e82871da21ff2dd44f74a56ca0f6",
+      "stage_sha256": "5c90807c617db8f888d145807ef599e543ba447aafe32e94e62c8e37bf59d100",
+      "ccd_ranking_plan_sha256": "737c7c42c51d10e831cb99520f8cdee4fb2e28b2dee032dac2c75ad2a6bf8eba",
+      "kic_batch_sha256": "203dade9a369ffc6c15dd5171b5f7f43968c801ab8a448feeda6785e2a580b9e",
+      "kic_assessment_sha256": "9005d7b1978e027c8f81eebc909cf40fe99c5e434f4bc363453defd96c0fbad3",
+      "kic_selection_sha256": "6bd47670e0005198b41fd1df6ea46086ddeaacdbc11436dec2add8641c25da4c",
+      "kic_diagnosis_sha256": "b4e5fa6d0920392a4c6173014ca147dba70b75c4d007363e05c3426d56d56718",
+      "candidate_selection": "First ranked solution per donor in the full source clash order",
+      "packages": [
+        {
+          "name": "promod3",
+          "version": "3.7.1",
+          "build": "py312h9b2995c_0"
+        },
+        {
+          "name": "openstructure",
+          "version": "2.12.0",
+          "build": "py312hd71ad5a_2"
+        },
+        {
+          "name": "python",
+          "version": "3.12.16",
+          "build": "h5f976f7_0_cpython"
+        }
+      ],
+      "database_sha256": {
+        "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+        "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+      },
+      "pivots": [
+        1,
+        3,
+        6
+      ],
+      "kic_native_solutions": 78,
+      "kic_raw_geometry_passes": 2,
+      "kic_raw_best_rmsd_angstrom": 0.7144685799913956,
+      "kic_max_provider_anchor_displacement_angstrom": {
+        "N": 0.07659031931288962,
+        "CA": 0.06010650578181493,
+        "C": 0.07769447082455005,
+        "O": 2.2054725102210253
+      },
+      "kic_max_provider_anchor_displacement_by_end_angstrom": [
+        [
+          0.06526970435871993,
+          0.05410100866269948,
+          0.055887526524790385,
+          2.2054725102210253
+        ],
+        [
+          0.07659031931288962,
+          0.06010650578181493,
+          0.07769447082455005,
+          0.28448225227569673
+        ]
+      ],
+      "kic_provider_process": {
+        "elapsed_s": 6.39,
+        "peak_rss_kib": 947856
+      },
+      "kic_assessment_process": {
+        "elapsed_s": 11.78,
+        "peak_rss_kib": 184392
+      },
+      "kic_clash_ranking_process": {
+        "elapsed_s": 11.43,
+        "peak_rss_kib": 184180
+      },
+      "ccd_replay_candidates": 12,
+      "ccd_replay_sha256": "2394c78cb7fce6fed604203ff9d0769c4c5a2a837189e26c83b3c972b29b2e17",
+      "budgets": [
+        {
+          "donors": 6,
+          "with_kic_solutions": 6,
+          "ccd": {
+            "admitted": 3,
+            "first_by_clashes": 334,
+            "first_rmsd_angstrom": 0.4990882761511862,
+            "best_donor": 334,
+            "best_rmsd_angstrom": 0.4990882761511862
+          },
+          "kic": {
+            "admitted": 5,
+            "first_by_clashes": 334,
+            "first_rmsd_angstrom": 0.4471050756892272,
+            "best_donor": 334,
+            "best_rmsd_angstrom": 0.4471050756892272
+          },
+          "ccd_on_donors_with_kic": {
+            "admitted": 3,
+            "first_by_clashes": 334,
+            "first_rmsd_angstrom": 0.4990882761511862,
+            "best_donor": 334,
+            "best_rmsd_angstrom": 0.4990882761511862
+          },
+          "kic_refinement_wall_s": 40.06,
+          "kic_refinement_peak_rss_kib": 306996
+        },
+        {
+          "donors": 12,
+          "with_kic_solutions": 12,
+          "ccd": {
+            "admitted": 8,
+            "first_by_clashes": 334,
+            "first_rmsd_angstrom": 0.4990882761511862,
+            "best_donor": 334,
+            "best_rmsd_angstrom": 0.4990882761511862
+          },
+          "kic": {
+            "admitted": 9,
+            "first_by_clashes": 334,
+            "first_rmsd_angstrom": 0.4471050756892272,
+            "best_donor": 334,
+            "best_rmsd_angstrom": 0.4471050756892272
+          },
+          "ccd_on_donors_with_kic": {
+            "admitted": 8,
+            "first_by_clashes": 334,
+            "first_rmsd_angstrom": 0.4990882761511862,
+            "best_donor": 334,
+            "best_rmsd_angstrom": 0.4990882761511862
+          },
+          "kic_refinement_wall_s": 81.22,
+          "kic_refinement_peak_rss_kib": 306996
+        }
+      ],
+      "per_donor": [
+        {
+          "donor_candidate_id": 66,
+          "n_kic_solutions": 6,
+          "ccd_candidate_accepted": false,
+          "ccd_accepted_rmsd_angstrom": null,
+          "ccd_clash_rank": 48,
+          "kic_accepted_rmsd_angstrom": null,
+          "kic_candidate_id": "66-kic-3",
+          "kic_clash_rank": 28,
+          "kic_clash_counts": {
+            "backbone": 3,
+            "sidechain": 6,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 2.2691263143127474,
+          "kic_refined_rmsd_angstrom": 2.61457760388597,
+          "kic_refined_cn_junctions_nm": [
+            0.13441880779814608,
+            0.13325477857752835,
+            0.13268119720165952,
+            0.13295392476496842,
+            0.13378425467609972,
+            0.13365051951842769,
+            0.13349328893423146
+          ],
+          "kic_refined_clash_counts": [
+            0,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 2,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 7.49,
+            "peak_rss_kib": 306560
+          },
+          "kic_refinement_sha256": "e2eab92400f54130cb810188efa6a7dcb38deb149841afa6670953429b9c1dd8"
+        },
+        {
+          "donor_candidate_id": 334,
+          "n_kic_solutions": 8,
+          "ccd_candidate_accepted": true,
+          "ccd_accepted_rmsd_angstrom": 0.4990882761511862,
+          "ccd_clash_rank": 1,
+          "kic_accepted_rmsd_angstrom": 0.4471050756892272,
+          "kic_candidate_id": "334-kic-2",
+          "kic_clash_rank": 1,
+          "kic_clash_counts": {
+            "backbone": 0,
+            "sidechain": 0,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "accepted",
+          "kic_raw_rmsd_angstrom": 0.7144685799913956,
+          "kic_refined_rmsd_angstrom": 0.4471050756892272,
+          "kic_refined_cn_junctions_nm": [
+            0.1328884649056533,
+            0.1340409501432574,
+            0.13294570868908598,
+            0.1336330337507373,
+            0.13304906769198127,
+            0.13391561486692907,
+            0.1329584293378513
+          ],
+          "kic_refined_clash_counts": [
+            0,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 0,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 6.79,
+            "peak_rss_kib": 306392
+          },
+          "kic_refinement_sha256": "29ae7f35f0e3ddb7119484ef4c0ca7665ea327e4b91d856cbe619ae69f1dcae4"
+        },
+        {
+          "donor_candidate_id": 340,
+          "n_kic_solutions": 2,
+          "ccd_candidate_accepted": false,
+          "ccd_accepted_rmsd_angstrom": null,
+          "ccd_clash_rank": 3,
+          "kic_accepted_rmsd_angstrom": 6.465195247272828,
+          "kic_candidate_id": "340-kic-1",
+          "kic_clash_rank": 42,
+          "kic_clash_counts": {
+            "backbone": 4,
+            "sidechain": 5,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 6.154873220680243,
+          "kic_refined_rmsd_angstrom": 6.465195247272828,
+          "kic_refined_cn_junctions_nm": [
+            0.1343885366741416,
+            0.13443916918081977,
+            0.13444089999242176,
+            0.13521867603971463,
+            0.13543916321129026,
+            0.13501994039911935,
+            0.13362588240410014
+          ],
+          "kic_refined_clash_counts": [
+            0,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 0,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 6.33,
+            "peak_rss_kib": 306676
+          },
+          "kic_refinement_sha256": "59ae0605f9006692ae96f7c348f90b0d6a7ea4448aec0d64f0d96537996431ac"
+        },
+        {
+          "donor_candidate_id": 393,
+          "n_kic_solutions": 4,
+          "ccd_candidate_accepted": true,
+          "ccd_accepted_rmsd_angstrom": 5.758222460207606,
+          "ccd_clash_rank": 8,
+          "kic_accepted_rmsd_angstrom": 3.6190557670509325,
+          "kic_candidate_id": "393-kic-2",
+          "kic_clash_rank": 7,
+          "kic_clash_counts": {
+            "backbone": 1,
+            "sidechain": 0,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 3.419852285773599,
+          "kic_refined_rmsd_angstrom": 3.6190557670509325,
+          "kic_refined_cn_junctions_nm": [
+            0.133269318978015,
+            0.13292072281398115,
+            0.13457014341207407,
+            0.13395348891349568,
+            0.13318830859508232,
+            0.13478556303989708,
+            0.13325736440513697
+          ],
+          "kic_refined_clash_counts": [
+            0,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 0,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 6.38,
+            "peak_rss_kib": 306464
+          },
+          "kic_refinement_sha256": "d467118afd72c35b9c38fa1fb6727e99be2c54c5db5163b1efda2a1ff3868e63"
+        },
+        {
+          "donor_candidate_id": 573,
+          "n_kic_solutions": 8,
+          "ccd_candidate_accepted": false,
+          "ccd_accepted_rmsd_angstrom": null,
+          "ccd_clash_rank": 2,
+          "kic_accepted_rmsd_angstrom": 2.329873899760001,
+          "kic_candidate_id": "573-kic-8",
+          "kic_clash_rank": 3,
+          "kic_clash_counts": {
+            "backbone": 0,
+            "sidechain": 1,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 2.690061452836864,
+          "kic_refined_rmsd_angstrom": 2.329873899760001,
+          "kic_refined_cn_junctions_nm": [
+            0.13413621577564444,
+            0.13325914633665517,
+            0.13315204353035884,
+            0.13376317804788548,
+            0.1323074382317244,
+            0.1340655050037077,
+            0.1358005258672856
+          ],
+          "kic_refined_clash_counts": [
+            0,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 0,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 6.12,
+            "peak_rss_kib": 306996
+          },
+          "kic_refinement_sha256": "bcacf0d6e6f083558a2436dbb92b7da37b0220f1dffe8995cb37e7beeadba197"
+        },
+        {
+          "donor_candidate_id": 72,
+          "n_kic_solutions": 6,
+          "ccd_candidate_accepted": true,
+          "ccd_accepted_rmsd_angstrom": 5.902211135121551,
+          "ccd_clash_rank": 29,
+          "kic_accepted_rmsd_angstrom": 1.6702062481037214,
+          "kic_candidate_id": "72-kic-1",
+          "kic_clash_rank": 13,
+          "kic_clash_counts": {
+            "backbone": 2,
+            "sidechain": 1,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 1.699391092770958,
+          "kic_refined_rmsd_angstrom": 1.6702062481037214,
+          "kic_refined_cn_junctions_nm": [
+            0.13437283827911656,
+            0.13293039031742657,
+            0.13325285415861876,
+            0.13458399665367285,
+            0.13370017330763875,
+            0.13420033627905906,
+            0.13305108466040136
+          ],
+          "kic_refined_clash_counts": [
+            0,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 0,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 6.95,
+            "peak_rss_kib": 306336
+          },
+          "kic_refinement_sha256": "d40746c5ce449ab8c17ab8ac6980c66a396afc4ad6d852bd94de8cffb03a6a4e"
+        },
+        {
+          "donor_candidate_id": 407,
+          "n_kic_solutions": 4,
+          "ccd_candidate_accepted": true,
+          "ccd_accepted_rmsd_angstrom": 6.52981375536996,
+          "ccd_clash_rank": 15,
+          "kic_accepted_rmsd_angstrom": 6.922087305746702,
+          "kic_candidate_id": "407-kic-3",
+          "kic_clash_rank": 34,
+          "kic_clash_counts": {
+            "backbone": 4,
+            "sidechain": 0,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 6.621574004663076,
+          "kic_refined_rmsd_angstrom": 6.922087305746702,
+          "kic_refined_cn_junctions_nm": [
+            0.1337590998242731,
+            0.13568961838531476,
+            0.13423904091339242,
+            0.13410687134337312,
+            0.1345793272424218,
+            0.13476567908062895,
+            0.13269650980655434
+          ],
+          "kic_refined_clash_counts": [
+            0,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 0,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 7.3,
+            "peak_rss_kib": 306868
+          },
+          "kic_refinement_sha256": "04706e2e2ac903b6302dc558c35806611eaafb88306af1c5b25e4ea44eb14a92"
+        },
+        {
+          "donor_candidate_id": 345,
+          "n_kic_solutions": 6,
+          "ccd_candidate_accepted": true,
+          "ccd_accepted_rmsd_angstrom": 1.7600031547224668,
+          "ccd_clash_rank": 4,
+          "kic_accepted_rmsd_angstrom": 2.8003080591384757,
+          "kic_candidate_id": "345-kic-3",
+          "kic_clash_rank": 16,
+          "kic_clash_counts": {
+            "backbone": 2,
+            "sidechain": 3,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 2.377454794869034,
+          "kic_refined_rmsd_angstrom": 2.8003080591384757,
+          "kic_refined_cn_junctions_nm": [
+            0.13487862830173314,
+            0.13470161063872912,
+            0.13402581450778878,
+            0.133940386858387,
+            0.13352859075584975,
+            0.13332007620940314,
+            0.133435679575457
+          ],
+          "kic_refined_clash_counts": [
+            0,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 0,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 7.16,
+            "peak_rss_kib": 306236
+          },
+          "kic_refinement_sha256": "72d5d4e09da0ac37bfbd8dcd5f047dbfc645f96929f96eacd854b7a166453562"
+        },
+        {
+          "donor_candidate_id": 630,
+          "n_kic_solutions": 8,
+          "ccd_candidate_accepted": true,
+          "ccd_accepted_rmsd_angstrom": 4.517755801298265,
+          "ccd_clash_rank": 6,
+          "kic_accepted_rmsd_angstrom": 1.6413800950101631,
+          "kic_candidate_id": "630-kic-1",
+          "kic_clash_rank": 5,
+          "kic_clash_counts": {
+            "backbone": 0,
+            "sidechain": 4,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 2.1292530553537397,
+          "kic_refined_rmsd_angstrom": 1.6413800950101631,
+          "kic_refined_cn_junctions_nm": [
+            0.13351271204949047,
+            0.134181094065911,
+            0.13227392162861099,
+            0.13432852449835778,
+            0.13333974773075882,
+            0.13389382987184642,
+            0.13379197078725819
+          ],
+          "kic_refined_clash_counts": [
+            0,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 0,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 7.11,
+            "peak_rss_kib": 306616
+          },
+          "kic_refinement_sha256": "3f0cb79848b1ef22154b1fcc83138ef52219cc201c55f736d82b30ce99337caf"
+        },
+        {
+          "donor_candidate_id": 458,
+          "n_kic_solutions": 8,
+          "ccd_candidate_accepted": true,
+          "ccd_accepted_rmsd_angstrom": 1.7970991789068678,
+          "ccd_clash_rank": 12,
+          "kic_accepted_rmsd_angstrom": 1.7334792394171044,
+          "kic_candidate_id": "458-kic-3",
+          "kic_clash_rank": 11,
+          "kic_clash_counts": {
+            "backbone": 2,
+            "sidechain": 0,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 2.237839922196741,
+          "kic_refined_rmsd_angstrom": 1.7334792394171044,
+          "kic_refined_cn_junctions_nm": [
+            0.13421975627744057,
+            0.13258343722508337,
+            0.13297827274312157,
+            0.1339055517554048,
+            0.13341770687627547,
+            0.13438816236458137,
+            0.1313724118367861
+          ],
+          "kic_refined_clash_counts": [
+            0,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 0,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 6.91,
+            "peak_rss_kib": 306612
+          },
+          "kic_refinement_sha256": "b69d2eea2dd36c9777af900c5340b834e1b704b5d725dfb13bc74c766891c11b"
+        },
+        {
+          "donor_candidate_id": 633,
+          "n_kic_solutions": 10,
+          "ccd_candidate_accepted": false,
+          "ccd_accepted_rmsd_angstrom": null,
+          "ccd_clash_rank": 5,
+          "kic_accepted_rmsd_angstrom": null,
+          "kic_candidate_id": "633-kic-6",
+          "kic_clash_rank": 14,
+          "kic_clash_counts": {
+            "backbone": 2,
+            "sidechain": 1,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 3.121997573416324,
+          "kic_refined_rmsd_angstrom": 2.5198043218568147,
+          "kic_refined_cn_junctions_nm": [
+            0.13377830451314887,
+            0.13320885532730928,
+            0.1338037636525455,
+            0.13472188201269691,
+            0.13649670875106287,
+            0.13186847888684122,
+            0.13109659510809107
+          ],
+          "kic_refined_clash_counts": [
+            0,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 1,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 6.46,
+            "peak_rss_kib": 306080
+          },
+          "kic_refinement_sha256": "ca1414d1b8d69d1f1e255967672b4fbb3c545a94d80bda1c7aff3278c6ab4f8b"
+        },
+        {
+          "donor_candidate_id": 235,
+          "n_kic_solutions": 8,
+          "ccd_candidate_accepted": true,
+          "ccd_accepted_rmsd_angstrom": 5.672308461035129,
+          "ccd_clash_rank": 37,
+          "kic_accepted_rmsd_angstrom": null,
+          "kic_candidate_id": "235-kic-7",
+          "kic_clash_rank": 27,
+          "kic_clash_counts": {
+            "backbone": 3,
+            "sidechain": 4,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 3.3778220303248805,
+          "kic_refined_rmsd_angstrom": 3.4179564251598396,
+          "kic_refined_cn_junctions_nm": [
+            0.1348773801267686,
+            0.13364237736373016,
+            0.13692884237944802,
+            0.13035397924646794,
+            0.13332738845089365,
+            0.13263781742431235,
+            0.13064704825385842
+          ],
+          "kic_refined_clash_counts": [
+            0,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 1,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 6.22,
+            "peak_rss_kib": 306584
+          },
+          "kic_refinement_sha256": "94820d6c721ac473a3d040d22a8bb3d7f9452a57adc17edcbc78162a852df8f5"
+        }
+      ]
+    },
+    {
+      "case": "7rsa-11",
+      "source_sha256": "715cece1a426fbcf0d6b4e93a6810f700dd8b9455a2eb666be71aaddd21f2846",
+      "stage_sha256": "2a9adaf74a5fe7991ad0395be553e809fce1b16f456810e329b0927cd04548ea",
+      "ccd_ranking_plan_sha256": "627fa28bcf0b2d2b7c455a88bf794198b50996417a1fce60ed1bfc78cda1c591",
+      "kic_batch_sha256": "2b9fa68b48fecdddaa8eb492f21202b5ce888252c819e60de88973e0c10e22ae",
+      "kic_assessment_sha256": "17923ec506278a531ff392757e5aa051b00b64c8f5cff7557c34a5880fcb6c3c",
+      "kic_selection_sha256": "9f12966807c9d5f17bb9d6c69f56a1d8de6ef496f9a6879b6c86838c4e6f1102",
+      "kic_diagnosis_sha256": "d4c34ca63cd8db641ce3c95cd59c9c91e9369a5ea32a7658f347e36547e153a3",
+      "candidate_selection": "First ranked solution per donor in the full source clash order",
+      "packages": [
+        {
+          "name": "promod3",
+          "version": "3.7.1",
+          "build": "py312h9b2995c_0"
+        },
+        {
+          "name": "openstructure",
+          "version": "2.12.0",
+          "build": "py312hd71ad5a_2"
+        },
+        {
+          "name": "python",
+          "version": "3.12.16",
+          "build": "h5f976f7_0_cpython"
+        }
+      ],
+      "database_sha256": {
+        "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+        "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+      },
+      "pivots": [
+        1,
+        6,
+        11
+      ],
+      "kic_native_solutions": 28,
+      "kic_raw_geometry_passes": 0,
+      "kic_raw_best_rmsd_angstrom": 4.049247453781142,
+      "kic_max_provider_anchor_displacement_angstrom": {
+        "N": 0.10650193319010909,
+        "CA": 0.08812377447518804,
+        "C": 0.10039365173967184,
+        "O": 2.1154988244312016
+      },
+      "kic_max_provider_anchor_displacement_by_end_angstrom": [
+        [
+          0.10650193319010909,
+          0.08812377447518804,
+          0.10039365173967184,
+          2.1154988244312016
+        ],
+        [
+          0.07561891123394854,
+          0.058136132211413845,
+          0.06465974028806538,
+          0.2232737480928164
+        ]
+      ],
+      "kic_provider_process": {
+        "elapsed_s": 5.13,
+        "peak_rss_kib": 965724
+      },
+      "kic_assessment_process": {
+        "elapsed_s": 7.65,
+        "peak_rss_kib": 188528
+      },
+      "kic_clash_ranking_process": {
+        "elapsed_s": 7.8,
+        "peak_rss_kib": 187980
+      },
+      "ccd_replay_candidates": 12,
+      "ccd_replay_sha256": "02239f501095f504e157788b997d4a9fcdff3925d15514f94d182669db188068",
+      "budgets": [
+        {
+          "donors": 6,
+          "with_kic_solutions": 5,
+          "ccd": {
+            "admitted": 3,
+            "first_by_clashes": 119,
+            "first_rmsd_angstrom": 2.641410413331832,
+            "best_donor": 119,
+            "best_rmsd_angstrom": 2.641410413331832
+          },
+          "kic": {
+            "admitted": 3,
+            "first_by_clashes": 141,
+            "first_rmsd_angstrom": 6.981549292534267,
+            "best_donor": 16,
+            "best_rmsd_angstrom": 5.586529304006271
+          },
+          "ccd_on_donors_with_kic": {
+            "admitted": 2,
+            "first_by_clashes": 141,
+            "first_rmsd_angstrom": 4.283272939147036,
+            "best_donor": 141,
+            "best_rmsd_angstrom": 4.283272939147036
+          },
+          "kic_refinement_wall_s": 59.53,
+          "kic_refinement_peak_rss_kib": 314048
+        },
+        {
+          "donors": 12,
+          "with_kic_solutions": 7,
+          "ccd": {
+            "admitted": 5,
+            "first_by_clashes": 119,
+            "first_rmsd_angstrom": 2.641410413331832,
+            "best_donor": 119,
+            "best_rmsd_angstrom": 2.641410413331832
+          },
+          "kic": {
+            "admitted": 4,
+            "first_by_clashes": 141,
+            "first_rmsd_angstrom": 6.981549292534267,
+            "best_donor": 16,
+            "best_rmsd_angstrom": 5.586529304006271
+          },
+          "ccd_on_donors_with_kic": {
+            "admitted": 3,
+            "first_by_clashes": 141,
+            "first_rmsd_angstrom": 4.283272939147036,
+            "best_donor": 141,
+            "best_rmsd_angstrom": 4.283272939147036
+          },
+          "kic_refinement_wall_s": 77.96,
+          "kic_refinement_peak_rss_kib": 314260
+        }
+      ],
+      "per_donor": [
+        {
+          "donor_candidate_id": 136,
+          "n_kic_solutions": 4,
+          "ccd_candidate_accepted": false,
+          "ccd_accepted_rmsd_angstrom": null,
+          "ccd_clash_rank": 26,
+          "kic_accepted_rmsd_angstrom": 6.67507667324389,
+          "kic_candidate_id": "136-kic-1",
+          "kic_clash_rank": 11,
+          "kic_clash_counts": {
+            "backbone": 15,
+            "sidechain": 5,
+            "within_loop": 3
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 7.825865390759177,
+          "kic_refined_rmsd_angstrom": 6.67507667324389,
+          "kic_refined_cn_junctions_nm": [
+            0.13590495968951152,
+            0.1344921125694785,
+            0.13634341159800137,
+            0.13686529928665692,
+            0.13509908031365714,
+            0.133792687008323,
+            0.13465475197411625,
+            0.13216364071267428,
+            0.13458342694538136,
+            0.1339805402294142,
+            0.13412961527715303,
+            0.1345949544521439
+          ],
+          "kic_refined_clash_counts": [
+            0,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 0,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 12.19,
+            "peak_rss_kib": 313924
+          },
+          "kic_refinement_sha256": "cc4f7c1e1299b2bde67a0b50e0f976c7024c40d81878d39149c1d04be38543f2"
+        },
+        {
+          "donor_candidate_id": 119,
+          "n_kic_solutions": 0,
+          "ccd_candidate_accepted": true,
+          "ccd_accepted_rmsd_angstrom": 2.641410413331832,
+          "ccd_clash_rank": 1,
+          "kic_accepted_rmsd_angstrom": null
+        },
+        {
+          "donor_candidate_id": 148,
+          "n_kic_solutions": 2,
+          "ccd_candidate_accepted": false,
+          "ccd_accepted_rmsd_angstrom": null,
+          "ccd_clash_rank": 165,
+          "kic_accepted_rmsd_angstrom": null,
+          "kic_candidate_id": "148-kic-1",
+          "kic_clash_rank": 8,
+          "kic_clash_counts": {
+            "backbone": 10,
+            "sidechain": 6,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 4.049247453781142,
+          "kic_refined_rmsd_angstrom": 4.325750635372757,
+          "kic_refined_cn_junctions_nm": [
+            0.13395178370337715,
+            0.1344778201561878,
+            0.13359042848107486,
+            0.13374783002366455,
+            0.13434703183033325,
+            0.13425470136974257,
+            0.1339658583469942,
+            0.13380595677943188,
+            0.13395384389118828,
+            0.13394950580677892,
+            0.1338629609375631,
+            0.13345099828255289
+          ],
+          "kic_refined_clash_counts": [
+            4,
+            1
+          ],
+          "kic_refined_omega_outside_screen": 2,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 11.49,
+            "peak_rss_kib": 314036
+          },
+          "kic_refinement_sha256": "8942c1bc0fb22c32c12361994cdbfaa84ab35e500779bb8f64554799c809013d"
+        },
+        {
+          "donor_candidate_id": 155,
+          "n_kic_solutions": 4,
+          "ccd_candidate_accepted": true,
+          "ccd_accepted_rmsd_angstrom": 6.642959997306708,
+          "ccd_clash_rank": 50,
+          "kic_accepted_rmsd_angstrom": null,
+          "kic_candidate_id": "155-kic-2",
+          "kic_clash_rank": 9,
+          "kic_clash_counts": {
+            "backbone": 11,
+            "sidechain": 6,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 8.841031996380122,
+          "kic_refined_rmsd_angstrom": 9.073638162252314,
+          "kic_refined_cn_junctions_nm": [
+            0.13395504226141375,
+            0.13406549881502747,
+            0.13377858970990736,
+            0.133715831964692,
+            0.13470603444271265,
+            0.13410671466109192,
+            0.13422869759515668,
+            0.1329650782756866,
+            0.1358821919034454,
+            0.15093395938424076,
+            0.15198119246698796,
+            0.14900554703557098
+          ],
+          "kic_refined_clash_counts": [
+            0,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 3,
+          "kic_refined_calpha_disagreements": 2,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 15.64,
+            "peak_rss_kib": 314048
+          },
+          "kic_refinement_sha256": "edc69a860e64c0869ce0f01eaf91ca88f42f5845d9bb61d0f7bdf5c19546097e"
+        },
+        {
+          "donor_candidate_id": 141,
+          "n_kic_solutions": 4,
+          "ccd_candidate_accepted": true,
+          "ccd_accepted_rmsd_angstrom": 4.283272939147036,
+          "ccd_clash_rank": 2,
+          "kic_accepted_rmsd_angstrom": 6.981549292534267,
+          "kic_candidate_id": "141-kic-1",
+          "kic_clash_rank": 2,
+          "kic_clash_counts": {
+            "backbone": 4,
+            "sidechain": 5,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 6.964458687842424,
+          "kic_refined_rmsd_angstrom": 6.981549292534267,
+          "kic_refined_cn_junctions_nm": [
+            0.13501860084219636,
+            0.13397564805671264,
+            0.13367871220882255,
+            0.1338951340696583,
+            0.13300856816358717,
+            0.13393586992840706,
+            0.13368823852311196,
+            0.13426044619621105,
+            0.13412675207681957,
+            0.13367792006764467,
+            0.13332971417667114,
+            0.1341220834689653
+          ],
+          "kic_refined_clash_counts": [
+            0,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 0,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 9.95,
+            "peak_rss_kib": 313336
+          },
+          "kic_refinement_sha256": "3fd18b98e561fdf16f3a1702d76f3a97f8b0a599c8374f4107910afff2c1bff8"
+        },
+        {
+          "donor_candidate_id": 16,
+          "n_kic_solutions": 6,
+          "ccd_candidate_accepted": false,
+          "ccd_accepted_rmsd_angstrom": null,
+          "ccd_clash_rank": 164,
+          "kic_accepted_rmsd_angstrom": 5.586529304006271,
+          "kic_candidate_id": "16-kic-1",
+          "kic_clash_rank": 5,
+          "kic_clash_counts": {
+            "backbone": 8,
+            "sidechain": 8,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 5.018236071507835,
+          "kic_refined_rmsd_angstrom": 5.586529304006271,
+          "kic_refined_cn_junctions_nm": [
+            0.13433041615319424,
+            0.13457586593602422,
+            0.13445084622872022,
+            0.13438232095402874,
+            0.13323304126413243,
+            0.13275881885742177,
+            0.13376278293686306,
+            0.13357599849838184,
+            0.13333289917523844,
+            0.1346444808995113,
+            0.134104124159193,
+            0.133077533023214
+          ],
+          "kic_refined_clash_counts": [
+            0,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 0,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 10.26,
+            "peak_rss_kib": 313728
+          },
+          "kic_refinement_sha256": "4e3d899d29d986b9ee978b11be9ca7245d07a258ee77f271743db72a90a6ccd4"
+        },
+        {
+          "donor_candidate_id": 63,
+          "n_kic_solutions": 4,
+          "ccd_candidate_accepted": true,
+          "ccd_accepted_rmsd_angstrom": 6.379771000598287,
+          "ccd_clash_rank": 23,
+          "kic_accepted_rmsd_angstrom": 6.793708647560079,
+          "kic_candidate_id": "63-kic-1",
+          "kic_clash_rank": 7,
+          "kic_clash_counts": {
+            "backbone": 9,
+            "sidechain": 7,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 6.4471684714103,
+          "kic_refined_rmsd_angstrom": 6.793708647560079,
+          "kic_refined_cn_junctions_nm": [
+            0.13592098601550093,
+            0.13286603317473214,
+            0.13497323899653157,
+            0.13681013840381678,
+            0.1369233270789835,
+            0.13926350327066958,
+            0.136038879586109,
+            0.1351535609940378,
+            0.13458203472072353,
+            0.13590448071849745,
+            0.1360709570846409,
+            0.1382499532038741
+          ],
+          "kic_refined_clash_counts": [
+            0,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 0,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 9.94,
+            "peak_rss_kib": 314260
+          },
+          "kic_refinement_sha256": "a54ceaa5ed1bd92632ba7a25f4022036417ce68ee0c2e43a7f7c7abc4996921e"
+        },
+        {
+          "donor_candidate_id": 60,
+          "n_kic_solutions": 4,
+          "ccd_candidate_accepted": false,
+          "ccd_accepted_rmsd_angstrom": null,
+          "ccd_clash_rank": 3,
+          "kic_accepted_rmsd_angstrom": null,
+          "kic_candidate_id": "60-kic-1",
+          "kic_clash_rank": 1,
+          "kic_clash_counts": {
+            "backbone": 3,
+            "sidechain": 7,
+            "within_loop": 0
+          },
+          "kic_raw_geometry_status": "rejected_geometry",
+          "kic_raw_rmsd_angstrom": 6.478484669441374,
+          "kic_refined_rmsd_angstrom": 6.308803650943648,
+          "kic_refined_cn_junctions_nm": [
+            0.1341657589651774,
+            0.13355104251684888,
+            0.1340301000748904,
+            0.13494043265471023,
+            0.1344180424251195,
+            0.13412267917505347,
+            0.13371340109576405,
+            0.1340705150007694,
+            0.1335760338086277,
+            0.13415320580304504,
+            0.13417740550458546,
+            0.1330853222242323
+          ],
+          "kic_refined_clash_counts": [
+            1,
+            0
+          ],
+          "kic_refined_omega_outside_screen": 0,
+          "kic_refined_calpha_disagreements": 0,
+          "kic_refinement_converged": true,
+          "kic_refinement_process": {
+            "elapsed_s": 8.49,
+            "peak_rss_kib": 313972
+          },
+          "kic_refinement_sha256": "b78826c4d3a081778b494316e732480ba1c0278c5343a1a346f05d08f32ec2e6"
+        },
+        {
+          "donor_candidate_id": 177,
+          "n_kic_solutions": 0,
+          "ccd_candidate_accepted": false,
+          "ccd_accepted_rmsd_angstrom": null,
+          "ccd_clash_rank": 142,
+          "kic_accepted_rmsd_angstrom": null
+        },
+        {
+          "donor_candidate_id": 53,
+          "n_kic_solutions": 0,
+          "ccd_candidate_accepted": false,
+          "ccd_accepted_rmsd_angstrom": null,
+          "ccd_clash_rank": 35,
+          "kic_accepted_rmsd_angstrom": null
+        },
+        {
+          "donor_candidate_id": 62,
+          "n_kic_solutions": 0,
+          "ccd_candidate_accepted": true,
+          "ccd_accepted_rmsd_angstrom": 4.576643579589396,
+          "ccd_clash_rank": 4,
+          "kic_accepted_rmsd_angstrom": null
+        },
+        {
+          "donor_candidate_id": 173,
+          "n_kic_solutions": 0,
+          "ccd_candidate_accepted": false,
+          "ccd_accepted_rmsd_angstrom": null,
+          "ccd_clash_rank": 152,
+          "kic_accepted_rmsd_angstrom": null
+        }
+      ]
+    }
+  ]
+}

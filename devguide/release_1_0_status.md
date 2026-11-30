@@ -1049,6 +1049,74 @@ python -m devtools.scripts.qualify_loop_ranking compare \
     --reference-directory "$references"
 ```
 
+#### Testing kinematic closure on matched fragment donors
+
+**2026-11-30, ixtlilton.** For each development case, the test recovered the
+twelve fragment donors from the frozen CCD ranking plan and checked their
+database revision and fragment identities. The developer driver used ProMod3
+`ApplyKIC` with pivots at the first, middle and last missing positions. For
+1UBQ the indices were `(1, 3, 6)` and for 7RSA they were `(1, 6, 11)`, counting
+the left stem as index zero. Candidate generation used the same staged chain
+and side-chain reconstruction as the CCD driver. [ProMod3 loop candidate API](https://openstructure.org/promod3/3.7.0/modelling/loop_candidates/).
+
+MolSysMT assessed each returned solution in the full original environment.
+For each donor with a solution, the comparison took the first one in the
+original clash order defined above and applied the same `omega_restraints`
+relaxation. The order and the choice of solution used only geometry and
+contacts. RMSD used the reserved coordinates after selection. Insertion and
+relaxation preserved the observed coordinates exactly. The two budgets use
+prefixes of the same donor list, with at most one relaxation per donor and
+closure method.
+
+| Case | Donor budget | Donors with KIC solutions | CCD admitted / best RMSD (Å) | KIC admitted / best RMSD (Å) |
+| --- | ---: | ---: | ---: | ---: |
+| 1UBQ | 6 | 6 | 3 / 0.499 | 5 / 0.447 |
+| 1UBQ | 12 | 12 | 8 / 0.499 | 9 / 0.447 |
+| 7RSA | 6 | 5 | 3 / 2.641 | 3 / 5.587 |
+| 7RSA | 12 | 7 | 5 / 2.641 | 4 / 5.587 |
+
+ProMod3 produced 78 KIC solutions for 1UBQ and 28 for 7RSA. Two of the 78 and
+zero of the 28 passed the geometry screen before relaxation. For 1UBQ, the
+clash rule selected donor 334 first with both closure methods. For 7RSA, the
+tested pivots gave no KIC solution for donor 119. On the seven matched donors,
+CCD still reached 4.283 Å. The clash rule put the 7RSA KIC candidate at
+6.982 Å first, and the candidate at 5.587 Å came from a different donor.
+
+In provider output, the maximum displacement of a stem N, Cα or C atom was
+0.107 Å across both cases. The N-terminal stem carbonyl oxygen moved by up to
+2.205 Å. The maximum for the other stem oxygen was 0.284 Å. These values
+describe the delivered candidates before insertion into the fixed source.
+They identify a stem detail to monitor in the next generation method.
+
+ProMod3 3.7.1 and OpenStructure 2.12.0 ran on a Xeon E5-2630 v4 in fresh
+single-threaded processes with ordinary OS caches. KIC generation took 6.39 s
+for 1UBQ and 5.13 s for 7RSA, with peak process RSS under 0.93 GiB. The 19
+OpenMM `8.6.1.dev-b399af4` relaxations took 81.22 s for 1UBQ and 77.96 s for
+7RSA in total, with peak process RSS under 307 MiB. A live CCD replay through
+the shared worker recovered the same identities, scores and coordinates for
+the first twelve outputs of each original batch.
+[Paired results and checksums](../devtools/data/loop_kinematic_closure_qualification_20261130.json).
+
+Keep CCD as the reference. The fixed KIC pivot profile improved 1UBQ and had
+poorer recovery on 7RSA even within its matched donors. The next 7RSA comparison
+should test proposals with a different source of backbone conformations and
+measure stem carbonyl orientation and stereochemistry before relaxation.
+
+To repeat generation, use the staged case, its original CCD assessment and
+the frozen ranking plan from the preceding comparison.
+
+```bash
+timeout 60s "$PROMOD3_PYTHON" devtools/scripts/_promod3_kic_benchmark.py \
+    "$case_dir" "$ccd_assessment" "$ranking_plan" "$run_dir/kic-batch.json"
+python -m devtools.scripts.qualify_loop_candidates assess \
+    "$case_dir" "$run_dir/kic-assessment.json" --batch "$run_dir/kic-batch.json" \
+    --reference-directory "$references"
+```
+
+Use `qualify_loop_refinement` without `--candidate` for the clash diagnosis.
+Select the first entry in `ranked_candidates` for each `donor_candidate_id`
+and refine those entries with `--modes omega_restraints`.
+
 #### Evidence required for closure
 
 - Demonstrate at least one documented, reproducible route for loops longer

@@ -24,11 +24,10 @@ def database_hashes():
     return hashes
 
 
-def run(directory, limit, filter_donors=None):
+def load_staged_model(directory):
     from ost import io, seq
-    from promod3 import loop, modelling
+    from promod3 import modelling
 
-    started = perf_counter()
     plan_bytes = (directory / "plan.json").read_bytes()
     plan = json.loads(plan_bytes)
     template_path = directory / "observed.pdb"
@@ -56,6 +55,59 @@ def run(directory, limit, filter_donors=None):
     left, right = gap.before.number.GetNum(), gap.after.number.GetNum()
     if left != plan["position"] or right - left != len(plan["missing"]) + 1:
         raise ValueError("ProMod3 resolved a different gap than the staged plan.")
+    return plan, sha256(plan_bytes).hexdigest(), schema, model
+
+
+def backbone_scores(model, candidates, left):
+    from promod3 import modelling
+
+    modelling.SetupDefaultBackboneScoring(model)
+    scores = modelling.ScoreContainer()
+    candidates.CalculateBackboneScores(scores, model, ["cbeta", "clash"], left)
+    return scores.LinearCombine({"cbeta": 1, "clash": 1})
+
+
+def candidate_coordinates(model, backbone, left, right):
+    from promod3 import modelling
+
+    candidate = model.Copy()
+    modelling.InsertLoopClearGaps(candidate, backbone, candidate.gaps[0])
+    modelling.ReconstructSidechains(
+        candidate.model, keep_sidechains=True, build_disulfids=False
+    )
+    residues = {
+        residue.number.GetNum(): {
+            atom.name: (atom.pos.x, atom.pos.y, atom.pos.z) for atom in residue.atoms
+        }
+        for residue in candidate.model.residues
+    }
+    return {
+        "residue_coordinates_angstrom": [residues[i] for i in range(left + 1, right)],
+        "flank_backbone_angstrom": [
+            residues[i][atom] for i in (left, right) for atom in ("N", "CA", "C", "O")
+        ],
+    }
+
+
+def fragment_identity(candidates, index, structure_db):
+    info = candidates.GetFragmentInfo(index)
+    donor = structure_db.GetCoordInfo(info.chain_index)
+    return {
+        "chain_index": int(info.chain_index),
+        "offset": int(info.offset),
+        "length": int(info.length),
+        "structure_id": donor.id,
+        "chain_name": donor.chain_name,
+    }
+
+
+def run(directory, limit, filter_donors=None):
+    from promod3 import loop, modelling
+
+    started = perf_counter()
+    plan, plan_hash, schema, model = load_staged_model(directory)
+    (gap,) = model.gaps
+    left, right = gap.before.number.GetNum(), gap.after.number.GetNum()
 
     databases = database_hashes()
     structure_db, fragment_db = loop.LoadStructureDB(), loop.LoadFragDB()
@@ -80,53 +132,21 @@ def run(directory, limit, filter_donors=None):
     )
     rows = []
     if candidates:
-        modelling.SetupDefaultBackboneScoring(model)
-        scores = modelling.ScoreContainer()
-        candidates.CalculateBackboneScores(scores, model, ["cbeta", "clash"], left)
-        ranking = scores.LinearCombine({"cbeta": 1, "clash": 1})
+        ranking = backbone_scores(model, candidates, left)
         for index in sorted(range(len(candidates)), key=lambda i: (ranking[i], i))[
             :limit
         ]:
-            candidate = model.Copy()
-            modelling.InsertLoopClearGaps(
-                candidate, candidates[index], candidate.gaps[0]
-            )
-            modelling.ReconstructSidechains(
-                candidate.model, keep_sidechains=True, build_disulfids=False
-            )
-            residues = {
-                residue.number.GetNum(): {
-                    atom.name: (atom.pos.x, atom.pos.y, atom.pos.z)
-                    for atom in residue.atoms
-                }
-                for residue in candidate.model.residues
-            }
-            info = candidates.GetFragmentInfo(index)
-            donor = structure_db.GetCoordInfo(info.chain_index)
             rows.append(
                 {
                     "candidate_id": int(search_indices[indices[index]]),
-                    "fragment_info": {
-                        "chain_index": int(info.chain_index),
-                        "offset": int(info.offset),
-                        "length": int(info.length),
-                        "structure_id": donor.id,
-                        "chain_name": donor.chain_name,
-                    },
+                    "fragment_info": fragment_identity(candidates, index, structure_db),
                     "backbone_score": float(ranking[index]),
-                    "residue_coordinates_angstrom": [
-                        residues[i] for i in range(left + 1, right)
-                    ],
-                    "flank_backbone_angstrom": [
-                        residues[i][atom]
-                        for i in (left, right)
-                        for atom in ("N", "CA", "C", "O")
-                    ],
+                    **candidate_coordinates(model, candidates[index], left, right),
                 }
             )
     return {
         "schema": schema,
-        "plan_sha256": sha256(plan_bytes).hexdigest(),
+        "plan_sha256": plan_hash,
         "provider": "ProMod3",
         "receipt": "executed_fragment_shortlist",
         "method": "FillFromDatabase + ApplyCCD + ReconstructSidechains",
