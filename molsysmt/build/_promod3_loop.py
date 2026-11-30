@@ -36,6 +36,8 @@ def stage(directory, source, chain, position, names):
     target = observed[:position] + sequence(names) + observed[position:]
     atoms = select(source, selection=f'chain_index=={chain} and atom_type!="H"')
     template = extract(source, selection=atoms)
+    # A PDB with alternate records could select different coordinates on read.
+    template.structures.alternate_location = None
     pdb = directory / "observed.pdb"
     convert(template, to_form=str(pdb))
     exported = convert(pdb, to_form="molsysmt.MolSys")
@@ -78,7 +80,7 @@ def stage(directory, source, chain, position, names):
     }
 
 
-def attempts(directory, python, seed, limit, deadline, progress):
+def attempts(directory, python, limit, deadline, progress):
     remaining = deadline - monotonic()
     if remaining <= 0:
         progress["stop_reason"] = "time_budget"
@@ -93,8 +95,6 @@ def attempts(directory, python, seed, limit, deadline, progress):
             str(directory / "result.json"),
             "--limit",
             str(limit),
-            "--seed",
-            str(seed),
         ],
         directory,
         remaining,
@@ -107,7 +107,7 @@ def attempts(directory, python, seed, limit, deadline, progress):
         )
     if result["status"] != "modelled":
         progress["stop_reason"] = result["status"]
-        yield {**result, "seed": seed}
+        yield {**result, "seed": None}
         return
     if (
         result.get("schema") != "molsysmt.promod3_loop_candidates@1"
@@ -118,7 +118,7 @@ def attempts(directory, python, seed, limit, deadline, progress):
         yield {
             "status": "provider_error",
             "message": "The provider result does not match the request.",
-            "seed": seed,
+            "seed": None,
         }
         return
     rows = result.pop("candidates")
@@ -140,7 +140,7 @@ def attempts(directory, python, seed, limit, deadline, progress):
                 if key != "residue_coordinates_angstrom"
             },
             "status": "modelled",
-            "seed": seed,
+            "seed": None,
             "residues": row["residue_coordinates_angstrom"],
             "coordinate_unit": "angstrom",
         }

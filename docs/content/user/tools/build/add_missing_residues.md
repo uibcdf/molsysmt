@@ -162,8 +162,10 @@ ranks the closed fragments by its `cbeta` and `clash` scores. `max_attempts`
 caps the number of ranked proposals for which it rebuilds side chains.
 `max_seconds` also bounds the preceding database search and closure. A timeout
 returns an empty result with a `time_budget` stop reason.
+Leave `random_seed` at zero or `None` for this deterministic profile.
 
-The provider receives the selected chain's heavy atoms. MolSysMT assesses
+The provider receives the selected chain's active heavy-atom coordinates.
+MolSysMT assesses
 each proposal against the full original system, including any other chains,
 ligands and waters. The report records the input maps, database checksums,
 donor identifiers, scores and software versions. Inspect the accepted

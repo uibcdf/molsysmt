@@ -199,10 +199,6 @@ def model(
     )
     expected = [load_residue_template(name)["atoms"] for name in names]
     candidates, attempts, distinct_positions = [], [], []
-    if random_seed is None:
-        start_seed = int(np.random.default_rng().integers(1, _MAX_PROVIDER_SEED + 1))
-    else:
-        start_seed = random_seed
     software = {"molsysmt": __version__}
     progress = {"software": software, "stop_reason": "attempt_limit"}
     started = monotonic()
@@ -212,10 +208,15 @@ def model(
         if engine == "PDBFixer":
             from . import _pdbfixer_loop
 
+            start_seed = (
+                int(np.random.default_rng().integers(1, _MAX_PROVIDER_SEED + 1))
+                if random_seed is None
+                else max(1, random_seed)
+            )
             _pdbfixer_loop.stage(directory, source, xyz, chain, position, names)
             proposals = _pdbfixer_loop.attempts(
                 directory,
-                max(1, start_seed),
+                start_seed,
                 _MAX_PROVIDER_SEED,
                 max_attempts,
                 deadline,
@@ -235,7 +236,6 @@ def model(
             proposals = _promod3_loop.attempts(
                 directory,
                 engine_python,
-                start_seed % (_MAX_PROVIDER_SEED + 1),
                 max_attempts,
                 deadline,
                 progress,

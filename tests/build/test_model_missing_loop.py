@@ -130,16 +130,32 @@ def test_promod3_uses_explicit_interpreter_and_reports_fragment_provenance(
     source, gap, points = promod3_control
     before = source.structures.coordinates.copy()
     engine_python = Path(sys.executable)
+    active = puw.get_value(before, to_unit="nm")[0, 0]
+    source.structures.alternate_location = [
+        {
+            0: {
+                "location_id": ["A", "B"],
+                "coordinates": puw.quantity(np.asarray([active, active + 0.02]), "nm"),
+                "occupancy": np.asarray([0.25, 0.75]),
+                "b_factor": puw.quantity(np.zeros(2), "nm**2"),
+            }
+        }
+    ]
 
     def run(command, **options):
         assert command[:2] == [str(engine_python), "-I"]
-        assert command[-4:] == ["--limit", "2", "--seed", "123"]
+        assert command[-2:] == ["--limit", "2"]
         assert 0 < options["timeout"] < 10
         assert options["env"]["OMP_NUM_THREADS"] == "1"
         assert options["env"]["PM3_OPENMM_CPU_THREADS"] == "1"
         plan_path = Path(command[3]) / "plan.json"
         plan = json.loads(plan_path.read_text())
         assert plan["template_sequence"].count("-") == 1
+        assert all(
+            line[16] == " "
+            for line in (plan_path.parent / "observed.pdb").read_text().splitlines()
+            if line.startswith("ATOM")
+        )
         donor = {"structure_id": "control", "chain_name": "A"}
         rows = [
             {
@@ -170,7 +186,6 @@ def test_promod3_uses_explicit_interpreter_and_reports_fragment_provenance(
         engine_python=engine_python,
         max_attempts=2,
         max_seconds=10,
-        random_seed=123,
     )
     report = result["report"]
     assert report["provider_route"] == "external_python"
@@ -178,8 +193,10 @@ def test_promod3_uses_explicit_interpreter_and_reports_fragment_provenance(
     assert report["provider_input"]["environment_n_atoms"] == source.get_n_atoms()
     assert report["provider_search"]["database_sha256"]["frag_db.dat"] == "control"
     assert [row["status"] for row in report["attempts"]] == ["modelled", "duplicate"]
+    assert all(row["seed"] is None for row in report["attempts"])
     assert report["attempts"][0]["fragment_info"]["structure_id"] == "control"
     assert report["accepted_candidate_indices"] == [0]
+    assert source.structures.alternate_location[0][0]["location_id"] == ["A", "B"]
     assert any(
         item["id"] == "software:promod3:3.7.1"
         for item in report["attribution"]["items"]
@@ -230,3 +247,7 @@ def test_promod3_requires_an_executable_at_the_declared_path(promod3_control, tm
             msm.build.model_missing_loop(
                 source, gap, engine="ProMod3", engine_python=engine_python
             )
+    with pytest.raises(ArgumentError, match="uses no seed"):
+        msm.build.model_missing_loop(
+            source, gap, engine="ProMod3", engine_python=sys.executable, random_seed=7
+        )

@@ -24,7 +24,7 @@ def database_hashes():
     return hashes
 
 
-def run(directory, limit, seed, filter_donors=None):
+def run(directory, limit, filter_donors=None):
     from ost import io, seq
     from promod3 import loop, modelling
 
@@ -74,9 +74,7 @@ def run(directory, limit, seed, filter_donors=None):
         search_indices, donor_screen = filter_donors(candidates, structure_db, plan)
         candidates = candidates.Extract(search_indices)
     indices = (
-        candidates.ApplyCCD(
-            gap.before, gap.after, max_iterations=500, rmsd_cutoff=0.1, random_seed=seed
-        )
+        candidates.ApplyCCD(gap.before, gap.after, max_iterations=500, rmsd_cutoff=0.1)
         if candidates
         else ()
     )
@@ -137,7 +135,7 @@ def run(directory, limit, seed, filter_donors=None):
             "extended_search": True,
             "ccd_max_iterations": 500,
             "ccd_rmsd_cutoff_angstrom": 0.1,
-            "ccd_seed": seed,
+            "ccd_seed": None,
             "backbone_scoring_weights": {"cbeta": 1, "clash": 1},
             "candidate_limit": limit,
         },
@@ -156,12 +154,11 @@ def main(filter_donors=None):
     parser.add_argument("directory", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--limit", type=int, default=12)
-    parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
     if args.limit <= 0:
         parser.error("--limit must be positive")
     try:
-        result = run(args.directory, args.limit, args.seed, filter_donors)
+        result = run(args.directory, args.limit, filter_donors)
     except ModuleNotFoundError as error:
         if error.name not in {"promod3", "ost"}:
             raise

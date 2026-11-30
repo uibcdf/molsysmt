@@ -57,10 +57,10 @@ def model_missing_loop(
         and running attempts. The active attempt is stopped when its time
         expires. Assessment of a completed attempt can finish after the budget.
     random_seed : int or None, default=0
-        Starting seed. None chooses a fresh seed. PDBFixer starts at seed 1
-        when given zero and increments the seed on each attempt. ProMod3
-        receives a single CCD seed for the shortlist. The report records
-        the value supplied to the provider.
+        Starting seed for PDBFixer. None chooses a fresh seed. PDBFixer
+        starts at seed 1 when given zero and increments the seed on each
+        attempt. The deterministic ProMod3 profile uses no seed and accepts
+        zero or None.
     clash_distance : quantity or str, default='0.18 nm'
         Positive distance cutoff for close nonbonded heavy-atom pairs.
     skip_digestion : bool, default=False
@@ -138,6 +138,12 @@ def model_missing_loop(
     if engine not in {"PDBFixer", "ProMod3"}:
         raise NotImplementedMethodError(method=engine, caller=caller)
     if engine == "ProMod3":
+        if random_seed not in (0, None):
+            raise ArgumentError(
+                "random_seed",
+                caller=caller,
+                message="The deterministic ProMod3 profile uses no seed.",
+            )
         if engine_python is None:
             raise ArgumentError(
                 "engine_python",
