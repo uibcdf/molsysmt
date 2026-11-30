@@ -2,6 +2,11 @@
 
 ## Resume from here
 
+The active work is the joint Studio review. Continue it from the
+[Studio review and host handoff](#studio-review-and-host-handoff), then return to
+the joint documentation review at **Tools → Basic → Convert**. Prepare the
+coordinated MolSysMT and MolSysViewer 1.0.0 pair after the review.
+
 **Checkpoint reviewed 2026-11-18. Candidate preparation awaits Diego's
 authorization.** Both owners agree to use the reviewed MolSysMT and
 MolSysViewer bases for the 1.0.0 pair, with provisional builds 1 and 0,
@@ -28,6 +33,62 @@ maintainer decision in #334 and a corresponding consumer return in
 [MolSysViewer #315](https://github.com/uibcdf/molsysviewer/issues/315).
 Use the [frozen scope](release_1_0_scope.md) for issue admission and the dated
 sections below for earlier evidence.
+
+### Studio review and host handoff
+
+**2026-11-29.** The **MolSysMT** workspace in **Studio → Add-ons** opens on
+**Basic** and groups the existing tasks by their MolSysMT modules. **Structures**
+contains Transformations and Measurements. PhysChem and Molecular Mechanics
+also use the **Tools** selector to switch between their editors. Drafts are
+scoped to each editor and review confirmations expire on navigation.
+The title and navigation are in `d21acab55` and `0f32e3590`. The
+[addon contract](molsysviewer_addon.md#studio-module-navigation) and
+[user guide](../docs/content/user/tools/molsysviewer_tools.md) describe the
+current routes.
+
+**Contract-tested on nauta.** MolSysMT `0f32e3590` with MolSysViewer `4aa8e3aa`
+and Python 3.14 in `MolI_dev@3.14` passed 1,294 of 1,295 selected pytest cases
+using two workers. The existing inventory failure is the missing bound
+`h5msm.read_structure_column` route.
+[Panel regression](../tests/molsysviewer_molsysmt/test_module_panels.py) ·
+[Inventory guard](../devtools/tests/test_molsysviewer_tools_api_inventory.py).
+
+Chromium displayed the nine module tabs and all twelve editors through the
+Python host. The run calculated distances and recovered the centering draft
+after switching editors. A separate private JupyterLab run used the editable
+installation without a `PYTHONPATH` override and displayed the new tabs and
+the Structures distance controls. The course structure and the changed
+notebooks passed validation. Joint visual review and final installed-pair
+qualification remain pending.
+
+**Resume on ixtlilton.** The `TIMs` JupyHop session uses the intended
+`MolI_dev@3.14` kernel in `TcTIM/Untitled.ipynb`. A fresh process with that
+kernel's executable and working directory resolved the editable MolSysMT clone
+at `b8208fe8d` and reported the four former tabs. That explains why restarting
+the kernel could reproduce them. The clone was clean and its MolSysViewer
+revision was `4aa8e3aa`. The checkpoint was prepared on nauta for normal
+synchronization through Forgejo.
+
+1. In the ixtlilton MolSysMT clone, verify a clean `main`, then run
+   `git pull --ff-only origin main`. Check that `main` contains `0f32e3590`.
+2. Restart the `MolI_dev@3.14` kernel in the notebook. Verify the import origin
+   and panel names, then create the view again.
+
+   ```python
+   from molsysviewer_molsysmt import tools
+
+   print(tools.__file__)
+   print([panel.title for panel in tools.get_addon().panels])
+   ```
+
+3. Open **Studio → Add-ons → MolSysMT** and resume the joint review on **Basic**.
+   Record feedback against the exact sources visible from the kernel.
+
+The earlier nauta working tree is preserved locally in
+`archive/nauta-working-tree-20261129` at `de4091c3e`, including the Basic
+documentation drafts, their execution records, and other local development
+changes. Review differences against the shared `main` before carrying those
+drafts into a new checkpoint.
 
 ### BindingMT priority — 2026-11-25
 

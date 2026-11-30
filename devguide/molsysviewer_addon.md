@@ -68,6 +68,21 @@ This is not a promise that Studio mirrors every public MolSysMT function.
 Viewer owns its GUI, sessions, selections, scene state and reconciliation API;
 MolSysMT owns the scientific operation and molecular data fidelity.
 
+## Studio module navigation
+
+The `molsysmt` workspace appears as **MolSysMT** in **Studio → Add-ons**
+and opens on **Basic**. The panels follow the owning public MolSysMT
+modules. [Addon registration](../molsysviewer_molsysmt/tools.py) and
+[task routing](../molsysviewer_molsysmt/_module_panels.py) define the inventory.
+When a module has multiple editors, **Tools** switches between them. Each
+editor keeps its own bounded draft and expires reviews on exit.
+
+Update the matching [user guide](../docs/content/user/tools/molsysviewer_tools.md)
+and [routing tests](../tests/molsysviewer_molsysmt/test_module_panels.py)
+when adding or moving a task. The
+[Studio review checkpoint](release_1_0_status.md#studio-review-and-host-handoff)
+records the tested source and the host receiving procedure.
+
 ## Migration
 
 Migrate calls to retired addon editing/rendering APIs to native Viewer
