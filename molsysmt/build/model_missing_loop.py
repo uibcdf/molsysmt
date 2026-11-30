@@ -1,9 +1,12 @@
+import os
+from pathlib import Path
+
 from depdigest import dep_digest
 from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.argdigest.residue_insertions import DIGEST_OPTIONS
-from molsysmt._private.smonitor import NotImplementedMethodError
+from molsysmt._private.smonitor import ArgumentError, NotImplementedMethodError
 
 
 @signal(tags=["api", "build", "reconstruction"])
@@ -16,6 +19,7 @@ def model_missing_loop(
     *,
     detection_report=None,
     engine="PDBFixer",
+    engine_python=None,
     max_attempts=3,
     max_seconds=60.0,
     random_seed=0,
@@ -37,20 +41,26 @@ def model_missing_loop(
     detection_report : dict or None, default=None
         Optional report from ``get_missing_residues(return_report=True)``
         for mapping the gap to its source chain and flanking groups.
-    engine : str, default='PDBFixer'
-        Candidate provider. This version uses PDBFixer's ``addMissingAtoms``
-        with OpenMM on one CPU thread per attempt.
+    engine : {'PDBFixer', 'ProMod3'}, default='PDBFixer'
+        Candidate provider. PDBFixer uses ``addMissingAtoms`` with OpenMM.
+        ProMod3 searches its fragment database, closes fragments with CCD
+        and reconstructs the heavy side-chain atoms of the ranked proposals.
+    engine_python : str, path-like, or None, default=None
+        Path to the Python executable in the separate ProMod3 Conda
+        environment. Required for ProMod3. PDBFixer uses the current interpreter.
     max_attempts : int, default=3
         Maximum number of provider attempts, including timed-out, failed or
-        duplicate candidates.
+        duplicate candidates. For ProMod3 this caps the ranked proposals
+        reconstructed after the shared database search and closure stage.
     max_seconds : float, default=60.0
         Shared wall-clock budget in seconds for preparing the provider input
         and running attempts. The active attempt is stopped when its time
         expires. Assessment of a completed attempt can finish after the budget.
     random_seed : int or None, default=0
-        Starting seed. Zero starts with provider seed 1. None chooses a fresh
-        starting seed. Subsequent attempts increment the nonzero seed within
-        OpenMM's signed integer range. The report records each actual seed.
+        Starting seed. None chooses a fresh seed. PDBFixer starts at seed 1
+        when given zero and increments the seed on each attempt. ProMod3
+        receives a single CCD seed for the shortlist. The report records
+        the value supplied to the provider.
     clash_distance : quantity or str, default='0.18 nm'
         Positive distance cutoff for close nonbonded heavy-atom pairs.
     skip_digestion : bool, default=False
@@ -68,22 +78,26 @@ def model_missing_loop(
     Raises
     ------
     ArgumentError
-        If the gap, budget, detection report or cutoff is invalid.
+        If the gap, budget, detection report, cutoff or interpreter path is invalid.
     StructuralInconsistencyError
         If the observed flanks or required coordinate and chemical domains
         are absent or incompatible.
     NotImplementedMethodError
         If the requested engine is unsupported.
     LibraryNotFoundError
-        If PDBFixer or OpenMM is unavailable.
+        If a library required by the selected route is unavailable.
 
     Notes
     -----
     The supplied environment stays fixed in Cartesian space. Make periodic
-    chains whole before selecting this profile. Each attempt uses a separate
-    provider process. Seeds may converge to the same geometry. Candidates
-    within a maximum heavy-atom displacement of 0.0001 nm are reported
-    as duplicates.
+    chains whole before selecting this profile. PDBFixer uses a separate
+    process for each attempt. ProMod3 transports the selected chain's heavy
+    atoms by PDB to one process and assesses its shortlist against the
+    original coordinates and full environment. Its provider report records
+    the transport maps, database hashes, scoring parameters and versioned
+    software. If that process times out, the entire unfinished batch is lost.
+    Candidates within a maximum heavy-atom displacement of 0.0001 nm are
+    reported as duplicates.
 
     The screen requires every new C–N link to lie within the MolSysMT
     distance interval, adjacent angles from 90 to 150 degrees and zero
@@ -120,9 +134,30 @@ def model_missing_loop(
 
     .. versionadded:: 1.0.0
     """
-    if engine != "PDBFixer":
-        raise NotImplementedMethodError(
-            method=engine, caller="molsysmt.build.model_missing_loop"
+    caller = "molsysmt.build.model_missing_loop"
+    if engine not in {"PDBFixer", "ProMod3"}:
+        raise NotImplementedMethodError(method=engine, caller=caller)
+    if engine == "ProMod3":
+        if engine_python is None:
+            raise ArgumentError(
+                "engine_python",
+                caller=caller,
+                message="Supply the Python executable of the ProMod3 environment.",
+            )
+        # Preserve virtual-environment executable symlinks and their prefixes.
+        engine_python = Path(engine_python).expanduser().absolute()
+        if not engine_python.is_file() or not os.access(engine_python, os.X_OK):
+            raise ArgumentError(
+                "engine_python",
+                caller=caller,
+                value=engine_python,
+                message="The path must name an executable Python interpreter.",
+            )
+    elif engine_python is not None:
+        raise ArgumentError(
+            "engine_python",
+            caller=caller,
+            message="An explicit interpreter is supported only for ProMod3.",
         )
     from ._loop_modeling import model
 
@@ -134,4 +169,6 @@ def model_missing_loop(
         max_seconds,
         random_seed,
         clash_distance,
+        engine,
+        engine_python,
     )

@@ -2,6 +2,7 @@ engines = [
     "Amber",
     "Biopython",
     "PDBFixer",
+    "ProMod3",
     "OpenMM",
     "MDTraj",
     "LEaP",

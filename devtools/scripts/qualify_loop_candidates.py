@@ -12,8 +12,24 @@ import molsysmt as msm
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 from molsysmt.build._loop_modeling import _screen_geometry
+from molsysmt.build._promod3_loop import sequence
+from molsysmt.build._promod3_loop import stage as stage_promod3
 
-CASES = ("1cen", "trp-cage-1", "trp-cage-3", "1tcd")
+_REFERENCES = {
+    "1ubq-6": (
+        "1UBQ",
+        60,
+        65,
+        "056f98710cb2b36f633c45e41902a02eb446e82871da21ff2dd44f74a56ca0f6",
+    ),
+    "7rsa-11": (
+        "7RSA",
+        14,
+        24,
+        "715cece1a426fbcf0d6b4e93a6810f700dd8b9455a2eb666be71aaddd21f2846",
+    ),
+}
+CASES = ("1cen", "trp-cage-1", "trp-cage-3", "1tcd", *_REFERENCES)
 BACKBONE = ("N", "CA", "C", "O")
 PLAN_SCHEMA = "molsysmt.loop_benchmark_plan@1"
 CANDIDATE_SCHEMA = "molsysmt.loop_benchmark_candidates@1"
@@ -30,9 +46,19 @@ def write_json(path, document):
         stream.write("\n")
 
 
-def load_case(case):
-    code = "1l2y" if case.startswith("trp-cage") else case
-    path = Path(msm.__file__).parent / "data" / "bcif_gz" / f"{code}.bcif.gz"
+def load_case(case, reference_directory=None):
+    if case in _REFERENCES:
+        if reference_directory is None:
+            raise ValueError(f"Supply --reference-directory for {case}.")
+        code, start, end, expected = _REFERENCES[case]
+        path = reference_directory / f"{code}.cif"
+        if checksum(path) != expected:
+            raise ValueError(
+                f"The {code} reference checksum differs from the declared benchmark."
+            )
+    else:
+        code = "1l2y" if case.startswith("trp-cage") else case
+        path = Path(msm.__file__).parent / "data" / "bcif_gz" / f"{code}.bcif.gz"
     reference = msm.convert(path, to_form="molsysmt.MolSys", structure_indices=[0])
     if case == "1cen":
         gaps, report = msm.build.get_missing_residues(
@@ -58,6 +84,16 @@ def load_case(case):
             )
         withheld = by_chain[chain]
         removed = by_chain[0] + by_chain[1]
+    elif case in _REFERENCES:
+        group_ids = {str(index) for index in range(start, end + 1)}
+        withheld = [
+            int(i)
+            for i in reference.topology.chain_groups[chain]
+            if reference.topology.groups.group_id.iat[i] in group_ids
+        ]
+        if len(withheld) != len(group_ids):
+            raise ValueError(f"The declared withheld span is incomplete in {code}.")
+        removed = withheld
     else:
         withheld = [8] if case == "trp-cage-1" else [8, 9, 10]
         removed = withheld
@@ -71,65 +107,23 @@ def load_case(case):
     return path, source, {(chain, position): names}, None, reference, withheld
 
 
-def sequence(names):
-    letter = msm.element.group.get_1_letter_code_from_name
-    return "".join(letter(name) for name in names)
-
-
-def stage(case, directory):
-    path, source, gaps, _, _, _ = load_case(case)
+def stage(case, directory, reference_directory=None):
+    path, source, gaps, _, _, _ = load_case(case, reference_directory)
     (chain, position), names = next(iter(gaps.items()))
-    source_groups = [int(i) for i in source.topology.chain_groups[chain]]
-    observed = sequence(source.topology.groups.group_name.iloc[source_groups])
-    target = observed[:position] + sequence(names) + observed[position:]
-    selection = f'chain_index=={chain} and atom_type!="H"'
-    source_atoms = msm.select(source, selection=selection)
-    template = msm.extract(source, selection=source_atoms)
-
     directory.mkdir(parents=True, exist_ok=False)
-    pdb_path = directory / "observed.pdb"
-    msm.convert(template, to_form=str(pdb_path))
-    exported = msm.convert(pdb_path, to_form="molsysmt.MolSys")
-    if (
-        list(exported.topology.atoms.atom_name)
-        != list(template.topology.atoms.atom_name)
-        or list(exported.topology.atoms.group_index)
-        != list(template.topology.atoms.group_index)
-        or sequence(exported.topology.groups.group_name) != observed
-        or len(exported.topology.chain_groups) != 1
-    ):
-        raise ValueError("PDB export changed the atom or group correspondence.")
-    exported_xyz = puw.get_value(exported.structures.coordinates, to_unit="angstrom")
-    template_xyz = puw.get_value(template.structures.coordinates, to_unit="angstrom")
-    if not np.allclose(exported_xyz, template_xyz, atol=0.00051, rtol=0):
-        raise ValueError(
-            "PDB export changed coordinates beyond its rounding precision."
-        )
-
     plan = {
+        **stage_promod3(directory, source, chain, position, names),
         "schema": PLAN_SCHEMA,
         "case": case,
-        "structure_index": 0,
         "source_sha256": checksum(path),
-        "template_pdb_sha256": checksum(pdb_path),
-        "chain": chain,
-        "position": position,
-        "missing": names,
-        "model_sequence": target,
-        "template_sequence": observed[:position]
-        + "-" * len(names)
-        + observed[position:],
-        "export_atom_to_source_atom_indices": list(map(int, source_atoms)),
-        "export_group_to_source_group_indices": source_groups,
-        "environment_n_atoms": source.get_n_atoms(),
-        "provider_context": "selected_chain_heavy_atoms",
-        "assessment_context": "original_observed_system",
     }
+    if case in _REFERENCES:
+        plan["reference_pdb_id"] = _REFERENCES[case][0]
     write_json(directory / "plan.json", plan)
 
     # Remodel uses one-based group ordinals in the exported chain.
     blueprint = []
-    for ordinal, letter in enumerate(observed, 1):
+    for ordinal, letter in enumerate(plan["template_sequence"].replace("-", ""), 1):
         if ordinal == position + 1:
             blueprint.extend(f"0 X L PIKAA {name}" for name in sequence(names))
         suffix = f"L PIKAA {letter}" if ordinal in (position, position + 1) else "."
@@ -212,7 +206,7 @@ def measurement_values(array):
     return np.where(np.isfinite(array), array.astype(object), None).tolist()
 
 
-def assess(directory, batch, output):
+def assess(directory, batch, output, reference_directory=None):
     started = perf_counter()
     plan_path = directory / "plan.json"
     plan = json.loads(plan_path.read_text())
@@ -223,7 +217,9 @@ def assess(directory, batch, output):
         or plan["template_pdb_sha256"] != checksum(directory / "observed.pdb")
     ):
         raise ValueError("Candidate batch does not match the staged input.")
-    path, source, gaps, detection, reference, withheld = load_case(plan["case"])
+    path, source, gaps, detection, reference, withheld = load_case(
+        plan["case"], reference_directory
+    )
     key, names = next(iter(gaps.items()))
     if (
         checksum(path) != plan["source_sha256"]
@@ -343,6 +339,7 @@ def main():
     prepare = subparsers.add_parser("stage")
     prepare.add_argument("case", choices=CASES)
     prepare.add_argument("directory", type=Path)
+    prepare.add_argument("--reference-directory", type=Path)
     receive = subparsers.add_parser("assess")
     receive.add_argument("directory", type=Path)
     receive.add_argument("output", type=Path)
@@ -350,9 +347,10 @@ def main():
     providers.add_argument("--batch", type=Path)
     providers.add_argument("--rosetta-pdb", type=Path, nargs="+")
     receive.add_argument("--chain-index", type=int)
+    receive.add_argument("--reference-directory", type=Path)
     args = parser.parse_args()
     if args.operation == "stage":
-        stage(args.case, args.directory)
+        stage(args.case, args.directory, args.reference_directory)
         return
     if args.chain_index is not None and args.chain_index < 0:
         parser.error("--chain-index must be nonnegative")
@@ -366,7 +364,7 @@ def main():
         batch = rosetta_batch(
             plan, checksum(plan_path), args.rosetta_pdb, args.chain_index
         )
-    selected = assess(args.directory, batch, args.output)
+    selected = assess(args.directory, batch, args.output, args.reference_directory)
     print(f"Selected candidate: {selected if selected is not None else 'none'}")
 
 

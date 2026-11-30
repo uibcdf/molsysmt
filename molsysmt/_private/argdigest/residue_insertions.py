@@ -3,6 +3,8 @@
 import json
 from collections.abc import Mapping
 from numbers import Integral, Real
+from os import PathLike
+from pathlib import Path
 
 import numpy as np
 
@@ -82,6 +84,14 @@ def _attempts(max_attempts, caller=None):
     return _position(max_attempts, "max_attempts", caller, minimum=1)
 
 
+def _engine_python(engine_python, caller=None):
+    if engine_python is None:
+        return None
+    if isinstance(engine_python, (str, PathLike)) and engine_python:
+        return Path(engine_python)
+    raise ArgumentError("engine_python", caller=caller, value=engine_python)
+
+
 def _seconds(max_seconds, caller=None):
     if (
         isinstance(max_seconds, Real)
@@ -135,6 +145,7 @@ ARGUMENT_DIGESTERS = {
     "template_confidence": _confidence,
     "detection_report": _report,
     "engine": digest_engine,
+    "engine_python": _engine_python,
     "random_seed": digest_random_seed,
     "max_attempts": _attempts,
     "max_seconds": _seconds,

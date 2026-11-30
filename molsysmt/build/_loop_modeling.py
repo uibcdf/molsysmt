@@ -1,5 +1,6 @@
 """Resolve a gap, evaluate candidates, and retain the complete attempt ledger."""
 
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
@@ -20,6 +21,35 @@ _MAX_PROVIDER_SEED = 2**31 - 1
 _ADJACENT_ANGLE_BOUNDS = np.deg2rad([90.0, 150.0])
 _OMEGA_MAX_DEVIATION = np.deg2rad(30.0)
 _PLANARITY_REFERENCE = "https://doi.org/10.1002/pro.3330"
+_PROMOD3_REFERENCES = (
+    {
+        "id": "doi:10.1371/journal.pcbi.1008667",
+        "type": "article",
+        "title": "ProMod3—A versatile homology modelling toolbox",
+        "authors": [
+            "Studer, G.",
+            "Tauriello, G.",
+            "Bienert, S.",
+            "Biasini, M.",
+            "Johner, N.",
+            "Schwede, T.",
+        ],
+        "year": 2021,
+        "doi": "10.1371/journal.pcbi.1008667",
+        "url": "https://doi.org/10.1371/journal.pcbi.1008667",
+        "roles": ["reference_implementation"],
+    },
+    {
+        "id": "doi:10.1110/ps.0242703",
+        "type": "article",
+        "title": "Cyclic coordinate descent: A robotics algorithm for protein loop closure",
+        "authors": ["Canutescu, A. A.", "Dunbrack, R. L. Jr."],
+        "year": 2003,
+        "doi": "10.1110/ps.0242703",
+        "url": "https://doi.org/10.1110/ps.0242703",
+        "roles": ["scientific_method"],
+    },
+)
 
 
 def _gap(molecular_system, missing_residues, detection_report):
@@ -139,13 +169,19 @@ def _screen_geometry(geometry, generated):
 
 
 def model(
-    source, gaps, detection, max_attempts, max_seconds, random_seed, clash_distance
+    source,
+    gaps,
+    detection,
+    max_attempts,
+    max_seconds,
+    random_seed,
+    clash_distance,
+    engine,
+    engine_python,
 ):
     from molsysmt import __version__
     from molsysmt._private.scientific_attribution import credit_executed_software
     from molsysmt.native import MolSys, Structures
-
-    from ._pdbfixer_loop import attempt, stage
 
     if not puw.is_quantity(clash_distance) or not puw.check(
         clash_distance, dimensionality={"[L]": 1}
@@ -166,36 +202,62 @@ def model(
     if random_seed is None:
         start_seed = int(np.random.default_rng().integers(1, _MAX_PROVIDER_SEED + 1))
     else:
-        start_seed = max(1, random_seed)
-    stop = "attempt_limit"
+        start_seed = random_seed
+    software = {"molsysmt": __version__}
+    progress = {"software": software, "stop_reason": "attempt_limit"}
     started = monotonic()
+    deadline = started + max_seconds
     with TemporaryDirectory(prefix="molsysmt-loop-") as scratch:
         directory = Path(scratch)
-        stage(directory, source, xyz, chain, position, names)
-        for number in range(max_attempts):
-            remaining = max_seconds - (monotonic() - started)
-            if remaining <= 0:
-                stop = "time_budget"
-                break
-            seed = ((start_seed + number - 1) % _MAX_PROVIDER_SEED) + 1
-            result = attempt(directory, seed, remaining)
-            entry = {"attempt_index": number, "seed": seed, "status": result["status"]}
+        if engine == "PDBFixer":
+            from . import _pdbfixer_loop
+
+            _pdbfixer_loop.stage(directory, source, xyz, chain, position, names)
+            proposals = _pdbfixer_loop.attempts(
+                directory,
+                max(1, start_seed),
+                _MAX_PROVIDER_SEED,
+                max_attempts,
+                deadline,
+                progress,
+            )
+            method = "addMissingAtoms"
+        else:
+            from . import _promod3_loop
+
+            plan = _promod3_loop.stage(directory, source, chain, position, names)
+            (directory / "plan.json").write_text(
+                json.dumps(plan, allow_nan=False), encoding="utf-8"
+            )
+            progress["provider_input"] = plan
+            progress["provider_route"] = "external_python"
+            progress["engine_python"] = str(engine_python)
+            proposals = _promod3_loop.attempts(
+                directory,
+                engine_python,
+                start_seed % (_MAX_PROVIDER_SEED + 1),
+                max_attempts,
+                deadline,
+                progress,
+            )
+            method = "FillFromDatabase + ApplyCCD + ReconstructSidechains"
+
+        for number, result in enumerate(proposals):
+            entry = {
+                "attempt_index": number,
+                **{
+                    name: value
+                    for name, value in result.items()
+                    if name not in {"residues", "coordinate_unit"}
+                },
+            }
             attempts.append(entry)
-            if result["status"] == "time_budget":
-                stop = "time_budget"
+            if result["status"] in {"time_budget", "provider_terminated"}:
+                progress["stop_reason"] = result["status"]
                 break
-            if result["status"] == "provider_terminated":
-                stop = "provider_terminated"
-                entry["message"] = result["message"]
-                break
-            if result["status"] == "provider_error":
-                entry["message"] = result["message"]
+            if result["status"] != "modelled":
                 continue
-            entry["software"] = result["software"]
-            entry["transport_normalized_name_rows"] = result[
-                "transport_normalized_name_rows"
-            ]
-            residues = result["residues"]
+            residues = result.get("residues", ())
             if len(residues) != len(expected) or any(
                 not set(atoms) <= group.keys()
                 for atoms, group in zip(expected, residues)
@@ -206,7 +268,23 @@ def model(
                 {atom: group[atom] for atom in atoms}
                 for atoms, group in zip(expected, residues, strict=True)
             ]
-            positions = np.asarray([point for row in points for point in row.values()])
+            try:
+                positions = np.asarray(
+                    [point for row in points for point in row.values()], dtype=float
+                )
+            except (TypeError, ValueError):
+                entry["status"] = "invalid_coordinates"
+                continue
+            if (
+                positions.ndim != 2
+                or positions.shape[1] != 3
+                or not np.isfinite(positions).all()
+            ):
+                entry["status"] = "invalid_coordinates"
+                continue
+            unit = result.get("coordinate_unit", "nm")
+            if unit != "nm":
+                positions = puw.get_value(puw.quantity(positions, unit), to_unit="nm")
             duplicate = next(
                 (
                     index
@@ -219,9 +297,10 @@ def model(
             if duplicate is not None:
                 entry.update(status="duplicate", candidate_index=duplicate)
                 continue
+            vectors_nm = iter(positions)
             payload = {
                 key: [
-                    {name: puw.quantity(point, "nm") for name, point in row.items()}
+                    {name: puw.quantity(next(vectors_nm), "nm") for name in row}
                     for row in points
                 ]
             }
@@ -242,7 +321,6 @@ def model(
         for item in candidates
         if item["assessment"]["passes_geometry_screen"]
     ]
-    software = {"molsysmt": __version__}
     for entry in attempts:
         software.update(entry.get("software", {}))
     for provider in ("pdbfixer", "openmm"):
@@ -250,39 +328,42 @@ def model(
             credit_executed_software(
                 provider, software[provider], CALLER, method="PDBFixer.addMissingAtoms"
             )
-    return {
-        "candidates": candidates,
-        "report": {
-            "schema": "molsysmt.loop_modeling@1",
-            "engine": "PDBFixer",
-            "method": "addMissingAtoms",
-            "platform": "CPU",
-            "software": software,
-            "status": "accepted_candidates" if accepted else "no_accepted_candidate",
-            "max_attempts": max_attempts,
-            "max_seconds": max_seconds,
-            "elapsed_seconds": monotonic() - started,
-            "stop_reason": stop,
-            "random_seed": random_seed,
-            "attempts": attempts,
-            "accepted_candidate_indices": accepted,
-            "source_chain_index": chain,
-            "source_insertion_position": position,
-            "source_flank_group_indices": flanks,
-            "source_structure_index": 0,
-            "missing_residue_names": list(names),
-            "clash_cutoff": {"value": float(cutoff), "unit": "nm"},
-            "geometry_screen": {
-                "adjacent_angle_bounds": {
-                    "values": _ADJACENT_ANGLE_BOUNDS.copy(),
-                    "unit": "rad",
-                },
-                "omega_max_deviation_from_planarity": {
-                    "value": _OMEGA_MAX_DEVIATION,
-                    "unit": "rad",
-                },
-                "omega_reference": _PLANARITY_REFERENCE,
+    report = {
+        **progress,
+        "schema": "molsysmt.loop_modeling@1",
+        "engine": engine,
+        "method": method,
+        "platform": "CPU",
+        "status": "accepted_candidates" if accepted else "no_accepted_candidate",
+        "max_attempts": max_attempts,
+        "max_seconds": max_seconds,
+        "elapsed_seconds": monotonic() - started,
+        "random_seed": random_seed,
+        "attempts": attempts,
+        "accepted_candidate_indices": accepted,
+        "source_chain_index": chain,
+        "source_insertion_position": position,
+        "source_flank_group_indices": flanks,
+        "source_structure_index": 0,
+        "missing_residue_names": list(names),
+        "clash_cutoff": {"value": float(cutoff), "unit": "nm"},
+        "geometry_screen": {
+            "adjacent_angle_bounds": {
+                "values": _ADJACENT_ANGLE_BOUNDS.copy(),
+                "unit": "rad",
             },
-            "duplicate_tolerance": {"value": _DUPLICATE_TOLERANCE_NM, "unit": "nm"},
+            "omega_max_deviation_from_planarity": {
+                "value": _OMEGA_MAX_DEVIATION,
+                "unit": "rad",
+            },
+            "omega_reference": _PLANARITY_REFERENCE,
         },
+        "duplicate_tolerance": {"value": _DUPLICATE_TOLERANCE_NM, "unit": "nm"},
     }
+    if "promod3" in software:
+        from molsysmt._private.scientific_attribution import (
+            attach_scientific_attribution,
+        )
+
+        attach_scientific_attribution(report, CALLER, references=_PROMOD3_REFERENCES)
+    return {"candidates": candidates, "report": report}

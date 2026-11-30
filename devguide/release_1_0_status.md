@@ -786,6 +786,47 @@ The standalone CLI is still pending qualification. The ixtlilton checkout
 was inspected at `fc9354ee62a3fdf4d91a294e25b95203d791af83` and the checked
 installation and build locations had no compiled Remodel executable.
 
+#### Experimental ProMod3 integration and held-out controls
+
+Select `build.model_missing_loop(engine="ProMod3", engine_python=...)` and
+name the Python executable of a separate ProMod3 Conda environment. The
+[installation and example](../docs/content/user/tools/build/add_missing_residues.md#using-promod3-for-a-fragment-shortlist)
+use the Linux x86-64 Bioconda builds above. ProMod3 and OpenStructure are
+optional external runtime requirements of that interpreter. The MolSysMT
+Python installation retains its normal dependency contract. Its PDBFixer
+branch keeps the existing DepDigest guards and remains the default.
+
+The isolated process reads a PDB with verified chain order and an explicit
+gap alignment. MolSysMT validates and assesses the returned coordinates in
+nm against the full original system. The report records atom and group
+transport maps, build versions, fragment donors, scores, database hashes,
+the proposal budget and the termination reason. A missing library in the
+selected interpreter, a failed worker and a timed-out worker have distinct
+outcomes. The candidate generator is shared by the public operation and the
+benchmark. ProMod3 and CCD are credited in the returned report and through
+Ackredit when available. [Contract tests](../tests/build/test_model_missing_loop.py).
+
+Two further controls with observed loops use the first eligible internal
+DSSP coil for each chosen length range. Use structure index 0 and chain
+index 0. Remove the declared groups and keep the other observed coordinates
+for assessment. The original coordinates of the removed groups stay in the
+assessment process. The staged sequence includes their known identities.
+
+| Case argument | Reference | Withheld group IDs | Length |
+| --- | --- | --- | ---: |
+| `1ubq-6` | [1UBQ revision 1.3](https://www.rcsb.org/structure/1UBQ) | 60–65 | 6 |
+| `7rsa-11` | [7RSA](https://www.rcsb.org/structure/7RSA) | 14–24 | 11 |
+
+Place the RCSB mmCIF files `1UBQ.cif` and `7RSA.cif` in a reference directory
+and pass it as `--reference-directory` to `stage` and `assess`. The driver
+verifies their SHA-256 checksums. The benchmark excludes returned fragments
+from the reference PDB entry and database stretches with at least 90% identity
+over paired columns covering at least 80% of the reference chain. It uses
+OpenStructure's BLOSUM62 global alignment with gap-open −11 and gap-extension
+−1 before CCD and ranking. This screens the donors returned by the distributed
+index. It does not reconstruct a new fragment index. The thresholds and
+excluded entries are retained in the result. [ProMod3 benchmark precedent](https://doi.org/10.1371/journal.pcbi.1008667).
+
 #### Evidence required for closure
 
 - Demonstrate at least one documented, reproducible route for loops longer

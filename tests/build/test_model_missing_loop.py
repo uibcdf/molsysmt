@@ -1,13 +1,17 @@
 """Check provider execution, screening, and the finite attempt ledger."""
 
+import json
 import subprocess
+import sys
+from hashlib import sha256
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 import molsysmt as msm
 from molsysmt import pyunitwizard as puw
-from molsysmt._private.smonitor import ArgumentError
+from molsysmt._private.smonitor import ArgumentError, LibraryNotFoundError
 
 
 @pytest.fixture
@@ -104,3 +108,125 @@ def test_terminal_requests_and_invalid_budgets_fail_before_provider_execution(
     for budget in ({"max_attempts": 0}, {"max_seconds": float("nan")}):
         with pytest.raises(ArgumentError):
             msm.build.model_missing_loop(observed_peptide, {(0, 1): ["GLY"]}, **budget)
+
+
+@pytest.fixture
+def promod3_control():
+    reference = msm.convert(
+        msm.systems["Trp-Cage"]["1l2y.bcif.gz"], structure_indices=[0]
+    )
+    source = msm.extract(reference, selection="group_index!=8")
+    gap = {(0, 8): [reference.topology.groups.group_name.iat[8]]}
+    indices = msm.select(reference, selection='group_index==8 and atom_type!="H"')
+    names = reference.topology.atoms.atom_name.iloc[indices]
+    xyz = puw.get_value(reference.structures.coordinates, to_unit="angstrom")[0]
+    points = dict(zip(names, xyz[indices].tolist(), strict=True))
+    return source, gap, points
+
+
+def test_promod3_uses_explicit_interpreter_and_reports_fragment_provenance(
+    promod3_control, monkeypatch
+):
+    source, gap, points = promod3_control
+    before = source.structures.coordinates.copy()
+    engine_python = Path(sys.executable)
+
+    def run(command, **options):
+        assert command[:2] == [str(engine_python), "-I"]
+        assert command[-4:] == ["--limit", "2", "--seed", "123"]
+        assert 0 < options["timeout"] < 10
+        assert options["env"]["OMP_NUM_THREADS"] == "1"
+        assert options["env"]["PM3_OPENMM_CPU_THREADS"] == "1"
+        plan_path = Path(command[3]) / "plan.json"
+        plan = json.loads(plan_path.read_text())
+        assert plan["template_sequence"].count("-") == 1
+        donor = {"structure_id": "control", "chain_name": "A"}
+        rows = [
+            {
+                "candidate_id": i,
+                "fragment_info": donor,
+                "residue_coordinates_angstrom": [points],
+            }
+            for i in (4, 9)
+        ]
+        Path(command[4]).write_text(
+            json.dumps(
+                {
+                    "schema": "molsysmt.promod3_loop_candidates@1",
+                    "plan_sha256": sha256(plan_path.read_bytes()).hexdigest(),
+                    "packages": [{"name": "promod3", "version": "3.7.1"}],
+                    "database_sha256": {"frag_db.dat": "control"},
+                    "candidates": rows,
+                }
+            )
+        )
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    result = msm.build.model_missing_loop(
+        source,
+        gap,
+        engine="ProMod3",
+        engine_python=engine_python,
+        max_attempts=2,
+        max_seconds=10,
+        random_seed=123,
+    )
+    report = result["report"]
+    assert report["provider_route"] == "external_python"
+    assert report["software"]["promod3"] == "3.7.1"
+    assert report["provider_input"]["environment_n_atoms"] == source.get_n_atoms()
+    assert report["provider_search"]["database_sha256"]["frag_db.dat"] == "control"
+    assert [row["status"] for row in report["attempts"]] == ["modelled", "duplicate"]
+    assert report["attempts"][0]["fragment_info"]["structure_id"] == "control"
+    assert report["accepted_candidate_indices"] == [0]
+    assert any(
+        item["id"] == "software:promod3:3.7.1"
+        for item in report["attribution"]["items"]
+    )
+    (candidate,) = result["candidates"]
+    (residue,) = candidate["residue_coordinates"][next(iter(gap))]
+    for name, coordinates in residue.items():
+        np.testing.assert_allclose(
+            puw.get_value(coordinates, to_unit="angstrom"), points[name]
+        )
+    np.testing.assert_array_equal(
+        puw.get_value(source.structures.coordinates, to_unit="nm"),
+        puw.get_value(before, to_unit="nm"),
+    )
+
+
+@pytest.mark.parametrize(
+    "failure", ["time_budget", "provider_error", "missing_library"]
+)
+def test_promod3_distinguishes_worker_failures(promod3_control, monkeypatch, failure):
+    source, gap, _ = promod3_control
+
+    def run(command, **options):
+        if failure == "time_budget":
+            raise subprocess.TimeoutExpired(command, options["timeout"])
+        if failure == "missing_library":
+            Path(command[4]).write_text(
+                '{"status":"missing_library","library":"promod3"}'
+            )
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    options = {"engine": "ProMod3", "engine_python": sys.executable}
+    if failure == "missing_library":
+        with pytest.raises(LibraryNotFoundError, match="ProMod3 Conda environment"):
+            msm.build.model_missing_loop(source, gap, **options)
+    else:
+        result = msm.build.model_missing_loop(source, gap, **options)
+        assert result["candidates"] == []
+        assert result["report"]["stop_reason"] == failure
+        assert [row["status"] for row in result["report"]["attempts"]] == [failure]
+
+
+def test_promod3_requires_an_executable_at_the_declared_path(promod3_control, tmp_path):
+    source, gap, _ = promod3_control
+    for engine_python in (None, tmp_path / "missing-python"):
+        with pytest.raises(ArgumentError, match="Python"):
+            msm.build.model_missing_loop(
+                source, gap, engine="ProMod3", engine_python=engine_python
+            )

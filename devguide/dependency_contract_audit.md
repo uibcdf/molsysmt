@@ -13,6 +13,12 @@ source manifest named by `devtools/dependency_contract.toml`; those SHAs do
 not define public version floors.
 
 Installation hints are acquisition metadata, independently of hard/soft status.
+`build.model_missing_loop(engine='ProMod3')` selects a separate Conda Python
+executable explicitly. ProMod3 and OpenStructure are strictly optional
+requirements of that interpreter. Its tested Bioconda builds and receiving
+checks are recorded under [longer internal loops](release_1_0_status.md#plan-for-longer-internal-loops).
+The MolSysMT environment continues to resolve the PDBFixer profile through DepDigest.
+
 Ackredit remains optional and MolSysViewer remains required; both advertise
 their reviewed `uibcdf` Conda route with `pypi=None`. A required provider may
 use a named Conda route instead of a PyPI hint, but its plain package name

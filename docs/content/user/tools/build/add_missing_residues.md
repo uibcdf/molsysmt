@@ -132,6 +132,46 @@ quality depend on the observed flanks and the chosen generator.
 [PDBFixer documentation](https://github.com/openmm/pdbfixer/blob/master/Manual.html) ·
 [Peptide torsion windows](https://doi.org/10.1002/pro.3330).
 
+### Using ProMod3 for a fragment shortlist
+
+Install ProMod3 in a separate Conda environment. The Linux x86-64 profile
+uses ProMod3 3.7.1, OpenStructure 2.12.0 and Python 3.12. Supply the path to
+that environment's Python executable when selecting the engine.
+[ProMod3 packages](https://anaconda.org/bioconda/promod3/files).
+
+```bash
+conda create --name molsysmt-promod3 --override-channels \
+    --channel conda-forge --channel bioconda \
+    python=3.12 promod3=3.7.1 openstructure=2.12.0
+```
+
+```python
+from pathlib import Path
+
+# Use the path from `conda env list` for your ProMod3 environment.
+provider_python = Path("/path/to/molsysmt-promod3/bin/python")
+trial = msm.build.model_missing_loop(
+    molsys, gap, engine="ProMod3", engine_python=provider_python,
+    max_attempts=12, max_seconds=60,
+)
+accepted_indices = trial["report"]["accepted_candidate_indices"]
+```
+
+ProMod3 searches its fragment library, applies cyclic coordinate descent and
+ranks the closed fragments by its `cbeta` and `clash` scores. `max_attempts`
+caps the number of ranked proposals for which it rebuilds side chains.
+`max_seconds` also bounds the preceding database search and closure. A timeout
+returns an empty result with a `time_budget` stop reason.
+
+The provider receives the selected chain's heavy atoms. MolSysMT assesses
+each proposal against the full original system, including any other chains,
+ligands and waters. The report records the input maps, database checksums,
+donor identifiers, scores and software versions. Inspect the accepted
+candidates before choosing one for insertion. A candidate can pass local
+geometry checks and still differ substantially from the experimental loop.
+[ProMod3 method](https://doi.org/10.1371/journal.pcbi.1008667) ·
+[Cyclic coordinate descent](https://doi.org/10.1110/ps.0242703).
+
 ## What is kept and what is dropped
 
 The retained atoms keep their coordinates and IDs. Their indices may

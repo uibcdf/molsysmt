@@ -328,6 +328,8 @@ SOFTWARE = {
     ),
     "openmm": dict(title="OpenMM", url="https://openmm.org"),
     "pdbfixer": dict(title="PDBFixer", url="https://github.com/openmm/pdbfixer"),
+    "promod3": dict(title="ProMod3", url="https://openstructure.org/promod3/"),
+    "openstructure": dict(title="OpenStructure", url="https://openstructure.org/"),
     "molsysmt": dict(
         title="MolSysMT",
         authors=["Prada-Gracia, Diego", "Moreno-Vargas, Liliana M."],
