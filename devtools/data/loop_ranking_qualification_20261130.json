@@ -1,0 +1,1075 @@
+{
+  "schema": "molsysmt.loop_ranking_qualification@1",
+  "date": "2026-11-30",
+  "host": "ixtlilton",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+  "cpu": "Intel Xeon E5-2630 v4",
+  "python": "3.14.10",
+  "numpy": "2.5.5",
+  "openmm": "8.6.1.dev-b399af4",
+  "molsysmt_runtime_commit": "a6600f4e8910d8dca4c56c0aa01072cbc1949317",
+  "ranking_driver_sha256": "ce85fda530c31fcee71d6851e055ee5b9e6e0ca63c6924c2710341d3c6768c35",
+  "refinement_driver_sha256": "82c5f3065e4e7437f992ffb55bfafbb6a735e38ed2ee017a33ea5933f1f1925a",
+  "provider": "ProMod3 3.7.1 / OpenStructure 2.12.0",
+  "cpu_platform_properties": {
+    "Threads": "1",
+    "DeterministicForces": "true"
+  },
+  "forcefield_resources_sha256": {
+    "amber14-all.xml": "96d635545c36ce248e37d23ea82fa05ce4d2e1a6a42cd6d0ec5db3cfe30ca44c",
+    "amber14/protein.ff14SB.xml": "d9f9779c09d67cd5f8bc657692f174ffab14c469dfd06d560ac1899fa7e976b8",
+    "amber14/tip3p.xml": "3f4b188dbcb6c02863230eaca231e927fb6bf3307ce947d8a50d0f46f6dd83d9"
+  },
+  "timing_policy": "Fresh single-threaded processes with ordinary OS caches; wall time includes startup and preparation.",
+  "cases": [
+    {
+      "schema": "molsysmt.loop_ranking_benchmark@1",
+      "case": "1ubq-6",
+      "source_sha256": "056f98710cb2b36f633c45e41902a02eb446e82871da21ff2dd44f74a56ca0f6",
+      "assessment_sha256": "38250c5f03fece3734bfd052800e86d39bf97eaab4eaa0c1dc0327bf0ab013cc",
+      "plan_sha256": "737c7c42c51d10e831cb99520f8cdee4fb2e28b2dee032dac2c75ad2a6bf8eba",
+      "candidates": [
+        {
+          "candidate_id": 66,
+          "stream": "provider_order",
+          "provider_rank": 1,
+          "clash_rank": 48,
+          "status": "geometry_rejected",
+          "receipt_sha256": "448f1483dead0af24f6ef7f87699dd6e0af3be3d81895daf2689e063a77c6502",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": false,
+          "omega_error_degrees": 13.033080107541307,
+          "backbone_shift_angstrom": 2.041241452319315,
+          "chi1_error_degrees": 15.978370600422055,
+          "n_chi1_groups": 6,
+          "contact_group_pairs": 6,
+          "raw_backbone_rmsd_angstrom": 2.564800592977214,
+          "refined_backbone_rmsd_angstrom": 3.0144920314984187,
+          "ca_handedness_disagreements": 1,
+          "process": {
+            "elapsed_s": 4.95,
+            "peak_rss_kib": 305396
+          }
+        },
+        {
+          "candidate_id": 334,
+          "stream": "original_clash_order",
+          "provider_rank": 38,
+          "clash_rank": 1,
+          "status": "accepted",
+          "receipt_sha256": "16e2462fd05ed52827b7cd55cb08a0e2faadcb133c46d56c2f7f33ad3f34b26a",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 6.90179924668301,
+          "backbone_shift_angstrom": 0.8890182518316094,
+          "chi1_error_degrees": 17.771812401894085,
+          "n_chi1_groups": 6,
+          "contact_group_pairs": 8,
+          "raw_backbone_rmsd_angstrom": 0.9853918980569393,
+          "refined_backbone_rmsd_angstrom": 0.4990882761511862,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 6.1,
+            "peak_rss_kib": 305796
+          }
+        },
+        {
+          "candidate_id": 340,
+          "stream": "backbone_diversity",
+          "provider_rank": 2,
+          "clash_rank": 3,
+          "status": "geometry_rejected",
+          "receipt_sha256": "a3d8497ca6f797226b155bda2b622721696f7a0eb35de5fad1c831482e2a017a",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 13.784453929763226,
+          "backbone_shift_angstrom": 1.4604302805647003,
+          "chi1_error_degrees": 23.039893104449007,
+          "n_chi1_groups": 6,
+          "contact_group_pairs": 7,
+          "raw_backbone_rmsd_angstrom": 7.189537394722286,
+          "refined_backbone_rmsd_angstrom": 7.779097044703254,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 8.05,
+            "peak_rss_kib": 305588
+          }
+        },
+        {
+          "candidate_id": 393,
+          "stream": "provider_order",
+          "provider_rank": 3,
+          "clash_rank": 8,
+          "status": "accepted",
+          "receipt_sha256": "d4bf8be376fd2c467c93d884f5e26e1192fb65ba638f5c309310e83bd9ffc0a1",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 16.9402160549756,
+          "backbone_shift_angstrom": 1.8074733231408349,
+          "chi1_error_degrees": 25.363432768692377,
+          "n_chi1_groups": 6,
+          "contact_group_pairs": 3,
+          "raw_backbone_rmsd_angstrom": 5.528328805567045,
+          "refined_backbone_rmsd_angstrom": 5.758222460207606,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 6.84,
+            "peak_rss_kib": 305744
+          }
+        },
+        {
+          "candidate_id": 573,
+          "stream": "original_clash_order",
+          "provider_rank": 47,
+          "clash_rank": 2,
+          "status": "geometry_rejected",
+          "receipt_sha256": "fda7a147e945c74e88ad9b9fc6ef58e4715352947a686b1eece084c391a359d3",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 20.3045287381481,
+          "backbone_shift_angstrom": 1.4951681199728084,
+          "chi1_error_degrees": 25.837303237014694,
+          "n_chi1_groups": 6,
+          "contact_group_pairs": 5,
+          "raw_backbone_rmsd_angstrom": 2.423728400798884,
+          "refined_backbone_rmsd_angstrom": 2.095166864697087,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 7.38,
+            "peak_rss_kib": 305644
+          }
+        },
+        {
+          "candidate_id": 72,
+          "stream": "backbone_diversity",
+          "provider_rank": 27,
+          "clash_rank": 29,
+          "status": "accepted",
+          "receipt_sha256": "0422e72dd2d4221c1c5fd46fa33748dd67628835662a7e861cc30d91d8fb282d",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": false,
+          "omega_error_degrees": 13.490951286807894,
+          "backbone_shift_angstrom": 1.4980441817566856,
+          "chi1_error_degrees": 17.56742184640722,
+          "n_chi1_groups": 6,
+          "contact_group_pairs": 6,
+          "raw_backbone_rmsd_angstrom": 5.639077790184143,
+          "refined_backbone_rmsd_angstrom": 5.902211135121551,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 7.76,
+            "peak_rss_kib": 306112
+          }
+        },
+        {
+          "candidate_id": 407,
+          "stream": "provider_order",
+          "provider_rank": 4,
+          "clash_rank": 15,
+          "status": "accepted",
+          "receipt_sha256": "beab1568e9eb649f95a087cb645675fafa45ec6d0e1aee360200468ab78caed5",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 10.314805337841632,
+          "backbone_shift_angstrom": 2.0160641729858706,
+          "chi1_error_degrees": 7.259169692295101,
+          "n_chi1_groups": 6,
+          "contact_group_pairs": 4,
+          "raw_backbone_rmsd_angstrom": 5.69809699631949,
+          "refined_backbone_rmsd_angstrom": 6.52981375536996,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 7.41,
+            "peak_rss_kib": 306008
+          }
+        },
+        {
+          "candidate_id": 345,
+          "stream": "original_clash_order",
+          "provider_rank": 31,
+          "clash_rank": 4,
+          "status": "accepted",
+          "receipt_sha256": "444aad5f0eb2f374a40c46d53f1f98cda58f816c8ab4da84dfe80052677e4485",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 7.485127599832631,
+          "backbone_shift_angstrom": 1.4934404498134939,
+          "chi1_error_degrees": 18.545879275155706,
+          "n_chi1_groups": 6,
+          "contact_group_pairs": 7,
+          "raw_backbone_rmsd_angstrom": 2.038398424389868,
+          "refined_backbone_rmsd_angstrom": 1.7600031547224668,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 7.03,
+            "peak_rss_kib": 305656
+          }
+        },
+        {
+          "candidate_id": 630,
+          "stream": "backbone_diversity",
+          "provider_rank": 12,
+          "clash_rank": 6,
+          "status": "accepted",
+          "receipt_sha256": "fe9b176d16c32f80366a2bb57ff3001e9d2d70e19b9704a643e393f237754f16",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 13.313466457126559,
+          "backbone_shift_angstrom": 1.4336737824234975,
+          "chi1_error_degrees": 12.397371529166634,
+          "n_chi1_groups": 6,
+          "contact_group_pairs": 6,
+          "raw_backbone_rmsd_angstrom": 3.715839058702444,
+          "refined_backbone_rmsd_angstrom": 4.517755801298265,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 6.99,
+            "peak_rss_kib": 305472
+          }
+        },
+        {
+          "candidate_id": 458,
+          "stream": "provider_order",
+          "provider_rank": 5,
+          "clash_rank": 12,
+          "status": "accepted",
+          "receipt_sha256": "62dd0b75c438bf271c8028d46b9d5dc49393a1493681ca4c0285624be5337851",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 7.733630028434711,
+          "backbone_shift_angstrom": 1.9750913079383186,
+          "chi1_error_degrees": 15.566668012819196,
+          "n_chi1_groups": 6,
+          "contact_group_pairs": 5,
+          "raw_backbone_rmsd_angstrom": 2.965001509469898,
+          "refined_backbone_rmsd_angstrom": 1.7970991789068678,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 6.84,
+            "peak_rss_kib": 305764
+          }
+        },
+        {
+          "candidate_id": 633,
+          "stream": "original_clash_order",
+          "provider_rank": 46,
+          "clash_rank": 5,
+          "status": "geometry_rejected",
+          "receipt_sha256": "0c76f73861c31d8581398ddf5efa52a14476b80c4a24d04a71930b365a082fa0",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": false,
+          "omega_error_degrees": 20.799224211353987,
+          "backbone_shift_angstrom": 2.4679216110098214,
+          "chi1_error_degrees": 9.801386728334867,
+          "n_chi1_groups": 6,
+          "contact_group_pairs": 5,
+          "raw_backbone_rmsd_angstrom": 2.1879572251089825,
+          "refined_backbone_rmsd_angstrom": 2.5749722759724913,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 7.89,
+            "peak_rss_kib": 306464
+          }
+        },
+        {
+          "candidate_id": 235,
+          "stream": "backbone_diversity",
+          "provider_rank": 42,
+          "clash_rank": 37,
+          "status": "accepted",
+          "receipt_sha256": "ff94d0d79bfc731c7a48fbcb8ab3f07eeff8cb0f8ce74c86a78578b5b63c2233",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 11.535866354274129,
+          "backbone_shift_angstrom": 2.228391409679414,
+          "chi1_error_degrees": 15.058230925482295,
+          "n_chi1_groups": 6,
+          "contact_group_pairs": 5,
+          "raw_backbone_rmsd_angstrom": 5.168657586856408,
+          "refined_backbone_rmsd_angstrom": 5.672308461035129,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 7.25,
+            "peak_rss_kib": 305632
+          }
+        }
+      ],
+      "budgets": [
+        {
+          "budget": 6,
+          "completed": 6,
+          "accepted": 3,
+          "orders": {
+            "provider_order": [
+              393,
+              72,
+              334
+            ],
+            "original_clash_order": [
+              334,
+              393,
+              72
+            ],
+            "peptide_planarity": [
+              334,
+              72,
+              393
+            ],
+            "backbone_preservation": [
+              334,
+              72,
+              393
+            ],
+            "chi1_rotamer_centers": [
+              72,
+              334,
+              393
+            ],
+            "retained_protein_contacts": [
+              334,
+              72,
+              393
+            ]
+          },
+          "recovery": {
+            "provider_order": {
+              "first": 5.758222460207606,
+              "best_of_first_three": 0.4990882761511862,
+              "best_in_pool": 0.4990882761511862,
+              "best_rank": 3
+            },
+            "original_clash_order": {
+              "first": 0.4990882761511862,
+              "best_of_first_three": 0.4990882761511862,
+              "best_in_pool": 0.4990882761511862,
+              "best_rank": 1
+            },
+            "peptide_planarity": {
+              "first": 0.4990882761511862,
+              "best_of_first_three": 0.4990882761511862,
+              "best_in_pool": 0.4990882761511862,
+              "best_rank": 1
+            },
+            "backbone_preservation": {
+              "first": 0.4990882761511862,
+              "best_of_first_three": 0.4990882761511862,
+              "best_in_pool": 0.4990882761511862,
+              "best_rank": 1
+            },
+            "chi1_rotamer_centers": {
+              "first": 5.902211135121551,
+              "best_of_first_three": 0.4990882761511862,
+              "best_in_pool": 0.4990882761511862,
+              "best_rank": 2
+            },
+            "retained_protein_contacts": {
+              "first": 0.4990882761511862,
+              "best_of_first_three": 0.4990882761511862,
+              "best_in_pool": 0.4990882761511862,
+              "best_rank": 1
+            }
+          },
+          "sum_refinement_elapsed_s": 41.08,
+          "peak_refinement_rss_kib": 306112
+        },
+        {
+          "budget": 12,
+          "completed": 12,
+          "accepted": 8,
+          "orders": {
+            "provider_order": [
+              393,
+              407,
+              458,
+              630,
+              72,
+              345,
+              334,
+              235
+            ],
+            "original_clash_order": [
+              334,
+              345,
+              630,
+              393,
+              458,
+              407,
+              72,
+              235
+            ],
+            "peptide_planarity": [
+              334,
+              345,
+              458,
+              407,
+              235,
+              630,
+              72,
+              393
+            ],
+            "backbone_preservation": [
+              334,
+              630,
+              345,
+              72,
+              393,
+              458,
+              407,
+              235
+            ],
+            "chi1_rotamer_centers": [
+              407,
+              630,
+              235,
+              458,
+              72,
+              334,
+              345,
+              393
+            ],
+            "retained_protein_contacts": [
+              334,
+              345,
+              630,
+              72,
+              458,
+              235,
+              407,
+              393
+            ]
+          },
+          "recovery": {
+            "provider_order": {
+              "first": 5.758222460207606,
+              "best_of_first_three": 1.7970991789068678,
+              "best_in_pool": 0.4990882761511862,
+              "best_rank": 7
+            },
+            "original_clash_order": {
+              "first": 0.4990882761511862,
+              "best_of_first_three": 0.4990882761511862,
+              "best_in_pool": 0.4990882761511862,
+              "best_rank": 1
+            },
+            "peptide_planarity": {
+              "first": 0.4990882761511862,
+              "best_of_first_three": 0.4990882761511862,
+              "best_in_pool": 0.4990882761511862,
+              "best_rank": 1
+            },
+            "backbone_preservation": {
+              "first": 0.4990882761511862,
+              "best_of_first_three": 0.4990882761511862,
+              "best_in_pool": 0.4990882761511862,
+              "best_rank": 1
+            },
+            "chi1_rotamer_centers": {
+              "first": 6.52981375536996,
+              "best_of_first_three": 4.517755801298265,
+              "best_in_pool": 0.4990882761511862,
+              "best_rank": 6
+            },
+            "retained_protein_contacts": {
+              "first": 0.4990882761511862,
+              "best_of_first_three": 0.4990882761511862,
+              "best_in_pool": 0.4990882761511862,
+              "best_rank": 1
+            }
+          },
+          "sum_refinement_elapsed_s": 84.49,
+          "peak_refinement_rss_kib": 306464
+        }
+      ],
+      "diagnosis_sha256": "949535c2cc70b4146f65a9ae1cc05f68f04091ad6d8161373d42d802fa089e21",
+      "n_assessed_candidates": 48,
+      "n_raw_admissible": 1,
+      "best_raw_rmsd_angstrom_in_assessment": 0.9853918980569393,
+      "comparison_process": {
+        "elapsed_s": 2.29,
+        "peak_rss_kib": 181700
+      }
+    },
+    {
+      "schema": "molsysmt.loop_ranking_benchmark@1",
+      "case": "7rsa-11",
+      "source_sha256": "715cece1a426fbcf0d6b4e93a6810f700dd8b9455a2eb666be71aaddd21f2846",
+      "assessment_sha256": "12562608642608ff02757011c7bfd57475a3f8437b09cf6cd7e00fda63c7f70b",
+      "plan_sha256": "627fa28bcf0b2d2b7c455a88bf794198b50996417a1fce60ed1bfc78cda1c591",
+      "candidates": [
+        {
+          "candidate_id": 136,
+          "stream": "provider_order",
+          "provider_rank": 1,
+          "clash_rank": 26,
+          "status": "geometry_rejected",
+          "receipt_sha256": "edd04aa7b60b04b54132611e8726356bf58c8662575a55d7dcdeafce549133bb",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 33.5222223150468,
+          "backbone_shift_angstrom": 1.3892540949731977,
+          "chi1_error_degrees": 20.636902123163082,
+          "n_chi1_groups": 9,
+          "contact_group_pairs": 8,
+          "raw_backbone_rmsd_angstrom": 7.035222097259604,
+          "refined_backbone_rmsd_angstrom": 7.189512646841659,
+          "ca_handedness_disagreements": 2,
+          "process": {
+            "elapsed_s": 12.56,
+            "peak_rss_kib": 328724
+          }
+        },
+        {
+          "candidate_id": 119,
+          "stream": "original_clash_order",
+          "provider_rank": 54,
+          "clash_rank": 1,
+          "status": "accepted",
+          "receipt_sha256": "8489203860230f04121292e5141c7551e43aff2efead59437c6512d72fe2262a",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 7.907401273958014,
+          "backbone_shift_angstrom": 1.2994396069201037,
+          "chi1_error_degrees": 13.910551099637024,
+          "n_chi1_groups": 9,
+          "contact_group_pairs": 14,
+          "raw_backbone_rmsd_angstrom": 3.2428810171447924,
+          "refined_backbone_rmsd_angstrom": 2.641410413331832,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 8.9,
+            "peak_rss_kib": 328036
+          }
+        },
+        {
+          "candidate_id": 148,
+          "stream": "backbone_diversity",
+          "provider_rank": 167,
+          "clash_rank": 165,
+          "status": "geometry_rejected",
+          "receipt_sha256": "0caf06228b03236d9ca7420388e0ea98187200d8621b07ae8b8402863b55f2ca",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": false,
+          "omega_error_degrees": 23.16289075516574,
+          "backbone_shift_angstrom": 1.5075567228888178,
+          "chi1_error_degrees": 17.590688287148065,
+          "n_chi1_groups": 9,
+          "contact_group_pairs": 32,
+          "raw_backbone_rmsd_angstrom": 13.23138289158096,
+          "refined_backbone_rmsd_angstrom": 13.186473521950884,
+          "ca_handedness_disagreements": 1,
+          "process": {
+            "elapsed_s": 6.65,
+            "peak_rss_kib": 328840
+          }
+        },
+        {
+          "candidate_id": 155,
+          "stream": "provider_order",
+          "provider_rank": 2,
+          "clash_rank": 50,
+          "status": "accepted",
+          "receipt_sha256": "4cef417360ab115aa6f4b19c241fe63a5b67691a14011a5a74a5529e8189a079",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 6.539029774736946,
+          "backbone_shift_angstrom": 2.1324775060273113,
+          "chi1_error_degrees": 19.42417171268049,
+          "n_chi1_groups": 9,
+          "contact_group_pairs": 10,
+          "raw_backbone_rmsd_angstrom": 6.727217810715719,
+          "refined_backbone_rmsd_angstrom": 6.642959997306708,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 11.53,
+            "peak_rss_kib": 328316
+          }
+        },
+        {
+          "candidate_id": 141,
+          "stream": "original_clash_order",
+          "provider_rank": 42,
+          "clash_rank": 2,
+          "status": "accepted",
+          "receipt_sha256": "517defbe3a705451133db2d868d9a27e241937ac89d7ab3c1bcec8d55f70d196",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 11.859239699768167,
+          "backbone_shift_angstrom": 1.74566334629718,
+          "chi1_error_degrees": 10.099060661611517,
+          "n_chi1_groups": 9,
+          "contact_group_pairs": 8,
+          "raw_backbone_rmsd_angstrom": 4.505972021013537,
+          "refined_backbone_rmsd_angstrom": 4.283272939147036,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 10.55,
+            "peak_rss_kib": 328396
+          }
+        },
+        {
+          "candidate_id": 16,
+          "stream": "backbone_diversity",
+          "provider_rank": 174,
+          "clash_rank": 164,
+          "status": "geometry_rejected",
+          "receipt_sha256": "5421f2d2e9b00cac90051702625e7958f007dd1df113833913c3fceb04d95690",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 31.82716628634455,
+          "backbone_shift_angstrom": 1.461071902132186,
+          "chi1_error_degrees": 36.5631873784959,
+          "n_chi1_groups": 9,
+          "contact_group_pairs": 52,
+          "raw_backbone_rmsd_angstrom": 9.928469989277563,
+          "refined_backbone_rmsd_angstrom": 10.039606423002429,
+          "ca_handedness_disagreements": 2,
+          "process": {
+            "elapsed_s": 12.8,
+            "peak_rss_kib": 329144
+          }
+        },
+        {
+          "candidate_id": 63,
+          "stream": "provider_order",
+          "provider_rank": 3,
+          "clash_rank": 23,
+          "status": "accepted",
+          "receipt_sha256": "44614b4d961065af119cc4d92c323c038b7841a537696c6b2b8fe87b7500e686",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 10.495467141245433,
+          "backbone_shift_angstrom": 2.707992657527509,
+          "chi1_error_degrees": 15.943598192055598,
+          "n_chi1_groups": 9,
+          "contact_group_pairs": 5,
+          "raw_backbone_rmsd_angstrom": 7.022534299748791,
+          "refined_backbone_rmsd_angstrom": 6.379771000598287,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 11.33,
+            "peak_rss_kib": 328556
+          }
+        },
+        {
+          "candidate_id": 60,
+          "stream": "original_clash_order",
+          "provider_rank": 20,
+          "clash_rank": 3,
+          "status": "geometry_rejected",
+          "receipt_sha256": "057531461ff6a9706343bfdd29fcbcba262b8a0b3694ab4e490a4eb8d23271fb",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 6.1081557132624615,
+          "backbone_shift_angstrom": 1.210089237486271,
+          "chi1_error_degrees": 9.252277150178722,
+          "n_chi1_groups": 9,
+          "contact_group_pairs": 8,
+          "raw_backbone_rmsd_angstrom": 6.003590068839723,
+          "refined_backbone_rmsd_angstrom": 6.088446451001025,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 8.69,
+            "peak_rss_kib": 329212
+          }
+        },
+        {
+          "candidate_id": 177,
+          "stream": "backbone_diversity",
+          "provider_rank": 139,
+          "clash_rank": 142,
+          "status": "geometry_rejected",
+          "receipt_sha256": "1ae33843fda9f3fd6635455fe89dcb0b4a1a9e6dd5be31c5dee4bb523b9e767e",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": false,
+          "omega_error_degrees": 31.36061017766697,
+          "backbone_shift_angstrom": 2.0175651314210508,
+          "chi1_error_degrees": 37.202619404294616,
+          "n_chi1_groups": 9,
+          "contact_group_pairs": 27,
+          "raw_backbone_rmsd_angstrom": 6.533519601000278,
+          "refined_backbone_rmsd_angstrom": 5.837420945363272,
+          "ca_handedness_disagreements": 2,
+          "process": {
+            "elapsed_s": 13.7,
+            "peak_rss_kib": 328944
+          }
+        },
+        {
+          "candidate_id": 53,
+          "stream": "provider_order",
+          "provider_rank": 4,
+          "clash_rank": 35,
+          "status": "geometry_rejected",
+          "receipt_sha256": "3cc777f5279e7072e4e8ba80102e7416095e035261220486930a94fd388fa2a0",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 14.403004268508905,
+          "backbone_shift_angstrom": 1.3861972550153339,
+          "chi1_error_degrees": 23.973250110354563,
+          "n_chi1_groups": 9,
+          "contact_group_pairs": 7,
+          "raw_backbone_rmsd_angstrom": 4.04518261763704,
+          "refined_backbone_rmsd_angstrom": 4.589625656776106,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 9.14,
+            "peak_rss_kib": 328340
+          }
+        },
+        {
+          "candidate_id": 62,
+          "stream": "original_clash_order",
+          "provider_rank": 40,
+          "clash_rank": 4,
+          "status": "accepted",
+          "receipt_sha256": "928bd98f6e0d0fea57b34a57b1402c2bd27c60d9fda1900290eb0486fd1ea156",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": true,
+          "omega_error_degrees": 7.4955602166358855,
+          "backbone_shift_angstrom": 1.4286044286491382,
+          "chi1_error_degrees": 10.680922844754283,
+          "n_chi1_groups": 9,
+          "contact_group_pairs": 9,
+          "raw_backbone_rmsd_angstrom": 3.8495843272996146,
+          "refined_backbone_rmsd_angstrom": 4.576643579589396,
+          "ca_handedness_disagreements": 0,
+          "process": {
+            "elapsed_s": 9.25,
+            "peak_rss_kib": 328872
+          }
+        },
+        {
+          "candidate_id": 173,
+          "stream": "backbone_diversity",
+          "provider_rank": 170,
+          "clash_rank": 152,
+          "status": "geometry_rejected",
+          "receipt_sha256": "18c1df312f823f0c5f4f6fc5ace4aa457b15a2605e4377014e6b477fd686d665",
+          "openmm_version": "8.6.1.dev-b399af4",
+          "forcefield_resources": [
+            "amber14-all.xml",
+            "amber14/tip3p.xml"
+          ],
+          "converged": false,
+          "omega_error_degrees": 36.82561566665652,
+          "backbone_shift_angstrom": 0.8852156312715366,
+          "chi1_error_degrees": 34.16770633521765,
+          "n_chi1_groups": 9,
+          "contact_group_pairs": 30,
+          "raw_backbone_rmsd_angstrom": 11.305382479702743,
+          "refined_backbone_rmsd_angstrom": 11.367801966561398,
+          "ca_handedness_disagreements": 2,
+          "process": {
+            "elapsed_s": 9.74,
+            "peak_rss_kib": 328540
+          }
+        }
+      ],
+      "budgets": [
+        {
+          "budget": 6,
+          "completed": 6,
+          "accepted": 3,
+          "orders": {
+            "provider_order": [
+              155,
+              141,
+              119
+            ],
+            "original_clash_order": [
+              119,
+              141,
+              155
+            ],
+            "peptide_planarity": [
+              155,
+              119,
+              141
+            ],
+            "backbone_preservation": [
+              119,
+              141,
+              155
+            ],
+            "chi1_rotamer_centers": [
+              141,
+              119,
+              155
+            ],
+            "retained_protein_contacts": [
+              119,
+              155,
+              141
+            ]
+          },
+          "recovery": {
+            "provider_order": {
+              "first": 6.642959997306708,
+              "best_of_first_three": 2.641410413331832,
+              "best_in_pool": 2.641410413331832,
+              "best_rank": 3
+            },
+            "original_clash_order": {
+              "first": 2.641410413331832,
+              "best_of_first_three": 2.641410413331832,
+              "best_in_pool": 2.641410413331832,
+              "best_rank": 1
+            },
+            "peptide_planarity": {
+              "first": 6.642959997306708,
+              "best_of_first_three": 2.641410413331832,
+              "best_in_pool": 2.641410413331832,
+              "best_rank": 2
+            },
+            "backbone_preservation": {
+              "first": 2.641410413331832,
+              "best_of_first_three": 2.641410413331832,
+              "best_in_pool": 2.641410413331832,
+              "best_rank": 1
+            },
+            "chi1_rotamer_centers": {
+              "first": 4.283272939147036,
+              "best_of_first_three": 2.641410413331832,
+              "best_in_pool": 2.641410413331832,
+              "best_rank": 2
+            },
+            "retained_protein_contacts": {
+              "first": 2.641410413331832,
+              "best_of_first_three": 2.641410413331832,
+              "best_in_pool": 2.641410413331832,
+              "best_rank": 1
+            }
+          },
+          "sum_refinement_elapsed_s": 62.99,
+          "peak_refinement_rss_kib": 329144
+        },
+        {
+          "budget": 12,
+          "completed": 12,
+          "accepted": 5,
+          "orders": {
+            "provider_order": [
+              155,
+              63,
+              62,
+              141,
+              119
+            ],
+            "original_clash_order": [
+              119,
+              141,
+              62,
+              63,
+              155
+            ],
+            "peptide_planarity": [
+              155,
+              62,
+              119,
+              63,
+              141
+            ],
+            "backbone_preservation": [
+              119,
+              62,
+              141,
+              155,
+              63
+            ],
+            "chi1_rotamer_centers": [
+              141,
+              62,
+              119,
+              63,
+              155
+            ],
+            "retained_protein_contacts": [
+              119,
+              155,
+              62,
+              141,
+              63
+            ]
+          },
+          "recovery": {
+            "provider_order": {
+              "first": 6.642959997306708,
+              "best_of_first_three": 4.576643579589396,
+              "best_in_pool": 2.641410413331832,
+              "best_rank": 5
+            },
+            "original_clash_order": {
+              "first": 2.641410413331832,
+              "best_of_first_three": 2.641410413331832,
+              "best_in_pool": 2.641410413331832,
+              "best_rank": 1
+            },
+            "peptide_planarity": {
+              "first": 6.642959997306708,
+              "best_of_first_three": 2.641410413331832,
+              "best_in_pool": 2.641410413331832,
+              "best_rank": 3
+            },
+            "backbone_preservation": {
+              "first": 2.641410413331832,
+              "best_of_first_three": 2.641410413331832,
+              "best_in_pool": 2.641410413331832,
+              "best_rank": 1
+            },
+            "chi1_rotamer_centers": {
+              "first": 4.283272939147036,
+              "best_of_first_three": 2.641410413331832,
+              "best_in_pool": 2.641410413331832,
+              "best_rank": 3
+            },
+            "retained_protein_contacts": {
+              "first": 2.641410413331832,
+              "best_of_first_three": 2.641410413331832,
+              "best_in_pool": 2.641410413331832,
+              "best_rank": 1
+            }
+          },
+          "sum_refinement_elapsed_s": 124.84,
+          "peak_refinement_rss_kib": 329212
+        }
+      ],
+      "diagnosis_sha256": "91e6b347b9b8340f9a22fb8e045d4bca003ebd6e70e9ed20cf6c46547b0bbaca",
+      "n_assessed_candidates": 183,
+      "n_raw_admissible": 0,
+      "best_raw_rmsd_angstrom_in_assessment": 2.8905845536057764,
+      "comparison_process": {
+        "elapsed_s": 2.52,
+        "peak_rss_kib": 200840
+      }
+    }
+  ],
+  "refinement_mode": "omega_restraints",
+  "refinement": {
+    "hydrogen_pH": 7.0,
+    "hydrogen_seed": 711,
+    "max_iterations": 350,
+    "obstacle_distance_nm": 0.2,
+    "obstacle_stiffness_kj_per_mol_nm2": 5000.0,
+    "omega_stiffness_kj_per_mol": 100.0
+  },
+  "contact_distance_nm": 0.35,
+  "rotamer_table_sha256": "e135199d1dc5784c9e2a685784f11c49d5748f866b30fb4166261942a63b9d8e",
+  "criteria": {
+    "provider_order": [
+      "provider_rank",
+      1
+    ],
+    "original_clash_order": [
+      "clash_rank",
+      1
+    ],
+    "peptide_planarity": [
+      "omega_error_degrees",
+      1
+    ],
+    "backbone_preservation": [
+      "backbone_shift_angstrom",
+      1
+    ],
+    "chi1_rotamer_centers": [
+      "chi1_error_degrees",
+      1
+    ],
+    "retained_protein_contacts": [
+      "contact_group_pairs",
+      -1
+    ]
+  }
+}

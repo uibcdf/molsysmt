@@ -955,6 +955,100 @@ needs a contract for prepared chemistry, fixed atoms and the treatment of
 unparameterized groups. The observed RMSD spread and the pending ranking
 and native fixed-flank comparisons keep #689 open.
 
+#### Ranking the same refined loop candidates
+
+**2026-11-30, ixtlilton.** The development cases are the six-residue gap in
+1UBQ and the eleven-residue gap in 7RSA. The pools of six and twelve come from
+the previous assessments of 48 and 183 ProMod3 3.7.1 candidates, respectively.
+The selection cycles through the next unselected candidate in provider order,
+the next in the original clash order, and the candidate with the largest
+minimum backbone RMSD to the selected candidates in the fixed coordinate
+system. Diversity ties use provider order. The first six entries of each
+twelve-candidate plan form the smaller pool.
+
+All candidates receive the same `omega_restraints` refinement and the existing
+geometry screen. The [ranking driver](../devtools/scripts/qualify_loop_ranking.py)
+compares the original two orders with four criteria calculated after refinement.
+
+- Peptide planarity starts with the smallest RMS angular deviation of omega
+  from the nearer cis or trans plane.
+- Backbone preservation starts with the smallest backbone RMSD to the
+  unrefined candidate in the fixed coordinate system.
+- Rotamer agreement starts with the smallest RMS deviation of χ1 from the
+  nearest Top8000 center for each eligible residue. The score omits proline
+  rings and uses the bundled side-chain atom naming and periodic angles.
+  [Top8000 table, provenance and license](../molsysmt/data/databases/side_chain_rotamers/README.md).
+- Retained protein contacts start with the greatest number of distinct
+  loop–observed amino-acid group pairs with a heavy-atom distance at most
+  0.35 nm. The contact score excludes the two directly flanking groups.
+  The geometry screen still includes the complete observed environment.
+
+Ranking ties use provider order. The driver computes each order before using
+the stored experimental RMSDs. The observed coordinates are preserved exactly
+by each refinement. The evaluation reports the first result, the lowest RMSD
+among the first three, and the lowest RMSD over all admissible candidates in
+each pool. Absolute force-field energies require comparable chemical
+assignments and parameters across candidates. The separately prepared
+hydrogens in this run make that comparison a separate experiment.
+
+| Case | Pool size | Geometry screen passes | Best admissible RMSD (Å) | Relaxation time (s) | Peak RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1UBQ | 6 | 3 | 0.499 | 41.08 | 298.9 |
+| 1UBQ | 12 | 8 | 0.499 | 84.49 | 299.3 |
+| 7RSA | 6 | 3 | 2.641 | 62.99 | 321.4 |
+| 7RSA | 12 | 5 | 2.641 | 124.84 | 321.5 |
+
+| Ordering at budget 12 | 1UBQ first / best of three (Å) | 7RSA first / best of three (Å) |
+| --- | ---: | ---: |
+| Provider order | 5.758 / 1.797 | 6.643 / 4.577 |
+| Original clash order | 0.499 / 0.499 | 2.641 / 2.641 |
+| Peptide planarity | 0.499 / 0.499 | 6.643 / 2.641 |
+| Backbone preservation | 0.499 / 0.499 | 2.641 / 2.641 |
+| Rotamer agreement | 6.530 / 4.518 | 4.283 / 2.641 |
+| Retained protein contacts | 0.499 / 0.499 | 2.641 / 2.641 |
+
+The original clash order placed the lowest-RMSD admissible candidate first
+in both pools for both systems. At budget 12, provider order placed these
+candidates seventh in 1UBQ and fifth in 7RSA among the admissible results.
+The two larger pools produced more admissible candidates and kept the same
+minimum RMSD. All four 7RSA candidates chosen by the diversity step failed the
+geometry screen. Each had one or two Cα handedness disagreements against the
+reserved structure. No admissible candidate had such a disagreement. One
+admissible 1UBQ trial reached the iteration budget before convergence.
+
+The timings add the independent, single-threaded relaxation processes with
+ordinary OS caches and include interpreter startup and preparation. Ranking
+the complete pools, including input loading and score calculation, took 2.29
+and 2.52 seconds. The runs used Linux x86-64, an Intel Xeon E5-2630 v4,
+Python 3.14.10, NumPy 2.5.5 and OpenMM `8.6.1.dev-b399af4`. The two frozen
+selection plans reproduced byte for byte. [Measurements, rankings and checksums](../devtools/data/loop_ranking_qualification_20261130.json).
+
+Keep the original clash order as the ranking baseline for independent cases
+of six to eight and nine to twelve residues. For 7RSA, improving the measured
+minimum requires finding an admissible conformation closer to the reference.
+Compare diversity strategies that preserve stereochemistry and flank geometry
+before increasing the candidate budget. The conclusions apply to the refined
+pools tested here. Scientific qualification of #689 still needs the independent
+cases and a fixed-flank generation comparison.
+
+To reproduce a pool, use its assessed candidate batch and matching clash
+diagnosis from `qualify_loop_refinement`. Run the refinement for each ID in
+the frozen plan. Store the receipt as `<case>-<candidate_id>.json`, such as
+`1ubq-6-334.json`, and run the comparison over that directory.
+
+```bash
+export OPENMM_DEFAULT_PLATFORM=CPU OPENMM_CPU_THREADS=1 OMP_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+python -m devtools.scripts.qualify_loop_ranking plan \
+    "$assessment" "$diagnosis" "$run_dir/plan.json" --budgets 6 12
+timeout 75s python -m devtools.scripts.qualify_loop_refinement \
+    "$assessment" "$receipts/$case-$candidate_id.json" \
+    --reference-directory "$references" --candidate "$candidate_id" --modes omega_restraints
+python -m devtools.scripts.qualify_loop_ranking compare \
+    "$assessment" "$run_dir/plan.json" "$receipts" "$run_dir/comparison.json" \
+    --reference-directory "$references"
+```
+
 #### Evidence required for closure
 
 - Demonstrate at least one documented, reproducible route for loops longer
