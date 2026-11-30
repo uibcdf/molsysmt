@@ -2,9 +2,14 @@
 
 ## Resume from here
 
-The active work is the joint Studio review. Continue it from the
-[Studio review and host handoff](#studio-review-and-host-handoff), then return to
-the joint documentation review at **Tools → Basic → Convert**. Prepare the
+**Loop modeling, 2026-11-30.** Resume #689 on
+`dev/loop-provider-benchmark-689` from the
+[benchmark checkpoint](#loop-modeling-benchmark-checkpoint). Keep CCD as the
+reference and test a different source of conformations for 7RSA.
+
+**Joint review and release.** Continue from the
+[Studio review and host handoff](#studio-review-and-host-handoff), then return
+to the joint documentation review at **Tools → Basic → Convert**. Prepare the
 coordinated MolSysMT and MolSysViewer 1.0.0 pair after the review.
 
 **Checkpoint reviewed 2026-11-18. Candidate preparation awaits Diego's
@@ -613,6 +618,78 @@ six-residue 1CEN case already shows a failure of both tested PDBFixer
 attempts and illustrates the value of screening a fragment shortlist in the
 original molecular environment. [Comparison record](../devtools/data/loop_provider_comparison_20261129.json).
 
+#### Loop-modeling benchmark checkpoint
+
+**2026-11-30.** The work branch is `dev/loop-provider-benchmark-689`. Use its
+committed drivers and evidence from a clean checkout. The measured checkpoints
+are `a6600f4e8` for fixed-environment relaxation, `cf88578e1` for ranking the
+same refined candidates, and `62f7ea718` for the paired CCD and KIC comparison.
+
+- **Public route.** `build.model_missing_loop(engine="ProMod3", engine_python=...)`
+  is experimental and takes the path to the separate interpreter. The
+  PDBFixer default and the registration of optional engines are described in
+  the [integration section](#experimental-promod3-integration-and-held-out-controls).
+- **Benchmark baseline.** Use ProMod3 fragment generation with CCD, the
+  original clash order, and OpenMM `omega_restraints` relaxation with the
+  observed atoms fixed. The ranking study covers 24 relaxations. The KIC
+  study adds 19 relaxations with a single pivot triple per case. The live CCD
+  replay recovered the first twelve candidate identities, scores and
+  coordinates in both cases. Seventeen targeted tests passed through
+  pytest-receptor. [Ranking record](../devtools/data/loop_ranking_qualification_20261130.json)
+  · [Paired closure record](../devtools/data/loop_kinematic_closure_qualification_20261130.json).
+- **Next comparison.** Keep 1UBQ and 7RSA as development cases. Test a
+  different source of backbone conformations for 7RSA. Fix the candidate
+  budget and selection rule before using the withheld coordinates. Record
+  both observed flank junctions, carbonyl orientation, Cα handedness, close
+  pairs and backbone RMSD before and after the common relaxation. Preserve
+  1CEN as the deposited-gap feasibility control.
+- **Qualification pending.** Independent observed loops in the six-to-eight
+  and nine-to-twelve residue ranges, a fixed-flank generation comparison,
+  and the remaining [evidence for issue closure](#evidence-required-for-closure)
+  are still open under [Forgejo #689](https://git.uibcdf.org/MolI/molsysmt/issues/689).
+  The measurements qualify the named development runs.
+
+For a fresh replay, set `references` to the directory with the two
+[reference mmCIF files](#experimental-promod3-integration-and-held-out-controls)
+and set `PROMOD3_PYTHON` to the executable in the separate ProMod3 environment.
+Run the remaining Python commands in the MolSysMT development environment.
+Create a new scratch directory for each case. This rebuilds the staged input,
+the donor-screened CCD assessment, the clash diagnosis and the nested ranking
+plan needed by the later relaxation and KIC commands.
+
+```bash
+run_dir=$(mktemp -d)
+case_id=7rsa-11
+limit=183
+# For 1ubq-6, use limit=48.
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+export OPENMM_DEFAULT_PLATFORM=CPU OPENMM_CPU_THREADS=1
+python -m devtools.scripts.qualify_loop_candidates stage \
+    "$case_id" "$run_dir/case" --reference-directory "$references"
+timeout 60s "$PROMOD3_PYTHON" devtools/scripts/_promod3_loop_benchmark.py \
+    "$run_dir/case" "$run_dir/ccd.json" --limit "$limit"
+python -m devtools.scripts.qualify_loop_candidates assess \
+    "$run_dir/case" "$run_dir/ccd-assessment.json" --batch "$run_dir/ccd.json" \
+    --reference-directory "$references"
+timeout 85s python -m devtools.scripts.qualify_loop_refinement \
+    "$run_dir/ccd-assessment.json" "$run_dir/ccd-diagnosis.json" \
+    --reference-directory "$references"
+python -m devtools.scripts.qualify_loop_ranking plan \
+    "$run_dir/ccd-assessment.json" "$run_dir/ccd-diagnosis.json" \
+    "$run_dir/ranking-plan.json" --budgets 6 12
+```
+
+Keep the assessment, diagnosis and ranking plan together. Staging both
+downloaded references reproduced the original maps and PDB atom records.
+The timestamp in the PDB header changes its hash on a fresh run. Each
+generated plan binds to its own PDB, and later receipts bind to the assessment
+from that run. Check donor identities, geometry and rankings against the
+committed receipts. Use the
+[ranking](#ranking-the-same-refined-loop-candidates) and
+[KIC](#testing-kinematic-closure-on-matched-fragment-donors) sections for
+relaxation and comparison. Follow the shared resource policy and run one
+worker per benchmark.
+
 #### Work order
 
 1. **Define the comparison set.** Keep the one- and three-residue controls
@@ -815,11 +892,14 @@ assessment process. The staged sequence includes their known identities.
 | Case argument | Reference | Withheld group IDs | Length |
 | --- | --- | --- | ---: |
 | `1ubq-6` | [1UBQ revision 1.3](https://www.rcsb.org/structure/1UBQ) | 60–65 | 6 |
-| `7rsa-11` | [7RSA](https://www.rcsb.org/structure/7RSA) | 14–24 | 11 |
+| `7rsa-11` | [7RSA revision 2.1](https://www.rcsb.org/structure/7RSA) | 14–24 | 11 |
 
-Place the RCSB mmCIF files `1UBQ.cif` and `7RSA.cif` in a reference directory
-and pass it as `--reference-directory` to `stage` and `assess`. The driver
-verifies their SHA-256 checksums. The benchmark excludes returned fragments
+Save the RCSB downloads [1UBQ.cif](https://files.rcsb.org/download/1UBQ.cif)
+and [7RSA.cif](https://files.rcsb.org/download/7RSA.cif) in the directory used
+as `--reference-directory`. The files retrieved on 2026-11-30 matched both
+SHA-256 values pinned in the
+[benchmark driver](../devtools/scripts/qualify_loop_candidates.py). The driver
+checks those hashes on each load. The benchmark excludes returned fragments
 from the reference PDB entry and database stretches with at least 90% identity
 over paired columns covering at least 80% of the reference chain. It uses
 OpenStructure's BLOSUM62 global alignment with gap-open −11 and gap-extension
