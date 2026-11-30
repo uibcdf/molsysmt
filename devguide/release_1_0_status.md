@@ -537,6 +537,81 @@ comparison through the coordinate-insertion API.
 [ProMod3 pipeline](https://openstructure.org/promod3/3.7.0/modelling/pipeline/) ·
 [Loop candidates and CCD](https://openstructure.org/promod3/3.7.0/modelling/loop_candidates/).
 
+### Plan for longer internal loops
+
+The maintainer deferred this improvement to a later development block on
+2026-11-29. [Forgejo #689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
+tracks the open work. The initial PDBFixer profile and the independent
+comparison above supply the baseline.
+
+The one- and three-residue Trp-Cage cases are short-gap controls for
+insertion, geometry and coordinate correspondence. The extended benchmark
+targets internal loops with six or more missing residues. The working
+expectation is that PDBFixer may be useful for short gaps up to about five
+residues. Measure this range before advertising support by length. The
+six-residue 1CEN case already shows a failure of both tested PDBFixer
+attempts and illustrates the value of screening a fragment shortlist in the
+original molecular environment. [Comparison record](../devtools/data/loop_provider_comparison_20261129.json).
+
+#### Work order
+
+1. **Define the comparison set.** Keep the one- and three-residue controls
+   and add four- and five-residue gaps to test the PDBFixer expectation.
+   Include experimentally observed loops with six to eight and nine to
+   twelve residues from several proteins. Reserve the loop coordinates and
+   supply the same known sequence, observed flanks and molecular environment
+   to every method that can receive them. Include 1CEN as a natural missing
+   loop with ligand and waters. Use its geometry and contacts to measure
+   feasibility. Use the held-out loops for recovery accuracy, excluding their
+   source structures and close homologues from fragment-library controls.
+   Record the context actually supplied to each engine.
+2. **Turn the ProMod3 result into an optional route.** Use the fragment
+   shortlist as the first candidate provider. Keep execution in an explicit
+   external environment and record the provider, database revision, candidate
+   budget and selection rule. Send multiple distinct proposals to MolSysMT
+   for assessment against the original system. Reuse `add_missing_residues`
+   and `assess_peptide_junctions` and return the coordinates and evidence
+   through the existing candidate contract. Keep any provider changes to the
+   anchors out of the final insertion. [ProMod3 fragment candidates](https://openstructure.org/promod3/3.7.0/modelling/loop_candidates/).
+3. **Prototype reusable native steps.** Start with versioned donor fragments
+   ranked by agreement with both flanks and sequence compatibility. Reuse
+   `get_missing_residue_coordinates_from_template` for suitable donors and
+   test cyclic coordinate descent (CCD) when a rigid fit leaves a junction
+   open. Adapt the native peptide templates and rotamer tools to complete
+   candidate side chains before insertion. Profile fragment search and closure
+   before deciding which kernels benefit from Rust. [FREAD](https://doi.org/10.1002/prot.22658) ·
+   [Canutescu and Dunbrack CCD](https://doi.org/10.1110/ps.0242703) ·
+   [Native side-chain evidence](#proline-rings-and-partially-observed-side-chains--2026-11-29).
+4. **Evaluate additional methods where the benchmark shows a gap.** Use
+   MODELLER DOPE loop refinement or Rosetta next-generation KIC as a distinct
+   comparison when their installations and licenses are available. Consider
+   kinematic closure for the native path if fragment fit and CCD give too few
+   distinct closed candidates. Evaluate optional OpenMM refinement with fixed
+   observed atoms and explicit parameter coverage as a separate stage after
+   closure. Praxis can register validated protocols that compose these
+   operations with different budgets and selection rules. [MODELLER](https://salilab.org/modeller/10.8/manual/) ·
+   [Rosetta NGK](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0063090).
+
+#### Evidence required for closure
+
+- Demonstrate at least one documented, reproducible route for loops longer
+  than five residues. Reproduce a passing 1CEN candidate with the complete
+  observed environment and publish the held-out results for both loop-length
+  ranges. State the scope that the measured cases support.
+- Report the number of distinct candidates and the rate of finding an
+  admissible candidate separately from the quality of the selected candidate.
+  Measure both terminal junctions, internal peptide geometry, handedness,
+  torsions and contacts with the retained environment. Measure backbone RMSD
+  against the reserved coordinates after aligning on the observed flanks.
+  Keep reference coordinates out of candidate generation and ranking. Report
+  setup cost, wall time, peak memory and attempt budgets for the same cases.
+- Verify exact correspondence and preservation of the observed coordinates.
+  Cover empty results, unsupported inputs, timeouts and provider failures.
+  Record measured units, method, engine, versions, parameters, seeds and
+  fragment provenance. Use ArgDigest, DepDigest and SMonitor at the supported
+  boundaries, and credit the executed methods and data with Ackredit and
+  the documentation.
+
 ### Native rotamer placement — 2026-11-29
 
 [Forgejo #690](https://git.uibcdf.org/MolI/molsysmt/issues/690) uses a shared
