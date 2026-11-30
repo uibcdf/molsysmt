@@ -16,7 +16,7 @@ def test_categorical_group_structure_mapping_and_source_lifetime(mode, units):
     with msv.demo["pentalanine"] as seed:
         with msv.new_view(seed.molsys, structure_indices=[0, 8, 2]) as view:
             sent = transport(view)
-            panel = mount(view)
+            panel = mount(view, module="structure")
             before = snapshot(view)
             atoms = [20, 10, 6, 20]
             groups = list(
@@ -79,7 +79,7 @@ def test_categorical_group_structure_mapping_and_source_lifetime(mode, units):
 def test_invalid_vocabulary_is_rejected_before_calculation():
     with msv.demo["pentalanine"] as view:
         sent = transport(view)
-        panel = mount(view)
+        panel = mount(view, module="structure")
         packet = act(
             view,
             sent,

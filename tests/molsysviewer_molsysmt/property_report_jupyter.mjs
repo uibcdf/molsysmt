@@ -15,7 +15,7 @@ let expected;
 const panel=p=>p.locator('.msm-analysis').first();
 const close=(a,b)=>assert.ok(Math.abs(a-b)<=Math.max(1e-9,5e-9*Math.abs(b)),`${a} versus ${b}`);
 async function rows(e){return e.locator('[data-rows] tr').evaluateAll(nodes=>nodes.map(tr=>Array.from(tr.querySelectorAll('td'),td=>{const text=td.textContent;return text!==''&&Number.isFinite(Number(text))?Number(text):text;})));}
-async function prepare(p,task){if(!await panel(p).isVisible())await openMolecularPanel(p,'analysis');const e=panel(p);if(await e.locator('[data-family="property"]').getAttribute('aria-pressed')!=='true')await e.locator('[data-family="property"]').click();await e.locator('[data-task]:enabled').waitFor();await e.locator('[data-task]').selectOption(task);await e.locator('[data-task]:enabled').waitFor();await e.locator('[data-first] [data-source]').selectOption('indices');await e.locator('[data-first] [data-indices]').fill('20,10,6,20');return e;}
+async function prepare(p,task){const module=task==='sequence'?'topology':['bonds','blocks','rings'].includes(task)?'chemical_states':task==='secondary_structure'?'structure':'physchem';await openMolecularPanel(p,module,p,'analysis');const e=panel(p);await e.locator('[data-task]:enabled').waitFor();await e.locator('[data-task]').selectOption(task);await e.locator('[data-task]:enabled').waitFor();await e.locator('[data-first] [data-source]').selectOption('indices');await e.locator('[data-first] [data-indices]').fill('20,10,6,20');return e;}
 async function calculate(e,success=true){await e.locator('[data-calculate]').click();await e.locator('[data-calculate]:enabled').waitFor();if(success)await e.locator('[data-report]').waitFor();else await e.locator('[data-status]').filter({hasText:/\S/}).waitFor();}
 try{
  browser=await chromium.launch({headless:true,executablePath:config.chromium,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -27,7 +27,7 @@ try{
   await page.goto(`http://127.0.0.1:${config.port}/lab/workspaces/property-${Date.now()}/tree/system.ipynb?token=${config.token}`,{waitUntil:'domcontentloaded'});await page.locator('.jp-Cell').first().filter({hasText:'import molsysviewer as msv'}).waitFor();const no=page.getByRole('button',{name:'No',exact:true});if(await no.isVisible())await no.click();await execute(0);
   await page.waitForFunction(()=>{const err=document.querySelector('.jp-OutputArea-error');if(err)throw new Error(err.textContent);return window.__controllers?.[0]?.getStructureData()?.elementCount===62;});
   expected=JSON.parse(await readFile(output+'/property-expected.json','utf8'));
-  const e=await prepare(page,'mass');assert.equal(await e.locator('[data-family="property"]').getAttribute('aria-pressed'),'true');assert.equal(await e.locator('[data-report]').isVisible(),false);assert.equal(await e.locator('[data-relation-label]').isVisible(),false);assert.equal(await e.locator('[data-structures]').isVisible(),false);
+  const e=await prepare(page,'mass');assert.equal(await e.locator('[data-task]').getAttribute('aria-label'),'PhysChem task');assert.equal(await e.locator('[data-report]').isVisible(),false);assert.equal(await e.locator('[data-relation-label]').isVisible(),false);assert.equal(await e.locator('[data-structures]').isVisible(),false);
   await calculate(e);const r=await rows(e);assert.deepEqual(r.map(r=>r[0]),expected.atoms);r.forEach((row,i)=>close(row[2],expected.mass[i]));assert.equal(await e.locator('[data-add-live-distance]').isVisible(),false);
  });
  await step('Inspect complete group tables and deliberate participant actions without preparing chemistry',async()=>{
@@ -38,7 +38,7 @@ try{
   await e.locator('[data-first] [data-indices]').fill('0,6');await calculate(e,false);assert.match(await e.locator('[data-status]').innerText(),/ACE/);assert.equal(await e.locator('[data-report]').isVisible(),false);
  });
  await step('Inspect sequence projection and source graph reports with exact source indices',async()=>{
-  let e=await prepare(page,'sequence');await e.locator('[data-first] [data-indices]').fill('0,20,6');await calculate(e);const r=await rows(e);assert.deepEqual(r.map(r=>r[2]),['omitted by native projection','A','A']);
+  let e=await prepare(page,'sequence');await e.locator('[data-first] [data-source]').selectOption('indices');await e.locator('[data-first] [data-indices]').fill('0,20,6');await calculate(e);const r=await rows(e);assert.deepEqual(r.map(r=>r[2]),['omitted by native projection','A','A']);
   for(const task of ['bonds','blocks','rings']){e=await prepare(page,task);await e.locator('[data-first] [data-source]').selectOption('all');await calculate(e,task!=='rings');if(task==='blocks')assert.equal((await rows(e))[0][1],62);if(task==='rings')assert.match(await e.locator('[data-status]').innerText(),/Bond chemistry columns are missing/);}
  });
  await step('Page fifty source rows and inspect nonconsecutive repeated SASA structures with explicit units',async()=>{
@@ -47,7 +47,7 @@ try{
  });
  let canvas,studio;
  await step('Inspect observed DSSP codes with exact group and repeated structure correspondence',async()=>{
-  const e=await prepare(page,'secondary_structure');await e.locator('[data-first] [data-indices]').fill('0,20,10,6,20');await e.locator('[data-secondary-mode]').selectOption('full');await e.locator('[data-structures]').selectOption('indices');await e.locator('[data-structure-indices]').fill('2,0,2');await calculate(e);
+  const e=await prepare(page,'secondary_structure');await e.locator('[data-first] [data-source]').selectOption('indices');await e.locator('[data-first] [data-indices]').fill('0,20,10,6,20');await e.locator('[data-secondary-mode]').selectOption('full');await e.locator('[data-structures]').selectOption('indices');await e.locator('[data-structure-indices]').fill('2,0,2');await calculate(e);
   const expectedRows=[2,0,2].flatMap((f,i)=>expected.ss_groups.map((g,j)=>[f,g,"'"+expected.dssp_full[i][j]+"'"]));assert.deepEqual(await rows(e),expectedRows);assert.ok(expected.dssp_full.flat().includes('NA'));const provenance=e.locator('details').filter({hasText:'Method, source and result lifetime'});if(!await provenance.evaluate(node=>node.open))await provenance.locator('summary').click();assert.match(await e.locator('[data-provenance]').innerText(),/MDTraj/);assert.match(await e.locator('[data-periodicity]').innerText(),/not sequence prediction/);
   await e.locator('[data-result-row="0"]').check();await e.locator('[data-select-participants]').click();await e.locator('[data-status]').filter({hasText:'Selected'}).waitFor();assert.equal(await page.evaluate(()=>window.__controllers[0].trajectory.getTrajectoryState().currentFrame),0);
  });

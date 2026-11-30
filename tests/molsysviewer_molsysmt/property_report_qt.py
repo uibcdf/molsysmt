@@ -28,8 +28,7 @@ def main():
     try:
         host.wait(lambda: host.bridge.ready)
         host.received(view)
-        host.open_panel("analysis")
-        host.click('[data-family="property"]')
+        host.open_panel("physchem")
         host.fill("source", "indices")
         host.fill("indices", "20,10,6,20")
 
@@ -63,6 +62,10 @@ def main():
             "bonds",
             "blocks",
         ):
+            if task in {"sequence", "bonds"}:
+                host.open_panel("topology" if task == "sequence" else "chemical_states")
+                host.fill("source", "indices")
+                host.fill("indices", "20,10,6,20")
             rows = calculate(task)
             assert rows or task == "bonds"
             same(view.molsys, before)
@@ -70,6 +73,9 @@ def main():
             "Seven native property and molecular reports preserve source data"
         )
         phase = "observed secondary structure"
+        host.open_panel("structure", editor="analysis")
+        host.fill("source", "indices")
+        host.fill("indices", "20,10,6,20")
         host.fill("task", "secondary_structure")
         host.fill("secondary-mode", "full")
         host.fill("structures", "indices")
@@ -126,6 +132,7 @@ def main():
             "Explicit property participant selection and focus preserve structure identity"
         )
         phase = "SASA"
+        host.open_panel("physchem")
         host.fill("task", "sasa")
         host.fill("structures", "indices")
         host.fill("structure-indices", "2,0,2")

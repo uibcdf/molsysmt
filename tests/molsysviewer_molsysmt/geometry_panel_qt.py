@@ -78,8 +78,8 @@ def main():
             f"(() => {{const e=document.querySelector({json.dumps(selector)});if(!e)return false;e.click();return true;}})()"
         ), selector
 
-    def fill(key, value):
-        selector = ".msm-system [data-" + key + "]"
+    def fill(key, value, *, scope=".msm-system"):
+        selector = f"{scope} [data-{key}]"
         wait(
             lambda: evaluate(
                 f"(() => {{const e=document.querySelector({json.dumps(selector)});return !!e&&!e.disabled&&e.getClientRects().length>0;}})()"
@@ -134,7 +134,7 @@ def main():
                 '[data-molsysviewer-panel-stack-option="addons"], [data-molsysviewer-panel-stack-current="addons"]'
             )
         click('[data-molsysviewer-addon-workspace-tab="molsysmt"]')
-        click('[data-molsysviewer-addon-panel-tab="geometry"]')
+        click('[data-molsysviewer-addon-panel-tab="structure"]')
         wait(lambda: visible("[data-geometry-heading]"))
 
     try:
@@ -280,7 +280,8 @@ def main():
             )
         phase = "PCA"
         before = puw.get_value(view.molsys.structures.coordinates, to_unit="nm").copy()
-        click('[data-molsysviewer-addon-panel-tab="analysis"]')
+        click('[data-molsysviewer-addon-panel-tab="structure"]')
+        fill("tool-group", "analysis", scope="body")
         wait(lambda: visible(".msm-analysis [data-calculate]"))
         fill("task", "pca")
         wait(

@@ -128,9 +128,11 @@ class _ChemistryPanel(_ChemistryPreparation, _MolecularTaskPanel):
 
     def _restore_inputs(self):
         try:
-            self._parameters = _parameters(self.state.get("chemistry_parameters", {}))
+            self._parameters = self._validate_parameters(
+                self._editor_state.get("chemistry_parameters", {}), _parameters
+            )
         except (TypeError, ValueError):
-            self._parameters = dict(_PARAMETERS)
+            self._parameters = self._validate_parameters({}, _parameters)
         self._release_task_data()
 
     def _release_task_data(self):
@@ -870,12 +872,14 @@ class _ChemistryPanel(_ChemistryPreparation, _MolecularTaskPanel):
         }:
             raise ValueError("The chemistry request contains unsupported fields.")
         draft = self._normalize_draft(payload.get("draft", self._draft))
-        parameters = _parameters(payload.get("parameters", self._parameters))
+        parameters = self._validate_parameters(
+            payload.get("parameters", self._parameters), _parameters
+        )
         if draft != self._draft or parameters != self._parameters:
             self._release_task_data()
             self._adoption = None
         self._draft, self._parameters = draft, parameters
-        self.set_state(
+        self._save_editor_state(
             {self._state_key: dict(draft), "chemistry_parameters": dict(parameters)}
         )
         if action_id.startswith("protonation."):

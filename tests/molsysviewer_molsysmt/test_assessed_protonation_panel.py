@@ -56,7 +56,7 @@ def case(source):
             assume_aligned=True,
         )
         sent = transport(view)
-        panel = mount(view)
+        panel = mount(view, module="build")
         yield view, sent, panel
         for record in view.addons.manager.presentations.records():
             view.addons.manager.presentations.close(record["id"])
@@ -291,7 +291,7 @@ def test_projection_retry_cannot_repeat_the_consumed_assessed_science(
             sent.append(content)
 
         view.widget.send = receive
-        panel = mount(view)
+        panel = mount(view, module="build")
         view._ready = True
         packet = review((view, sent, panel), inspect((view, sent, panel)))
         decision = panel._protonation_decision

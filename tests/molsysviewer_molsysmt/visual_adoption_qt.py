@@ -30,8 +30,7 @@ def main():
     try:
         host.wait(lambda: host.bridge.ready)
         host.received(view)
-        host.open_panel("analysis")
-        host.click('[data-family="property"]')
+        host.open_panel("physchem")
         host.fill("task", "mass")
         host.fill("source", "all")
         host.click("[data-calculate]")

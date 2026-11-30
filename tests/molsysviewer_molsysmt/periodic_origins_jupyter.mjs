@@ -29,7 +29,7 @@ try{
  await step('Render a boundary-sensitive source under the declared application unit policy',async()=>{
   await page.goto(`http://127.0.0.1:${config.port}/lab/workspaces/origin-${Date.now()}/tree/system.ipynb?token=${config.token}`,{waitUntil:'domcontentloaded'});
   const first=page.locator('.jp-NotebookPanel:visible .jp-Cell').first();await first.filter({hasText:'import molsysviewer as msv'}).waitFor();const no=page.getByRole('button',{name:'No',exact:true});if(await no.isVisible())await no.click();await execute(first);
-  await page.waitForFunction(()=>window.__controllers?.[0]?.getStructureData()?.elementCount===62,null,{timeout:120000});await openMolecularPanel(page,'geometry');
+  await page.waitForFunction(()=>window.__controllers?.[0]?.getStructureData()?.elementCount===62,null,{timeout:120000});await openMolecularPanel(page,'pbc');
   oracle=JSON.parse(await readFile(output+'/origins-expected.json','utf8'));await positionMatch(0,oracle.before_angstrom[0]);
   for(const key of ['positive_angstrom','negative_angstrom'])assert.ok(Math.max(...oracle[key][0].flatMap((xyz,i)=>xyz.map((v,j)=>Math.abs(v-oracle.zero_origin_angstrom[0][i][j]))))>29,'The fixture must reject replacing the physical origin with zero');
   for(const [correct,wrong] of [['positive_angstrom','wrong_angstrom_as_nm'],['negative_angstrom','wrong_nm_as_angstrom']])assert.ok(Math.max(...oracle[correct][0].flatMap((xyz,i)=>xyz.map((v,j)=>Math.abs(v-oracle[wrong][0][i][j]))))>29,'The fixture must distinguish ignoring either input unit');

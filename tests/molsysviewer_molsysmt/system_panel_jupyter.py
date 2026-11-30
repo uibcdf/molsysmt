@@ -1255,7 +1255,7 @@ def main():
                 "np.testing.assert_allclose(_plot_values['Radius of gyration'],_conformation_rg)\n"
                 "np.testing.assert_allclose(_plot_values['RMSD without superposition'],_conformation_rmsd,atol=1e-12)\n"
                 "assert all(_plot['n_frames']==3 and _plot['x_label']=='Structure index' and _plot['y_label']=='Length (nm)' for _plot in _plots)\n"
-                "_pca_reports=[entry[2]._report for entry in view._active_panel_widgets.values() if entry[1]=='analysis' and entry[2]._report is not None and entry[2]._report.parameters['task']=='pca']\n"
+                "_pca_reports=[entry[2]._editor._report for entry in view._active_panel_widgets.values() if entry[1]=='structure' and entry[2]._group=='analysis' and entry[2]._editor._report is not None and entry[2]._editor._report.parameters['task']=='pca']\n"
                 "assert _pca_reports, 'No retained primary PCA report'\n"
                 "for _pca_report in _pca_reports:\n"
                 "    _vectors=_pca_report.auxiliary\n"

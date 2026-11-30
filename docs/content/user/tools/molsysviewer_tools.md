@@ -2000,9 +2000,10 @@ This qualification covers CPU calls with explicit precision where tested; forwar
 
 
 (user-tools-molsysviewer-sequence-fit)=
-### Aligning components by sequence through Geometry
+(aligning-components-by-sequence-through-geometry)=
+### Aligning components by sequence
 
-Choose **MolSysMT > Geometry > Align components by sequence** when
+Choose **MolSysMT > Structures > Transformations > Align components by sequence** when
 atom correspondence must follow amino-acid sequences. Select the current system
 or a kernel-accessible reference file and its structure index. Blank query and
 reference anchor fields independently select CA atoms. Expressions and JSON
@@ -4893,7 +4894,7 @@ with msv.new_view(source) as view:
 ## Inspecting vectors, angles and torsions in Studio
 
 Choose **Vectors**, **Angles (atom triplets)** or **Torsions (atom quartets)**
-under Studio > MolSysMT > Analysis. These are read-only native observations;
+under **MolSysMT > Molecular Mechanics > Model and measurements** in Studio. These are read-only native observations;
 calculating them changes neither the molecular system nor the scene.
 
 **Vectors** reuses the two-population controls: Cartesian or corresponding pairs,
@@ -5396,8 +5397,8 @@ contract, and {func}`molsysmt.build.solvate` to add solvent around a molecule.
 
 This section describes the experimental source integration, not an admission
 of an older installed package pair. Enable MolSysMT in Studio/Add-ons if it is
-disabled, enter **MolSysMT**, and open **System**. The first task is
-**Remove atoms**. Other planned task panels are not advertised as runnable.
+disabled, enter **MolSysMT**, and open **Basic**. The first task is
+**Remove atoms**.
 
 Choose atoms from the current canvas selection, a saved selection, a region,
 or the Water/Ions categories. You can also enter a MolSysMT expression or
@@ -5444,19 +5445,21 @@ These controls do not observe arbitrary external edits to `view.molsys`.
 
 Molecular data remain owned by the view's single current MolSys. The panel
 uses the same native selection and removal preparation as the expert API.
-Extraction/copy result presentation uses the separate flow below. Geometry
-offers Translate, Rotate, Center, Superpose structures, Align principal axes, Wrap coordinates and Unwrap trajectory.
-Chemistry offers the two source inspection tasks and explicit heavy-atom/hydrogen
-preparation described below. Analysis offers native distance and neighborhood
-queries. Further Geometry, Chemistry construction/assignments and other Analysis
-tasks remain planned.
+The Studio panels follow the MolSysMT modules. **Basic** provides removal,
+extraction and copying. In **Structures**, the **Tools** selector switches
+between **Transformations** and **Measurements**. **PBC** provides cell assignment
+and periodic coordinate operations. **Build** provides construction and
+preparation tools. **Topology** provides sequence projection, **Chemical States**
+provides connectivity reports, and **PhysChem** provides properties and chemical
+inventory. **Molecular Mechanics** provides model observations and minimization.
+**Interactions** provides interaction detection and inspection.
 Automated Jupyter and popup transport checks do not replace human Jupyter/visible
 Qt observations, owner integration or installed-artifact qualification.
 
 ## Creating independent results through molecular tools
 
 This is experimental source functionality paired with the Viewer host under
-Viewer #301. In **MolSysMT > System**, choose **Extract subset** or
+Viewer #301. In **MolSysMT > Basic**, choose **Extract subset** or
 **Copy system**. Extraction reuses the atom-selection controls and offers all
 structures, the current structure or explicit distinct indices in the requested
 order, such as `2, 0`. Copying includes the complete system and every structure.
@@ -5492,9 +5495,10 @@ Automated browser/native-window ownership evidence does not replace postponed
 human Jupyter/visible Qt observations or installed-package qualification.
 
 
-## Translating molecular coordinates through Geometry
+(translating-molecular-coordinates-through-geometry)=
+## Translating molecular coordinates
 
-In **MolSysMT > Geometry**, **Translate** moves molecular coordinates,
+In **MolSysMT > Structures > Transformations**, **Translate** moves molecular coordinates,
 not the camera. Choose atoms using Whole system, a canvas/saved selection, a
 region or explicit MolSysMT expression/atom indices. Expression evaluation uses
 one stated structure and the reference chemical state, resolving a fixed atom
@@ -5522,12 +5526,13 @@ the translation a second time. Independent systems and Views consume memory;
 this GUI does not promise streaming transforms or a trajectory-size RAM bound.
 Source/browser receiving does not replace postponed human Jupyter/visible Qt
 acceptance, owner review or exact installed-package qualification. Further
-Geometry tools remain planned.
+Other coordinate transformations remain planned.
 
 
-## Rotating molecular coordinates through Geometry
+(rotating-molecular-coordinates-through-geometry)=
+## Rotating molecular coordinates
 
-Choose **Rotate** in **MolSysMT > Geometry** to rotate molecular data
+Choose **Rotate** in **MolSysMT > Structures > Transformations** to rotate molecular data
 about a specified Cartesian axis. The axis is expressed in the system's
 coordinates, independently of the camera. Enter three unit-free components of
 a finite nonzero axis and a signed angle with explicit **Degrees** or
@@ -5571,9 +5576,10 @@ apply the rotation again. Automated source/Jupyter receiving is separate from
 human Jupyter/visible Qt acceptance and installed-package qualification.
 
 
-## Centering molecular coordinates through Geometry
+(centering-molecular-coordinates-through-geometry)=
+## Centering molecular coordinates
 
-Choose **Center** in **MolSysMT > Geometry** to place a selected source
+Choose **Center** in **MolSysMT > Structures > Transformations** to place a selected source
 center at a destination by translating molecular coordinates. Select the atoms
 to move, the structures to process, and **Geometric center** or **Center of mass**.
 Each processed structure gets its own displacement. The operation does not rotate
@@ -5611,9 +5617,10 @@ without repeating the scientific operation. The expert `structure.center` API
 retains its complete native arguments, weighting options and return semantics.
 
 
-## Superposing molecular structures through Geometry
+(superposing-molecular-structures-through-geometry)=
+## Superposing molecular structures
 
-Choose **Superpose structures** in **MolSysMT > Geometry** for a rigid,
+Choose **Superpose structures** in **MolSysMT > Structures > Transformations** for a rigid,
 unweighted least-RMSD fit with the Kabsch method. **Atoms to move** chooses the
 complete population that should move together. Choose
 **All structures**, **Current structure** or explicit structure indices.
@@ -5673,9 +5680,10 @@ external references and native return semantics. This GUI slice's source/browser
 checks remain distinct from human acceptance and installed qualification.
 
 
-## Orienting molecular principal axes through Geometry
+(orienting-molecular-principal-axes-through-geometry)=
+## Orienting molecular principal axes
 
-Choose **Align principal axes** in **MolSysMT > Geometry** to orient
+Choose **Align principal axes** in **MolSysMT > Structures > Transformations** to orient
 selected molecular coordinates using a reference atom population. This changes
 the molecular data, independently of the camera. Choose the moving atoms and
 all structures, the current structure or distinct explicit indices such as
@@ -5727,9 +5735,10 @@ expire the single-use review. After completed science with failed projection,
 not replace postponed human visible/Qt or installed-package qualification.
 
 
-## Choosing periodic images through Geometry
+(choosing-periodic-images-through-geometry)=
+## Choosing periodic images
 
-Choose **Wrap coordinates** in **MolSysMT > Geometry** to place selected
+Choose **Wrap coordinates** in **MolSysMT > PBC** to place selected
 atoms in periodic images using each processed structure's stored box. Choose
 **Atoms to wrap** and All, Current or distinct structure indices in their desired
 order. The operation edits molecular coordinates; it does not move the camera,
@@ -5778,9 +5787,10 @@ your reference point nor forces a unit policy. This experimental source
 receiving remains distinct from general periodic-accuracy, human and
 installed-package qualification.
 
-## Restoring temporal continuity through Geometry
+(restoring-temporal-continuity-through-geometry)=
+## Restoring temporal continuity
 
-Choose **Unwrap trajectory** for per-atom continuity in an explicitly ordered
+In **MolSysMT > PBC**, choose **Unwrap trajectory** for per-atom continuity in an explicitly ordered
 sequence of at least two structures. Choose **Atoms to unwrap**, then All or
 explicit distinct indices in the intended temporal order. The first selected
 sample anchors continuity. Native unwrapping places subsequent samples using
@@ -5809,9 +5819,10 @@ above. This does not establish a universal periodic-accuracy or full 1.0
 qualification.
 
 (user-tools-molsysviewer-cell)=
-## Assigning a periodic cell through Geometry
+(assigning-a-periodic-cell-through-geometry)=
+## Assigning a periodic cell
 
-Choose **Assign periodic cell** in **MolSysMT > Geometry** to set a box
+Choose **Assign periodic cell** in **MolSysMT > PBC** to set a box
 for complete structures. This changes the periodic model while keeping every
 Cartesian coordinate fixed. It does not rescale or wrap atoms. The atom editor
 is hidden because a box belongs to a structure, including all its atoms.
@@ -5854,7 +5865,7 @@ installed packages and full periodic-family qualification remain separate.
 
 ## Inspecting stored chemistry through molecular tools
 
-In **MolSysMT > Chemistry**, choose **Inspect stored chemistry**, choose
+In **MolSysMT > PhysChem > Chemical inventory**, choose **Inspect stored chemistry**, choose
 an atom population and click **Inspect chemistry**. This experimental source
 task reuses `physchem.get_chemical_readiness`; it reports stored information
 without adding atoms, assigning bonds/charges, choosing protonation or changing
@@ -5906,7 +5917,7 @@ inspection. Use a separate explicit preparation tool when that is your intent.
 
 These panels require a qualified source host with the declared read-only addon
 request contract. Pending scientific reads use the current primary rather than
-old scene indices; selections/regions from an outdated scene are refused. While a scene update is pending, a Chemistry panel that is already open
+old scene indices; selections/regions from an outdated scene are refused. While a scene update is pending, an already open **PhysChem** panel
 remains available inside the recovery sheet. You can choose a primary-system
 selection, inspect the report and turn its pages with the mouse or keyboard.
 The scene remains paused. Use **Update view** to synchronize it and return the
@@ -5919,7 +5930,7 @@ packages retain their separate qualification.
 
 ## Assessing chemistry without preparing a system
 
-In **MolSysMT > Chemistry**, three further inspection tasks expose native
+In **MolSysMT > Build**, three further inspection tasks expose native
 preparation reports. **Inspect without changing** never repairs atoms, changes
 charges, removes hydrogens, selects a chemical state or creates a result system.
 
@@ -5963,7 +5974,7 @@ expert Python tools deliberately when a change is intended.
 
 ## Preparing independent systems through molecular tools
 
-In **MolSysMT > Chemistry**, choose **Add missing heavy atoms** or **Add
+In **MolSysMT > Build**, choose **Add missing heavy atoms** or **Add
 missing hydrogens**. These experimental source tasks call the same native
 `view.addons.molsysmt.build` functions as Python. They create a separate system;
 they do not silently edit the current one or prepare it for another calculation.
@@ -5980,7 +5991,7 @@ inferred force-field parameters, and atom indices can change.
 
 **Add missing hydrogens** applies to the complete system and requires one source
 structure in this panel. To work from an ensemble or trajectory, first use
-**System > Extract subset** to create the intended single-structure system. No
+**Basic > Extract subset** to create the intended single-structure system. No
 structure or component is extracted implicitly. Choose between:
 
 - **Template-based pH approximation:** choose the pH and MolSysMT, OpenMM or
@@ -6026,7 +6037,7 @@ equilibrated structure.
 
 ## Calculating distances and neighborhoods through molecular tools
 
-In **MolSysMT > Analysis**, choose **Distances**, **Minimum distance**,
+In **MolSysMT > Structures > Measurements**, choose **Distances**, **Minimum distance**,
 **Maximum distance**, **Neighbor search** or **Geometric contact map**. These
 experimental source tasks reuse the corresponding
 `view.addons.molsysmt.structure` tools. Calculating a result changes neither
@@ -6105,7 +6116,7 @@ input or result clears the chosen row. Changing a current canvas selection can
 expire a report that depended on it. The three scene actions require an updated,
 synchronized scene and are separate from the declared calculation readers.
 
-An already open Analysis panel can calculate from current molecular data during
+The **Structures** measurement editor can calculate from current molecular data during
 pending scene synchronization, using explicit primary-data populations. Old
 canvas selections, saved selections and regions require updating the scene
 first. Current source receiving is serial; concurrent native configuration
@@ -6115,13 +6126,13 @@ installed artifacts and full platform qualification remain separate.
 
 ## Inspecting conformations through molecular tools
 
-In **MolSysMT > Analysis**, the **Conformations** task group offers four
+In **MolSysMT > Structures > Measurements**, the **Conformations** task group offers four
 native calculations without editing coordinates or creating scene content:
 
 - **RMSD without superposition** compares stored positions with an explicit
   reference structure of the current system, retaining translation and rotation.
 - **RMSD after optimal superposition** calculates the minimum rigid-fit RMSD.
-  It does not apply that fit to the molecular system; use Geometry for an edit.
+  It does not apply that fit to the molecular system; use **Structures > Transformations** for an edit.
 - **Radius of gyration** measures the spread about the selected population's
   center. Choose uniform weights or MolSysMT's standard atomic mass table.
   Mass weighting retains native element support and unit-policy prerequisites;
@@ -6168,12 +6179,12 @@ separate from source receiving.
 
 ## Inspecting principal components through molecular tools
 
-Choose **MolSysMT > Analysis > Principal component analysis** for a
+Choose **MolSysMT > Structures > Measurements > Principal component analysis** for a
 native Cartesian population-covariance calculation. Choose the atom population
 and current, all or ordered structure indices. Repeated structures contribute
 repeated observations; repeated atoms keep separate population positions.
 There is no implicit alignment or periodic reconstruction. Perform the intended
-coordinate preparation explicitly in Geometry first.
+coordinate preparation explicitly in **Structures > Transformations** first.
 
 Choose **Uniform factors** or supply a JSON list of dimensionless factors in
 selected-atom order. Native PCA scales every coordinate feature by the square
@@ -6204,9 +6215,10 @@ native precision and quantities. Changed inputs/source or unmount expire the
 report; Clear releases it. No generic PCA result is persisted in H5MSM or the
 scene. Source, human and installed-package qualification remain separate.
 
-## Refining coordinates through Geometry
+(refining-coordinates-through-geometry)=
+## Minimizing potential energy
 
-Choose **MolSysMT > Geometry > Minimize potential energy** for the
+Choose **MolSysMT > Molecular Mechanics > Minimization > Minimize potential energy** for the
 qualified native OpenMM L-BFGS route. It processes **all atoms of one explicitly
 loaded structure**. An ensemble must be extracted explicitly first. Hidden atom
 and structure-selection drafts do not narrow minimization to the visible frame
@@ -6249,7 +6261,7 @@ independent default and native output types are unchanged. See
 
 ## Repairing chemistry and assigning explicit models
 
-**MolSysMT > Chemistry** also offers these source-qualified tasks under
+**MolSysMT > Build** also offers these source-qualified tasks under
 **Prepare a separate system**. Each calls its public native `build` function;
 the expert Python paths and their full parameters remain unchanged.
 
@@ -6285,9 +6297,9 @@ materialize the complete trajectory; browser form size is not a RAM guarantee.
 
 ### Inspecting properties and molecular reports
 
-In **Analysis**, choose **Properties and reports**, then choose a task. Switching
-families does not calculate anything. Choose the atoms defining the output and
-press **Calculate**. Mass and SASA can report atoms or complete groups; the other
+Choose **PhysChem > Properties** for physical and chemical properties,
+**Topology** for sequence projection, or **Chemical States** for connectivity.
+Choose the atoms defining the output and press **Calculate**. Mass and SASA can report atoms or complete groups; the other
 group reports include each group touched by your atoms once, in first-encounter
 order. Atom indices and group indices remain distinct.
 
@@ -6354,9 +6366,10 @@ not become a trajectory axis. Existing conformation-series plots retain their
 separate **Add trajectory plot** action. No generic result container or new
 rendering backend is introduced.
 
-## Reviewing mechanical observations in Analysis
+(reviewing-mechanical-observations-in-analysis)=
+## Reviewing mechanical observations
 
-The source-qualified **Mechanics** family offers complete-model potential
+**MolSysMT > Molecular Mechanics > Model and measurements** offers complete-model potential
 energy, native force-class energy terms, atomic forces and mechanical degrees
 of freedom. Choose the requested structures and use **Review model** before
 **Calculate**. Review shows stored requests and named native defaults; it does
@@ -6394,8 +6407,7 @@ result is inferred. The expert Python methods and defaults remain unchanged.
 
 ## Calculating interactions before storing or displaying them
 
-The source-qualified **Interactions** family in MolSysMT > Analysis
-receives nine native families: hydrogen bonds, disulfide candidates, ionic and
+**MolSysMT > Interactions** offers nine native families: hydrogen bonds, disulfide candidates, ionic and
 hydrophobic contacts, halogen bonds, metal coordination, π–π, cation–π and water
 bridges. Native detection, `Interactions` and its bounded-page contract remain
 experimental. This does not promote scientific stability or qualify a published
@@ -6443,9 +6455,10 @@ it. A replaced/deleted stored analysis cannot be silently reused by an old
 report. Raw external writes require explicit synchronization/invalidation.
 
 
-## Inspecting observed secondary structure in Analysis
+(inspecting-observed-secondary-structure-in-analysis)=
+## Inspecting observed secondary structure
 
-Choose **Properties and reports > Observed secondary structure (DSSP)** and
+In **MolSysMT > Structures > Measurements**, choose **Observed secondary structure (DSSP)** and
 explicit structures, including a nonconsecutive or repeated list. The atom
 editor defines complete output groups in first-encounter order; native DSSP
 still examines the full molecular backbone. Choose simplified H/E/C/NA or full
@@ -6463,9 +6476,10 @@ Native eager/chunked admission applies, while labels remain resident; paged
 inspection is not a universal memory/time or independent scientific guarantee.
 
 
-## Applying an inspected protonation decision through Chemistry
+(applying-an-inspected-protonation-decision-through-chemistry)=
+## Applying an inspected protonation decision
 
-Choose **Assess reference-rule protonation**, enter a finite pH and inspect its
+In **MolSysMT > Build**, choose **Assess reference-rule protonation**, enter a finite pH and inspect its
 coverage, group context and proposed source H indices. Inspection changes
 nothing. The mounted panel privately retains this same native
 `ProtonationAssessment`; neither an executable decision nor an apply authority
@@ -6502,7 +6516,7 @@ for deliberate expert workflows and deferred scene synchronization.
 
 ## Inspecting the physical model
 
-Choose **MolSysMT > Analysis > Mechanics > Physical model** to inspect
+Choose **MolSysMT > Molecular Mechanics > Model and measurements > Physical model** to inspect
 one explicit structure without calculating energies or moving coordinates.
 **Review model** first lists stored requests and named execution defaults without
 building an engine. **Calculate** calls the experimental native
@@ -6518,7 +6532,7 @@ global default inapplicable; the native recipe owns that decision. Temperature,
 friction and time step belong to execution settings rather than this physical
 recipe. Configured nonbonded properties need not be active for every method.
 
-Every Analysis energy, force and mechanical-count report also retains an
+Every energy, force and mechanical-count report also retains an
 independent native inspection under **Physical model details**, using its first
 requested construction structure. Forces may observe additional structures
 with their own boxes, as the native reader declares. This separate inspection
@@ -6536,7 +6550,7 @@ a published addon/Viewer pair or promote this experimental contract to stable.
 
 ## Constructing independent molecular systems
 
-The contribution source adds five tasks under **MolSysMT > Chemistry**:
+The contribution source adds five tasks under **MolSysMT > Build**:
 **Build a peptide**, **Build a water cell**, **Build a biological assembly**,
 **Solvate a system** and **Add ions**. They use public MolSysMT calculations,
 without changing the expert API or editing the loaded system implicitly.
@@ -6586,7 +6600,7 @@ their separate records.
 When you add a compatible structure series to core Plots, open **Calculation
 details** in its card to read the stored native method, inputs, units and
 projection. Mass-weighted calculations retain the effective weights and their
-native mass source. Clearing the Analysis report keeps the figure and these
+native mass source. Clearing the report keeps the figure and these
 details. They survive saving and structure extraction as historical context;
 they do not verify that a later molecular edit still matches or recalculate the
 series. Preserve the molecular/reference inputs and environment for reproduction.

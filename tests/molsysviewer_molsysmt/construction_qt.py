@@ -66,7 +66,7 @@ def main():
 
     try:
         host.wait(lambda: host.bridge.ready)
-        host.open_panel("chemistry")
+        host.open_panel("build")
         host.fill("task", "peptide")
         field("sequence", "AlaGly")
         child, handle = prepare("peptide")

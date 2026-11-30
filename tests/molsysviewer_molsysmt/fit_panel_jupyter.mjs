@@ -12,7 +12,7 @@ let browser,page,stage='start';const checks=[],errors=[],baselineErrors=[];
 async function step(name,action){stage=name;console.log('STEP '+name);await action();checks.push(name);}
 async function execute(cell,p=page){await p.getByText(/Isolated molecular tools receiving\s*\|\s*Idle/).waitFor();await cell.locator('.cm-content').click();await p.getByRole('button',{name:/Run this cell and advance/}).click();}
 async function workspace(p){
- await openMolecularPanel(p,'geometry');
+ await openMolecularPanel(p,'structure');
  await p.locator('[data-geometry-heading]').waitFor();
 }
 try{
@@ -89,7 +89,7 @@ try{
   const detached=canvas.waitForEvent('popup');await canvas.getByTitle('Popout panel to external window',{exact:true}).click();const studio=await detached;record(studio);
   await studio.locator('#molsysviewer-loading').waitFor({state:'detached'});
   const tab=studio.locator('[data-molsysviewer-addon-workspace-tab="molsysmt"]');await tab.waitFor({state:'visible'});await tab.click();
-  await studio.locator('[data-molsysviewer-addon-panel-tab="geometry"]').click();await studio.getByRole('heading',{name:'Superpose structures',exact:true}).waitFor();
+  await studio.locator('[data-molsysviewer-addon-panel-tab="structure"]').click();await studio.getByRole('heading',{name:'Superpose structures',exact:true}).waitFor();
   assert.equal(await studio.locator('[data-fit-reference-structure]').inputValue(),'2');
   assert.equal(await studio.locator('[data-fit-atoms]').inputValue(),"atom_name=='CA'");
   await studio.screenshot({path:output+'/fit-studio-popup.png'});await studio.close();await canvas.close();
@@ -106,7 +106,7 @@ try{
   await child.getByTitle('Panel mode (N / W)',{exact:true}).click();
   const addons=child.locator('[data-molsysviewer-panel-stack-option="addons"], [data-molsysviewer-panel-stack-current="addons"]');if(await addons.count())await addons.click();
   await child.locator('[data-molsysviewer-addon-workspace-tab="molsysmt"]').click();
-  await child.locator('[data-molsysviewer-addon-panel-tab="system"]').click();
+  await child.locator('[data-molsysviewer-addon-panel-tab="basic"]').click();
   await child.getByRole('heading',{name:'Remove atoms',exact:true}).waitFor();
   const association=await child.locator('.msm-system [data-name]').evaluate(input=>({own:input.list===input.closest('.msm-system').querySelector('datalist'),id:input.list?.id,ownId:input.closest('.msm-system').querySelector('datalist')?.id,names:Array.from(input.list?.options||[],option=>option.value)}));
   await writeFile(output+'/choice-association.json',JSON.stringify(association,null,2));

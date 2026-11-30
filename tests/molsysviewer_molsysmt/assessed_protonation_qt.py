@@ -28,7 +28,7 @@ def main():
         view = host.view
         host.wait(lambda: host.bridge.ready)
         host.received(view)
-        host.open_panel("chemistry")
+        host.open_panel("build")
         host.fill("task", "protonation")
         host.fill("assessment-ph", "12")
 

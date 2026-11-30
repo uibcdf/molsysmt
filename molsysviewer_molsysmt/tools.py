@@ -17,7 +17,7 @@ def get_addon(*, skip_digestion=False):
     Returns
     -------
     molsysviewer.AddonSpec
-        A lazy per-view expert facade and molecular System, Geometry, Chemistry and Analysis tasks.
+        A lazy per-view expert facade and Studio panels organized by MolSysMT module.
 
     Raises
     ------
@@ -29,6 +29,7 @@ def get_addon(*, skip_digestion=False):
     from molsysmt import __version__
 
     from ._api import _MolSysMTTools
+    from ._module_panels import MODULE_PANELS
 
     if not isinstance(getattr(MolSysView, "closed", None), property):
         raise RuntimeError(
@@ -45,39 +46,28 @@ def get_addon(*, skip_digestion=False):
             AddonWorkspaceSpec(
                 id="molsysmt",
                 title="MolSysMT",
-                entry_panel="system",
+                entry_panel="basic",
                 description="MolSysMT tools for this molecular system.",
                 order=10,
             ),
         ),
         panels=(
             AddonPanelSpec(
-                id="system",
-                title="System",
+                id="basic",
+                title="Basic",
                 order=10,
                 widget_class="molsysviewer_molsysmt._panel._SystemPanel",
                 description="Remove atoms, extract a subset or copy the molecular system independently.",
             ),
-            AddonPanelSpec(
-                id="geometry",
-                title="Geometry",
-                order=20,
-                widget_class="molsysviewer_molsysmt._geometry_panel._GeometryPanel",
-                description="Transform coordinates and use qualified periodic tools with explicit atoms, structures, references and units.",
-            ),
-            AddonPanelSpec(
-                id="chemistry",
-                title="Chemistry",
-                order=30,
-                widget_class="molsysviewer_molsysmt._chemistry_panel._ChemistryPanel",
-                description="Inspect stored chemistry or explicitly prepare independent heavy-atom and hydrogen completion results.",
-            ),
-            AddonPanelSpec(
-                id="analysis",
-                title="Analysis",
-                order=40,
-                widget_class="molsysviewer_molsysmt._analysis_panel._AnalysisPanel",
-                description="Calculate native distances, extrema and neighborhoods with explicit populations, structures and units.",
+            *(
+                AddonPanelSpec(
+                    id=panel.module,
+                    title=panel.title,
+                    order=10 * order,
+                    widget_class=f"{panel.__module__}.{panel.__name__}",
+                    description=panel.description,
+                )
+                for order, panel in enumerate(MODULE_PANELS, 2)
             ),
         ),
         meta={"status": "experimental"},

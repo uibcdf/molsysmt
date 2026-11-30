@@ -12,7 +12,7 @@ let browser,page,stage='start';const checks=[],errors=[],baselineErrors=[];
 async function step(name,action){stage=name;console.log('STEP '+name);await action();checks.push(name);}
 async function execute(cell,p=page){await p.getByText(/Isolated molecular tools receiving\s*\|\s*Idle/).waitFor();await cell.locator('.cm-content').click();await p.getByRole('button',{name:/Run this cell and advance/}).click();}
 async function workspace(p){
- await openMolecularPanel(p,'geometry');
+ await openMolecularPanel(p,'structure');
  await p.locator('[data-geometry-heading]').waitFor();
 }
 try{
@@ -104,7 +104,7 @@ try{
   const detached=canvas.waitForEvent('popup');await canvas.getByTitle('Popout panel to external window',{exact:true}).click();const studio=await detached;record(studio);
   await studio.locator('#molsysviewer-loading').waitFor({state:'detached'});
   const studioTab=studio.locator('[data-molsysviewer-addon-workspace-tab="molsysmt"]');await studioTab.waitFor({state:'visible'});await studioTab.click();
-  await studio.locator('[data-molsysviewer-addon-panel-tab="geometry"]').click();await studio.getByRole('heading',{name:'Rotate',exact:true}).waitFor();
+  await studio.locator('[data-molsysviewer-addon-panel-tab="structure"]').click();await studio.getByRole('heading',{name:'Rotate',exact:true}).waitFor();
   assert.equal(await studio.locator('[data-az]').inputValue(),'1');
   assert.equal(await studio.locator('[data-angle]').inputValue(),String(-Math.PI/2));
   assert.equal(await studio.locator('[data-angle-unit]').inputValue(),'radian');

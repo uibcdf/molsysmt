@@ -27,7 +27,7 @@ PARAMETERS = {"task": "minimize", "effect": "result"}
 
 def review(view, **parameters):
     sent = transport(view)
-    panel = mount(view)
+    panel = mount(view, "molecular_mechanics")
     packet = act(view, sent, "review", parameters={**PARAMETERS, **parameters})
     return sent, panel, packet
 

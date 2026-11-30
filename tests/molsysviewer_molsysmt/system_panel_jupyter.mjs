@@ -20,7 +20,7 @@ async function controls(p){
  await hot.focus();await p.keyboard.press('Enter');
 }
 async function workspace(p){
- await openMolecularPanel(p,'system');
+ await openMolecularPanel(p,'basic');
  await p.locator('.msm-system [data-context]').waitFor();
 }
 async function execute(p,cell){
@@ -61,6 +61,10 @@ try {
  });
  await step('Native review is 165 waters / 3818 retained; Back does not edit',async()=>{
   await workspace(page);await page.waitForFunction(()=>document.querySelector('.msm-system [data-context]')?.textContent?.includes('3,983'));
+  const modules=await page.locator('[data-molsysviewer-addon-panel-tab]').allTextContents();
+  assert.deepEqual(modules.map(name=>name.trim()),[
+    'Basic','Build','Topology','Structures','Chemical States','PBC','PhysChem','Molecular Mechanics','Interactions',
+  ]);
   assert.equal(await panel(page).evaluate(e=>getComputedStyle(e).display),'flex');
   await selected(page,'category','water');await panel(page).locator('[data-review]').waitFor();
   const layout=await panel(page).locator('.msm-stats > div').evaluateAll(nodes=>nodes.map(e=>{const dt=e.querySelector('dt'),dd=e.querySelector('dd'),a=dt.getBoundingClientRect(),b=dd.getBoundingClientRect();return {label:dt.textContent,dtFloat:getComputedStyle(dt).cssFloat,ddFloat:getComputedStyle(dd).cssFloat,labelBottom:a.bottom,valueTop:b.y,labelLeft:a.x,valueLeft:b.x};}));for(const row of layout){assert.equal(row.dtFloat,'none');assert.equal(row.ddFloat,'none');assert.ok(row.valueTop>=row.labelBottom,'Values must sit below their labels in real Jupyter');assert.ok(Math.abs(row.labelLeft-row.valueLeft)<1);}

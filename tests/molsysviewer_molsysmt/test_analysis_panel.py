@@ -8,6 +8,11 @@ import numpy as np
 import pytest
 
 import molsysmt as msm
+from tests.molsysviewer_molsysmt.panel_routes import (
+    mount_editor,
+    route_action,
+    route_task,
+)
 from tests.molsysviewer_molsysmt.test_build_assignment_tools import (
     same,
     snapshot,
@@ -21,16 +26,8 @@ B = {"source": "indices", "indices": "5 2", "context": "index", "structure_index
 FRAMES = [2, 0, 2]
 
 
-def mount(view, endpoint=None):
-    view._handle_frontend_event(
-        {
-            "event": "panel_navigate",
-            "addon": "molsysmt",
-            "panel": "analysis",
-            "_panel_endpoint_id": endpoint,
-        }
-    )
-    return view._active_panel_widgets[endpoint][2]
+def mount(view, endpoint=None, *, module="structure"):
+    return mount_editor(view, module, "analysis", endpoint=endpoint)
 
 
 def act(
@@ -44,6 +41,7 @@ def act(
     endpoint=None,
     **extra,
 ):
+    route_task(view, "analysis", parameters, endpoint=endpoint)
     old = state(sent, endpoint)
     payload = {
         "request_id": old["request_id"] + 1,
@@ -52,27 +50,19 @@ def act(
         "parameters": old["parameters"] if parameters is None else parameters,
         **extra,
     }
-    view._handle_frontend_event(
-        {
-            "event": "addon_panel_action",
-            "addon": "molsysmt",
-            "panel": "analysis",
-            "_panel_endpoint_id": endpoint,
-            "content": {"type": "action", "id": action, "payload": payload},
-        }
-    )
+    route_action(view, action, payload, endpoint=endpoint)
     return state(sent, endpoint)
 
 
 @pytest.fixture
-def case():
+def case(analysis_module):
     with msv.demo["pentalanine"] as seed:
         with msv.new_view(seed.molsys, structure_indices=[0, 8, 3]) as view:
             view.regions.add(selection=[4, 0], tag="chosen")
             view.selections.add("chosen", atom_indices=[4, 0])
             view.active_selection.set([4, 0])
             sent = transport(view)
-            panel = mount(view)
+            panel = mount(view, module=analysis_module)
             yield view, sent, panel
 
 
@@ -345,7 +335,7 @@ def test_stale_conformation_results_cannot_publish_plots(case, change):
         view.selections.delete("chosen")
     elif change == "unmount":
         view._handle_frontend_event(
-            {"event": "panel_unmount", "addon": "molsysmt", "panel": "analysis"}
+            {"event": "panel_unmount", "addon": "molsysmt", "panel": "structure"}
         )
         mount(view)
     else:
@@ -922,7 +912,7 @@ def test_expired_or_foreign_reports_cannot_create_scene_objects(case, change):
         )
     elif change == "unmount":
         view._handle_frontend_event(
-            {"event": "panel_unmount", "addon": "molsysmt", "panel": "analysis"}
+            {"event": "panel_unmount", "addon": "molsysmt", "panel": "structure"}
         )
         mount(view)
     else:
@@ -982,21 +972,14 @@ def test_replayed_request_cannot_duplicate_a_measurement_but_new_requests_have_d
         view, sent, "add_live_distance", report_id=result["report"]["id"], row_index=0
     )
     tag = added["scene_action"]["measurement_tag"]
-    view._handle_frontend_event(
+    route_action(
+        view,
+        "add_live_distance",
         {
-            "event": "addon_panel_action",
-            "addon": "molsysmt",
-            "panel": "analysis",
-            "content": {
-                "type": "action",
-                "id": "add_live_distance",
-                "payload": {
-                    "request_id": added["request_id"],
-                    "report_id": result["report"]["id"],
-                    "row_index": 0,
-                },
-            },
-        }
+            "request_id": added["request_id"],
+            "report_id": result["report"]["id"],
+            "row_index": 0,
+        },
     )
     assert len(view.measurements.info()) == 1
     second = act(

@@ -263,6 +263,7 @@ jobs:
             tests/molsysviewer_molsysmt/test_navigation_tools.py \
             tests/molsysviewer_molsysmt/test_water_box_tools.py \
             tests/molsysviewer_molsysmt/test_system_panel.py \
+            tests/molsysviewer_molsysmt/test_module_panels.py \
             tests/molsysviewer_molsysmt/test_geometry_panel.py \
             tests/molsysviewer_molsysmt/test_external_reference_panel.py \
             tests/molsysviewer_molsysmt/test_sequence_alignment_panel.py \

@@ -35,7 +35,7 @@ def close_results(view):
 def test_explicit_peptide_starts_empty_and_replacement_is_deliberate():
     with msv.new_view() as view:
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         packet = act(
             view, sent, "prepare", parameters={"task": "peptide", "sequence": "AlaGly"}
         )
@@ -75,7 +75,7 @@ def test_explicit_peptide_starts_empty_and_replacement_is_deliberate():
 def test_water_cell_starts_empty_with_explicit_typed_cell(unit, edge):
     with msv.new_view() as view:
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         packet = act(
             view,
             sent,
@@ -106,7 +106,7 @@ def test_fresh_input_does_not_edit_loaded_source_or_follow_its_selection():
     with msv.demo["pentalanine"] as view:
         view.active_selection.set([0])
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         before = snapshot(view)
         packet = act(
             view,
@@ -136,7 +136,7 @@ def test_fresh_input_does_not_edit_loaded_source_or_follow_its_selection():
 def test_named_assembly_retains_nonconsecutive_repeated_structures(assembly):
     with msv.new_view(assembly) as view:
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         before = snapshot(view)
         packet = act(
             view,
@@ -172,7 +172,7 @@ def test_named_assembly_retains_nonconsecutive_repeated_structures(assembly):
 def test_solvent_and_explicit_requests_remain_independent():
     with msv.new_view(source()) as view:
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         before = snapshot(view)
         parameters = {
             "task": "solvate",
@@ -198,7 +198,7 @@ def test_ion_counts_native_seed_and_full_report_survive_in_result(unit):
     water = msm.build.make_water_box(puw.quantity(2 * np.eye(3), "nm"))
     with msv.new_view(water) as view:
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         before = snapshot(view)
         parameters = {
             "task": "ions",
@@ -270,7 +270,7 @@ def test_ion_counts_native_seed_and_full_report_survive_in_result(unit):
 def test_invalid_construction_has_no_partial_result_or_source_edit(parameters):
     with msv.demo["pentalanine"] as view:
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         before = snapshot(view)
         packet = act(view, sent, "prepare", parameters=parameters)
         assert packet["stage"] == "error", packet["message"]
@@ -284,7 +284,7 @@ def test_source_construction_refuses_trajectory_loop_before_native_calculation(t
         # The bundled trajectory is explicit, not duplicated from a singleton.
         view.load(msm.systems["pentalanine"]["traj_pentalanine.h5msm"], mode="replace")
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         before = snapshot(view)
         packet = act(
             view,

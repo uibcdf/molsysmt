@@ -20,7 +20,7 @@ def case():
     with msv.new_view(msm.systems["chicken villin HP35"]["1vii.pdb"]) as view:
         view.active_selection.set([0])
         sent = transport(view)
-        panel = mount(view)
+        panel = mount(view, module="build")
         yield view, sent, panel
 
 
@@ -88,7 +88,7 @@ def test_unknown_group_is_not_certified_as_complete():
     builder.set_coordinates(puw.quantity(np.zeros((1, 1, 3)), "nm"))
     with msv.new_view(builder.build()) as view:
         sent = transport(view)
-        panel = mount(view)
+        panel = mount(view, module="build")
         result = inspect((view, sent, panel), "coverage", draft={"source": "all"})
         assert result["report"]["counts"] == {
             "assessed": 0,
@@ -223,7 +223,7 @@ def test_clear_foreign_pages_and_parameter_changes_retire_reports(case, task):
 def test_ungrouped_source_has_an_explicit_prerequisite_failure():
     with msv.new_view(msm.systems["caffeine"]["caffeine.sdf"]) as view:
         sent = transport(view)
-        panel = mount(view)
+        panel = mount(view, module="build")
         result = inspect((view, sent, panel), "coverage", draft={"source": "all"})
         assert result["stage"] == "error"
         assert "known source group membership" in result["message"]

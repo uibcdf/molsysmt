@@ -14,7 +14,7 @@ async function execute(index,p=page){
  await p.locator('.jp-NotebookPanel:visible .jp-Cell').nth(index).locator('.cm-content').click();
  await p.getByRole('button',{name:/Run this cell and advance/}).click();
 }
-const workspace=p=>openMolecularPanel(p,'chemistry');
+const workspace=p=>openMolecularPanel(p,'physchem',p,'chemistry');
 async function inspectPending(p,revision){
  const sheet=p.locator('[data-molsysviewer-system-sync="true"]');
  await sheet.evaluate(el=>{el.__readerInertBaseline=new Map(Array.from(el.parentElement.children).filter(x=>x!==el).map(x=>[x,x.inert]));});

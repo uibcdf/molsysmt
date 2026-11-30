@@ -51,8 +51,7 @@ def main():
         assert source_atoms == [1], (
             f"Source atom 1 selects native source atoms {source_atoms}"
         )
-        host.open_panel("analysis")
-        host.click('[data-family="interactions"]')
+        host.open_panel("interactions")
         host.fill("source", "all")
         host.fill("structures", "all")
         for task, (family, name) in INTERACTION_METHODS.items():
@@ -120,7 +119,7 @@ def main():
             )
         host.received(view)
         before = msm.copy(view.molsys)
-        host.click('[data-family="mechanical"]')
+        host.open_panel("molecular_mechanics")
         host.fill("task", "potential_energy")
         host.fill("structures", "current")
         assert host.evaluate("document.querySelector('[data-calculate]').disabled")

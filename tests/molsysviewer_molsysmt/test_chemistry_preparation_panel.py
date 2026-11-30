@@ -25,7 +25,7 @@ def case():
         view.regions.add(selection=[0], tag="source-region")
         view.shapes.add_sphere(atom_indices=[0], tag="source-marker")
         sent = transport(view)
-        panel = mount(view)
+        panel = mount(view, module="build")
         yield view, sent, panel
         for item in view.addons.manager.presentations.records():
             view.addons.manager.presentations.close(item["id"])
@@ -66,7 +66,7 @@ def test_heavy_completion_uses_selected_groups_and_every_structure_without_auto_
     source = incomplete_serine()
     with msv.new_view(source) as view:
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         before = snapshot(view)
         packet = act(
             view,
@@ -91,7 +91,7 @@ def test_heavy_completion_uses_selected_groups_and_every_structure_without_auto_
 def test_strict_heavy_attribute_rejection_leaves_source_and_no_partial_result():
     with msv.new_view(incomplete_serine()) as view:
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         before = snapshot(view)
         packet = act(
             view,
@@ -109,7 +109,7 @@ def test_strict_heavy_attribute_rejection_leaves_source_and_no_partial_result():
 def test_heavy_task_resolves_atom_editor_to_groups_explicitly(group_index, added):
     with msv.new_view(incomplete_serine()) as view:
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         atom = int(msm.select(view.molsys, selection=f"group_index=={group_index}")[0])
         packet = act(
             view,
@@ -142,7 +142,7 @@ def test_heavy_completion_retains_all_structures_and_their_observed_coordinates(
     msm.append_structures(source, incoming, in_place=True)
     with msv.new_view(source) as view:
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         packet = act(
             view,
             sent,
@@ -284,7 +284,7 @@ def test_hydrogens_require_explicit_single_structure_extraction(mode):
     with msv.demo["pentalanine"] as seed:
         with msv.new_view(seed.molsys, structure_indices=[0, 8, 3]) as view:
             sent = transport(view)
-            mount(view)
+            mount(view, module="build")
             before = snapshot(view)
             packet = act(
                 view,

@@ -5,7 +5,7 @@ from ._panel_widgets import RESULT_MARKUP, SELECTION_MARKUP, SHARED_JS
 ESM = (
     SHARED_JS
     + r"""
-export function render({model,el}) {
+export function render({model,el,scope}) {
   const abort=new AbortController(),options={signal:abort.signal};
   const initial={source:'none',value:'',expression:'',indices:'',context:'current',structure_index:0};
   const defaults={task:'translate',minimization_platform:'CPU',cell_a:'3',cell_b:'3',cell_c:'3',cell_alpha:'90',cell_beta:'90',cell_gamma:'90',cell_length_unit:'nm',cell_angle_unit:'degree',axes_expression:'',axes_type:'inertia',axes_weights:'uniform',axes_center:'preserve',axes_target:'cartesian',axes_basis:'1 0 0; 0 1 0; 0 0 1',ax:'0',ay:'0',az:'1',angle:'90',angle_unit:'degree',rotation_center_kind:'geometric',wrap_mode:'primary',wrap_compact:'component',ox:'0',oy:'0',oz:'0',origin_unit:'angstrom',fit_expression:'',fit_reference_expression:'',fit_reference_structure:'0',fit_reference_kind:'system',fit_reference_filename:'',cx:'0',cy:'0',cz:'0',center_unit:'angstrom',center_kind:'geometric',source_expression:'',destination_kind:'point',target_expression:'',dx:'0',dy:'0',dz:'0',unit:'angstrom',structures:'all',indices:'',effect:'update',title:''};
@@ -92,6 +92,7 @@ export function render({model,el}) {
     <div class="msm-actions"><button data-preview>Review translation</button><button data-refresh>Refresh</button></div>
     <p class="msm-status" role="status" aria-live="polite" data-status></p>
   </section>`;
+  restrictTaskMenu(el.querySelector('[data-task]'),parameters,scope);
   const q=key=>el.querySelector(`[data-${key}]`);
   const whole=document.createElement('option');whole.value='all';whole.textContent='Whole system';q('source').options.add(whole,1);
   const renderSelection=selectionEditor(el,options,patch=>{Object.assign(draft,patch);changed();});

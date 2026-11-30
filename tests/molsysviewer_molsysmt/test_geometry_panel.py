@@ -5,42 +5,34 @@ import numpy as np
 import pytest
 
 import molsysmt as msm
+from tests.molsysviewer_molsysmt.panel_routes import (
+    mount_editor,
+    route_action,
+    route_task,
+)
 from tests.molsysviewer_molsysmt.test_system_panel import state, transport
 
 puw = msm.pyunitwizard
 
 
-def mount(view, panel="geometry", endpoint=None):
-    view._handle_frontend_event(
-        {
-            "event": "panel_navigate",
-            "addon": "molsysmt",
-            "panel": panel,
-            "_panel_endpoint_id": endpoint,
-        }
-    )
-    return view._active_panel_widgets[endpoint][2]
+def mount(view, panel="structure", endpoint=None):
+    group = None if panel == "basic" else "geometry"
+    return mount_editor(view, panel, group, endpoint=endpoint)
 
 
 def act(view, sent, action, *, endpoint=None, **payload):
+    route_task(view, "geometry", payload.get("parameters"), endpoint=endpoint)
     old = state(sent, endpoint)
-    view._handle_frontend_event(
+    route_action(
+        view,
+        action,
         {
-            "event": "addon_panel_action",
-            "addon": "molsysmt",
-            "panel": "geometry",
-            "_panel_endpoint_id": endpoint,
-            "content": {
-                "type": "action",
-                "id": action,
-                "payload": {
-                    "request_id": old["request_id"] + 1,
-                    "draft": old["draft"],
-                    "parameters": old["parameters"],
-                    **payload,
-                },
-            },
-        }
+            "request_id": old["request_id"] + 1,
+            "draft": old["draft"],
+            "parameters": old["parameters"],
+            **payload,
+        },
+        endpoint=endpoint,
     )
     return state(sent, endpoint)
 
@@ -228,7 +220,7 @@ def test_unmount_discards_unpresented_result_and_restores_only_bounded_draft(cas
     )
     result = act(view, sent, "apply", token=packet["review"]["token"])["result"]
     child = view.addons.manager.presentations.get(result["id"])
-    mount(view, "system")
+    mount(view, "basic")
     assert child.closed
     mount(view)
     assert state(sent)["parameters"]["dx"] == "1"
@@ -327,7 +319,7 @@ def test_projection_retry_does_not_repeat_native_translation(case, monkeypatch, 
 def test_geometry_edit_invalidates_system_review_in_a_peer_window(case):
     view, sent = case
     view._endpoint_transfers.register("peer", "canvas")
-    peer = mount(view, "system", "peer")
+    peer = mount(view, "basic", "peer")
     peer.handle_action(
         view,
         "review",
@@ -490,7 +482,7 @@ def test_missing_mass_unit_policy_rejects_before_write_and_can_be_retried(case):
             assert refreshed["stage"] == "error"
             assert refreshed["message"] == diagnostic
             assert "review" not in refreshed
-        assert view._active_panel_widgets[None][2]._diagnostic.message == diagnostic
+        assert view._active_panel_widgets[None][2]._editor._diagnostic.message == diagnostic
     np.testing.assert_array_equal(coords(view), before)
     rejected = view.addons.molsysmt.get_sync_status()
     for key in (
@@ -513,7 +505,7 @@ def test_missing_mass_unit_policy_rejects_before_write_and_can_be_retried(case):
     )
 
 
-@pytest.mark.parametrize("panel_name", ["system", "geometry"])
+@pytest.mark.parametrize("panel_name", ["basic", "structure"])
 @pytest.mark.parametrize(
     "change", ["review", "back", "frame", "draft", "revision", "remount"]
 )
@@ -521,8 +513,7 @@ def test_task_diagnostic_expires_with_its_inputs_context_or_lifecycle(
     case, panel_name, change
 ):
     view, sent = case
-    mount(view, panel_name)
-    panel = view._active_panel_widgets[None][2]
+    panel = mount(view, panel_name)
     sequence = 0
 
     def request(action, **payload):

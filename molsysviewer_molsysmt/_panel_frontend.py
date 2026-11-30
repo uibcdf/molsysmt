@@ -1,4 +1,4 @@
-"""Frontend for the qualified System task; the host supplies workspace chrome."""
+"""Frontend for the qualified Basic task; the host supplies workspace chrome."""
 
 from ._panel_widgets import RESULT_MARKUP, SELECTION_MARKUP, SHARED_JS
 
@@ -15,7 +15,7 @@ export function render({model, el}) {
   let task='remove',result=null,resultDraft={structures:'all',indices:'',title:''},destinations=[];
   let alive=true;
   el.innerHTML = `<section class="msm-system" aria-label="Molecular system tools">
-    <label>System task<select data-task aria-label="System task"><option value="remove">Remove atoms</option><option value="extract">Extract subset</option><option value="copy">Copy system</option></select></label>
+    <label>System task<select data-task aria-label="Basic task"><option value="remove">Remove atoms</option><option value="extract">Extract subset</option><option value="copy">Copy system</option></select></label>
     <h2 data-heading>Remove atoms</h2><p class="msm-context" data-context>Loading system information…</p>
     <p class="msm-hint" data-purpose>Remove atoms from molecular data. To change visibility, use Regions.</p>
 __SELECTION_EDITOR__

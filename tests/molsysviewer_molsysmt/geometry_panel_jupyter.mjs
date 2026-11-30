@@ -12,7 +12,7 @@ let browser,page,stage='start';const checks=[],errors=[],baselineErrors=[];
 async function step(name,action){stage=name;console.log('STEP '+name);await action();checks.push(name);}
 async function execute(cell,p=page){await p.getByText(/Isolated molecular tools receiving\s*\|\s*Idle/).waitFor();await cell.locator('.cm-content').click();await p.getByRole('button',{name:/Run this cell and advance/}).click();}
 async function workspace(p){
- await openMolecularPanel(p,'geometry');
+ await openMolecularPanel(p,'structure');
  await p.getByRole('heading',{name:'Translate',exact:true}).waitFor();
 }
 try{
@@ -96,7 +96,7 @@ try{
   // workspace tab instead of clicking a stale mode selector during hydration.
   const studioTab=studio.locator('[data-molsysviewer-addon-workspace-tab="molsysmt"]');
   await studioTab.waitFor({state:'visible'});await studioTab.click();
-  await studio.locator('[data-molsysviewer-addon-panel-tab="geometry"]').click();
+  await studio.locator('[data-molsysviewer-addon-panel-tab="structure"]').click();
   await studio.getByRole('heading',{name:'Translate',exact:true}).waitFor();
   assert.equal(await studio.locator('[data-dx]').inputValue(),'2');assert.equal(await studio.locator('[data-unit]').inputValue(),'nm');
   await studio.screenshot({path:output+'/geometry-studio-popup.png'});await studio.close();await canvas.close();

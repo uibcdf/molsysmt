@@ -58,7 +58,7 @@ try {
   await execute(page, 0);
   await page.locator('canvas').first().waitFor();
   await page.waitForFunction(() => window.__controllers[0]?.getStructureData()?.elementCount > 3);
-  await openMolecularPanel(page, 'analysis');
+  await openMolecularPanel(page,'structure',page,'analysis');
   await execute(page, 1);
   await notebookResult(page, /^JUPYTER_CONTACTS_BASELINE$/);
   const panel = page.locator('.msm-analysis');

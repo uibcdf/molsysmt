@@ -12,7 +12,7 @@ async function step(name,action){stage=name;console.log('STEP '+name);await acti
 async function execute(cell,p=page){await p.getByText(/Isolated molecular tools receiving\s*\|\s*Idle/).waitFor();await cell.locator('.cm-content').click();await p.getByRole('button',{name:/Run this cell and advance/}).click();}
 const panel=p=>p.locator('.msm-system').first();
 const positions=async p=>p.evaluate(()=>{const s=window.__controllers?.[0]?.getStructureData();if(!s)return null;const result=[];for(const u of s.units)for(const a of u.elements)result[a]=Array.from(u.conformation.position(a,[0,0,0]));return result;});
-async function configure(p,effect){await openMolecularPanel(p,'geometry');const editor=panel(p);await editor.locator('[data-task]').selectOption('minimize');await editor.locator('[data-task]:enabled').waitFor();await editor.locator('[data-effect]').selectOption(effect);return editor;}
+async function configure(p,effect){await openMolecularPanel(p,'molecular_mechanics',p,'geometry');const editor=panel(p);await editor.locator('[data-task]').selectOption('minimize');await editor.locator('[data-task]:enabled').waitFor();await editor.locator('[data-effect]').selectOption(effect);return editor;}
 try{
  browser=await chromium.launch({headless:true,executablePath:config.chromium,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const baseline=await browser.newPage();baseline.on('pageerror',error=>baselineErrors.push({error:String(error),stack:error.stack}));

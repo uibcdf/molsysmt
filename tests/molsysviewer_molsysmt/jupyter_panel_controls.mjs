@@ -30,7 +30,18 @@ export async function observeMolecularControllers(page){
   });
 }
 
-export async function openMolecularPanel(page,panel,root=page){
+const studioModules = {
+  basic: ['Basic','basic'], build: ['Build','chemistry'], topology: ['Topology','analysis'],
+  structure: ['Structures','geometry'], chemical_states: ['Chemical States','analysis'],
+  pbc: ['PBC','geometry'], physchem: ['PhysChem','analysis'],
+  molecular_mechanics: ['Molecular Mechanics','analysis'], interactions: ['Interactions','analysis'],
+};
+const editorControls = {
+  basic: '.msm-system [data-heading]', geometry: '[data-geometry-heading]',
+  chemistry: '.msm-chemistry [data-task]', analysis: '.msm-analysis [data-task]',
+};
+
+export async function openMolecularPanel(page,panel,root=page,editor=studioModules[panel][1]){
   const tab=root.locator('[data-molsysviewer-addon-workspace-tab="molsysmt"]');
   await tab.waitFor({state:'attached'});
   const toggle=root.getByTitle('Panel mode (N / W)',{exact:true});
@@ -41,10 +52,16 @@ export async function openMolecularPanel(page,panel,root=page){
   // The host can finish selecting Add-ons while click is waiting for layout.
   // Follow the same semantic header in its current or selectable form.
   if(!await tab.isVisible())await root.locator('[data-molsysviewer-panel-stack-option="addons"], [data-molsysviewer-panel-stack-current="addons"]').click();
-  await tab.waitFor({state:'visible'});await tab.click();
-  await root.locator(`[data-molsysviewer-addon-panel-tab="${panel}"]`).click();
-  // Geometry reuses System styling and identifies itself with this heading.
-  await root.locator(panel==='geometry'?'[data-geometry-heading]':`.msm-${panel}`).waitFor();
+  await tab.waitFor({state:'visible'});
+  const task=root.getByLabel(studioModules[panel][0]+' task',{exact:true});
+  if(!await task.isVisible()){
+    await tab.click();
+    await root.locator(`[data-molsysviewer-addon-panel-tab="${panel}"]`).click();
+    await task.waitFor();
+  }
+  const group=root.locator('[data-tool-group]');
+  if(await group.count()&&await group.inputValue()!==editor)await group.selectOption(editor);
+  await root.locator(editorControls[editor]).waitFor();
 }
 
 /** Observe bounded receiving state without changing runtime messages or waits. */

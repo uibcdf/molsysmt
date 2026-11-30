@@ -18,7 +18,7 @@ async function execute(cell,p=page,beforeRun){
  await beforeRun?.(cell,run);
  await run.click();
 }
-const workspace=p=>openMolecularPanel(p,'analysis');
+const workspace=p=>openMolecularPanel(p,'structure',p,'analysis');
 async function populations(panel){await panel.locator('[data-first] [data-source]').selectOption('indices');await panel.locator('[data-first] [data-indices]').fill('0,2');await panel.locator('[data-second] [data-source]').selectOption('indices');await panel.locator('[data-second] [data-indices]').fill('3,5,7');}
 async function numericRows(panel){return panel.locator('[data-rows] tr').evaluateAll(rows=>rows.map(row=>[...row.querySelectorAll('td')].map(cell=>Number(cell.textContent))));}
 function displayed(actual,expected){assert.ok(actual===Number(expected.toPrecision(9)),`${actual} differs from the nine-significant-digit independent observation ${expected}`);}

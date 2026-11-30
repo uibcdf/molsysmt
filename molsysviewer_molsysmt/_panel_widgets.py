@@ -23,6 +23,19 @@ RESULT_MARKUP = r"""    <div data-result hidden><h3 data-result-heading></h3><p 
     </div>
 """
 SHARED_JS = r"""
+function restrictTaskMenu(select, parameters, scope) {
+  if (!scope) return;
+  const label = scope.title + ' task';
+  select.setAttribute('aria-label', label);
+  select.parentElement.firstChild.textContent = label;
+  for (const option of Array.from(select.options)) {
+    if (!scope.tasks.includes(option.value)) option.remove();
+  }
+  for (const group of select.querySelectorAll('optgroup')) {
+    if (!group.children.length) group.remove();
+  }
+  if (!scope.tasks.includes(parameters.task)) parameters.task = scope.tasks[0];
+}
 function selectionEditor(el, options, onChange) {
   const q=key=>el.querySelector(`[data-${key}]`);
   const choicesId='msm-task-choices-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);

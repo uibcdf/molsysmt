@@ -8,6 +8,7 @@ import pytest
 from molsysviewer.colors import scalar_to_color_list
 
 import molsysmt as msm
+from tests.molsysviewer_molsysmt.panel_routes import active_editor
 from tests.molsysviewer_molsysmt.test_analysis_panel import A, B, act, calculate
 from tests.molsysviewer_molsysmt.test_analysis_panel import case as case
 from tests.molsysviewer_molsysmt.test_build_assignment_tools import (
@@ -21,7 +22,7 @@ puw = msm.pyunitwizard
 
 
 def property_result(case, task="mass", **parameters):
-    view, sent, panel = case
+    view, sent, _ = case
     response = act(view, sent, draft=ATOMS, parameters={"task": task, **parameters})
     assert response["stage"] == "report", response["message"]
     return response
@@ -32,7 +33,7 @@ def property_result(case, task="mass", **parameters):
 def test_quantity_colors_use_exact_destination_order_units_and_one_core_undo(
     case, policy, palette
 ):
-    view, sent, panel = case
+    view, sent, _ = case
     region = view.regions.add(
         selection=[20, 6, 10], tag="property", representation="ball-and-stick"
     )
@@ -40,6 +41,7 @@ def test_quantity_colors_use_exact_destination_order_units_and_one_core_undo(
     before_colors = deepcopy(view._atom_color_layers)
     with puw.context(standard_units=[policy, "ps", "dalton", "radians"]):
         property_result(case)
+        panel = active_editor(view)
         report = panel._report
         values = {
             int(a): float(v) for a, v in zip(report.first, report.values, strict=True)
@@ -120,9 +122,10 @@ def test_color_adoption_refuses_incomplete_scope_or_invalid_fields_without_mutat
 
 
 def test_sasa_colors_use_selected_observation_and_remain_static_across_navigation(case):
-    view, sent, panel = case
+    view, sent, _ = case
     view.regions.add(selection=[6, 10, 20], tag="surface")
     property_result(case, "sasa", structures="all")
+    panel = active_editor(view)
     report = panel._report
     mapping = dict(zip(report.first, report.values[1], strict=True))
     region = view.regions["surface"]
@@ -152,7 +155,7 @@ def test_sasa_colors_use_selected_observation_and_remain_static_across_navigatio
 def test_selected_series_preserves_native_scope_units_and_core_ownership(
     case, task, policy
 ):
-    view, sent, panel = case
+    view, sent, _ = case
     with puw.context(standard_units=[policy, "ps", "radians"]):
         result = (
             calculate(
@@ -170,6 +173,7 @@ def test_selected_series_preserves_native_scope_units_and_core_ownership(
             if task != "sasa"
             else property_result(case, "sasa", structures="all")
         )
+        panel = active_editor(view)
         report = panel._report
         assert not result["report"]["selected_plot_unavailable"]
         source = snapshot(view)

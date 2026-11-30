@@ -18,6 +18,11 @@ from tests.molsysviewer_molsysmt.test_molecular_mechanics_tools import (
 puw = msm.pyunitwizard
 
 
+@pytest.fixture
+def analysis_module():
+    return "molecular_mechanics"
+
+
 def review(case, task="potential_energy", **parameters):
     view, sent, _ = case
     response = act(

@@ -7,26 +7,24 @@ import numpy as np
 import pytest
 
 import molsysmt as msm
+from tests.molsysviewer_molsysmt.panel_routes import (
+    mount_editor,
+    route_action,
+    route_task,
+)
 from tests.molsysviewer_molsysmt.test_system_panel import state, transport
 
 puw = msm.pyunitwizard
 
 
-def mount(view, endpoint=None):
-    view._handle_frontend_event(
-        {
-            "event": "panel_navigate",
-            "addon": "molsysmt",
-            "panel": "chemistry",
-            "_panel_endpoint_id": endpoint,
-        }
-    )
-    return view._active_panel_widgets[endpoint][2]
+def mount(view, endpoint=None, *, module="physchem"):
+    return mount_editor(view, module, "chemistry", endpoint=endpoint)
 
 
 def act(
     view, sent, action="inspect", *, draft=None, parameters=None, endpoint=None, **extra
 ):
+    route_task(view, "chemistry", parameters, endpoint=endpoint)
     before = state(sent, endpoint)
     payload = {
         "request_id": before["request_id"] + 1,
@@ -34,15 +32,7 @@ def act(
         "parameters": before["parameters"] if parameters is None else parameters,
         **extra,
     }
-    view._handle_frontend_event(
-        {
-            "event": "addon_panel_action",
-            "addon": "molsysmt",
-            "panel": "chemistry",
-            "_panel_endpoint_id": endpoint,
-            "content": {"type": "action", "id": action, "payload": payload},
-        }
-    )
+    route_action(view, action, payload, endpoint=endpoint)
     return state(sent, endpoint)
 
 
@@ -266,7 +256,7 @@ def test_report_expires_on_revision_context_input_and_lifetime_changes(case):
     third = act(view, sent)
     assert third["report"]
     view._handle_frontend_event(
-        {"event": "panel_navigate", "addon": "molsysmt", "panel": "system"}
+        {"event": "panel_navigate", "addon": "molsysmt", "panel": "basic"}
     )
     assert panel._report is None and not panel._alive
     replacement = mount(view)

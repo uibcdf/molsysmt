@@ -231,12 +231,14 @@ class _AnalysisPanel(
 
     def _restore_inputs(self):
         try:
-            self._parameters = _parameters(self.state.get("analysis_parameters", {}))
+            self._parameters = self._validate_parameters(
+                self._editor_state.get("analysis_parameters", {}), _parameters
+            )
             self._second = self._normalize_draft(
-                self.state.get("analysis_selection_2", {})
+                self._editor_state.get("analysis_selection_2", {})
             )
         except (TypeError, ValueError):
-            self._parameters = dict(_DEFAULTS)
+            self._parameters = self._validate_parameters({}, _parameters)
             self._second = self._normalize_draft({})
         self._release_task_data()
 
@@ -1193,11 +1195,13 @@ class _AnalysisPanel(
             raise ValueError("The analysis request contains unsupported fields.")
         draft = self._normalize_draft(payload.get("draft", self._draft))
         second = self._normalize_draft(payload.get("second", self._second))
-        parameters = _parameters(payload.get("parameters", self._parameters))
+        parameters = self._validate_parameters(
+            payload.get("parameters", self._parameters), _parameters
+        )
         if (draft, second, parameters) != (self._draft, self._second, self._parameters):
             self._release_task_data()
         self._draft, self._second, self._parameters = draft, second, parameters
-        self.set_state(
+        self._save_editor_state(
             {
                 self._state_key: dict(draft),
                 "analysis_selection_2": dict(second),

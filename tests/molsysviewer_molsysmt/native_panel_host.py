@@ -60,8 +60,8 @@ class NativePanelHost:
             f"(() => {{const e=document.querySelector({json.dumps(selector)});if(!e)return false;e.click();return true;}})()"
         ), selector
 
-    def fill(self, key, value):
-        selector = ".msm-system [data-" + key + "]"
+    def fill(self, key, value, *, scope=".msm-system"):
+        selector = f"{scope} [data-{key}]"
         self.wait(
             lambda: self.evaluate(
                 f"(() => {{const e=document.querySelector({json.dumps(selector)});return !!e&&!e.disabled&&e.getClientRects().length>0;}})()"
@@ -94,7 +94,18 @@ class NativePanelHost:
             )
         )
 
-    def open_panel(self, name):
+    def open_panel(self, name, *, editor=None):
+        title, default = {
+            "basic": ("Basic", "basic"),
+            "build": ("Build", "chemistry"),
+            "chemical_states": ("Chemical States", "analysis"),
+            "interactions": ("Interactions", "analysis"),
+            "molecular_mechanics": ("Molecular Mechanics", "analysis"),
+            "physchem": ("PhysChem", "analysis"),
+            "structure": ("Structures", "geometry"),
+            "topology": ("Topology", "analysis"),
+        }[name]
+        editor = editor or default
         if not self.visible('[data-molsysviewer-addon-workspace-tab="molsysmt"]'):
             self.click('[title="Panel mode (N / W)"]')
         if not self.visible('[data-molsysviewer-addon-workspace-tab="molsysmt"]'):
@@ -103,8 +114,13 @@ class NativePanelHost:
             )
         self.click('[data-molsysviewer-addon-workspace-tab="molsysmt"]')
         self.click('[data-molsysviewer-addon-panel-tab="' + name + '"]')
-        self.wait(
-            lambda: self.visible(
-                "[data-geometry-heading]" if name == "geometry" else ".msm-" + name
-            )
-        )
+        self.wait(lambda: self.visible(f'[aria-label="{title} task"]'))
+        if self.visible("[data-tool-group]"):
+            self.fill("tool-group", editor, scope="body")
+        selector = {
+            "basic": ".msm-system [data-heading]",
+            "geometry": "[data-geometry-heading]",
+            "chemistry": ".msm-chemistry [data-task]",
+            "analysis": ".msm-analysis [data-task]",
+        }[editor]
+        self.wait(lambda: self.visible(selector))

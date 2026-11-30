@@ -6,7 +6,7 @@ from ._panel_widgets import RESULT_MARKUP, SELECTION_MARKUP, SHARED_JS
 ESM = (
     SHARED_JS
     + r"""
-export function render({model,el}) {
+export function render({model,el,scope}) {
   const abort=new AbortController(),options={signal:abort.signal};
   __CONSTRUCTION_JS__
   const initial={source:'none',value:'',expression:'',indices:'',context:'current',structure_index:0};
@@ -89,6 +89,7 @@ export function render({model,el}) {
       <details><summary>Report provenance and lifetime</summary><p data-provenance></p><p class="msm-hint">Only this mounted panel keeps the report in memory. Changing its inputs, source revision or structure context expires it. Clear report releases it; it does not delete molecular data. Reports are not stored in the scene or H5MSM.</p></details>
     </section>
   </section>`;
+  restrictTaskMenu(el.querySelector('[data-task]'),parameters,scope);
   const q=key=>el.querySelector(`[data-${key}]`);
   const whole=document.createElement('option');whole.value='all';whole.textContent='Whole system';q('source').options.add(whole,1);
   for(const field of constructionFields){

@@ -112,7 +112,7 @@ def test_explicit_native_output_source_preservation_and_bounded_provenance(task,
     with msv.new_view(source(task)) as view:
         view.regions.add(selection=[0], tag="source-region")
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         before = snapshot(view)
         with puw.context(standard_units=[unit, "ps"]):
             packet = act(
@@ -188,7 +188,7 @@ def test_reviewed_replacement_is_explicit_and_separate_result_survives(task):
         view.regions.add(selection=[0], tag="will-reset")
         original = view.molsys
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         packet = act(
             view,
             sent,
@@ -222,7 +222,7 @@ def test_reviewed_replacement_is_explicit_and_separate_result_survives(task):
 def test_errors_have_no_partial_result_source_edit_or_presentation(task, parameters):
     with msv.new_view(source(task)) as view:
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         before = snapshot(view)
         packet = act(
             view,
@@ -242,7 +242,7 @@ def test_errors_have_no_partial_result_source_edit_or_presentation(task, paramet
 def test_whole_system_tasks_do_not_use_hidden_atom_or_frame_editor(task):
     with msv.new_view(source(task)) as view:
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         packet = act(
             view,
             sent,
@@ -264,7 +264,7 @@ def test_whole_system_tasks_do_not_use_hidden_atom_or_frame_editor(task):
 def test_explicit_terminal_vocabulary_retains_native_acceptance_or_rejection(cap):
     with msv.new_view(source("terminal_cappings")) as view:
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         original = snapshot(view)
         try:
             expected = msm.build.add_missing_terminal_cappings(
@@ -305,7 +305,7 @@ def test_explicit_forcefield_charge_assignment_matches_independent_ff14sb_values
         msm.convert("molsysmt/data/pdb/ala3.pdb", to_form="molsysmt.MolSys")
     ) as view:
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         original = snapshot(view)
         with puw.context(standard_units=[unit, "fs"]):
             packet = act(
@@ -348,7 +348,7 @@ def test_explicit_forcefield_charge_assignment_matches_independent_ff14sb_values
 def test_malformed_method_fields_are_rejected_before_native_execution(field, value):
     with msv.new_view(source("partial_charges")) as view:
         sent = transport(view)
-        mount(view)
+        mount(view, module="build")
         original = snapshot(view)
         packet = act(
             view, sent, "prepare", parameters={"task": "partial_charges", field: value}

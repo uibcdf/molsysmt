@@ -83,6 +83,34 @@ class _TaskDiagnostic:
 class _MolecularTaskPanel(AddonPanelWidget):
     _state_key = "system_draft"
     _allow_all = False
+    _editor_key = None
+    _allowed_tasks = ()
+
+    @property
+    def _editor_state(self):
+        state = self.state
+        # Previously saved drafts used the unscoped editor keys.
+        saved = state.get(self._editor_key, state)
+        return saved if isinstance(saved, dict) else {}
+
+    def _save_editor_state(self, updates):
+        if self._editor_key is not None:
+            saved = self.state.get(self._editor_key, {})
+            updates = {
+                self._editor_key: {
+                    **(saved if isinstance(saved, dict) else {}),
+                    **updates,
+                }
+            }
+        self.set_state(updates)
+
+    def _validate_parameters(self, value, parse):
+        if self._allowed_tasks and isinstance(value, dict) and "task" not in value:
+            value = {"task": self._allowed_tasks[0], **value}
+        parameters = parse(value)
+        if self._allowed_tasks and parameters["task"] not in self._allowed_tasks:
+            raise ValueError("Choose a task available in this MolSysMT module.")
+        return parameters
 
     def __init__(self, view=None, **kwargs):
         super().__init__(view=view, **kwargs)
@@ -116,7 +144,9 @@ class _MolecularTaskPanel(AddonPanelWidget):
         self._outcome = None
         self._diagnostic = None
         try:
-            self._draft = self._normalize_draft(self.state.get(self._state_key, {}))
+            self._draft = self._normalize_draft(
+                self._editor_state.get(self._state_key, {})
+            )
         except (TypeError, ValueError):
             self._draft = dict(_DEFAULT)
         if not hasattr(self._owner, "_task_panels"):

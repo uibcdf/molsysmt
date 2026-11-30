@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 import molsysmt as msm
+from tests.molsysviewer_molsysmt.panel_routes import active_editor
 from tests.molsysviewer_molsysmt.sequence_jupyter_fixture import _sequence_systems
 from tests.molsysviewer_molsysmt.test_geometry_panel import act, coords, mount
 from tests.molsysviewer_molsysmt.test_system_panel import transport
@@ -182,7 +183,7 @@ def test_sequence_review_reads_one_slab_and_only_stored_topology(
         )
     assert packet["stage"] == "review", packet["message"]
     assert windows
-    review = view._active_panel_widgets[None][2]._review
+    review = active_editor(view)._review
     assert puw.get_value(review.reference_coordinates).shape == (1, 3, 3)
     assert msm.get(review.reference_system, n_atoms=True, n_structures=True) == [
         msm.get(reference, n_atoms=True),

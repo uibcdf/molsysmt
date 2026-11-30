@@ -30,7 +30,7 @@ try{
   const first=page.locator('.jp-NotebookPanel:visible .jp-Cell').first();await first.filter({hasText:'import molsysviewer as msv'}).waitFor();
   const no=page.getByRole('button',{name:'No',exact:true});if(await no.isVisible())await no.click();await execute(first);
   await page.waitForFunction(()=>window.__controllers?.[0]?.getStructureData()?.elementCount===62,null,{timeout:120000});
-  await openMolecularPanel(page,'geometry');await panel(page).locator('[data-task]').selectOption('cell');await panel(page).getByRole('heading',{name:'Assign periodic cell',exact:true}).waitFor();
+  await openMolecularPanel(page,'pbc');await panel(page).locator('[data-task]').selectOption('cell');await panel(page).getByRole('heading',{name:'Assign periodic cell',exact:true}).waitFor();
   await page.waitForFunction(()=>document.querySelector('.msm-system [data-preview]')?.disabled===false);
   assert.equal(await panel(page).locator('[data-editor]').isVisible(),false);assert.equal(await panel(page).locator('[data-preview]').isEnabled(),true);
   expected=JSON.parse(await readFile(output+'/cell-expected.json','utf8')).coordinates_angstrom[0];await positionMatch(0);

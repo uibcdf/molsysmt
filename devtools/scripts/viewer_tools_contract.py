@@ -31,6 +31,7 @@ TOOLS_FILES = frozenset(
         "molsysviewer_molsysmt/_panel_frontend.py",
         "molsysviewer_molsysmt/_panel_widgets.py",
         "molsysviewer_molsysmt/_task_panel.py",
+        "molsysviewer_molsysmt/_module_panels.py",
         "molsysviewer_molsysmt/_geometry_panel.py",
         "molsysviewer_molsysmt/_geometry_panel_frontend.py",
         "molsysviewer_molsysmt/_chemistry_panel.py",

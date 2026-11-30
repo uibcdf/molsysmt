@@ -11,7 +11,7 @@ const {chromium}=createRequire(config.viewer_root+'/molsysviewer/js/package.json
 let browser,page,stage='start';const checks=[],errors=[],baselineErrors=[];
 async function step(name,action){stage=name;console.log('STEP '+name);await action();checks.push(name);}
 async function execute(cell,p=page){await p.getByText(/Isolated molecular tools receiving\s*\|\s*Idle/).waitFor();await cell.locator('.cm-content').click();await p.getByRole('button',{name:/Run this cell and advance/}).click();}
-const workspace=p=>openMolecularPanel(p,'chemistry');
+const workspace=p=>openMolecularPanel(p,'build');
 try{
  browser=await chromium.launch({headless:true,executablePath:config.chromium,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const baseline=await browser.newPage();baseline.on('pageerror',error=>baselineErrors.push({error:String(error),stack:error.stack}));

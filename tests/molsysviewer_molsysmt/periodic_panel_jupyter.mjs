@@ -12,7 +12,7 @@ let browser,page,stage='start';const checks=[],errors=[],baselineErrors=[];
 async function step(name,action){stage=name;console.log('STEP '+name);await action();checks.push(name);}
 async function execute(cell,p=page){await p.getByText(/Isolated molecular tools receiving\s*\|\s*Idle/).waitFor();await cell.locator('.cm-content').click();await p.getByRole('button',{name:/Run this cell and advance/}).click();}
 async function workspace(p){
- await openMolecularPanel(p,'geometry');
+ await openMolecularPanel(p,'pbc');
  await p.locator('[data-geometry-heading]').waitFor();
 }
 try{
@@ -100,7 +100,7 @@ try{
   const detached=canvas.waitForEvent('popup');await canvas.getByTitle('Popout panel to external window',{exact:true}).click();const studio=await detached;record(studio);
   await studio.locator('#molsysviewer-loading').waitFor({state:'detached'});
   const tab=studio.locator('[data-molsysviewer-addon-workspace-tab="molsysmt"]');await tab.waitFor({state:'visible'});await tab.click();
-  await studio.locator('[data-molsysviewer-addon-panel-tab="geometry"]').click();await studio.getByRole('heading',{name:'Unwrap trajectory',exact:true}).waitFor();
+  await studio.locator('[data-molsysviewer-addon-panel-tab="pbc"]').click();await studio.getByRole('heading',{name:'Unwrap trajectory',exact:true}).waitFor();
   await studio.locator('summary').filter({hasText:'Periodic conventions and current support'}).click();
   const conventions=await studio.locator('[data-periodic]').innerText();
   assert.match(conventions,/previous selected structure.*cell/);assert.match(conventions,/finite, nonsingular/);assert.match(conventions,/undersampled motion/);assert.doesNotMatch(conventions,/unchanged cell/);

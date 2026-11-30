@@ -28,7 +28,7 @@ def main():
     try:
         host.wait(lambda: host.bridge.ready)
         host.received(view)
-        host.open_panel("chemistry")
+        host.open_panel("physchem", editor="chemistry")
         phase = "explicit terminal completion"
         host.fill("task", "terminal_cappings")
         host.fill("source", "all")

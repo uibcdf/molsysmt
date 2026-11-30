@@ -15,8 +15,8 @@ async function execute(index,p=page){await p.getByText(/Isolated molecular tools
 let expected;
 const panel=p=>p.locator('.msm-analysis').first();
 async function prepare(p,task='mass',population='all'){
- if(!await panel(p).isVisible())await openMolecularPanel(p,'analysis');const e=panel(p),family=['mass','sasa'].includes(task)?'property':'structure';
- if(await e.locator(`[data-family="${family}"]`).getAttribute('aria-pressed')!=='true')await e.locator(`[data-family="${family}"]`).click();await e.locator('[data-task]:enabled').waitFor();await e.locator('[data-task]').selectOption(task);await e.locator('[data-task]:enabled').waitFor();await e.locator('[data-first] [data-source]').selectOption(population);if(population==='indices')await e.locator('[data-first] [data-indices]').fill('20,10,6,20');return e;
+ await openMolecularPanel(p,['mass','sasa'].includes(task)?'physchem':'structure',p,'analysis');const e=panel(p);
+ await e.locator('[data-task]:enabled').waitFor();await e.locator('[data-task]').selectOption(task);await e.locator('[data-task]:enabled').waitFor();await e.locator('[data-first] [data-source]').selectOption(population);if(population==='indices')await e.locator('[data-first] [data-indices]').fill('20,10,6,20');return e;
 }
 async function calculate(e){await e.locator('[data-calculate]').click();await e.locator('[data-calculate]:enabled').waitFor();await e.locator('[data-report]').waitFor();}
 async function colors(p,wanted){await p.waitForFunction(wanted=>{

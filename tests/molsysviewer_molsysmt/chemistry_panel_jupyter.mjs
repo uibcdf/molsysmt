@@ -12,7 +12,7 @@ let browser,page,stage='start';const checks=[],errors=[],baselineErrors=[];
 async function step(name,action){stage=name;console.log('STEP '+name);await action();checks.push(name);}
 async function execute(cell,p=page){await p.getByText(/Isolated molecular tools receiving\s*\|\s*Idle/).waitFor();await cell.locator('.cm-content').click();await p.getByRole('button',{name:/Run this cell and advance/}).click();}
 async function workspace(p){
- await openMolecularPanel(p,'chemistry');
+ await openMolecularPanel(p,'physchem',p,'chemistry');
  await p.locator('.msm-chemistry').waitFor();
 }
 try{
@@ -94,7 +94,7 @@ try{
   const detached=canvas.waitForEvent('popup');await canvas.getByTitle('Popout panel to external window',{exact:true}).click();const studio=await detached;record(studio);
   await studio.locator('#molsysviewer-loading').waitFor({state:'detached'});
   const tab=studio.locator('[data-molsysviewer-addon-workspace-tab="molsysmt"]');await tab.waitFor({state:'visible'});await tab.click();
-  await studio.locator('[data-molsysviewer-addon-panel-tab="chemistry"]').click();await studio.locator('.msm-chemistry').waitFor();
+  await studio.locator('[data-molsysviewer-addon-panel-tab="physchem"]').click();await studio.locator('.msm-chemistry').waitFor();
   await studio.locator('[data-inspect]').click();await studio.locator('[data-report-scope]').filter({hasText:'3,983 selected atoms'}).waitFor();
   await studio.screenshot({path:output+'/chemistry-studio-popup.png'});
   // Preserve all existing popup inspection assertions, then receive the new

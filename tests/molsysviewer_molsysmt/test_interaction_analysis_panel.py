@@ -70,7 +70,7 @@ def test_nine_native_detectors_keep_sparse_axes_units_and_independent_result(
     family, name = INTERACTION_METHODS[task]
     with msv.new_view(source(family)) as view:
         sent = transport(view)
-        panel = mount(view)
+        panel = mount(view, module="interactions")
         before = snapshot(view)
         with puw.context(
             standard_units=[
@@ -139,7 +139,7 @@ def test_roles_full_participants_empty_coverage_and_explicit_scientific_then_vis
     family, _ = INTERACTION_METHODS[task]
     with msv.new_view(source(family)) as view:
         sent = transport(view)
-        panel = mount(view)
+        panel = mount(view, module="interactions")
         response = calculate(view, sent, task, indices="0,1,2")
         raw = panel._report.native_values
         assert (
@@ -215,7 +215,7 @@ def test_roles_full_participants_empty_coverage_and_explicit_scientific_then_vis
 def test_explicit_search_scopes_retain_participant_source_membership(mode):
     with msv.new_view(contact_system("ionic")) as view:
         sent = transport(view)
-        panel = mount(view)
+        panel = mount(view, module="interactions")
         packet = act(
             view,
             sent,
@@ -251,7 +251,7 @@ def test_explicit_search_scopes_retain_participant_source_membership(mode):
 def test_periodic_images_and_geometry_remain_native_in_sparse_report():
     with msv.new_view(hbond_system(periodic=True)) as view:
         sent = transport(view)
-        panel = mount(view)
+        panel = mount(view, module="interactions")
         packet = calculate(view, sent, "interaction_hbonds", indices="0", pbc=True)
         page = panel._report.native_values.to_page(limit=50)
         assert page["image_vectors"] is not None and np.any(page["image_vectors"])
@@ -276,7 +276,7 @@ def test_periodic_images_and_geometry_remain_native_in_sparse_report():
 def test_name_conflicts_stale_results_and_missing_prerequisites_preserve_science():
     with msv.new_view(hbond_system()) as view:
         sent = transport(view)
-        panel = mount(view)
+        panel = mount(view, module="interactions")
         packet = calculate(view, sent, "interaction_hbonds")
         token = packet["report"]["id"]
         packet = act(
@@ -297,7 +297,7 @@ def test_name_conflicts_stale_results_and_missing_prerequisites_preserve_science
         assert packet["stage"] == "error" and not view.interactions.tags()
     with msv.demo["pentalanine"] as view:
         sent = transport(view)
-        panel = mount(view)
+        panel = mount(view, module="interactions")
         before = snapshot(view)
         packet = act(
             view,
@@ -324,7 +324,7 @@ def test_name_conflicts_stale_results_and_missing_prerequisites_preserve_science
 def test_invalid_scientific_settings_do_not_change_source_or_scene(parameters):
     with msv.new_view(hbond_system()) as view:
         sent = transport(view)
-        panel = mount(view)
+        panel = mount(view, module="interactions")
         before = snapshot(view)
         packet = act(
             view,
@@ -339,7 +339,7 @@ def test_invalid_scientific_settings_do_not_change_source_or_scene(parameters):
 def test_ionic_threshold_has_no_hidden_universal_default():
     with msv.new_view(contact_system("ionic")) as view:
         sent = transport(view)
-        mount(view)
+        mount(view, module="interactions")
         before = snapshot(view)
         packet = act(
             view,
@@ -359,7 +359,7 @@ def test_periodic_request_without_box_reports_native_nonperiodic_effect(task):
     family, _ = INTERACTION_METHODS[task]
     with msv.new_view(source(family)) as view:
         sent = transport(view)
-        panel = mount(view)
+        panel = mount(view, module="interactions")
         calculate(view, sent, task, pbc=False)
         previous = panel._report.native_values.to_page(limit=50)
         response = calculate(view, sent, task, pbc=True)

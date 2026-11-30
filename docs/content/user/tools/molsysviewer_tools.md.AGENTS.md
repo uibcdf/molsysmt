@@ -556,15 +556,18 @@ closed-owner rejection and native normalized-input requirements when digestion
 is skipped. Preserve packing/equilibration and force-field limits; native nm
 storage does not change the application unit policy.
 
-Preserve the qualified System removal panel over the existing expert adapter:
+Preserve the qualified Basic removal panel over the existing expert adapter:
 source selections, explicit one-structure evaluation context and all-structure
 inventory removal remain distinct. Keep atomic review validity, single-use
 private tokens, no coordinate-copy preview, bounded frontend metadata and native
 independent Python defaults. Preserve drafts across navigation but expire reviews.
 Pending commands remain gated; use the host canvas Update view control and
 managed-state notification for reconciliation, never repeat completed science.
-Keep System tasks distinct from Geometry / Translate and Rotate, and from planned
-Chemistry and Analysis tasks. Preserve the shared selection/result vocabulary,
+Keep Studio panels aligned with the owning public MolSysMT modules. Describe
+coordinate transformations and measurements under Structures, periodic controls
+under PBC, construction and preparation under Build, and stored connectivity under
+Chemical States. Use the displayed Tools group in navigation instructions when
+a module has more than one group. Preserve the shared selection/result vocabulary,
 explicit displacement units and molecular Cartesian axes, selected structures,
 fixed box, native coverage invalidation and single-use confirmation. Independent
 translation copies the whole system rather than extracting the chosen atoms;
@@ -589,7 +592,7 @@ consumer receiving separate from optional GPU/plugin execution and from the
 unchanged scientific/input limits of each mechanical function.
 
 
-Preserve Geometry Center as a reviewed native translation using explicit source
+Preserve Structures > Transformations > Center as a reviewed native translation using explicit source
 and destination populations, per-structure centers and declared length units.
 Mass weighting belongs to the native operation and respects the application's
 unit policy; never add implicit mass defaults or a graphical centering formula.
@@ -694,7 +697,7 @@ requested observations. Keep deliberate plot ownership/retry and pending/stale
 guards distinct from calculation, with full native precision retained in Python.
 
 
-Preserve Geometry/Rotate's molecular Cartesian axis, explicit signed degree/radian
+Preserve Structures > Transformations > Rotate's molecular Cartesian axis, explicit signed degree/radian
 angle and independent camera semantics. The default center is the selected
 atoms' unweighted geometric center in each processed structure; alternatives
 are the coordinate origin and a fixed unit-bearing point. Deduplicate GUI
@@ -707,7 +710,7 @@ and synchronization-only retry. Source/browser tests do not accept human Qt
 or installed packages.
 
 
-Preserve Geometry/Align principal axes as native delegation with independent
+Preserve Structures > Transformations > Align principal axes as native delegation with independent
 moving/reference populations, equal/standard-mass weights, inertia/covariance,
 center restoration/subtraction and Cartesian/explicit row-basis targets. Keep
 increasing native moment ordering, arbitrary signs, degeneracy rejection and
@@ -718,7 +721,7 @@ proper rigidity, unchanged chemistry/box, coverage invalidation, independent
 full results, expiring reviews and synchronization-only retry. External-system
 reference and sequence workflows remain separate accepted work.
 
-Preserve Geometry/Align components by sequence as native least_rmsd_align
+Preserve Structures > Transformations > Align components by sequence as native least_rmsd_align
 rather than positional Kabsch pairs. Keep independent query/reference anchor
 populations, requested versus matched counts, full-component motion, gaps/name
 matching, fixed boxes, explicit Biopython/CPU ownership and no periodic/chain

@@ -56,7 +56,7 @@ def main():
     try:
         wait(lambda: bridge.ready)
         received(view)
-        host.open_panel("geometry")
+        host.open_panel("molecular_mechanics", editor="geometry")
         fill("task", "minimize")
         wait(
             lambda: evaluate(

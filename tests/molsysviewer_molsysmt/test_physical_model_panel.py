@@ -12,6 +12,11 @@ from tests.molsysviewer_molsysmt.test_build_assignment_tools import snapshot, un
 from tests.molsysviewer_molsysmt.test_mechanical_analysis_panel import calculate, review
 
 
+@pytest.fixture
+def analysis_module():
+    return "molecular_mechanics"
+
+
 @pytest.mark.parametrize("unit", ["nm", "pm"])
 def test_physical_recipe_has_native_origins_and_independent_compiled_counts(case, unit):
     from openmm import app

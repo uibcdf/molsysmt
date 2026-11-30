@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 import molsysmt as msm
+from tests.molsysviewer_molsysmt.panel_routes import active_editor
 from tests.molsysviewer_molsysmt.test_analysis_panel import act
 from tests.molsysviewer_molsysmt.test_analysis_panel import case as case
 from tests.molsysviewer_molsysmt.test_build_assignment_tools import snapshot, unchanged
@@ -17,8 +18,13 @@ ATOMS = {
 }
 
 
+@pytest.fixture
+def analysis_module():
+    return "physchem"
+
+
 def calculate(case, task, **parameters):
-    view, sent, panel = case
+    view, sent, _ = case
     result = act(
         view,
         sent,
@@ -31,7 +37,7 @@ def calculate(case, task, **parameters):
         },
     )
     assert result["stage"] == "report", result["message"]
-    return result, panel._report
+    return result, active_editor(view)._report
 
 
 @pytest.mark.parametrize("unit", ["nm", "pm"])
@@ -302,7 +308,7 @@ def test_ring_report_uses_native_memberships_and_rejects_cut_rings():
     with msv.new_view(caffeine_system()) as view:
         before = snapshot(view)
         sent = transport(view)
-        panel = mount(view)
+        panel = mount(view, module="chemical_states")
         result = act(view, sent, draft={"source": "all"}, parameters={"task": "rings"})
         assert result["stage"] == "report", result["message"]
         assert {

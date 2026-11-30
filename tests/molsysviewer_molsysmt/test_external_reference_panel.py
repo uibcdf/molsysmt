@@ -7,6 +7,7 @@ import pytest
 
 import molsysmt as msm
 from molsysmt.native import Structures
+from tests.molsysviewer_molsysmt.panel_routes import active_editor
 from tests.molsysviewer_molsysmt.test_geometry_panel import act, coords
 from tests.molsysviewer_molsysmt.test_geometry_panel import case as case
 
@@ -99,7 +100,7 @@ def test_external_reference_matches_analytic_pose_and_preserves_both_systems(
     assert reviewed["review"]["reference_kind"] == "file"
     assert reviewed["review"]["reference_n_structures"] == count
     assert reviewed["review"]["reference_structure"] == count - 1
-    panel = view._active_panel_widgets[None][2]
+    panel = active_editor(view)
     assert panel._review.references.fit == (19, 3, 11, 0, 7)
     assert panel._review.references.reference == (1, 4, 3, 2, 0)
     snapshot = panel._review.reference_coordinates
@@ -199,7 +200,7 @@ def test_reference_review_reads_only_one_coordinate_slab_without_fitting_or_copy
         assert isinstance(key, tuple)
         assert np.asarray(key[0]).shape == () and int(key[0]) == 4999
         np.testing.assert_array_equal(key[1], [0, 1, 2, 3, 4])
-    snapshot = view._active_panel_widgets[None][2]._review.reference_coordinates
+    snapshot = active_editor(view)._review.reference_coordinates
     assert puw.get_value(snapshot).nbytes == 5 * 3 * np.dtype("float64").itemsize
     np.testing.assert_array_equal(coords(view), before)
 
@@ -371,7 +372,7 @@ def test_explicit_source_order_can_pair_with_an_expression_on_a_full_reference(
     }
     reviewed = act(view, sent, "review", draft={"source": "all"}, parameters=parameters)
     assert reviewed["stage"] == "review", reviewed["message"]
-    panel = view._active_panel_widgets[None][2]
+    panel = active_editor(view)
     assert panel._review.references.fit == (7, 19, 0, 11, 3)
     assert panel._review.references.reference == (0, 1, 2, 3, 4)
     applied = act(view, sent, "apply", token=reviewed["review"]["token"])

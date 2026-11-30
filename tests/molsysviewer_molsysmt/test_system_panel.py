@@ -17,7 +17,7 @@ def mount(view, *, endpoint=None):
         {
             "event": "panel_navigate",
             "addon": "molsysmt",
-            "panel": "system",
+            "panel": "basic",
             "_panel_endpoint_id": endpoint,
         }
     )
@@ -50,7 +50,7 @@ def act(
         {
             "event": "addon_panel_action",
             "addon": "molsysmt",
-            "panel": "system",
+            "panel": "basic",
             "_panel_endpoint_id": endpoint,
             "content": {"type": "action", "id": kind, "payload": payload},
         }
@@ -105,13 +105,18 @@ def test_workspace_registration_keeps_lazy_expert_api_and_only_real_task(case):
     view, sent = case
     spec = get_addon()
     assert [(w.id, w.title, w.entry_panel) for w in spec.workspaces] == [
-        ("molsysmt", "MolSysMT", "system")
+        ("molsysmt", "MolSysMT", "basic")
     ]
     assert [(p.id, p.title) for p in spec.panels] == [
-        ("system", "System"),
-        ("geometry", "Geometry"),
-        ("chemistry", "Chemistry"),
-        ("analysis", "Analysis"),
+        ("basic", "Basic"),
+        ("build", "Build"),
+        ("topology", "Topology"),
+        ("structure", "Structures"),
+        ("chemical_states", "Chemical States"),
+        ("pbc", "PBC"),
+        ("physchem", "PhysChem"),
+        ("molecular_mechanics", "Molecular Mechanics"),
+        ("interactions", "Interactions"),
     ]
     assert "system" not in dir(view.addons.molsysmt)
     assert state(sent)["context"]["has_system"]
@@ -329,7 +334,7 @@ def test_completed_removal_notice_expires_with_its_operation_context(case, chang
         refreshed = act(view, sent, "refresh")
     elif change == "unmount":
         view._handle_frontend_event(
-            {"event": "panel_unmount", "addon": "molsysmt", "panel": "system"}
+            {"event": "panel_unmount", "addon": "molsysmt", "panel": "basic"}
         )
         mount(view)
         refreshed = act(view, sent, "refresh")
@@ -379,7 +384,7 @@ def test_navigation_close_and_persisted_draft_cannot_replay_review(case):
     old = view._active_panel_widget[2]
     packet = act(view, sent, "review", draft={"source": "indices", "indices": "2,4"})
     view._handle_frontend_event(
-        {"event": "panel_unmount", "addon": "molsysmt", "panel": "system"}
+        {"event": "panel_unmount", "addon": "molsysmt", "panel": "basic"}
     )
     assert old._review is None and not old._alive
     mount(view)

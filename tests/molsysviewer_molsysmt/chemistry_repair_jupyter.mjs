@@ -11,7 +11,7 @@ let browser,page,stage='start';const checks=[],errors=[],baselineErrors=[];
 async function step(name,action){stage=name;console.log('STEP '+name);await action();checks.push(name);}
 async function execute(index,p=page){await p.getByText(/Isolated molecular tools receiving\s*\|\s*Idle/).waitFor();const cell=p.locator('.jp-NotebookPanel:visible .jp-Cell').nth(index);await cell.locator('.cm-content').click();await p.getByRole('button',{name:/Run this cell and advance/}).click();}
 const panel=p=>p.locator('.msm-chemistry').first();
-async function prepare(p,task){if(!await panel(p).isVisible())await openMolecularPanel(p,'chemistry');const e=panel(p);await e.locator('[data-task]').selectOption(task);await e.locator('[data-task]:enabled').waitFor();if(await e.locator('[data-editor]').isVisible())await e.locator('[data-source]').selectOption('all');await e.locator('[data-preparation-title]').fill('repair-'+task);return e;}
+async function prepare(p,task){if(!await panel(p).isVisible())await openMolecularPanel(p,'build');const e=panel(p);await e.locator('[data-task]').selectOption(task);await e.locator('[data-task]:enabled').waitFor();if(await e.locator('[data-editor]').isVisible())await e.locator('[data-source]').selectOption('all');await e.locator('[data-preparation-title]').fill('repair-'+task);return e;}
 async function result(e){await e.locator('[data-prepare]').click();await e.locator('[data-result]').waitFor();assert.equal(await e.locator('[data-replacement]').isVisible(),false);}
 async function verify(index,task){await execute(index);await page.getByText('NATIVE_REPAIR_OK '+task,{exact:true}).waitFor();assert.equal(await page.locator('.jp-OutputArea-error').count(),0);}
 try{
