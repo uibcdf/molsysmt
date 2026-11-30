@@ -117,6 +117,36 @@ Pre-generated documentation HTML contains its original embedded Viewer runtime;
 refresh it through the normal final documentation qualification with the agreed
 Viewer source, rather than rewriting frozen JavaScript snapshots by hand.
 
+### Installed Jupyter receiving
+
+Run from the MolSysMT test checkout with the interpreter of the clean Conda
+prefix that contains the selected pair. Use the
+`molsysmt.installed-conda-pair@1` receipt from the installed matrix cell for the
+same platform and Python minor. The prefix also needs JupyterLab, ipykernel,
+anywidget, ipywidgets, pytest and the existing workload dependencies. The
+MolSysViewer checkout supplies Playwright only. Use the same approved Chromium
+and resource limits as for the source runs. Leave `MOLSYSVIEWER_PROVIDER_ROOT`
+unset for installed receiving.
+
+```bash
+export MOLSYSVIEWER_ROOT=/path/to/molsysviewer-checkout
+export MOLSYSVIEWER_INSTALLED_PAIR_RECEIPT=/path/to/installed-pair.json
+/path/to/conda-prefix/bin/python -m pytest --receptor=llm \
+  tests/molsysviewer_molsysmt/jupyter_receiving_guard.py::test_actual_continuous_scientific_session_and_recovery \
+  tests/molsysviewer_molsysmt/jupyter_receiving_guard.py::test_actual_jupyter_prolonged_memory_campaign
+```
+
+The same mode is available through `system_panel_jupyter.py` with
+`--installed-pair-receipt` and either `--scenario continuous-session` or
+`--scenario prolonged-session`. Choose a fresh private output directory.
+Keep the browser and scientific ledgers with `kernel-installed-inputs.json`
+and the `kernel-installed-inputs-recovered*.json` files. The actual isolated
+kernel matches the Conda archive identities, then checks the loaded module
+origins and file digests and the widget's bundled runtime before the workload
+and after every session recovery. The prolonged campaign retains its existing
+30-cycle and same-kernel requirements. The installed matrix and this
+browser-host observation each provide their own evidence.
+
 ## Tools addon implementation in progress
 
 The maintainer has accepted a redesigned provider-owned tools addon under

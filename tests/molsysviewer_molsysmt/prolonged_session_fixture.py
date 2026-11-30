@@ -2,11 +2,12 @@
 
 Run via system_panel_jupyter.py --scenario prolonged-session. The workload uses
 real native calculations, notebook widgets, coherent files and both popup types;
-it does not qualify installed artifacts, hardware VRAM, macOS or human usage.
+the launcher selects source or installed artifacts. It does not qualify
+hardware VRAM, macOS or human usage.
 """
 
 
-def notebook_cells(prefix, output):
+def notebook_cells(prefix, output, *, after_recovery=""):
     setup = (
         prefix
         + """
@@ -92,7 +93,8 @@ np.testing.assert_allclose(puw.get_value(v.molsys.structures.coordinates,to_unit
 v.player.go_to_structure(0)
 print(f'LONG_WINDOWS_READY_{_long_cycle}')
 """
-    recovery = """
+    recovery = (
+        """
 long_check_identity()
 assert v.player.index==1, v.player.index
 _session_path=_long_output/f'cycle-{_long_cycle:02d}.msv'
@@ -110,10 +112,14 @@ assert set(_analysis.measurements)==set(_analysis_measurements)
 for _key,_value in _analysis_measurements.items():np.testing.assert_array_equal(_analysis.measurements[_key],_value)
 assert _analysis.measure_units==_analysis_units
 assert v.trajectory_plot.records()[0]['series'][0]['observation']==_context
+"""
+        + after_recovery
+        + """
 display(v)
 (_long_output/'cycle-recovered.json').write_text(json.dumps({'viewer_id':v.widget.runtime_viewer_id,'structure':v.player.index}))
 print(f'LONG_RECOVERED_{_long_cycle}')
 """
+    )
     play = """
 long_check_identity()
 v.player.play(fps=10)

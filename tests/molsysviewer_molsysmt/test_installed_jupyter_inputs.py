@@ -1,0 +1,261 @@
+"""Exercise provenance with small files in an isolated Python prefix."""
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from venv import EnvBuilder
+
+import pytest
+
+from tests.molsysviewer_molsysmt import installed_jupyter_inputs as inputs
+
+
+@pytest.fixture
+def installed_prefix(tmp_path):
+    # These are provenance fixtures, not release artifacts or molecular tests.
+    prefix = tmp_path / "installed"
+    builder = EnvBuilder(with_pip=False)
+    builder.create(prefix)
+    executable = Path(builder.ensure_directories(prefix).env_exe)
+    site = Path(
+        subprocess.check_output(
+            [
+                str(executable),
+                "-I",
+                "-c",
+                "import sysconfig; print(sysconfig.get_path('purelib'))",
+            ],
+            text=True,
+            timeout=30,
+        ).strip()
+    )
+    (prefix / "conda-meta").mkdir()
+    runtime = b"// packaged test runtime\n"
+    packages = {
+        "molsysmt": {
+            "molsysmt/__init__.py": b"",
+            "molsysmt/_rust.py": b"",
+            "molsysviewer_molsysmt/__init__.py": b"",
+            "molsysviewer_molsysmt/tools.py": b"",
+        },
+        "molsysviewer": {
+            "molsysviewer/__init__.py": b"",
+            "molsysviewer/viewer.js": runtime,
+            "molsysviewer/widget.py": (
+                "from pathlib import Path\n"
+                "_VIEWER_JS_PATH = Path(__file__).with_name('viewer.js')\n"
+                "class MolSysViewerWidget:\n"
+                f"    _viewer_js_digest = {hashlib.sha256(runtime).hexdigest()!r}\n"
+            ).encode(),
+        },
+    }
+    receipt = {
+        "schema": "molsysmt.installed-conda-pair@1",
+        "candidate_sha": "a" * 40,
+        "run_id": 1,
+        "run_attempt": 1,
+        "python": f"{sys.version_info.major}.{sys.version_info.minor}",
+        "packages": {},
+    }
+    for name, files in packages.items():
+        metadata = site / f"{name}-1.0.0.dist-info"
+        metadata.mkdir(parents=True)
+        (metadata / "METADATA").write_text(f"Name: {name}\nVersion: 1.0.0\n")
+        entries = []
+        for relative, payload in files.items():
+            path = site / relative
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(payload)
+            entries.append(
+                {
+                    "_path": path.relative_to(prefix).as_posix(),
+                    "sha256_in_prefix": hashlib.sha256(payload).hexdigest(),
+                }
+            )
+        build = "pyabi3habcd_0" if name == "molsysmt" else "py_0"
+        channel = "https://conda.anaconda.org/uibcdf/label/staging"
+        filename = f"{name}-1.0.0-{build}.conda"
+        artifact = {
+            "channel": channel,
+            "url": f"{channel}/linux-64/{filename}",
+            "fn": filename,
+            "sha256": "b" * 64,
+        }
+        receipt["packages"][name] = artifact
+        record = {
+            **artifact,
+            "build": build,
+            "depends": ["python", "cpython", "_python_abi3_support", "py-mmcif"],
+            "paths_data": {"paths": entries},
+        }
+        path = prefix / "conda-meta" / f"{name}-1.0.0-{build}.json"
+        path.write_text(json.dumps(record))
+    receipt_path = tmp_path / "pair.json"
+    receipt_path.write_text(json.dumps(receipt))
+    return executable, site, receipt_path
+
+
+def _probe(executable, receipt, *, followup="", pythonpath=None):
+    body = (
+        "import runpy\nfrom pathlib import Path\n"
+        f"tools = runpy.run_path({str(Path(inputs.__file__).resolve())!r})\n"
+        f"pair = tools['read_pair_receipt'](Path({str(receipt)!r}))\n"
+        "record = tools['record_installed_pair']\n"
+        "startup = record(pair, Path('startup.json'))\n"
+        "paths_before = list(__import__('sys').path)\n"
+        "tools['expose_test_fixtures']()\n"
+        "import tests.molsysviewer_molsysmt\n"
+        "assert paths_before == __import__('sys').path\n" + followup
+    )
+    env = os.environ.copy()
+    if pythonpath is not None:
+        env["PYTHONPATH"] = str(pythonpath)
+    return subprocess.run(
+        [str(executable), "-I", "-c", body],
+        cwd=receipt.parent,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+
+def test_isolated_installed_receiving_records_start_and_recovery(installed_prefix):
+    executable, site, receipt = installed_prefix
+    # Even a checkout on PYTHONPATH and in the working directory cannot be used.
+    poison = receipt.parent / "molsysmt"
+    poison.mkdir()
+    (poison / "__init__.py").write_text("raise AssertionError('checkout selected')\n")
+    run = _probe(
+        executable,
+        receipt,
+        pythonpath=poison.parent,
+        followup="record(pair, Path('recovered.json'), baseline=startup)\n",
+    )
+    assert run.returncode == 0, run.stderr
+    start = json.loads((receipt.parent / "startup.json").read_text())
+    assert json.loads((receipt.parent / "recovered.json").read_text()) == start
+    assert start["runtime"]["origin"] == str(site / "molsysviewer/viewer.js")
+    assert start["pair"] == json.loads(receipt.read_text())
+    assert set(start["modules"]) == set(inputs._MODULE_OWNERS)
+
+
+@pytest.mark.parametrize(
+    ("contamination", "error"),
+    [
+        ("editable", "molsysmt is an editable installation"),
+        ("checkout", "molsysmt resolves outside the installed package"),
+        (
+            "wrong-artifact",
+            "Installed molsysmt does not match the exact Conda pair receipt",
+        ),
+        (
+            "replaced-module",
+            "molsysviewer_molsysmt.tools does not match its installed Conda file hash",
+        ),
+        (
+            "changed-runtime",
+            "molsysviewer does not match its installed Conda file hash",
+        ),
+    ],
+)
+def test_contamination_is_rejected(installed_prefix, contamination, error):
+    executable, site, receipt = installed_prefix
+    followup = ""
+    if contamination == "editable":
+        (site / "molsysmt-1.0.0.dist-info/direct_url.json").write_text(
+            json.dumps({"url": receipt.parent.as_uri(), "dir_info": {"editable": True}})
+        )
+    elif contamination == "checkout":
+        checkout = receipt.parent / "checkout"
+        package = checkout / "molsysmt"
+        package.mkdir(parents=True)
+        (package / "__init__.py").write_text(
+            "raise AssertionError('checkout selected')\n"
+        )
+        (site / "checkout.pth").write_text(
+            f"import sys; sys.path.insert(0, {str(checkout)!r})\n"
+        )
+    elif contamination == "wrong-artifact":
+        pair = json.loads(receipt.read_text())
+        pair["packages"]["molsysmt"]["sha256"] = "c" * 64
+        receipt.write_text(json.dumps(pair))
+    elif contamination == "replaced-module":
+        (site / "molsysviewer_molsysmt/tools.py").write_text("changed = True\n")
+    elif contamination == "changed-runtime":
+        followup = (
+            f"Path({str(site / 'molsysviewer/viewer.js')!r}).write_text('changed')\n"
+            "record(pair, Path('recovered.json'), baseline=startup)\n"
+        )
+    run = _probe(executable, receipt, followup=followup)
+    assert run.returncode != 0
+    assert error in run.stderr
+    assert not (receipt.parent / "recovered.json").exists()
+    assert (receipt.parent / "startup.json").exists() == (
+        contamination == "changed-runtime"
+    )
+
+
+@pytest.mark.parametrize(
+    ("scenario", "recovery_cell", "output_name"),
+    [
+        ("continuous-session", 4, "kernel-installed-inputs-recovered.json"),
+        (
+            "prolonged-session",
+            3,
+            "kernel-installed-inputs-recovered-{_long_cycle}.json",
+        ),
+    ],
+)
+def test_launcher_isolates_installed_kernel_and_checks_recovery(
+    installed_prefix, tmp_path, monkeypatch, scenario, recovery_cell, output_name
+):
+    from tests.molsysviewer_molsysmt import system_panel_jupyter as launcher
+
+    _, _, receipt = installed_prefix
+    output = tmp_path / "launcher"
+    monkeypatch.syspath_prepend(str(Path(launcher.__file__).parent))
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path / "foreign"))
+    monkeypatch.delenv("MOLSYSVIEWER_TRACE_JUPYTER_STARTUP", raising=False)
+    monkeypatch.setattr(launcher, "_node_version", lambda _: "v24.0.0")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "receiving",
+            "--node",
+            sys.executable,
+            "--viewer-root",
+            str(tmp_path),
+            "--output",
+            str(output),
+            "--scenario",
+            scenario,
+            "--installed-pair-receipt",
+            str(receipt),
+        ],
+    )
+
+    class InspectedLaunch(Exception):
+        pass
+
+    def inspect_server(command, *, env, **_):
+        assert command[:4] == [sys.executable, "-I", "-m", "jupyterlab"]
+        assert "PYTHONPATH" not in env
+        kernel = json.loads((output / "data/kernels/receiving/kernel.json").read_text())
+        assert kernel["argv"][:4] == [sys.executable, "-I", "-m", "ipykernel_launcher"]
+        assert kernel["env"] == {}
+        notebook = json.loads((output / "notebooks/system.ipynb").read_text())
+        assert "kernel-installed-inputs.json" in "".join(notebook["cells"][0]["source"])
+        recovery = "".join(notebook["cells"][recovery_cell]["source"])
+        assert output_name in recovery
+        assert "baseline=_installed_baseline" in recovery
+        raise InspectedLaunch
+
+    monkeypatch.setattr(launcher.subprocess, "Popen", inspect_server)
+    with pytest.raises(InspectedLaunch):
+        launcher.main()
+    assert not (output / "settings.json").exists()

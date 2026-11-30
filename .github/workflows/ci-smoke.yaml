@@ -288,6 +288,7 @@ jobs:
             tests/molsysviewer_molsysmt/test_minimization_panel.py \
             tests/molsysviewer_molsysmt/test_scientific_session.py \
             tests/molsysviewer_molsysmt/test_continuous_session.py \
+            tests/molsysviewer_molsysmt/test_installed_jupyter_inputs.py \
             tests/molsysviewer_molsysmt/test_jupyter_runtime_files.py \
             tests/molsysviewer_molsysmt/test_jupyter_stage_diagnostics.py \
             tests/molsysviewer_molsysmt/test_jupyter_node_selection.py \

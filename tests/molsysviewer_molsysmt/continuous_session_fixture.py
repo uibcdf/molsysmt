@@ -574,15 +574,3 @@ class ContinuousSession:
     def close(self):
         for view in reversed(self.owned):
             view.close()
-
-
-def notebook_cells(prefix, output):
-    return [
-        prefix
-        + f"from tests.molsysviewer_molsysmt.continuous_session_fixture import ContinuousSession\nsession=ContinuousSession({str(output)!r})\nview=session.start()\nview\n",
-        "session.after_remove()\nprint('CONTINUOUS_REMOVAL_OK')\n",
-        "ensemble=session.after_preparation()\nensemble\n",
-        "session.interactions()\nprint('CONTINUOUS_INTERACTIONS_OK')\n",
-        "recovered=await session.recover()\nrecovered\n",
-        "session.continue_after_recovery()\nprint('CONTINUOUS_RECOVERY_OK')\n",
-    ]
