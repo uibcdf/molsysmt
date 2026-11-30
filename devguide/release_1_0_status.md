@@ -823,9 +823,55 @@ verifies their SHA-256 checksums. The benchmark excludes returned fragments
 from the reference PDB entry and database stretches with at least 90% identity
 over paired columns covering at least 80% of the reference chain. It uses
 OpenStructure's BLOSUM62 global alignment with gap-open −11 and gap-extension
-−1 before CCD and ranking. This screens the donors returned by the distributed
-index. It does not reconstruct a new fragment index. The thresholds and
-excluded entries are retained in the result. [ProMod3 benchmark precedent](https://doi.org/10.1371/journal.pcbi.1008667).
+−1 before CCD and ranking. Donor screening follows lookup in the distributed
+fragment index. The thresholds and excluded entries are retained in the result.
+[ProMod3 benchmark precedent](https://doi.org/10.1371/journal.pcbi.1008667).
+
+**2026-11-29 receiving on ixtlilton.** The public operation used MolSysMT
+`b19408142` in Python 3.14.10 and the explicit ProMod3 3.7.1 and
+OpenStructure 2.12.0 interpreter in Python 3.12. The absent-provider check
+on the MolSysMT interpreter raised the expected availability error. Each
+run used one thread. The three end-to-end public runs took 9.4–11.3 seconds
+with peak process RSS of 0.89–0.92 GiB.
+
+| Public case | Accepted / attempted | Selected fragment index | Retained / added atoms | Backbone RMSD (Å) |
+| --- | ---: | ---: | ---: | ---: |
+| Trp-Cage, one residue | 12 / 12 | 37 | 292 / 8 | 0.088 |
+| 1CEN A, deposited gap | 1 / 12 | 28 | 3048 / 59 | — |
+| 1TCD B, eleven withheld | 7 / 12 | 46 | 3829 / 77 | 1.439 |
+
+Public insertion preserved every retained coordinate in all three runs.
+Repeating 1TCD with pm, fs and degrees preserved the accepted count, selected
+fragment and RMSD. The selected provider uses deterministic CCD without a
+seed. The PDB carrier represents the active coordinates, including when the
+source stores alternate locations. Both details were checked against the
+installed provider. Eighteen focused tests, including the API doctest, passed.
+
+**Held-out recovery.** The donor screen excluded one fragment with a
+high-identity donor from each returned set. Inserting the original withheld
+coordinates passed both controls with zero close pairs. The same assessment
+gave the following candidate counts.
+
+| Held-out case | Closed fragments after donor screen | Accepted at 12 proposals | Accepted at 48 proposals | Full closed set |
+| --- | ---: | ---: | ---: | ---: |
+| 1UBQ, six residues | 666 | 0 / 12 | 1 / 48 | — |
+| 7RSA, eleven residues | 183 | 0 / 12 | 0 / 48 | 0 / 183 |
+
+The selected 1UBQ fragment was 334 with backbone RMSD 0.985 Å measured in
+the fixed flank reference. The 7RSA candidates all had close pairs with the
+retained environment. The smallest count was four. The lowest backbone
+RMSD was 2.891 Å. No measured candidate inverted its Cα handedness relative to
+the observed loop. The record includes the median circular φ/ψ errors,
+duplicate checks, separate provider and assessment timings, and package and
+database identities. [Qualification observations](../devtools/data/loop_promod3_qualification_20261129.json).
+
+The public route has experimental evidence for both issue cases and exposes
+an empty result when its shortlist cannot supply an admissible candidate.
+Larger shortlists helped the six-residue control. The full closed set for
+the eleven-residue control still had clashes, so further work needs to
+consider the fixed molecular environment during candidate generation or
+refinement. The independent results and the pending native fixed-flank
+comparison keep #689 open.
 
 #### Evidence required for closure
 

@@ -1,0 +1,306 @@
+{
+  "schema": "molsysmt.promod3_qualification@1",
+  "host": "ixtlilton",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+  "python": "3.14.10",
+  "source_commit": "b1940814226d218a1e968133da6f3ee909dbc897",
+  "threads": 1,
+  "public": [
+    {
+      "case": "trp-cage-1",
+      "retained_atoms": 292,
+      "introduced_atoms": 8,
+      "selected_fragment": 37,
+      "backbone_rmsd_angstrom": 0.0880945859838028,
+      "accepted": 12,
+      "attempted": 12,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "promod3": "3.7.1",
+        "openstructure": "2.12.0"
+      },
+      "times": {
+        "elapsed_s": 9.37,
+        "peak_kib": 937952.0
+      },
+      "packages": [
+        {
+          "name": "promod3",
+          "version": "3.7.1",
+          "build": "py312h9b2995c_0"
+        },
+        {
+          "name": "openstructure",
+          "version": "2.12.0",
+          "build": "py312hd71ad5a_2"
+        },
+        {
+          "name": "python",
+          "version": "3.12.16",
+          "build": "h5f976f7_0_cpython"
+        }
+      ],
+      "database_sha256": {
+        "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+        "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+      }
+    },
+    {
+      "case": "1cen",
+      "retained_atoms": 3048,
+      "introduced_atoms": 59,
+      "selected_fragment": 28,
+      "accepted": 1,
+      "attempted": 12,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "promod3": "3.7.1",
+        "openstructure": "2.12.0"
+      },
+      "times": {
+        "elapsed_s": 11.25,
+        "peak_kib": 968688.0
+      },
+      "packages": [
+        {
+          "name": "promod3",
+          "version": "3.7.1",
+          "build": "py312h9b2995c_0"
+        },
+        {
+          "name": "openstructure",
+          "version": "2.12.0",
+          "build": "py312hd71ad5a_2"
+        },
+        {
+          "name": "python",
+          "version": "3.12.16",
+          "build": "h5f976f7_0_cpython"
+        }
+      ],
+      "database_sha256": {
+        "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+        "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+      }
+    },
+    {
+      "case": "1tcd",
+      "retained_atoms": 3829,
+      "introduced_atoms": 77,
+      "selected_fragment": 46,
+      "backbone_rmsd_angstrom": 1.438804175866621,
+      "accepted": 7,
+      "attempted": 12,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "promod3": "3.7.1",
+        "openstructure": "2.12.0"
+      },
+      "times": {
+        "elapsed_s": 10.67,
+        "peak_kib": 950208.0
+      },
+      "packages": [
+        {
+          "name": "promod3",
+          "version": "3.7.1",
+          "build": "py312h9b2995c_0"
+        },
+        {
+          "name": "openstructure",
+          "version": "2.12.0",
+          "build": "py312hd71ad5a_2"
+        },
+        {
+          "name": "python",
+          "version": "3.12.16",
+          "build": "h5f976f7_0_cpython"
+        }
+      ],
+      "database_sha256": {
+        "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+        "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+      }
+    }
+  ],
+  "independent": [
+    {
+      "case": "1ubq-6",
+      "source_sha256": "056f98710cb2b36f633c45e41902a02eb446e82871da21ff2dd44f74a56ca0f6",
+      "withheld_group_indices": [
+        59,
+        60,
+        61,
+        62,
+        63,
+        64
+      ],
+      "found": 717,
+      "eligible": 716,
+      "closed": 666,
+      "donor_screen": {
+        "reference_pdb_id": "1UBQ",
+        "method": "OpenStructure global alignment, BLOSUM62, gap open -11, extension -1",
+        "min_paired_fraction_of_target": 0.8,
+        "min_identity_in_paired_columns": 0.9,
+        "tested_database_entries": 680,
+        "excluded_database_entries": {
+          "19804": "high_identity"
+        }
+      },
+      "experimental_control": {
+        "status": "accepted",
+        "backbone_rmsd_angstrom": 0.0,
+        "environment_close_pairs": 0
+      },
+      "budgets": [
+        {
+          "limit": 12,
+          "attempted": 12,
+          "distinct": 12,
+          "accepted": 0,
+          "selected_fragment": null,
+          "selected_rmsd_angstrom": null,
+          "min_rmsd_angstrom": 2.433449747493383,
+          "min_accepted_rmsd_angstrom": null,
+          "min_environment_close_pairs": 3,
+          "candidates_with_environment_close_pairs": 12,
+          "ca_handedness_disagreements": 0,
+          "median_abs_phi_psi_error_degrees": 58.19708954589397,
+          "worker_elapsed_seconds": 4.06,
+          "worker_peak_rss_kib": 947164,
+          "assessment_elapsed_seconds": null,
+          "assessment_peak_rss_kib": null
+        },
+        {
+          "limit": 48,
+          "attempted": 48,
+          "distinct": 48,
+          "accepted": 1,
+          "selected_fragment": 334,
+          "selected_rmsd_angstrom": 0.9853918980569393,
+          "min_rmsd_angstrom": 0.9853918980569393,
+          "min_accepted_rmsd_angstrom": 0.9853918980569393,
+          "min_environment_close_pairs": 0,
+          "candidates_with_environment_close_pairs": 47,
+          "ca_handedness_disagreements": 0,
+          "median_abs_phi_psi_error_degrees": 51.02923746760865,
+          "worker_elapsed_seconds": 5.48,
+          "worker_peak_rss_kib": 948032,
+          "assessment_elapsed_seconds": 7.62,
+          "assessment_peak_rss_kib": 184336
+        }
+      ]
+    },
+    {
+      "case": "7rsa-11",
+      "source_sha256": "715cece1a426fbcf0d6b4e93a6810f700dd8b9455a2eb666be71aaddd21f2846",
+      "withheld_group_indices": [
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "found": 184,
+      "eligible": 183,
+      "closed": 183,
+      "donor_screen": {
+        "reference_pdb_id": "7RSA",
+        "method": "OpenStructure global alignment, BLOSUM62, gap open -11, extension -1",
+        "min_paired_fraction_of_target": 0.8,
+        "min_identity_in_paired_columns": 0.9,
+        "tested_database_entries": 180,
+        "excluded_database_entries": {
+          "21059": "high_identity"
+        }
+      },
+      "experimental_control": {
+        "status": "accepted",
+        "backbone_rmsd_angstrom": 0.0,
+        "environment_close_pairs": 0
+      },
+      "budgets": [
+        {
+          "limit": 12,
+          "attempted": 12,
+          "distinct": 12,
+          "accepted": 0,
+          "selected_fragment": null,
+          "selected_rmsd_angstrom": null,
+          "min_rmsd_angstrom": 3.230129523710626,
+          "min_accepted_rmsd_angstrom": null,
+          "min_environment_close_pairs": 6,
+          "candidates_with_environment_close_pairs": 12,
+          "ca_handedness_disagreements": 0,
+          "median_abs_phi_psi_error_degrees": 52.87317117099176,
+          "worker_elapsed_seconds": 3.78,
+          "worker_peak_rss_kib": 943060,
+          "assessment_elapsed_seconds": null,
+          "assessment_peak_rss_kib": null
+        },
+        {
+          "limit": 48,
+          "attempted": 48,
+          "distinct": 48,
+          "accepted": 0,
+          "selected_fragment": null,
+          "selected_rmsd_angstrom": null,
+          "min_rmsd_angstrom": 3.230129523710626,
+          "min_accepted_rmsd_angstrom": null,
+          "min_environment_close_pairs": 4,
+          "candidates_with_environment_close_pairs": 48,
+          "ca_handedness_disagreements": 0,
+          "median_abs_phi_psi_error_degrees": 50.51390112655406,
+          "worker_elapsed_seconds": 4.91,
+          "worker_peak_rss_kib": 943904,
+          "assessment_elapsed_seconds": 10.35,
+          "assessment_peak_rss_kib": 191520
+        },
+        {
+          "limit": 183,
+          "attempted": 183,
+          "distinct": 183,
+          "accepted": 0,
+          "selected_fragment": null,
+          "selected_rmsd_angstrom": null,
+          "min_rmsd_angstrom": 2.8905845536057764,
+          "min_accepted_rmsd_angstrom": null,
+          "min_environment_close_pairs": 4,
+          "candidates_with_environment_close_pairs": 183,
+          "ca_handedness_disagreements": 0,
+          "median_abs_phi_psi_error_degrees": 45.23425455447176,
+          "worker_elapsed_seconds": 8.76,
+          "worker_peak_rss_kib": 946572,
+          "assessment_elapsed_seconds": 33.35,
+          "assessment_peak_rss_kib": 204992
+        }
+      ]
+    }
+  ],
+  "alternate_unit_policy": {
+    "units": [
+      "pm",
+      "fs",
+      "degrees"
+    ],
+    "case": "1tcd",
+    "accepted": 7,
+    "selected_fragment": 46,
+    "backbone_rmsd_angstrom": 1.438804175866621
+  },
+  "date": "2026-11-29",
+  "clock_measurement": "Fresh processes, no deliberate warm-up or page-cache reset",
+  "focused_pytest": {
+    "passed": 18,
+    "skipped": 0,
+    "warnings": 13,
+    "seconds": 32.36
+  }
+}
