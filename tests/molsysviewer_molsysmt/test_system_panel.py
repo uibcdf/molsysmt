@@ -105,7 +105,7 @@ def test_workspace_registration_keeps_lazy_expert_api_and_only_real_task(case):
     view, sent = case
     spec = get_addon()
     assert [(w.id, w.title, w.entry_panel) for w in spec.workspaces] == [
-        ("molsysmt", "Molecular tools", "system")
+        ("molsysmt", "MolSysMT", "system")
     ]
     assert [(p.id, p.title) for p in spec.panels] == [
         ("system", "System"),

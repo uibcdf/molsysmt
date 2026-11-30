@@ -44,7 +44,7 @@ def get_addon(*, skip_digestion=False):
         workspaces=(
             AddonWorkspaceSpec(
                 id="molsysmt",
-                title="Molecular tools",
+                title="MolSysMT",
                 entry_panel="system",
                 description="MolSysMT tools for this molecular system.",
                 order=10,

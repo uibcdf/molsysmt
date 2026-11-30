@@ -28,7 +28,8 @@ Python construction is distinct from browser rendering and session persistence.
 ## Molecular tools
 
 The optional MolSysMT tools addon exposes molecular calculations alongside the
-scene. Its Geometry tasks distinguish user-declared atom correspondences from
+scene. In Studio → Add-ons, select **MolSysMT**. Its Geometry tasks distinguish
+user-declared atom correspondences from
 sequence-derived component alignment. Those operations edit molecular coordinates
 or create independent systems; camera movement changes only the presentation.
 Review identifies the molecular scope before confirmation. Native tools retain
