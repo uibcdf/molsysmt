@@ -600,10 +600,9 @@ comparison through the coordinate-insertion API.
 
 ### Plan for longer internal loops
 
-The maintainer deferred this improvement to a later development block on
-2026-11-29. [Forgejo #689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
-tracks the open work. The initial PDBFixer profile and the independent
-comparison above supply the baseline.
+[Forgejo #689](https://git.uibcdf.org/MolI/molsysmt/issues/689) tracks the open
+work. The initial PDBFixer profile and the independent comparison above
+supply the baseline. Work has resumed with the shared benchmark below.
 
 The one- and three-residue Trp-Cage cases are short-gap controls for
 insertion, geometry and coordinate correspondence. The extended benchmark
@@ -623,14 +622,18 @@ original molecular environment. [Comparison record](../devtools/data/loop_provid
    supply the same known sequence, observed flanks and molecular environment
    to every method that can receive them. Include 1CEN as a natural missing
    loop with ligand and waters. Use its geometry and contacts to measure
-   feasibility. Use the held-out loops for recovery accuracy, excluding their
-   source structures and close homologues from fragment-library controls.
+   feasibility. Use 1TCD as the eleven-residue comparison from #689. Withhold
+   the same segment in both chains and assess the candidate for chain B against
+   its reserved coordinates. Use additional held-out loops for recovery accuracy,
+   excluding source structures and close homologues from fragment-library controls.
    Record the context actually supplied to each engine.
-2. **Turn the ProMod3 result into an optional route.** Use the fragment
-   shortlist as the first candidate provider. Keep execution in an explicit
-   external environment and record the provider, database revision, candidate
-   budget and selection rule. Send multiple distinct proposals to MolSysMT
-   for assessment against the original system. Reuse `add_missing_residues`
+2. **Compare ProMod3 and Rosetta before exposing engines publicly.** Use the
+   fragment shortlist for ProMod3 and start with Rosetta Remodel for the missing
+   segment. Evaluate next-generation KIC as a separate Rosetta profile if it adds
+   useful candidates. Use a separate external environment and record the
+   provider, database revision, candidate budget and selection rule. Send
+   multiple distinct proposals to MolSysMT for assessment against the
+   original system. Reuse `add_missing_residues`
    and `assess_peptide_junctions` and return the coordinates and evidence
    through the existing candidate contract. Keep any provider changes to the
    anchors out of the final insertion. [ProMod3 fragment candidates](https://openstructure.org/promod3/3.7.0/modelling/loop_candidates/).
@@ -644,14 +647,144 @@ original molecular environment. [Comparison record](../devtools/data/loop_provid
    [Canutescu and Dunbrack CCD](https://doi.org/10.1110/ps.0242703) ·
    [Native side-chain evidence](#proline-rings-and-partially-observed-side-chains--2026-11-29).
 4. **Evaluate additional methods where the benchmark shows a gap.** Use
-   MODELLER DOPE loop refinement or Rosetta next-generation KIC as a distinct
-   comparison when their installations and licenses are available. Consider
-   kinematic closure for the native path if fragment fit and CCD give too few
-   distinct closed candidates. Evaluate optional OpenMM refinement with fixed
+   MODELLER DOPE loop refinement as a distinct comparison when its installation
+   and license are available. Consider kinematic closure for the native path
+   if fragment fit and CCD give too few distinct closed candidates. Evaluate
+   optional OpenMM refinement with fixed
    observed atoms and explicit parameter coverage as a separate stage after
    closure. Praxis can register validated protocols that compose these
    operations with different budgets and selection rules. [MODELLER](https://salilab.org/modeller/10.8/manual/) ·
    [Rosetta NGK](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0063090).
+
+#### Reproducing candidate delivery
+
+[The benchmark driver](../devtools/scripts/qualify_loop_candidates.py) stages
+the four existing cases with a PDB of the selected chain's heavy atoms and
+explicit source atom and group maps. The stage verifies the written PDB's
+inventory and coordinate precision. It also writes a Remodel blueprint. The
+complete observed MolSys remains the reference for assessment.
+
+From the repository root, set `PROMOD3_PYTHON` to the interpreter of the
+separate ProMod3 environment. The historical fragment run used ProMod3 3.7.1
+and OpenStructure 2.12.0 in Python 3.12. The exact Conda builds and package
+hashes are in the [comparison record](../devtools/data/loop_provider_comparison_20261129.json).
+In a bounded, admitted execution use the following commands.
+
+```bash
+run_dir=$(mktemp -d)
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python devtools/scripts/qualify_loop_candidates.py stage trp-cage-1 "$run_dir/case"
+timeout 60s "$PROMOD3_PYTHON" devtools/scripts/_promod3_loop_benchmark.py \
+    "$run_dir/case" "$run_dir/promod3.json" --limit 12
+python devtools/scripts/qualify_loop_candidates.py assess \
+    "$run_dir/case" "$run_dir/assessment.json" --batch "$run_dir/promod3.json"
+```
+
+The worker records the package builds, database hashes, search parameters and
+fragment identities. For Rosetta, the blueprint uses the continuous one-based
+ordinals of the exported chain, as in the official missing-loop example. In
+the same staged case, an initial single-trajectory run can use the following
+command with absolute paths to the installed executable and its database.
+[Remodel example](https://github.com/RosettaCommons/demos/blob/main/tutorials/loop_modeling/loop_modeling.md#modeling-missing-loops).
+
+```bash
+mkdir "$run_dir/remodel"
+(
+    cd "$run_dir/remodel" || exit
+    timeout 180s "$ROSETTA_REMODEL" -database "$ROSETTA_DATABASE" \
+        -s "$run_dir/case/observed.pdb" \
+        -remodel:blueprint "$run_dir/case/remodel.blueprint" \
+        -remodel:num_trajectory 1 -remodel:quick_and_dirty \
+        -constant_seed -jran 2145 > remodel.log 2>&1
+)
+python devtools/scripts/qualify_loop_candidates.py assess \
+    "$run_dir/case" "$run_dir/remodel-assessment.json" \
+    --rosetta-pdb "$run_dir/remodel/1.pdb"
+```
+
+The same mover is available through PyRosetta. Set `PYROSETTA_PYTHON` to
+the interpreter of a separate PyRosetta environment. This route keeps its
+numbered PDBs in a new directory and writes `pose.pdb` once the full output
+sequence has been checked. [PyRosetta RemodelMover](https://graylab.jhu.edu/PyRosetta.documentation/pyrosetta.rosetta.protocols.forge.remodel.html#pyrosetta.rosetta.protocols.forge.remodel.RemodelMover).
+
+```bash
+timeout 75s "$PYROSETTA_PYTHON" devtools/scripts/_pyrosetta_loop_benchmark.py \
+    "$run_dir/case" "$run_dir/pyrosetta" --seed 2145 > "$run_dir/pyrosetta.log" 2>&1
+python devtools/scripts/qualify_loop_candidates.py assess \
+    "$run_dir/case" "$run_dir/pyrosetta-assessment.json" \
+    --rosetta-pdb "$run_dir/pyrosetta/pose.pdb"
+```
+
+Retain the provider build, command and log with the resulting PDBs.
+When assessing several PDBs, pass them in ranking order. Supply
+`--chain-index` explicitly for multichain outputs. The receiver checks the
+full selected chain sequence, extracts the generated segment and records
+the candidate's flank displacement. The report records supplied PDBs and
+their checksums. A live qualification also needs the executable and database
+identities and the execution record.
+
+Both receipts use the same insertion and geometry screen. The report checks
+retained coordinates in the original coordinate reference and records removal
+of obsolete terminal atoms when applicable. It keeps the candidate
+coordinates and insertion maps and selects the first admissible candidate in
+declared order. A held-out structure contributes only to the reported backbone
+RMSD. The insertion uses the public `intersection` attribute policy, which
+can drop attributes that lack values for the new atoms. The recorded 1CEN
+candidate and a Trp-Cage PDB control exercise both receivers.
+[Regression tests](../devtools/tests/test_qualify_loop_candidates.py).
+
+**2026-11-29 live ProMod3 run.** The three archived package SHA-256 hashes
+and both fragment database SHA-256 hashes matched the comparison record.
+Both engines ran on Linux x86-64, Xeon E5-2630 v4, in a fresh process for each
+case, with one thread and no deliberate warm-up or cache reset. ProMod3 used
+a 60-second wall limit and a shortlist limit of twelve. Generation took
+4.3–7.4 seconds per case with a peak process RSS of 0.89–0.93 GiB. MolSysMT
+assessed the results in `MolI_dev@3.14` (Python 3.14.10).
+
+| Case | Missing groups | Fragments found / CCD-closed | Passed MolSysMT screen | Selected fragment index | Selected backbone RMSD (Å) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Trp-Cage, structure 0 | 1 | 70 / 16 | 12 / 12 | 37 | 0.088 |
+| Trp-Cage, structure 0 | 3 | 322 / 166 | 5 / 12 | 308 | 0.291 |
+| 1CEN A, deposited gap | 6 | 67 / 66 | 1 / 12 | 28 | — |
+| 1TCD B, withheld groups 169–179 | 11 | 219 / 219 | 7 / 12 | 46 | 1.439 |
+
+The selected 1CEN and 1TCD models added 59 and 77 heavy atoms while
+preserving all 3,048 and 3,829 observed atom coordinates, respectively. 1CEN
+has no experimental coordinates for the missing segment. The accepted 1TCD
+models span 1.439–6.294 Å RMSD. Local geometry screens feasibility while
+ranking and held-out recovery accuracy need a separate evaluation. The run
+used the distributed, unfiltered fragment library. Source or close-homologue
+exclusion and independent held-out cases are still required to estimate
+generalization.
+
+**2026-11-29 live Remodel run through PyRosetta.** The supplied wheel was
+`pyrosetta-2026.29+releasequarterly.80a0635615-cp312-cp312-linux_x86_64.whl`
+from the [official MinSizeRel distribution](https://www.pyrosetta.org/downloads).
+Its SHA-256 was `0a11d49e1c9538235fb0b7be53654152b8470d9f942d60ca73b6250560b5b81d`.
+Each initial run used one trajectory, seed 2145 and `quick_and_dirty`, with
+wall limits of 60–75 seconds. The one-residue Trp-Cage candidate passed
+the common screen at 0.267 Å backbone RMSD. Its returned flanks moved by up
+to 0.458 Å, and the accepted insertion kept the source flanks fixed. A repeat
+through the checked-in worker also passed. On Trp-Cage with three missing
+residues, 1CEN and 1TCD, the mover returned without a pose matching the full
+requested sequence. The worker rejected those outcomes even though the
+mover reported `MS_SUCCESS`. Initial processes took 23.1–53.4 seconds and
+peaked at 1.29 GiB RSS.
+
+A second 1CEN run used seed 4186 and `--trajectories 3`, with a 125-second
+limit. It produced three ranked PDBs in 89.8 seconds. After insertion against
+the original fixed coordinates, all three failed the geometry screen. The
+returned flanks moved by 1.80–2.22 Å, and the end junction C–N distances after
+insertion were 1.77–2.41 Å. The internal C–N distances were approximately
+1.33 Å. These measurements identify accommodation at the fixed flanks as
+part of the external-provider problem.
+
+This is a first comparison of two explicitly different sampling budgets.
+It supports continuing the long-gap benchmark with the ProMod3 shortlist.
+Rosetta refinement and additional trajectories remain separate profiles.
+The standalone CLI is still pending qualification. The ixtlilton checkout
+was inspected at `fc9354ee62a3fdf4d91a294e25b95203d791af83` and the checked
+installation and build locations had no compiled Remodel executable.
 
 #### Evidence required for closure
 

@@ -104,8 +104,18 @@ def _assess(source, gaps, report, payload, cutoff):
         selection=correspondence["generated_atom_indices"],
         clash_distance=cutoff,
     )
+    return {
+        **_screen_geometry(geometry, correspondence["generated_atom_indices"]),
+        "atom_map": correspondence["atom_map"],
+        "source_to_output_group_indices": correspondence[
+            "source_to_output_group_indices"
+        ],
+    }
+
+
+def _screen_geometry(geometry, generated):
+    """Applying the same acceptance profile to native and external candidates."""
     clashes = geometry["clashes"]["clash_atom_pairs"]
-    generated = correspondence["generated_atom_indices"]
     environment = np.count_nonzero(~np.isin(clashes, generated).all(axis=1))
     angles = geometry["adjacent_angles"]
     omega = np.abs(geometry["omega"])
@@ -125,10 +135,6 @@ def _assess(source, gaps, report, payload, cutoff):
         "environment_clashes": int(environment),
         "within_loop_clashes": int(len(clashes) - environment),
         "geometry": geometry,
-        "atom_map": correspondence["atom_map"],
-        "source_to_output_group_indices": correspondence[
-            "source_to_output_group_indices"
-        ],
     }
 
 
