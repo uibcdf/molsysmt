@@ -1,0 +1,407 @@
+"""Assess fixed-environment relaxation on the declared internal-loop benchmarks."""
+
+import argparse
+import json
+import random
+from collections import Counter
+from pathlib import Path
+from time import perf_counter
+
+import numpy as np
+
+import molsysmt as msm
+from devtools.scripts.qualify_loop_candidates import (
+    BACKBONE,
+    checksum,
+    load_case,
+    positions,
+    write_json,
+)
+from molsysmt import pyunitwizard as puw
+from molsysmt.build._loop_modeling import _screen_geometry
+
+MODES = ("sidechains", "whole_loop", "omega_restraints")
+PH = 7.0
+HYDROGEN_SEED = 711
+OBSTACLE_DISTANCE_NM = 0.20
+OBSTACLE_STIFFNESS = 5000.0  # kJ/(mol nm^2)
+OMEGA_STIFFNESS = 100.0  # kJ/mol for an OpenMM periodic torsion of order one
+
+
+def insert_candidate(source, gaps, detection, row):
+    (key,) = gaps
+    payload = {
+        key: [
+            {name: puw.quantity(xyz, "angstrom") for name, xyz in group.items()}
+            for group in row["residue_coordinates_angstrom"]
+        ]
+    }
+    result = msm.build.add_missing_residues(
+        source, gaps, payload, detection_report=detection, return_report=True
+    )
+    return result["molecular_system"], result["report"]
+
+
+def clash_roles(system, geometry, generated):
+    atoms, groups = system.topology.atoms, system.topology.groups
+    generated = set(generated)
+    counts = Counter()
+    for first, second in geometry["clashes"]["clash_atom_pairs"]:
+        if first in generated and second in generated:
+            counts["within_loop"] += 1
+            continue
+        moving, fixed = (first, second) if first in generated else (second, first)
+        role = "backbone" if atoms.atom_name.iat[moving] in BACKBONE else "sidechain"
+        fixed_type = str(groups.group_type.iat[atoms.group_index.iat[fixed]])
+        counts[role] += 1
+        counts[f"{role}_to_{fixed_type}"] += 1
+    return dict(counts)
+
+
+def diagnose(source, gaps, detection, rows):
+    entries = []
+    for rank, row in enumerate(rows, start=1):
+        assembled, report = insert_candidate(source, gaps, detection, row)
+        geometry = report["geometry"]
+        entries.append(
+            dict(
+                candidate_id=row["candidate_id"],
+                provider_rank=rank,
+                junctions_within_cn_bounds=geometry[
+                    "cn_distance_within_bounds"
+                ].tolist(),
+                **clash_roles(assembled, geometry, report["generated_atom_indices"]),
+            )
+        )
+    return sorted(
+        entries,
+        key=lambda row: (
+            row.get("backbone", 0),
+            row.get("backbone", 0) + row.get("sidechain", 0),
+            row.get("within_loop", 0),
+            row["provider_rank"],
+        ),
+    )
+
+
+def prepare(assembled, generated):
+    atoms, groups = assembled.topology.atoms, assembled.topology.groups
+    supported = groups.group_type.take(atoms.group_index).isin(["amino acid", "water"])
+    supported = supported.to_numpy(dtype=bool)
+    bonds = assembled.chemical_states.get_bonds()[["atom1_index", "atom2_index"]]
+    endpoints = supported[bonds.to_numpy(dtype=int)]
+    if not supported[generated].all() or np.any(endpoints[:, 0] != endpoints[:, 1]):
+        raise ValueError(
+            "The mechanical subset would omit generated atoms or cut bonds."
+        )
+
+    kept = np.flatnonzero(supported)
+    physical = msm.extract(assembled, selection=kept)
+    original = puw.get_value(assembled.structures.coordinates, to_unit="nm")[0]
+    np.testing.assert_array_equal(
+        puw.get_value(physical.structures.coordinates, to_unit="nm")[0], original[kept]
+    )
+    if physical.topology.atoms.atom_id.tolist() != atoms.atom_id.iloc[kept].tolist():
+        raise ValueError("The mechanical subset changed its atom correspondence.")
+
+    random.seed(HYDROGEN_SEED)
+    preparation = msm.build.add_missing_hydrogens(
+        physical, pH=PH, engine="OpenMM", return_report=True
+    )
+    hydrated = preparation["molecular_system"]
+    report = preparation["report"]
+    correspondence = report["atom_map"]["source_to_output_atom_indices"]
+    if (correspondence < 0).any():
+        raise ValueError("Hydrogen addition changed the retained atom inventory.")
+    hydrated_xyz = puw.get_value(hydrated.structures.coordinates, to_unit="nm")[0]
+    np.testing.assert_array_equal(hydrated_xyz[correspondence], original[kept])
+    atom_to_particle = np.full(len(original), -1, dtype=np.int64)
+    atom_to_particle[kept] = correspondence
+    topology = msm.convert(hydrated, to_form="openmm.Topology")
+    observed = [
+        (a.name, a.id, a.residue.index, a.residue.chain.index) for a in topology.atoms()
+    ]
+    expected = list(
+        hydrated.topology.atoms[
+            ["atom_name", "atom_id", "group_index", "chain_index"]
+        ].itertuples(index=False, name=None)
+    )
+    if observed != expected:
+        raise ValueError(
+            "The OpenMM topology changed the prepared particle correspondence."
+        )
+
+    obstacle_indices = np.flatnonzero(~supported & atoms.atom_type.ne("H").to_numpy())
+    omitted = np.unique(atoms.group_index.iloc[np.flatnonzero(~supported)])
+    return dict(
+        topology=topology,
+        coordinates_nm=hydrated_xyz,
+        atom_to_particle=atom_to_particle,
+        added_hydrogens=report["generated_output_atom_indices"],
+        hydrogen_parents=report["generated_parent_output_atom_indices"],
+        hydrogen_variants=report["selected_group_variants"],
+        obstacle_coordinates_nm=original[obstacle_indices],
+        obstacle_groups=groups.group_name.iloc[omitted].tolist(),
+    )
+
+
+def add_fixed_obstacles(system, movable_heavy_particles, centers):
+    from openmm import CustomExternalForce
+
+    if not len(centers):
+        return
+    force = CustomExternalForce(
+        "0.5*k*max(0,rmin-r)^2; r=sqrt((x-x0)^2+(y-y0)^2+(z-z0)^2+1e-12)"
+    )
+    force.addGlobalParameter("rmin", OBSTACLE_DISTANCE_NM)
+    force.addGlobalParameter("k", OBSTACLE_STIFFNESS)
+    for name in ("x0", "y0", "z0"):
+        force.addPerParticleParameter(name)
+    for index in movable_heavy_particles:
+        for center in centers:
+            force.addParticle(int(index), center)
+    force.setForceGroup(31)
+    system.addForce(force)
+
+
+def add_omega_restraints(system, atom_to_particle, geometry):
+    from openmm import PeriodicTorsionForce
+
+    quartets = atom_to_particle[geometry["atom_quartets"]]
+    if (quartets < 0).any():
+        raise ValueError(
+            "A peptide restraint references an atom outside the force field."
+        )
+    force = PeriodicTorsionForce()
+    for quartet, omega in zip(quartets, geometry["omega"], strict=True):
+        nearest_planar = 0.0 if abs(omega) < np.pi / 2 else np.pi
+        # OpenMM's 1+cos(theta-phase) reaches its minimum at phase+pi.
+        force.addTorsion(*map(int, quartet), 1, nearest_planar - np.pi, OMEGA_STIFFNESS)
+    force.setForceGroup(30)
+    system.addForce(force)
+
+
+def relax(assembled, report, prepared, mode, iterations):
+    from openmm import Context, Platform, VerletIntegrator, app, unit
+
+    resources = msm.molecular_mechanics.get_engine_forcefield(
+        "AMBER14", water_model="TIP3P"
+    )
+    forcefield = app.ForceField(*resources)
+    system = forcefield.createSystem(
+        prepared["topology"],
+        nonbondedMethod=app.NoCutoff,
+        constraints=None,
+        rigidWater=False,
+    )
+    generated = report["generated_atom_indices"]
+    positions_before = prepared["coordinates_nm"]
+    atom_map = prepared["atom_to_particle"]
+    heavy = atom_map[generated]
+    if mode == "sidechains":
+        names = assembled.topology.atoms.atom_name.iloc[generated]
+        moving_heavy = heavy[~names.isin(BACKBONE).to_numpy()]
+    else:
+        moving_heavy = heavy
+    attached_hydrogens = prepared["added_hydrogens"][
+        np.isin(prepared["hydrogen_parents"], moving_heavy)
+    ]
+    mobile = np.concatenate([moving_heavy, attached_hydrogens])
+    fixed = np.setdiff1d(np.arange(len(positions_before)), mobile)
+    for index in fixed:
+        system.setParticleMass(int(index), 0.0)
+    add_fixed_obstacles(system, moving_heavy, prepared["obstacle_coordinates_nm"])
+    if mode == "omega_restraints":
+        add_omega_restraints(system, atom_map, report["geometry"])
+
+    integrator = VerletIntegrator(0.001)
+    context = Context(
+        system,
+        integrator,
+        Platform.getPlatformByName("CPU"),
+        {"Threads": "1", "DeterministicForces": "true"},
+    )
+    context.setPositions(positions_before * unit.nanometer)
+    result = msm.molecular_mechanics.potential_energy_minimization(
+        context, in_place=True, max_iterations=iterations, return_report=True
+    )["report"]
+    changed = context.getState(getPositions=True).getPositions(asNumpy=True)
+    changed = changed.value_in_unit(unit.nanometer)
+    np.testing.assert_array_equal(changed[fixed], positions_before[fixed])
+    coordinates = puw.get_value(assembled.structures.coordinates, to_unit="nm").copy()
+    coordinates[0, generated] = changed[heavy]
+    relaxed = assembled.copy()
+    msm.set(relaxed, coordinates=puw.quantity(coordinates, "nm"))
+    return relaxed, result, resources, len(mobile), len(fixed)
+
+
+def heavy_atoms(system, group_indices):
+    atoms = system.topology.atoms
+    coordinates = puw.get_value(system.structures.coordinates, to_unit="angstrom")[0]
+    rows = []
+    for group in group_indices:
+        indices = np.flatnonzero(atoms.group_index.eq(group) & atoms.atom_type.ne("H"))
+        rows.append(
+            dict(
+                zip(
+                    atoms.atom_name.iloc[indices],
+                    coordinates[indices].tolist(),
+                    strict=True,
+                )
+            )
+        )
+    return rows
+
+
+def alpha_carbon_handedness(rows):
+    signs = []
+    for residue in rows:
+        if "CB" in residue:
+            n, ca, c, cb = np.asarray(
+                [residue[name] for name in ("N", "CA", "C", "CB")]
+            )
+            signs.append(np.sign(np.dot(np.cross(n - ca, c - ca), cb - ca)))
+    return np.asarray(signs)
+
+
+def evaluate(source, gaps, detection, reference, withheld, row, modes, iterations):
+    start = perf_counter()
+    assembled, report = insert_candidate(source, gaps, detection, row)
+    retained = report["atom_map"]["source_to_output_atom_indices"]
+    if (retained < 0).any():
+        raise ValueError(
+            "The benchmark requires all observed atoms to survive insertion."
+        )
+    original = puw.get_value(source.structures.coordinates, to_unit="nm")
+    generated = report["generated_atom_indices"]
+    groups = np.unique(assembled.topology.atoms.group_index.iloc[generated])
+    reference_backbone = positions(reference, withheld, BACKBONE)
+    reference_signs = alpha_carbon_handedness(heavy_atoms(reference, withheld))
+    prepared = prepare(assembled, generated)
+    prepare_seconds = perf_counter() - start
+    stages = []
+    for mode in modes:
+        start = perf_counter()
+        relaxed, minimization, recipes, n_mobile, n_fixed = relax(
+            assembled, report, prepared, mode, iterations
+        )
+        np.testing.assert_array_equal(
+            puw.get_value(relaxed.structures.coordinates, to_unit="nm")[:, retained],
+            original,
+        )
+        geometry = msm.build.assess_peptide_junctions(
+            relaxed, report["introduced_group_pairs"], selection=generated
+        )
+        screen = _screen_geometry(geometry, generated)
+        backbone = positions(relaxed, groups, BACKBONE)
+        residues = heavy_atoms(relaxed, groups)
+        stages.append(
+            dict(
+                mode=mode,
+                accepted=screen["passes_geometry_screen"],
+                environment_close_pairs=screen["environment_clashes"],
+                within_gap_close_pairs=screen["within_loop_clashes"],
+                omega_outside_screen=int(np.count_nonzero(~screen["omega_planar"])),
+                ca_handedness_disagreements=int(
+                    np.count_nonzero(
+                        alpha_carbon_handedness(residues) != reference_signs
+                    )
+                ),
+                cn_distances_nm=geometry["cn_distance"].tolist(),
+                adjacent_angles_rad=geometry["adjacent_angles"].tolist(),
+                omega_rad=geometry["omega"].tolist(),
+                backbone_rmsd_angstrom=float(
+                    np.sqrt(
+                        np.mean(np.sum((backbone - reference_backbone) ** 2, axis=1))
+                    )
+                ),
+                residue_coordinates_angstrom=residues,
+                forcefield_resources=recipes,
+                openmm_version=minimization["engine_version"],
+                iterations=minimization["iterations"],
+                stop_reason=minimization["stop_reason"],
+                converged=minimization["converged"],
+                mobile_particles=n_mobile,
+                fixed_particles=n_fixed,
+                wall_seconds=perf_counter() - start,
+            )
+        )
+    return dict(
+        candidate_id=row["candidate_id"],
+        retained_observed_atoms=len(retained),
+        added_residue_atoms=len(generated),
+        obstacle_groups=prepared["obstacle_groups"],
+        obstacle_heavy_atoms=len(prepared["obstacle_coordinates_nm"]),
+        hydrogen_variants=prepared["hydrogen_variants"],
+        prepare_seconds=prepare_seconds,
+        stages=stages,
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("assessment", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--reference-directory", required=True, type=Path)
+    parser.add_argument(
+        "--candidate",
+        help="Stored candidate ID or 'experimental'. Omit to diagnose clashes.",
+    )
+    parser.add_argument("--modes", choices=MODES, nargs="+", default=MODES)
+    parser.add_argument("--iterations", type=int, default=350)
+    args = parser.parse_args()
+    if args.iterations <= 0:
+        parser.error("--iterations must be positive")
+    batch = json.loads(args.assessment.read_text())
+    path, source, gaps, detection, reference, withheld = load_case(
+        batch["case"], args.reference_directory
+    )
+    if batch["source_sha256"] != checksum(path) or reference is None:
+        raise ValueError(
+            "A matching benchmark with held-out experimental coordinates is required."
+        )
+    result = dict(
+        schema="molsysmt.loop_refinement_benchmark@1",
+        case=batch["case"],
+        source_sha256=batch["source_sha256"],
+        assessment_sha256=checksum(args.assessment),
+    )
+    if args.candidate is None:
+        result["ranked_candidates"] = diagnose(
+            source, gaps, detection, batch["candidates"]
+        )
+    else:
+        if args.candidate == "experimental":
+            row = dict(
+                candidate_id="experimental",
+                residue_coordinates_angstrom=heavy_atoms(reference, withheld),
+            )
+        else:
+            (row,) = [
+                r
+                for r in batch["candidates"]
+                if str(r["candidate_id"]) == args.candidate
+            ]
+        result.update(
+            hydrogen_pH=PH,
+            hydrogen_seed=HYDROGEN_SEED,
+            max_iterations=args.iterations,
+            obstacle_distance_nm=OBSTACLE_DISTANCE_NM,
+            obstacle_stiffness_kj_per_mol_nm2=OBSTACLE_STIFFNESS,
+            omega_stiffness_kj_per_mol=OMEGA_STIFFNESS,
+            **evaluate(
+                source,
+                gaps,
+                detection,
+                reference,
+                withheld,
+                row,
+                args.modes,
+                args.iterations,
+            ),
+        )
+    write_json(args.output, result)
+
+
+if __name__ == "__main__":
+    main()

@@ -3,10 +3,18 @@
 import json
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 import molsysmt as msm
 from devtools.scripts import qualify_loop_candidates as bench
+from devtools.scripts.qualify_loop_refinement import (
+    OBSTACLE_DISTANCE_NM,
+    OBSTACLE_STIFFNESS,
+    OMEGA_STIFFNESS,
+    add_fixed_obstacles,
+    add_omega_restraints,
+)
 
 
 def test_recorded_promod3_candidate_is_assessed_in_the_original_context(tmp_path):
@@ -68,3 +76,50 @@ def test_rosetta_pdb_transport_preserves_the_reference_frame(tmp_path):
         bench.rosetta_batch(
             plan, bench.checksum(plan_path), [directory / "observed.pdb"], 0
         )
+
+
+@pytest.mark.parametrize("initial_omega", [0.1, np.pi - 0.1])
+def test_omega_restraint_preserves_the_nearer_cis_or_trans_plane(initial_omega):
+    mm = pytest.importorskip("openmm")
+    system = mm.System()
+    for _ in range(4):
+        system.addParticle(1.0)
+    add_omega_restraints(
+        system,
+        np.arange(4),
+        {"atom_quartets": np.array([[0, 1, 2, 3]]), "omega": [initial_omega]},
+    )
+    integrator = mm.VerletIntegrator(0.001)
+    context = mm.Context(system, integrator, mm.Platform.getPlatformByName("Reference"))
+    xyz = np.array([[0, 0.1, 0], [0, 0, 0], [0.1, 0, 0], [0.1, 0.1, 0]])
+    if initial_omega > np.pi / 2:
+        xyz[-1, 1] *= -1
+    context.setPositions(xyz * mm.unit.nanometer)
+    energy = context.getState(getEnergy=True).getPotentialEnergy()
+    assert energy.value_in_unit(mm.unit.kilojoule_per_mole) == pytest.approx(
+        0, abs=1e-8
+    )
+
+    xyz[-1, 1] *= -1
+    context.setPositions(xyz * mm.unit.nanometer)
+    energy = context.getState(getEnergy=True).getPotentialEnergy()
+    assert energy.value_in_unit(mm.unit.kilojoule_per_mole) == pytest.approx(
+        2 * OMEGA_STIFFNESS
+    )
+
+
+def test_fixed_obstacle_penalty_adds_all_centers_for_one_mobile_particle():
+    mm = pytest.importorskip("openmm")
+    system = mm.System()
+    system.addParticle(1.0)
+    add_fixed_obstacles(system, [0], np.array([[0.0, 0, 0], [0.08, 0, 0]]))
+    integrator = mm.VerletIntegrator(0.001)
+    context = mm.Context(system, integrator, mm.Platform.getPlatformByName("Reference"))
+    context.setPositions([[0.10, 0, 0]] * mm.unit.nanometer)
+    energy = context.getState(getEnergy=True).getPotentialEnergy()
+    expected = (
+        0.5
+        * OBSTACLE_STIFFNESS
+        * sum((OBSTACLE_DISTANCE_NM - r) ** 2 for r in (0.10, 0.02))
+    )
+    assert energy.value_in_unit(mm.unit.kilojoule_per_mole) == pytest.approx(expected)

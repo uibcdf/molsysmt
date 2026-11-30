@@ -873,6 +873,88 @@ consider the fixed molecular environment during candidate generation or
 refinement. The independent results and the pending native fixed-flank
 comparison keep #689 open.
 
+#### Relaxing inserted loops with the observed environment fixed
+
+**2026-11-29, ixtlilton.** Each of the 183 donor-screened 7RSA candidates
+satisfied the C–N distance bounds and had a close pair between a generated
+backbone atom and a retained atom. Across the batch, 3,269 such pairs
+involved the backbone and 2,161 involved generated side chains. The retained
+partners included amino-acid groups, waters and the deposited tert-butanol
+(`TBU`). The relaxation study took the first six ordered by backbone–environment
+clashes, total environment clashes, within-loop clashes and then provider rank.
+The experimental coordinates supplied the RMSD and handedness measurements
+after optimization.
+
+The [benchmark driver](../devtools/scripts/qualify_loop_refinement.py) uses
+OpenMM 8.6.1 with the AMBER14 protein parameters and TIP3P waters. The
+preparation adds hydrogens at pH 7.0 with seed 711 and verifies the atom maps.
+Each profile freezes the observed atoms and the prepared hydrogens outside
+its moving set using zero OpenMM masses. The five TBU heavy atoms contribute
+fixed geometric obstacles through a quadratic lower-distance penalty below
+0.20 nm with stiffness 5,000 kJ/(mol nm²). The complete source, including
+every atom of TBU, participates in the final MolSysMT assessment. The
+force field covers the protein and waters.
+[OpenMM model preparation](https://docs.openmm.org/latest/userguide/application/03_model_building_editing.html) ·
+[ff14SB](https://doi.org/10.1021/acs.jctc.5b00255) ·
+[TIP3P](https://doi.org/10.1063/1.445869).
+
+Each relaxation uses `molecular_mechanics.potential_energy_minimization` on
+a fresh OpenMM Context with a budget of 350 L-BFGS iterations. The
+`sidechains` profile moves the generated side-chain atoms and their new H.
+`whole_loop` moves all generated loop atoms and their new H. `omega_restraints`
+moves the same atoms and adds a first-order periodic torsion term of
+100 kJ/mol to each new peptide junction. Its target is the nearer cis or trans
+plane of the input candidate. The existing geometry screen measures the result
+using the same distances, angles, omega windows and clash cutoff as before.
+[OpenMM periodic torsions](https://docs.openmm.org/latest/api-python/generated/openmm.openmm.PeriodicTorsionForce.html).
+
+| 7RSA profile | Candidates passing the screen | Backbone RMSD among passing candidates (Å) |
+| --- | ---: | ---: |
+| Original six candidates | 0 / 6 | — |
+| Side-chain relaxation | 0 / 6 | — |
+| Whole-loop relaxation | 3 / 6 | 2.670–6.074 |
+| Whole-loop relaxation with omega restraints | 5 / 6 | 2.641–7.163 |
+
+Whole-loop relaxation removed all close pairs in those six trials. The three
+remaining rejections had nonplanar peptide torsions. The restrained profile
+kept all measured omega angles within the screen and its remaining rejection
+had one close pair. All trials preserved the 1,937 observed atom coordinates
+exactly. The two whole-loop profiles kept the measured Cα handedness for all
+six candidates. The side-chain-only trial of candidate 99 inverted one Cα
+handedness and failed the geometry screen.
+
+For candidate 119, ranked first by the clash rule, the RMSD changed from
+3.243 Å to 2.641 Å with omega restraints. The pre-existing passing 1UBQ
+candidate 334 changed from 0.985 Å to 0.499 Å. Relaxation of the held-out
+experimental controls preserved geometry acceptance, with backbone shifts of
+0.250 Å for 7RSA and 0.324 Å for 1UBQ under the restrained profile. A passing
+7RSA candidate at 7.163 Å still illustrates the difference between geometric
+admissibility and recovery of the observed loop.
+
+The runs used Python 3.14.10, Linux x86-64 and an Intel Xeon E5-2630 v4, with one
+CPU thread and fresh processes using the ordinary system caches. On the
+six 7RSA candidates, preparation and all three profiles took 13.3–23.5 seconds
+per process, with peak RSS under 0.34 GiB. Raw coordinates and timings are
+recorded for the selected result. [Qualification observations](../devtools/data/loop_refinement_qualification_20261129.json).
+
+To reproduce, use the `7rsa-11` assessment from the previous section with
+`--limit 183` during the ProMod3 generation. Supply its assessment JSON and
+the same reference directory.
+
+```bash
+export OPENMM_DEFAULT_PLATFORM=CPU OPENMM_CPU_THREADS=1 OMP_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+timeout 85s python -m devtools.scripts.qualify_loop_refinement \
+    "$assessment" "$run_dir/clash-diagnosis.json" --reference-directory "$references"
+timeout 85s python -m devtools.scripts.qualify_loop_refinement \
+    "$assessment" "$run_dir/refined-119.json" --reference-directory "$references" --candidate 119
+```
+
+The prototype is a developer benchmark. A supported refinement route still
+needs a contract for prepared chemistry, fixed atoms and the treatment of
+unparameterized groups. The observed RMSD spread and the pending ranking
+and native fixed-flank comparisons keep #689 open.
+
 #### Evidence required for closure
 
 - Demonstrate at least one documented, reproducible route for loops longer
