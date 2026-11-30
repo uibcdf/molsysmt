@@ -484,9 +484,58 @@ The focused run passes 87 tests with 7 deselected. It includes an accepted
 one-residue control on structure index 0 of bundled Trp-Cage, an exact
 source-coordinate check, a cutoff check and timeout handling. The real
 longer gaps show that this provider is a baseline for #689. Comparison
-against a different generator and validation of the resulting geometries
-remain open. [Contract tests](../tests/build/test_model_missing_loop.py) ·
+against a different generator was the remaining validation step at this
+checkpoint. [Contract tests](../tests/build/test_model_missing_loop.py) ·
 [User Guide](../docs/content/user/tools/build/add_missing_residues.md#sampling-an-internal-gap).
+
+### Independent loop provider comparison — 2026-11-29
+
+The [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689) comparison used the
+natural internal gap in 1CEN and withheld one or three groups from structure
+index 0 of Trp-Cage. The Trp-Cage RMSDs use N, Cα, C and O in the fixed source
+coordinates. The single-group control withholds group index 8. The three-group
+control withholds indices 8–10. Each candidate enters the same MolSysMT
+insertion and geometry screen. PDBFixer receives the complete observed system.
+ProMod3 receives the observed protein chain through PDB plus an explicit
+alignment. The screen uses the complete observed system for both providers.
+It inserts only the proposed groups, including when ProMod3 adjusts a stem
+in its own model. The public insertion maps verify preservation of the
+retained coordinates.
+
+| Case | PDBFixer 1.12.0 | ProMod3 3.7.1, torsion sampling | ProMod3 3.7.1, fragment search |
+| --- | --- | --- | --- |
+| 1CEN, six missing groups | 0 of 2 pass, with 37 and 40 close pairs | C–N lengths, angles and omega pass. Three short contacts with waters reject the candidate. | 1 of 12 shortlisted candidates passes with the ligand and waters retained. The single candidate chosen by the provider's default scoring in the separate bounded search has ten close contacts. |
+| Trp-Cage, one withheld group | 1 of 2 passes, backbone RMSD 0.138 Å | The returned candidate passes, backbone RMSD 0.085 Å. | Method omitted for this control. |
+| Trp-Cage, three withheld groups | One distinct candidate from two attempts, four close contacts, backbone RMSD 1.070 Å | The bounded run leaves the gap open. | The returned candidate passes, backbone RMSD 0.274 Å. |
+
+For the 1CEN shortlist, `LoopCandidates.FillFromDatabase` with extended search
+returns 67 fragments. `ApplyCCD` with 500 iterations and a stem RMSD cutoff of
+0.1 Å keeps 66. The first twelve ordered by the sum of the ProMod3 `cbeta` and
+`clash` scores receive side chains through `ReconstructSidechains`. MolSysMT
+assesses each candidate against all retained atoms. The passing fragment
+closes the two end C–N links at 1.313 and 1.272 Å and passes the angle, omega
+and 1.8 Å heavy-atom contact checks at all introduced junctions. The native
+product adds 59 atoms and preserves all 3,048 input coordinates exactly. Repeating the
+shortlist gives the same ordered indices, scores and candidate coordinates.
+This supplies a candidate with measured local geometry for the natural gap.
+Its experimental conformation is unavailable. The Trp-Cage fragment score
+is a recovery measurement with the bundled fragment library; the evaluation
+did not audit related entries in that library.
+
+The comparison uses ProMod3 and OpenStructure 2.12.0 in a separate Python
+3.12 environment. The MolSysMT and PDBFixer run uses Python 3.14.10 and OpenMM
+8.6.1. Each provider process uses one CPU thread. The result record keeps the
+input and provider checksums, per-junction measurements, search limits and
+the passing candidate's generated coordinates in Å. They can be reassessed
+with `build.add_missing_residues` on structure index 0 of the bundled source,
+using the gap key `(0, 95)` and the original chain A detection report. This
+public replay passed in nm, ps and radians and in pm, fs and degrees.
+Seventeen focused regression tests passed. The public sampling profile
+remains experimental and uses PDBFixer. ProMod3 serves as an independent
+comparison through the coordinate-insertion API.
+[Measured results and provenance](../devtools/data/loop_provider_comparison_20261129.json) ·
+[ProMod3 pipeline](https://openstructure.org/promod3/3.7.0/modelling/pipeline/) ·
+[Loop candidates and CCD](https://openstructure.org/promod3/3.7.0/modelling/loop_candidates/).
 
 ### Native rotamer placement — 2026-11-29
 

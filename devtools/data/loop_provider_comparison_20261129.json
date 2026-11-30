@@ -1,0 +1,2077 @@
+{
+  "schema": "molsysmt.loop_provider_comparison@1",
+  "forgejo_issue": "https://git.uibcdf.org/MolI/molsysmt/issues/689",
+  "date": "2026-11-29",
+  "molsysmt_source_commit": "ce35357ea4606b8776e6813edb2435e3f05d5bb5",
+  "molsysmt_python": "3.14.10",
+  "molsysmt_native_binary_sha256": "0f552399eaac88a56b5c4f5e1e7a8c9ccddb4623f282d9bb87ae77e867fea119",
+  "platform": "Linux x86-64, one CPU thread per process",
+  "external_packages": [
+    {
+      "name": "openstructure",
+      "version": "2.12.0",
+      "build": "py312hd71ad5a_2",
+      "url": "https://conda.anaconda.org/bioconda/linux-64/openstructure-2.12.0-py312hd71ad5a_2.conda",
+      "sha256": "c18525500fc149905b237f7c7a607b0f73ce518f410afd1e17db3c6cc84f26d4"
+    },
+    {
+      "name": "promod3",
+      "version": "3.7.1",
+      "build": "py312h9b2995c_0",
+      "url": "https://conda.anaconda.org/bioconda/linux-64/promod3-3.7.1-py312h9b2995c_0.conda",
+      "sha256": "afbbd689745022240e713484d6353823c9cc8e9de8ccadea473bd3a943a24111"
+    },
+    {
+      "name": "python",
+      "version": "3.12.16",
+      "build": "h5f976f7_0_cpython",
+      "url": "https://conda.anaconda.org/conda-forge/linux-64/python-3.12.16-h5f976f7_0_cpython.conda",
+      "sha256": "a40188b47c3995bc42a33820be4d780af5c11cc295409413fb925549f0abfe92"
+    }
+  ],
+  "external_database_sha256": {
+    "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+    "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+  },
+  "common_assessment": {
+    "observed_coordinates": "retained atoms stay at their source coordinates",
+    "distance_quantity": "angstrom",
+    "angle_quantity": "degree",
+    "local_covalent_screen": "MolSysMT C-N interval, adjacent angles 90 to 150 degrees, omega within 30 degrees of planarity",
+    "nonbonded_heavy_contact_cutoff_angstrom": 1.8,
+    "backbone_rmsd_atoms": [
+      "N",
+      "CA",
+      "C",
+      "O"
+    ],
+    "backbone_rmsd_frame": "fixed source coordinates",
+    "pdbfixer_input_environment": "complete observed system",
+    "promod3_input_environment": "observed protein chain in the PDB transport",
+    "promod3_assessment_environment": "complete observed system with modelled groups inserted through MolSysMT",
+    "promod3_sidechain_generation": "ReconstructSidechains(keep_sidechains=True, build_disulfids=False)",
+    "promod3_raw_model": "BuildRawModel with explicit gap alignment and aln_preprocessing=False",
+    "withheld_reference": "Trp-Cage, structure index 0, group indices [8] or [8,9,10]",
+    "historical_baseline": "The 1TCD run in devguide is a separate PDBFixer result."
+  },
+  "pdbfixer_combined_run": {
+    "peak_process_rss_kib": 303464,
+    "wall_seconds": 61.37
+  },
+  "cases": {
+    "1cen": {
+      "input": {
+        "structure_index": 0,
+        "source_sha256": "8a6b2e833db317b8c6fa340d06a0750f07a501422bd65688420b31133ade3a07",
+        "template_pdb_sha256": "bd778ba0975d168dd700de0b838462176aedbd4c19c9253d8c8a6b1a4911f0c2",
+        "position": 95,
+        "chain": 0,
+        "missing": [
+          "ARG",
+          "PHE",
+          "GLN",
+          "ASP",
+          "PHE",
+          "LYS"
+        ],
+        "environment_n_atoms": 3048
+      },
+      "pdbfixer": {
+        "seconds": 52.13778203900438,
+        "budget_seconds": 80.0,
+        "software": {
+          "molsysmt": "0.23.0+1077.g39be7f38c",
+          "pdbfixer": "1.12.0",
+          "openmm": "8.6.1"
+        },
+        "attempts": [
+          {
+            "attempt_index": 0,
+            "seed": 711,
+            "status": "modelled",
+            "software": {
+              "pdbfixer": "1.12.0",
+              "openmm": "8.6.1"
+            },
+            "transport_normalized_name_rows": 0,
+            "candidate_index": 0
+          },
+          {
+            "attempt_index": 1,
+            "seed": 712,
+            "status": "modelled",
+            "software": {
+              "pdbfixer": "1.12.0",
+              "openmm": "8.6.1"
+            },
+            "transport_normalized_name_rows": 0,
+            "candidate_index": 1
+          }
+        ],
+        "candidates": [
+          {
+            "passed": false,
+            "junction_cn_angstrom": [
+              1.2194262810025933,
+              1.3135563998480384,
+              1.3533820596317827,
+              1.2747375298445653,
+              1.3271434987416204,
+              1.415748589221626,
+              1.443791132264658
+            ],
+            "all_cn_in_bounds": true,
+            "adjacent_angles_degrees": [
+              [
+                126.2587232866363,
+                100.68559795569467
+              ],
+              [
+                89.04868291030405,
+                108.20844990051653
+              ],
+              [
+                87.50133842789906,
+                120.89492629599712
+              ],
+              [
+                58.33884012032527,
+                110.14223393289
+              ],
+              [
+                157.68523300703362,
+                137.8867992219945
+              ],
+              [
+                115.32490474363418,
+                149.22605237015694
+              ],
+              [
+                152.54827861792137,
+                126.06681584292546
+              ]
+            ],
+            "omega_degrees": [
+              7.243481470559086,
+              -173.8495799543669,
+              167.18014546833953,
+              178.71544149102928,
+              -176.2366412514401,
+              1.2179380796646586,
+              2.9647136985302955
+            ],
+            "bad_angle_junctions": [
+              1,
+              2,
+              3,
+              4,
+              6
+            ],
+            "nonplanar_junctions": [],
+            "environment_contacts": 11,
+            "within_loop_contacts": 26,
+            "retained_atom_count": 3048
+          },
+          {
+            "passed": false,
+            "junction_cn_angstrom": [
+              1.3544070644402222,
+              1.3839502878841368,
+              1.3846193948618415,
+              1.3811268397393526,
+              1.2805705628019979,
+              1.3010904071862721,
+              1.3300362581942626
+            ],
+            "all_cn_in_bounds": true,
+            "adjacent_angles_degrees": [
+              [
+                106.51761939859152,
+                79.37814430338878
+              ],
+              [
+                156.33612095043398,
+                127.427530204313
+              ],
+              [
+                144.18519974413658,
+                116.25076093815562
+              ],
+              [
+                44.09805403584937,
+                155.22396071792545
+              ],
+              [
+                69.94329855304515,
+                161.02781972930083
+              ],
+              [
+                100.51126789892697,
+                159.2136928807407
+              ],
+              [
+                111.21134876409273,
+                112.10577346709388
+              ]
+            ],
+            "omega_degrees": [
+              172.3222507370022,
+              177.48435514414967,
+              176.62635696528469,
+              -179.54414413176966,
+              -175.74998638436895,
+              -175.79622274229706,
+              179.79748016984777
+            ],
+            "bad_angle_junctions": [
+              0,
+              1,
+              3,
+              4,
+              5
+            ],
+            "nonplanar_junctions": [],
+            "environment_contacts": 9,
+            "within_loop_contacts": 31,
+            "retained_atom_count": 3048
+          }
+        ]
+      },
+      "promod3": {
+        "method": "FillLoopsByMonteCarlo",
+        "options": {
+          "max_loops_to_search": 2,
+          "mc_num_loops": 2,
+          "mc_steps": 5000,
+          "max_extension": 0
+        },
+        "status": "generated",
+        "displaced_observed_backbone_atoms": 8,
+        "seconds": 2.502412425004877,
+        "metrics": {
+          "passed": false,
+          "junction_cn_angstrom": [
+            1.3331100670310347,
+            1.331010092159623,
+            1.330896386265505,
+            1.3313248056044678,
+            1.3311593932196426,
+            1.331025863133101,
+            1.2695148151060653
+          ],
+          "all_cn_in_bounds": true,
+          "adjacent_angles_degrees": [
+            [
+              116.70091310377495,
+              121.50512785554267
+            ],
+            [
+              116.73641625772738,
+              121.44412170812446
+            ],
+            [
+              116.76979824924676,
+              121.48239111188948
+            ],
+            [
+              116.8055316918425,
+              121.46468588112828
+            ],
+            [
+              116.74663128438553,
+              121.46273872393643
+            ],
+            [
+              116.78177154867143,
+              121.47078144503251
+            ],
+            [
+              117.22621102814337,
+              124.23041594760271
+            ]
+          ],
+          "omega_degrees": [
+            179.85546334896722,
+            -179.9735817766495,
+            179.99833864357507,
+            179.9967724589427,
+            -179.99691336241975,
+            179.99666824715123,
+            175.82571451581512
+          ],
+          "bad_angle_junctions": [],
+          "nonplanar_junctions": [],
+          "environment_contacts": 3,
+          "within_loop_contacts": 0,
+          "retained_atom_count": 3048
+        },
+        "contacts": [
+          {
+            "length_angstrom": 1.7199413682141729,
+            "participants": [
+              {
+                "source_atom_index": -1,
+                "atom_name": "C",
+                "group_id": "96",
+                "group_type": "amino acid"
+              },
+              {
+                "source_atom_index": 3042,
+                "atom_name": "O",
+                "group_id": "615",
+                "group_type": "water"
+              }
+            ]
+          },
+          {
+            "length_angstrom": 1.7541294145634438,
+            "participants": [
+              {
+                "source_atom_index": -1,
+                "atom_name": "CG",
+                "group_id": "97",
+                "group_type": "amino acid"
+              },
+              {
+                "source_atom_index": 3036,
+                "atom_name": "O",
+                "group_id": "609",
+                "group_type": "water"
+              }
+            ]
+          },
+          {
+            "length_angstrom": 1.4776156896698713,
+            "participants": [
+              {
+                "source_atom_index": -1,
+                "atom_name": "O",
+                "group_id": "97",
+                "group_type": "amino acid"
+              },
+              {
+                "source_atom_index": 3017,
+                "atom_name": "O",
+                "group_id": "590",
+                "group_type": "water"
+              }
+            ]
+          }
+        ],
+        "peak_process_rss_kib": 235112,
+        "wall_seconds": 2.77
+      },
+      "promod3-database": {
+        "method": "FillLoopsByDatabase",
+        "options": {
+          "max_loops_to_search": 40,
+          "min_loops_required": 1,
+          "max_res_extension": 0,
+          "max_num_all_atom": 5
+        },
+        "status": "generated",
+        "displaced_observed_backbone_atoms": 8,
+        "seconds": 0.9711226930376142,
+        "metrics": {
+          "passed": false,
+          "junction_cn_angstrom": [
+            1.3187423969781014,
+            1.3354383237664988,
+            1.327013481294048,
+            1.3324416499201033,
+            1.3596374472809964,
+            1.33209654598849,
+            1.368502396654643
+          ],
+          "all_cn_in_bounds": true,
+          "adjacent_angles_degrees": [
+            [
+              114.52079102350966,
+              124.89632419800783
+            ],
+            [
+              118.59397986892847,
+              119.32643181441676
+            ],
+            [
+              115.43396848495377,
+              122.36668993603695
+            ],
+            [
+              116.46840423160161,
+              122.27385645921707
+            ],
+            [
+              117.57340146604301,
+              122.14827357611028
+            ],
+            [
+              117.14171159660731,
+              119.7673552501018
+            ],
+            [
+              116.24600673288236,
+              118.60743251494979
+            ]
+          ],
+          "omega_degrees": [
+            178.20180908668033,
+            -173.0122427086099,
+            176.79239496790524,
+            174.03217744668018,
+            -171.99915048585862,
+            179.74003929742892,
+            -177.9914661527064
+          ],
+          "bad_angle_junctions": [],
+          "nonplanar_junctions": [],
+          "environment_contacts": 10,
+          "within_loop_contacts": 0,
+          "retained_atom_count": 3048
+        },
+        "contacts": [
+          {
+            "length_angstrom": 1.0997763750161702,
+            "participants": [
+              {
+                "source_atom_index": -1,
+                "atom_name": "C",
+                "group_id": "96",
+                "group_type": "amino acid"
+              },
+              {
+                "source_atom_index": 3042,
+                "atom_name": "O",
+                "group_id": "615",
+                "group_type": "water"
+              }
+            ]
+          },
+          {
+            "length_angstrom": 1.6142218515387243,
+            "participants": [
+              {
+                "source_atom_index": -1,
+                "atom_name": "O",
+                "group_id": "96",
+                "group_type": "amino acid"
+              },
+              {
+                "source_atom_index": 3042,
+                "atom_name": "O",
+                "group_id": "615",
+                "group_type": "water"
+              }
+            ]
+          },
+          {
+            "length_angstrom": 0.8726023542809465,
+            "participants": [
+              {
+                "source_atom_index": -1,
+                "atom_name": "N",
+                "group_id": "97",
+                "group_type": "amino acid"
+              },
+              {
+                "source_atom_index": 3042,
+                "atom_name": "O",
+                "group_id": "615",
+                "group_type": "water"
+              }
+            ]
+          },
+          {
+            "length_angstrom": 1.4462218504036495,
+            "participants": [
+              {
+                "source_atom_index": -1,
+                "atom_name": "CA",
+                "group_id": "97",
+                "group_type": "amino acid"
+              },
+              {
+                "source_atom_index": 3042,
+                "atom_name": "O",
+                "group_id": "615",
+                "group_type": "water"
+              }
+            ]
+          },
+          {
+            "length_angstrom": 1.4905960894278678,
+            "participants": [
+              {
+                "source_atom_index": -1,
+                "atom_name": "CE1",
+                "group_id": "97",
+                "group_type": "amino acid"
+              },
+              {
+                "source_atom_index": 3036,
+                "atom_name": "O",
+                "group_id": "609",
+                "group_type": "water"
+              }
+            ]
+          },
+          {
+            "length_angstrom": 1.5238205952529085,
+            "participants": [
+              {
+                "source_atom_index": -1,
+                "atom_name": "CZ",
+                "group_id": "97",
+                "group_type": "amino acid"
+              },
+              {
+                "source_atom_index": 3033,
+                "atom_name": "O",
+                "group_id": "606",
+                "group_type": "water"
+              }
+            ]
+          },
+          {
+            "length_angstrom": 1.2916404356841362,
+            "participants": [
+              {
+                "source_atom_index": -1,
+                "atom_name": "CE2",
+                "group_id": "97",
+                "group_type": "amino acid"
+              },
+              {
+                "source_atom_index": 3033,
+                "atom_name": "O",
+                "group_id": "606",
+                "group_type": "water"
+              }
+            ]
+          },
+          {
+            "length_angstrom": 1.2296603093529501,
+            "participants": [
+              {
+                "source_atom_index": -1,
+                "atom_name": "CE2",
+                "group_id": "97",
+                "group_type": "amino acid"
+              },
+              {
+                "source_atom_index": 3034,
+                "atom_name": "O",
+                "group_id": "607",
+                "group_type": "water"
+              }
+            ]
+          },
+          {
+            "length_angstrom": 0.7475402713391088,
+            "participants": [
+              {
+                "source_atom_index": -1,
+                "atom_name": "CD2",
+                "group_id": "97",
+                "group_type": "amino acid"
+              },
+              {
+                "source_atom_index": 3034,
+                "atom_name": "O",
+                "group_id": "607",
+                "group_type": "water"
+              }
+            ]
+          },
+          {
+            "length_angstrom": 1.3532165277231112,
+            "participants": [
+              {
+                "source_atom_index": -1,
+                "atom_name": "NE2",
+                "group_id": "98",
+                "group_type": "amino acid"
+              },
+              {
+                "source_atom_index": 2826,
+                "atom_name": "O6",
+                "group_id": "2",
+                "group_type": "saccharide"
+              }
+            ]
+          }
+        ],
+        "peak_process_rss_kib": 1016244,
+        "wall_seconds": 1.28
+      },
+      "promod3-fragment-shortlist": {
+        "found": 67,
+        "closed": 66,
+        "tried": 12,
+        "candidates": [
+          {
+            "fragment_index": 22,
+            "fragment_info": {
+              "chain_index": 1183,
+              "offset": 62,
+              "length": 8
+            },
+            "backbone_score": -0.12173052132129669,
+            "metrics": {
+              "passed": false,
+              "junction_cn_angstrom": [
+                1.3190957289600305,
+                1.3531514827161315,
+                1.3346624180124285,
+                1.3207578679960523,
+                1.312322049365457,
+                1.3340534561631758,
+                1.2978488458092177
+              ],
+              "all_cn_in_bounds": true,
+              "adjacent_angles_degrees": [
+                [
+                  116.04951186680984,
+                  123.23663155091862
+                ],
+                [
+                  119.07963697854582,
+                  121.25532577089965
+                ],
+                [
+                  117.63995508521832,
+                  125.03615977264387
+                ],
+                [
+                  118.08780947818255,
+                  117.92245795595093
+                ],
+                [
+                  116.04874605604869,
+                  117.52390678660844
+                ],
+                [
+                  119.9253451427688,
+                  123.39911359349567
+                ],
+                [
+                  122.94596944138868,
+                  121.86650875793896
+                ]
+              ],
+              "omega_degrees": [
+                179.01314936282935,
+                179.23810723912828,
+                179.6560157201812,
+                179.93221217079991,
+                171.84670404820722,
+                5.5988018049878425,
+                -170.72630912500642
+              ],
+              "bad_angle_junctions": [],
+              "nonplanar_junctions": [],
+              "environment_contacts": 1,
+              "within_loop_contacts": 0,
+              "retained_atom_count": 3048
+            }
+          },
+          {
+            "fragment_index": 5,
+            "fragment_info": {
+              "chain_index": 17086,
+              "offset": 27,
+              "length": 8
+            },
+            "backbone_score": -0.03900444135069847,
+            "metrics": {
+              "passed": false,
+              "junction_cn_angstrom": [
+                1.3124680045678936,
+                1.2985398519395885,
+                1.3328887944628574,
+                1.339651689163458,
+                1.3250274191563083,
+                1.3253679000091234,
+                1.3181594647873758
+              ],
+              "all_cn_in_bounds": true,
+              "adjacent_angles_degrees": [
+                [
+                  118.93326035732262,
+                  123.32498700965655
+                ],
+                [
+                  114.52227043001837,
+                  124.19880345254002
+                ],
+                [
+                  115.17505032286223,
+                  117.32362564097399
+                ],
+                [
+                  116.22895515987153,
+                  117.82349783856668
+                ],
+                [
+                  117.92980022016661,
+                  122.75056073984406
+                ],
+                [
+                  118.31392796529842,
+                  119.62071720911152
+                ],
+                [
+                  113.9585546172133,
+                  120.53030236472281
+                ]
+              ],
+              "omega_degrees": [
+                175.80335977184035,
+                178.5060934169415,
+                161.40678976744522,
+                -167.30867986261518,
+                -173.5595843412183,
+                -178.84534420574983,
+                -170.3464775051241
+              ],
+              "bad_angle_junctions": [],
+              "nonplanar_junctions": [],
+              "environment_contacts": 6,
+              "within_loop_contacts": 0,
+              "retained_atom_count": 3048
+            }
+          },
+          {
+            "fragment_index": 28,
+            "fragment_info": {
+              "chain_index": 9474,
+              "offset": 68,
+              "length": 8
+            },
+            "backbone_score": 0.006373949348926544,
+            "metrics": {
+              "passed": true,
+              "junction_cn_angstrom": [
+                1.3130038697186774,
+                1.3369683881672703,
+                1.3337839244000118,
+                1.3264596285319532,
+                1.3274417070541247,
+                1.3265758681626725,
+                1.271894752167718
+              ],
+              "all_cn_in_bounds": true,
+              "adjacent_angles_degrees": [
+                [
+                  114.04176585317364,
+                  120.50725332180734
+                ],
+                [
+                  116.91339678123555,
+                  120.37127099540385
+                ],
+                [
+                  115.89900866946108,
+                  122.21524238564533
+                ],
+                [
+                  116.07468938091033,
+                  121.7280865138406
+                ],
+                [
+                  117.55445663115299,
+                  122.37859722913731
+                ],
+                [
+                  116.54477506827904,
+                  122.5704698908923
+                ],
+                [
+                  117.08927157770647,
+                  126.66622060992077
+                ]
+              ],
+              "omega_degrees": [
+                -176.64771349501032,
+                -179.74204554995825,
+                -179.45763494531215,
+                -179.2905485659335,
+                179.29299746427097,
+                -178.27202422587092,
+                -173.41343801190934
+              ],
+              "bad_angle_junctions": [],
+              "nonplanar_junctions": [],
+              "environment_contacts": 0,
+              "within_loop_contacts": 0,
+              "retained_atom_count": 3048
+            },
+            "residue_coordinates_angstrom": [
+              {
+                "N": [
+                  40.10643768310547,
+                  16.725479125976562,
+                  67.15701293945312
+                ],
+                "CA": [
+                  41.52102279663086,
+                  16.873146057128906,
+                  66.86717224121094
+                ],
+                "C": [
+                  41.71953201293945,
+                  16.660503387451172,
+                  65.38329315185547
+                ],
+                "O": [
+                  40.941009521484375,
+                  15.94887924194336,
+                  64.7479248046875
+                ],
+                "CB": [
+                  42.31700134277344,
+                  15.867939949035645,
+                  67.64558410644531
+                ],
+                "CG": [
+                  41.94527816772461,
+                  14.423856735229492,
+                  67.34628295898438
+                ],
+                "CD": [
+                  42.77547073364258,
+                  13.445955276489258,
+                  68.16541290283203
+                ],
+                "NE": [
+                  44.1799430847168,
+                  13.46491527557373,
+                  67.76557159423828
+                ],
+                "CZ": [
+                  45.16812515258789,
+                  12.883119583129883,
+                  68.44009399414062
+                ],
+                "NH1": [
+                  44.92169189453125,
+                  12.22234058380127,
+                  69.5661849975586
+                ],
+                "NH2": [
+                  46.4119987487793,
+                  12.963263511657715,
+                  67.98422241210938
+                ]
+              },
+              {
+                "N": [
+                  42.75518035888672,
+                  17.28691864013672,
+                  64.81538391113281
+                ],
+                "CA": [
+                  43.013633728027344,
+                  17.139131546020508,
+                  63.387176513671875
+                ],
+                "C": [
+                  43.65816879272461,
+                  15.799797058105469,
+                  63.080162048339844
+                ],
+                "O": [
+                  43.3424186706543,
+                  15.157283782958984,
+                  62.090423583984375
+                ],
+                "CB": [
+                  43.918582916259766,
+                  18.243837356567383,
+                  62.928218841552734
+                ],
+                "CG": [
+                  43.26346206665039,
+                  19.59786605834961,
+                  62.909751892089844
+                ],
+                "CD1": [
+                  42.379817962646484,
+                  19.944608688354492,
+                  61.89667892456055
+                ],
+                "CD2": [
+                  43.531925201416016,
+                  20.524982452392578,
+                  63.907073974609375
+                ],
+                "CE1": [
+                  41.773677825927734,
+                  21.196022033691406,
+                  61.87866973876953
+                ],
+                "CE2": [
+                  42.929378509521484,
+                  21.777759552001953,
+                  63.89503860473633
+                ],
+                "CZ": [
+                  42.050048828125,
+                  22.110675811767578,
+                  62.87880325317383
+                ]
+              },
+              {
+                "N": [
+                  44.58428955078125,
+                  15.386701583862305,
+                  63.94655227661133
+                ],
+                "CA": [
+                  45.299095153808594,
+                  14.126113891601562,
+                  63.77867889404297
+                ],
+                "C": [
+                  44.371910095214844,
+                  12.924449920654297,
+                  63.569305419921875
+                ],
+                "O": [
+                  44.735137939453125,
+                  11.960561752319336,
+                  62.90689468383789
+                ],
+                "CB": [
+                  46.1414680480957,
+                  13.881446838378906,
+                  64.99542236328125
+                ],
+                "CG": [
+                  47.04557800292969,
+                  12.66240406036377,
+                  64.88138580322266
+                ],
+                "CD": [
+                  48.10856628417969,
+                  12.819352149963379,
+                  63.8106803894043
+                ],
+                "OE1": [
+                  48.76081848144531,
+                  13.862306594848633,
+                  63.71159744262695
+                ],
+                "NE2": [
+                  48.28963088989258,
+                  11.78219223022461,
+                  63.00129699707031
+                ]
+              },
+              {
+                "N": [
+                  43.18088150024414,
+                  12.999139785766602,
+                  64.1484146118164
+                ],
+                "CA": [
+                  42.210975646972656,
+                  11.922584533691406,
+                  64.04258728027344
+                ],
+                "C": [
+                  41.17835998535156,
+                  12.076675415039062,
+                  62.91753387451172
+                ],
+                "O": [
+                  40.01994323730469,
+                  11.700139999389648,
+                  63.088890075683594
+                ],
+                "CB": [
+                  41.47612762451172,
+                  11.82021427154541,
+                  65.34622192382812
+                ],
+                "CG": [
+                  41.10675811767578,
+                  10.392538070678711,
+                  65.71127319335938
+                ],
+                "OD1": [
+                  40.07561111450195,
+                  10.183704376220703,
+                  66.38719177246094
+                ],
+                "OD2": [
+                  41.857154846191406,
+                  9.472879409790039,
+                  65.31676483154297
+                ]
+              },
+              {
+                "N": [
+                  41.583099365234375,
+                  12.639236450195312,
+                  61.785362243652344
+                ],
+                "CA": [
+                  40.69390106201172,
+                  12.82381820678711,
+                  60.64281463623047
+                ],
+                "C": [
+                  39.19236755371094,
+                  12.953085899353027,
+                  60.793800354003906
+                ],
+                "O": [
+                  38.71051788330078,
+                  13.86275863647461,
+                  61.47190856933594
+                ],
+                "CB": [
+                  40.92966842651367,
+                  11.657987594604492,
+                  59.72890090942383
+                ],
+                "CG": [
+                  42.328975677490234,
+                  11.588577270507812,
+                  59.18114471435547
+                ],
+                "CD1": [
+                  42.72315979003906,
+                  12.412487983703613,
+                  58.135597229003906
+                ],
+                "CD2": [
+                  43.251190185546875,
+                  10.69801139831543,
+                  59.71282196044922
+                ],
+                "CE1": [
+                  44.016456604003906,
+                  12.349122047424316,
+                  57.62850570678711
+                ],
+                "CE2": [
+                  44.54568099975586,
+                  10.629573822021484,
+                  59.2105598449707
+                ],
+                "CZ": [
+                  44.925697326660156,
+                  11.456988334655762,
+                  58.167598724365234
+                ]
+              },
+              {
+                "N": [
+                  38.452030181884766,
+                  12.074516296386719,
+                  60.130611419677734
+                ],
+                "CA": [
+                  36.9873161315918,
+                  12.101150512695312,
+                  60.15273666381836
+                ],
+                "C": [
+                  36.38655471801758,
+                  11.55842113494873,
+                  61.431270599365234
+                ],
+                "O": [
+                  35.200706481933594,
+                  11.212604522705078,
+                  61.471073150634766
+                ],
+                "CB": [
+                  36.473392486572266,
+                  11.293194770812988,
+                  58.9981803894043
+                ],
+                "CG": [
+                  36.809791564941406,
+                  11.87778377532959,
+                  57.634117126464844
+                ],
+                "CD": [
+                  36.251399993896484,
+                  11.023850440979004,
+                  56.50339889526367
+                ],
+                "CE": [
+                  36.57801818847656,
+                  11.613609313964844,
+                  55.139408111572266
+                ],
+                "NZ": [
+                  36.05253601074219,
+                  10.764485359191895,
+                  54.03057098388672
+                ]
+              }
+            ]
+          },
+          {
+            "fragment_index": 60,
+            "fragment_info": {
+              "chain_index": 16805,
+              "offset": 390,
+              "length": 8
+            },
+            "backbone_score": 0.043094296008348465,
+            "metrics": {
+              "passed": false,
+              "junction_cn_angstrom": [
+                1.3187371270824007,
+                1.3354468071133863,
+                1.3270215793649045,
+                1.3324437915435425,
+                1.3596438000825828,
+                1.3320956146364806,
+                1.3893771801568309
+              ],
+              "all_cn_in_bounds": true,
+              "adjacent_angles_degrees": [
+                [
+                  114.52123548719972,
+                  124.89653156117217
+                ],
+                [
+                  118.59446558495792,
+                  119.3266434271866
+                ],
+                [
+                  115.43422352511382,
+                  122.36682949299542
+                ],
+                [
+                  116.4687964358979,
+                  122.27435714458883
+                ],
+                [
+                  117.57322298653723,
+                  122.14889018042805
+                ],
+                [
+                  117.14199576733193,
+                  119.76748485822979
+                ],
+                [
+                  115.52169478554906,
+                  116.78268946420326
+                ]
+              ],
+              "omega_degrees": [
+                178.20149085685918,
+                -173.0122898288771,
+                176.79255087268209,
+                174.03221295350002,
+                -171.99985048574624,
+                179.73954447661384,
+                -177.96676585750092
+              ],
+              "bad_angle_junctions": [],
+              "nonplanar_junctions": [],
+              "environment_contacts": 9,
+              "within_loop_contacts": 0,
+              "retained_atom_count": 3048
+            }
+          },
+          {
+            "fragment_index": 18,
+            "fragment_info": {
+              "chain_index": 14007,
+              "offset": 118,
+              "length": 8
+            },
+            "backbone_score": 0.06759168207645416,
+            "metrics": {
+              "passed": false,
+              "junction_cn_angstrom": [
+                1.3401642179310989,
+                1.333904201345022,
+                1.334763479847094,
+                1.3389919542176303,
+                1.3382475403113099,
+                1.3245856876308546,
+                1.4424850873846973
+              ],
+              "all_cn_in_bounds": true,
+              "adjacent_angles_degrees": [
+                [
+                  113.4819645075003,
+                  121.28361239236236
+                ],
+                [
+                  116.60393549374449,
+                  119.84769417912491
+                ],
+                [
+                  115.27268028724174,
+                  121.78255751794376
+                ],
+                [
+                  116.62119529785562,
+                  122.1974234362639
+                ],
+                [
+                  116.57121192082715,
+                  122.40930657137176
+                ],
+                [
+                  116.94940140012538,
+                  121.03940781821751
+                ],
+                [
+                  113.35137244949819,
+                  110.88460537514315
+                ]
+              ],
+              "omega_degrees": [
+                -169.06916780072385,
+                175.92387317722617,
+                -169.21088010024442,
+                177.66882150930246,
+                -176.79408762538029,
+                -178.04273806916396,
+                173.8822586277495
+              ],
+              "bad_angle_junctions": [],
+              "nonplanar_junctions": [],
+              "environment_contacts": 5,
+              "within_loop_contacts": 1,
+              "retained_atom_count": 3048
+            }
+          },
+          {
+            "fragment_index": 9,
+            "fragment_info": {
+              "chain_index": 15543,
+              "offset": 14,
+              "length": 8
+            },
+            "backbone_score": 0.06959064304828644,
+            "metrics": {
+              "passed": false,
+              "junction_cn_angstrom": [
+                1.3398006115224552,
+                1.3337590321760278,
+                1.3159813922586907,
+                1.3255194623716646,
+                1.3191224711147307,
+                1.3248780877842357,
+                1.4455725298608528
+              ],
+              "all_cn_in_bounds": true,
+              "adjacent_angles_degrees": [
+                [
+                  118.45557542603832,
+                  121.3215483693683
+                ],
+                [
+                  115.35691617509953,
+                  121.91370233142088
+                ],
+                [
+                  116.16783097051712,
+                  122.40255872083576
+                ],
+                [
+                  117.4005147632129,
+                  118.48273278964376
+                ],
+                [
+                  116.43980083038866,
+                  120.75109833130954
+                ],
+                [
+                  115.11875522350987,
+                  122.94712077145336
+                ],
+                [
+                  115.61842761541486,
+                  113.69286070078336
+                ]
+              ],
+              "omega_degrees": [
+                171.7322411897938,
+                -176.98538489408307,
+                -172.3046518695031,
+                -174.75781360628332,
+                -176.62825948504408,
+                177.9693997336231,
+                170.5552355445747
+              ],
+              "bad_angle_junctions": [],
+              "nonplanar_junctions": [],
+              "environment_contacts": 19,
+              "within_loop_contacts": 0,
+              "retained_atom_count": 3048
+            }
+          },
+          {
+            "fragment_index": 45,
+            "fragment_info": {
+              "chain_index": 7332,
+              "offset": 140,
+              "length": 8
+            },
+            "backbone_score": 0.0785580649971962,
+            "metrics": {
+              "passed": false,
+              "junction_cn_angstrom": [
+                1.3755214129326547,
+                1.3291423045516542,
+                1.3572072429615611,
+                1.3439099853863894,
+                1.3358685064034226,
+                1.3443713415427292,
+                1.4093217691747886
+              ],
+              "all_cn_in_bounds": true,
+              "adjacent_angles_degrees": [
+                [
+                  114.11224693557024,
+                  129.78452062356627
+                ],
+                [
+                  114.45359216700236,
+                  123.22065699614788
+                ],
+                [
+                  117.27398999241088,
+                  120.90415973787258
+                ],
+                [
+                  116.39026821936767,
+                  124.51962897568697
+                ],
+                [
+                  116.95434889095702,
+                  122.9944025349433
+                ],
+                [
+                  116.96092167649607,
+                  126.67530342104418
+                ],
+                [
+                  116.10118924356627,
+                  117.86732863333346
+                ]
+              ],
+              "omega_degrees": [
+                174.58433949016563,
+                177.13684973862618,
+                177.40635056835984,
+                -179.46378549184962,
+                178.45536176250656,
+                179.38442245066855,
+                167.85467835894764
+              ],
+              "bad_angle_junctions": [],
+              "nonplanar_junctions": [],
+              "environment_contacts": 4,
+              "within_loop_contacts": 0,
+              "retained_atom_count": 3048
+            }
+          },
+          {
+            "fragment_index": 52,
+            "fragment_info": {
+              "chain_index": 1703,
+              "offset": 22,
+              "length": 8
+            },
+            "backbone_score": 0.09343673288822174,
+            "metrics": {
+              "passed": false,
+              "junction_cn_angstrom": [
+                1.3533164215883078,
+                1.3331927597886584,
+                1.331967547028625,
+                1.3352944793230659,
+                1.3448462944605937,
+                1.3367849348099978,
+                1.4163524360790656
+              ],
+              "all_cn_in_bounds": true,
+              "adjacent_angles_degrees": [
+                [
+                  114.2907728018088,
+                  122.00818326511116
+                ],
+                [
+                  117.48104131175896,
+                  120.35034229895533
+                ],
+                [
+                  117.17764341003732,
+                  121.44341379864525
+                ],
+                [
+                  116.46443109047436,
+                  120.7771713283409
+                ],
+                [
+                  117.32046875945237,
+                  124.24293538864806
+                ],
+                [
+                  116.4867469980926,
+                  121.41897536850911
+                ],
+                [
+                  113.30884290140865,
+                  111.5978485751644
+                ]
+              ],
+              "omega_degrees": [
+                176.50864855551217,
+                -179.97427873780185,
+                179.19755208116368,
+                178.27710769616712,
+                -179.9879857896618,
+                179.99220218404196,
+                -176.47531271381882
+              ],
+              "bad_angle_junctions": [],
+              "nonplanar_junctions": [],
+              "environment_contacts": 9,
+              "within_loop_contacts": 0,
+              "retained_atom_count": 3048
+            }
+          },
+          {
+            "fragment_index": 49,
+            "fragment_info": {
+              "chain_index": 52,
+              "offset": 2,
+              "length": 8
+            },
+            "backbone_score": 0.10727555304765701,
+            "metrics": {
+              "passed": false,
+              "junction_cn_angstrom": [
+                1.3249560345825528,
+                1.3210936093474792,
+                1.3188595388381001,
+                1.3395457973210834,
+                1.3185571518539838,
+                1.322600268825402,
+                1.4343483013343916
+              ],
+              "all_cn_in_bounds": true,
+              "adjacent_angles_degrees": [
+                [
+                  115.96225636111977,
+                  119.07899433252057
+                ],
+                [
+                  118.90166697578692,
+                  120.92455602038719
+                ],
+                [
+                  117.84428155262029,
+                  120.22288756120454
+                ],
+                [
+                  117.76595054003039,
+                  121.13138620642455
+                ],
+                [
+                  119.91380207394403,
+                  124.45593097357667
+                ],
+                [
+                  114.4518191518289,
+                  121.16684396262552
+                ],
+                [
+                  117.37024683333459,
+                  111.36552706725062
+                ]
+              ],
+              "omega_degrees": [
+                -168.89368029555902,
+                178.62032142421467,
+                -178.12703326955457,
+                -172.7081856348062,
+                -178.8301475276498,
+                179.3134561514663,
+                -173.06046431803998
+              ],
+              "bad_angle_junctions": [],
+              "nonplanar_junctions": [],
+              "environment_contacts": 4,
+              "within_loop_contacts": 0,
+              "retained_atom_count": 3048
+            }
+          },
+          {
+            "fragment_index": 8,
+            "fragment_info": {
+              "chain_index": 16728,
+              "offset": 95,
+              "length": 8
+            },
+            "backbone_score": 0.12771794199943542,
+            "metrics": {
+              "passed": false,
+              "junction_cn_angstrom": [
+                1.3182077056666797,
+                1.3388467914318893,
+                1.3339767162884109,
+                1.3139951355469779,
+                1.3072924705103517,
+                1.317037250081886,
+                1.4316159173887293
+              ],
+              "all_cn_in_bounds": true,
+              "adjacent_angles_degrees": [
+                [
+                  115.35625226295011,
+                  123.11998464729953
+                ],
+                [
+                  116.23557038836003,
+                  118.79961689048805
+                ],
+                [
+                  118.46700584236176,
+                  123.75396989878702
+                ],
+                [
+                  119.16796284853471,
+                  120.069538640515
+                ],
+                [
+                  115.90527985845789,
+                  119.61970256020079
+                ],
+                [
+                  117.76035174878139,
+                  123.15481684069893
+                ],
+                [
+                  114.7360586563586,
+                  108.5582618868435
+                ]
+              ],
+              "omega_degrees": [
+                -179.1458138408333,
+                -178.88001973015787,
+                179.88535137568488,
+                177.108447863497,
+                165.43322695185975,
+                166.92145435621978,
+                178.49445799471488
+              ],
+              "bad_angle_junctions": [],
+              "nonplanar_junctions": [],
+              "environment_contacts": 9,
+              "within_loop_contacts": 0,
+              "retained_atom_count": 3048
+            }
+          },
+          {
+            "fragment_index": 30,
+            "fragment_info": {
+              "chain_index": 1892,
+              "offset": 167,
+              "length": 8
+            },
+            "backbone_score": 0.1583879590034485,
+            "metrics": {
+              "passed": false,
+              "junction_cn_angstrom": [
+                1.326792408744744,
+                1.3336494733083577,
+                1.3325399759408834,
+                1.3394016960696151,
+                1.333577667049466,
+                1.33735070286899,
+                1.2770734652461748
+              ],
+              "all_cn_in_bounds": true,
+              "adjacent_angles_degrees": [
+                [
+                  114.42989919128992,
+                  125.88355979894583
+                ],
+                [
+                  118.31605653785151,
+                  117.90376111746178
+                ],
+                [
+                  118.38930402273594,
+                  119.19755865413632
+                ],
+                [
+                  118.02948595322083,
+                  124.23072122961166
+                ],
+                [
+                  118.69920940453216,
+                  118.1815850249752
+                ],
+                [
+                  115.64252955030751,
+                  122.78768337855735
+                ],
+                [
+                  118.38693946237453,
+                  129.02418104574537
+                ]
+              ],
+              "omega_degrees": [
+                171.79557873648972,
+                -164.36243540969426,
+                177.8513849278697,
+                -177.0489459753023,
+                -175.48891865119774,
+                175.839157636925,
+                -166.20465458588205
+              ],
+              "bad_angle_junctions": [],
+              "nonplanar_junctions": [],
+              "environment_contacts": 6,
+              "within_loop_contacts": 0,
+              "retained_atom_count": 3048
+            }
+          },
+          {
+            "fragment_index": 39,
+            "fragment_info": {
+              "chain_index": 4365,
+              "offset": 278,
+              "length": 8
+            },
+            "backbone_score": 0.28222766518592834,
+            "metrics": {
+              "passed": false,
+              "junction_cn_angstrom": [
+                1.3466335894063746,
+                1.3300295666353354,
+                1.336929982581606,
+                1.3255475844291353,
+                1.3312440489685915,
+                1.3348058836790386,
+                1.416781263220014
+              ],
+              "all_cn_in_bounds": true,
+              "adjacent_angles_degrees": [
+                [
+                  116.7875740550991,
+                  118.22626216661509
+                ],
+                [
+                  114.75690007637165,
+                  122.42831808827371
+                ],
+                [
+                  115.89640901354554,
+                  123.41372675015248
+                ],
+                [
+                  118.20330401568167,
+                  120.87667449941358
+                ],
+                [
+                  117.5984356240864,
+                  120.75884557915721
+                ],
+                [
+                  116.94829507492611,
+                  121.16283301901666
+                ],
+                [
+                  112.68519257148563,
+                  111.5380030954538
+                ]
+              ],
+              "omega_degrees": [
+                -179.96992852645323,
+                179.5294828451699,
+                178.91894338840544,
+                179.2133707394518,
+                179.4944285537357,
+                179.4113475379704,
+                178.48354855031607
+              ],
+              "bad_angle_junctions": [],
+              "nonplanar_junctions": [],
+              "environment_contacts": 4,
+              "within_loop_contacts": 0,
+              "retained_atom_count": 3048
+            }
+          }
+        ],
+        "seconds": 1.358542865025811,
+        "peak_process_rss_kib": 968628,
+        "wall_seconds": 1.7,
+        "repeat": {
+          "same_ranked_indices_scores_coordinates": true,
+          "peak_process_rss_kib": 968472,
+          "wall_seconds": 1.69
+        },
+        "method": "LoopCandidates.FillFromDatabase, ApplyCCD and ReconstructSidechains",
+        "options": {
+          "extended_search": true,
+          "max_iterations_ccd": 500,
+          "stem_rmsd_cutoff_angstrom": 0.1,
+          "ranking_weights": {
+            "cbeta": 1,
+            "clash": 1
+          },
+          "ties": "candidate index after CCD",
+          "maximum_assessed": 12,
+          "build_disulfids": false,
+          "keep_sidechains": true
+        }
+      }
+    },
+    "trp-cage-1": {
+      "input": {
+        "structure_index": 0,
+        "source_sha256": "5d957e071343a8779ad3bae8d79e85f7271d29aa8ff078700b03a1f89fe65cc4",
+        "template_pdb_sha256": "e0ecbd15527b970e8c8cdf8bd1ab6f02211588b2a5159d1ccc9845b2a2095de8",
+        "position": 8,
+        "chain": 0,
+        "missing": [
+          "ASP"
+        ],
+        "environment_n_atoms": 292
+      },
+      "pdbfixer": {
+        "seconds": 1.2286712010391057,
+        "budget_seconds": 12.0,
+        "software": {
+          "molsysmt": "0.23.0+1077.g39be7f38c",
+          "pdbfixer": "1.12.0",
+          "openmm": "8.6.1"
+        },
+        "attempts": [
+          {
+            "attempt_index": 0,
+            "seed": 711,
+            "status": "modelled",
+            "software": {
+              "pdbfixer": "1.12.0",
+              "openmm": "8.6.1"
+            },
+            "transport_normalized_name_rows": 1,
+            "candidate_index": 0
+          },
+          {
+            "attempt_index": 1,
+            "seed": 712,
+            "status": "modelled",
+            "software": {
+              "pdbfixer": "1.12.0",
+              "openmm": "8.6.1"
+            },
+            "transport_normalized_name_rows": 1,
+            "candidate_index": 1
+          }
+        ],
+        "candidates": [
+          {
+            "passed": true,
+            "junction_cn_angstrom": [
+              1.3730003072702752,
+              1.345119853903948
+            ],
+            "all_cn_in_bounds": true,
+            "adjacent_angles_degrees": [
+              [
+                119.1385292604484,
+                129.08464012969344
+              ],
+              [
+                117.04500864161363,
+                123.63694872093056
+              ]
+            ],
+            "omega_degrees": [
+              174.3980039248539,
+              179.90501186269594
+            ],
+            "bad_angle_junctions": [],
+            "nonplanar_junctions": [],
+            "environment_contacts": 0,
+            "within_loop_contacts": 0,
+            "retained_atom_count": 292,
+            "backbone_rmsd_angstrom": 0.13804549335595162
+          },
+          {
+            "passed": false,
+            "junction_cn_angstrom": [
+              1.3306489511286452,
+              1.3696728796800661
+            ],
+            "all_cn_in_bounds": true,
+            "adjacent_angles_degrees": [
+              [
+                120.56911010741553,
+                131.27027764459407
+              ],
+              [
+                118.0885134257892,
+                124.55352108152911
+              ]
+            ],
+            "omega_degrees": [
+              174.03511045237886,
+              177.45017314327248
+            ],
+            "bad_angle_junctions": [],
+            "nonplanar_junctions": [],
+            "environment_contacts": 2,
+            "within_loop_contacts": 1,
+            "retained_atom_count": 292,
+            "backbone_rmsd_angstrom": 0.18160938383382252
+          }
+        ]
+      },
+      "promod3": {
+        "method": "FillLoopsByMonteCarlo",
+        "options": {
+          "max_loops_to_search": 2,
+          "mc_num_loops": 2,
+          "mc_steps": 5000,
+          "max_extension": 0
+        },
+        "status": "generated",
+        "displaced_observed_backbone_atoms": 8,
+        "seconds": 0.43326459894888103,
+        "metrics": {
+          "passed": true,
+          "junction_cn_angstrom": [
+            1.3422052071996402,
+            1.3160089137201727
+          ],
+          "all_cn_in_bounds": true,
+          "adjacent_angles_degrees": [
+            [
+              114.2615326534522,
+              120.22767459607947
+            ],
+            [
+              120.41453015045056,
+              127.16034133474585
+            ]
+          ],
+          "omega_degrees": [
+            179.50587323707472,
+            179.8760298688799
+          ],
+          "bad_angle_junctions": [],
+          "nonplanar_junctions": [],
+          "environment_contacts": 0,
+          "within_loop_contacts": 0,
+          "retained_atom_count": 292,
+          "backbone_rmsd_angstrom": 0.08453698692096547
+        },
+        "contacts": [],
+        "peak_process_rss_kib": 226260,
+        "wall_seconds": 0.69
+      }
+    },
+    "trp-cage-3": {
+      "input": {
+        "structure_index": 0,
+        "source_sha256": "5d957e071343a8779ad3bae8d79e85f7271d29aa8ff078700b03a1f89fe65cc4",
+        "template_pdb_sha256": "82cb60b355e186a29d606238c78a819580087c8b2d75795e9f7118cc0ed90469",
+        "position": 8,
+        "chain": 0,
+        "missing": [
+          "ASP",
+          "GLY",
+          "GLY"
+        ],
+        "environment_n_atoms": 278
+      },
+      "pdbfixer": {
+        "seconds": 0.8718717159936205,
+        "budget_seconds": 15.0,
+        "software": {
+          "molsysmt": "0.23.0+1077.g39be7f38c",
+          "pdbfixer": "1.12.0",
+          "openmm": "8.6.1"
+        },
+        "attempts": [
+          {
+            "attempt_index": 0,
+            "seed": 711,
+            "status": "modelled",
+            "software": {
+              "pdbfixer": "1.12.0",
+              "openmm": "8.6.1"
+            },
+            "transport_normalized_name_rows": 1,
+            "candidate_index": 0
+          },
+          {
+            "attempt_index": 1,
+            "seed": 712,
+            "status": "duplicate",
+            "software": {
+              "pdbfixer": "1.12.0",
+              "openmm": "8.6.1"
+            },
+            "transport_normalized_name_rows": 1,
+            "candidate_index": 0
+          }
+        ],
+        "candidates": [
+          {
+            "passed": false,
+            "junction_cn_angstrom": [
+              1.365133398375533,
+              1.3323086037409724,
+              1.3629433150316976,
+              1.3420232781075516
+            ],
+            "all_cn_in_bounds": true,
+            "adjacent_angles_degrees": [
+              [
+                129.16813349470016,
+                129.6284080864917
+              ],
+              [
+                103.32438758436722,
+                142.80720617733107
+              ],
+              [
+                153.24399902486678,
+                149.55769357298973
+              ],
+              [
+                103.9886143002959,
+                130.74209830588316
+              ]
+            ],
+            "omega_degrees": [
+              175.15224795021297,
+              -175.84147438109719,
+              -178.27304215038257,
+              175.7450405341112
+            ],
+            "bad_angle_junctions": [
+              2
+            ],
+            "nonplanar_junctions": [],
+            "environment_contacts": 1,
+            "within_loop_contacts": 3,
+            "retained_atom_count": 278,
+            "backbone_rmsd_angstrom": 1.0700221520873452
+          }
+        ]
+      },
+      "promod3": {
+        "method": "FillLoopsByMonteCarlo",
+        "options": {
+          "max_loops_to_search": 2,
+          "mc_num_loops": 2,
+          "mc_steps": 5000,
+          "max_extension": 0
+        },
+        "status": "remaining_gap",
+        "seconds": 2.3762520459713414,
+        "peak_process_rss_kib": 226040,
+        "wall_seconds": 2.65
+      },
+      "promod3-database": {
+        "method": "FillLoopsByDatabase",
+        "options": {
+          "max_loops_to_search": 40,
+          "min_loops_required": 1,
+          "max_res_extension": 0,
+          "max_num_all_atom": 5
+        },
+        "status": "generated",
+        "displaced_observed_backbone_atoms": 8,
+        "seconds": 0.7339416580507532,
+        "metrics": {
+          "passed": true,
+          "junction_cn_angstrom": [
+            1.336862361231127,
+            1.3322910397762873,
+            1.322459000225678,
+            1.4272218149106317
+          ],
+          "all_cn_in_bounds": true,
+          "adjacent_angles_degrees": [
+            [
+              115.00508784876881,
+              120.98290729068506
+            ],
+            [
+              116.90397239041529,
+              122.56793014780503
+            ],
+            [
+              116.36451082013562,
+              122.05634023777117
+            ],
+            [
+              114.77965800707479,
+              115.80629649897632
+            ]
+          ],
+          "omega_degrees": [
+            179.6161893082165,
+            176.50915755975652,
+            179.88375200549635,
+            179.2975034257748
+          ],
+          "bad_angle_junctions": [],
+          "nonplanar_junctions": [],
+          "environment_contacts": 0,
+          "within_loop_contacts": 0,
+          "retained_atom_count": 278,
+          "backbone_rmsd_angstrom": 0.27393177644370437
+        },
+        "contacts": [],
+        "peak_process_rss_kib": 998348,
+        "wall_seconds": 1.03
+      }
+    }
+  },
+  "public_candidate_replay": {
+    "operation": "build.add_missing_residues",
+    "candidate_index_in_fragment_search": 28,
+    "case": "1cen",
+    "unit_policies": [
+      [
+        "nm",
+        "ps",
+        "radians"
+      ],
+      [
+        "pm",
+        "fs",
+        "degrees"
+      ]
+    ],
+    "generated_atoms": 59,
+    "retained_atoms": 3048,
+    "retained_coordinates_match_exactly_in_both_policies": true,
+    "source_file_hash_preserved": true,
+    "same_screen_decisions_in_both_policies": true
+  },
+  "focused_pytest": {
+    "selected": [
+      "tests/build/test_model_missing_loop.py",
+      "tests/build/test_add_missing_residues.py",
+      "tests/build/test_residue_template_transfer.py"
+    ],
+    "marker_filter": "not network and not heavy and not slow",
+    "passed": 17
+  }
+}
