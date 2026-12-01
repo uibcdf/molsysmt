@@ -1,0 +1,2923 @@
+{
+  "schema": "molsysmt.natural_loop_wall_qualification@1",
+  "tested_panel_sha256": "d41220dfe72d4d4b6f3b5746712e8b9d3bd8311c25e126fdeb9296b9bc80ede2",
+  "frozen_plan": {
+    "schema": "molsysmt.natural_loop_wall_panel@1",
+    "date": "2026-12-01",
+    "budget": {
+      "wall_seconds": 130,
+      "scope": "cold provider process plus common generation, import and geometry checks",
+      "systemd_emergency_stop_seconds": 140,
+      "cpu_equivalents": 1,
+      "host_ram_limit_gib": 8,
+      "runs_serial": true,
+      "local_minimization": false
+    },
+    "providers": {
+      "PATCHR": {
+        "backend": "Boltz-2",
+        "n_samples_requested": 8,
+        "diffusion_steps": 30,
+        "recycling_steps": 1,
+        "seed": 689,
+        "msa": "empty",
+        "precision": "FP32",
+        "max_parallel_samples": 1,
+        "engine_order": "native confidence score"
+      },
+      "ProMod3": {
+        "method": "fragment search, CCD, C-beta and clash ranking",
+        "n_samples_requested": "all eligible closed fragments until deadline",
+        "exclude_donor_identity_threshold": 0.4,
+        "query_paired_coverage": 0.8
+      }
+    },
+    "case_scope": "Natural-sequence X-ray chain A, natural-sequence constructs from 2024+; retain one connected protein interval, bound ligand and other chains excluded from provider inputs.",
+    "span_selection": "Longest internal DSSP coil run outside H/E/B/I that fits the chosen width. Closest to run midpoint, then earliest start. Exclude disulfides and reference spans that fail the common geometry screen.",
+    "selection_rule": "First geometry-admissible candidate in provider order assessed before the deadline.",
+    "cases": {
+      "8VLK": {
+        "description": "Cytosine deaminase",
+        "auth_chain": "A",
+        "organism": [
+          {
+            "ncbi_scientific_name": "Saccharomyces cerevisiae"
+          }
+        ],
+        "uniprot_ids": [
+          "Q12178"
+        ],
+        "deposition": "2024-01-11",
+        "release": "2024-08-21",
+        "resolution_angstrom": 1.76,
+        "n_unmodeled_terminals": 7,
+        "first_label_seq_id": 8,
+        "n_atoms": 1195,
+        "sha256": "789c108f972d3d591720657757831d66a442c558a6a6bf3874301c5469f36412",
+        "monomer_sha256": "a317f2cc9d8417ae88ca0e97b7a52f546f20bcbb432de7b5429331da3f847592",
+        "staged_sha256": {
+          "observed.pdb": "e14059b4f56f495e743b0dc783b62dcdbd45d08dfcf4dd35f41bbb5c38925513",
+          "observed.h5msm": "d654b0247fff5d49a386e7c01b259d0b347cbe5e233b32fc55dd33f846a3fdf3",
+          "plan.json": "f77c565fa003c3cc041a0f937f507d76c70f023103400e0ddd8ce65c5a35890f",
+          "template.cif": "71cd322bc143219d1734f944db4752f0c0a9facd629b2978e1bd2e18505d2c04",
+          "gap.yaml": "fa1f71006ef00cf1d709240770884acf8368a466951383c702961a0a8cbe4948"
+        },
+        "n_provider_template_atoms": 1146,
+        "n_common_observed_atoms": 1146,
+        "gap_size": 6,
+        "withheld_ordinals": [
+          107,
+          112
+        ],
+        "n_model_residues": 154,
+        "withheld_author_residue_ids": [
+          "111",
+          "112",
+          "113",
+          "114",
+          "115",
+          "116"
+        ],
+        "dssp_codes": "SSSCCC",
+        "prior_experimental_screen_rejections": []
+      },
+      "9VV8": {
+        "description": "C2 and GRAM domain-containing protein At5g50170",
+        "auth_chain": "A",
+        "organism": [
+          {
+            "ncbi_scientific_name": "Arabidopsis thaliana"
+          }
+        ],
+        "uniprot_ids": [
+          "Q9FGS8"
+        ],
+        "deposition": "2025-07-15",
+        "release": "2026-07-22",
+        "resolution_angstrom": 1.704,
+        "n_unmodeled_terminals": 6,
+        "first_label_seq_id": 7,
+        "n_atoms": 1463,
+        "sha256": "2f6b26b1254e925e0c45adc1c79d7f200614282af9b025b570cbdb87942eb90f",
+        "monomer_sha256": "79034b6353bd4220461fbeb51ccb95531631984cf9ca1551a9acff9517fcc631",
+        "staged_sha256": {
+          "observed.pdb": "3a756f2e230a789d308fb7243c9475d842444e729a4b2e5eae696894881ff5d8",
+          "observed.h5msm": "d7f3d28d43cbbfe24ec995ca2a7234f8df57e39ae4646c5348e3a64bdfbd5db6",
+          "plan.json": "ad4bf36b07fbbf37bb68c3423d7748fc10980b23e4bd0aa8340d3ec8a4494c47",
+          "template.cif": "1e9901ffd24c04334e00242fb87153958de4c190f4939053addcc426730954dd",
+          "gap.yaml": "ea7cd56904bd191f2e5af05b72fb12025e9663114846794d54ab00090e854d4f"
+        },
+        "n_provider_template_atoms": 1414,
+        "n_common_observed_atoms": 1414,
+        "gap_size": 8,
+        "withheld_ordinals": [
+          78,
+          85
+        ],
+        "n_model_residues": 181,
+        "withheld_author_residue_ids": [
+          "915",
+          "916",
+          "917",
+          "918",
+          "919",
+          "920",
+          "921",
+          "922"
+        ],
+        "dssp_codes": "CTTSCTTC",
+        "prior_experimental_screen_rejections": []
+      },
+      "9EPT": {
+        "description": "Protein PLASTID REDOX INSENSITIVE 2, chloroplastic",
+        "auth_chain": "A",
+        "organism": [
+          {
+            "ncbi_scientific_name": "Arabidopsis thaliana"
+          }
+        ],
+        "uniprot_ids": [
+          "Q9XIK0"
+        ],
+        "deposition": "2024-03-20",
+        "release": "2025-04-02",
+        "resolution_angstrom": 1.743,
+        "n_unmodeled_terminals": 0,
+        "first_label_seq_id": 1,
+        "n_atoms": 913,
+        "sha256": "5d590a9430d54bf1d9eeae920f1debff2b28850f126b71a4f82ea9383daea97a",
+        "monomer_sha256": "84a1ec9094a2517b24c366e5b809cb007cde10911b4a5b060408022eb00f6835",
+        "staged_sha256": {
+          "observed.pdb": "e2d1f0612f6283b0c5aec9b0ea82a20dafe3d6ca47e28f5a37e9b28816322d55",
+          "observed.h5msm": "a905e5f096e65e43fa6d43e812457976d8704f012cb585565637349951b51d86",
+          "plan.json": "4dd68a3f519b38f0746c5dfdf4c7588c56e3f71bc21bb16177fdd6e2414bba8a",
+          "template.cif": "1addd890b56c7278ddb417657c1d6d3ea0e54712f9b7480d9d5e6a1505303dfd",
+          "gap.yaml": "7b99ed793e69a9f456f566e0f38f6a2efe9cb861da7dbc54c1daf0039f83f2a6"
+        },
+        "n_provider_template_atoms": 859,
+        "n_common_observed_atoms": 859,
+        "gap_size": 8,
+        "withheld_ordinals": [
+          64,
+          71
+        ],
+        "n_model_residues": 115,
+        "withheld_author_residue_ids": [
+          "63",
+          "64",
+          "65",
+          "66",
+          "67",
+          "68",
+          "69",
+          "70"
+        ],
+        "dssp_codes": "CCSTTCCC",
+        "prior_experimental_screen_rejections": []
+      },
+      "30DA": {
+        "description": "Lysozyme C",
+        "auth_chain": "A",
+        "organism": [
+          {
+            "ncbi_scientific_name": "Gallus gallus"
+          }
+        ],
+        "uniprot_ids": [
+          "P00698"
+        ],
+        "deposition": "2026-04-21",
+        "release": "2026-10-28",
+        "resolution_angstrom": 1.07,
+        "n_unmodeled_terminals": 0,
+        "first_label_seq_id": 1,
+        "n_atoms": 1001,
+        "sha256": "dae95d969f3d0935430e5ac4ef1c30dcd74db9550bb794ff89cef5d982c8c7a5",
+        "monomer_sha256": "c0502e27dbef470453d01eb56e4be21727c3cf292b829d7eeff3365aeb6d9341",
+        "staged_sha256": {
+          "observed.pdb": "230e5c76b4459a7396cb774865908f5bc8b7312cfb449de43b34c792f8202f3e",
+          "observed.h5msm": "e8060c06521b0d4593e65296b61f2afc9fdf4b1c4af572729e6c94384983adf6",
+          "plan.json": "220409d48cc5dd4298dca051f28281f4e0017aa6239a6d437c5fc2284079eee2",
+          "template.cif": "d49f299b2045db52c58cad76269197ed04a9a6773382da8fb55505a8d1230200",
+          "gap.yaml": "7ba67eb4db1742c46eba49d8b7847c227dcbd6a4df2cfaeca73938204514d7fe"
+        },
+        "n_provider_template_atoms": 935,
+        "n_common_observed_atoms": 935,
+        "gap_size": 9,
+        "withheld_ordinals": [
+          67,
+          75
+        ],
+        "n_model_residues": 129,
+        "withheld_author_residue_ids": [
+          "85",
+          "86",
+          "87",
+          "88",
+          "89",
+          "90",
+          "91",
+          "92",
+          "93"
+        ],
+        "dssp_codes": "SCSTTCCCT",
+        "prior_experimental_screen_rejections": []
+      },
+      "9JWR": {
+        "description": "Fibrillin protein 5 homolog",
+        "auth_chain": "A",
+        "organism": [
+          {
+            "ncbi_scientific_name": "Oryza sativa Japonica Group"
+          }
+        ],
+        "uniprot_ids": [
+          "Q0JD85"
+        ],
+        "deposition": "2024-10-10",
+        "release": "2025-12-17",
+        "resolution_angstrom": 1.7,
+        "n_unmodeled_terminals": 0,
+        "first_label_seq_id": 1,
+        "n_atoms": 1540,
+        "sha256": "5abac60a28e5d208c342f45b0e0c4bf7b1c981f3b0ba72d4d5bdb0bde47cda54",
+        "monomer_sha256": "4d2d7212167954315c632ba7ad11bd1458fabe1189f5eb395e82ae0fb4970d63",
+        "staged_sha256": {
+          "observed.pdb": "96220da0800a3c9df6a4e3f454a3b43ed1f2cd46fb896c99560f9a245218862c",
+          "observed.h5msm": "d19ee919ff40351f52c464e0af6a09136169b5dff9d40b0735a33ff5cbfa09ab",
+          "plan.json": "b2ef8a8cd5e5700250c3b793808599843c48d22e61decfe626cfa789eb7dbcec",
+          "template.cif": "5cf7d3b7ba71b93f49816b99141ed2581875bea0fb9152d40eb51794bb3608d5",
+          "gap.yaml": "08da929c61a58c85b2aa4eb198bb9919c08cd55f524b9d7dd9361ed0542ad17b"
+        },
+        "n_provider_template_atoms": 1458,
+        "n_common_observed_atoms": 1458,
+        "gap_size": 11,
+        "withheld_ordinals": [
+          16,
+          26
+        ],
+        "n_model_residues": 197,
+        "withheld_author_residue_ids": [
+          "97",
+          "98",
+          "99",
+          "100",
+          "101",
+          "102",
+          "103",
+          "104",
+          "105",
+          "106",
+          "107"
+        ],
+        "dssp_codes": "TTSGGGTTCCC",
+        "prior_experimental_screen_rejections": []
+      },
+      "9EWP": {
+        "description": "Ubiquitin-conjugating enzyme E2 6",
+        "auth_chain": "A",
+        "organism": [
+          {
+            "ncbi_scientific_name": "Saccharomyces cerevisiae"
+          }
+        ],
+        "uniprot_ids": [
+          "P33296"
+        ],
+        "deposition": "2024-04-04",
+        "release": "2024-11-20",
+        "resolution_angstrom": 1.21,
+        "n_unmodeled_terminals": 6,
+        "first_label_seq_id": 2,
+        "n_atoms": 1389,
+        "sha256": "aa2bf2dfd3c3013a70db9fb7657ed53dfd8cf16f7e85b0b901f86005ddfdfdf7",
+        "monomer_sha256": "689ff3331541e043cd05fe64949cfef6fcac57dd126b9e48edbbae755100f3e9",
+        "staged_sha256": {
+          "observed.pdb": "23df900a4e63faca5f8f49f1a2c0ff07c3169f195b19e1b45fec929d5117830d",
+          "observed.h5msm": "33df05e00ed0f575c1fab0314e1b794a2398f6cd533e1d2f384851c1aa8d98d1",
+          "plan.json": "9c04802df9c918865784aa73241bc115bc793a396c0bd2a7ccb3d02e5b78dd15",
+          "template.cif": "6a210b2535e5b2d270fd8b09eb9b3c385951bf95619b5bc6acd5058e2d880055",
+          "gap.yaml": "877d72a18b64fc337a20e6f8203e639b63ddc25d4d22ac8a0b5a4779549cc263"
+        },
+        "n_provider_template_atoms": 1295,
+        "n_common_observed_atoms": 1295,
+        "gap_size": 12,
+        "withheld_ordinals": [
+          85,
+          96
+        ],
+        "n_model_residues": 172,
+        "withheld_author_residue_ids": [
+          "86",
+          "87",
+          "88",
+          "89",
+          "90",
+          "91",
+          "92",
+          "93",
+          "94",
+          "95",
+          "96",
+          "97"
+        ],
+        "dssp_codes": "CCCSSSTTCTTS",
+        "prior_experimental_screen_rejections": []
+      },
+      "1CEN": {
+        "staged_sha256": {
+          "observed.pdb": "13fd18d205edda67e319319fdd9c178e72596d85bc3811180c8a53efd187e150",
+          "observed.h5msm": "0e32047a068e02406aeef563ad682e75fad98324d8e3f0c15fc4e9d26eb8ae9f",
+          "plan.json": "501e256dd2ce6c8557559d6e372b08874022011aecf5135814de315eeef1e51b",
+          "template.cif": "aeb41d18eba6f649bc4a6c2f37804c7ba57c43959a1ad6d5f08f23d349f50822",
+          "gap.yaml": "0853165a31e43bf3ee83dc706a6b5b00420c7749e445ff04f8b26e45e5cb43aa"
+        },
+        "n_provider_template_atoms": 2804,
+        "n_common_observed_atoms": 3048,
+        "gap_size": 6,
+        "n_model_residues": 340,
+        "source_bcif_sha256": "8a6b2e833db317b8c6fa340d06a0750f07a501422bd65688420b31133ade3a07",
+        "withheld_ordinals": null,
+        "assessment_scope": "Deposited gap on chain A; full observed environment including ligand and waters."
+      }
+    }
+  },
+  "provider_sources": {
+    "MolSysMT": "0c7d84acdb1d3b05de4cd4db82d3cec634b28fae",
+    "native_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+    "PATCHR": "6c161b155b52e1cdee3496b0beac40306793f4c7",
+    "structure_checkpoint_sha256": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1",
+    "PyTorch": "2.9.0+cu129",
+    "GPU": "RTX 2080 Ti",
+    "ProMod3": "3.7.1 py312h9b2995c_0",
+    "OpenStructure": "2.12.0 py312hd71ad5a_2"
+  },
+  "public_pre_cutoff_sequence_audit": {
+    "8VLK": {
+      "40": {
+        "status": "received",
+        "total_matches": 14,
+        "first_five": [
+          {
+            "identifier": "1OX7_1",
+            "sequence_identity": 1.0,
+            "query_coverage": 1.0,
+            "evalue": 6.09e-104
+          },
+          {
+            "identifier": "1P6O_1",
+            "sequence_identity": 1.0,
+            "query_coverage": 1.0,
+            "evalue": 6.09e-104
+          },
+          {
+            "identifier": "1RB7_1",
+            "sequence_identity": 1.0,
+            "query_coverage": 1.0,
+            "evalue": 6.09e-104
+          },
+          {
+            "identifier": "1UAQ_1",
+            "sequence_identity": 1.0,
+            "query_coverage": 1.0,
+            "evalue": 6.09e-104
+          },
+          {
+            "identifier": "1YSB_1",
+            "sequence_identity": 0.98,
+            "query_coverage": 1.0,
+            "evalue": 7.608e-103
+          }
+        ],
+        "query_and_response_sha256": "ccf470968dd628916ebd070f37f4580be41019b70908c079fc21eb020e736ead"
+      },
+      "90": {
+        "status": "received",
+        "total_matches": 7,
+        "first_five": [
+          {
+            "identifier": "1OX7_1",
+            "sequence_identity": 1.0,
+            "query_coverage": 1.0,
+            "evalue": 6.09e-104
+          },
+          {
+            "identifier": "1P6O_1",
+            "sequence_identity": 1.0,
+            "query_coverage": 1.0,
+            "evalue": 6.09e-104
+          },
+          {
+            "identifier": "1RB7_1",
+            "sequence_identity": 1.0,
+            "query_coverage": 1.0,
+            "evalue": 6.09e-104
+          },
+          {
+            "identifier": "1UAQ_1",
+            "sequence_identity": 1.0,
+            "query_coverage": 1.0,
+            "evalue": 6.09e-104
+          },
+          {
+            "identifier": "1YSB_1",
+            "sequence_identity": 0.98,
+            "query_coverage": 1.0,
+            "evalue": 7.608e-103
+          }
+        ],
+        "query_and_response_sha256": "2cbc3603a2a693da9561735c15aef0bd3108fa9ac42c460f1c1ead0fe1da4eb3"
+      }
+    },
+    "9VV8": {
+      "40": {
+        "status": "received",
+        "total_matches": 2,
+        "first_five": [
+          {
+            "identifier": "4OH4_1",
+            "sequence_identity": 0.857,
+            "query_coverage": 0.11602209944751381,
+            "evalue": 0.0007956
+          },
+          {
+            "identifier": "4Q5J_1",
+            "sequence_identity": 0.857,
+            "query_coverage": 0.11602209944751381,
+            "evalue": 0.0007956
+          }
+        ],
+        "query_and_response_sha256": "89012a168c074a26beb603f7f08f339a139dd78cd37d5a97714f0e32e842b92a"
+      },
+      "90": {
+        "status": "received",
+        "total_matches": 0,
+        "first_five": [],
+        "query_and_response_sha256": "2a40fa19c52b613e2a1f1003f2a06f76f711322b218ffb63924c568c61694a23"
+      }
+    },
+    "9EPT": {
+      "40": {
+        "status": "received",
+        "total_matches": 0,
+        "first_five": [],
+        "query_and_response_sha256": "698de9b468ff06b1fc73e19a33ea190ea593d54d173bf5c30f08826e7b6d48e7"
+      },
+      "90": {
+        "status": "received",
+        "total_matches": 0,
+        "first_five": [],
+        "query_and_response_sha256": "7a30c3ff8ffd28323e454e89da1c01e4e5f3f8b2271671c7f55f8622241db94a"
+      }
+    },
+    "30DA": {
+      "40": {
+        "status": "unavailable",
+        "query_and_response_sha256": "c77955953d42ebd7cd5769b3d72730a0189cc6d2da8fc30de2d32fb82a16652e"
+      },
+      "90": {
+        "status": "unavailable",
+        "query_and_response_sha256": "78eaaf8b2bbe84eb4a4628f6e99df4fa972ce32ad62b303f7ae4dddcb6362850"
+      }
+    },
+    "9JWR": {
+      "40": {
+        "status": "received",
+        "total_matches": 0,
+        "first_five": [],
+        "query_and_response_sha256": "3974e5761135c7eff928937593abe822c8ecc7e0f579d64a579d388b83f1a568"
+      },
+      "90": {
+        "status": "received",
+        "total_matches": 0,
+        "first_five": [],
+        "query_and_response_sha256": "5abd64293c67162ab407041c03ca02b6989232e2f009bf4812a615a9c9f8138e"
+      }
+    },
+    "9EWP": {
+      "40": {
+        "status": "received",
+        "total_matches": 1,
+        "first_five": [
+          {
+            "identifier": "2F4W_1",
+            "sequence_identity": 0.593,
+            "query_coverage": 0.9011627906976745,
+            "evalue": 1.775e-55
+          }
+        ],
+        "query_and_response_sha256": "8ecde6b333b2afccba5b6abde56116d6c5bffb75ba19899ccd04a1d93d1e1112"
+      },
+      "90": {
+        "status": "received",
+        "total_matches": 0,
+        "first_five": [],
+        "query_and_response_sha256": "acdc33a417c0928fd81c208ecee850f23c8fb0446722988102242ec0f344d7cb"
+      }
+    },
+    "1CEN": {
+      "40": {
+        "status": "received",
+        "total_matches": 3,
+        "first_five": [
+          {
+            "identifier": "1CEN_1",
+            "sequence_identity": 1.0,
+            "query_coverage": 1.0,
+            "evalue": 1.656e-236
+          },
+          {
+            "identifier": "1CEO_1",
+            "sequence_identity": 1.0,
+            "query_coverage": 1.0,
+            "evalue": 1.656e-236
+          },
+          {
+            "identifier": "1CEC_1",
+            "sequence_identity": 0.997,
+            "query_coverage": 1.0,
+            "evalue": 4.262e-236
+          }
+        ],
+        "query_and_response_sha256": "e47ec8dd3a96588deef387a72b23553dee87ef2065129f53555befdd142998c3"
+      },
+      "90": {
+        "status": "received",
+        "total_matches": 3,
+        "first_five": [
+          {
+            "identifier": "1CEN_1",
+            "sequence_identity": 1.0,
+            "query_coverage": 1.0,
+            "evalue": 1.656e-236
+          },
+          {
+            "identifier": "1CEO_1",
+            "sequence_identity": 1.0,
+            "query_coverage": 1.0,
+            "evalue": 1.656e-236
+          },
+          {
+            "identifier": "1CEC_1",
+            "sequence_identity": 0.997,
+            "query_coverage": 1.0,
+            "evalue": 4.262e-236
+          }
+        ],
+        "query_and_response_sha256": "c0bc2f1cabef010cf9954d9d6560ebaf14689b31032728e8d41debbb05789946"
+      }
+    }
+  },
+  "direct_older_sequence_match": {
+    "target_id": "30DA",
+    "pre_cutoff_reference": "1LYZ_1",
+    "old_release_date": "1977-04-12",
+    "aligned_query_coverage": 1.0,
+    "sequence_identity": 1.0,
+    "matches": 129
+  },
+  "junction_transfer_diagnosis_8vlk": [
+    {
+      "provider_rank": 1,
+      "raw_terminal_cn_angstrom": [
+        1.3504010863813751,
+        1.352062259550204
+      ],
+      "observed_anchor_span_angstrom": 12.33123286618171,
+      "predicted_anchor_span_angstrom": 11.492655181558352,
+      "grafted_terminal_cn_angstrom": [
+        1.566990683533441,
+        1.7585649215758288
+      ],
+      "grafted_terminal_checks": [
+        false,
+        false
+      ]
+    },
+    {
+      "provider_rank": 2,
+      "raw_terminal_cn_angstrom": [
+        1.3379766622030425,
+        1.3332134071858102
+      ],
+      "observed_anchor_span_angstrom": 12.33123286618171,
+      "predicted_anchor_span_angstrom": 11.133273499582229,
+      "grafted_terminal_cn_angstrom": [
+        1.6057301346360813,
+        2.0431515742580495
+      ],
+      "grafted_terminal_checks": [
+        false,
+        false
+      ]
+    },
+    {
+      "provider_rank": 3,
+      "raw_terminal_cn_angstrom": [
+        1.3367612545626857,
+        1.3358385386340659
+      ],
+      "observed_anchor_span_angstrom": 12.33123286618171,
+      "predicted_anchor_span_angstrom": 11.40778361053978,
+      "grafted_terminal_cn_angstrom": [
+        1.560297075670145,
+        1.8139115079975499
+      ],
+      "grafted_terminal_checks": [
+        false,
+        false
+      ]
+    },
+    {
+      "provider_rank": 4,
+      "raw_terminal_cn_angstrom": [
+        1.3495954828762595,
+        1.3477572901305357
+      ],
+      "observed_anchor_span_angstrom": 12.33123286618171,
+      "predicted_anchor_span_angstrom": 11.662495175188713,
+      "grafted_terminal_cn_angstrom": [
+        1.5106055925645614,
+        1.674355025260563
+      ],
+      "grafted_terminal_checks": [
+        true,
+        false
+      ]
+    },
+    {
+      "provider_rank": 5,
+      "raw_terminal_cn_angstrom": [
+        1.3544865312360985,
+        1.339144037958575
+      ],
+      "observed_anchor_span_angstrom": 12.33123286618171,
+      "predicted_anchor_span_angstrom": 11.408401707627583,
+      "grafted_terminal_cn_angstrom": [
+        1.4898829623372731,
+        1.947855992469914
+      ],
+      "grafted_terminal_checks": [
+        true,
+        false
+      ]
+    },
+    {
+      "provider_rank": 6,
+      "raw_terminal_cn_angstrom": [
+        1.3426855434538656,
+        1.3513096683218104
+      ],
+      "observed_anchor_span_angstrom": 12.33123286618171,
+      "predicted_anchor_span_angstrom": 11.706403865051811,
+      "grafted_terminal_cn_angstrom": [
+        1.4717293791615562,
+        1.642507017248451
+      ],
+      "grafted_terminal_checks": [
+        true,
+        false
+      ]
+    },
+    {
+      "provider_rank": 7,
+      "raw_terminal_cn_angstrom": [
+        1.3485321868609592,
+        1.3327493812791669
+      ],
+      "observed_anchor_span_angstrom": 12.33123286618171,
+      "predicted_anchor_span_angstrom": 11.698519142331648,
+      "grafted_terminal_cn_angstrom": [
+        1.4556320186787972,
+        1.724499038208578
+      ],
+      "grafted_terminal_checks": [
+        true,
+        false
+      ]
+    },
+    {
+      "provider_rank": 8,
+      "raw_terminal_cn_angstrom": [
+        1.3350164420335806,
+        1.3385322040205079
+      ],
+      "observed_anchor_span_angstrom": 12.33123286618171,
+      "predicted_anchor_span_angstrom": 11.989922250698708,
+      "grafted_terminal_cn_angstrom": [
+        1.336650980927664,
+        1.5714166700431955
+      ],
+      "grafted_terminal_checks": [
+        true,
+        false
+      ]
+    }
+  ],
+  "natural_loop_rejection_diagnosis": {
+    "30da_contacts": {
+      "1": [
+        {
+          "pair": [
+            {
+              "group_id": "45",
+              "residue": "ARG",
+              "atom": "NH2",
+              "origin": "retained"
+            },
+            {
+              "group_id": "131",
+              "residue": "ARG",
+              "atom": "NH2",
+              "origin": "inserted"
+            }
+          ],
+          "distance_angstrom": 1.1896829178421584
+        }
+      ],
+      "2": [
+        {
+          "pair": [
+            {
+              "group_id": "45",
+              "residue": "ARG",
+              "atom": "NH2",
+              "origin": "retained"
+            },
+            {
+              "group_id": "131",
+              "residue": "ARG",
+              "atom": "NH2",
+              "origin": "inserted"
+            }
+          ],
+          "distance_angstrom": 1.2364789618591834
+        }
+      ],
+      "3": [
+        {
+          "pair": [
+            {
+              "group_id": "45",
+              "residue": "ARG",
+              "atom": "NH2",
+              "origin": "retained"
+            },
+            {
+              "group_id": "131",
+              "residue": "ARG",
+              "atom": "NH2",
+              "origin": "inserted"
+            }
+          ],
+          "distance_angstrom": 1.392170015373904
+        }
+      ],
+      "4": [
+        {
+          "pair": [
+            {
+              "group_id": "45",
+              "residue": "ARG",
+              "atom": "NH2",
+              "origin": "retained"
+            },
+            {
+              "group_id": "131",
+              "residue": "ARG",
+              "atom": "NH2",
+              "origin": "inserted"
+            }
+          ],
+          "distance_angstrom": 1.1981778651529726
+        }
+      ],
+      "5": [
+        {
+          "pair": [
+            {
+              "group_id": "45",
+              "residue": "ARG",
+              "atom": "NH2",
+              "origin": "retained"
+            },
+            {
+              "group_id": "131",
+              "residue": "ARG",
+              "atom": "NH2",
+              "origin": "inserted"
+            }
+          ],
+          "distance_angstrom": 1.3493832151830287
+        }
+      ],
+      "6": [
+        {
+          "pair": [
+            {
+              "group_id": "45",
+              "residue": "ARG",
+              "atom": "NH2",
+              "origin": "retained"
+            },
+            {
+              "group_id": "131",
+              "residue": "ARG",
+              "atom": "NH2",
+              "origin": "inserted"
+            }
+          ],
+          "distance_angstrom": 1.190433281570461
+        }
+      ],
+      "7": [
+        {
+          "pair": [
+            {
+              "group_id": "45",
+              "residue": "ARG",
+              "atom": "NH2",
+              "origin": "retained"
+            },
+            {
+              "group_id": "131",
+              "residue": "ARG",
+              "atom": "NH2",
+              "origin": "inserted"
+            }
+          ],
+          "distance_angstrom": 1.3497157942014657
+        }
+      ],
+      "8": [
+        {
+          "pair": [
+            {
+              "group_id": "45",
+              "residue": "ARG",
+              "atom": "NH2",
+              "origin": "retained"
+            },
+            {
+              "group_id": "131",
+              "residue": "ARG",
+              "atom": "NH2",
+              "origin": "inserted"
+            }
+          ],
+          "distance_angstrom": 1.283596612952147
+        }
+      ]
+    },
+    "9ept_junctions": [
+      {
+        "rank": 1,
+        "violating_junction_ordinals": [
+          8
+        ],
+        "violating_cn_ordinals": [
+          0,
+          8
+        ]
+      },
+      {
+        "rank": 2,
+        "violating_junction_ordinals": [
+          8
+        ],
+        "violating_cn_ordinals": [
+          0,
+          8
+        ]
+      },
+      {
+        "rank": 3,
+        "violating_junction_ordinals": [
+          8
+        ],
+        "violating_cn_ordinals": [
+          0,
+          8
+        ]
+      },
+      {
+        "rank": 4,
+        "violating_junction_ordinals": [
+          8
+        ],
+        "violating_cn_ordinals": [
+          0,
+          8
+        ]
+      },
+      {
+        "rank": 5,
+        "violating_junction_ordinals": [
+          8
+        ],
+        "violating_cn_ordinals": [
+          8
+        ]
+      },
+      {
+        "rank": 6,
+        "violating_junction_ordinals": [
+          8
+        ],
+        "violating_cn_ordinals": [
+          8
+        ]
+      },
+      {
+        "rank": 7,
+        "violating_junction_ordinals": [
+          8
+        ],
+        "violating_cn_ordinals": [
+          0,
+          8
+        ]
+      },
+      {
+        "rank": 8,
+        "violating_junction_ordinals": [
+          8
+        ],
+        "violating_cn_ordinals": [
+          0,
+          8
+        ]
+      }
+    ]
+  },
+  "deposited_gap_1cen": {
+    "patchr_environment_contact_diagnosis": [
+      {
+        "rank": 1,
+        "environment_contacts_by_group": [
+          {
+            "group_type": "water",
+            "group_name": "HOH",
+            "count": 6
+          }
+        ],
+        "cn_within_bounds": true,
+        "adjacent_angles_pass": true,
+        "omega_pass": true
+      },
+      {
+        "rank": 2,
+        "environment_contacts_by_group": [
+          {
+            "group_type": "water",
+            "group_name": "HOH",
+            "count": 8
+          }
+        ],
+        "cn_within_bounds": false,
+        "adjacent_angles_pass": true,
+        "omega_pass": true
+      },
+      {
+        "rank": 3,
+        "environment_contacts_by_group": [
+          {
+            "group_type": "saccharide",
+            "group_name": "BGC",
+            "count": 1
+          },
+          {
+            "group_type": "water",
+            "group_name": "HOH",
+            "count": 9
+          }
+        ],
+        "cn_within_bounds": true,
+        "adjacent_angles_pass": true,
+        "omega_pass": true
+      },
+      {
+        "rank": 4,
+        "environment_contacts_by_group": [
+          {
+            "group_type": "amino acid",
+            "group_name": "TYR",
+            "count": 1
+          },
+          {
+            "group_type": "water",
+            "group_name": "HOH",
+            "count": 9
+          }
+        ],
+        "cn_within_bounds": false,
+        "adjacent_angles_pass": true,
+        "omega_pass": true
+      },
+      {
+        "rank": 5,
+        "environment_contacts_by_group": [
+          {
+            "group_type": "water",
+            "group_name": "HOH",
+            "count": 8
+          }
+        ],
+        "cn_within_bounds": true,
+        "adjacent_angles_pass": true,
+        "omega_pass": true
+      },
+      {
+        "rank": 6,
+        "environment_contacts_by_group": [
+          {
+            "group_type": "amino acid",
+            "group_name": "TYR",
+            "count": 1
+          },
+          {
+            "group_type": "water",
+            "group_name": "HOH",
+            "count": 10
+          }
+        ],
+        "cn_within_bounds": true,
+        "adjacent_angles_pass": true,
+        "omega_pass": true
+      },
+      {
+        "rank": 7,
+        "environment_contacts_by_group": [
+          {
+            "group_type": "amino acid",
+            "group_name": "TYR",
+            "count": 1
+          },
+          {
+            "group_type": "water",
+            "group_name": "HOH",
+            "count": 12
+          }
+        ],
+        "cn_within_bounds": false,
+        "adjacent_angles_pass": true,
+        "omega_pass": true
+      },
+      {
+        "rank": 8,
+        "environment_contacts_by_group": [
+          {
+            "group_type": "amino acid",
+            "group_name": "GLN",
+            "count": 1
+          },
+          {
+            "group_type": "water",
+            "group_name": "HOH",
+            "count": 7
+          }
+        ],
+        "cn_within_bounds": true,
+        "adjacent_angles_pass": true,
+        "omega_pass": true
+      }
+    ],
+    "promod3_reopened_solution_h5msm_sha256": "c69d994d02156618384b8ec04c3fe4bc61edc774f0b670635c68e42d22e08e46"
+  },
+  "measurements": {
+    "8VLK": {
+      "promod3": {
+        "status": "time_budget",
+        "provider_exit": 0,
+        "n_screened_within_budget": 552,
+        "n_distinct_screened_backbones": 552,
+        "n_accepted": 92,
+        "n_rejected_input": 0,
+        "geometry_rejection_counts": {
+          "cn_distance": 1,
+          "adjacent_angles": 0,
+          "omega": 8,
+          "ca_chirality": 0,
+          "short_environment_contacts": 457,
+          "short_internal_contacts": 25
+        },
+        "n_screened_by_elapsed_seconds": {
+          "30": 62,
+          "60": 149,
+          "90": 315,
+          "130": 552
+        },
+        "wall_seconds_including_cleanup": 130.16363284992985,
+        "selected": {
+          "provider_rank": 2,
+          "screen_complete_seconds": 8.36859698803164,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 1146,
+          "candidate_id": 497,
+          "fragment_info": {
+            "chain_index": 10915,
+            "offset": 440,
+            "length": 8,
+            "structure_id": "3NG9",
+            "chain_name": "F"
+          },
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "backbone_rmsd_angstrom": 3.533235998731853
+        },
+        "best_accepted_with_hindsight": {
+          "provider_rank": 69,
+          "screen_complete_seconds": 32.18177360505797,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 1146,
+          "candidate_id": 306,
+          "fragment_info": {
+            "chain_index": 15552,
+            "offset": 153,
+            "length": 8,
+            "structure_id": "4NJ5",
+            "chain_name": "A"
+          },
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "backbone_rmsd_angstrom": 0.921737664500749
+        },
+        "first_five_candidates": [
+          {
+            "provider_rank": 1,
+            "screen_complete_seconds": 8.057028289884329,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 1146,
+            "candidate_id": 547,
+            "fragment_info": {
+              "chain_index": 14302,
+              "offset": 550,
+              "length": 8,
+              "structure_id": "4H7U",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 1,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 3.4741520192436157
+          },
+          {
+            "provider_rank": 2,
+            "screen_complete_seconds": 8.36859698803164,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1146,
+            "candidate_id": 497,
+            "fragment_info": {
+              "chain_index": 10915,
+              "offset": 440,
+              "length": 8,
+              "structure_id": "3NG9",
+              "chain_name": "F"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 3.533235998731853
+          },
+          {
+            "provider_rank": 3,
+            "screen_complete_seconds": 8.693694752873853,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1146,
+            "candidate_id": 270,
+            "fragment_info": {
+              "chain_index": 5076,
+              "offset": 104,
+              "length": 8,
+              "structure_id": "2GV8",
+              "chain_name": "B"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 3.46765530005841
+          },
+          {
+            "provider_rank": 4,
+            "screen_complete_seconds": 9.06985667697154,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1146,
+            "candidate_id": 441,
+            "fragment_info": {
+              "chain_index": 13927,
+              "offset": 319,
+              "length": 8,
+              "structure_id": "4F66",
+              "chain_name": "B"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 3.079772549438786
+          },
+          {
+            "provider_rank": 5,
+            "screen_complete_seconds": 9.456148277968168,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1146,
+            "candidate_id": 430,
+            "fragment_info": {
+              "chain_index": 19288,
+              "offset": 85,
+              "length": 8,
+              "structure_id": "5KJP",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 3.2710292915627033
+          }
+        ],
+        "full_assessment_sha256": "0d5a48ea81d78615f504573c9639abbcca97524d82e9a50328edbe3119eacb29",
+        "n_fragments_found": 674,
+        "n_fragments_after_donor_screen": 665,
+        "n_fragments_after_ccd": 654,
+        "n_screened_donor_chains": 647,
+        "n_excluded_donor_chains": 9,
+        "provider_manifest_sha256": "34a3a7f38e8bb2962ff6af0536c35a30771d9e5b8ab1f50dab3b541ef60a8279",
+        "database_sha256": {
+          "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+          "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+        }
+      },
+      "patchr": {
+        "status": "provider_finished",
+        "provider_exit": 0,
+        "n_screened_within_budget": 8,
+        "n_distinct_screened_backbones": 8,
+        "n_accepted": 0,
+        "n_rejected_input": 0,
+        "geometry_rejection_counts": {
+          "cn_distance": 8,
+          "adjacent_angles": 0,
+          "omega": 0,
+          "ca_chirality": 0,
+          "short_environment_contacts": 0,
+          "short_internal_contacts": 0
+        },
+        "n_screened_by_elapsed_seconds": {
+          "30": 0,
+          "60": 0,
+          "90": 2,
+          "130": 8
+        },
+        "wall_seconds_including_cleanup": 92.84473622799851,
+        "selected": null,
+        "best_accepted_with_hindsight": null,
+        "first_five_candidates": [
+          {
+            "provider_rank": 1,
+            "screen_complete_seconds": 89.22078768210486,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 1146,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 84.2987060546875,
+            "model_sha256": "b31042358db6ef3647272f85c65c1cfa3ea057fe0192fcc1a93f3843171ea4ae",
+            "backbone_rmsd_angstrom": 1.4051104741782603
+          },
+          {
+            "provider_rank": 2,
+            "screen_complete_seconds": 89.70431323722005,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 1146,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 84.0184555053711,
+            "model_sha256": "09234004f611672b49c886827aeaf95f11933bb7ac360fbd7f52bbfdf1659b6e",
+            "backbone_rmsd_angstrom": 1.082141263161008
+          },
+          {
+            "provider_rank": 3,
+            "screen_complete_seconds": 90.18711741105653,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 1146,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 83.88490295410156,
+            "model_sha256": "190a6e29b2e9ca536d9f21985666013df66913775bdf2665bf0a9029b1945a87",
+            "backbone_rmsd_angstrom": 1.0469532521645997
+          },
+          {
+            "provider_rank": 4,
+            "screen_complete_seconds": 90.67229384812526,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 1146,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 83.33795166015625,
+            "model_sha256": "308c7be3eaefa525937a60ac3971206a5f06503c742190027e57f021a2736aff",
+            "backbone_rmsd_angstrom": 1.3531031791297146
+          },
+          {
+            "provider_rank": 5,
+            "screen_complete_seconds": 91.15659491508268,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 1146,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 82.6758041381836,
+            "model_sha256": "9d4aa66c9690fbea90d4c7b565c1c9a64b1d3b02f374b7002ecf6050f792a186",
+            "backbone_rmsd_angstrom": 0.8888654569732785
+          }
+        ],
+        "full_assessment_sha256": "17ddd4d8a467ca946b40e626894d330736dd7cc5f48caf6f9ba3aa03935627de",
+        "gpu_peak_reserved_bytes": 2776629248,
+        "provider_masked_template_atoms": 1145,
+        "n_model_files_written": 8
+      }
+    },
+    "9VV8": {
+      "promod3": {
+        "status": "provider_finished",
+        "provider_exit": 0,
+        "n_screened_within_budget": 9,
+        "n_distinct_screened_backbones": 9,
+        "n_accepted": 5,
+        "n_rejected_input": 0,
+        "geometry_rejection_counts": {
+          "cn_distance": 0,
+          "adjacent_angles": 0,
+          "omega": 0,
+          "ca_chirality": 0,
+          "short_environment_contacts": 4,
+          "short_internal_contacts": 3
+        },
+        "n_screened_by_elapsed_seconds": {
+          "30": 9,
+          "60": 9,
+          "90": 9,
+          "130": 9
+        },
+        "wall_seconds_including_cleanup": 8.54499935079366,
+        "selected": {
+          "provider_rank": 1,
+          "screen_complete_seconds": 6.995275843888521,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 1414,
+          "candidate_id": 1,
+          "fragment_info": {
+            "chain_index": 7674,
+            "offset": 566,
+            "length": 10,
+            "structure_id": "2ZUV",
+            "chain_name": "B"
+          },
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "backbone_rmsd_angstrom": 3.3797428474439126
+        },
+        "best_accepted_with_hindsight": {
+          "provider_rank": 5,
+          "screen_complete_seconds": 7.744520854903385,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 1414,
+          "candidate_id": 0,
+          "fragment_info": {
+            "chain_index": 11585,
+            "offset": 164,
+            "length": 10,
+            "structure_id": "3QNS",
+            "chain_name": "A"
+          },
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "backbone_rmsd_angstrom": 2.5088292906771508
+        },
+        "first_five_candidates": [
+          {
+            "provider_rank": 1,
+            "screen_complete_seconds": 6.995275843888521,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1414,
+            "candidate_id": 1,
+            "fragment_info": {
+              "chain_index": 7674,
+              "offset": 566,
+              "length": 10,
+              "structure_id": "2ZUV",
+              "chain_name": "B"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 3.3797428474439126
+          },
+          {
+            "provider_rank": 2,
+            "screen_complete_seconds": 7.172895690891892,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1414,
+            "candidate_id": 3,
+            "fragment_info": {
+              "chain_index": 19197,
+              "offset": 194,
+              "length": 10,
+              "structure_id": "5JXU",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 3.0081783178630146
+          },
+          {
+            "provider_rank": 3,
+            "screen_complete_seconds": 7.3544658799655735,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1414,
+            "candidate_id": 4,
+            "fragment_info": {
+              "chain_index": 19919,
+              "offset": 63,
+              "length": 10,
+              "structure_id": "5OQ3",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 3.62770397793625
+          },
+          {
+            "provider_rank": 4,
+            "screen_complete_seconds": 7.535624790005386,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1414,
+            "candidate_id": 2,
+            "fragment_info": {
+              "chain_index": 14710,
+              "offset": 382,
+              "length": 10,
+              "structure_id": "4JBE",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 2.805662178134877
+          },
+          {
+            "provider_rank": 5,
+            "screen_complete_seconds": 7.744520854903385,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1414,
+            "candidate_id": 0,
+            "fragment_info": {
+              "chain_index": 11585,
+              "offset": 164,
+              "length": 10,
+              "structure_id": "3QNS",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 2.5088292906771508
+          }
+        ],
+        "full_assessment_sha256": "d69e13c4b29b966631cdb610bcf78a5df34eb2db881e7685d80e7fec64a4530d",
+        "n_fragments_found": 9,
+        "n_fragments_after_donor_screen": 9,
+        "n_fragments_after_ccd": 9,
+        "n_screened_donor_chains": 9,
+        "n_excluded_donor_chains": 0,
+        "provider_manifest_sha256": "b418c721209ad9db287d42891e95d20303051fa32737ad7f98444608f61f2fab",
+        "database_sha256": {
+          "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+          "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+        }
+      },
+      "patchr": {
+        "status": "provider_finished",
+        "provider_exit": 0,
+        "n_screened_within_budget": 8,
+        "n_distinct_screened_backbones": 8,
+        "n_accepted": 5,
+        "n_rejected_input": 0,
+        "geometry_rejection_counts": {
+          "cn_distance": 3,
+          "adjacent_angles": 1,
+          "omega": 1,
+          "ca_chirality": 0,
+          "short_environment_contacts": 0,
+          "short_internal_contacts": 0
+        },
+        "n_screened_by_elapsed_seconds": {
+          "30": 0,
+          "60": 0,
+          "90": 0,
+          "130": 8
+        },
+        "wall_seconds_including_cleanup": 99.72811460890807,
+        "selected": {
+          "provider_rank": 1,
+          "screen_complete_seconds": 95.15397644485347,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 1414,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "mean_loop_plddt": 61.87694549560547,
+          "model_sha256": "99c1977ba430841bbd48a6184543c72cef107f6ad41304e44d3a7b902f8962d0",
+          "backbone_rmsd_angstrom": 2.1222563491794486
+        },
+        "best_accepted_with_hindsight": {
+          "provider_rank": 6,
+          "screen_complete_seconds": 98.51446890295483,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 1414,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "mean_loop_plddt": 58.44040298461914,
+          "model_sha256": "b484b1abd63589a1e47d993a23af7004a130ecb2eb974bc443b49ae09926afcc",
+          "backbone_rmsd_angstrom": 0.9362532021622575
+        },
+        "first_five_candidates": [
+          {
+            "provider_rank": 1,
+            "screen_complete_seconds": 95.15397644485347,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1414,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 61.87694549560547,
+            "model_sha256": "99c1977ba430841bbd48a6184543c72cef107f6ad41304e44d3a7b902f8962d0",
+            "backbone_rmsd_angstrom": 2.1222563491794486
+          },
+          {
+            "provider_rank": 2,
+            "screen_complete_seconds": 95.80140973487869,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 1414,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 58.450740814208984,
+            "model_sha256": "8738632db79c85578f5da17576891572f7ac89e538b34f251231ea567aa93ba4",
+            "backbone_rmsd_angstrom": 4.805492015765941
+          },
+          {
+            "provider_rank": 3,
+            "screen_complete_seconds": 96.42678314098157,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1414,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 58.01324462890625,
+            "model_sha256": "64a30b3e815415c3f8fbd563f5b69f5c81cf00fe1c5f5b3e8c7881d3bf40ca70",
+            "backbone_rmsd_angstrom": 4.430449061159116
+          },
+          {
+            "provider_rank": 4,
+            "screen_complete_seconds": 97.02772046998143,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 1414,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 57.051513671875,
+            "model_sha256": "7402cd1ccb74b2dddfa6c966b26409b01c794cb743e5e6605a4e8c90503af28b",
+            "backbone_rmsd_angstrom": 3.5554801019046716
+          },
+          {
+            "provider_rank": 5,
+            "screen_complete_seconds": 97.89722491404973,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1414,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 56.54408264160156,
+            "model_sha256": "3c5a3942c87246c836a7e486264ec9f28be81f32f404169421d8ad1e8e6cf142",
+            "backbone_rmsd_angstrom": 3.570961507464288
+          }
+        ],
+        "full_assessment_sha256": "86643e3be5511e04e8d05d20fae21743216a2757d8bc99ef254efe16615d359d",
+        "gpu_peak_reserved_bytes": 3028287488,
+        "provider_masked_template_atoms": 1414,
+        "n_model_files_written": 8
+      }
+    },
+    "9EPT": {
+      "promod3": {
+        "status": "provider_finished",
+        "provider_exit": 0,
+        "n_screened_within_budget": 616,
+        "n_distinct_screened_backbones": 616,
+        "n_accepted": 60,
+        "n_rejected_input": 0,
+        "geometry_rejection_counts": {
+          "cn_distance": 0,
+          "adjacent_angles": 0,
+          "omega": 2,
+          "ca_chirality": 0,
+          "short_environment_contacts": 528,
+          "short_internal_contacts": 139
+        },
+        "n_screened_by_elapsed_seconds": {
+          "30": 68,
+          "60": 223,
+          "90": 422,
+          "130": 616
+        },
+        "wall_seconds_including_cleanup": 119.1180213810876,
+        "selected": {
+          "provider_rank": 5,
+          "screen_complete_seconds": 9.535814559087157,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 859,
+          "candidate_id": 538,
+          "fragment_info": {
+            "chain_index": 1113,
+            "offset": 138,
+            "length": 10,
+            "structure_id": "1JAY",
+            "chain_name": "A"
+          },
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "backbone_rmsd_angstrom": 5.401058312007165
+        },
+        "best_accepted_with_hindsight": {
+          "provider_rank": 167,
+          "screen_complete_seconds": 51.33946761698462,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 859,
+          "candidate_id": 573,
+          "fragment_info": {
+            "chain_index": 13811,
+            "offset": 62,
+            "length": 10,
+            "structure_id": "4EQ3",
+            "chain_name": "A"
+          },
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "backbone_rmsd_angstrom": 2.8198138314398533
+        },
+        "first_five_candidates": [
+          {
+            "provider_rank": 1,
+            "screen_complete_seconds": 8.145655076019466,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 859,
+            "candidate_id": 649,
+            "fragment_info": {
+              "chain_index": 7342,
+              "offset": 222,
+              "length": 10,
+              "structure_id": "2Y3Z",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 1,
+            "backbone_rmsd_angstrom": 4.905515022813163
+          },
+          {
+            "provider_rank": 2,
+            "screen_complete_seconds": 8.518050665035844,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 859,
+            "candidate_id": 447,
+            "fragment_info": {
+              "chain_index": 14369,
+              "offset": 33,
+              "length": 10,
+              "structure_id": "4HHV",
+              "chain_name": "B"
+            },
+            "environment_close_pairs": 2,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 4.988577144972356
+          },
+          {
+            "provider_rank": 3,
+            "screen_complete_seconds": 8.835174267180264,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 859,
+            "candidate_id": 415,
+            "fragment_info": {
+              "chain_index": 8501,
+              "offset": 64,
+              "length": 10,
+              "structure_id": "3D9S",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 2,
+            "backbone_rmsd_angstrom": 6.054186365608387
+          },
+          {
+            "provider_rank": 4,
+            "screen_complete_seconds": 9.209771427093074,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 859,
+            "candidate_id": 425,
+            "fragment_info": {
+              "chain_index": 9949,
+              "offset": 110,
+              "length": 10,
+              "structure_id": "3ISX",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 3,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 5.900371574152381
+          },
+          {
+            "provider_rank": 5,
+            "screen_complete_seconds": 9.535814559087157,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 859,
+            "candidate_id": 538,
+            "fragment_info": {
+              "chain_index": 1113,
+              "offset": 138,
+              "length": 10,
+              "structure_id": "1JAY",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 5.401058312007165
+          }
+        ],
+        "full_assessment_sha256": "4205854ec64fbbb2b58152cf0c2f7133581c1c969dae0d4eb847f4915b94262c",
+        "n_fragments_found": 651,
+        "n_fragments_after_donor_screen": 628,
+        "n_fragments_after_ccd": 616,
+        "n_screened_donor_chains": 638,
+        "n_excluded_donor_chains": 22,
+        "provider_manifest_sha256": "055b252ec909df17d27f3809d5a65145991db9c4c215c71ebbed31f46c56625d",
+        "database_sha256": {
+          "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+          "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+        }
+      },
+      "patchr": {
+        "status": "provider_finished",
+        "provider_exit": 0,
+        "n_screened_within_budget": 8,
+        "n_distinct_screened_backbones": 8,
+        "n_accepted": 0,
+        "n_rejected_input": 0,
+        "geometry_rejection_counts": {
+          "cn_distance": 8,
+          "adjacent_angles": 8,
+          "omega": 0,
+          "ca_chirality": 0,
+          "short_environment_contacts": 1,
+          "short_internal_contacts": 0
+        },
+        "n_screened_by_elapsed_seconds": {
+          "30": 0,
+          "60": 0,
+          "90": 8,
+          "130": 8
+        },
+        "wall_seconds_including_cleanup": 83.1009219030384,
+        "selected": null,
+        "best_accepted_with_hindsight": null,
+        "first_five_candidates": [
+          {
+            "provider_rank": 1,
+            "screen_complete_seconds": 80.07608630391769,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 859,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 84.06868743896484,
+            "model_sha256": "635983a768df5941a98d7f882df2d58fecddaceb364776daa8a9bb5a60321462",
+            "backbone_rmsd_angstrom": 1.4962644392535405
+          },
+          {
+            "provider_rank": 2,
+            "screen_complete_seconds": 80.51193202403374,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 859,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 84.18216705322266,
+            "model_sha256": "3ba8c9342b82e9e16799911d1b75283fea81c54d2175c82998c02563b86eaf20",
+            "backbone_rmsd_angstrom": 1.4743910947247159
+          },
+          {
+            "provider_rank": 3,
+            "screen_complete_seconds": 80.95537697803229,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 859,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 84.06906127929688,
+            "model_sha256": "cceb6117891edb391539100828c781f795c8d305ddab546b9c0de0bd86c32783",
+            "backbone_rmsd_angstrom": 1.4843676871217066
+          },
+          {
+            "provider_rank": 4,
+            "screen_complete_seconds": 81.38929888792336,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 859,
+            "environment_close_pairs": 1,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 84.23375701904297,
+            "model_sha256": "8c1f563d167b0601710537341e0fcc1373a9833bb5d3a05ac07d535a2fa52d09",
+            "backbone_rmsd_angstrom": 1.567632390817718
+          },
+          {
+            "provider_rank": 5,
+            "screen_complete_seconds": 81.81877252785489,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 859,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 83.70843505859375,
+            "model_sha256": "4dd8bbf17c1d150706bbf05f23e52ace0dffc007fc7c3b3e0633924791b4194b",
+            "backbone_rmsd_angstrom": 1.4255849743771523
+          }
+        ],
+        "full_assessment_sha256": "28a757360cd05aecd7aa457560dab305c332a4f8af41fb48e9b5b9e7aca0662f",
+        "gpu_peak_reserved_bytes": 2558525440,
+        "provider_masked_template_atoms": 859,
+        "n_model_files_written": 8
+      }
+    },
+    "30DA": {
+      "promod3": {
+        "status": "provider_finished",
+        "provider_exit": 0,
+        "n_screened_within_budget": 107,
+        "n_distinct_screened_backbones": 107,
+        "n_accepted": 3,
+        "n_rejected_input": 0,
+        "geometry_rejection_counts": {
+          "cn_distance": 0,
+          "adjacent_angles": 0,
+          "omega": 0,
+          "ca_chirality": 0,
+          "short_environment_contacts": 104,
+          "short_internal_contacts": 36
+        },
+        "n_screened_by_elapsed_seconds": {
+          "30": 107,
+          "60": 107,
+          "90": 107,
+          "130": 107
+        },
+        "wall_seconds_including_cleanup": 29.54661380010657,
+        "selected": {
+          "provider_rank": 4,
+          "screen_complete_seconds": 8.875243954127654,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 935,
+          "candidate_id": 14,
+          "fragment_info": {
+            "chain_index": 6498,
+            "offset": 391,
+            "length": 11,
+            "structure_id": "2QYU",
+            "chain_name": "A"
+          },
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "backbone_rmsd_angstrom": 4.7727912519669164
+        },
+        "best_accepted_with_hindsight": {
+          "provider_rank": 12,
+          "screen_complete_seconds": 11.786994562018663,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 935,
+          "candidate_id": 106,
+          "fragment_info": {
+            "chain_index": 20078,
+            "offset": 225,
+            "length": 11,
+            "structure_id": "5TPR",
+            "chain_name": "B"
+          },
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "backbone_rmsd_angstrom": 4.5089790248216515
+        },
+        "first_five_candidates": [
+          {
+            "provider_rank": 1,
+            "screen_complete_seconds": 7.8439026169944555,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 935,
+            "candidate_id": 81,
+            "fragment_info": {
+              "chain_index": 17862,
+              "offset": 78,
+              "length": 11,
+              "structure_id": "5CFD",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 1,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 4.720134388309479
+          },
+          {
+            "provider_rank": 2,
+            "screen_complete_seconds": 8.161113383015618,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 935,
+            "candidate_id": 88,
+            "fragment_info": {
+              "chain_index": 10351,
+              "offset": 86,
+              "length": 11,
+              "structure_id": "3L6U",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 2,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 7.089689505054613
+          },
+          {
+            "provider_rank": 3,
+            "screen_complete_seconds": 8.543863066006452,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 935,
+            "candidate_id": 4,
+            "fragment_info": {
+              "chain_index": 3415,
+              "offset": 67,
+              "length": 11,
+              "structure_id": "1XIW",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 3,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 4.724878222066325
+          },
+          {
+            "provider_rank": 4,
+            "screen_complete_seconds": 8.875243954127654,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 935,
+            "candidate_id": 14,
+            "fragment_info": {
+              "chain_index": 6498,
+              "offset": 391,
+              "length": 11,
+              "structure_id": "2QYU",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 4.7727912519669164
+          },
+          {
+            "provider_rank": 5,
+            "screen_complete_seconds": 9.26198809593916,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 935,
+            "candidate_id": 52,
+            "fragment_info": {
+              "chain_index": 19209,
+              "offset": 347,
+              "length": 11,
+              "structure_id": "5K04",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 3,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 5.626988166521318
+          }
+        ],
+        "full_assessment_sha256": "4f4a1059e4bbed6be7ae0ec0c5d93fcafb135b2b687caf791870d95bfde7061c",
+        "n_fragments_found": 114,
+        "n_fragments_after_donor_screen": 108,
+        "n_fragments_after_ccd": 107,
+        "n_screened_donor_chains": 111,
+        "n_excluded_donor_chains": 6,
+        "provider_manifest_sha256": "6187680c47f30e8eacdbf0e5082e278547dfa0ea1291e75381c052b49209ba3a",
+        "database_sha256": {
+          "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+          "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+        }
+      },
+      "patchr": {
+        "status": "provider_finished",
+        "provider_exit": 0,
+        "n_screened_within_budget": 8,
+        "n_distinct_screened_backbones": 8,
+        "n_accepted": 0,
+        "n_rejected_input": 0,
+        "geometry_rejection_counts": {
+          "cn_distance": 0,
+          "adjacent_angles": 0,
+          "omega": 0,
+          "ca_chirality": 0,
+          "short_environment_contacts": 8,
+          "short_internal_contacts": 0
+        },
+        "n_screened_by_elapsed_seconds": {
+          "30": 0,
+          "60": 0,
+          "90": 8,
+          "130": 8
+        },
+        "wall_seconds_including_cleanup": 82.52531752595678,
+        "selected": null,
+        "best_accepted_with_hindsight": null,
+        "first_five_candidates": [
+          {
+            "provider_rank": 1,
+            "screen_complete_seconds": 79.29657088383101,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 935,
+            "environment_close_pairs": 1,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 95.61631774902344,
+            "model_sha256": "6bfcec546d14892785ce8ddf044c89b8bd931b5b8ddec71721c904ecd76e48a2",
+            "backbone_rmsd_angstrom": 0.30792658991601984
+          },
+          {
+            "provider_rank": 2,
+            "screen_complete_seconds": 79.73044682783075,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 935,
+            "environment_close_pairs": 1,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 95.61367797851562,
+            "model_sha256": "b9aa30954009c9b72164dc7f463f5bf355a5466ab22f1d0a5e2b973f0adc07e1",
+            "backbone_rmsd_angstrom": 0.3086682403350174
+          },
+          {
+            "provider_rank": 3,
+            "screen_complete_seconds": 80.16657283389941,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 935,
+            "environment_close_pairs": 1,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 95.61861419677734,
+            "model_sha256": "5d9572561c2f58d5a77db3bcdd9630d5c397cd34b8888661a9b8f6bcb987f506",
+            "backbone_rmsd_angstrom": 0.38136454338714937
+          },
+          {
+            "provider_rank": 4,
+            "screen_complete_seconds": 80.59599182894453,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 935,
+            "environment_close_pairs": 1,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 95.46651458740234,
+            "model_sha256": "da244889728cce07f7df7a1e641167d0fa10652fc2882fd9789fe07105ddba6d",
+            "backbone_rmsd_angstrom": 0.27494107124252254
+          },
+          {
+            "provider_rank": 5,
+            "screen_complete_seconds": 81.02078015799634,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 935,
+            "environment_close_pairs": 1,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 95.55146026611328,
+            "model_sha256": "3b75aa04a516ca4a5207b7a5b90a4685021df195d1fa14c9fb11459e0c4a0d9d",
+            "backbone_rmsd_angstrom": 0.30937908742246084
+          }
+        ],
+        "full_assessment_sha256": "14ecbf131a3b2485fb8d1b3c5bca002253480624bfce48821b0b6b4d720c8bea",
+        "gpu_peak_reserved_bytes": 2596274176,
+        "provider_masked_template_atoms": 934,
+        "n_model_files_written": 8
+      }
+    },
+    "9JWR": {
+      "promod3": {
+        "status": "provider_finished",
+        "provider_exit": 0,
+        "n_screened_within_budget": 169,
+        "n_distinct_screened_backbones": 169,
+        "n_accepted": 82,
+        "n_rejected_input": 0,
+        "geometry_rejection_counts": {
+          "cn_distance": 0,
+          "adjacent_angles": 0,
+          "omega": 1,
+          "ca_chirality": 0,
+          "short_environment_contacts": 74,
+          "short_internal_contacts": 22
+        },
+        "n_screened_by_elapsed_seconds": {
+          "30": 71,
+          "60": 169,
+          "90": 169,
+          "130": 169
+        },
+        "wall_seconds_including_cleanup": 48.60866631986573,
+        "selected": {
+          "provider_rank": 1,
+          "screen_complete_seconds": 6.991348947864026,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 1458,
+          "candidate_id": 165,
+          "fragment_info": {
+            "chain_index": 20012,
+            "offset": 242,
+            "length": 13,
+            "structure_id": "5T8S",
+            "chain_name": "B"
+          },
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "backbone_rmsd_angstrom": 5.327897715924765
+        },
+        "best_accepted_with_hindsight": {
+          "provider_rank": 105,
+          "screen_complete_seconds": 36.229066285071895,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 1458,
+          "candidate_id": 157,
+          "fragment_info": {
+            "chain_index": 11355,
+            "offset": 274,
+            "length": 13,
+            "structure_id": "3PF0",
+            "chain_name": "A"
+          },
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "backbone_rmsd_angstrom": 3.5040170593062254
+        },
+        "first_five_candidates": [
+          {
+            "provider_rank": 1,
+            "screen_complete_seconds": 6.991348947864026,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1458,
+            "candidate_id": 165,
+            "fragment_info": {
+              "chain_index": 20012,
+              "offset": 242,
+              "length": 13,
+              "structure_id": "5T8S",
+              "chain_name": "B"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 5.327897715924765
+          },
+          {
+            "provider_rank": 2,
+            "screen_complete_seconds": 7.392742215888575,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 1458,
+            "candidate_id": 68,
+            "fragment_info": {
+              "chain_index": 14943,
+              "offset": 136,
+              "length": 13,
+              "structure_id": "4KMR",
+              "chain_name": "B"
+            },
+            "environment_close_pairs": 2,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 5.5340238869073435
+          },
+          {
+            "provider_rank": 3,
+            "screen_complete_seconds": 7.79994018888101,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 1458,
+            "candidate_id": 4,
+            "fragment_info": {
+              "chain_index": 15567,
+              "offset": 76,
+              "length": 13,
+              "structure_id": "4NMI",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 1,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 8.318283589983693
+          },
+          {
+            "provider_rank": 4,
+            "screen_complete_seconds": 8.205823288066313,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1458,
+            "candidate_id": 94,
+            "fragment_info": {
+              "chain_index": 1854,
+              "offset": 121,
+              "length": 13,
+              "structure_id": "1OC7",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 5.95831584840644
+          },
+          {
+            "provider_rank": 5,
+            "screen_complete_seconds": 8.614372008945793,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1458,
+            "candidate_id": 127,
+            "fragment_info": {
+              "chain_index": 14743,
+              "offset": 22,
+              "length": 13,
+              "structure_id": "4JG3",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 7.542779151276078
+          }
+        ],
+        "full_assessment_sha256": "0eb2a219bdbc83078b1f1549889a61485418e97488d49707805687942e587d3f",
+        "n_fragments_found": 169,
+        "n_fragments_after_donor_screen": 169,
+        "n_fragments_after_ccd": 169,
+        "n_screened_donor_chains": 163,
+        "n_excluded_donor_chains": 0,
+        "provider_manifest_sha256": "7340aef7898a0add6c24f3078ba56c8a72a9117114e748661dde3641cda88ce9",
+        "database_sha256": {
+          "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+          "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+        }
+      },
+      "patchr": {
+        "status": "provider_finished",
+        "provider_exit": 0,
+        "n_screened_within_budget": 8,
+        "n_distinct_screened_backbones": 8,
+        "n_accepted": 6,
+        "n_rejected_input": 0,
+        "geometry_rejection_counts": {
+          "cn_distance": 2,
+          "adjacent_angles": 0,
+          "omega": 0,
+          "ca_chirality": 0,
+          "short_environment_contacts": 0,
+          "short_internal_contacts": 0
+        },
+        "n_screened_by_elapsed_seconds": {
+          "30": 0,
+          "60": 0,
+          "90": 2,
+          "130": 8
+        },
+        "wall_seconds_including_cleanup": 93.92441780189984,
+        "selected": {
+          "provider_rank": 2,
+          "screen_complete_seconds": 89.90485901990905,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 1458,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "mean_loop_plddt": 77.32410430908203,
+          "model_sha256": "a31655b671d67d12a9bfbdd52223d70309ceeeb5f848e610c024c5650e9f9054",
+          "backbone_rmsd_angstrom": 0.7962950639456213
+        },
+        "best_accepted_with_hindsight": {
+          "provider_rank": 7,
+          "screen_complete_seconds": 93.32871264196001,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 1458,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "mean_loop_plddt": 75.8655014038086,
+          "model_sha256": "f8484ef8d45214312db294d5f21f217456ba28c8fe914b9301bcb6a974703a12",
+          "backbone_rmsd_angstrom": 0.47421589058145003
+        },
+        "first_five_candidates": [
+          {
+            "provider_rank": 1,
+            "screen_complete_seconds": 89.20525693893433,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 1458,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 77.93500518798828,
+            "model_sha256": "fe1b74f81362392e0c35503bf21029b981dd2ddd78af0335d2af55389bd0470d",
+            "backbone_rmsd_angstrom": 1.08748097985807
+          },
+          {
+            "provider_rank": 2,
+            "screen_complete_seconds": 89.90485901990905,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1458,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 77.32410430908203,
+            "model_sha256": "a31655b671d67d12a9bfbdd52223d70309ceeeb5f848e610c024c5650e9f9054",
+            "backbone_rmsd_angstrom": 0.7962950639456213
+          },
+          {
+            "provider_rank": 3,
+            "screen_complete_seconds": 90.52231630985625,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1458,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 76.75492858886719,
+            "model_sha256": "aefc79906704a428e1cc078b54ebae96a9926621b8246713ef56a5e45835d179",
+            "backbone_rmsd_angstrom": 0.6660928929393176
+          },
+          {
+            "provider_rank": 4,
+            "screen_complete_seconds": 91.30077959387563,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1458,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 76.30469512939453,
+            "model_sha256": "5b02de23a528047772649da7049e36f8b823ef542e5db60a575f9fe795cecea4",
+            "backbone_rmsd_angstrom": 0.7357574974614245
+          },
+          {
+            "provider_rank": 5,
+            "screen_complete_seconds": 92.14933532197028,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 1458,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 76.31983184814453,
+            "model_sha256": "0d99fc22f0d9ad909634d503efaf81528060fcc30219460622e39ab3b6542540",
+            "backbone_rmsd_angstrom": 0.9432153368865096
+          }
+        ],
+        "full_assessment_sha256": "927414d17bbbba82ddf3706461b6133daa73108f3e955b3c4f9bd85fa5cadf72",
+        "gpu_peak_reserved_bytes": 3193962496,
+        "provider_masked_template_atoms": 1457,
+        "n_model_files_written": 8
+      }
+    },
+    "9EWP": {
+      "promod3": {
+        "status": "provider_finished",
+        "provider_exit": 0,
+        "n_screened_within_budget": 239,
+        "n_distinct_screened_backbones": 239,
+        "n_accepted": 32,
+        "n_rejected_input": 0,
+        "geometry_rejection_counts": {
+          "cn_distance": 0,
+          "adjacent_angles": 0,
+          "omega": 0,
+          "ca_chirality": 0,
+          "short_environment_contacts": 184,
+          "short_internal_contacts": 94
+        },
+        "n_screened_by_elapsed_seconds": {
+          "30": 54,
+          "60": 202,
+          "90": 239,
+          "130": 239
+        },
+        "wall_seconds_including_cleanup": 67.25387093401514,
+        "selected": {
+          "provider_rank": 1,
+          "screen_complete_seconds": 7.584700579056516,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 1295,
+          "candidate_id": 180,
+          "fragment_info": {
+            "chain_index": 20139,
+            "offset": 305,
+            "length": 14,
+            "structure_id": "5U47",
+            "chain_name": "A"
+          },
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "backbone_rmsd_angstrom": 6.755389851782789
+        },
+        "best_accepted_with_hindsight": {
+          "provider_rank": 69,
+          "screen_complete_seconds": 33.02017829194665,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 1295,
+          "candidate_id": 170,
+          "fragment_info": {
+            "chain_index": 17293,
+            "offset": 59,
+            "length": 14,
+            "structure_id": "4Z24",
+            "chain_name": "B"
+          },
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "backbone_rmsd_angstrom": 3.8837082136771532
+        },
+        "first_five_candidates": [
+          {
+            "provider_rank": 1,
+            "screen_complete_seconds": 7.584700579056516,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1295,
+            "candidate_id": 180,
+            "fragment_info": {
+              "chain_index": 20139,
+              "offset": 305,
+              "length": 14,
+              "structure_id": "5U47",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 6.755389851782789
+          },
+          {
+            "provider_rank": 2,
+            "screen_complete_seconds": 7.998706959886476,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 1295,
+            "candidate_id": 27,
+            "fragment_info": {
+              "chain_index": 473,
+              "offset": 19,
+              "length": 14,
+              "structure_id": "1EEX",
+              "chain_name": "B"
+            },
+            "environment_close_pairs": 1,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 7.3584411148142
+          },
+          {
+            "provider_rank": 3,
+            "screen_complete_seconds": 8.410347362048924,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1295,
+            "candidate_id": 232,
+            "fragment_info": {
+              "chain_index": 1696,
+              "offset": 90,
+              "length": 14,
+              "structure_id": "1NH8",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 10.026165596265944
+          },
+          {
+            "provider_rank": 4,
+            "screen_complete_seconds": 8.876632421044633,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1295,
+            "candidate_id": 43,
+            "fragment_info": {
+              "chain_index": 20239,
+              "offset": 286,
+              "length": 14,
+              "structure_id": "5UMH",
+              "chain_name": "B"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 8.08958153197418
+          },
+          {
+            "provider_rank": 5,
+            "screen_complete_seconds": 9.298933607060462,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 1295,
+            "candidate_id": 98,
+            "fragment_info": {
+              "chain_index": 16409,
+              "offset": 360,
+              "length": 14,
+              "structure_id": "4RYA",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 1,
+            "within_gap_close_pairs": 0,
+            "backbone_rmsd_angstrom": 7.745001507503724
+          }
+        ],
+        "full_assessment_sha256": "763e5e6e970d7d36504cb22ec3ea7baa4730747959d8a5a4a87b7bb83b37b821",
+        "n_fragments_found": 248,
+        "n_fragments_after_donor_screen": 246,
+        "n_fragments_after_ccd": 239,
+        "n_screened_donor_chains": 244,
+        "n_excluded_donor_chains": 2,
+        "provider_manifest_sha256": "1204c8b1d4cdfe5dcb558ee631ad621470882e9105ae291907fe6c2e41784184",
+        "database_sha256": {
+          "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+          "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+        }
+      },
+      "patchr": {
+        "status": "provider_finished",
+        "provider_exit": 0,
+        "n_screened_within_budget": 8,
+        "n_distinct_screened_backbones": 8,
+        "n_accepted": 3,
+        "n_rejected_input": 0,
+        "geometry_rejection_counts": {
+          "cn_distance": 3,
+          "adjacent_angles": 0,
+          "omega": 0,
+          "ca_chirality": 0,
+          "short_environment_contacts": 2,
+          "short_internal_contacts": 0
+        },
+        "n_screened_by_elapsed_seconds": {
+          "30": 0,
+          "60": 0,
+          "90": 8,
+          "130": 8
+        },
+        "wall_seconds_including_cleanup": 81.81061607482843,
+        "selected": {
+          "provider_rank": 2,
+          "screen_complete_seconds": 78.26345313689671,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 1295,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "mean_loop_plddt": 65.62117004394531,
+          "model_sha256": "cb2f42021888a2eab5b08461e8d5f293a69ba0727d19b8a2942376ace1cf816a",
+          "backbone_rmsd_angstrom": 2.440698450232023
+        },
+        "best_accepted_with_hindsight": {
+          "provider_rank": 2,
+          "screen_complete_seconds": 78.26345313689671,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 1295,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "mean_loop_plddt": 65.62117004394531,
+          "model_sha256": "cb2f42021888a2eab5b08461e8d5f293a69ba0727d19b8a2942376ace1cf816a",
+          "backbone_rmsd_angstrom": 2.440698450232023
+        },
+        "first_five_candidates": [
+          {
+            "provider_rank": 1,
+            "screen_complete_seconds": 77.71081010298803,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 1295,
+            "environment_close_pairs": 1,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 65.25376892089844,
+            "model_sha256": "d3f16a91e60c0342e83336747613ca1918abfb88242e92f898b381758b5b8e4c",
+            "backbone_rmsd_angstrom": 1.7291353918327426
+          },
+          {
+            "provider_rank": 2,
+            "screen_complete_seconds": 78.26345313689671,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1295,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 65.62117004394531,
+            "model_sha256": "cb2f42021888a2eab5b08461e8d5f293a69ba0727d19b8a2942376ace1cf816a",
+            "backbone_rmsd_angstrom": 2.440698450232023
+          },
+          {
+            "provider_rank": 3,
+            "screen_complete_seconds": 78.82850673585199,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 1295,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 64.23094940185547,
+            "model_sha256": "0abce60226547e9f59da9aa465cc7a81a73080fcd82c65a1429c3ef1fb78fe4f",
+            "backbone_rmsd_angstrom": 1.5954192446511841
+          },
+          {
+            "provider_rank": 4,
+            "screen_complete_seconds": 79.38261895999312,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 1295,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 64.06239318847656,
+            "model_sha256": "85b9f68c74e439e7aa7fad517ce3978e4c7dfa8fa2ef7246e43082ffdc4025ec",
+            "backbone_rmsd_angstrom": 4.0570986577062005
+          },
+          {
+            "provider_rank": 5,
+            "screen_complete_seconds": 80.13862959598191,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 1295,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 63.66639709472656,
+            "model_sha256": "88868c11790ff64928fda04db77d978a033df8adfea06d5c012ef3239ef56a6e",
+            "backbone_rmsd_angstrom": 4.196895420513776
+          }
+        ],
+        "full_assessment_sha256": "68a66266c23b870187e9715c6cc460b1a62f851c92d8e47c8a50c27e6e74706f",
+        "gpu_peak_reserved_bytes": 2944401408,
+        "provider_masked_template_atoms": 1295,
+        "n_model_files_written": 8
+      }
+    },
+    "1CEN": {
+      "promod3": {
+        "status": "provider_finished",
+        "provider_exit": 0,
+        "n_screened_within_budget": 66,
+        "n_distinct_screened_backbones": 66,
+        "n_accepted": 9,
+        "n_rejected_input": 0,
+        "geometry_rejection_counts": {
+          "cn_distance": 0,
+          "adjacent_angles": 0,
+          "omega": 0,
+          "ca_chirality": 0,
+          "short_environment_contacts": 57,
+          "short_internal_contacts": 2
+        },
+        "n_screened_by_elapsed_seconds": {
+          "30": 66,
+          "60": 66,
+          "90": 66,
+          "130": 66
+        },
+        "wall_seconds_including_cleanup": 28.1922634630464,
+        "selected": {
+          "provider_rank": 3,
+          "screen_complete_seconds": 8.657827134011313,
+          "outcome": "accepted",
+          "n_retained_coordinates_exactly": 3048,
+          "candidate_id": 28,
+          "fragment_info": {
+            "chain_index": 9474,
+            "offset": 68,
+            "length": 8,
+            "structure_id": "3H1T",
+            "chain_name": "A"
+          },
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0
+        },
+        "best_accepted_with_hindsight": null,
+        "first_five_candidates": [
+          {
+            "provider_rank": 1,
+            "screen_complete_seconds": 7.670195356011391,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 3048,
+            "candidate_id": 22,
+            "fragment_info": {
+              "chain_index": 1183,
+              "offset": 62,
+              "length": 8,
+              "structure_id": "1JM1",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 1,
+            "within_gap_close_pairs": 0
+          },
+          {
+            "provider_rank": 2,
+            "screen_complete_seconds": 8.16337849595584,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 3048,
+            "candidate_id": 5,
+            "fragment_info": {
+              "chain_index": 17086,
+              "offset": 27,
+              "length": 8,
+              "structure_id": "4Y04",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 6,
+            "within_gap_close_pairs": 0
+          },
+          {
+            "provider_rank": 3,
+            "screen_complete_seconds": 8.657827134011313,
+            "outcome": "accepted",
+            "n_retained_coordinates_exactly": 3048,
+            "candidate_id": 28,
+            "fragment_info": {
+              "chain_index": 9474,
+              "offset": 68,
+              "length": 8,
+              "structure_id": "3H1T",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0
+          },
+          {
+            "provider_rank": 4,
+            "screen_complete_seconds": 9.155069159111008,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 3048,
+            "candidate_id": 60,
+            "fragment_info": {
+              "chain_index": 16805,
+              "offset": 390,
+              "length": 8,
+              "structure_id": "4WKS",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 9,
+            "within_gap_close_pairs": 0
+          },
+          {
+            "provider_rank": 5,
+            "screen_complete_seconds": 9.665385365951806,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 3048,
+            "candidate_id": 18,
+            "fragment_info": {
+              "chain_index": 14007,
+              "offset": 118,
+              "length": 8,
+              "structure_id": "4FKE",
+              "chain_name": "A"
+            },
+            "environment_close_pairs": 5,
+            "within_gap_close_pairs": 1
+          }
+        ],
+        "full_assessment_sha256": "063cb661977db204b01899564f87977b61ab92598a3d09462c05112dc15b3ece",
+        "n_fragments_found": 67,
+        "n_fragments_after_donor_screen": 67,
+        "n_fragments_after_ccd": 66,
+        "n_screened_donor_chains": 67,
+        "n_excluded_donor_chains": 0,
+        "provider_manifest_sha256": "64106115d26cc761e84a0aa2cdccabd7452fc6594b274d980c34e4fb7eb1b8c9",
+        "database_sha256": {
+          "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+          "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+        }
+      },
+      "patchr": {
+        "status": "provider_finished",
+        "provider_exit": 0,
+        "n_screened_within_budget": 8,
+        "n_distinct_screened_backbones": 8,
+        "n_accepted": 0,
+        "n_rejected_input": 0,
+        "geometry_rejection_counts": {
+          "cn_distance": 3,
+          "adjacent_angles": 0,
+          "omega": 0,
+          "ca_chirality": 0,
+          "short_environment_contacts": 8,
+          "short_internal_contacts": 0
+        },
+        "n_screened_by_elapsed_seconds": {
+          "30": 0,
+          "60": 0,
+          "90": 0,
+          "130": 8
+        },
+        "wall_seconds_including_cleanup": 124.30995819205418,
+        "selected": null,
+        "best_accepted_with_hindsight": null,
+        "first_five_candidates": [
+          {
+            "provider_rank": 1,
+            "screen_complete_seconds": 117.83924672217108,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 3048,
+            "environment_close_pairs": 6,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 75.08638763427734,
+            "model_sha256": "134323e85acf6e87b84a94fac20f3dc08d95376a59768e895358632a42b63ca7"
+          },
+          {
+            "provider_rank": 2,
+            "screen_complete_seconds": 118.74833473516628,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 3048,
+            "environment_close_pairs": 8,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 75.24083709716797,
+            "model_sha256": "6ebff5b3c5dc27c5ff3fb9687cc3bce411ca4db8a80eb15782e0a444cfec8bda"
+          },
+          {
+            "provider_rank": 3,
+            "screen_complete_seconds": 119.66089538810775,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 3048,
+            "environment_close_pairs": 10,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 75.07280731201172,
+            "model_sha256": "027969f27d5306d1f6903fd55f4a0931268048d1763ab7bd52dae8f0b753231c"
+          },
+          {
+            "provider_rank": 4,
+            "screen_complete_seconds": 120.53821194195189,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 3048,
+            "environment_close_pairs": 10,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 75.16314697265625,
+            "model_sha256": "04ddb3c4f18d3632633197f39aec0bf77d720a62e8e7836cf60a8121a49e314e"
+          },
+          {
+            "provider_rank": 5,
+            "screen_complete_seconds": 121.67917722812854,
+            "outcome": "rejected_geometry",
+            "n_retained_coordinates_exactly": 3048,
+            "environment_close_pairs": 8,
+            "within_gap_close_pairs": 0,
+            "mean_loop_plddt": 74.95158386230469,
+            "model_sha256": "c366dc6fdae83f00c25cf5104012127de515085bd924e8e327fcd6b6354c75b5"
+          }
+        ],
+        "full_assessment_sha256": "d7087bf193590d4fd7566818e1b0a4a94f8326aa4bb034cbb8a5d33294226302",
+        "gpu_peak_reserved_bytes": 5706350592,
+        "provider_masked_template_atoms": 2804,
+        "n_model_files_written": 8
+      }
+    }
+  },
+  "natural_case_summary": {
+    "methods": {
+      "promod3": {
+        "n_cases_given": 6,
+        "n_cases_with_admissible_selection": 6,
+        "n_candidates_screened": 1692,
+        "n_candidates_accepted": 274,
+        "median_seconds_to_first_accepted": 7.9766487835440785,
+        "median_selected_rmsd_on_paired_cases_angstrom": 5.327897715924765
+      },
+      "patchr": {
+        "n_cases_given": 6,
+        "n_cases_with_admissible_selection": 3,
+        "n_candidates_screened": 48,
+        "n_candidates_accepted": 14,
+        "median_seconds_to_first_accepted": 89.90485901990905,
+        "median_selected_rmsd_on_paired_cases_angstrom": 2.1222563491794486
+      }
+    },
+    "paired_cases": [
+      "9VV8",
+      "9JWR",
+      "9EWP"
+    ],
+    "cases_with_an_admissible_selection_by_elapsed_seconds": {
+      "30": {
+        "promod3": 6,
+        "patchr": 0
+      },
+      "60": {
+        "promod3": 6,
+        "patchr": 0
+      },
+      "90": {
+        "promod3": 6,
+        "patchr": 2
+      },
+      "130": {
+        "promod3": 6,
+        "patchr": 3
+      }
+    }
+  },
+  "no_local_pre_cutoff_sequence_hit_at_40_percent_subset": {
+    "methods": {
+      "promod3": {
+        "n_cases_given": 2,
+        "n_cases_with_admissible_selection": 2,
+        "n_candidates_screened": 785,
+        "n_candidates_accepted": 142,
+        "median_seconds_to_first_accepted": 8.263581753475592,
+        "median_selected_rmsd_on_paired_cases_angstrom": 5.327897715924765
+      },
+      "patchr": {
+        "n_cases_given": 2,
+        "n_cases_with_admissible_selection": 1,
+        "n_candidates_screened": 16,
+        "n_candidates_accepted": 6,
+        "median_seconds_to_first_accepted": 89.90485901990905,
+        "median_selected_rmsd_on_paired_cases_angstrom": 0.7962950639456213
+      }
+    },
+    "paired_cases": [
+      "9JWR"
+    ],
+    "cases_with_an_admissible_selection_by_elapsed_seconds": {
+      "30": {
+        "promod3": 2,
+        "patchr": 0
+      },
+      "60": {
+        "promod3": 2,
+        "patchr": 0
+      },
+      "90": {
+        "promod3": 2,
+        "patchr": 1
+      },
+      "130": {
+        "promod3": 2,
+        "patchr": 1
+      }
+    }
+  },
+  "test_limits": [
+    "The newly deposited crystals can have older experimental sequence analogues.",
+    "RCSB counts local alignments. Alignment coverage is shown for the first five matches per query.",
+    "Generation and MolSysMT screens consume the same wall clock. Backend internal sampling and hardware differ.",
+    "No experimental RMSD is available for the actual deposited gap in 1CEN.",
+    "The input atom coordinates and mappings survived exactly. Preparation on the expanded output axis can drop B factors and occupancy, which are still available in the staged source."
+  ],
+  "driver_sha256": {
+    "stage_natural.py": "a30235d42c6e15a5e75a55fbc7dc595f6ac44e01e0080eef898e6eff21f40d00",
+    "stage_template.py": "1e153b65b553cec2c4675ce91a22b641173895c4cd66c900a3277e410891491f",
+    "stream_promod.py": "61b84efd409dea80ccaa13783dc06abd385d8cebfc44b34a7f449a41d0074cae",
+    "run_cell.py": "93afc94c69ee10458bd76354dda2442b143f5993690930d7a1d8e3126ef51df1",
+    "run_campaign.sh": "ef614006b7ca516524919ee8af37619221145c6e80de533bc96a3af110d003f7",
+    "audit_old_matches.py": "e3d327df2f316cca4d7aef0c6468bbef955a2810343d119d1bca0680e37c4421",
+    "summarize_natural.py": "2aebe5ea5ebbb930928e62e5c9e78fca2581e5a4b039e631fd6c597f8aea822b"
+  }
+}

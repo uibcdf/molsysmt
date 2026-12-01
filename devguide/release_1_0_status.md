@@ -1580,6 +1580,79 @@ monomers, one gap each. Further evidence needs natural proteins and
 the same admission checks.
 [Plan, measurements and provenance](../devtools/data/loop_patchr_post_cutoff_qualification_20261201.json).
 
+#### Comparing natural-protein loops under equal wall-time limits
+
+The frozen panel used six natural-sequence X-ray protein constructs
+deposited after 2023-06-01 and released in 2024–2026. Each case used one
+internal 6–12-residue span in author chain A and two observed flanking
+residues on each side. The span had to pass the common geometry checks
+in the experimental structure and avoid disulfides. Both engines
+received the same ordered heavy atoms and coordinates from the
+isolated chain. For the deposited 1CEN gap, the native screen used
+the complete original environment, including ligand and waters.
+
+The 130 s budget started before imports and covered provider startup,
+generation, receipt and native geometry checks. A result counted
+when its geometry check finished within that time. Each service had
+one CPU equivalent and an 8 GiB host RAM limit. PATCHR used a single
+RTX 2080 Ti in FP32 and requested eight samples, 30 diffusion steps,
+one recycling step and seed 689, with an empty MSA. ProMod3 streamed
+its ranked, screened CCD fragments until the search or budget was
+exhausted. The ProMod3 donor screen excluded the target and donors
+with at least 40% sequence identity and 80% target coverage.
+Both arms kept the first geometry-admissible candidate in provider
+order and performed no MolSysMT relaxation.
+
+The RCSB sequence audit returns zero pre-cutoff hits at 40% for 9EPT
+and 9JWR. The two 9VV8 hits align only about 12% of its sequence.
+9EWP has a 59.3%-identity hit spanning 90% of the query, and older
+8VLK homologues reach 100% identity. The bulk 30DA query timed out,
+and direct comparison establishes full identity to the 1977 entry
+1LYZ. Newly deposited crystals can have related earlier structures.
+[Boltz-2 structural data](https://pmc.ncbi.nlm.nih.gov/articles/PMC12262699/) ·
+[RCSB sequence search](https://search.rcsb.org/) ·
+[Historical 1LYZ crystal](https://www.rcsb.org/structure/1LYZ).
+
+The table gives backbone RMSD in Å for the first admissible candidate,
+followed by the fraction of assessed candidates that passed. RMSD
+used N, Cα, C and O in the observed coordinate system after the
+selection was frozen.
+
+| Crystal | Gap length | ProMod3 | PATCHR |
+| --- | ---: | ---: | ---: |
+| 8VLK | 6 | 3.533 (92/552) | — (0/8) |
+| 9VV8 | 8 | 3.380 (5/9) | 2.122 (5/8) |
+| 9EPT | 8 | 5.401 (60/616) | — (0/8) |
+| 30DA | 9 | 4.773 (3/107) | — (0/8) |
+| 9JWR | 11 | 5.328 (82/169) | 0.796 (6/8) |
+| 9EWP | 12 | 6.755 (32/239) | 2.441 (3/8) |
+| 1CEN | 6 | — (9/66) | — (0/8) |
+
+ProMod3 found an admissible candidate in 6/6 natural cases and
+PATCHR in 3/6, after screening 1692 and 48
+candidates, respectively. Median time to the first admissible
+candidate among each method's successes was 7.98 and
+89.90 s. The paired cases were 9VV8, 9JWR, 9EWP, with median selected
+RMSDs of 5.328 Å for ProMod3 and 2.122 Å for PATCHR.
+The receipt includes the lowest RMSD among admissible candidates as
+an oracle statistic. Larger searches can yield a close candidate
+well below the first admissible rank.
+
+For 8VLK, the right terminal C–N bond in every raw PATCHR prediction
+was about 1.33–1.35 Å. Insertion with the observed anchors fixed
+gave 1.57–2.04 Å and failed the common upper bound. All eight 30DA
+PATCHR insertions had the same short nonbonded contact between two
+arginine side chains. For 1CEN, 9 of
+66 ProMod3 candidates passed
+and 0 of 8
+PATCHR candidates passed. Every PATCHR sample contacted retained
+waters inside the screening cutoff. ProMod3's first pass was rank
+3. Its reopened H5MSM retained all 3,048
+observed atom coordinates and contained 59 generated atoms. RMSD
+is unavailable for this actual gap. The insertion can omit B factors
+and occupancies on the expanded atom axis.
+[Protocol and measurements](../devtools/data/loop_natural_wall_qualification_20261201.json).
+
 #### Evidence required for closure
 
 - Demonstrate at least one documented, reproducible route for loops longer
