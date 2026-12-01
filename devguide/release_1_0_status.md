@@ -652,6 +652,12 @@ same refined candidates, and `62f7ea718` for the paired CCD and KIC comparison.
   [closure evidence](#evidence-required-for-closure) are open under
   [Forgejo #689](https://git.uibcdf.org/MolI/molsysmt/issues/689).
   [Shortlist comparison](#comparing-diverse-shortlists-on-independent-observed-loops).
+- **Statistical-potential comparison.** In the same development panel,
+  DOPE improved the first admissible 1IXH candidate and yielded no
+  admissible candidate for 1DS1. Fiser/Melo admitted two 1DS1 candidates,
+  with higher RMSD than the one selected by clashes. Keep the original
+  clash order as the reference for further shortlist experiments.
+  [IMP comparison](#comparing-dope-and-fisermelo-preselection).
 
 For a fresh replay, set `references` to the directory with the two
 [reference mmCIF files](#experimental-promod3-integration-and-held-out-controls)
@@ -1419,6 +1425,75 @@ with `--candidate <id> --modes omega_restraints`. Save receipts as `<id>.json`
 in one directory. `qualify_loop_shortlists compare` reads them and the frozen
 plan. Optional `<id>.exit` and `<id>.time` files contain each process exit code
 and GNU `time` output from `-f '%e %M'`.
+
+#### Comparing DOPE and Fiser/Melo preselection
+
+**2026-11-30, ixtlilton.** The development comparison reused the 442 raw
+fragment and CCD candidates from 1CTQ, 1IXH, 1D4O and 1DS1. An isolated
+conda-forge IMP 2.25.0 interpreter evaluated `DopePairScore` and
+`LoopStatisticalPairScore`. The worker received the observed chain and the
+candidate coordinates in angstroms. Both scores used pairs within 15 Å
+involving at least one generated atom. The calculation excluded same-group
+pairs and separate ligand and solvent groups. MolSysMT used the full
+observed system for its geometry screen and fixed-atom refinement.
+[DOPE](https://pmc.ncbi.nlm.nih.gov/articles/PMC2242414/) ·
+[Fiser/Melo](https://pmc.ncbi.nlm.nih.gov/articles/PMC2144714/) ·
+[IMP scoring API](https://integrativemodeling.org/latest/doc/ref/namespaceIMP_1_1atom.html).
+
+All generated heavy atoms had a type in both potentials. Each potential used
+the same set of typed observed atoms. The terminal oxygen in 1IXH and 1DS1
+lacked a DOPE type and was excluded from both scores. An isolated control
+reproduced the two score terms by summing eligible atom pairs directly. A
+replay in reverse candidate order reproduced all 120 1IXH scores exactly.
+
+Each potential ranked the unrelaxed candidates by ascending score and used
+the original clash order to break ties. Each arm kept six candidates with
+standard L Cα handedness, applied the existing `omega_restraints` profile
+and selected the first admissible candidate in its own order. The original
+clash arm used the same pool and budget. A shared refinement receipt was
+accepted after checking its case, source checksum, assessment, candidate
+ID and refinement profile. The full orders were frozen before comparing
+with the reserved coordinates. The previously inspected four cases are a
+development panel for this scoring comparison.
+
+The table gives backbone RMSD in angstroms for the first admissible refined
+candidate. Parentheses show the number of admissible candidates out of six.
+
+| Case | Clash order | DOPE | Fiser/Melo |
+| --- | ---: | ---: | ---: |
+| 1CTQ | 0.458 (6) | 0.467 (3) | 0.467 (6) |
+| 1IXH | 5.504 (6) | 4.967 (5) | 5.331 (6) |
+| 1D4O | 0.540 (3) | 1.036 (5) | 8.062 (4) |
+| 1DS1 | 3.155 (1) | — (0) | 7.516 (2) |
+
+The scores took 9.82 s across the four cases. The comparison used 57
+distinct refinement receipts, with 25 reused and 32 newly executed.
+Clash order retained the lowest best-of-six RMSD in 1IXH at 4.647 Å.
+DOPE recovered the same best-of-six as clash order in 1D4O at 0.540 Å.
+The results retain clash order as the reference and support examining the
+effect of local geometry repair before applying statistical preselection.
+
+The prior 1IXH diagnostic candidate at 2.630 Å after relaxation ranked 60th
+by clashes, 78th by DOPE and 115th by Fiser/Melo on the raw coordinates.
+Its internal loop term ranked 119th by DOPE and 120th by Fiser/Melo. The
+two internal terms decreased when the same candidate was scored after
+relaxation. This diagnostic uses both poses from an already examined
+candidate. It measures score sensitivity to refinement outside the
+six-candidate comparison.
+[Measurements and provenance](../devtools/data/loop_statistical_potential_qualification_20261130.json).
+
+To reproduce the ranking, use the four fragment batches, staged sources,
+assessments and diagnoses from the shortlist comparison. In the MolSysMT
+interpreter, call `qualify_loop_potential_ranking stage` with the staged case,
+fragment batch, output JSON path and `--reference-directory`. Run
+`devtools/scripts/_imp_loop_potential_worker.py` with an isolated IMP
+interpreter and the input and output JSON paths. In MolSysMT, use
+`qualify_loop_potential_ranking plan` with the assessment, diagnosis,
+scoring input, scores and output plan. Use `--complete-fixed-termini` for
+1CTQ and 1D4O. Refine the IDs in `refine_once` with the existing commands
+or supply matching receipts. Run `qualify_loop_potential_ranking compare`
+with the same inputs, the frozen plan and the receipt directory.
+[IMP installation](https://integrativemodeling.org/download-anaconda.html).
 
 #### Evidence required for closure
 

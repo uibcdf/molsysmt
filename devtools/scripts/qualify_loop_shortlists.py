@@ -88,6 +88,11 @@ def compare(assessment, diagnosis, plan_path, receipts):
         ),
     ):
         raise ValueError("The frozen shortlist plan does not match the inputs.")
+    return compare_frozen_plan(assessment, plan_path, frozen, receipts)
+
+
+def compare_frozen_plan(assessment, plan_path, frozen, receipts):
+    """Evaluate receipts after the caller has verified its frozen selection."""
     batch = json.loads(assessment.read_text())
     by_id = {row["candidate_id"]: row for row in batch["candidates"]}
     evidence = {}

@@ -1,0 +1,4289 @@
+{
+  "schema": "molsysmt.loop_statistical_potential_qualification@1",
+  "date": "2026-11-30",
+  "host": "ixtlilton",
+  "platform": "Linux x86_64",
+  "cpu": "Intel Xeon E5-2630 v4",
+  "python": "3.14.10",
+  "numpy": "2.5.5",
+  "openmm": "8.6.1",
+  "base_commit": "2eade75d9",
+  "baseline_record": "loop_shortlist_qualification_20261130.json",
+  "baseline_sha256": "1c25eb28ee04d511d80c536948cf0df58f387c71c7a692b15c788eafc3cc9342",
+  "forcefield_resources_sha256": {
+    "amber14-all.xml": "96d635545c36ce248e37d23ea82fa05ce4d2e1a6a42cd6d0ec5db3cfe30ca44c",
+    "amber14/protein.ff14SB.xml": "d9f9779c09d67cd5f8bc657692f174ffab14c469dfd06d560ac1899fa7e976b8",
+    "amber14/tip3p.xml": "3f4b188dbcb6c02863230eaca231e927fb6bf3307ce947d8a50d0f46f6dd83d9"
+  },
+  "rust_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+  "source_file_sha256": {
+    "devtools/scripts/_imp_loop_potential_worker.py": "4fa57e752393ecc65ef050f797ea604ab4535a8576b61a9a0c3026f522f6c774",
+    "devtools/scripts/qualify_loop_potential_ranking.py": "080b270de8d3f4ce466b49760f3c5a35f89bb3afb8f3b213700035d2d22d674c",
+    "devtools/scripts/qualify_loop_shortlists.py": "ea32018c4d8f53c131d11d5657fea91f6369813197fe11b77fe2c0620c36b416",
+    "devtools/scripts/qualify_loop_refinement.py": "49a5147846c809ce3d1ed42fa5e72ff4e21709bb99fa096fde4644d5eb3cd5d3",
+    "devtools/scripts/qualify_loop_candidates.py": "e67b9421596909f1cf6993c7d3e2d39158634220dc66b32d9e718b18b8c14af7",
+    "molsysmt/build/_loop_modeling.py": "9dcb76dbfcb32b4a65b685bc145831e3c0cb3047987150438d2a82c5905a07f9"
+  },
+  "provider": {
+    "package": {
+      "name": "imp",
+      "version": "2.25.0",
+      "build": "py312hf9f6dc0_3",
+      "subdir": "linux-64",
+      "url": "https://conda.anaconda.org/conda-forge/linux-64/imp-2.25.0-py312hf9f6dc0_3.conda",
+      "sha256": "a743fd190db1021f02b5de22887aab84a6910597532833acaeaf56d9c200a699"
+    },
+    "lock_sha256": "d833a6523fb9e42e486793ecf0eae7a062fbf63c87668b2e53f4f0e05698deb9",
+    "score_tables_sha256": {
+      "dope_score.lib": "ffc835f5d126c6870c496d3c96faf054db0f7ce4bbc6406dc34f3f82d1b07d1e",
+      "melo_score.lib": "d400bab1040bfb05e04861b5f912e7c654e8f4b1dbf2ff1ea364d018f09025fe"
+    },
+    "installation": {
+      "wall_seconds": 100.43,
+      "peak_process_rss_kib": 1499808
+    }
+  },
+  "scoring_control": {
+    "direct_pair_check": true,
+    "reversed_sequence_reproduced": 120,
+    "max_absolute_score_difference": 0.0
+  },
+  "limits": {
+    "max_refinements_per_arm": 6,
+    "max_scoring_seconds_per_case": 100,
+    "max_refinement_seconds_per_candidate": 90,
+    "worker_threads": 1,
+    "concurrent_independent_refinement_workers": 2,
+    "address_space_limit_gib_per_process": 4,
+    "timing_scope": "Fresh processes and standard OS caches. Per-arm refinement time includes matched receipts from the earlier benchmark."
+  },
+  "cases": [
+    {
+      "schema": "molsysmt.loop_shortlist_comparison@1",
+      "case": "1ctq-8",
+      "source_sha256": "157a817e39cd7cb8111063c2a4b71cb74ea73af77614113017b550320d869e1e",
+      "plan_sha256": "6ab195214a63e94fb06dd69f141f7a65fe8a0771124e538f9b81ddd4c1e5e040",
+      "raw_candidates": 82,
+      "raw_best_backbone_rmsd_angstrom": 0.5030830263114199,
+      "best_accepted_backbone_rmsd_angstrom": 0.4478823589836434,
+      "arms": {
+        "clash_order": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            37,
+            35,
+            49,
+            46,
+            16,
+            62
+          ],
+          "selected_id": 37,
+          "selected_backbone_rmsd_angstrom": 0.4579604131688778,
+          "best_backbone_rmsd_angstrom": 0.4478823589836434,
+          "refinement_wall_seconds": 73.8,
+          "frozen_candidate_ids": [
+            37,
+            35,
+            49,
+            46,
+            16,
+            62
+          ]
+        },
+        "dope": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            46,
+            56,
+            30
+          ],
+          "selected_id": 46,
+          "selected_backbone_rmsd_angstrom": 0.4668744958919679,
+          "best_backbone_rmsd_angstrom": 0.4668744958919679,
+          "refinement_wall_seconds": 96.77,
+          "frozen_candidate_ids": [
+            38,
+            46,
+            58,
+            67,
+            56,
+            30
+          ]
+        },
+        "fiser_melo": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            46,
+            62,
+            56,
+            40,
+            27,
+            2
+          ],
+          "selected_id": 46,
+          "selected_backbone_rmsd_angstrom": 0.4668744958919679,
+          "best_backbone_rmsd_angstrom": 0.4668744958919679,
+          "refinement_wall_seconds": 80.1,
+          "frozen_candidate_ids": [
+            46,
+            62,
+            56,
+            40,
+            27,
+            2
+          ]
+        }
+      },
+      "refinements": {
+        "37": {
+          "exit_code": 0,
+          "wall_seconds": 11.71,
+          "peak_process_rss_kib": 326816,
+          "status": "accepted",
+          "receipt_sha256": "a9d2b8a1cf810ad351a871177b5ec0bb8d2160bef9e3b8a123faac641a12a945",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 0.9207775897954655,
+          "backbone_rmsd_angstrom": 0.4579604131688778,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13312845060564688,
+            0.13413305649586654
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -330.02879864093137,
+              "loop_environment": -554.5113201170861,
+              "total": -884.5401187580176
+            },
+            "fiser_melo": {
+              "loop_loop": 214.11245343539716,
+              "loop_environment": 82.2224665238295,
+              "total": 296.3349199592267
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 1,
+            "dope": 15,
+            "fiser_melo": 16
+          }
+        },
+        "35": {
+          "exit_code": 0,
+          "wall_seconds": 12.31,
+          "peak_process_rss_kib": 327140,
+          "status": "accepted",
+          "receipt_sha256": "40f889a7f3807b03f1dbe7d8fbce933a6c67e6b342e5440eb56f37317486bc53",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 0.678148974469302,
+          "backbone_rmsd_angstrom": 0.4478823589836434,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13303551016647908,
+            0.13473662594676095
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -327.72717245404067,
+              "loop_environment": -587.820447574236,
+              "total": -915.5476200282767
+            },
+            "fiser_melo": {
+              "loop_loop": 216.554878761539,
+              "loop_environment": 53.217741598255394,
+              "total": 269.77262035979436
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 2,
+            "dope": 8,
+            "fiser_melo": 10
+          }
+        },
+        "49": {
+          "exit_code": 0,
+          "wall_seconds": 11.26,
+          "peak_process_rss_kib": 326476,
+          "status": "accepted",
+          "receipt_sha256": "4dded3649df4b48902d388de03efca1311d998c727526b171d053914f75c8acd",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 1.2947515788261366,
+          "backbone_rmsd_angstrom": 0.8417344701489708,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13152950033304606,
+            0.1342787091931561
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -287.16360358142566,
+              "loop_environment": -360.4202418835311,
+              "total": -647.5838454649568
+            },
+            "fiser_melo": {
+              "loop_loop": 240.52317238691214,
+              "loop_environment": 146.33559660426494,
+              "total": 386.85876899117704
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 3,
+            "dope": 45,
+            "fiser_melo": 52
+          }
+        },
+        "46": {
+          "exit_code": 0,
+          "wall_seconds": 12.67,
+          "peak_process_rss_kib": 327220,
+          "status": "accepted",
+          "receipt_sha256": "13127a9da6d0e054547e106d95d55987e078a9e9fb93c74525164f63d4820605",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 0.8610374227284692,
+          "backbone_rmsd_angstrom": 0.4668744958919679,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13287225361210195,
+            0.1350371020156188
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -331.46824569376946,
+              "loop_environment": -629.0287763880922,
+              "total": -960.4970220818616
+            },
+            "fiser_melo": {
+              "loop_loop": 206.42408466550972,
+              "loop_environment": 39.691177673547465,
+              "total": 246.11526233905718
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 4,
+            "dope": 2,
+            "fiser_melo": 1
+          }
+        },
+        "16": {
+          "exit_code": 0,
+          "wall_seconds": 12.07,
+          "peak_process_rss_kib": 326544,
+          "status": "accepted",
+          "receipt_sha256": "31207dbeaab71d0b08009c7e2008fe4e628df3d5c01ea058aa1ea52f8b23ace2",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 0.9718623376323919,
+          "backbone_rmsd_angstrom": 0.6256385915292004,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13188203280356423,
+            0.13502055809508878
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -323.4472482751069,
+              "loop_environment": -475.297576506889,
+              "total": -798.7448247819959
+            },
+            "fiser_melo": {
+              "loop_loop": 209.46332484313666,
+              "loop_environment": 108.89789882368154,
+              "total": 318.3612236668182
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 5,
+            "dope": 31,
+            "fiser_melo": 27
+          }
+        },
+        "62": {
+          "exit_code": 0,
+          "wall_seconds": 13.78,
+          "peak_process_rss_kib": 326896,
+          "status": "accepted",
+          "receipt_sha256": "348e40417e7ef456ed71c42e86a23ee7ab92a918943fd257411c56a554b0d39b",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 1.3297043003044509,
+          "backbone_rmsd_angstrom": 1.2894903901794283,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13369358906344314,
+            0.1349816748610318
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -326.9881932245224,
+              "loop_environment": -574.8712220199237,
+              "total": -901.8594152444462
+            },
+            "fiser_melo": {
+              "loop_loop": 216.0028363655756,
+              "loop_environment": 38.652736548711474,
+              "total": 254.65557291428706
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 6,
+            "dope": 11,
+            "fiser_melo": 2
+          }
+        },
+        "38": {
+          "exit_code": 0,
+          "wall_seconds": 13.74,
+          "peak_process_rss_kib": 326744,
+          "status": "rejected_geometry",
+          "receipt_sha256": "ddbb4a31fac6ad39c771ee363d76bad5ce8d3bfab1635c09d6a70c38f3574309",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 3.0480436966257796,
+          "backbone_rmsd_angstrom": 2.9456585732285636,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 1,
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13284213663125627,
+            0.13581604210185289
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -274.71743370710124,
+              "loop_environment": -717.5289207245481,
+              "total": -992.2463544316494
+            },
+            "fiser_melo": {
+              "loop_loop": 222.4511311667608,
+              "loop_environment": 54.92962382879649,
+              "total": 277.3807549955573
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 47,
+            "dope": 1,
+            "fiser_melo": 13
+          }
+        },
+        "58": {
+          "exit_code": 0,
+          "wall_seconds": 21.78,
+          "peak_process_rss_kib": 327636,
+          "status": "rejected_geometry",
+          "receipt_sha256": "5cafad7c4fee800125b85b7082934f9f9d85a09767e10517840aec4979d1182f",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 2.4670909796825886,
+          "backbone_rmsd_angstrom": 1.9289131477224652,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            149
+          ],
+          "terminal_cn_distances_nm": [
+            0.1337418606627766,
+            0.13123736363126084
+          ],
+          "reused": false,
+          "convergence_stop_reason": "iteration_budget",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -274.94071178403533,
+              "loop_environment": -685.077673874616,
+              "total": -960.0183856586514
+            },
+            "fiser_melo": {
+              "loop_loop": 225.3738273658219,
+              "loop_environment": 44.245345242971624,
+              "total": 269.6191726087935
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 38,
+            "dope": 3,
+            "fiser_melo": 9
+          }
+        },
+        "67": {
+          "exit_code": 0,
+          "wall_seconds": 19.36,
+          "peak_process_rss_kib": 327088,
+          "status": "rejected_geometry",
+          "receipt_sha256": "e528293f0fb69cfa70b0e448117231057eb7f6278abdf20de06dc90ee698fcef",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 2.7517637520012013,
+          "backbone_rmsd_angstrom": 2.493929094447453,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13409839104844157,
+            0.1403518036462211
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -264.09047674112037,
+              "loop_environment": -683.3116497013624,
+              "total": -947.4021264424828
+            },
+            "fiser_melo": {
+              "loop_loop": 252.74992672471575,
+              "loop_environment": 43.78072716739338,
+              "total": 296.5306538921091
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 39,
+            "dope": 4,
+            "fiser_melo": 17
+          }
+        },
+        "56": {
+          "exit_code": 0,
+          "wall_seconds": 14.88,
+          "peak_process_rss_kib": 327100,
+          "status": "accepted",
+          "receipt_sha256": "78608b3bf4d1af7952464c7e8a37db43563942c496ba1351a719dff5aec43783",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 0.8647718074405867,
+          "backbone_rmsd_angstrom": 0.5094554729909271,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13286194248868882,
+            0.134083002025407
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -309.30562291952316,
+              "loop_environment": -616.9184765098654,
+              "total": -926.2240994293886
+            },
+            "fiser_melo": {
+              "loop_loop": 220.02171467863994,
+              "loop_environment": 37.6871443443135,
+              "total": 257.70885902295345
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 10,
+            "dope": 5,
+            "fiser_melo": 3
+          }
+        },
+        "30": {
+          "exit_code": 0,
+          "wall_seconds": 14.34,
+          "peak_process_rss_kib": 326788,
+          "status": "accepted",
+          "receipt_sha256": "7b8e94d390c1ef79e5589a415e65716ed7760996d5eafc7d39555a18efdf6147",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 1.0785823514654074,
+          "backbone_rmsd_angstrom": 0.8826391933108981,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13315868055461708,
+            0.13515210827950755
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -325.92427037607376,
+              "loop_environment": -600.1018018540129,
+              "total": -926.0260722300867
+            },
+            "fiser_melo": {
+              "loop_loop": 209.66061334443808,
+              "loop_environment": 58.00469914645312,
+              "total": 267.6653124908912
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 20,
+            "dope": 6,
+            "fiser_melo": 8
+          }
+        },
+        "40": {
+          "exit_code": 0,
+          "wall_seconds": 15.59,
+          "peak_process_rss_kib": 327224,
+          "status": "accepted",
+          "receipt_sha256": "4b8d708ea1838092f555d5ce80c63b00b4235835171889262852ebc75063b102",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 0.8040857562917566,
+          "backbone_rmsd_angstrom": 0.8732019176859179,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1339042166269235,
+            0.1342960051504619
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -322.74978950081083,
+              "loop_environment": -600.470517165073,
+              "total": -923.2203066658839
+            },
+            "fiser_melo": {
+              "loop_loop": 215.37300446141464,
+              "loop_environment": 43.44774673896242,
+              "total": 258.82075120037706
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 13,
+            "dope": 7,
+            "fiser_melo": 4
+          }
+        },
+        "27": {
+          "exit_code": 0,
+          "wall_seconds": 10.28,
+          "peak_process_rss_kib": 327048,
+          "status": "accepted",
+          "receipt_sha256": "533e46c4818bc26c93f5e1dd3f8b448bad47d21538fc24fde4da103310954df7",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 1.5260278549124306,
+          "backbone_rmsd_angstrom": 1.3193394533789788,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13418262960643418,
+            0.13497342169802884
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -299.95837592199797,
+              "loop_environment": -591.8832178363318,
+              "total": -891.8415937583297
+            },
+            "fiser_melo": {
+              "loop_loop": 218.865890004977,
+              "loop_environment": 41.29257908733164,
+              "total": 260.1584690923086
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 24,
+            "dope": 13,
+            "fiser_melo": 5
+          }
+        },
+        "2": {
+          "exit_code": 0,
+          "wall_seconds": 12.9,
+          "peak_process_rss_kib": 326652,
+          "status": "accepted",
+          "receipt_sha256": "0ec898044b18c81e19752c4a0ebddf3e6c9662df468c670c303b2ab737b0b596",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 1.1661657400335106,
+          "backbone_rmsd_angstrom": 0.609828655187611,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13272574833514547,
+            0.13419714214088116
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -308.07512259384214,
+              "loop_environment": -558.3350510497476,
+              "total": -866.4101736435897
+            },
+            "fiser_melo": {
+              "loop_loop": 222.30802129813083,
+              "loop_environment": 42.24071841458653,
+              "total": 264.54873971271735
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 11,
+            "dope": 18,
+            "fiser_melo": 6
+          }
+        }
+      },
+      "scoring": {
+        "schema": "molsysmt.loop_potential_scores@1",
+        "case": "1ctq-8",
+        "source_sha256": "157a817e39cd7cb8111063c2a4b71cb74ea73af77614113017b550320d869e1e",
+        "imp_version": "2.25.0",
+        "cutoff_angstrom": 15.0,
+        "context": "same-chain heavy atoms; same-group and observed-observed pairs excluded",
+        "tables_sha256": {
+          "dope_score.lib": "ffc835f5d126c6870c496d3c96faf054db0f7ce4bbc6406dc34f3f82d1b07d1e",
+          "melo_score.lib": "d400bab1040bfb05e04861b5f912e7c654e8f4b1dbf2ff1ea364d018f09025fe"
+        },
+        "observed_system_atoms": 1544,
+        "observed_chain_heavy_atoms": 1264,
+        "scored_observed_chain_heavy_atoms": 1264,
+        "scored_loop_heavy_atoms": 58,
+        "untyped_observed_atoms": {
+          "dope": [],
+          "fiser_melo": []
+        },
+        "elapsed_seconds": 0.9236147811170667,
+        "score_input_sha256": "7866ee4f5394cf3837a3a7f29a9e5a1de88df5206bb68aeb3a479634f7f00050"
+      },
+      "scoring_process": {
+        "wall_seconds": 1.28,
+        "peak_process_rss_kib": 103564
+      },
+      "scores_sha256": "0951258333a9666ca26a9924d2f2d17b6bab7fd366c5dd6b39b00726cf7f47d9",
+      "comparison_sha256": "bdccb8d3ea94027339572587e614018a5902269328317c5b5c3377fd826ff89c",
+      "reference": {
+        "pdb_id": "1CTQ",
+        "withheld_author_group_ids": [
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151
+        ],
+        "coordinate_sha256": "157a817e39cd7cb8111063c2a4b71cb74ea73af77614113017b550320d869e1e",
+        "withheld_residues": [
+          "THR",
+          "SER",
+          "ALA",
+          "LYS",
+          "THR",
+          "ARG",
+          "GLN",
+          "GLY"
+        ]
+      },
+      "refinement_profile": {
+        "hydrogen_pH": 7.0,
+        "hydrogen_seed": 711,
+        "max_iterations": 350,
+        "obstacle_distance_nm": 0.2,
+        "obstacle_stiffness_kj_per_mol_nm2": 5000.0,
+        "omega_stiffness_kj_per_mol": 100.0,
+        "complete_fixed_termini": true
+      },
+      "ranks": {
+        "clash_order": [
+          37,
+          35,
+          49,
+          46,
+          16,
+          62,
+          44,
+          64,
+          47,
+          56,
+          2,
+          51,
+          40,
+          75,
+          34,
+          53,
+          17,
+          65,
+          60,
+          30,
+          33,
+          0,
+          8,
+          27,
+          22,
+          1,
+          48,
+          32,
+          69,
+          5,
+          29,
+          42,
+          55,
+          6,
+          39,
+          50,
+          7,
+          58,
+          67,
+          54,
+          71,
+          68,
+          45,
+          63,
+          77,
+          72,
+          38,
+          20,
+          57,
+          36,
+          21,
+          10,
+          28,
+          66,
+          14,
+          9,
+          11,
+          52,
+          76,
+          31,
+          13,
+          79,
+          74,
+          25,
+          81,
+          24,
+          70,
+          43,
+          3,
+          19,
+          78,
+          82,
+          61,
+          26,
+          4,
+          41,
+          18,
+          12,
+          80,
+          23,
+          15,
+          59
+        ],
+        "dope": [
+          38,
+          46,
+          58,
+          67,
+          56,
+          30,
+          40,
+          35,
+          55,
+          7,
+          62,
+          47,
+          27,
+          6,
+          37,
+          0,
+          25,
+          2,
+          20,
+          64,
+          51,
+          32,
+          44,
+          76,
+          8,
+          29,
+          33,
+          66,
+          48,
+          9,
+          16,
+          34,
+          74,
+          52,
+          71,
+          11,
+          28,
+          77,
+          65,
+          14,
+          81,
+          36,
+          45,
+          53,
+          49,
+          22,
+          17,
+          63,
+          24,
+          13,
+          54,
+          5,
+          1,
+          70,
+          60,
+          68,
+          79,
+          69,
+          57,
+          19,
+          75,
+          50,
+          39,
+          72,
+          43,
+          41,
+          4,
+          31,
+          78,
+          42,
+          10,
+          21,
+          3,
+          26,
+          82,
+          12,
+          15,
+          80,
+          59,
+          18,
+          61,
+          23
+        ],
+        "fiser_melo": [
+          46,
+          62,
+          56,
+          40,
+          27,
+          2,
+          47,
+          30,
+          58,
+          35,
+          64,
+          29,
+          38,
+          33,
+          32,
+          37,
+          67,
+          34,
+          51,
+          48,
+          55,
+          25,
+          1,
+          7,
+          11,
+          0,
+          16,
+          66,
+          8,
+          44,
+          6,
+          74,
+          28,
+          9,
+          13,
+          69,
+          77,
+          22,
+          57,
+          20,
+          14,
+          45,
+          52,
+          50,
+          63,
+          54,
+          71,
+          53,
+          75,
+          79,
+          76,
+          49,
+          65,
+          39,
+          81,
+          19,
+          36,
+          68,
+          17,
+          70,
+          60,
+          24,
+          72,
+          4,
+          43,
+          5,
+          42,
+          31,
+          41,
+          78,
+          3,
+          26,
+          21,
+          10,
+          82,
+          12,
+          15,
+          59,
+          61,
+          80,
+          18,
+          23
+        ]
+      }
+    },
+    {
+      "schema": "molsysmt.loop_shortlist_comparison@1",
+      "case": "1ixh-8",
+      "source_sha256": "be552eaf5e3bb1321671a2523e0952423f69de6dd6485e82822a2607e7da184b",
+      "plan_sha256": "1800354259241ce910e502ac08e467063fc4892ada19939005e10482ff12fd92",
+      "raw_candidates": 120,
+      "raw_best_backbone_rmsd_angstrom": 2.96660971540223,
+      "best_accepted_backbone_rmsd_angstrom": 4.6471208800801795,
+      "arms": {
+        "clash_order": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            136,
+            10,
+            299,
+            23,
+            131,
+            293
+          ],
+          "selected_id": 136,
+          "selected_backbone_rmsd_angstrom": 5.504356440603213,
+          "best_backbone_rmsd_angstrom": 4.6471208800801795,
+          "refinement_wall_seconds": 106.65,
+          "frozen_candidate_ids": [
+            136,
+            10,
+            299,
+            23,
+            131,
+            293
+          ]
+        },
+        "dope": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            131,
+            200,
+            240,
+            231,
+            153
+          ],
+          "selected_id": 131,
+          "selected_backbone_rmsd_angstrom": 4.9667152759748605,
+          "best_backbone_rmsd_angstrom": 4.729252855179075,
+          "refinement_wall_seconds": 120.23,
+          "frozen_candidate_ids": [
+            131,
+            39,
+            200,
+            240,
+            231,
+            153
+          ]
+        },
+        "fiser_melo": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            306,
+            208,
+            179,
+            293,
+            203,
+            15
+          ],
+          "selected_id": 306,
+          "selected_backbone_rmsd_angstrom": 5.330692851325216,
+          "best_backbone_rmsd_angstrom": 4.881450133390458,
+          "refinement_wall_seconds": 110.86,
+          "frozen_candidate_ids": [
+            306,
+            208,
+            179,
+            293,
+            203,
+            15
+          ]
+        }
+      },
+      "refinements": {
+        "136": {
+          "exit_code": 0,
+          "wall_seconds": 16.59,
+          "peak_process_rss_kib": 360860,
+          "status": "accepted",
+          "receipt_sha256": "8ed74d24d0c539611a78c674e7be2267bcb7ce530f799f9843897cc66d71e84a",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 5.2138506643352445,
+          "backbone_rmsd_angstrom": 5.504356440603213,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1340246188366759,
+            0.13349353511095838
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": 95.07445725490236,
+              "loop_environment": -254.98924556351636,
+              "total": -159.914788308614
+            },
+            "fiser_melo": {
+              "loop_loop": 270.4241498892023,
+              "loop_environment": 63.96121703316726,
+              "total": 334.38536692236954
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 1,
+            "dope": 117,
+            "fiser_melo": 84
+          }
+        },
+        "10": {
+          "exit_code": 0,
+          "wall_seconds": 18.72,
+          "peak_process_rss_kib": 360796,
+          "status": "accepted",
+          "receipt_sha256": "33e52a90fe32d3e34ea265d531af54087baaac88aff48e1a5380616e259604f6",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 4.975824325389145,
+          "backbone_rmsd_angstrom": 4.84083829245581,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13418378229093686,
+            0.13280416438605616
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -151.05907125796514,
+              "loop_environment": -351.1869071658337,
+              "total": -502.2459784237989
+            },
+            "fiser_melo": {
+              "loop_loop": 224.3175550173402,
+              "loop_environment": 73.7465548840582,
+              "total": 298.0641099013984
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 2,
+            "dope": 73,
+            "fiser_melo": 12
+          }
+        },
+        "299": {
+          "exit_code": 0,
+          "wall_seconds": 18.59,
+          "peak_process_rss_kib": 360796,
+          "status": "accepted",
+          "receipt_sha256": "d53951b24ef57001676558feeed2d20230d6901c9b48b1a2995ec3ab338dbd48",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 5.406138688251705,
+          "backbone_rmsd_angstrom": 5.416119904180063,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1341889727007757,
+            0.13314408021445526
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -192.0451881116266,
+              "loop_environment": -453.5521840829477,
+              "total": -645.5973721945743
+            },
+            "fiser_melo": {
+              "loop_loop": 231.0673306894908,
+              "loop_environment": 65.81056232158952,
+              "total": 296.87789301108035
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 3,
+            "dope": 48,
+            "fiser_melo": 10
+          }
+        },
+        "23": {
+          "exit_code": 0,
+          "wall_seconds": 17.29,
+          "peak_process_rss_kib": 360820,
+          "status": "accepted",
+          "receipt_sha256": "171960372dcccbfa49cd00c8c8561330d9fba7165a0411aa112691fd38c83ce5",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 4.240527541438864,
+          "backbone_rmsd_angstrom": 4.6471208800801795,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13324840839766489,
+            0.13319745056608112
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -191.99699076461027,
+              "loop_environment": -498.37133013971106,
+              "total": -690.3683209043213
+            },
+            "fiser_melo": {
+              "loop_loop": 243.36802968112883,
+              "loop_environment": 90.98631769971209,
+              "total": 334.3543473808409
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 4,
+            "dope": 33,
+            "fiser_melo": 83
+          }
+        },
+        "131": {
+          "exit_code": 0,
+          "wall_seconds": 22.57,
+          "peak_process_rss_kib": 361092,
+          "status": "accepted",
+          "receipt_sha256": "7736f711950821b1026dc32c5405edbeb4344416fa1b4ad00cf90463e344bfd7",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 4.4632924658289035,
+          "backbone_rmsd_angstrom": 4.9667152759748605,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13413663776235807,
+            0.1337854607461254
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -254.45862212338523,
+              "loop_environment": -566.0967453461614,
+              "total": -820.5553674695466
+            },
+            "fiser_melo": {
+              "loop_loop": 238.98689696383408,
+              "loop_environment": 66.2741868282901,
+              "total": 305.26108379212417
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 5,
+            "dope": 1,
+            "fiser_melo": 26
+          }
+        },
+        "293": {
+          "exit_code": 0,
+          "wall_seconds": 12.89,
+          "peak_process_rss_kib": 361172,
+          "status": "accepted",
+          "receipt_sha256": "1cda2e8a7edf44701a426fb98dda0e27737b0cdb2fd096845a7f8fe62a4e8c9a",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 4.809925970125919,
+          "backbone_rmsd_angstrom": 4.881450133390458,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13373588625490868,
+            0.13427900659294303
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -258.2081927010085,
+              "loop_environment": -452.84031707513157,
+              "total": -711.04850977614
+            },
+            "fiser_melo": {
+              "loop_loop": 226.01386441743477,
+              "loop_environment": 64.6077082826063,
+              "total": 290.62157270004104
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 6,
+            "dope": 23,
+            "fiser_melo": 4
+          }
+        },
+        "39": {
+          "exit_code": 0,
+          "wall_seconds": 28.35,
+          "peak_process_rss_kib": 360828,
+          "status": "rejected_geometry",
+          "receipt_sha256": "67233cce534b65df6e645e887be54246e68d792daf160822ba20faf6766cec91",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 4.032988590684343,
+          "backbone_rmsd_angstrom": 4.165624025074634,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13390920299574768,
+            0.13427901601570563
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -157.0809067231222,
+              "loop_environment": -661.3728094408339,
+              "total": -818.4537161639561
+            },
+            "fiser_melo": {
+              "loop_loop": 256.63472238826773,
+              "loop_environment": 139.4392753041806,
+              "total": 396.0739976924483
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 65,
+            "dope": 2,
+            "fiser_melo": 120
+          }
+        },
+        "200": {
+          "exit_code": 0,
+          "wall_seconds": 17.12,
+          "peak_process_rss_kib": 360428,
+          "status": "accepted",
+          "receipt_sha256": "4cbcc0c3ebf9e77d45af7c5aa116557b2db568ada146273b56bb02fc9ffe00c8",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 4.530705742585163,
+          "backbone_rmsd_angstrom": 4.729252855179075,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1338912579676108,
+            0.13432216912094358
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -260.9612260127208,
+              "loop_environment": -539.1475464769312,
+              "total": -800.108772489652
+            },
+            "fiser_melo": {
+              "loop_loop": 237.55236952141337,
+              "loop_environment": 65.75493638699429,
+              "total": 303.30730590840767
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 29,
+            "dope": 3,
+            "fiser_melo": 22
+          }
+        },
+        "240": {
+          "exit_code": 0,
+          "wall_seconds": 16.55,
+          "peak_process_rss_kib": 361068,
+          "status": "accepted",
+          "receipt_sha256": "ef6d2b5e8c0c9f5d7f98ce1c7b598d45cf23fa9df693012233f18e0076f53c2b",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 4.759990152540218,
+          "backbone_rmsd_angstrom": 4.81531173302031,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1338923104987983,
+            0.1346458382209963
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -223.1426192100815,
+              "loop_environment": -567.1032124128826,
+              "total": -790.2458316229641
+            },
+            "fiser_melo": {
+              "loop_loop": 248.0238376883171,
+              "loop_environment": 58.442601150442485,
+              "total": 306.4664388387596
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 21,
+            "dope": 4,
+            "fiser_melo": 28
+          }
+        },
+        "231": {
+          "exit_code": 0,
+          "wall_seconds": 20.51,
+          "peak_process_rss_kib": 360868,
+          "status": "accepted",
+          "receipt_sha256": "594af0fe8f737f91bb7cdb41a333b23c795e4d5276c0728c1ccd9485331dfcab",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 5.3644091507706,
+          "backbone_rmsd_angstrom": 5.436624584501056,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13433597167945704,
+            0.1338429286446937
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -224.1288046177274,
+              "loop_environment": -550.9119332496556,
+              "total": -775.040737867383
+            },
+            "fiser_melo": {
+              "loop_loop": 234.37620912452104,
+              "loop_environment": 77.98888224469353,
+              "total": 312.36509136921455
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 9,
+            "dope": 5,
+            "fiser_melo": 46
+          }
+        },
+        "153": {
+          "exit_code": 0,
+          "wall_seconds": 15.13,
+          "peak_process_rss_kib": 360880,
+          "status": "accepted",
+          "receipt_sha256": "efbe7db882693fba80627009c7ed5ee500696e7354ee9b02fd672215be476c78",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 4.637461341705727,
+          "backbone_rmsd_angstrom": 4.861201609528097,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13392729882373788,
+            0.1345980781062193
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -282.61473878227645,
+              "loop_environment": -482.10463556247896,
+              "total": -764.7193743447554
+            },
+            "fiser_melo": {
+              "loop_loop": 241.89500201958663,
+              "loop_environment": 63.897537919696944,
+              "total": 305.7925399392836
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 11,
+            "dope": 6,
+            "fiser_melo": 27
+          }
+        },
+        "306": {
+          "exit_code": 0,
+          "wall_seconds": 16.86,
+          "peak_process_rss_kib": 360772,
+          "status": "accepted",
+          "receipt_sha256": "716c4f11be9a485e04a0c389045cdfede791edbf4c59cd24cace58f9d5452eb7",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 5.237639381939267,
+          "backbone_rmsd_angstrom": 5.330692851325216,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1342540143512532,
+            0.13482237269771458
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -133.7910661306513,
+              "loop_environment": -529.1753407778671,
+              "total": -662.9664069085184
+            },
+            "fiser_melo": {
+              "loop_loop": 226.2003909408064,
+              "loop_environment": 55.8603857042588,
+              "total": 282.0607766450652
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 90,
+            "dope": 42,
+            "fiser_melo": 1
+          }
+        },
+        "208": {
+          "exit_code": 0,
+          "wall_seconds": 19.04,
+          "peak_process_rss_kib": 360944,
+          "status": "accepted",
+          "receipt_sha256": "dff938055578af6196b2ca94ff05cc90af9e5239a060bbfa67908583c8894600",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 5.605857716711905,
+          "backbone_rmsd_angstrom": 5.684223208758741,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13443249692009757,
+            0.13471601828526447
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -247.36712340173094,
+              "loop_environment": -309.38453239234184,
+              "total": -556.7516557940728
+            },
+            "fiser_melo": {
+              "loop_loop": 218.74602524374447,
+              "loop_environment": 71.41822273161009,
+              "total": 290.16424797535456
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 93,
+            "dope": 65,
+            "fiser_melo": 2
+          }
+        },
+        "179": {
+          "exit_code": 0,
+          "wall_seconds": 21.85,
+          "peak_process_rss_kib": 361680,
+          "status": "accepted",
+          "receipt_sha256": "af74beeed8708a85b73b5480e19759043915a2a0df9341a09a8854e886ee2426",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 7.711954946108292,
+          "backbone_rmsd_angstrom": 7.14994539383604,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1341397072417113,
+            0.13387029696145186
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -103.91750564816842,
+              "loop_environment": -276.1486042556031,
+              "total": -380.0661099037715
+            },
+            "fiser_melo": {
+              "loop_loop": 213.03800347265158,
+              "loop_environment": 77.32386409673623,
+              "total": 290.3618675693878
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 72,
+            "dope": 90,
+            "fiser_melo": 3
+          }
+        },
+        "203": {
+          "exit_code": 0,
+          "wall_seconds": 20.66,
+          "peak_process_rss_kib": 360332,
+          "status": "accepted",
+          "receipt_sha256": "0435c131cdee80fd1623e0f068674042e6bd10478d95186faee0791d93002ad9",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 5.476625658436237,
+          "backbone_rmsd_angstrom": 5.433588778682017,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1341914346169476,
+            0.13485456784354818
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -253.5772305377795,
+              "loop_environment": -268.6142939061014,
+              "total": -522.1915244438809
+            },
+            "fiser_melo": {
+              "loop_loop": 223.30969158104278,
+              "loop_environment": 67.80379676226978,
+              "total": 291.11348834331255
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 91,
+            "dope": 70,
+            "fiser_melo": 5
+          }
+        },
+        "15": {
+          "exit_code": 0,
+          "wall_seconds": 19.56,
+          "peak_process_rss_kib": 361820,
+          "status": "accepted",
+          "receipt_sha256": "e6479b582635da94ab95cd55b4b421aa960be56202736c6567dae1702a63d1d5",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 6.916685464876467,
+          "backbone_rmsd_angstrom": 7.04583982429108,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13414131482035688,
+            0.1347801823512357
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -106.09691132844951,
+              "loop_environment": -212.54439612305538,
+              "total": -318.6413074515049
+            },
+            "fiser_melo": {
+              "loop_loop": 223.4421963781786,
+              "loop_environment": 67.81512595791992,
+              "total": 291.2573223360985
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 79,
+            "dope": 100,
+            "fiser_melo": 6
+          }
+        }
+      },
+      "scoring": {
+        "schema": "molsysmt.loop_potential_scores@1",
+        "case": "1ixh-8",
+        "source_sha256": "be552eaf5e3bb1321671a2523e0952423f69de6dd6485e82822a2607e7da184b",
+        "imp_version": "2.25.0",
+        "cutoff_angstrom": 15.0,
+        "context": "same-chain heavy atoms; same-group and observed-observed pairs excluded",
+        "tables_sha256": {
+          "dope_score.lib": "ffc835f5d126c6870c496d3c96faf054db0f7ce4bbc6406dc34f3f82d1b07d1e",
+          "melo_score.lib": "d400bab1040bfb05e04861b5f912e7c654e8f4b1dbf2ff1ea364d018f09025fe"
+        },
+        "observed_system_atoms": 4720,
+        "observed_chain_heavy_atoms": 2369,
+        "scored_observed_chain_heavy_atoms": 2368,
+        "scored_loop_heavy_atoms": 69,
+        "untyped_observed_atoms": {
+          "dope": [
+            [
+              321,
+              "TYR",
+              "OXT"
+            ]
+          ],
+          "fiser_melo": []
+        },
+        "elapsed_seconds": 2.0645634629763663,
+        "score_input_sha256": "12c831e8106bce32cd839ded04cc762f16b880c2ccb95bc573f323be017fbded"
+      },
+      "scoring_process": {
+        "wall_seconds": 2.41,
+        "peak_process_rss_kib": 108744
+      },
+      "scores_sha256": "1170005b5acf42bdc0ee171d103d46ff350186c0ba4c7d899897cad434118b10",
+      "comparison_sha256": "d5293b88236f30692e93e816ce87abadbaddc4e45cad8f41f18ac7872dcc38e5",
+      "reference": {
+        "pdb_id": "1IXH",
+        "withheld_author_group_ids": [
+          106,
+          107,
+          108,
+          109,
+          110,
+          111,
+          112,
+          113
+        ],
+        "coordinate_sha256": "be552eaf5e3bb1321671a2523e0952423f69de6dd6485e82822a2607e7da184b",
+        "withheld_residues": [
+          "GLY",
+          "LYS",
+          "ILE",
+          "LYS",
+          "LYS",
+          "TRP",
+          "ASP",
+          "ASP"
+        ]
+      },
+      "refinement_profile": {
+        "hydrogen_pH": 7.0,
+        "hydrogen_seed": 711,
+        "max_iterations": 350,
+        "obstacle_distance_nm": 0.2,
+        "obstacle_stiffness_kj_per_mol_nm2": 5000.0,
+        "omega_stiffness_kj_per_mol": 100.0
+      },
+      "ranks": {
+        "clash_order": [
+          136,
+          10,
+          299,
+          23,
+          131,
+          293,
+          149,
+          191,
+          231,
+          140,
+          153,
+          8,
+          42,
+          154,
+          157,
+          133,
+          57,
+          192,
+          142,
+          161,
+          240,
+          297,
+          246,
+          239,
+          21,
+          280,
+          139,
+          20,
+          200,
+          43,
+          132,
+          158,
+          187,
+          304,
+          175,
+          183,
+          294,
+          296,
+          267,
+          14,
+          47,
+          221,
+          100,
+          45,
+          135,
+          219,
+          165,
+          148,
+          194,
+          229,
+          34,
+          170,
+          18,
+          115,
+          150,
+          263,
+          11,
+          224,
+          147,
+          37,
+          63,
+          255,
+          173,
+          260,
+          39,
+          318,
+          49,
+          176,
+          82,
+          76,
+          27,
+          179,
+          204,
+          19,
+          7,
+          305,
+          83,
+          90,
+          15,
+          282,
+          66,
+          91,
+          96,
+          38,
+          181,
+          166,
+          79,
+          303,
+          64,
+          306,
+          203,
+          123,
+          208,
+          97,
+          264,
+          213,
+          138,
+          68,
+          12,
+          270,
+          35,
+          243,
+          73,
+          186,
+          319,
+          216,
+          22,
+          302,
+          104,
+          272,
+          31,
+          196,
+          144,
+          1,
+          126,
+          292,
+          169,
+          233,
+          288,
+          4
+        ],
+        "dope": [
+          131,
+          39,
+          200,
+          240,
+          231,
+          153,
+          31,
+          57,
+          8,
+          154,
+          158,
+          21,
+          148,
+          221,
+          165,
+          294,
+          296,
+          280,
+          139,
+          43,
+          183,
+          161,
+          293,
+          132,
+          150,
+          224,
+          147,
+          42,
+          304,
+          319,
+          192,
+          142,
+          23,
+          297,
+          157,
+          229,
+          45,
+          149,
+          186,
+          135,
+          20,
+          306,
+          219,
+          173,
+          47,
+          243,
+          239,
+          299,
+          133,
+          170,
+          213,
+          115,
+          255,
+          140,
+          14,
+          175,
+          18,
+          191,
+          123,
+          100,
+          246,
+          187,
+          82,
+          11,
+          208,
+          267,
+          216,
+          12,
+          104,
+          203,
+          263,
+          73,
+          10,
+          64,
+          176,
+          49,
+          270,
+          37,
+          318,
+          303,
+          272,
+          264,
+          68,
+          166,
+          196,
+          35,
+          63,
+          34,
+          194,
+          179,
+          302,
+          38,
+          138,
+          181,
+          204,
+          260,
+          169,
+          4,
+          76,
+          15,
+          7,
+          282,
+          27,
+          19,
+          79,
+          233,
+          97,
+          96,
+          126,
+          90,
+          1,
+          305,
+          83,
+          91,
+          288,
+          144,
+          136,
+          292,
+          22,
+          66
+        ],
+        "fiser_melo": [
+          306,
+          208,
+          179,
+          293,
+          203,
+          15,
+          79,
+          83,
+          183,
+          299,
+          7,
+          10,
+          140,
+          175,
+          280,
+          57,
+          192,
+          246,
+          96,
+          97,
+          186,
+          200,
+          132,
+          12,
+          91,
+          131,
+          153,
+          240,
+          319,
+          27,
+          123,
+          150,
+          303,
+          296,
+          4,
+          191,
+          243,
+          148,
+          154,
+          264,
+          294,
+          90,
+          305,
+          19,
+          158,
+          231,
+          149,
+          270,
+          34,
+          76,
+          139,
+          138,
+          8,
+          187,
+          173,
+          21,
+          282,
+          35,
+          166,
+          204,
+          147,
+          42,
+          297,
+          68,
+          292,
+          142,
+          288,
+          181,
+          213,
+          64,
+          194,
+          304,
+          43,
+          224,
+          165,
+          100,
+          18,
+          66,
+          318,
+          221,
+          49,
+          263,
+          23,
+          136,
+          133,
+          267,
+          219,
+          144,
+          255,
+          38,
+          239,
+          20,
+          229,
+          115,
+          31,
+          157,
+          63,
+          1,
+          73,
+          161,
+          233,
+          176,
+          135,
+          170,
+          196,
+          11,
+          14,
+          169,
+          216,
+          82,
+          45,
+          126,
+          104,
+          272,
+          37,
+          22,
+          302,
+          260,
+          47,
+          39
+        ]
+      },
+      "prior_diagnostic_candidate": {
+        "candidate_id": 37,
+        "ranks": {
+          "clash_order": 60,
+          "dope": 78,
+          "fiser_melo": 115
+        },
+        "ranks_by_score_term": {
+          "dope": {
+            "loop_loop": 119,
+            "loop_environment": 11
+          },
+          "fiser_melo": {
+            "loop_loop": 120,
+            "loop_environment": 85
+          }
+        },
+        "raw_and_refined_scores": [
+          {
+            "candidate_id": "raw_37",
+            "dope": {
+              "loop_loop": 57.2225075796854,
+              "loop_environment": -542.8349169704264,
+              "total": -485.61240939074105
+            },
+            "fiser_melo": {
+              "loop_loop": 273.13766508686643,
+              "loop_environment": 92.27449825812754,
+              "total": 365.412163344994
+            }
+          },
+          {
+            "candidate_id": "refined_37",
+            "dope": {
+              "loop_loop": -67.09646645688468,
+              "loop_environment": -661.493981209989,
+              "total": -728.5904476668736
+            },
+            "fiser_melo": {
+              "loop_loop": 221.66579013992705,
+              "loop_environment": 51.584748866764144,
+              "total": 273.2505390066912
+            }
+          }
+        ],
+        "diagnostic_scores_sha256": "25574f60db8cd2b26e5a09a9254ad17bc87f7c02bb77d26bb6a92cfc4f32fde0",
+        "previous_admissible_refined_backbone_rmsd_angstrom": 2.6304673870016275
+      }
+    },
+    {
+      "schema": "molsysmt.loop_shortlist_comparison@1",
+      "case": "1d4o-12",
+      "source_sha256": "86c73eb1e2239bdf780c65eb4681f473c0e2b6630743ec27f4683d1f871db960",
+      "plan_sha256": "b77f2c6751056e8dfaaafc26a9fd953ee2b663d63239a29397047a8db7f80784",
+      "raw_candidates": 120,
+      "raw_best_backbone_rmsd_angstrom": 0.8044364095990596,
+      "best_accepted_backbone_rmsd_angstrom": 0.5397781015715836,
+      "arms": {
+        "clash_order": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            613,
+            714,
+            677
+          ],
+          "selected_id": 613,
+          "selected_backbone_rmsd_angstrom": 0.5397781015715836,
+          "best_backbone_rmsd_angstrom": 0.5397781015715836,
+          "refinement_wall_seconds": 93.56,
+          "frozen_candidate_ids": [
+            613,
+            714,
+            333,
+            335,
+            726,
+            677
+          ]
+        },
+        "dope": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            443,
+            613,
+            714,
+            664,
+            400
+          ],
+          "selected_id": 443,
+          "selected_backbone_rmsd_angstrom": 1.036332671564953,
+          "best_backbone_rmsd_angstrom": 0.5397781015715836,
+          "refinement_wall_seconds": 96.45,
+          "frozen_candidate_ids": [
+            443,
+            613,
+            714,
+            664,
+            437,
+            400
+          ]
+        },
+        "fiser_melo": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            30,
+            617,
+            443,
+            563
+          ],
+          "selected_id": 30,
+          "selected_backbone_rmsd_angstrom": 8.062050128765165,
+          "best_backbone_rmsd_angstrom": 1.036332671564953,
+          "refinement_wall_seconds": 103.92,
+          "frozen_candidate_ids": [
+            30,
+            615,
+            669,
+            617,
+            443,
+            563
+          ]
+        }
+      },
+      "refinements": {
+        "613": {
+          "exit_code": 0,
+          "wall_seconds": 12.12,
+          "peak_process_rss_kib": 331456,
+          "status": "accepted",
+          "receipt_sha256": "e998dcd4774fd6ff62752d8437eb6d67d578e5d27a29e01359e8df1873319eb5",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 0.8044364095990596,
+          "backbone_rmsd_angstrom": 0.5397781015715836,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13340029235052017,
+            0.13594893571942662
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -524.4412034764093,
+              "loop_environment": -1219.9545497318368,
+              "total": -1744.395753208246
+            },
+            "fiser_melo": {
+              "loop_loop": 390.82521094016226,
+              "loop_environment": 84.20113663763755,
+              "total": 475.0263475777998
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 1,
+            "dope": 2,
+            "fiser_melo": 7
+          }
+        },
+        "714": {
+          "exit_code": 0,
+          "wall_seconds": 14.34,
+          "peak_process_rss_kib": 331912,
+          "status": "accepted",
+          "receipt_sha256": "98ae97b5e228c489c833bb4ace1245131aa10a910f57544b7e176107dbae81f8",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 1.1122663964241077,
+          "backbone_rmsd_angstrom": 1.1201065558414163,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13385759310356923,
+            0.13495015194554566
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -505.00147490602774,
+              "loop_environment": -1149.783086788566,
+              "total": -1654.7845616945938
+            },
+            "fiser_melo": {
+              "loop_loop": 420.54167284045985,
+              "loop_environment": 82.2748094380513,
+              "total": 502.81648227851116
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 2,
+            "dope": 3,
+            "fiser_melo": 13
+          }
+        },
+        "333": {
+          "exit_code": 0,
+          "wall_seconds": 16.07,
+          "peak_process_rss_kib": 331736,
+          "status": "rejected_geometry",
+          "receipt_sha256": "26cdfcf3e1a62079eb8acbc9c7be16127a49e3b62dbd8274793f8530d8cf3c06",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 2.061929165102936,
+          "backbone_rmsd_angstrom": 2.203335300684286,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13431045699882235,
+            0.13633403075883407
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -550.4059725137421,
+              "loop_environment": -674.3527022747777,
+              "total": -1224.7586747885198
+            },
+            "fiser_melo": {
+              "loop_loop": 450.61898941749394,
+              "loop_environment": 258.0480529797656,
+              "total": 708.6670423972596
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 3,
+            "dope": 13,
+            "fiser_melo": 91
+          }
+        },
+        "335": {
+          "exit_code": 0,
+          "wall_seconds": 20.24,
+          "peak_process_rss_kib": 331408,
+          "status": "rejected_geometry",
+          "receipt_sha256": "0612cda6a26982a149e01a24364c5309ea93420612dff5cdbd8a8f571cca29b0",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 2.4323163418365144,
+          "backbone_rmsd_angstrom": 2.306558583478972,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13486052164797308,
+            0.1339791307610037
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -458.1296831824189,
+              "loop_environment": -675.1412962085247,
+              "total": -1133.2709793909437
+            },
+            "fiser_melo": {
+              "loop_loop": 472.73158303558637,
+              "loop_environment": 305.0464409113642,
+              "total": 777.7780239469505
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 4,
+            "dope": 19,
+            "fiser_melo": 106
+          }
+        },
+        "726": {
+          "exit_code": 0,
+          "wall_seconds": 15.52,
+          "peak_process_rss_kib": 331996,
+          "status": "rejected_geometry",
+          "receipt_sha256": "97d3b845a0b4b5ad16cf85902a569e9a36c362d989616b286ea29aa413bf4693",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 3.568647107083495,
+          "backbone_rmsd_angstrom": 3.794143229675124,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1343262262946485,
+            0.13648823535964466
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -396.53858425597264,
+              "loop_environment": -463.4130895453719,
+              "total": -859.9516738013446
+            },
+            "fiser_melo": {
+              "loop_loop": 380.93705574943385,
+              "loop_environment": 298.1929756001037,
+              "total": 679.1300313495376
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 5,
+            "dope": 41,
+            "fiser_melo": 83
+          }
+        },
+        "677": {
+          "exit_code": 0,
+          "wall_seconds": 15.27,
+          "peak_process_rss_kib": 332108,
+          "status": "accepted",
+          "receipt_sha256": "3f6a18f6b1e232eea676a788efb3a0a5e8cda91fc9cf2d4ee0c35fa9dbc4e39e",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 1.8483280531172488,
+          "backbone_rmsd_angstrom": 1.3774991103241934,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1338044129821776,
+            0.13514700712993707
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -464.9244254426797,
+              "loop_environment": -946.6390787281628,
+              "total": -1411.5635041708424
+            },
+            "fiser_melo": {
+              "loop_loop": 456.6052426393018,
+              "loop_environment": 188.5806986260772,
+              "total": 645.185941265379
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 6,
+            "dope": 8,
+            "fiser_melo": 72
+          }
+        },
+        "443": {
+          "exit_code": 0,
+          "wall_seconds": 15.53,
+          "peak_process_rss_kib": 331720,
+          "status": "accepted",
+          "receipt_sha256": "c83a71fd3f9c68b89ac67792c892be1a46aaea139339834d5488379508b5cf30",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 1.1013624437493335,
+          "backbone_rmsd_angstrom": 1.036332671564953,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13384493463878852,
+            0.1357181452399641
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -561.0473496974331,
+              "loop_environment": -1197.1628547961311,
+              "total": -1758.210204493564
+            },
+            "fiser_melo": {
+              "loop_loop": 407.7466369573637,
+              "loop_environment": 59.53892625272596,
+              "total": 467.28556321008966
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 12,
+            "dope": 1,
+            "fiser_melo": 5
+          }
+        },
+        "664": {
+          "exit_code": 0,
+          "wall_seconds": 17.07,
+          "peak_process_rss_kib": 332124,
+          "status": "accepted",
+          "receipt_sha256": "df14a4705e3b8decfb193aa9614276562f9ef76c72d881998fb7614955d59638",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 1.958403485763579,
+          "backbone_rmsd_angstrom": 1.0157479734569503,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.133488189004028,
+            0.13448383465474031
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -571.4665871335437,
+              "loop_environment": -1021.9531627695025,
+              "total": -1593.419749903046
+            },
+            "fiser_melo": {
+              "loop_loop": 401.1446669768117,
+              "loop_environment": 128.49069745215346,
+              "total": 529.6353644289652
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 14,
+            "dope": 4,
+            "fiser_melo": 22
+          }
+        },
+        "437": {
+          "exit_code": 0,
+          "wall_seconds": 18.94,
+          "peak_process_rss_kib": 332132,
+          "status": "rejected_geometry",
+          "receipt_sha256": "83b1d13e98332d63dc972fb00a885560d6505e2ffc88aa59684a8e328b360fcd",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 2.572196366024971,
+          "backbone_rmsd_angstrom": 2.1114653028244423,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            88
+          ],
+          "terminal_cn_distances_nm": [
+            0.13388228996051774,
+            0.13424849687995946
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -633.1508520939047,
+              "loop_environment": -949.0481287816668,
+              "total": -1582.1989808755716
+            },
+            "fiser_melo": {
+              "loop_loop": 396.09553537753897,
+              "loop_environment": 116.98688979684404,
+              "total": 513.082425174383
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 45,
+            "dope": 5,
+            "fiser_melo": 16
+          }
+        },
+        "400": {
+          "exit_code": 0,
+          "wall_seconds": 18.45,
+          "peak_process_rss_kib": 332192,
+          "status": "accepted",
+          "receipt_sha256": "850130f61eb2937d1060f708e1423322179026713efa83a05ddd44af92a6e681",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 2.5180982247185932,
+          "backbone_rmsd_angstrom": 2.047160415152878,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13370789173153422,
+            0.13483480200099285
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -484.186749736993,
+              "loop_environment": -997.2516885475417,
+              "total": -1481.4384382845346
+            },
+            "fiser_melo": {
+              "loop_loop": 446.4714524836302,
+              "loop_environment": 147.6792517118689,
+              "total": 594.1507041954991
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 32,
+            "dope": 6,
+            "fiser_melo": 50
+          }
+        },
+        "30": {
+          "exit_code": 0,
+          "wall_seconds": 15.39,
+          "peak_process_rss_kib": 331636,
+          "status": "accepted",
+          "receipt_sha256": "7afec842c1a369042751d10960d32720a11c210ce450c2fbf4e4c5ab99c92972",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 7.9564577274919195,
+          "backbone_rmsd_angstrom": 8.062050128765165,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13451172189756372,
+            0.1336458618101244
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -294.20268862985074,
+              "loop_environment": -462.87200944015484,
+              "total": -757.0746980700055
+            },
+            "fiser_melo": {
+              "loop_loop": 389.7025821026551,
+              "loop_environment": 67.48258960642667,
+              "total": 457.1851717090817
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 11,
+            "dope": 57,
+            "fiser_melo": 1
+          }
+        },
+        "615": {
+          "exit_code": 0,
+          "wall_seconds": 23.27,
+          "peak_process_rss_kib": 332208,
+          "status": "rejected_geometry",
+          "receipt_sha256": "8d82cef3ba593c5cd62bef964bd84531a1155db978bb4d3a71863b7b24de5d84",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 4.190175654151425,
+          "backbone_rmsd_angstrom": 4.193269835651586,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1421850398357959,
+            0.13458234551791934
+          ],
+          "reused": false,
+          "convergence_stop_reason": "iteration_budget",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -466.9695242152648,
+              "loop_environment": -704.7977632537978,
+              "total": -1171.7672874690627
+            },
+            "fiser_melo": {
+              "loop_loop": 363.8239501242913,
+              "loop_environment": 97.59596822696852,
+              "total": 461.4199183512598
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 16,
+            "dope": 17,
+            "fiser_melo": 2
+          }
+        },
+        "669": {
+          "exit_code": 0,
+          "wall_seconds": 16.03,
+          "peak_process_rss_kib": 331676,
+          "status": "rejected_geometry",
+          "receipt_sha256": "1273e71cf1db87caedc666bd7baafea7523d8b6c6dfdec0f22e0f10cc37e3af9",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 8.351657126622664,
+          "backbone_rmsd_angstrom": 8.183525575809602,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1366309256572573,
+            0.1336058436130519
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -204.83603742727774,
+              "loop_environment": -547.0167279341978,
+              "total": -751.8527653614756
+            },
+            "fiser_melo": {
+              "loop_loop": 398.6464397258908,
+              "loop_environment": 65.73024767929103,
+              "total": 464.3766874051818
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 44,
+            "dope": 59,
+            "fiser_melo": 3
+          }
+        },
+        "617": {
+          "exit_code": 0,
+          "wall_seconds": 16.92,
+          "peak_process_rss_kib": 331680,
+          "status": "accepted",
+          "receipt_sha256": "ceae84e8067d46050fc9907cae2d4b323a2a7b01e34a65608386bc08e0706063",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 4.531637901728695,
+          "backbone_rmsd_angstrom": 3.8437101017396196,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1342482187470192,
+            0.13490010594359939
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -542.0250460065341,
+              "loop_environment": -636.3970358917556,
+              "total": -1178.42208189829
+            },
+            "fiser_melo": {
+              "loop_loop": 386.61834496692154,
+              "loop_environment": 77.91091915400726,
+              "total": 464.5292641209288
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 58,
+            "dope": 16,
+            "fiser_melo": 4
+          }
+        },
+        "563": {
+          "exit_code": 0,
+          "wall_seconds": 16.78,
+          "peak_process_rss_kib": 331728,
+          "status": "accepted",
+          "receipt_sha256": "5ff052a44b5d096d748f3f8ad932bd525e28ef6306c45eeb594c2449a735b345",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 6.491656299631559,
+          "backbone_rmsd_angstrom": 6.496191759832259,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13453159287955727,
+            0.1347667016844618
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -369.44033747375795,
+              "loop_environment": -441.552434736988,
+              "total": -810.9927722107459
+            },
+            "fiser_melo": {
+              "loop_loop": 360.36083968836334,
+              "loop_environment": 110.46604280961466,
+              "total": 470.826882497978
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 43,
+            "dope": 48,
+            "fiser_melo": 6
+          }
+        }
+      },
+      "scoring": {
+        "schema": "molsysmt.loop_potential_scores@1",
+        "case": "1d4o-12",
+        "source_sha256": "86c73eb1e2239bdf780c65eb4681f473c0e2b6630743ec27f4683d1f871db960",
+        "imp_version": "2.25.0",
+        "cutoff_angstrom": 15.0,
+        "context": "same-chain heavy atoms; same-group and observed-observed pairs excluded",
+        "tables_sha256": {
+          "dope_score.lib": "ffc835f5d126c6870c496d3c96faf054db0f7ce4bbc6406dc34f3f82d1b07d1e",
+          "melo_score.lib": "d400bab1040bfb05e04861b5f912e7c654e8f4b1dbf2ff1ea364d018f09025fe"
+        },
+        "observed_system_atoms": 1471,
+        "observed_chain_heavy_atoms": 1238,
+        "scored_observed_chain_heavy_atoms": 1238,
+        "scored_loop_heavy_atoms": 100,
+        "untyped_observed_atoms": {
+          "dope": [],
+          "fiser_melo": []
+        },
+        "elapsed_seconds": 2.136348446831107,
+        "score_input_sha256": "974a7fc8d14bad2536ddab3b99defd3963bfd7e0185309cdb4e8cbd8d8092778"
+      },
+      "scoring_process": {
+        "wall_seconds": 2.49,
+        "peak_process_rss_kib": 106288
+      },
+      "scores_sha256": "d9bb949a8b8d328f84a3908bec75bbf5c18aaf162699b86814ad6d612ee748c2",
+      "comparison_sha256": "9a63f9f9e1bb086fbda0d32b5fc62f40c68443c64f45a5b6f42383f3cd676a03",
+      "reference": {
+        "pdb_id": "1D4O",
+        "withheld_author_group_ids": [
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99
+        ],
+        "coordinate_sha256": "86c73eb1e2239bdf780c65eb4681f473c0e2b6630743ec27f4683d1f871db960",
+        "withheld_residues": [
+          "MET",
+          "ASP",
+          "GLU",
+          "ILE",
+          "ASN",
+          "HIS",
+          "ASP",
+          "PHE",
+          "PRO",
+          "ASP",
+          "THR",
+          "ASP"
+        ]
+      },
+      "refinement_profile": {
+        "hydrogen_pH": 7.0,
+        "hydrogen_seed": 711,
+        "max_iterations": 350,
+        "obstacle_distance_nm": 0.2,
+        "obstacle_stiffness_kj_per_mol_nm2": 5000.0,
+        "omega_stiffness_kj_per_mol": 100.0,
+        "complete_fixed_termini": true
+      },
+      "ranks": {
+        "clash_order": [
+          613,
+          714,
+          333,
+          335,
+          726,
+          677,
+          356,
+          271,
+          146,
+          8,
+          30,
+          443,
+          201,
+          664,
+          424,
+          615,
+          258,
+          607,
+          387,
+          399,
+          681,
+          689,
+          236,
+          659,
+          441,
+          65,
+          123,
+          270,
+          486,
+          17,
+          316,
+          400,
+          379,
+          289,
+          467,
+          503,
+          521,
+          376,
+          234,
+          332,
+          16,
+          639,
+          563,
+          669,
+          437,
+          406,
+          674,
+          341,
+          301,
+          288,
+          200,
+          222,
+          654,
+          216,
+          634,
+          90,
+          447,
+          617,
+          217,
+          27,
+          729,
+          724,
+          464,
+          716,
+          523,
+          199,
+          274,
+          45,
+          717,
+          340,
+          773,
+          526,
+          364,
+          293,
+          604,
+          305,
+          70,
+          683,
+          311,
+          69,
+          81,
+          602,
+          97,
+          374,
+          595,
+          630,
+          389,
+          252,
+          504,
+          183,
+          141,
+          58,
+          753,
+          422,
+          472,
+          751,
+          87,
+          407,
+          428,
+          223,
+          342,
+          308,
+          67,
+          559,
+          478,
+          48,
+          375,
+          420,
+          91,
+          626,
+          337,
+          705,
+          99,
+          442,
+          230,
+          695,
+          165,
+          190,
+          516,
+          40
+        ],
+        "dope": [
+          443,
+          613,
+          714,
+          664,
+          437,
+          400,
+          274,
+          677,
+          301,
+          90,
+          123,
+          464,
+          333,
+          424,
+          526,
+          617,
+          615,
+          503,
+          335,
+          716,
+          234,
+          293,
+          146,
+          289,
+          681,
+          689,
+          258,
+          406,
+          91,
+          607,
+          654,
+          201,
+          45,
+          316,
+          65,
+          332,
+          523,
+          356,
+          16,
+          97,
+          726,
+          422,
+          271,
+          216,
+          595,
+          222,
+          717,
+          563,
+          486,
+          341,
+          467,
+          270,
+          200,
+          504,
+          183,
+          337,
+          30,
+          342,
+          669,
+          602,
+          87,
+          659,
+          521,
+          48,
+          639,
+          441,
+          399,
+          604,
+          387,
+          288,
+          340,
+          559,
+          674,
+          376,
+          217,
+          428,
+          17,
+          753,
+          252,
+          236,
+          99,
+          374,
+          683,
+          379,
+          58,
+          630,
+          69,
+          442,
+          626,
+          141,
+          190,
+          81,
+          478,
+          389,
+          199,
+          472,
+          70,
+          705,
+          67,
+          230,
+          8,
+          420,
+          223,
+          364,
+          311,
+          407,
+          634,
+          751,
+          375,
+          729,
+          165,
+          773,
+          695,
+          447,
+          724,
+          305,
+          516,
+          40,
+          27,
+          308
+        ],
+        "fiser_melo": [
+          30,
+          615,
+          669,
+          617,
+          443,
+          563,
+          613,
+          288,
+          753,
+          45,
+          504,
+          674,
+          714,
+          271,
+          379,
+          437,
+          90,
+          654,
+          467,
+          341,
+          374,
+          664,
+          97,
+          356,
+          424,
+          234,
+          183,
+          523,
+          503,
+          689,
+          274,
+          81,
+          199,
+          422,
+          87,
+          69,
+          595,
+          141,
+          201,
+          301,
+          604,
+          526,
+          48,
+          407,
+          389,
+          123,
+          472,
+          607,
+          442,
+          400,
+          58,
+          428,
+          337,
+          751,
+          311,
+          223,
+          705,
+          717,
+          364,
+          293,
+          16,
+          559,
+          67,
+          17,
+          464,
+          478,
+          340,
+          190,
+          289,
+          99,
+          375,
+          677,
+          258,
+          65,
+          305,
+          716,
+          695,
+          729,
+          222,
+          216,
+          724,
+          40,
+          726,
+          8,
+          70,
+          602,
+          447,
+          200,
+          639,
+          486,
+          333,
+          521,
+          230,
+          626,
+          236,
+          342,
+          165,
+          441,
+          406,
+          91,
+          630,
+          516,
+          308,
+          659,
+          683,
+          335,
+          681,
+          332,
+          252,
+          217,
+          387,
+          773,
+          399,
+          634,
+          420,
+          27,
+          376,
+          146,
+          270,
+          316
+        ]
+      }
+    },
+    {
+      "schema": "molsysmt.loop_shortlist_comparison@1",
+      "case": "1ds1-12",
+      "source_sha256": "88714e9f44e0fadca03afdb0004969a8a126930834254c04deba8b522e7099fe",
+      "plan_sha256": "08551880ce94fc7a3237909244068e16c36d36f6320657ac297610b31550bfba",
+      "raw_candidates": 120,
+      "raw_best_backbone_rmsd_angstrom": 3.784016041994864,
+      "best_accepted_backbone_rmsd_angstrom": 3.1551638312023496,
+      "arms": {
+        "clash_order": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            109
+          ],
+          "selected_id": 109,
+          "selected_backbone_rmsd_angstrom": 3.1551638312023496,
+          "best_backbone_rmsd_angstrom": 3.1551638312023496,
+          "refinement_wall_seconds": 258.43,
+          "frozen_candidate_ids": [
+            76,
+            172,
+            39,
+            91,
+            109,
+            174
+          ]
+        },
+        "dope": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [],
+          "selected_id": null,
+          "selected_backbone_rmsd_angstrom": null,
+          "best_backbone_rmsd_angstrom": null,
+          "refinement_wall_seconds": 244.59,
+          "frozen_candidate_ids": [
+            31,
+            174,
+            76,
+            108,
+            164,
+            91
+          ]
+        },
+        "fiser_melo": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            63,
+            168
+          ],
+          "selected_id": 63,
+          "selected_backbone_rmsd_angstrom": 7.51552138884479,
+          "best_backbone_rmsd_angstrom": 7.51552138884479,
+          "refinement_wall_seconds": 253.46,
+          "frozen_candidate_ids": [
+            76,
+            174,
+            91,
+            63,
+            75,
+            168
+          ]
+        }
+      },
+      "refinements": {
+        "76": {
+          "exit_code": 0,
+          "wall_seconds": 26.73,
+          "peak_process_rss_kib": 358928,
+          "status": "rejected_geometry",
+          "receipt_sha256": "e6deb08393fd0d3fadf6462c16eb9dced59ab47e9e23a06eddfc3f396224c70b",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 6.708669707241724,
+          "backbone_rmsd_angstrom": 7.410858761228937,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [
+            283
+          ],
+          "terminal_cn_distances_nm": [
+            0.13498469047389997,
+            0.14116656100606126
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -436.3381121360789,
+              "loop_environment": -312.413153705046,
+              "total": -748.7512658411249
+            },
+            "fiser_melo": {
+              "loop_loop": 345.46015531177636,
+              "loop_environment": 115.03040994062806,
+              "total": 460.4905652524044
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 1,
+            "dope": 3,
+            "fiser_melo": 1
+          }
+        },
+        "172": {
+          "exit_code": 0,
+          "wall_seconds": 43.46,
+          "peak_process_rss_kib": 359380,
+          "status": "rejected_geometry",
+          "receipt_sha256": "6c499409c5210b3333e35ca2f29d60dedafcec266c19040551f4eb4a08ce2fa6",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 6.506696853204567,
+          "backbone_rmsd_angstrom": 6.533304573158795,
+          "environment_close_pairs": 2,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1337271409252712,
+            0.13438666858366471
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -332.9127687650262,
+              "loop_environment": 63.98958344703923,
+              "total": -268.92318531798696
+            },
+            "fiser_melo": {
+              "loop_loop": 421.8066330869097,
+              "loop_environment": 343.08882731039665,
+              "total": 764.8954603973064
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 2,
+            "dope": 27,
+            "fiser_melo": 16
+          }
+        },
+        "39": {
+          "exit_code": 0,
+          "wall_seconds": 58.41,
+          "peak_process_rss_kib": 359636,
+          "status": "rejected_geometry",
+          "receipt_sha256": "65142b581599335dacfb424b56f7df6b8f8418094168e9ab8a4c1cd034cffa50",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 5.393610216505379,
+          "backbone_rmsd_angstrom": 5.120762373669955,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 3,
+          "omega_outside_screen": 7,
+          "non_l_alpha_carbon_group_indices": [
+            290
+          ],
+          "terminal_cn_distances_nm": [
+            0.1354749840190273,
+            0.13364368016006878
+          ],
+          "reused": true,
+          "convergence_stop_reason": "iteration_budget",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -528.0771242973822,
+              "loop_environment": 55.98132455806547,
+              "total": -472.0957997393167
+            },
+            "fiser_melo": {
+              "loop_loop": 466.2219813335942,
+              "loop_environment": 635.6187832628557,
+              "total": 1101.8407645964498
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 3,
+            "dope": 11,
+            "fiser_melo": 37
+          }
+        },
+        "91": {
+          "exit_code": 0,
+          "wall_seconds": 42.65,
+          "peak_process_rss_kib": 359304,
+          "status": "rejected_geometry",
+          "receipt_sha256": "3bedc440c5fe6072953ac7bd62a0d8a8d8e14d2e8e36dbfc865c9e6318e2c127",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 6.1498084641726845,
+          "backbone_rmsd_angstrom": 5.461268387335454,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            289
+          ],
+          "terminal_cn_distances_nm": [
+            0.13646656609843322,
+            0.133391280245678
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -429.57921022522925,
+              "loop_environment": -229.90885485717348,
+              "total": -659.4880650824027
+            },
+            "fiser_melo": {
+              "loop_loop": 346.02304496729664,
+              "loop_environment": 180.37988655177998,
+              "total": 526.4029315190767
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 4,
+            "dope": 6,
+            "fiser_melo": 3
+          }
+        },
+        "109": {
+          "exit_code": 0,
+          "wall_seconds": 31.12,
+          "peak_process_rss_kib": 360068,
+          "status": "accepted",
+          "receipt_sha256": "43ee3a49a141f60fd7f5459c9e4048a3b48ee652fbc19e6fad89368232031bd7",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 3.784016041994864,
+          "backbone_rmsd_angstrom": 3.1551638312023496,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13235024012029678,
+            0.1349288770291486
+          ],
+          "reused": true,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -383.8466593509398,
+              "loop_environment": -11.437477806558773,
+              "total": -395.28413715749855
+            },
+            "fiser_melo": {
+              "loop_loop": 383.3229145963657,
+              "loop_environment": 282.71609524871775,
+              "total": 666.0390098450835
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 5,
+            "dope": 18,
+            "fiser_melo": 10
+          }
+        },
+        "174": {
+          "exit_code": 0,
+          "wall_seconds": 56.06,
+          "peak_process_rss_kib": 359928,
+          "status": "rejected_geometry",
+          "receipt_sha256": "be5691193eb4cdd2a0a745c57e343951dcccf14007efe188cfce34efecdd233d",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 5.617341076961237,
+          "backbone_rmsd_angstrom": 4.25124250797788,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            280
+          ],
+          "terminal_cn_distances_nm": [
+            0.1279869701837434,
+            0.13815779273943452
+          ],
+          "reused": true,
+          "convergence_stop_reason": "iteration_budget",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -264.6730248401629,
+              "loop_environment": -524.7408181072543,
+              "total": -789.4138429474172
+            },
+            "fiser_melo": {
+              "loop_loop": 376.7682347846151,
+              "loop_environment": 136.29064730267598,
+              "total": 513.0588820872911
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 6,
+            "dope": 2,
+            "fiser_melo": 2
+          }
+        },
+        "31": {
+          "exit_code": 0,
+          "wall_seconds": 46.33,
+          "peak_process_rss_kib": 359704,
+          "status": "rejected_geometry",
+          "receipt_sha256": "a4dea5de994960ca1dd2b16055144c78b8872b66a7e157e43809a7a4faca9b26",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 4.481456395184328,
+          "backbone_rmsd_angstrom": 4.381518843495558,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 3,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1352205536823089,
+            0.13442311211836194
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -517.466574736033,
+              "loop_environment": -286.3790388867416,
+              "total": -803.8456136227746
+            },
+            "fiser_melo": {
+              "loop_loop": 354.18827249375386,
+              "loop_environment": 283.8996514260908,
+              "total": 638.0879239198447
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 14,
+            "dope": 1,
+            "fiser_melo": 7
+          }
+        },
+        "108": {
+          "exit_code": 0,
+          "wall_seconds": 57.75,
+          "peak_process_rss_kib": 359812,
+          "status": "rejected_geometry",
+          "receipt_sha256": "4dfe3cc608b2b2bc7d871fb1fc56026933c85ba18083c32c7e99515754ee4223",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 6.343924277225104,
+          "backbone_rmsd_angstrom": 6.385804446719129,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13262109183696663,
+            0.13525283063537447
+          ],
+          "reused": false,
+          "convergence_stop_reason": "iteration_budget",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -438.44269288159836,
+              "loop_environment": -273.4104962167673,
+              "total": -711.8531890983656
+            },
+            "fiser_melo": {
+              "loop_loop": 378.3249437746625,
+              "loop_environment": 436.4138049833502,
+              "total": 814.7387487580127
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 21,
+            "dope": 4,
+            "fiser_melo": 18
+          }
+        },
+        "164": {
+          "exit_code": 0,
+          "wall_seconds": 15.07,
+          "peak_process_rss_kib": 359608,
+          "status": "rejected_geometry",
+          "receipt_sha256": "f4250c997eea4b84cfe6b7055c4d1f190959f4c903fa4fca5921698ee0a81c59",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 4.127955170539118,
+          "backbone_rmsd_angstrom": 4.127955170539116,
+          "environment_close_pairs": 19,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [
+            290
+          ],
+          "terminal_cn_distances_nm": [
+            0.13326400576198125,
+            0.12594847851908839
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -494.49790293015946,
+              "loop_environment": -181.91514849948962,
+              "total": -676.413051429649
+            },
+            "fiser_melo": {
+              "loop_loop": 390.4608024349851,
+              "loop_environment": 294.5171826341639,
+              "total": 684.977985069149
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 13,
+            "dope": 5,
+            "fiser_melo": 13
+          }
+        },
+        "63": {
+          "exit_code": 0,
+          "wall_seconds": 38.6,
+          "peak_process_rss_kib": 359132,
+          "status": "accepted",
+          "receipt_sha256": "ceb122b2b349c20a664d015d7b4409f9d54177b08f8f7cff92728511c5a9def0",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 7.002262997842318,
+          "backbone_rmsd_angstrom": 7.51552138884479,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13388367406603496,
+            0.1395184280449254
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -412.061768111591,
+              "loop_environment": -124.57787130019408,
+              "total": -536.6396394117851
+            },
+            "fiser_melo": {
+              "loop_loop": 330.21314400333773,
+              "loop_environment": 220.503607458661,
+              "total": 550.7167514619987
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 15,
+            "dope": 8,
+            "fiser_melo": 4
+          }
+        },
+        "75": {
+          "exit_code": 0,
+          "wall_seconds": 47.8,
+          "peak_process_rss_kib": 359504,
+          "status": "rejected_geometry",
+          "receipt_sha256": "e0d6de4faab84b37472ccfa49dc4e5c05b07da5f243f3927cb805eabcfac7c1b",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 8.358627273315363,
+          "backbone_rmsd_angstrom": 8.951018663166389,
+          "environment_close_pairs": 1,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1329078347320768,
+            0.13242988493479127
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -441.5819421123937,
+              "loop_environment": -110.42337137323823,
+              "total": -552.0053134856319
+            },
+            "fiser_melo": {
+              "loop_loop": 338.39273224597366,
+              "loop_environment": 260.5568090813037,
+              "total": 598.9495413272773
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 7,
+            "dope": 7,
+            "fiser_melo": 5
+          }
+        },
+        "168": {
+          "exit_code": 0,
+          "wall_seconds": 41.62,
+          "peak_process_rss_kib": 359324,
+          "status": "accepted",
+          "receipt_sha256": "19961bd4257fde0528afc7560c71400c0a48ff92d036b164b6824580f6e2ca58",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 7.012895269710999,
+          "backbone_rmsd_angstrom": 8.020592307378653,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13334128651825025,
+            0.1397831891530069
+          ],
+          "reused": false,
+          "convergence_stop_reason": "engine_returned",
+          "statistical_scores": {
+            "dope": {
+              "loop_loop": -428.57361547859716,
+              "loop_environment": -11.0582175230897,
+              "total": -439.63183300168686
+            },
+            "fiser_melo": {
+              "loop_loop": 349.55275309589365,
+              "loop_environment": 272.981244539349,
+              "total": 622.5339976352427
+            }
+          },
+          "raw_rank_by_arm": {
+            "clash_order": 8,
+            "dope": 15,
+            "fiser_melo": 6
+          }
+        }
+      },
+      "scoring": {
+        "schema": "molsysmt.loop_potential_scores@1",
+        "case": "1ds1-12",
+        "source_sha256": "88714e9f44e0fadca03afdb0004969a8a126930834254c04deba8b522e7099fe",
+        "imp_version": "2.25.0",
+        "cutoff_angstrom": 15.0,
+        "context": "same-chain heavy atoms; same-group and observed-observed pairs excluded",
+        "tables_sha256": {
+          "dope_score.lib": "ffc835f5d126c6870c496d3c96faf054db0f7ce4bbc6406dc34f3f82d1b07d1e",
+          "melo_score.lib": "d400bab1040bfb05e04861b5f912e7c654e8f4b1dbf2ff1ea364d018f09025fe"
+        },
+        "observed_system_atoms": 2824,
+        "observed_chain_heavy_atoms": 2378,
+        "scored_observed_chain_heavy_atoms": 2377,
+        "scored_loop_heavy_atoms": 103,
+        "untyped_observed_atoms": {
+          "dope": [
+            [
+              323,
+              "GLY",
+              "OXT"
+            ]
+          ],
+          "fiser_melo": []
+        },
+        "elapsed_seconds": 3.2913961571175605,
+        "score_input_sha256": "47eb13565922e6af53c852695c03a3eb934ab62c99ab05facb55a69b9cc0fbb9"
+      },
+      "scoring_process": {
+        "wall_seconds": 3.64,
+        "peak_process_rss_kib": 110872
+      },
+      "scores_sha256": "5bccbb7ad48e7a9e022e1314b42e4a5573b04724bc626d927efd2d74cf159bcf",
+      "comparison_sha256": "5bcbd3c4583fc8551df4d6781ba7bab2368a70bbe6f9debe53084bcebe60aa29",
+      "reference": {
+        "pdb_id": "1DS1",
+        "withheld_author_group_ids": [
+          282,
+          283,
+          284,
+          285,
+          286,
+          287,
+          288,
+          289,
+          290,
+          291,
+          292,
+          293
+        ],
+        "coordinate_sha256": "88714e9f44e0fadca03afdb0004969a8a126930834254c04deba8b522e7099fe",
+        "withheld_residues": [
+          "THR",
+          "PRO",
+          "PHE",
+          "SER",
+          "PRO",
+          "ARG",
+          "TRP",
+          "ASP",
+          "GLY",
+          "LYS",
+          "ASP",
+          "ARG"
+        ]
+      },
+      "refinement_profile": {
+        "hydrogen_pH": 7.0,
+        "hydrogen_seed": 711,
+        "max_iterations": 350,
+        "obstacle_distance_nm": 0.2,
+        "obstacle_stiffness_kj_per_mol_nm2": 5000.0,
+        "omega_stiffness_kj_per_mol": 100.0
+      },
+      "ranks": {
+        "clash_order": [
+          76,
+          172,
+          39,
+          91,
+          109,
+          174,
+          75,
+          168,
+          136,
+          203,
+          103,
+          148,
+          164,
+          31,
+          63,
+          6,
+          149,
+          83,
+          156,
+          158,
+          108,
+          185,
+          179,
+          89,
+          141,
+          22,
+          146,
+          95,
+          125,
+          73,
+          171,
+          188,
+          78,
+          114,
+          122,
+          35,
+          157,
+          186,
+          40,
+          3,
+          74,
+          23,
+          100,
+          135,
+          2,
+          197,
+          29,
+          175,
+          12,
+          131,
+          96,
+          34,
+          7,
+          112,
+          52,
+          61,
+          64,
+          150,
+          33,
+          44,
+          126,
+          182,
+          5,
+          138,
+          205,
+          1,
+          54,
+          173,
+          162,
+          191,
+          140,
+          165,
+          50,
+          190,
+          169,
+          60,
+          43,
+          152,
+          121,
+          195,
+          24,
+          117,
+          20,
+          145,
+          202,
+          15,
+          118,
+          144,
+          193,
+          124,
+          155,
+          70,
+          159,
+          183,
+          59,
+          77,
+          92,
+          139,
+          201,
+          184,
+          105,
+          27,
+          47,
+          26,
+          85,
+          32,
+          176,
+          200,
+          94,
+          196,
+          58,
+          68,
+          14,
+          189,
+          167,
+          101,
+          79,
+          98,
+          49,
+          4
+        ],
+        "dope": [
+          31,
+          174,
+          76,
+          108,
+          164,
+          91,
+          75,
+          63,
+          6,
+          149,
+          39,
+          136,
+          188,
+          190,
+          168,
+          83,
+          3,
+          109,
+          156,
+          171,
+          23,
+          2,
+          73,
+          78,
+          125,
+          64,
+          172,
+          158,
+          89,
+          191,
+          148,
+          157,
+          12,
+          182,
+          100,
+          34,
+          50,
+          114,
+          33,
+          32,
+          22,
+          117,
+          141,
+          176,
+          20,
+          131,
+          96,
+          35,
+          77,
+          40,
+          98,
+          61,
+          162,
+          126,
+          5,
+          122,
+          70,
+          197,
+          203,
+          43,
+          121,
+          44,
+          58,
+          185,
+          15,
+          152,
+          79,
+          175,
+          169,
+          135,
+          150,
+          173,
+          183,
+          118,
+          1,
+          179,
+          155,
+          14,
+          195,
+          186,
+          146,
+          7,
+          145,
+          103,
+          202,
+          52,
+          140,
+          29,
+          159,
+          167,
+          26,
+          54,
+          60,
+          59,
+          24,
+          85,
+          138,
+          193,
+          68,
+          196,
+          184,
+          92,
+          144,
+          94,
+          124,
+          139,
+          165,
+          200,
+          189,
+          27,
+          95,
+          105,
+          4,
+          201,
+          205,
+          101,
+          112,
+          74,
+          49,
+          47
+        ],
+        "fiser_melo": [
+          76,
+          174,
+          91,
+          63,
+          75,
+          168,
+          31,
+          188,
+          2,
+          109,
+          89,
+          6,
+          164,
+          3,
+          136,
+          172,
+          83,
+          108,
+          191,
+          149,
+          64,
+          23,
+          125,
+          117,
+          190,
+          114,
+          33,
+          78,
+          73,
+          156,
+          61,
+          148,
+          171,
+          183,
+          35,
+          77,
+          39,
+          158,
+          150,
+          40,
+          169,
+          32,
+          44,
+          167,
+          197,
+          186,
+          182,
+          50,
+          96,
+          98,
+          122,
+          12,
+          135,
+          203,
+          20,
+          126,
+          52,
+          131,
+          15,
+          176,
+          162,
+          179,
+          22,
+          157,
+          79,
+          185,
+          100,
+          118,
+          152,
+          58,
+          103,
+          141,
+          155,
+          7,
+          34,
+          202,
+          1,
+          5,
+          145,
+          121,
+          159,
+          14,
+          85,
+          140,
+          26,
+          43,
+          70,
+          175,
+          173,
+          138,
+          68,
+          54,
+          195,
+          59,
+          29,
+          139,
+          24,
+          144,
+          60,
+          146,
+          196,
+          27,
+          165,
+          4,
+          92,
+          124,
+          94,
+          193,
+          105,
+          201,
+          189,
+          205,
+          184,
+          95,
+          49,
+          112,
+          200,
+          74,
+          101,
+          47
+        ]
+      }
+    }
+  ]
+}
