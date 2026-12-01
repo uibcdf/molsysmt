@@ -17,9 +17,14 @@ from devtools.scripts.qualify_loop_refinement import (
     diagnose,
     prepare,
 )
+from devtools.scripts.qualify_loop_refinement import (
+    main as refine_main,
+)
 
 
-def test_recorded_promod3_candidate_is_assessed_in_the_original_context(tmp_path):
+def test_recorded_promod3_candidate_is_assessed_in_the_original_context(
+    tmp_path, monkeypatch
+):
     directory = tmp_path / "1cen"
     bench.stage("1cen", directory)
     plan_path = directory / "plan.json"
@@ -52,6 +57,15 @@ def test_recorded_promod3_candidate_is_assessed_in_the_original_context(tmp_path
     assert result["introduced_atoms"] == 59
     assert len(result["generated_atom_indices"]) == 59
     assert result["removed_source_atom_indices"] == []
+
+    diagnostic = tmp_path / "diagnosis.json"
+    monkeypatch.setattr(
+        "sys.argv", ["qualify_loop_refinement", str(output), str(diagnostic)]
+    )
+    refine_main()
+    (ranked,) = json.loads(diagnostic.read_text())["ranked_candidates"]
+    assert ranked["candidate_id"] == 28
+    assert all(ranked["junctions_within_cn_bounds"])
 
     batch["plan_sha256"] = "invalid"
     with pytest.raises(ValueError, match="does not match the staged input"):

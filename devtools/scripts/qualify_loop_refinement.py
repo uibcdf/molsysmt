@@ -277,8 +277,29 @@ def heavy_atoms(system, group_indices):
 def reference_geometry(system, groups, geometry, generated, backbone_ref, signs_ref):
     """Measure loop recovery in the fixed source frame, after candidate selection."""
     screen = _screen_geometry(system, geometry, generated)
+    result = dict(
+        accepted=screen["passes_geometry_screen"],
+        environment_close_pairs=screen["environment_clashes"],
+        within_gap_close_pairs=screen["within_loop_clashes"],
+        clash_roles=clash_roles(system, geometry, generated),
+        omega_outside_screen=int(np.count_nonzero(~screen["omega_planar"])),
+        ca_handedness_disagreements=None,
+        non_l_alpha_carbon_group_indices=screen[
+            "non_l_alpha_carbon_group_indices"
+        ].tolist(),
+        cn_distances_nm=measurement_values(geometry["cn_distance"]),
+        cn_distance_within_bounds=geometry["cn_distance_within_bounds"].tolist(),
+        adjacent_angles_rad=measurement_values(geometry["adjacent_angles"]),
+        adjacent_angle_within_bounds=screen["adjacent_angle_within_bounds"].tolist(),
+        omega_rad=measurement_values(geometry["omega"]),
+        terminal_loop_carbonyl_deviation_degrees=None,
+        backbone_rmsd_angstrom=None,
+        residue_coordinates_angstrom=heavy_atoms(system, groups),
+    )
+    if backbone_ref is None:
+        return result
+
     backbone = positions(system, groups, BACKBONE)
-    residues = heavy_atoms(system, groups)
     # C-to-O directions for the first and last generated groups at the gap ends.
     carbonyls = backbone.reshape(-1, len(BACKBONE), 3)[[0, -1], -2:]
     reference = backbone_ref.reshape(-1, len(BACKBONE), 3)[[0, -1], -2:]
@@ -293,24 +314,21 @@ def reference_geometry(system, groups, geometry, generated, backbone_ref, signs_
     )
     deviations = np.degrees(np.arccos(np.clip(cosines, -1, 1)))
     _, signs = alpha_carbon_handedness(system, groups, CALLER)
-    return dict(
-        accepted=screen["passes_geometry_screen"],
-        environment_close_pairs=screen["environment_clashes"],
-        within_gap_close_pairs=screen["within_loop_clashes"],
-        omega_outside_screen=int(np.count_nonzero(~screen["omega_planar"])),
+    result.update(
         ca_handedness_disagreements=int(np.count_nonzero(signs != signs_ref)),
-        non_l_alpha_carbon_group_indices=screen[
-            "non_l_alpha_carbon_group_indices"
-        ].tolist(),
-        cn_distances_nm=measurement_values(geometry["cn_distance"]),
-        adjacent_angles_rad=measurement_values(geometry["adjacent_angles"]),
-        omega_rad=measurement_values(geometry["omega"]),
         terminal_loop_carbonyl_deviation_degrees=measurement_values(deviations),
         backbone_rmsd_angstrom=float(
             np.sqrt(np.mean(np.sum((backbone - backbone_ref) ** 2, axis=1)))
         ),
-        residue_coordinates_angstrom=residues,
     )
+    return result
+
+
+def assert_observed_coordinates(system, retained, original):
+    coordinates = puw.get_value(system.structures.coordinates, to_unit="nm")
+    observed = coordinates[:, retained]
+    if observed.dtype != original.dtype or observed.tobytes() != original.tobytes():
+        raise AssertionError("The benchmark changed observed atom coordinates.")
 
 
 def evaluate(
@@ -333,10 +351,13 @@ def evaluate(
             "The benchmark requires all observed atoms to survive insertion."
         )
     original = puw.get_value(source.structures.coordinates, to_unit="nm")
+    assert_observed_coordinates(assembled, retained, original)
     generated = report["generated_atom_indices"]
     groups = np.unique(assembled.topology.atoms.group_index.iloc[generated])
-    reference_backbone = positions(reference, withheld, BACKBONE)
-    _, reference_signs = alpha_carbon_handedness(reference, withheld, CALLER)
+    reference_backbone, reference_signs = None, None
+    if reference is not None:
+        reference_backbone = positions(reference, withheld, BACKBONE)
+        _, reference_signs = alpha_carbon_handedness(reference, withheld, CALLER)
     initial = reference_geometry(
         assembled,
         groups,
@@ -355,10 +376,7 @@ def evaluate(
         relaxed, minimization, recipes, n_mobile, n_fixed = relax(
             assembled, report, prepared, mode, iterations
         )
-        np.testing.assert_array_equal(
-            puw.get_value(relaxed.structures.coordinates, to_unit="nm")[:, retained],
-            original,
-        )
+        assert_observed_coordinates(relaxed, retained, original)
         geometry = msm.build.assess_peptide_junctions(
             relaxed, report["introduced_group_pairs"], selection=generated
         )
@@ -402,7 +420,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("assessment", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--reference-directory", required=True, type=Path)
+    parser.add_argument("--reference-directory", type=Path)
     parser.add_argument(
         "--candidate",
         help="Stored candidate ID or 'experimental'. Omit to diagnose clashes.",
@@ -428,10 +446,8 @@ def main():
     path, source, gaps, detection, reference, withheld = load_case(
         batch["case"], args.reference_directory
     )
-    if batch["source_sha256"] != checksum(path) or reference is None:
-        raise ValueError(
-            "A matching benchmark with held-out experimental coordinates is required."
-        )
+    if batch["source_sha256"] != checksum(path):
+        raise ValueError("The benchmark source checksum does not match.")
     result = dict(
         schema="molsysmt.loop_refinement_benchmark@1",
         case=batch["case"],
@@ -448,6 +464,8 @@ def main():
         )
     else:
         if args.candidate == "experimental":
+            if reference is None:
+                parser.error("The experimental candidate requires held-out coordinates.")
             row = dict(
                 candidate_id="experimental",
                 residue_coordinates_angstrom=heavy_atoms(reference, withheld),

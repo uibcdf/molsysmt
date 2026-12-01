@@ -1649,6 +1649,47 @@ is unavailable for this actual gap. The insertion can omit B factors
 and occupancies on the expanded atom axis.
 [Protocol and measurements](../devtools/data/loop_natural_wall_qualification_20261201.json).
 
+#### Relaxing the saved 1CEN and 8VLK grafts with observed atoms fixed
+
+**2026-12-01, ixtlilton.** Replayed all eight saved PATCHR grafts and
+the first admissible ProMod3 graft for each case from the natural-protein
+comparison. Input checksums and raw-graft measurements matched the saved
+assessments. The benchmark used OpenMM on one CPU thread with AMBER14,
+TIP3P and the existing `omega_restraints` profile (up to 350 iterations).
+Terminal chemistry was completed in the mechanical copy. Only the
+introduced atoms and their attached hydrogens could move. The retained
+1CEN saccharides contributed fixed heavy-atom obstacles in that copy and
+remained part of the complete native geometry screen at 0.18 nm.
+
+| Control | Provider | Admitted before | Admitted after | Observed coordinates retained bitwise |
+| --- | --- | ---: | ---: | ---: |
+| 1CEN, deposited gap | PATCHR | 0/8 | 0/8 | 3,048 |
+| 1CEN, deposited gap | ProMod3 | 1/1 | 1/1 | 3,048 |
+| 8VLK, six withheld residues | PATCHR | 0/8 | 8/8 | 1,146 |
+| 8VLK, six withheld residues | ProMod3 | 1/1 | 1/1 | 1,146 |
+
+In 8VLK, the right terminal C–N bond changed from 1.57–2.04 Å to
+1.34–1.37 Å across the eight PATCHR candidates. Backbone RMSD improved
+in every paired trial, reaching 0.61–1.09 Å after relaxation. Preparation,
+relaxation and rescoring took 4.6–6.6 s per PATCHR candidate. The
+already admissible ProMod3 graft remained admissible and moved from
+3.53 to 3.36 Å RMSD.
+
+In 1CEN, all water contacts cleared. The total number of close pairs
+across the PATCHR grafts decreased from 74 to 19. Every relaxed graft
+had a Phe97–BGC1 contact. Two also contacted the second BGC through
+Gln98, and one had an Arg96–Tyr95 contact. The ProMod3 control
+stayed admissible. The confirmed salvage route is for the terminal
+junction failure in 8VLK. The 1CEN results identify side-chain packing
+against the retained saccharide as the next case to address.
+
+The benchmark command now accepts deposited gaps and records unavailable
+reference-only measurements as null. Replaying the rank-one 1CEN graft
+through the command without a reference directory reproduced its
+initial and relaxed measurements.
+[Before-and-after measurements and provenance](../devtools/data/loop_fixed_environment_pilot_20261201.json) ·
+[Source candidate pool and protocol](../devtools/data/loop_natural_wall_qualification_20261201.json).
+
 #### Experimental PATCHR integration
 
 Select `build.model_missing_loop(engine="PATCHR")` for Boltz-2 inpainting.
