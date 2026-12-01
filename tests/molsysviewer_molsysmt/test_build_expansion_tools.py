@@ -398,7 +398,9 @@ def test_unassessed_heavy_atoms_are_not_fabricated(variant):
         unchanged(view, before)
 
 
-@pytest.mark.parametrize("problem", ["strict", "states", "engine", "PDBFixer_strict"])
+@pytest.mark.parametrize(
+    "problem", ["strict", "states", "engine", "side_chain_method", "PDBFixer_strict"]
+)
 def test_heavy_native_rejection_preserves_source(problem):
     source = incomplete_serine()
     params = {}
@@ -408,6 +410,8 @@ def test_heavy_native_rejection_preserves_source(problem):
         source.chemical_states._append_state(source.chemical_states._states[0].copy())
     elif problem == "engine":
         params["engine"] = "unsupported"
+    elif problem == "side_chain_method":
+        params["side_chain_method"] = "unsupported"
     else:
         params.update(engine="PDBFixer", attribute_policy="strict")
     with msv.new_view(source) as view:

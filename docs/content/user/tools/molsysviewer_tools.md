@@ -3693,6 +3693,8 @@ can materialize trajectory coordinates.
 own chemistry, conversion and preservation limits. It is not an automatic
 fallback and currently supports only intersection attribute policy here. The
 native engine's multi-state and strict-loss rejections remain explicit.
+The add-on forwards the optional keyword `side_chain_method` to the native
+engine contract. Its default is `None`.
 With the native engine, `return_report=True` returns the native dictionary with
 `molecular_system` and `report` unchanged. The report includes source-to-output
 and output-to-source atom maps and placement evidence; newly generated atoms
