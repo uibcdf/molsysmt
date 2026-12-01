@@ -1711,6 +1711,46 @@ also verified the real diagnostics with PATCHR absent and with CUDA hidden.
 Broader accuracy remains bounded by the existing post-cutoff and natural-gap
 panels. Relaxation with fixed observed flanks remains a separate task in #689.
 
+#### Testing RoseTTAFold3 on 7RSA and 1CEN
+
+**2026-12-01, ixtlilton.** Foundry 1.0.0 and MolSysMT ran in the same
+Python 3.12 Conda prefix with PyTorch 2.11.0 and CUDA 12.8 on one RTX 2080
+Ti. The released RF3 checkpoint was checksum-verified. The FP32 run
+initially failed at an attention projection that forced BF16 activations.
+For the pilot, the runner initialized the engine, switched off
+`force_bfloat16` on the attention modules and used vanilla attention
+with Lightning precision `32-true`.
+[Upstream RF3 documentation](https://github.com/RosettaCommons/foundry/blob/production/models/rf3/README.md).
+
+The input mmCIF used the complete polymer sequence in `_entity_poly_seq`
+and included coordinates only for observed positions on the modeled
+chain. AtomWorks recovered the complete sequence, and the pilot verified
+that the RF3 template selection covered exactly the observed positions.
+Each run produced one candidate with seed 689 and used no supplied MSA.
+Gemmi converted the candidate to PDB for the existing saved-template
+transfer. MolSysMT aligned on the observed flanks, grafted the missing
+heavy atoms and screened each candidate in the complete retained crystal
+environment at 0.18 nm before relaxation.
+
+| Control | Recycles / diffusion steps | Wall time (s) | Grafted backbone RMSD (Å) | Geometry screen |
+| --- | ---: | ---: | ---: | --- |
+| 7RSA, 11 withheld residues | 1 / 30 | 30.01 | 2.863 | Six close water contacts |
+| 7RSA, 11 withheld residues | 10 / 50 | 34.86 | 2.851 | Five close water contacts |
+| 1CEN, six deposited missing residues | 1 / 30 | 40.18 | — | Seven close water contacts, one BGC contact and an out-of-range terminal C–N distance |
+| 1CEN, six deposited missing residues | 10 / 50 | 83.15 | — | Ten close water contacts |
+
+The wall times include startup and checkpoint loading. Peak GPU
+reservation was 3.31 GiB for 7RSA and 6.31 GiB for 1CEN. Each graft
+preserved all 1,937 or 3,048 source coordinates bitwise, respectively.
+Insertion discarded the B-factor and occupancy columns. All four
+candidates failed the common screen. The earlier PATCHR run passed on
+7RSA at 0.569 Å, and the earlier ProMod3 run passed on 1CEN in 12.34 s.
+The two controls predate the RF3 training cutoff and the historical
+engine runs used different search budgets. RF3 remains a research
+candidate for the loop benchmark.
+[RF3 measurements and provenance](../devtools/data/loop_rf3_pilot_20261201.json) ·
+[PATCHR and ProMod3 replay receipts](../devtools/data/loop_patchr_public_qualification_20261201.json).
+
 #### Evidence required for closure
 
 - Demonstrate at least one documented, reproducible route for loops longer
