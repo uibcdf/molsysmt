@@ -290,3 +290,195 @@ def test_promod3_requires_an_executable_at_the_declared_path(promod3_control, tm
         msm.build.model_missing_loop(
             source, gap, engine="ProMod3", engine_python=sys.executable, random_seed=7
         )
+
+
+def test_patchr_masks_the_requested_position_in_a_repeated_sequence(tmp_path):
+    gemmi = pytest.importorskip("gemmi")
+    from molsysmt.build._patchr_loop import stage
+    from molsysmt.build._patchr_loop_worker import _write_input
+
+    complete = msm.build.build_peptide("GlyGlyGlyGly")
+    source = msm.extract(complete, selection="group_index!=1")
+    plan = stage(tmp_path, source, 0, 1, ["GLY"])
+    assert plan["template_sequence"] == "G-GG"
+    args = json.loads(_write_input(tmp_path, plan).read_text())
+    assert args["sequences"] == [
+        {"protein": {"id": "A", "sequence": "GGGG", "msa": "empty"}}
+    ]
+    block = gemmi.cif.read(str(tmp_path / "template.cif")).sole_block()
+    assert set(block.find_values("_atom_site.label_seq_id")) == {"1", "3", "4"}
+    assert set(block.find_values("_atom_site.label_asym_id")) == set(
+        args["templates"][0]["template_id"]
+    )
+    assert len(block.find_values("_atom_site.id")) == len(
+        plan["export_atom_to_source_atom_indices"]
+    )
+
+
+def test_patchr_transfers_ranked_proposals_and_preserves_observed_atoms(
+    promod3_control, monkeypatch
+):
+    pytest.importorskip("Bio")
+    source, gap, _ = promod3_control
+    reference = msm.convert(
+        msm.systems["Trp-Cage"]["1l2y.bcif.gz"], structure_indices=[0]
+    )
+    before = puw.get_value(source.structures.coordinates, to_unit="nm").copy()
+    executable = Path(sys.executable)
+
+    def run(command, **options):
+        assert command[:2] == [str(executable), "-I"]
+        assert command[-4:] == ["--limit", "3", "--seed", "19"]
+        assert 0 < options["timeout"] < 12
+        directory = Path(command[3])
+        raw_plan = (directory / "plan.json").read_bytes()
+        plan = json.loads(raw_plan)
+        assert plan["schema"] == "molsysmt.patchr_loop_input@1"
+        assert plan["template_sequence"][8] == "-"
+        rows = []
+        for rank in range(3):
+            pdb = directory / f"candidate-{rank}.pdb"
+            donor = reference.copy()
+            if rank == 0:
+                coords = puw.get_value(
+                    donor.structures.coordinates, to_unit="nm"
+                ).copy()
+                coords[:, msm.select(donor, selection="group_index==8"), 0] += 0.25
+                donor.structures.set_coordinates(value=puw.quantity(coords, "nm"))
+            msm.convert(donor, to_form=str(pdb))
+            rows.append(
+                {
+                    "rank": rank,
+                    "status": "modelled",
+                    "modelcif_sha256": str(rank) * 64,
+                    "pdb_sha256": sha256(pdb.read_bytes()).hexdigest(),
+                    "confidence_score": 0.9 - 0.05 * rank,
+                    "plddt": [80.0] * len(plan["model_sequence"]),
+                }
+            )
+        (directory / "candidate-1.pdb").write_bytes(b"mismatched file")
+        Path(command[4]).write_text(
+            json.dumps(
+                {
+                    "schema": "molsysmt.patchr_loop_candidates@1",
+                    "plan_sha256": sha256(raw_plan).hexdigest(),
+                    "packages": {"patchr": "1.0.0"},
+                    "candidates": rows,
+                }
+            )
+        )
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    result = msm.build.model_missing_loop(
+        source,
+        gap,
+        engine="patchr",
+        engine_python=executable,
+        max_attempts=3,
+        max_seconds=12,
+        random_seed=19,
+    )
+    report = result["report"]
+    assert report["platform"] == "CUDA"
+    assert report["engine_python"] == str(executable)
+    assert [attempt["rank"] for attempt in report["attempts"]] == [0, 1, 2]
+    assert [attempt["status"] for attempt in report["attempts"]] == [
+        "modelled",
+        "invalid_provider_candidate",
+        "modelled",
+    ]
+    assert not result["candidates"][0]["assessment"]["passes_geometry_screen"]
+    assert report["accepted_candidate_indices"] == [1]
+    assert (
+        report["attempts"][2]["template_transfer"]["confidence"]["plddt"].tolist()
+        == [80.0] * 5
+    )
+    assert any(
+        item["id"] == "software:patchr:1.0.0" for item in report["attribution"]["items"]
+    )
+    from molsysmt.topology._sequence import biopython_reference
+
+    bio_reference = biopython_reference(report["software"]["biopython"])
+    assert bio_reference in report["attribution"]["items"]
+    assembled = msm.build.add_missing_residues(
+        source, gap, result["candidates"][1]["residue_coordinates"], return_report=True
+    )
+    mapping = assembled["report"]["atom_map"]["source_to_output_atom_indices"]
+    assert (mapping >= 0).all()
+    np.testing.assert_array_equal(
+        puw.get_value(
+            assembled["molecular_system"].structures.coordinates, to_unit="nm"
+        )[:, mapping],
+        before,
+    )
+    np.testing.assert_array_equal(
+        puw.get_value(source.structures.coordinates, to_unit="nm"), before
+    )
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        "time_budget",
+        "provider_unavailable",
+        "provider_assets_unavailable",
+        "bad_plan",
+        "missing_library",
+    ],
+)
+def test_patchr_reports_requested_provider_failures(
+    promod3_control, monkeypatch, failure
+):
+    pytest.importorskip("Bio")
+    source, gap, _ = promod3_control
+    calls = []
+
+    def run(command, **options):
+        calls.append(command)
+        assert command[-2:] == ["--seed", "0"]
+        if failure == "time_budget":
+            raise subprocess.TimeoutExpired(command, options["timeout"])
+        response = {"status": failure, "message": "PATCHR test diagnostic"}
+        if failure == "bad_plan":
+            response = {
+                "schema": "molsysmt.patchr_loop_candidates@1",
+                "plan_sha256": "wrong",
+                "packages": {"patchr": "1.0.0"},
+                "candidates": [],
+            }
+        Path(command[4]).write_text(json.dumps(response))
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    options = {"engine": "PATCHR", "engine_python": sys.executable}
+    if failure == "missing_library":
+        with pytest.raises(LibraryNotFoundError, match="studio-v1.2.7"):
+            msm.build.model_missing_loop(source, gap, **options)
+    else:
+        result = msm.build.model_missing_loop(source, gap, **options)
+        expected = "provider_error" if failure == "bad_plan" else failure
+        assert result["candidates"] == []
+        assert result["report"]["accepted_candidate_indices"] == []
+        assert result["report"]["stop_reason"] == expected
+        assert [item["status"] for item in result["report"]["attempts"]] == [expected]
+    assert len(calls) == 1
+    assert Path(calls[0][2]).name == "_patchr_loop_worker.py"
+
+
+def test_patchr_validates_interpreter_and_seed(promod3_control, tmp_path):
+    pytest.importorskip("Bio")
+    source, gap, _ = promod3_control
+    for engine_python in (None, tmp_path / "missing-python"):
+        with pytest.raises(ArgumentError, match="Python"):
+            msm.build.model_missing_loop(
+                source, gap, engine="PATCHR", engine_python=engine_python
+            )
+    with pytest.raises(ArgumentError, match="PATCHR seed"):
+        msm.build.model_missing_loop(
+            source,
+            gap,
+            engine="PATCHR",
+            engine_python=sys.executable,
+            random_seed=2**32,
+        )

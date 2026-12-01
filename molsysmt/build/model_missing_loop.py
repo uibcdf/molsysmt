@@ -13,6 +13,7 @@ from molsysmt._private.smonitor import ArgumentError, NotImplementedMethodError
 @arg_digest(**DIGEST_OPTIONS)
 @dep_digest("pdbfixer", when={"engine": "PDBFixer"})
 @dep_digest("openmm", when={"engine": "PDBFixer"})
+@dep_digest("Bio", when={"engine": "PATCHR"})
 def model_missing_loop(
     molecular_system,
     missing_residues,
@@ -41,17 +42,21 @@ def model_missing_loop(
     detection_report : dict or None, default=None
         Optional report from ``get_missing_residues(return_report=True)``
         for mapping the gap to its source chain and flanking groups.
-    engine : {'PDBFixer', 'ProMod3'}, default='PDBFixer'
+    engine : {'PDBFixer', 'ProMod3', 'PATCHR'}, default='PDBFixer'
         Candidate provider. PDBFixer uses ``addMissingAtoms`` with OpenMM.
         ProMod3 searches its fragment database, closes fragments with CCD
         and reconstructs the heavy side-chain atoms of the ranked proposals.
+        PATCHR uses Boltz-2 inpainting on a CUDA GPU, conditioning on the
+        observed chain and ranking samples by model confidence.
     engine_python : str, path-like, or None, default=None
-        Path to the Python executable in the separate ProMod3 Conda
-        environment. Required for ProMod3. PDBFixer uses the current interpreter.
+        Path to the Python executable in the separate ProMod3 or PATCHR
+        environment. Required for those engines. PDBFixer uses the current
+        interpreter.
     max_attempts : int, default=3
         Maximum number of provider attempts, including timed-out, failed or
         duplicate candidates. For ProMod3 this caps the ranked proposals
         reconstructed after the shared database search and closure stage.
+        For PATCHR this is the number of diffusion samples in one batch.
     max_seconds : float, default=60.0
         Shared wall-clock budget in seconds for preparing the provider input
         and running attempts. The active attempt is stopped when its time
@@ -60,7 +65,8 @@ def model_missing_loop(
         Starting seed for PDBFixer. None chooses a fresh seed. PDBFixer
         starts at seed 1 when given zero and increments the seed on each
         attempt. The deterministic ProMod3 profile uses no seed and accepts
-        zero or None.
+        zero or None. PATCHR uses one seed in the interval 0 to 2**32 - 1
+        for the entire batch.
     clash_distance : quantity or str, default='0.18 nm'
         Positive distance cutoff for close nonbonded heavy-atom pairs.
     skip_digestion : bool, default=False
@@ -96,6 +102,13 @@ def model_missing_loop(
     original coordinates and full environment. Its provider report records
     the transport maps, database hashes, scoring parameters and versioned
     software. If that process times out, the entire unfinished batch is lost.
+    PATCHR receives only the observed chain with the requested gap masked.
+    MolSysMT fits each prediction to up to two groups on each observed flank
+    and screens the transferred loop in the original environment. PATCHR uses
+    local model assets from ``BOLTZ_CACHE`` (default ``~/.boltz``) and an empty
+    MSA. Its report includes model confidence, input and output hashes, and
+    the fit. Allow time for GPU model startup, for example with a 150-second
+    budget. An unfinished batch provides no candidates.
     Candidates within a maximum heavy-atom displacement of 0.0001 nm are
     reported as duplicates.
 
@@ -138,20 +151,26 @@ def model_missing_loop(
     .. versionadded:: 1.0.0
     """
     caller = "molsysmt.build.model_missing_loop"
-    if engine not in {"PDBFixer", "ProMod3"}:
+    if engine not in {"PDBFixer", "ProMod3", "PATCHR"}:
         raise NotImplementedMethodError(method=engine, caller=caller)
-    if engine == "ProMod3":
-        if random_seed not in (0, None):
-            raise ArgumentError(
-                "random_seed",
-                caller=caller,
-                message="The deterministic ProMod3 profile uses no seed.",
-            )
+    if engine == "ProMod3" and random_seed not in (0, None):
+        raise ArgumentError(
+            "random_seed",
+            caller=caller,
+            message="The deterministic ProMod3 profile uses no seed.",
+        )
+    if engine == "PATCHR" and random_seed is not None and not 0 <= random_seed < 2**32:
+        raise ArgumentError(
+            "random_seed",
+            caller=caller,
+            message="The PATCHR seed must be in the interval 0 to 2**32 - 1.",
+        )
+    if engine in {"ProMod3", "PATCHR"}:
         if engine_python is None:
             raise ArgumentError(
                 "engine_python",
                 caller=caller,
-                message="Supply the Python executable of the ProMod3 environment.",
+                message=f"Supply the Python executable of the {engine} environment.",
             )
         # Preserve virtual-environment executable symlinks and their prefixes.
         engine_python = Path(engine_python).expanduser().absolute()
@@ -166,7 +185,7 @@ def model_missing_loop(
         raise ArgumentError(
             "engine_python",
             caller=caller,
-            message="An explicit interpreter is supported only for ProMod3.",
+            message="An explicit interpreter is supported for ProMod3 and PATCHR.",
         )
     from ._loop_modeling import model
 

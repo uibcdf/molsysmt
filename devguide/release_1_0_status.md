@@ -2,11 +2,11 @@
 
 ## Resume from here
 
-**Loop modeling, 2026-11-30.** Resume #689 on
+**Loop modeling, 2026-12-01.** Resume #689 on
 `dev/loop-provider-benchmark-689` from the
-[benchmark checkpoint](#loop-modeling-benchmark-checkpoint). Keep CCD as the
-reference and test generation that enforces the observed flanks and
-Cα handedness in 7RSA.
+[experimental PATCHR checkpoint](#experimental-patchr-integration).
+Use the [natural-gap comparison](#comparing-natural-protein-loops-under-equal-wall-time-limits)
+to prioritize refinement against fixed observed flanks and retained atoms.
 
 **Joint review and release.** Continue from the
 [Studio review and host handoff](#studio-review-and-host-handoff), then return
@@ -1652,6 +1652,57 @@ observed atom coordinates and contained 59 generated atoms. RMSD
 is unavailable for this actual gap. The insertion can omit B factors
 and occupancies on the expanded atom axis.
 [Protocol and measurements](../devtools/data/loop_natural_wall_qualification_20261201.json).
+
+#### Experimental PATCHR integration
+
+Select `build.model_missing_loop(engine="PATCHR", engine_python=...)` for
+Boltz-2 inpainting in a separate local CUDA Python environment. The qualified
+CLI installs from the published PATCHR Studio 1.2.7 source release
+(`patchr` distribution 1.0.0, Python 3.12). The adapter runs that interpreter
+in isolated mode and uses the prepopulated Boltz-2 structure cache
+(`BOLTZ_CACHE`). The caller's environment uses Biopython for transfer.
+The supported route is installation from the release source using pip.
+MolSysMT extras, Conda and remote-service routes are disabled for this
+profile. The caller can transfer a saved PDB with
+`get_missing_residue_coordinates_from_template` independently of PATCHR.
+[Upstream release](https://github.com/DeepFoldProtein/patchr/releases/tag/studio-v1.2.7) ·
+[User setup](../docs/content/user/tools/build/add_missing_residues.md#using-patchr-for-boltz-2-inpainting) ·
+[Member ecosystem review](archive/resolved_proposals/review_python_ecosystem_policy_adoption.md).
+
+The shared report (`molsysmt.loop_modeling@1`) records the observed heavy
+atom and group maps, seed, runtime, input and output SHA-256 values and
+provider confidence. MolSysMT rigidly aligns up to two groups on each
+flank, transfers just the missing heavy atoms and evaluates the resulting
+junctions and contacts in the full native environment. The output records
+pLDDT on the donor group axis and the fit RMSD in nm. Temporary provider
+files are released after assessment. The worker reports missing installed
+software, unavailable CUDA and unavailable weights separately from
+execution or transfer failures. Each call uses the explicitly selected engine.
+
+**Installed-provider check.** Call `load_case("7rsa-11", reference_directory)`
+from `devtools/scripts/qualify_loop_candidates.py` with the pinned 7RSA
+mmCIF, then pass the observed system, gap and detection report to the
+public API. With one sample, seed 689 and a 150 s budget, a wheel built
+from the release source ran in the explicit interpreter on one RTX 2080
+Ti (CUDA 12.9, FP32). The public route took 83.62 s, returned one
+admissible model and reproduced the direct CLI pilot's 0.569 Å RMSD
+against residues 14–24 of the reference. Insertion left all 1,937
+observed coordinates bitwise equal, added 69 heavy atoms and found zero
+close pairs at the geometrical cutoff. The source checkout reports
+`0+unknown` for MolSysMT; the installed PATCHR distribution and runtime
+versions are in the receipt. The isolated service used one CPU core and
+peaked at 6 GiB host memory.
+[Public API measurements](../devtools/data/loop_patchr_public_qualification_20261201.json) ·
+[Direct CLI baseline](../devtools/data/loop_patchr_gpu_qualification_20261130.json).
+
+The [contract tests](../tests/build/test_model_missing_loop.py) exercise
+explicit selection, request identity, masking in repeated sequences,
+unavailable engines and assets, timeouts, ranked transfer, and geometry
+rejection. The installed CUDA check is a targeted local qualification.
+The regular CPU test lane uses controlled transport. The local qualification
+also verified the real diagnostics with PATCHR absent and with CUDA hidden.
+Broader accuracy remains bounded by the existing post-cutoff and natural-gap
+panels. Relaxation with fixed observed flanks remains a separate task in #689.
 
 #### Evidence required for closure
 

@@ -52,6 +52,18 @@ _PROMOD3_REFERENCES = (
 )
 
 
+_PATCHR_REFERENCES = (
+    {
+        "id": "doi:10.1101/2025.06.14.659707",
+        "type": "article",
+        "title": "Boltz-2: Towards Accurate and Efficient Binding Affinity Prediction",
+        "doi": "10.1101/2025.06.14.659707",
+        "url": "https://doi.org/10.1101/2025.06.14.659707",
+        "roles": ["scientific_method"],
+    },
+)
+
+
 def _gap(molecular_system, missing_residues, detection_report):
     from molsysmt.basic import convert
     from molsysmt.native import MolSys
@@ -232,23 +244,42 @@ def model(
             )
             method = "addMissingAtoms"
         else:
-            from . import _promod3_loop
+            if engine == "ProMod3":
+                from . import _promod3_loop as route
 
-            plan = _promod3_loop.stage(directory, source, chain, position, names)
+                options = {}
+                method = "FillFromDatabase + ApplyCCD + ReconstructSidechains"
+            else:
+                from . import _patchr_loop as route
+
+                seed = (
+                    int(np.random.default_rng().integers(0, 2**32))
+                    if random_seed is None
+                    else random_seed
+                )
+                options = {
+                    "source": source,
+                    "gaps": gaps,
+                    "detection": detection,
+                    "seed": seed,
+                }
+                method = "Boltz-2 inpainting + observed-flank rigid fit"
+
+            plan = route.stage(directory, source, chain, position, names)
             (directory / "plan.json").write_text(
                 json.dumps(plan, allow_nan=False), encoding="utf-8"
             )
             progress["provider_input"] = plan
             progress["provider_route"] = "external_python"
             progress["engine_python"] = str(engine_python)
-            proposals = _promod3_loop.attempts(
+            proposals = route.attempts(
                 directory,
                 engine_python,
                 max_attempts,
                 deadline,
                 progress,
+                **options,
             )
-            method = "FillFromDatabase + ApplyCCD + ReconstructSidechains"
 
         for number, result in enumerate(proposals):
             entry = {
@@ -341,7 +372,7 @@ def model(
         "schema": "molsysmt.loop_modeling@1",
         "engine": engine,
         "method": method,
-        "platform": "CPU",
+        "platform": "CUDA" if engine == "PATCHR" else "CPU",
         "status": "accepted_candidates" if accepted else "no_accepted_candidate",
         "max_attempts": max_attempts,
         "max_seconds": max_seconds,
@@ -368,10 +399,11 @@ def model(
         },
         "duplicate_tolerance": {"value": _DUPLICATE_TOLERANCE_NM, "unit": "nm"},
     }
-    if "promod3" in software:
+    if "patchr" in software or "promod3" in software:
         from molsysmt._private.scientific_attribution import (
             attach_scientific_attribution,
         )
 
-        attach_scientific_attribution(report, CALLER, references=_PROMOD3_REFERENCES)
+        references = _PATCHR_REFERENCES if engine == "PATCHR" else _PROMOD3_REFERENCES
+        attach_scientific_attribution(report, CALLER, references=references)
     return {"candidates": candidates, "report": report}

@@ -177,6 +177,63 @@ geometry checks and still differ substantially from the experimental loop.
 [ProMod3 method](https://doi.org/10.1371/journal.pcbi.1008667) ·
 [Cyclic coordinate descent](https://doi.org/10.1110/ps.0242703).
 
+(Tutorial_Model_missing_loop_PATCHR)=
+### Using PATCHR for Boltz-2 inpainting
+
+Select `engine="PATCHR"` to model one internal gap of standard amino acids.
+The experimental adapter uses a separate Python 3.11 or 3.12 environment
+with a CUDA-enabled PyTorch installation. The qualified Linux environment
+uses Python 3.12 and the CLI from the PATCHR Studio 1.2.7 source release.
+Install the CLI into that dedicated environment from the upstream source.
+[PATCHR release](https://github.com/DeepFoldProtein/patchr/releases/tag/studio-v1.2.7).
+
+```bash
+/path/to/patchr-env/bin/python -m pip install \
+    'patchr @ git+https://github.com/DeepFoldProtein/patchr.git@6c161b155b52e1cdee3496b0beac40306793f4c7'
+```
+
+Prepare the local Boltz-2 cache before calling MolSysMT. Use `BOLTZ_CACHE`
+to select the directory, or use the default `~/.boltz`. Place
+`boltz2_conf.ckpt` in the cache root and unpack the published `mols.tar`
+there so that the canonical amino-acid files are available under
+`mols/*.pkl`. Use the assets from the published revision below. MolSysMT
+checks the structure checkpoint's SHA-256 and uses an empty MSA. The host
+MolSysMT environment uses Biopython for sequence alignment.
+[Boltz-2 assets](https://huggingface.co/boltz-community/boltz-2/tree/6fdef46d763fee7fbb83ca5501ccceff43b85607).
+
+```python
+from pathlib import Path
+
+trial = msm.build.model_missing_loop(
+    molsys, gap, engine="PATCHR",
+    engine_python=Path("/path/to/patchr-env/bin/python"),
+    max_attempts=1, max_seconds=150, random_seed=689,
+)
+accepted_indices = trial["report"]["accepted_candidate_indices"]
+if accepted_indices:
+    molsys_repaired = msm.build.add_missing_residues(
+        molsys, gap, trial["candidates"][accepted_indices[0]]["residue_coordinates"]
+    )
+```
+
+`max_attempts` sets the number of diffusion samples in a single GPU run.
+The profile uses FP32, one recycling step, 30 diffusion steps and PATCHR
+boundary refinement. `max_seconds` includes setup and model loading. A
+timeout returns `time_budget`. An empty accepted list can also reflect
+missing assets, an execution failure or a model that fails the geometry
+screen. Inspect `report["stop_reason"]`, the attempt ledger and the candidate
+assessments to distinguish these outcomes.
+
+PATCHR receives the selected protein chain with the gap masked. MolSysMT
+rigidly fits the predicted flanks and transfers only the missing groups.
+The screen uses all retained atoms, including other chains, ligands and
+waters. The screen treats eligible heavy atoms as nonbonded clash partners.
+The report keeps the ranked model's confidence score on its native
+0–1 scale, pLDDT on a 0–100 scale with its template group indices, the fit
+RMSD in nanometers and input and output hashes. Confidence describes the
+provider's prediction. Acceptance depends on geometry after grafting.
+[Boltz-2 method](https://doi.org/10.1101/2025.06.14.659707).
+
 ## What is kept and what is dropped
 
 The retained atoms keep their coordinates and IDs. Their indices may

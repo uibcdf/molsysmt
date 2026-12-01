@@ -12,7 +12,7 @@ import molsysmt as msm
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 from molsysmt.build._loop_modeling import _screen_geometry
-from molsysmt.build._promod3_loop import sequence
+from molsysmt.build._loop_template import sequence
 from molsysmt.build._promod3_loop import stage as stage_promod3
 
 _INDEPENDENT_REFERENCES = {
