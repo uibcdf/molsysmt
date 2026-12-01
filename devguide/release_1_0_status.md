@@ -5,7 +5,8 @@
 **Loop modeling, 2026-11-30.** Resume #689 on
 `dev/loop-provider-benchmark-689` from the
 [benchmark checkpoint](#loop-modeling-benchmark-checkpoint). Keep CCD as the
-reference and test a different source of conformations for 7RSA.
+reference and test generation that enforces the observed flanks and
+Cα handedness in 7RSA.
 
 **Joint review and release.** Continue from the
 [Studio review and host handoff](#studio-review-and-host-handoff), then return
@@ -637,12 +638,13 @@ same refined candidates, and `62f7ea718` for the paired CCD and KIC comparison.
   coordinates in both cases. Seventeen targeted tests passed through
   pytest-receptor. [Ranking record](../devtools/data/loop_ranking_qualification_20261130.json)
   · [Paired closure record](../devtools/data/loop_kinematic_closure_qualification_20261130.json).
-- **Next comparison.** Keep 1UBQ and 7RSA as development cases. Test a
-  different source of backbone conformations for 7RSA. Fix the candidate
-  budget and selection rule before using the withheld coordinates. Record
-  both observed flank junctions, carbonyl orientation, Cα handedness, close
-  pairs and backbone RMSD before and after the common relaxation. Preserve
-  1CEN as the deposited-gap feasibility control.
+- **Alternate backbone source.** Six PDBFixer candidates for 7RSA failed
+  the geometry screen both before and after fixed-flank relaxation.
+  Continue with the CCD baseline and compare a generator that constrains the
+  observed flanks and Cα handedness during sampling. Fix the budget and
+  selection rule before evaluating against the withheld coordinates.
+  Preserve 1CEN as the deposited-gap feasibility control.
+  [PDBFixer comparison](#comparing-pdbfixer-candidates-on-7rsa).
 - **Qualification pending.** Independent observed loops in the six-to-eight
   and nine-to-twelve residue ranges, a fixed-flank generation comparison,
   and the remaining [evidence for issue closure](#evidence-required-for-closure)
@@ -1196,6 +1198,70 @@ python -m devtools.scripts.qualify_loop_candidates assess \
 Use `qualify_loop_refinement` without `--candidate` for the clash diagnosis.
 Select the first entry in `ranked_candidates` for each `donor_candidate_id`
 and refine those entries with `--modes omega_restraints`.
+
+#### Comparing PDBFixer candidates on 7RSA
+
+**2026-11-30, ixtlilton.** The eleven-residue development gap uses the same
+checksum-verified 7RSA structure, group IDs 14–24 and retained environment as
+the CCD benchmark. PDBFixer 1.12.0 with OpenMM 8.6.1 generated six distinct
+heavy-atom candidates with seeds 711–716 in a 150-second generation budget.
+The public generation call receives the observed system and the missing
+sequence. MolSysMT applies the common geometry screen in the complete
+observed environment. The original clash order uses backbone contacts,
+total environment contacts, within-loop contacts and provider order.
+It sent candidate indices 0, 5, 1, 3, 4 and 2 to the common
+`omega_restraints` relaxation. The withheld coordinates supply RMSD,
+handedness comparisons and carbonyl angles after generation.
+
+| Profile | Admissible before / after relaxation | Backbone RMSD before / after (Å) |
+| --- | --- | --- |
+| PDBFixer, six seeds | 0/6 / 0/6 | 7.508–9.189 / 7.157–8.781 |
+| CCD candidate 119, replay | 0/1 / 1/1 | 3.243 / 2.641 |
+| Withheld coordinates, experimental control | 1/1 / 1/1 | 0.000 / 0.250 |
+
+All six PDBFixer candidates retained 1,937 observed atom coordinates exactly.
+The best RMSD after relaxation came from seed 711. It retained one within-loop
+close pair and one peptide bond outside the omega window. The six refined
+candidates disagreed with the held-out Cα handedness at three to eight groups.
+The receipt includes both terminal C–N distances, adjacent angles, omega and
+the angles between the generated and reference C-to-O directions at the first
+and last inserted groups. For the CCD replay, the two C-to-O deviations after
+relaxation are 6.24° and 4.42°, with zero Cα handedness disagreements.
+
+The reference pool in the previous CCD study starts from 183 donor-screened
+fragments and admits three of the first six refined candidates. This PDBFixer
+profile starts from six seeds. Both use the same relaxation, force-field
+resource hashes and retained environment. PDBFixer generation took 86.82 s
+and all six relaxations took 72.73 s in total. Each job used one CPU thread.
+The largest measured peak process RSS in the six relaxations was 312,732 KiB.
+[Measurements and provenance](../devtools/data/loop_pdbfixer_source_comparison_20261130.json).
+
+Replay from the work branch with the checksum-pinned reference directory
+described above and the MolSysMT development environment. Use a new scratch
+directory and the same bounded execution conditions.
+
+```bash
+run_dir=$(mktemp -d)
+export OPENMM_DEFAULT_PLATFORM=CPU OPENMM_CPU_THREADS=1
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+python -m devtools.scripts.qualify_loop_candidates stage \
+    7rsa-11 "$run_dir/case" --reference-directory "$references"
+timeout -k 5s 165s python -m devtools.scripts.qualify_loop_candidates pdbfixer \
+    "$run_dir/case" "$run_dir/batch.json" --reference-directory "$references" \
+    --attempts 6 --seconds 150 --seed 711
+python -m devtools.scripts.qualify_loop_candidates assess \
+    "$run_dir/case" "$run_dir/assessment.json" --batch "$run_dir/batch.json" \
+    --reference-directory "$references"
+python -m devtools.scripts.qualify_loop_refinement \
+    "$run_dir/assessment.json" "$run_dir/diagnosis.json" --reference-directory "$references"
+```
+
+Use the first six `ranked_candidates` from the diagnosis. Apply
+`qualify_loop_refinement --candidate <id> --modes omega_restraints` with the
+same assessment and reference directory for each candidate. The six-seed
+result keeps CCD as the reference and motivates testing a source of backbone
+conformations that enforces flank geometry and Cα stereochemistry during
+generation. Independent loop-length controls remain pending under #689.
 
 #### Evidence required for closure
 

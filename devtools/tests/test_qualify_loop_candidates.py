@@ -78,6 +78,67 @@ def test_rosetta_pdb_transport_preserves_the_reference_frame(tmp_path):
         )
 
 
+def test_pdbfixer_benchmark_only_submits_observed_geometry(tmp_path, monkeypatch):
+    directory = tmp_path / "short_control"
+    bench.stage("trp-cage-1", directory)
+    _, observed, gaps, _, reference, withheld = bench.load_case("trp-cage-1")
+    key = next(iter(gaps))
+    indices = msm.select(
+        reference, selection=f'group_index=={withheld[0]} and atom_type!="H"'
+    )
+    atoms = reference.topology.atoms.atom_name.iloc[indices]
+    puw = msm.pyunitwizard
+    original = puw.get_value(observed.structures.coordinates, to_unit="nm")
+    whole = puw.get_value(reference.structures.coordinates, to_unit="pm")[0]
+    residue = {
+        name: puw.quantity(whole[index], "pm")
+        for name, index in zip(atoms, indices, strict=True)
+    }
+
+    def generate(system, missing, **options):
+        np.testing.assert_array_equal(
+            puw.get_value(system.structures.coordinates, to_unit="nm"), original
+        )
+        assert missing == gaps
+        assert options == {
+            "detection_report": None,
+            "engine": "PDBFixer",
+            "max_attempts": 1,
+            "max_seconds": 5.0,
+            "random_seed": 711,
+        }
+        return {
+            "candidates": [
+                {
+                    "candidate_index": 0,
+                    "attempt_index": 0,
+                    "residue_coordinates": {key: [residue]},
+                }
+            ],
+            "report": {
+                "engine": "PDBFixer",
+                "method": "addMissingAtoms",
+                "software": {"pdbfixer": "control"},
+                "platform": "CPU",
+                "max_attempts": 1,
+                "max_seconds": 5.0,
+                "elapsed_seconds": 0.2,
+                "random_seed": 711,
+                "attempts": [{"seed": 711, "status": "modelled"}],
+                "stop_reason": "attempt_limit",
+            },
+        }
+
+    monkeypatch.setattr(msm.build, "model_missing_loop", generate)
+    batch = bench.pdbfixer_batch(directory, None, 1, 5.0, 711)
+    assert batch["candidates"][0]["seed"] == 711
+    output = tmp_path / "assessed.json"
+    assert bench.assess(directory, batch, output) == 0
+    result = json.loads(output.read_text())["candidates"][0]
+    assert result["backbone_rmsd_angstrom"] < 1e-10
+    assert result["retained_atoms"] == observed.topology.n_atoms
+
+
 @pytest.mark.parametrize("initial_omega", [0.1, np.pi - 0.1])
 def test_omega_restraint_preserves_the_nearer_cis_or_trans_plane(initial_omega):
     mm = pytest.importorskip("openmm")

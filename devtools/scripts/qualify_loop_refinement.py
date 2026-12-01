@@ -14,6 +14,7 @@ from devtools.scripts.qualify_loop_candidates import (
     BACKBONE,
     checksum,
     load_case,
+    measurement_values,
     positions,
     write_json,
 )
@@ -264,6 +265,43 @@ def alpha_carbon_handedness(rows):
     return np.asarray(signs)
 
 
+def reference_geometry(system, groups, geometry, generated, backbone_ref, signs_ref):
+    """Measure loop recovery in the fixed source frame, after candidate selection."""
+    screen = _screen_geometry(geometry, generated)
+    backbone = positions(system, groups, BACKBONE)
+    residues = heavy_atoms(system, groups)
+    # C-to-O directions for the first and last generated groups at the gap ends.
+    carbonyls = backbone.reshape(-1, len(BACKBONE), 3)[[0, -1], -2:]
+    reference = backbone_ref.reshape(-1, len(BACKBONE), 3)[[0, -1], -2:]
+    vectors = carbonyls[:, 1] - carbonyls[:, 0]
+    expected = reference[:, 1] - reference[:, 0]
+    norms = np.linalg.norm(vectors, axis=1) * np.linalg.norm(expected, axis=1)
+    cosines = np.divide(
+        np.sum(vectors * expected, axis=1),
+        norms,
+        out=np.full(2, np.nan),
+        where=norms > 0,
+    )
+    deviations = np.degrees(np.arccos(np.clip(cosines, -1, 1)))
+    return dict(
+        accepted=screen["passes_geometry_screen"],
+        environment_close_pairs=screen["environment_clashes"],
+        within_gap_close_pairs=screen["within_loop_clashes"],
+        omega_outside_screen=int(np.count_nonzero(~screen["omega_planar"])),
+        ca_handedness_disagreements=int(
+            np.count_nonzero(alpha_carbon_handedness(residues) != signs_ref)
+        ),
+        cn_distances_nm=measurement_values(geometry["cn_distance"]),
+        adjacent_angles_rad=measurement_values(geometry["adjacent_angles"]),
+        omega_rad=measurement_values(geometry["omega"]),
+        terminal_loop_carbonyl_deviation_degrees=measurement_values(deviations),
+        backbone_rmsd_angstrom=float(
+            np.sqrt(np.mean(np.sum((backbone - backbone_ref) ** 2, axis=1)))
+        ),
+        residue_coordinates_angstrom=residues,
+    )
+
+
 def evaluate(source, gaps, detection, reference, withheld, row, modes, iterations):
     start = perf_counter()
     assembled, report = insert_candidate(source, gaps, detection, row)
@@ -277,6 +315,14 @@ def evaluate(source, gaps, detection, reference, withheld, row, modes, iteration
     groups = np.unique(assembled.topology.atoms.group_index.iloc[generated])
     reference_backbone = positions(reference, withheld, BACKBONE)
     reference_signs = alpha_carbon_handedness(heavy_atoms(reference, withheld))
+    initial = reference_geometry(
+        assembled,
+        groups,
+        report["geometry"],
+        generated,
+        reference_backbone,
+        reference_signs,
+    )
     prepared = prepare(assembled, generated)
     prepare_seconds = perf_counter() - start
     stages = []
@@ -292,30 +338,17 @@ def evaluate(source, gaps, detection, reference, withheld, row, modes, iteration
         geometry = msm.build.assess_peptide_junctions(
             relaxed, report["introduced_group_pairs"], selection=generated
         )
-        screen = _screen_geometry(geometry, generated)
-        backbone = positions(relaxed, groups, BACKBONE)
-        residues = heavy_atoms(relaxed, groups)
         stages.append(
             dict(
                 mode=mode,
-                accepted=screen["passes_geometry_screen"],
-                environment_close_pairs=screen["environment_clashes"],
-                within_gap_close_pairs=screen["within_loop_clashes"],
-                omega_outside_screen=int(np.count_nonzero(~screen["omega_planar"])),
-                ca_handedness_disagreements=int(
-                    np.count_nonzero(
-                        alpha_carbon_handedness(residues) != reference_signs
-                    )
+                **reference_geometry(
+                    relaxed,
+                    groups,
+                    geometry,
+                    generated,
+                    reference_backbone,
+                    reference_signs,
                 ),
-                cn_distances_nm=geometry["cn_distance"].tolist(),
-                adjacent_angles_rad=geometry["adjacent_angles"].tolist(),
-                omega_rad=geometry["omega"].tolist(),
-                backbone_rmsd_angstrom=float(
-                    np.sqrt(
-                        np.mean(np.sum((backbone - reference_backbone) ** 2, axis=1))
-                    )
-                ),
-                residue_coordinates_angstrom=residues,
                 forcefield_resources=recipes,
                 openmm_version=minimization["engine_version"],
                 iterations=minimization["iterations"],
@@ -334,6 +367,7 @@ def evaluate(source, gaps, detection, reference, withheld, row, modes, iteration
         obstacle_heavy_atoms=len(prepared["obstacle_coordinates_nm"]),
         hydrogen_variants=prepared["hydrogen_variants"],
         prepare_seconds=prepare_seconds,
+        initial=initial,
         stages=stages,
     )
 

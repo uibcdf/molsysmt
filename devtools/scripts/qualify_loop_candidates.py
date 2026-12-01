@@ -202,6 +202,79 @@ def rosetta_batch(plan, plan_hash, pdb_paths, chain_index):
     }
 
 
+def _load_staged_case(plan, reference_directory):
+    path, source, gaps, detection, reference, withheld = load_case(
+        plan["case"], reference_directory
+    )
+    key, names = next(iter(gaps.items()))
+    if (
+        checksum(path) != plan["source_sha256"]
+        or key != (plan["chain"], plan["position"])
+        or names != plan["missing"]
+    ):
+        raise ValueError("The bundled source does not match the staged gap.")
+    return source, gaps, detection, reference, withheld
+
+
+def pdbfixer_batch(directory, reference_directory, attempts, seconds, seed):
+    """Generate detached candidates without supplying the withheld geometry."""
+    plan_path = directory / "plan.json"
+    plan = json.loads(plan_path.read_text())
+    if plan.get("schema") != PLAN_SCHEMA or plan["template_pdb_sha256"] != checksum(
+        directory / "observed.pdb"
+    ):
+        raise ValueError("The staged benchmark input is invalid.")
+    source, gaps, detection, _, _ = _load_staged_case(plan, reference_directory)
+    key = next(iter(gaps))
+    result = msm.build.model_missing_loop(
+        source,
+        gaps,
+        detection_report=detection,
+        engine="PDBFixer",
+        max_attempts=attempts,
+        max_seconds=seconds,
+        random_seed=seed,
+    )
+    report = result["report"]
+    rows = []
+    for candidate in result["candidates"]:
+        attempt = report["attempts"][candidate["attempt_index"]]
+        rows.append(
+            {
+                "candidate_id": candidate["candidate_index"],
+                "seed": attempt["seed"],
+                "residue_coordinates_angstrom": [
+                    {
+                        name: puw.get_value(xyz, to_unit="angstrom").tolist()
+                        for name, xyz in group.items()
+                    }
+                    for group in candidate["residue_coordinates"][key]
+                ],
+            }
+        )
+    return {
+        "schema": CANDIDATE_SCHEMA,
+        "plan_sha256": checksum(plan_path),
+        "provider": report["engine"],
+        "receipt": "public_model_missing_loop",
+        "generation": {
+            name: report[name]
+            for name in (
+                "method",
+                "software",
+                "platform",
+                "max_attempts",
+                "max_seconds",
+                "elapsed_seconds",
+                "random_seed",
+                "attempts",
+                "stop_reason",
+            )
+        },
+        "candidates": rows,
+    }
+
+
 def measurement_values(array):
     return np.where(np.isfinite(array), array.astype(object), None).tolist()
 
@@ -217,16 +290,10 @@ def assess(directory, batch, output, reference_directory=None):
         or plan["template_pdb_sha256"] != checksum(directory / "observed.pdb")
     ):
         raise ValueError("Candidate batch does not match the staged input.")
-    path, source, gaps, detection, reference, withheld = load_case(
-        plan["case"], reference_directory
+    source, gaps, detection, reference, withheld = _load_staged_case(
+        plan, reference_directory
     )
-    key, names = next(iter(gaps.items()))
-    if (
-        checksum(path) != plan["source_sha256"]
-        or tuple(key) != (plan["chain"], plan["position"])
-        or names != plan["missing"]
-    ):
-        raise ValueError("The bundled source does not match the staged gap.")
+    key = next(iter(gaps))
 
     source_xyz = puw.get_value(source.structures.coordinates, to_unit="nm")
     flank_groups = plan["export_group_to_source_group_indices"]
@@ -340,6 +407,13 @@ def main():
     prepare.add_argument("case", choices=CASES)
     prepare.add_argument("directory", type=Path)
     prepare.add_argument("--reference-directory", type=Path)
+    generate = subparsers.add_parser("pdbfixer")
+    generate.add_argument("directory", type=Path)
+    generate.add_argument("output", type=Path)
+    generate.add_argument("--reference-directory", type=Path)
+    generate.add_argument("--attempts", type=int, required=True)
+    generate.add_argument("--seconds", type=float, required=True)
+    generate.add_argument("--seed", type=int, required=True)
     receive = subparsers.add_parser("assess")
     receive.add_argument("directory", type=Path)
     receive.add_argument("output", type=Path)
@@ -351,6 +425,18 @@ def main():
     args = parser.parse_args()
     if args.operation == "stage":
         stage(args.case, args.directory, args.reference_directory)
+        return
+    if args.operation == "pdbfixer":
+        write_json(
+            args.output,
+            pdbfixer_batch(
+                args.directory,
+                args.reference_directory,
+                args.attempts,
+                args.seconds,
+                args.seed,
+            ),
+        )
         return
     if args.chain_index is not None and args.chain_index < 0:
         parser.error("--chain-index must be nonnegative")
