@@ -1,0 +1,167 @@
+{
+  "schema": "molsysmt.loop_patchr_gpu_qualification@1",
+  "case": "7rsa-11",
+  "purpose": "One local compatibility and coordinate-transfer trial",
+  "input": {
+    "reference_sha256": "715cece1a426fbcf0d6b4e93a6810f700dd8b9455a2eb666be71aaddd21f2846",
+    "chain": "A",
+    "withheld_residue_ids": [
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
+    ],
+    "n_template_observed_heavy_atoms": 882,
+    "digests": {
+      "case/observed-7rsa-11.cif": "b1ff44ebdc7d795639993f58704f869db2f3fb82939920599dcafa5c3e331587",
+      "case/7rsa-11.yaml": "25e88a27fdc14ed44e73f541c1f4587c26e5a76a3dccf954a7e5181bb66e595b"
+    }
+  },
+  "model": {
+    "method": "PATCHR",
+    "version": "1.0.0",
+    "source": "https://github.com/DeepFoldProtein/patchr/commit/6c161b155b52e1cdee3496b0beac40306793f4c7",
+    "backend": "Boltz-2",
+    "asset_revision": "6fdef46d763fee7fbb83ca5501ccceff43b85607",
+    "weights_sha256": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1",
+    "molecule_dictionary_sha256": "39e076d96dbec6b4e86982bbda16f3a53a2a60c9bdc17828d88f6f9a0c7d1fd7",
+    "n_extracted_canonical_molecules": 21,
+    "seed": 689,
+    "n_recycling_steps": 1,
+    "n_diffusion_steps": 30,
+    "n_local_boundary_steps": 25,
+    "n_samples": 1,
+    "msa": "empty",
+    "precision": "32-true through a local Lightning Trainer wrapper",
+    "specialized_kernels": false
+  },
+  "runtime": {
+    "gpu": "NVIDIA GeForce RTX 2080 Ti",
+    "compute_capability": "7.5",
+    "nvidia_driver": "580.178.04",
+    "pytorch": "2.9.0+cu129",
+    "cuda": "12.9",
+    "lightning": "2.5.6",
+    "gemmi": "0.7.5",
+    "molsysmt_source": "5183b65c48f0a08c35e408304df073e02869edca",
+    "molsysmt_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+    "service_wall_seconds": 79.542,
+    "service_peak_ram_report": "4.7G",
+    "pytorch_peak_allocated_gpu_bytes": 2265729536,
+    "pytorch_peak_reserved_gpu_bytes": 2566914048
+  },
+  "output_digests": {
+    "outputs/patchr_results_7rsa-11/predictions/7rsa-11/7rsa-11_model_0.cif": "5d149c11e4a22a3644354d5185af91fd3f6cb767cd1c7e28d10eda93d337b602",
+    "outputs/patchr_results_7rsa-11/predictions/7rsa-11/plddt_7rsa-11_model_0.npz": "b57fe519fdef313d4dc0a91fce2680f4af54872de806888879280b13fb0a0498",
+    "normalized/7rsa-11_model_0.pdb": "5b79267d9314127b2ea0156ff60ba9eba272753388d9c527f1172b603fa52040"
+  },
+  "assessment": {
+    "accepted": true,
+    "environment_close_pairs": 0,
+    "within_gap_close_pairs": 0,
+    "omega_outside_screen": 0,
+    "ca_handedness_disagreements": 0,
+    "non_l_alpha_carbon_group_indices": [],
+    "cn_distances_nm": [
+      0.12379803542217499,
+      0.133045894337255,
+      0.13308696404982676,
+      0.13216693989042796,
+      0.13281313941022502,
+      0.13290364931031784,
+      0.13345388716706574,
+      0.13328533302655585,
+      0.1335523867252096,
+      0.13213273629195732,
+      0.13322496012384485,
+      0.12675506901856753
+    ],
+    "adjacent_angles_rad": [
+      [
+        2.070666526907616,
+        2.1470908904446055
+      ],
+      [
+        2.006776703196568,
+        2.121344899387975
+      ],
+      [
+        2.0437044838605707,
+        2.1207513597555665
+      ],
+      [
+        2.0676707836953585,
+        2.1391143583157852
+      ],
+      [
+        2.0136910115242292,
+        2.093944024684275
+      ],
+      [
+        2.0332742973764333,
+        2.148359507108794
+      ],
+      [
+        2.0208080435192444,
+        2.105379496920496
+      ],
+      [
+        2.0252164081574326,
+        2.1188818370228693
+      ],
+      [
+        2.0399918179857486,
+        2.1255973667440333
+      ],
+      [
+        2.0107456147136054,
+        2.0831752092448808
+      ],
+      [
+        2.0495922395381583,
+        2.1288250591640945
+      ],
+      [
+        2.1383021608348147,
+        2.286980054871739
+      ]
+    ],
+    "omega_rad": [
+      2.972536491539172,
+      -3.0784422175120767,
+      -3.0707246632274816,
+      3.084337477660193,
+      3.1027176966309833,
+      -3.1185591333880254,
+      3.103716675414614,
+      -3.076056524438663,
+      -3.135883733672044,
+      3.081099271662382,
+      3.1253527197974362,
+      3.1043123610393133
+    ],
+    "terminal_loop_carbonyl_deviation_degrees": [
+      1.8292913807492421,
+      3.9605321851135864
+    ],
+    "backbone_rmsd_angstrom": 0.5692041804416528,
+    "retained_observed_atoms_exactly": 1937,
+    "inserted_atoms": 69,
+    "inserted_residues": 11,
+    "template_transfer_status": "within_cn_distance_bounds",
+    "loop_mean_plddt": 85.2542953491211
+  },
+  "limits": [
+    "The case is a previously examined control with a known reference available in the PDB.",
+    "The result measures one shortened inference run and one seed.",
+    "One missing symmetry value was marked unknown in an independent copy and Gemmi converted ModelCIF to PDB without modifying the raw prediction.",
+    "The native builder preserved original observed coordinates and omitted B factors and occupancies during axis expansion."
+  ]
+}

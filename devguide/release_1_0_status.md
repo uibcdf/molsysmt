@@ -1495,6 +1495,33 @@ or supply matching receipts. Run `qualify_loop_potential_ranking compare`
 with the same inputs, the frozen plan and the receipt directory.
 [IMP installation](https://integrativemodeling.org/download-anaconda.html).
 
+#### Testing PATCHR with Boltz-2 on an RTX 2080 Ti
+
+The external PATCHR proof of execution reconstructed residues 14–24 of
+7RSA from the same 124-residue sequence and the observed protein chain.
+The template omitted all coordinates at those 11 positions. The
+isolated Python 3.12 environment reused PyTorch 2.9.0 with CUDA 12.9.
+A wrapper selected FP32 for Lightning and used the verified structure
+checkpoint and its canonical chemical dictionary locally. The run used
+one RTX 2080 Ti, seed 689, 30 diffusion steps, one recycling step, one
+sample, local boundary refinement and an empty MSA. It disabled
+specialized kernels.
+
+The service completed in 79.54 s, including startup and preprocessing.
+PyTorch reserved at most 2.39 GiB on the GPU. The provider emitted one
+ModelCIF. Its symmetry item had an empty value, which was marked unknown
+in a copy. Gemmi converted that copy to PDB for the saved-result transfer.
+
+MolSysMT inserted the 11 residues and preserved all 1,937 observed
+coordinates exactly. The candidate passed the junction, L Cα chirality
+and close-contact checks before any MolSysMT relaxation. Its backbone
+RMSD against the reserved coordinates was 0.569 Å, and the mean loop
+pLDDT supplied by the model was 85.25 out of 100. The insertion reported
+loss of the B-factor and occupancy columns. This single previously
+examined control establishes a local prediction and import route.
+[Measurements and provenance](../devtools/data/loop_patchr_gpu_qualification_20261130.json) ·
+[PATCHR source](https://github.com/DeepFoldProtein/patchr/tree/6c161b155b52e1cdee3496b0beac40306793f4c7).
+
 #### Evidence required for closure
 
 - Demonstrate at least one documented, reproducible route for loops longer
