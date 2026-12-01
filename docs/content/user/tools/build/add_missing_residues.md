@@ -120,7 +120,10 @@ accepted_indices = trial["report"]["accepted_candidate_indices"]
 Candidate assessments report C–N lengths, adjacent angles, omega and
 close nonbonded heavy-atom pairs. The screen requires the existing
 MolSysMT C–N interval, adjacent angles from 90° to 150°, omega within 30°
-of a planar orientation and no close pairs at `clash_distance`.
+of a planar orientation, no close pairs at `clash_distance` and L Cα
+handedness for every inserted non-glycine residue. The assessment lists
+the output group indices of inverted or planar centers in
+`non_l_alpha_carbon_group_indices`.
 The report separates contacts within the loop from contacts with the
 retained environment, and records timeouts, failures and repeated
 conformations by attempt. An empty accepted list can coexist with

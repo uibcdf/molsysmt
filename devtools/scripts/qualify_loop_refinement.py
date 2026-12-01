@@ -19,7 +19,8 @@ from devtools.scripts.qualify_loop_candidates import (
     write_json,
 )
 from molsysmt import pyunitwizard as puw
-from molsysmt.build._loop_modeling import _screen_geometry
+from molsysmt.build._loop_modeling import CALLER, _screen_geometry
+from molsysmt.build._peptide_junctions import alpha_carbon_handedness
 
 MODES = ("sidechains", "whole_loop", "omega_restraints")
 PH = 7.0
@@ -62,6 +63,8 @@ def clash_roles(system, geometry, generated):
 def diagnose(source, gaps, detection, rows, *, check_standard_l=False):
     entries = []
     for rank, row in enumerate(rows, start=1):
+        if row.get("status") == "rejected_input":
+            continue
         assembled, report = insert_candidate(source, gaps, detection, row)
         geometry = report["geometry"]
         generated = report["generated_atom_indices"]
@@ -73,10 +76,8 @@ def diagnose(source, gaps, detection, rows, *, check_standard_l=False):
         )
         if check_standard_l:
             groups = np.unique(assembled.topology.atoms.group_index.iloc[generated])
-            signs = alpha_carbon_handedness(heavy_atoms(assembled, groups))
-            # For standard L residues the (N, C, CB) scalar triple product
-            # about CA is positive. Glycine has no CB and is excluded.
-            entry["non_l_alpha_carbons"] = int(np.count_nonzero(signs <= 0))
+            _, signs = alpha_carbon_handedness(assembled, groups, CALLER)
+            entry["non_l_alpha_carbons"] = int(np.count_nonzero(signs != 1))
         entries.append(entry)
     return sorted(
         entries,
@@ -89,7 +90,7 @@ def diagnose(source, gaps, detection, rows, *, check_standard_l=False):
     )
 
 
-def prepare(assembled, generated):
+def prepare(assembled, generated, *, complete_fixed_termini=False):
     atoms, groups = assembled.topology.atoms, assembled.topology.groups
     supported = groups.group_type.take(atoms.group_index).isin(["amino acid", "water"])
     supported = supported.to_numpy(dtype=bool)
@@ -109,6 +110,18 @@ def prepare(assembled, generated):
     if physical.topology.atoms.atom_id.tolist() != atoms.atom_id.iloc[kept].tolist():
         raise ValueError("The mechanical subset changed its atom correspondence.")
 
+    original_to_physical = np.arange(len(kept))
+    completed_fixed_atoms = 0
+    if complete_fixed_termini:
+        repair = msm.build.add_missing_terminal_cappings(
+            physical, pH=PH, keep_ids=True, return_report=True
+        )
+        physical = repair["molecular_system"]
+        original_to_physical = repair["report"]["source_to_output_atom_indices"]
+        if (original_to_physical < 0).any():
+            raise ValueError("Mechanical preparation removed an observed atom.")
+        completed_fixed_atoms = physical.topology.n_atoms - len(kept)
+
     random.seed(HYDROGEN_SEED)
     preparation = msm.build.add_missing_hydrogens(
         physical, pH=PH, engine="OpenMM", return_report=True
@@ -119,9 +132,11 @@ def prepare(assembled, generated):
     if (correspondence < 0).any():
         raise ValueError("Hydrogen addition changed the retained atom inventory.")
     hydrated_xyz = puw.get_value(hydrated.structures.coordinates, to_unit="nm")[0]
-    np.testing.assert_array_equal(hydrated_xyz[correspondence], original[kept])
+    np.testing.assert_array_equal(
+        hydrated_xyz[correspondence[original_to_physical]], original[kept]
+    )
     atom_to_particle = np.full(len(original), -1, dtype=np.int64)
-    atom_to_particle[kept] = correspondence
+    atom_to_particle[kept] = correspondence[original_to_physical]
     topology = msm.convert(hydrated, to_form="openmm.Topology")
     observed = [
         (a.name, a.id, a.residue.index, a.residue.chain.index) for a in topology.atoms()
@@ -147,6 +162,7 @@ def prepare(assembled, generated):
         hydrogen_variants=report["selected_group_variants"],
         obstacle_coordinates_nm=original[obstacle_indices],
         obstacle_groups=groups.group_name.iloc[omitted].tolist(),
+        completed_fixed_atoms=completed_fixed_atoms,
     )
 
 
@@ -258,20 +274,9 @@ def heavy_atoms(system, group_indices):
     return rows
 
 
-def alpha_carbon_handedness(rows):
-    signs = []
-    for residue in rows:
-        if "CB" in residue:
-            n, ca, c, cb = np.asarray(
-                [residue[name] for name in ("N", "CA", "C", "CB")]
-            )
-            signs.append(np.sign(np.dot(np.cross(n - ca, c - ca), cb - ca)))
-    return np.asarray(signs)
-
-
 def reference_geometry(system, groups, geometry, generated, backbone_ref, signs_ref):
     """Measure loop recovery in the fixed source frame, after candidate selection."""
-    screen = _screen_geometry(geometry, generated)
+    screen = _screen_geometry(system, geometry, generated)
     backbone = positions(system, groups, BACKBONE)
     residues = heavy_atoms(system, groups)
     # C-to-O directions for the first and last generated groups at the gap ends.
@@ -287,14 +292,16 @@ def reference_geometry(system, groups, geometry, generated, backbone_ref, signs_
         where=norms > 0,
     )
     deviations = np.degrees(np.arccos(np.clip(cosines, -1, 1)))
+    _, signs = alpha_carbon_handedness(system, groups, CALLER)
     return dict(
         accepted=screen["passes_geometry_screen"],
         environment_close_pairs=screen["environment_clashes"],
         within_gap_close_pairs=screen["within_loop_clashes"],
         omega_outside_screen=int(np.count_nonzero(~screen["omega_planar"])),
-        ca_handedness_disagreements=int(
-            np.count_nonzero(alpha_carbon_handedness(residues) != signs_ref)
-        ),
+        ca_handedness_disagreements=int(np.count_nonzero(signs != signs_ref)),
+        non_l_alpha_carbon_group_indices=screen[
+            "non_l_alpha_carbon_group_indices"
+        ].tolist(),
         cn_distances_nm=measurement_values(geometry["cn_distance"]),
         adjacent_angles_rad=measurement_values(geometry["adjacent_angles"]),
         omega_rad=measurement_values(geometry["omega"]),
@@ -306,7 +313,18 @@ def reference_geometry(system, groups, geometry, generated, backbone_ref, signs_
     )
 
 
-def evaluate(source, gaps, detection, reference, withheld, row, modes, iterations):
+def evaluate(
+    source,
+    gaps,
+    detection,
+    reference,
+    withheld,
+    row,
+    modes,
+    iterations,
+    *,
+    complete_fixed_termini=False,
+):
     start = perf_counter()
     assembled, report = insert_candidate(source, gaps, detection, row)
     retained = report["atom_map"]["source_to_output_atom_indices"]
@@ -318,7 +336,7 @@ def evaluate(source, gaps, detection, reference, withheld, row, modes, iteration
     generated = report["generated_atom_indices"]
     groups = np.unique(assembled.topology.atoms.group_index.iloc[generated])
     reference_backbone = positions(reference, withheld, BACKBONE)
-    reference_signs = alpha_carbon_handedness(heavy_atoms(reference, withheld))
+    _, reference_signs = alpha_carbon_handedness(reference, withheld, CALLER)
     initial = reference_geometry(
         assembled,
         groups,
@@ -327,7 +345,9 @@ def evaluate(source, gaps, detection, reference, withheld, row, modes, iteration
         reference_backbone,
         reference_signs,
     )
-    prepared = prepare(assembled, generated)
+    prepared = prepare(
+        assembled, generated, complete_fixed_termini=complete_fixed_termini
+    )
     prepare_seconds = perf_counter() - start
     stages = []
     for mode in modes:
@@ -367,6 +387,8 @@ def evaluate(source, gaps, detection, reference, withheld, row, modes, iteration
         candidate_id=row["candidate_id"],
         retained_observed_atoms=len(retained),
         added_residue_atoms=len(generated),
+        complete_fixed_termini=complete_fixed_termini,
+        completed_fixed_atoms=prepared["completed_fixed_atoms"],
         obstacle_groups=prepared["obstacle_groups"],
         obstacle_heavy_atoms=len(prepared["obstacle_coordinates_nm"]),
         hydrogen_variants=prepared["hydrogen_variants"],
@@ -391,6 +413,11 @@ def main():
         "--check-standard-l",
         action="store_true",
         help="Count non-L C-alpha centers during pre-relaxation diagnosis.",
+    )
+    parser.add_argument(
+        "--complete-fixed-termini",
+        action="store_true",
+        help="Complete uncapped ends in the mechanical copy before adding hydrogens.",
     )
     args = parser.parse_args()
     if args.iterations <= 0:
@@ -447,6 +474,7 @@ def main():
                 row,
                 args.modes,
                 args.iterations,
+                complete_fixed_termini=args.complete_fixed_termini,
             ),
         )
     write_json(args.output, result)

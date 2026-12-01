@@ -15,6 +15,7 @@ from devtools.scripts.qualify_loop_refinement import (
     add_fixed_obstacles,
     add_omega_restraints,
     diagnose,
+    prepare,
 )
 
 
@@ -150,6 +151,28 @@ def test_pdbfixer_benchmark_only_submits_observed_geometry(tmp_path, monkeypatch
     atoms["CB"] = (cb - 2 * np.dot(cb - ca, unit_normal) * unit_normal).tolist()
     inverted = diagnose(observed, gaps, None, [row], check_standard_l=True)
     assert inverted[0]["non_l_alpha_carbons"] == 1
+
+
+def test_refinement_repairs_the_mechanical_copy_without_moving_observed_atoms():
+    pytest.importorskip("openmm")
+    complete = msm.build.build_peptide("AlaGlyVal")
+    assembled = msm.extract(complete, selection='atom_name!="OXT"')
+    puw = msm.pyunitwizard
+    before = puw.get_value(assembled.structures.coordinates, to_unit="nm").copy()
+    generated = msm.select(assembled, selection="group_index==1")
+
+    prepared = prepare(assembled, generated, complete_fixed_termini=True)
+
+    (terminal,) = [atom for atom in prepared["topology"].atoms() if atom.name == "OXT"]
+    assert terminal.residue.index == 2
+    assert terminal.index not in prepared["atom_to_particle"]
+    assert prepared["completed_fixed_atoms"] > 0
+    np.testing.assert_array_equal(
+        prepared["coordinates_nm"][prepared["atom_to_particle"]], before[0]
+    )
+    np.testing.assert_array_equal(
+        puw.get_value(assembled.structures.coordinates, to_unit="nm"), before
+    )
 
 
 @pytest.mark.parametrize("initial_omega", [0.1, np.pi - 0.1])

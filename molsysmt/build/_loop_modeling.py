@@ -12,7 +12,7 @@ from molsysmt._private.amino_acid_templates import family
 from molsysmt._private.residue_templates import load_residue_template
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 
-from ._peptide_junctions import group_atom, named_atoms
+from ._peptide_junctions import alpha_carbon_handedness, group_atom, named_atoms
 from ._residue_insertion_plan import plan_insertions, reported_sites, resolve_site
 
 CALLER = "molsysmt.build.model_missing_loop"
@@ -135,7 +135,9 @@ def _assess(source, gaps, report, payload, cutoff):
         clash_distance=cutoff,
     )
     return {
-        **_screen_geometry(geometry, correspondence["generated_atom_indices"]),
+        **_screen_geometry(
+            assembled, geometry, correspondence["generated_atom_indices"]
+        ),
         "atom_map": correspondence["atom_map"],
         "source_to_output_group_indices": correspondence[
             "source_to_output_group_indices"
@@ -143,7 +145,7 @@ def _assess(source, gaps, report, payload, cutoff):
     }
 
 
-def _screen_geometry(geometry, generated):
+def _screen_geometry(system, geometry, generated):
     """Applying the same acceptance profile to native and external candidates."""
     clashes = geometry["clashes"]["clash_atom_pairs"]
     environment = np.count_nonzero(~np.isin(clashes, generated).all(axis=1))
@@ -152,16 +154,22 @@ def _screen_geometry(geometry, generated):
     lower, upper = _ADJACENT_ANGLE_BOUNDS
     angle_ok = (lower <= angles) & (angles <= upper)
     omega_ok = np.minimum(omega, np.abs(np.pi - omega)) <= _OMEGA_MAX_DEVIATION
+    generated_groups = np.unique(system.topology.atoms.group_index.iloc[generated])
+    groups, handedness = alpha_carbon_handedness(system, generated_groups, CALLER)
+    # Positive volume in the (CA, N, C, CB) convention denotes an L center.
+    non_l_centers = groups[handedness != 1]
     passes = bool(
         geometry["cn_distance_within_bounds"].all()
         and angle_ok.all()
         and omega_ok.all()
         and len(clashes) == 0
+        and len(non_l_centers) == 0
     )
     return {
         "passes_geometry_screen": passes,
         "adjacent_angle_within_bounds": angle_ok,
         "omega_planar": omega_ok,
+        "non_l_alpha_carbon_group_indices": non_l_centers,
         "environment_clashes": int(environment),
         "within_loop_clashes": int(len(clashes) - environment),
         "geometry": geometry,

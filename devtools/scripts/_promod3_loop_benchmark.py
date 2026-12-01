@@ -8,7 +8,7 @@ def screen_donors(candidates, structures, plan):
     from ost import seq
     from ost.seq import alg
 
-    identity_threshold = 0.90
+    identity_threshold = plan.get("donor_min_identity", 0.90)
     coverage_threshold = 0.80
     reference_id = plan["reference_pdb_id"]
     target_sequence = plan["model_sequence"]

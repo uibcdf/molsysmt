@@ -1,0 +1,1529 @@
+{
+  "schema": "molsysmt.loop_shortlist_trial@1",
+  "date": "2026-11-30",
+  "host": "ixtlilton",
+  "platform": "Linux x86_64",
+  "cpu": "Intel Xeon E5-2630 v4",
+  "python": "3.14.10",
+  "numpy": "2.5.5",
+  "openmm": "8.6.1",
+  "provider_packages": [
+    {
+      "name": "promod3",
+      "version": "3.7.1",
+      "build": "py312h9b2995c_0"
+    },
+    {
+      "name": "openstructure",
+      "version": "2.12.0",
+      "build": "py312hd71ad5a_2"
+    },
+    {
+      "name": "python",
+      "version": "3.12.16",
+      "build": "h5f976f7_0_cpython"
+    }
+  ],
+  "fragment_database_sha256": {
+    "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+    "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+  },
+  "case_source": "https://doi.org/10.1110/ps.0242703",
+  "base_commit": "8e726292e7a956f05b0e0edd9e8d8480a8c2c72a",
+  "rust_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+  "source_file_sha256": {
+    "molsysmt/build/_loop_modeling.py": "9dcb76dbfcb32b4a65b685bc145831e3c0cb3047987150438d2a82c5905a07f9",
+    "molsysmt/build/_peptide_junctions.py": "250b36267e11487841e2d41274c6c42ff61bba6ce09b70cca0f332f4e714bfd2",
+    "molsysmt/build/_promod3_loop_worker.py": "09491d16b108aa45e9ad4b8519b7ae58b200dac8336b9c59fc968c125b2942e0",
+    "molsysmt/structure/_tetrahedral_geometry.py": "2999c47ed1ab6ce20dc373ccf08efc38ab2162837914a76c41b6e2392f900cec",
+    "devtools/scripts/_promod3_loop_benchmark.py": "2edd446d1e5bba2a74b6296ac240d74f453ca3251ae0ce3a239cdb577a889d52",
+    "devtools/scripts/qualify_loop_candidates.py": "e67b9421596909f1cf6993c7d3e2d39158634220dc66b32d9e718b18b8c14af7",
+    "devtools/scripts/qualify_loop_refinement.py": "49a5147846c809ce3d1ed42fa5e72ff4e21709bb99fa096fde4644d5eb3cd5d3",
+    "devtools/scripts/qualify_loop_shortlists.py": "aa2d4cf42ca38fd2d33ac77bb410307fa1f3ea860cc7145345a63d7e451762bc"
+  },
+  "forcefield_resources_sha256": {
+    "amber14-all.xml": "96d635545c36ce248e37d23ea82fa05ce4d2e1a6a42cd6d0ec5db3cfe30ca44c",
+    "amber14/protein.ff14SB.xml": "d9f9779c09d67cd5f8bc657692f174ffab14c469dfd06d560ac1899fa7e976b8",
+    "amber14/tip3p.xml": "3f4b188dbcb6c02863230eaca231e927fb6bf3307ce947d8a50d0f46f6dd83d9"
+  },
+  "selection": {
+    "max_refinements_per_arm": 6,
+    "minimum_backbone_rmsd_angstrom": 0.75,
+    "reference_use": "Reference loop coordinates provide RMSD metrics, and never enter the candidate shortlists or order."
+  },
+  "limits": {
+    "threads_per_job": 1,
+    "cpu_platform": "OpenMM CPU, DeterministicForces true",
+    "cpus_by_process": {
+      "first_stage": [
+        19
+      ],
+      "direct_refinement": [
+        17,
+        19
+      ],
+      "terminal_completion_refinement": [
+        18
+      ],
+      "controls": [
+        19
+      ]
+    },
+    "max_address_space_gib": 6,
+    "generation_seconds": 100,
+    "assessment_seconds": 240,
+    "refinement_seconds_per_candidate": 90,
+    "timing_scope": "Fresh processes, standard OS caches, no explicit warm-up. Cost is the sum of per-candidate wall times in each arm, including shared jobs."
+  },
+  "cases": [
+    {
+      "schema": "molsysmt.loop_shortlist_comparison@1",
+      "case": "1ctq-8",
+      "source_sha256": "157a817e39cd7cb8111063c2a4b71cb74ea73af77614113017b550320d869e1e",
+      "plan_sha256": "85920cdbd200f687d1759218befa739a481ef0d894815db30334932c5cf6ec80",
+      "raw_candidates": 82,
+      "raw_best_backbone_rmsd_angstrom": 0.5030830263114199,
+      "best_accepted_backbone_rmsd_angstrom": 0.4478823589836434,
+      "arms": {
+        "clash_order": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            37,
+            35,
+            49,
+            46,
+            16,
+            62
+          ],
+          "selected_id": 37,
+          "selected_backbone_rmsd_angstrom": 0.4579604131688778,
+          "best_backbone_rmsd_angstrom": 0.4478823589836434,
+          "refinement_wall_seconds": 73.8,
+          "planned_ids_in_clash_order": [
+            37,
+            35,
+            49,
+            46,
+            16,
+            62
+          ],
+          "minimum_pairwise_raw_backbone_rmsd_angstrom": 0.4638793127268514
+        },
+        "diverse_clash_order": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            37,
+            49,
+            46,
+            62,
+            64,
+            2
+          ],
+          "selected_id": 37,
+          "selected_backbone_rmsd_angstrom": 0.4579604131688778,
+          "best_backbone_rmsd_angstrom": 0.4579604131688778,
+          "refinement_wall_seconds": 74.08,
+          "planned_ids_in_clash_order": [
+            37,
+            49,
+            46,
+            62,
+            64,
+            2
+          ],
+          "minimum_pairwise_raw_backbone_rmsd_angstrom": 0.8396196288025248
+        }
+      },
+      "refinements": {
+        "37": {
+          "exit_code": 0,
+          "wall_seconds": 11.71,
+          "peak_process_rss_kib": 326816,
+          "status": "accepted",
+          "receipt_sha256": "a9d2b8a1cf810ad351a871177b5ec0bb8d2160bef9e3b8a123faac641a12a945",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 0.9207775897954655,
+          "backbone_rmsd_angstrom": 0.4579604131688778,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13312845060564688,
+            0.13413305649586654
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": true,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            10.70900956447564,
+            6.87594528357976
+          ]
+        },
+        "35": {
+          "exit_code": 0,
+          "wall_seconds": 12.31,
+          "peak_process_rss_kib": 327140,
+          "status": "accepted",
+          "receipt_sha256": "40f889a7f3807b03f1dbe7d8fbce933a6c67e6b342e5440eb56f37317486bc53",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 0.678148974469302,
+          "backbone_rmsd_angstrom": 0.4478823589836434,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13303551016647908,
+            0.13473662594676095
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": true,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            6.007587256177443,
+            9.2196837312666
+          ]
+        },
+        "49": {
+          "exit_code": 0,
+          "wall_seconds": 11.26,
+          "peak_process_rss_kib": 326476,
+          "status": "accepted",
+          "receipt_sha256": "4dded3649df4b48902d388de03efca1311d998c727526b171d053914f75c8acd",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 1.2947515788261366,
+          "backbone_rmsd_angstrom": 0.8417344701489708,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13152950033304606,
+            0.1342787091931561
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": true,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            5.478894489656295,
+            21.336701122674967
+          ]
+        },
+        "46": {
+          "exit_code": 0,
+          "wall_seconds": 12.67,
+          "peak_process_rss_kib": 327220,
+          "status": "accepted",
+          "receipt_sha256": "13127a9da6d0e054547e106d95d55987e078a9e9fb93c74525164f63d4820605",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 0.8610374227284692,
+          "backbone_rmsd_angstrom": 0.4668744958919679,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13287225361210195,
+            0.1350371020156188
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            10.818330811300527,
+            4.722914486333965
+          ]
+        },
+        "16": {
+          "exit_code": 0,
+          "wall_seconds": 12.07,
+          "peak_process_rss_kib": 326544,
+          "status": "accepted",
+          "receipt_sha256": "31207dbeaab71d0b08009c7e2008fe4e628df3d5c01ea058aa1ea52f8b23ace2",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 0.9718623376323919,
+          "backbone_rmsd_angstrom": 0.6256385915292004,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13188203280356423,
+            0.13502055809508878
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            6.598330483669762,
+            20.85154354092988
+          ]
+        },
+        "62": {
+          "exit_code": 0,
+          "wall_seconds": 13.78,
+          "peak_process_rss_kib": 326896,
+          "status": "accepted",
+          "receipt_sha256": "348e40417e7ef456ed71c42e86a23ee7ab92a918943fd257411c56a554b0d39b",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 1.3297043003044509,
+          "backbone_rmsd_angstrom": 1.2894903901794283,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13369358906344314,
+            0.1349816748610318
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            9.66061201800862,
+            10.945851068490995
+          ]
+        },
+        "64": {
+          "exit_code": 0,
+          "wall_seconds": 11.76,
+          "peak_process_rss_kib": 327192,
+          "status": "accepted",
+          "receipt_sha256": "aef361e30e5e5663436f8ef10afb5d08258ef5c9aec37d329ed2a25129e4a41d",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 0.7818534518375356,
+          "backbone_rmsd_angstrom": 0.6847983342039964,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13302654887726484,
+            0.13442777868632116
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            7.478817765432313,
+            6.280206256164347
+          ]
+        },
+        "2": {
+          "exit_code": 0,
+          "wall_seconds": 12.9,
+          "peak_process_rss_kib": 326652,
+          "status": "accepted",
+          "receipt_sha256": "0ec898044b18c81e19752c4a0ebddf3e6c9662df468c670c303b2ab737b0b596",
+          "retained_observed_atoms": 1544,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 1.1661657400335106,
+          "backbone_rmsd_angstrom": 0.609828655187611,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13272574833514547,
+            0.13419714214088116
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            7.2933411105939925,
+            15.06722860178296
+          ]
+        }
+      },
+      "comparison_sha256": "9fc10dd5fd7bd65471956996dc63db915f37b2df86c1ee37c4e5cda3119e97f2",
+      "reference": {
+        "pdb_id": "1CTQ",
+        "withheld_author_group_ids": [
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151
+        ],
+        "coordinate_sha256": "157a817e39cd7cb8111063c2a4b71cb74ea73af77614113017b550320d869e1e",
+        "withheld_residues": [
+          "THR",
+          "SER",
+          "ALA",
+          "LYS",
+          "THR",
+          "ARG",
+          "GLN",
+          "GLY"
+        ]
+      },
+      "generation": {
+        "provider_context": "selected_chain_heavy_atoms",
+        "assessed_context": "original_observed_system",
+        "loaded": 83,
+        "eligible": 82,
+        "closed": 82,
+        "delivered": 82,
+        "donor_screen": {
+          "reference_pdb_id": "1CTQ",
+          "method": "OpenStructure global alignment, BLOSUM62, gap open -11, extension -1",
+          "min_paired_fraction_of_target": 0.8,
+          "min_identity_in_paired_columns": 0.5,
+          "tested_database_entries": 82,
+          "excluded_database_entries": {
+            "4849": "high_identity"
+          }
+        },
+        "options": {
+          "extended_search": true,
+          "ccd_max_iterations": 500,
+          "ccd_rmsd_cutoff_angstrom": 0.1,
+          "ccd_seed": null,
+          "backbone_scoring_weights": {
+            "cbeta": 1,
+            "clash": 1
+          },
+          "candidate_limit": 120
+        },
+        "raw_geometry_passes": 3,
+        "raw_input_rejected": 0,
+        "chirality_rejected": 0,
+        "staged_plan_sha256": "26cef74b20aaed0434ce1f2cec3ed5910ea62cbbce9c101f0520245573a4697c",
+        "staged_pdb_sha256": "e12d4c952003336591eed18c98bb64d6e927c0334932ae76f95c7da3b038bdf4",
+        "candidate_batch_sha256": "5ec65cb447bef3782512c22b63c245cb1bc146b763a08211a910bc0e5478501e",
+        "assessment_sha256": "77e882427b546db3ff47b03290b0f5a8c22d4d1f8bb3f04813e97a092fe2d691",
+        "diagnosis_sha256": "765a15ad1b2a7472a69d8fd206ae45682444bf95b06f87ec79273179a25a22b3"
+      },
+      "lowest_rmsd_raw_candidate": {
+        "candidate_id": 47,
+        "rank_in_clash_order": 9,
+        "status": "rejected_geometry",
+        "backbone_rmsd_angstrom": 0.5030830263114199,
+        "environment_close_pairs": 3,
+        "within_loop_close_pairs": 0,
+        "selected_for_refinement": false
+      },
+      "refinement_settings": {
+        "hydrogen_pH": 7.0,
+        "hydrogen_seed": 711,
+        "max_iterations": 350,
+        "obstacle_distance_nm": 0.2,
+        "obstacle_stiffness_kj_per_mol_nm2": 5000.0,
+        "omega_stiffness_kj_per_mol": 100.0,
+        "complete_fixed_termini": true
+      },
+      "processes": {
+        "generate": {
+          "wall_seconds": 7.62,
+          "peak_process_rss_kib": 951432
+        },
+        "assess": {
+          "wall_seconds": 15.03,
+          "peak_process_rss_kib": 192500
+        },
+        "diagnose": {
+          "wall_seconds": 14.48,
+          "peak_process_rss_kib": 191744
+        }
+      },
+      "initial_preparation": {
+        "outcome": "Observed C terminus did not match an OpenMM template before terminal completion.",
+        "attempt_count": 8,
+        "comparison_sha256": "645552262cf305f49532d8cb6aa21dfaf9b0fc7e9c50b8ccebee1c19359dfac6"
+      }
+    },
+    {
+      "schema": "molsysmt.loop_shortlist_comparison@1",
+      "case": "1ixh-8",
+      "source_sha256": "be552eaf5e3bb1321671a2523e0952423f69de6dd6485e82822a2607e7da184b",
+      "plan_sha256": "7d10cdc8c9faf205aa8e69a1f29d94fce50ff5dd718070d58386837bcbd55eef",
+      "raw_candidates": 120,
+      "raw_best_backbone_rmsd_angstrom": 2.96660971540223,
+      "best_accepted_backbone_rmsd_angstrom": 4.6471208800801795,
+      "arms": {
+        "clash_order": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            136,
+            10,
+            299,
+            23,
+            131,
+            293
+          ],
+          "selected_id": 136,
+          "selected_backbone_rmsd_angstrom": 5.504356440603213,
+          "best_backbone_rmsd_angstrom": 4.6471208800801795,
+          "refinement_wall_seconds": 106.65,
+          "planned_ids_in_clash_order": [
+            136,
+            10,
+            299,
+            23,
+            131,
+            293
+          ],
+          "minimum_pairwise_raw_backbone_rmsd_angstrom": 0.8906588933878685
+        },
+        "diverse_clash_order": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            136,
+            10,
+            299,
+            23,
+            131,
+            293
+          ],
+          "selected_id": 136,
+          "selected_backbone_rmsd_angstrom": 5.504356440603213,
+          "best_backbone_rmsd_angstrom": 4.6471208800801795,
+          "refinement_wall_seconds": 106.65,
+          "planned_ids_in_clash_order": [
+            136,
+            10,
+            299,
+            23,
+            131,
+            293
+          ],
+          "minimum_pairwise_raw_backbone_rmsd_angstrom": 0.8906588933878685
+        }
+      },
+      "refinements": {
+        "136": {
+          "exit_code": 0,
+          "wall_seconds": 16.59,
+          "peak_process_rss_kib": 360860,
+          "status": "accepted",
+          "receipt_sha256": "8ed74d24d0c539611a78c674e7be2267bcb7ce530f799f9843897cc66d71e84a",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_heavy_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 5.2138506643352445,
+          "backbone_rmsd_angstrom": 5.504356440603213,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1340246188366759,
+            0.13349353511095838
+          ],
+          "completed_fixed_atoms": 0,
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            111.20606446565127,
+            5.302561181535648
+          ]
+        },
+        "10": {
+          "exit_code": 0,
+          "wall_seconds": 18.72,
+          "peak_process_rss_kib": 360796,
+          "status": "accepted",
+          "receipt_sha256": "33e52a90fe32d3e34ea265d531af54087baaac88aff48e1a5380616e259604f6",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_heavy_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 4.975824325389145,
+          "backbone_rmsd_angstrom": 4.84083829245581,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13418378229093686,
+            0.13280416438605616
+          ],
+          "completed_fixed_atoms": 0,
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": true,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            14.208806883305748,
+            10.556918149064321
+          ]
+        },
+        "299": {
+          "exit_code": 0,
+          "wall_seconds": 18.59,
+          "peak_process_rss_kib": 360796,
+          "status": "accepted",
+          "receipt_sha256": "d53951b24ef57001676558feeed2d20230d6901c9b48b1a2995ec3ab338dbd48",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_heavy_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 5.406138688251705,
+          "backbone_rmsd_angstrom": 5.416119904180063,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1341889727007757,
+            0.13314408021445526
+          ],
+          "completed_fixed_atoms": 0,
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": true,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            34.74573231479048,
+            18.170133442390455
+          ]
+        },
+        "23": {
+          "exit_code": 0,
+          "wall_seconds": 17.29,
+          "peak_process_rss_kib": 360820,
+          "status": "accepted",
+          "receipt_sha256": "171960372dcccbfa49cd00c8c8561330d9fba7165a0411aa112691fd38c83ce5",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_heavy_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 4.240527541438864,
+          "backbone_rmsd_angstrom": 4.6471208800801795,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13324840839766489,
+            0.13319745056608112
+          ],
+          "completed_fixed_atoms": 0,
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": true,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            15.489179179903203,
+            15.387383168476678
+          ]
+        },
+        "131": {
+          "exit_code": 0,
+          "wall_seconds": 22.57,
+          "peak_process_rss_kib": 361092,
+          "status": "accepted",
+          "receipt_sha256": "7736f711950821b1026dc32c5405edbeb4344416fa1b4ad00cf90463e344bfd7",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_heavy_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 4.4632924658289035,
+          "backbone_rmsd_angstrom": 4.9667152759748605,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13413663776235807,
+            0.1337854607461254
+          ],
+          "completed_fixed_atoms": 0,
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": true,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            40.00677482195439,
+            21.882777904899584
+          ]
+        },
+        "293": {
+          "exit_code": 0,
+          "wall_seconds": 12.89,
+          "peak_process_rss_kib": 361172,
+          "status": "accepted",
+          "receipt_sha256": "1cda2e8a7edf44701a426fb98dda0e27737b0cdb2fd096845a7f8fe62a4e8c9a",
+          "retained_observed_atoms": 4720,
+          "completed_fixed_heavy_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 4.809925970125919,
+          "backbone_rmsd_angstrom": 4.881450133390458,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13373588625490868,
+            0.13427900659294303
+          ],
+          "completed_fixed_atoms": 0,
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": true,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            19.03228718077485,
+            15.141474996817742
+          ]
+        }
+      },
+      "comparison_sha256": "09243f2587c15c5ab21268b8931b6b1d4efcecb2f67faf48c98b10534218a10b",
+      "reference": {
+        "pdb_id": "1IXH",
+        "withheld_author_group_ids": [
+          106,
+          107,
+          108,
+          109,
+          110,
+          111,
+          112,
+          113
+        ],
+        "coordinate_sha256": "be552eaf5e3bb1321671a2523e0952423f69de6dd6485e82822a2607e7da184b",
+        "withheld_residues": [
+          "GLY",
+          "LYS",
+          "ILE",
+          "LYS",
+          "LYS",
+          "TRP",
+          "ASP",
+          "ASP"
+        ]
+      },
+      "generation": {
+        "provider_context": "selected_chain_heavy_atoms",
+        "assessed_context": "original_observed_system",
+        "loaded": 321,
+        "eligible": 320,
+        "closed": 314,
+        "delivered": 120,
+        "donor_screen": {
+          "reference_pdb_id": "1IXH",
+          "method": "OpenStructure global alignment, BLOSUM62, gap open -11, extension -1",
+          "min_paired_fraction_of_target": 0.8,
+          "min_identity_in_paired_columns": 0.5,
+          "tested_database_entries": 316,
+          "excluded_database_entries": {
+            "1046": "source_entry"
+          }
+        },
+        "options": {
+          "extended_search": true,
+          "ccd_max_iterations": 500,
+          "ccd_rmsd_cutoff_angstrom": 0.1,
+          "ccd_seed": null,
+          "backbone_scoring_weights": {
+            "cbeta": 1,
+            "clash": 1
+          },
+          "candidate_limit": 120
+        },
+        "raw_geometry_passes": 58,
+        "raw_input_rejected": 0,
+        "chirality_rejected": 0,
+        "staged_plan_sha256": "3a4bc5c5f93c57887cb60791a9a475421a4dcf223231851551fcfc454b819995",
+        "staged_pdb_sha256": "6adb12d1478235418deff470215fdeb3b24c2e9785bdb1f79bd86b6692f03835",
+        "candidate_batch_sha256": "cfee1c948843d524967dd0c3bb28a8c7c915fe14ed85217a76a2d9ff423c5d4f",
+        "assessment_sha256": "d5946dbfdabdf43daed12c145e8b0d882af279c593b6d3f19304a8e50974d53b",
+        "diagnosis_sha256": "9affc289d158ebb12d85f22e9cb50d657ebe381e6d45d7dbb50fb681a31cbad5"
+      },
+      "lowest_rmsd_raw_candidate": {
+        "candidate_id": 37,
+        "rank_in_clash_order": 60,
+        "status": "rejected_geometry",
+        "backbone_rmsd_angstrom": 2.96660971540223,
+        "environment_close_pairs": 0,
+        "within_loop_close_pairs": 1,
+        "selected_for_refinement": false
+      },
+      "refinement_settings": {
+        "hydrogen_pH": 7.0,
+        "hydrogen_seed": 711,
+        "max_iterations": 350,
+        "obstacle_distance_nm": 0.2,
+        "obstacle_stiffness_kj_per_mol_nm2": 5000.0,
+        "omega_stiffness_kj_per_mol": 100.0
+      },
+      "processes": {
+        "generate": {
+          "wall_seconds": 12.09,
+          "peak_process_rss_kib": 955432
+        },
+        "assess": {
+          "wall_seconds": 31.45,
+          "peak_process_rss_kib": 218868
+        },
+        "diagnose": {
+          "wall_seconds": 30.16,
+          "peak_process_rss_kib": 219472
+        }
+      }
+    },
+    {
+      "schema": "molsysmt.loop_shortlist_comparison@1",
+      "case": "1d4o-12",
+      "source_sha256": "86c73eb1e2239bdf780c65eb4681f473c0e2b6630743ec27f4683d1f871db960",
+      "plan_sha256": "d9c3487156fc760eef63fa4288036924af65241da9ebfab0ad626bff0de2a9ca",
+      "raw_candidates": 120,
+      "raw_best_backbone_rmsd_angstrom": 0.8044364095990596,
+      "best_accepted_backbone_rmsd_angstrom": 0.5397781015715836,
+      "arms": {
+        "clash_order": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            613,
+            714,
+            677
+          ],
+          "selected_id": 613,
+          "selected_backbone_rmsd_angstrom": 0.5397781015715836,
+          "best_backbone_rmsd_angstrom": 0.5397781015715836,
+          "refinement_wall_seconds": 93.56,
+          "planned_ids_in_clash_order": [
+            613,
+            714,
+            333,
+            335,
+            726,
+            677
+          ],
+          "minimum_pairwise_raw_backbone_rmsd_angstrom": 0.7282794324548958
+        },
+        "diverse_clash_order": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            613,
+            714,
+            677,
+            356
+          ],
+          "selected_id": 613,
+          "selected_backbone_rmsd_angstrom": 0.5397781015715836,
+          "best_backbone_rmsd_angstrom": 0.5397781015715836,
+          "refinement_wall_seconds": 87.86,
+          "planned_ids_in_clash_order": [
+            613,
+            714,
+            333,
+            726,
+            677,
+            356
+          ],
+          "minimum_pairwise_raw_backbone_rmsd_angstrom": 1.0279679927414547
+        }
+      },
+      "refinements": {
+        "613": {
+          "exit_code": 0,
+          "wall_seconds": 12.12,
+          "peak_process_rss_kib": 331456,
+          "status": "accepted",
+          "receipt_sha256": "e998dcd4774fd6ff62752d8437eb6d67d578e5d27a29e01359e8df1873319eb5",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 0.8044364095990596,
+          "backbone_rmsd_angstrom": 0.5397781015715836,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13340029235052017,
+            0.13594893571942662
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": true,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            3.9362428514218992,
+            38.52988089454066
+          ]
+        },
+        "714": {
+          "exit_code": 0,
+          "wall_seconds": 14.34,
+          "peak_process_rss_kib": 331912,
+          "status": "accepted",
+          "receipt_sha256": "98ae97b5e228c489c833bb4ace1245131aa10a910f57544b7e176107dbae81f8",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 1.1122663964241077,
+          "backbone_rmsd_angstrom": 1.1201065558414163,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13385759310356923,
+            0.13495015194554566
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            7.863816496193361,
+            6.610314160292103
+          ]
+        },
+        "333": {
+          "exit_code": 0,
+          "wall_seconds": 16.07,
+          "peak_process_rss_kib": 331736,
+          "status": "rejected_geometry",
+          "receipt_sha256": "26cdfcf3e1a62079eb8acbc9c7be16127a49e3b62dbd8274793f8530d8cf3c06",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 2.061929165102936,
+          "backbone_rmsd_angstrom": 2.203335300684286,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13431045699882235,
+            0.13633403075883407
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            22.28729644343888,
+            75.35189340719367
+          ]
+        },
+        "335": {
+          "exit_code": 0,
+          "wall_seconds": 20.24,
+          "peak_process_rss_kib": 331408,
+          "status": "rejected_geometry",
+          "receipt_sha256": "0612cda6a26982a149e01a24364c5309ea93420612dff5cdbd8a8f571cca29b0",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 2.4323163418365144,
+          "backbone_rmsd_angstrom": 2.306558583478972,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13486052164797308,
+            0.1339791307610037
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            30.880812670949414,
+            66.57208233693268
+          ]
+        },
+        "726": {
+          "exit_code": 0,
+          "wall_seconds": 15.52,
+          "peak_process_rss_kib": 331996,
+          "status": "rejected_geometry",
+          "receipt_sha256": "97d3b845a0b4b5ad16cf85902a569e9a36c362d989616b286ea29aa413bf4693",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 3.568647107083495,
+          "backbone_rmsd_angstrom": 3.794143229675124,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1343262262946485,
+            0.13648823535964466
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            9.797793063335641,
+            69.077669004982
+          ]
+        },
+        "677": {
+          "exit_code": 0,
+          "wall_seconds": 15.27,
+          "peak_process_rss_kib": 332108,
+          "status": "accepted",
+          "receipt_sha256": "3f6a18f6b1e232eea676a788efb3a0a5e8cda91fc9cf2d4ee0c35fa9dbc4e39e",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 1.8483280531172488,
+          "backbone_rmsd_angstrom": 1.3774991103241934,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1338044129821776,
+            0.13514700712993707
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            8.186181916900319,
+            9.111036771423013
+          ]
+        },
+        "356": {
+          "exit_code": 0,
+          "wall_seconds": 14.54,
+          "peak_process_rss_kib": 332056,
+          "status": "accepted",
+          "receipt_sha256": "375ce40205a0daddda21ac0d87fb831ac3a0b91feba19fee54c4d4ff61bbdc9f",
+          "retained_observed_atoms": 1471,
+          "completed_fixed_atoms": 1,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 5.202139703151831,
+          "backbone_rmsd_angstrom": 5.409975929062348,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13419281760770815,
+            0.13463629702382648
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            45.973383719740106,
+            27.01313279544911
+          ]
+        }
+      },
+      "comparison_sha256": "48bab45b58e3f0b7f46a92f609a8553928913ba104324672b273287731dac6ad",
+      "reference": {
+        "pdb_id": "1D4O",
+        "withheld_author_group_ids": [
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99
+        ],
+        "coordinate_sha256": "86c73eb1e2239bdf780c65eb4681f473c0e2b6630743ec27f4683d1f871db960",
+        "withheld_residues": [
+          "MET",
+          "ASP",
+          "GLU",
+          "ILE",
+          "ASN",
+          "HIS",
+          "ASP",
+          "PHE",
+          "PRO",
+          "ASP",
+          "THR",
+          "ASP"
+        ]
+      },
+      "generation": {
+        "provider_context": "selected_chain_heavy_atoms",
+        "assessed_context": "original_observed_system",
+        "loaded": 775,
+        "eligible": 774,
+        "closed": 773,
+        "delivered": 120,
+        "donor_screen": {
+          "reference_pdb_id": "1D4O",
+          "method": "OpenStructure global alignment, BLOSUM62, gap open -11, extension -1",
+          "min_paired_fraction_of_target": 0.8,
+          "min_identity_in_paired_columns": 0.5,
+          "tested_database_entries": 744,
+          "excluded_database_entries": {
+            "327": "source_entry"
+          }
+        },
+        "options": {
+          "extended_search": true,
+          "ccd_max_iterations": 500,
+          "ccd_rmsd_cutoff_angstrom": 0.1,
+          "ccd_seed": null,
+          "backbone_scoring_weights": {
+            "cbeta": 1,
+            "clash": 1
+          },
+          "candidate_limit": 120
+        },
+        "raw_geometry_passes": 1,
+        "raw_input_rejected": 0,
+        "chirality_rejected": 0,
+        "staged_plan_sha256": "fbed5765080aa1643a7ea86c5d9e900c0c14759763ba67b5edc613a4d8bc0c93",
+        "staged_pdb_sha256": "f86cb47913347760c4d3730fb5b94e275ab3cf22760ffbf74f7eae0e21ee6443",
+        "candidate_batch_sha256": "6a1e3a767c0ee7711d149c44942f82716b5dfabfecb8222b1ea56791bc1373c5",
+        "assessment_sha256": "2c7a19bdd65087c375892e4f84b50d41c92481c6a46a992cc2cc0abcb825cdda",
+        "diagnosis_sha256": "5f514d6d3b20b7a5cadf20125badd07043bd10c4b4eaa49aecfa2f4b72701d19"
+      },
+      "lowest_rmsd_raw_candidate": {
+        "candidate_id": 613,
+        "rank_in_clash_order": 1,
+        "status": "accepted",
+        "backbone_rmsd_angstrom": 0.8044364095990596,
+        "environment_close_pairs": 0,
+        "within_loop_close_pairs": 0,
+        "selected_for_refinement": true
+      },
+      "refinement_settings": {
+        "hydrogen_pH": 7.0,
+        "hydrogen_seed": 711,
+        "max_iterations": 350,
+        "obstacle_distance_nm": 0.2,
+        "obstacle_stiffness_kj_per_mol_nm2": 5000.0,
+        "omega_stiffness_kj_per_mol": 100.0,
+        "complete_fixed_termini": true
+      },
+      "processes": {
+        "generate": {
+          "wall_seconds": 9.28,
+          "peak_process_rss_kib": 946504
+        },
+        "assess": {
+          "wall_seconds": 24.81,
+          "peak_process_rss_kib": 197488
+        },
+        "diagnose": {
+          "wall_seconds": 24.74,
+          "peak_process_rss_kib": 196916
+        }
+      },
+      "initial_preparation": {
+        "outcome": "Observed C terminus did not match an OpenMM template before terminal completion.",
+        "attempt_count": 7,
+        "comparison_sha256": "0dfcd2b357e5b4eaa226ca3c7e909c77a587602879b751e29e79cee60492e51a"
+      }
+    },
+    {
+      "schema": "molsysmt.loop_shortlist_comparison@1",
+      "case": "1ds1-12",
+      "source_sha256": "88714e9f44e0fadca03afdb0004969a8a126930834254c04deba8b522e7099fe",
+      "plan_sha256": "23241d7fe127853e1adebeccb0c43a0f888c6c4d88773f57dc09d02b248f3c4a",
+      "raw_candidates": 120,
+      "raw_best_backbone_rmsd_angstrom": 3.784016041994864,
+      "best_accepted_backbone_rmsd_angstrom": 3.1551638312023496,
+      "arms": {
+        "clash_order": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            109
+          ],
+          "selected_id": 109,
+          "selected_backbone_rmsd_angstrom": 3.1551638312023496,
+          "best_backbone_rmsd_angstrom": 3.1551638312023496,
+          "refinement_wall_seconds": 258.43,
+          "planned_ids_in_clash_order": [
+            76,
+            172,
+            39,
+            91,
+            109,
+            174
+          ],
+          "minimum_pairwise_raw_backbone_rmsd_angstrom": 1.8279280049683053
+        },
+        "diverse_clash_order": {
+          "attempted": 6,
+          "completed": 6,
+          "accepted_ids": [
+            109
+          ],
+          "selected_id": 109,
+          "selected_backbone_rmsd_angstrom": 3.1551638312023496,
+          "best_backbone_rmsd_angstrom": 3.1551638312023496,
+          "refinement_wall_seconds": 258.43,
+          "planned_ids_in_clash_order": [
+            76,
+            172,
+            39,
+            91,
+            109,
+            174
+          ],
+          "minimum_pairwise_raw_backbone_rmsd_angstrom": 1.8279280049683053
+        }
+      },
+      "refinements": {
+        "76": {
+          "exit_code": 0,
+          "wall_seconds": 26.73,
+          "peak_process_rss_kib": 358928,
+          "status": "rejected_geometry",
+          "receipt_sha256": "e6deb08393fd0d3fadf6462c16eb9dced59ab47e9e23a06eddfc3f396224c70b",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 6.708669707241724,
+          "backbone_rmsd_angstrom": 7.410858761228937,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [
+            283
+          ],
+          "terminal_cn_distances_nm": [
+            0.13498469047389997,
+            0.14116656100606126
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 1,
+          "terminal_c_to_o_deviation_degrees": [
+            55.73099856978332,
+            11.398788302668384
+          ]
+        },
+        "172": {
+          "exit_code": 0,
+          "wall_seconds": 43.46,
+          "peak_process_rss_kib": 359380,
+          "status": "rejected_geometry",
+          "receipt_sha256": "6c499409c5210b3333e35ca2f29d60dedafcec266c19040551f4eb4a08ce2fa6",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 6.506696853204567,
+          "backbone_rmsd_angstrom": 6.533304573158795,
+          "environment_close_pairs": 2,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.1337271409252712,
+            0.13438666858366471
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            9.629579480757211,
+            70.82033907463031
+          ]
+        },
+        "39": {
+          "exit_code": 0,
+          "wall_seconds": 58.41,
+          "peak_process_rss_kib": 359636,
+          "status": "rejected_geometry",
+          "receipt_sha256": "65142b581599335dacfb424b56f7df6b8f8418094168e9ab8a4c1cd034cffa50",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 5.393610216505379,
+          "backbone_rmsd_angstrom": 5.120762373669955,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 3,
+          "omega_outside_screen": 7,
+          "non_l_alpha_carbon_group_indices": [
+            290
+          ],
+          "terminal_cn_distances_nm": [
+            0.1354749840190273,
+            0.13364368016006878
+          ],
+          "converged": false,
+          "stop_reason": "iteration_budget",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 1,
+          "terminal_c_to_o_deviation_degrees": [
+            146.0849659225875,
+            29.067305794015677
+          ]
+        },
+        "91": {
+          "exit_code": 0,
+          "wall_seconds": 42.65,
+          "peak_process_rss_kib": 359304,
+          "status": "rejected_geometry",
+          "receipt_sha256": "3bedc440c5fe6072953ac7bd62a0d8a8d8e14d2e8e36dbfc865c9e6318e2c127",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 6.1498084641726845,
+          "backbone_rmsd_angstrom": 5.461268387335454,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            289
+          ],
+          "terminal_cn_distances_nm": [
+            0.13646656609843322,
+            0.133391280245678
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 1,
+          "terminal_c_to_o_deviation_degrees": [
+            86.10234604662816,
+            12.616630001820889
+          ]
+        },
+        "109": {
+          "exit_code": 0,
+          "wall_seconds": 31.12,
+          "peak_process_rss_kib": 360068,
+          "status": "accepted",
+          "receipt_sha256": "43ee3a49a141f60fd7f5459c9e4048a3b48ee652fbc19e6fad89368232031bd7",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 3.784016041994864,
+          "backbone_rmsd_angstrom": 3.1551638312023496,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "terminal_cn_distances_nm": [
+            0.13235024012029678,
+            0.1349288770291486
+          ],
+          "converged": true,
+          "stop_reason": "engine_returned",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 0,
+          "terminal_c_to_o_deviation_degrees": [
+            41.92360403479407,
+            57.56147833333956
+          ]
+        },
+        "174": {
+          "exit_code": 0,
+          "wall_seconds": 56.06,
+          "peak_process_rss_kib": 359928,
+          "status": "rejected_geometry",
+          "receipt_sha256": "be5691193eb4cdd2a0a745c57e343951dcccf14007efe188cfce34efecdd233d",
+          "retained_observed_atoms": 2824,
+          "completed_fixed_atoms": 0,
+          "openmm_version": "8.6.1.dev-b399af4",
+          "initial_backbone_rmsd_angstrom": 5.617341076961237,
+          "backbone_rmsd_angstrom": 4.25124250797788,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            280
+          ],
+          "terminal_cn_distances_nm": [
+            0.1279869701837434,
+            0.13815779273943452
+          ],
+          "converged": true,
+          "stop_reason": "iteration_budget",
+          "initial_geometry_pass": false,
+          "ca_handedness_disagreements": 1,
+          "terminal_c_to_o_deviation_degrees": [
+            52.85650085166334,
+            10.573313438660838
+          ]
+        }
+      },
+      "comparison_sha256": "8083b062f1e566ac27200e2adfee3ce060a30515a753bba4aab858c70ccd20c3",
+      "reference": {
+        "pdb_id": "1DS1",
+        "withheld_author_group_ids": [
+          282,
+          283,
+          284,
+          285,
+          286,
+          287,
+          288,
+          289,
+          290,
+          291,
+          292,
+          293
+        ],
+        "coordinate_sha256": "88714e9f44e0fadca03afdb0004969a8a126930834254c04deba8b522e7099fe",
+        "withheld_residues": [
+          "THR",
+          "PRO",
+          "PHE",
+          "SER",
+          "PRO",
+          "ARG",
+          "TRP",
+          "ASP",
+          "GLY",
+          "LYS",
+          "ASP",
+          "ARG"
+        ]
+      },
+      "generation": {
+        "provider_context": "selected_chain_heavy_atoms",
+        "assessed_context": "original_observed_system",
+        "loaded": 206,
+        "eligible": 205,
+        "closed": 204,
+        "delivered": 120,
+        "donor_screen": {
+          "reference_pdb_id": "1DS1",
+          "method": "OpenStructure global alignment, BLOSUM62, gap open -11, extension -1",
+          "min_paired_fraction_of_target": 0.8,
+          "min_identity_in_paired_columns": 0.5,
+          "tested_database_entries": 203,
+          "excluded_database_entries": {
+            "392": "source_entry"
+          }
+        },
+        "options": {
+          "extended_search": true,
+          "ccd_max_iterations": 500,
+          "ccd_rmsd_cutoff_angstrom": 0.1,
+          "ccd_seed": null,
+          "backbone_scoring_weights": {
+            "cbeta": 1,
+            "clash": 1
+          },
+          "candidate_limit": 120
+        },
+        "raw_geometry_passes": 0,
+        "raw_input_rejected": 0,
+        "chirality_rejected": 0,
+        "staged_plan_sha256": "0e84660629f8e0412d67277776485dd387b863587d06f4987648bc8963bff3f2",
+        "staged_pdb_sha256": "89016eea02d51b27e7478060e072b295c5f81ef59a4b7dc05a474c5546c00cfe",
+        "candidate_batch_sha256": "59f907706f24db8585c3f360a8e33292a7da51487a468d44b486806545d9bae4",
+        "assessment_sha256": "8bb2068e4e41f6461447171f6209516a5c07ec42ad36b5fe1a67a87ae01053e1",
+        "diagnosis_sha256": "83c9a81edd9492ba4e54ff9ef749de4da648658bff706df5e95d290d911f4d26"
+      },
+      "lowest_rmsd_raw_candidate": {
+        "candidate_id": 109,
+        "rank_in_clash_order": 5,
+        "status": "rejected_geometry",
+        "backbone_rmsd_angstrom": 3.784016041994864,
+        "environment_close_pairs": 18,
+        "within_loop_close_pairs": 0,
+        "selected_for_refinement": true
+      },
+      "refinement_settings": {
+        "hydrogen_pH": 7.0,
+        "hydrogen_seed": 711,
+        "max_iterations": 350,
+        "obstacle_distance_nm": 0.2,
+        "obstacle_stiffness_kj_per_mol_nm2": 5000.0,
+        "omega_stiffness_kj_per_mol": 100.0
+      },
+      "processes": {
+        "generate": {
+          "wall_seconds": 14.58,
+          "peak_process_rss_kib": 966920
+        },
+        "assess": {
+          "wall_seconds": 33.63,
+          "peak_process_rss_kib": 210540
+        },
+        "diagnose": {
+          "wall_seconds": 32.92,
+          "peak_process_rss_kib": 211152
+        }
+      }
+    }
+  ],
+  "exploratory_diagnostic": {
+    "case": "1ixh-8",
+    "candidate_id": 37,
+    "reason": "Closest raw candidate to the withheld loop; sampled after the budgeted comparison to test recoverability.",
+    "initial_backbone_rmsd_angstrom": 2.96660971540223,
+    "initial_within_gap_close_pairs": 1,
+    "refined_backbone_rmsd_angstrom": 2.6304673870016275,
+    "admitted_after_refinement": true,
+    "retained_observed_atoms": 4720,
+    "receipt_sha256": "d9e6262d0e51e6fdc15cf3d9f6e7ab0ec819b672bb4fcdb31b99986207379f51",
+    "process": {
+      "wall_seconds": 29.83,
+      "peak_process_rss_kib": 361084
+    }
+  },
+  "controls": {
+    "deposited_gap_1cen": {
+      "receipt_sha256": "fc5056167f970b02da46647605588c44287e2e37631a02a3ab7ca81541853ac6",
+      "accepted": 1,
+      "attempted": 12,
+      "retained_atoms": 3048,
+      "fragment_id": 28,
+      "process": {
+        "wall_seconds": 13.39,
+        "peak_process_rss_kib": 961116
+      }
+    },
+    "seed_713_7rsa": {
+      "receipt_sha256": "06b2d4b140404bb9bdee96588926c63d8fb466db05da41d5ded6a02cfff9e20c",
+      "retained_atoms": 1937,
+      "initial_non_l_alpha_carbon_group_indices": [],
+      "refined_non_l_alpha_carbon_group_indices": [
+        14
+      ],
+      "accepted": false,
+      "backbone_rmsd_angstrom": 5.66113599535403,
+      "process": {
+        "wall_seconds": 11.56,
+        "peak_process_rss_kib": 311884
+      }
+    }
+  }
+}

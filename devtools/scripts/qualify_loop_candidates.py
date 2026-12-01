@@ -15,6 +15,32 @@ from molsysmt.build._loop_modeling import _screen_geometry
 from molsysmt.build._promod3_loop import sequence
 from molsysmt.build._promod3_loop import stage as stage_promod3
 
+_INDEPENDENT_REFERENCES = {
+    "1ctq-8": (
+        "1CTQ",
+        144,
+        151,
+        "157a817e39cd7cb8111063c2a4b71cb74ea73af77614113017b550320d869e1e",
+    ),
+    "1ixh-8": (
+        "1IXH",
+        106,
+        113,
+        "be552eaf5e3bb1321671a2523e0952423f69de6dd6485e82822a2607e7da184b",
+    ),
+    "1d4o-12": (
+        "1D4O",
+        88,
+        99,
+        "86c73eb1e2239bdf780c65eb4681f473c0e2b6630743ec27f4683d1f871db960",
+    ),
+    "1ds1-12": (
+        "1DS1",
+        282,
+        293,
+        "88714e9f44e0fadca03afdb0004969a8a126930834254c04deba8b522e7099fe",
+    ),
+}
 _REFERENCES = {
     "1ubq-6": (
         "1UBQ",
@@ -28,6 +54,7 @@ _REFERENCES = {
         24,
         "715cece1a426fbcf0d6b4e93a6810f700dd8b9455a2eb666be71aaddd21f2846",
     ),
+    **_INDEPENDENT_REFERENCES,
 }
 CASES = ("1cen", "trp-cage-1", "trp-cage-3", "1tcd", *_REFERENCES)
 BACKBONE = ("N", "CA", "C", "O")
@@ -100,7 +127,10 @@ def load_case(case, reference_directory=None):
 
     observed_chain = list(reference.topology.chain_groups[chain])
     position = observed_chain.index(withheld[0])
-    if observed_chain[position : position + len(withheld)] != withheld:
+    if not (
+        0 < position < len(observed_chain) - len(withheld)
+        and observed_chain[position : position + len(withheld)] == withheld
+    ):
         raise ValueError("The withheld groups must form one contiguous internal gap.")
     source = msm.extract(reference, selection=f"group_index not in {removed}")
     names = reference.topology.groups.group_name.iloc[withheld].tolist()
@@ -119,6 +149,8 @@ def stage(case, directory, reference_directory=None):
     }
     if case in _REFERENCES:
         plan["reference_pdb_id"] = _REFERENCES[case][0]
+    if case in _INDEPENDENT_REFERENCES:
+        plan["donor_min_identity"] = 0.50
     write_json(directory / "plan.json", plan)
 
     # Remodel uses one-based group ordinals in the exported chain.
@@ -333,7 +365,9 @@ def assess(directory, batch, output, reference_directory=None):
                 source_xyz[:, retained], received_xyz[:, atom_map[retained]]
             )
             screened = _screen_geometry(
-                report["geometry"], report["generated_atom_indices"]
+                received["molecular_system"],
+                report["geometry"],
+                report["generated_atom_indices"],
             )
         except (
             ValueError,
@@ -355,6 +389,9 @@ def assess(directory, batch, output, reference_directory=None):
             removed_source_atom_indices=removed.tolist(),
             environment_close_pairs=screened["environment_clashes"],
             within_gap_close_pairs=screened["within_loop_clashes"],
+            non_l_alpha_carbon_group_indices=screened[
+                "non_l_alpha_carbon_group_indices"
+            ].tolist(),
             cn_distances_nm=measurement_values(geometry["cn_distance"]),
             adjacent_angles_rad=measurement_values(geometry["adjacent_angles"]),
             omega_rad=measurement_values(geometry["omega"]),

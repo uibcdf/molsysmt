@@ -645,11 +645,13 @@ same refined candidates, and `62f7ea718` for the paired CCD and KIC comparison.
   accuracy and preserve 1CEN as the deposited-gap feasibility control.
   [PDBFixer comparison](#comparing-pdbfixer-candidates-on-7rsa) ·
   [Monte Carlo comparison](#comparing-torsion-monte-carlo-candidates-on-7rsa).
-- **Qualification pending.** Independent observed loops in the six-to-eight
-  and nine-to-twelve residue ranges and the remaining
-  [evidence for issue closure](#evidence-required-for-closure)
-  are still open under [Forgejo #689](https://git.uibcdf.org/MolI/molsysmt/issues/689).
-  The measurements qualify the named development runs.
+- **Independent shortlist comparison.** Both six-candidate arms returned an
+  admissible loop for all four independent eight- and twelve-residue cases.
+  The diversity variant added one admissible candidate on 1D4O. Both arms
+  selected the same candidates. Broader qualification and remaining
+  [closure evidence](#evidence-required-for-closure) are open under
+  [Forgejo #689](https://git.uibcdf.org/MolI/molsysmt/issues/689).
+  [Shortlist comparison](#comparing-diverse-shortlists-on-independent-observed-loops).
 
 For a fresh replay, set `references` to the directory with the two
 [reference mmCIF files](#experimental-promod3-integration-and-held-out-controls)
@@ -1334,6 +1336,89 @@ For each ID, run `qualify_loop_refinement` with the assessment and reference
 directory, `--candidate <id> --modes omega_restraints` and the 75-second
 per-candidate timeout. Compare geometry and handedness for every refined
 candidate and report backbone RMSD against the withheld loop.
+
+#### Comparing diverse shortlists on independent observed loops
+
+**2026-11-30, ixtlilton.** The panel uses two eight-residue loops and two
+twelve-residue loops from Table 2 of Canutescu and Dunbrack. Case selection
+required one protein chain in the deposited asymmetric unit and an observed
+internal span with standard flanks. The ranges, candidate budget and diversity
+threshold were fixed before generating or examining loop candidates.
+[Case source](https://doi.org/10.1110/ps.0242703).
+
+| Case | Reference | Author group IDs withheld | Length |
+| --- | --- | ---: | ---: |
+| `1ctq-8` | [1CTQ](https://www.rcsb.org/structure/1CTQ) | 144–151 | 8 |
+| `1ixh-8` | [1IXH](https://www.rcsb.org/structure/1IXH) | 106–113 | 8 |
+| `1d4o-12` | [1D4O](https://www.rcsb.org/structure/1D4O) | 88–99 | 12 |
+| `1ds1-12` | [1DS1](https://www.rcsb.org/structure/1DS1) | 282–293 | 12 |
+
+Both arms start from the same ProMod3 fragment search and CCD closure.
+The donor screen excludes the reference entry and returned donor chains
+with at least 50% sequence identity over aligned residue pairs covering at
+least 80% of the target chain. The provider reconstructs at most 120 closed
+candidates. MolSysMT measures geometry in the full observed system. Both
+arms filter for standard L Cα handedness before refinement.
+
+The first arm sends the six highest-ranked candidates in the original clash
+order. The second scans the same order and defers a candidate whose N, Cα,
+C and O coordinates lie less than 0.75 Å RMSD from any already included
+backbone, measured in the fixed observed coordinate system. It fills any
+vacant slots from the deferred candidates in clash order. Both arms select
+the first admissible relaxed candidate in the original clash order. A shared
+candidate is relaxed once. Selection uses candidate coordinates and observed
+geometry. The reference coordinates provide the reported RMSD.
+
+Candidate acceptance now requires L Cα handedness for each inserted
+non-glycine residue before and after refinement. Inverted or coplanar Cα
+centers are reported by output group index. The earlier 7RSA Monte Carlo
+results record the screen used at that checkpoint. The deposited gap in
+1CEN is a feasibility control for geometry and observed-coordinate retention.
+
+The initial OpenMM preparation for 1CTQ and 1D4O stopped at the incomplete
+observed C terminus. Both arms for each of these cases then used native
+terminal completion on a mechanical copy before hydrogen generation.
+Terminal completion adds fixed atoms to that copy. Candidate insertion and
+refinement preserve the entire set of observed atom coordinates exactly.
+1IXH and 1DS1 use the earlier preparation directly.
+
+| Case | Raw candidates | Admissible out of six, clash / diverse | Selected backbone RMSD, both arms (Å) |
+| --- | ---: | ---: | ---: |
+| 1CTQ | 82 | 6 / 6 | 0.458 |
+| 1IXH | 120 | 6 / 6 | 5.504 |
+| 1D4O | 120 | 3 / 4 | 0.540 |
+| 1DS1 | 120 | 1 / 1 | 3.155 |
+
+The 0.75 Å rule changed membership in 1CTQ and 1D4O. In 1IXH, the best
+admissible candidate from either six-slot arm reached 4.647 Å. A separate
+diagnostic then chose the closest raw candidate using the withheld
+coordinates. This raw conformation ranked 60th by clashes and had one
+within-loop close pair at 2.967 Å RMSD. The same relaxation cleared the
+contact and produced an admissible loop at 2.630 Å with all 4,720 observed
+atom coordinates unchanged. The diagnostic sits outside the budgeted
+comparison. It motivates testing an independent score for preselection on
+the same candidate pool and refinement budget.
+
+The 1CEN public control delivered one admissible loop in twelve attempts
+and retained all 3,048 observed atoms. The 7RSA seed 713 replay detected
+a Cα inversion at output group index 14 after relaxation and rejected the
+candidate. Its clash counts and peptide omega checks passed.
+[Measurements and provenance](../devtools/data/loop_shortlist_qualification_20261130.json).
+
+To replay, obtain the four reference mmCIF files from RCSB and use the
+checksums pinned in `qualify_loop_candidates.py`. Use the ProMod3 and
+MolSysMT environments and single-thread settings described above, along
+with the resource limits in the comparison record. For each case use the
+`stage`, ProMod3 fragment generation, `assess`, and refinement diagnosis
+commands described above. Set the fragment limit to 120 and use
+`--check-standard-l` for diagnosis. Freeze the shortlists with
+`python -m devtools.scripts.qualify_loop_shortlists plan` using the assessment
+and diagnosis files. Add `--complete-fixed-termini` when planning and refining
+1CTQ or 1D4O. For each ID in `refine_once`, use `qualify_loop_refinement`
+with `--candidate <id> --modes omega_restraints`. Save receipts as `<id>.json`
+in one directory. `qualify_loop_shortlists compare` reads them and the frozen
+plan. Optional `<id>.exit` and `<id>.time` files contain each process exit code
+and GNU `time` output from `-f '%e %M'`.
 
 #### Evidence required for closure
 

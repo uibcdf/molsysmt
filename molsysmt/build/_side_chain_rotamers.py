@@ -9,6 +9,7 @@ from typing import NamedTuple
 import numpy as np
 
 from molsysmt._private.peptide_builder_data import reference, templates
+from molsysmt.structure._tetrahedral_geometry import signed_tetrahedral_volume_times_six
 
 from ._proline_ring import (
     AMIDE_DIRECTION_TOLERANCE_DEGREES,
@@ -142,8 +143,9 @@ def _geometry(group_name):
 
 
 def _chirality(xyz, indices):
-    n, ca, c, cb = (xyz[indices[atom]] for atom in ("N", "CA", "C", "CB"))
-    return np.dot(np.cross(n - ca, c - ca), cb - ca)
+    return signed_tetrahedral_volume_times_six(
+        xyz[[indices[atom] for atom in ("CA", "N", "C", "CB")]]
+    )
 
 
 def _preserves_chirality(pose, geometry):

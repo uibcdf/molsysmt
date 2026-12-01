@@ -7,6 +7,7 @@ from devtools.scripts.qualify_loop_ranking import (
     recovery,
     select_candidates,
 )
+from devtools.scripts.qualify_loop_shortlists import shortlists
 
 
 def test_selection_is_nested_and_ignores_reference_errors():
@@ -58,6 +59,36 @@ def test_recovery_uses_reference_only_after_ranking_and_excludes_rejections():
     for row in rows[:-1]:
         row["refined_backbone_rmsd_angstrom"] = row["candidate_id"]
     assert ranks(rows) == orders
+
+
+def test_diversity_avoids_close_backbones_at_the_same_refinement_budget():
+    candidates = [
+        dict(
+            candidate_id=label,
+            status="rejected_geometry",
+            backbone_rmsd_angstrom=20 - label,
+            residue_coordinates_angstrom=[
+                {name: [position, 0, 0] for name in BACKBONE}
+            ],
+        )
+        for label, position in enumerate((0, 0.1, 1, 2, 3, 4, 5, 6), 1)
+    ]
+    diagnosis = [
+        dict(candidate_id=label, non_l_alpha_carbons=int(label == 3))
+        for label in range(1, 9)
+    ]
+    expected = {
+        "clash_order": [1, 2, 4, 5, 6, 7],
+        "diverse_clash_order": [1, 4, 5, 6, 7, 8],
+    }
+    assert shortlists(candidates, diagnosis) == expected
+    for row in candidates:
+        row["backbone_rmsd_angstrom"] = 20 - row["backbone_rmsd_angstrom"]
+    assert shortlists(candidates, diagnosis) == expected
+    assert (
+        shortlists(candidates[:-1], diagnosis[:-1])["diverse_clash_order"]
+        == expected["clash_order"]
+    )
 
 
 def test_protein_contact_score_counts_pairs_of_groups_once():
