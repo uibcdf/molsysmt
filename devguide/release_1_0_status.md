@@ -1522,6 +1522,64 @@ examined control establishes a local prediction and import route.
 [Measurements and provenance](../devtools/data/loop_patchr_gpu_qualification_20261130.json) ·
 [PATCHR source](https://github.com/DeepFoldProtein/patchr/tree/6c161b155b52e1cdee3496b0beac40306793f4c7).
 
+#### Comparing PATCHR and ProMod3 on four post-cutoff crystals
+
+This pilot used four recent X-ray structures of de novo monomers.
+The frozen plan chose one internal span per author chain A from
+OpenStructure DSSP, keeping two observed residues available on
+each side. Both providers received the same ordered observed heavy
+atoms and coordinates, the same sequence and the same missing span.
+Each provider could return three candidates within a 150 s service limit
+on one CPU equivalent. PATCHR additionally used one RTX 2080 Ti in FP32
+with 30 diffusion steps, one recycling step, seed 689 and an empty MSA.
+The ProMod3 worker searched and closed its eligible fragments and ordered
+the three returned structures using the existing Cβ and clash score.
+PATCHR ordered the three outputs using its confidence score.
+
+Both the deposition and release dates are later than the Boltz-2 PDB
+training cutoff of 2023-06-01. RCSB MMseqs2 reported zero older
+experimental polymer-entity matches at 40% identity and E-value 0.01
+for the four supplied sequences. The excluded 8Y33 control returned 37
+hits. The ProMod3 worker excluded the source entry and donors at or above
+40% identity over paired columns covering at least 80% of the target.
+An additional RCSB strict shape search found older assemblies for 27AG.
+The other three queries returned zero hits from that service.
+[Boltz-2 structural data](https://pmc.ncbi.nlm.nih.gov/articles/PMC12262699/) ·
+[RCSB Search API](https://search.rcsb.org/).
+
+MolSysMT imported the loops and preserved every retained coordinate
+exactly. The same junction, contact and L Cα handedness checks covered
+both methods and all four withheld experimental loops. The table reports
+N, Cα, C and O RMSD in Å for the first admissible candidate in provider
+order, followed by the number of admissible candidates in parentheses.
+It measures the inputs before any MolSysMT relaxation.
+
+| Crystal and withheld residues | Gap length | ProMod3 | PATCHR |
+| --- | ---: | ---: | ---: |
+| 9KGY A:108–112 | 5 | 1.356 (2/3) | 0.615 (3/3) |
+| 27AG A:53–58 | 6 | 3.432 (3/3) | 0.213 (3/3) |
+| 8KA7 A:27–34 | 8 | 3.447 (2/3) | 1.256 (3/3) |
+| 8YL8 A:30–40 | 11 | 5.200 (1/3) | 0.940 (1/3) |
+
+Both providers supplied at least one admissible candidate in all four
+cases. PATCHR supplied 10 of 12 admissible candidates and ProMod3
+supplied eight of 12. PATCHR had a lower selected backbone RMSD on all
+four and a median of 0.778 Å, with 3.440 Å for ProMod3. Excluding 27AG
+preserves the ordering and gives medians of 0.940 and 3.447 Å. In the
+11-residue case, both providers' first two candidates failed geometry.
+The third PATCHR candidate passed at 0.940 Å. The lowest accepted RMSD
+across the three candidates is recorded separately from provider order.
+
+The measured generation time, including startup, was 4.3–4.6 s for
+ProMod3 and 72.9–87.5 s for PATCHR. PATCHR reserved up to 2.99 GiB
+on the GPU. Its reported mask contained 620 of the 621 supplied
+template atoms for 27AG. MolSysMT retained all 621 original coordinates
+during insertion. The resulting native objects omit B factors and
+occupancies on the expanded axis. The finite panel covers four designed
+monomers, one gap each. Further evidence needs natural proteins and
+the same admission checks.
+[Plan, measurements and provenance](../devtools/data/loop_patchr_post_cutoff_qualification_20261201.json).
+
 #### Evidence required for closure
 
 - Demonstrate at least one documented, reproducible route for loops longer

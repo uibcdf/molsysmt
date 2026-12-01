@@ -1,0 +1,2993 @@
+{
+  "schema": "molsysmt.loop_patchr_post_cutoff_qualification@1",
+  "date": "2026-12-01",
+  "frozen_plan_sha256": "99793c2d43516a34a02312c509eb4c50cd2bcca66af881c9c8e31fbebdeddde9",
+  "frozen_plan": {
+    "schema": "molsysmt.loop_post_cutoff_panel@1",
+    "dated": "2026-12-01",
+    "boltz_experimental_pdb_cutoff": "2023-06-01",
+    "source_selection": "X-ray de novo monomeric protein; author chain A only; complete modeled backbone; resolved terminal interval; no other chains, solvent or ligands",
+    "gap_selection": "Centered span in the longest internal OpenStructure DSSP run outside H/E/B/I, two observed flanking residues each end; ties toward the N terminus",
+    "rcsb_sequence_search": {
+      "identity_cutoff": 0.4,
+      "evalue_cutoff": 0.01,
+      "required_result": "zero experimental polymer entities released through the cutoff"
+    },
+    "meanings": {
+      "top1": "First candidate in provider-returned order.",
+      "selected": "First admissible candidate in provider-returned order.",
+      "best_of_three": "Lowest backbone RMSD among admissible candidates, with hindsight."
+    },
+    "budget": {
+      "emitted_candidates_per_method_per_case": 3,
+      "generation_service_limit_seconds": 150,
+      "max_logical_cpu_equivalents": 1,
+      "host_memory_ceiling_gib": 8,
+      "local_refinement": "No additional MolSysMT relaxation."
+    },
+    "providers": {
+      "ProMod3": {
+        "method": "fragment database + CCD + heavy side-chain reconstruction",
+        "ranking": "native C-beta plus clash score before reconstructing side chains",
+        "min_donor_identity_excluded": 0.4,
+        "min_paired_fraction_of_query_for_donor_exclusion": 0.8
+      },
+      "PATCHR": {
+        "backend": "Boltz-2",
+        "seed": 689,
+        "diffusion_steps": 30,
+        "recycling_steps": 1,
+        "max_parallel_samples": 1,
+        "accelerator": "single RTX 2080 Ti",
+        "precision": "FP32",
+        "msa": "empty",
+        "ranking": "native confidence score"
+      }
+    },
+    "cases": {
+      "9KGY": {
+        "deposition": "2024-11-09",
+        "release": "2025-07-02",
+        "resolution_angstrom": 1.7,
+        "n_unmodeled_terminals": 0,
+        "first_label_seq_id": 1,
+        "n_atoms": 1006,
+        "sha256": "3185b71d04194e58bb8c624f54577b956f8334aafae5d2e86b4464cb05481bf6",
+        "monomer_sha256": "8e0c477ef77597ae1bef6ad36769a1f84351b08b990952125e5fe8fe0e96c524",
+        "chain_id": "A",
+        "gap_size": 5,
+        "withheld_ordinals": [
+          108,
+          112
+        ],
+        "withheld_author_ids": [
+          "108",
+          "109",
+          "110",
+          "111",
+          "112"
+        ],
+        "dssp_gap_codes": "CTTSC",
+        "maximal_loop_run": [
+          108,
+          112
+        ],
+        "rcsb_old_search_sha256": "f2777a2863c7b4b143533764b5ab5a1483c2a30610f1e76b162f9d34a2d74f5c",
+        "observed_pdb_sha256": "8fae5109e8f58299c442cddab8e32af9d44bf1de0f40d3a6ec0e365f78b1e681",
+        "template_cif_sha256": "0de1e91259226506954c8e14caf49bad6a801d983df691aab6af389ef5711ec6",
+        "yaml_sha256": "d1d65103ea2851628bb1883e4f310d2c10b6806a90d52977e8580c23f32e9339",
+        "plan_sha256": "043e77dde09625468ce22f9b089bd32da301db76fbd4f23139f79775f9ea1550"
+      },
+      "27AG": {
+        "deposition": "2026-05-22",
+        "release": "2026-06-03",
+        "resolution_angstrom": 2.6,
+        "n_unmodeled_terminals": 0,
+        "first_label_seq_id": 1,
+        "n_atoms": 677,
+        "sha256": "05a3aca548019fcc221c3ae5cb5c7367da40de357a63c33f5f50eec08ecb46f7",
+        "monomer_sha256": "8a3386fcca7cd7c56afc567e3bd6acba4536d533272541e607dc1a2763bf0690",
+        "chain_id": "A",
+        "gap_size": 6,
+        "withheld_ordinals": [
+          53,
+          58
+        ],
+        "withheld_author_ids": [
+          "53",
+          "54",
+          "55",
+          "56",
+          "57",
+          "58"
+        ],
+        "dssp_gap_codes": "SGGGSC",
+        "maximal_loop_run": [
+          53,
+          58
+        ],
+        "rcsb_old_search_sha256": "3b3278ab71aa31a70be728a27c98323844b36d325e9686823ddcca3b2e62115f",
+        "observed_pdb_sha256": "2a88b9a767c1678229ef3d4fc944d1d1bc592dcc95e81392f55c8ef04ef788f5",
+        "template_cif_sha256": "03466b9bda4431121f7151ab2bac76f09e73e57558793eafd62d03c04002ede1",
+        "yaml_sha256": "4f900515658f8801105f0fc85a83bde3e93e0ed94da2d25cd169e93e21008c33",
+        "plan_sha256": "fafb8cb1d3284e79cb1e61c2c253b81b54e8338c515eea7b776b0e61c85fa997"
+      },
+      "8KA7": {
+        "deposition": "2023-08-02",
+        "release": "2024-08-07",
+        "resolution_angstrom": 1.85,
+        "n_unmodeled_terminals": 9,
+        "first_label_seq_id": 2,
+        "n_atoms": 827,
+        "sha256": "b32c53c0b2d6bb8b35daf71e5ad0a92171d16901bbaf4353f09bc5070e9b9a57",
+        "monomer_sha256": "ec8ccc49b48f5cbf3cb585c85e7e51f0f91dfddcd01dae523ca42068e3b517d2",
+        "chain_id": "A",
+        "gap_size": 8,
+        "withheld_ordinals": [
+          27,
+          34
+        ],
+        "withheld_author_ids": [
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "32",
+          "33",
+          "34"
+        ],
+        "dssp_gap_codes": "CTTGGGSC",
+        "maximal_loop_run": [
+          27,
+          34
+        ],
+        "rcsb_old_search_sha256": "43ff2de8ce7c1b91d8e1bea5942e4bacafaa3da8df35d3ea4187018b6fadb146",
+        "observed_pdb_sha256": "ce7fdd145b8d2f9840b20ed51145d41079b3c32b49c2610f6f98ea5ccae9d9a8",
+        "template_cif_sha256": "ef8b10f38c3e51647ec544114e889038090901ff364780d9100623e65faf26e9",
+        "yaml_sha256": "fd3219e427e0e1ab0809fc32ed48d48d46d349918baf8c036be67960b7fdc9b6",
+        "plan_sha256": "55b870f39fbc35df606ce5c5f5242eaa5335fed4ac4128b41e5485c7dfe53665"
+      },
+      "8YL8": {
+        "deposition": "2024-03-05",
+        "release": "2024-10-16",
+        "resolution_angstrom": 2.21,
+        "n_unmodeled_terminals": 0,
+        "first_label_seq_id": 1,
+        "n_atoms": 1578,
+        "sha256": "ee97299c1fc2a2c7338f94650fb2cc4491ac67c32322c665b56dd2160095a2a4",
+        "monomer_sha256": "2d733063e2f57a05c8c06695e8d7a791de5b4511ff1b3c04cca732b0b769ca1f",
+        "chain_id": "A",
+        "gap_size": 11,
+        "withheld_ordinals": [
+          28,
+          38
+        ],
+        "withheld_author_ids": [
+          "30",
+          "31",
+          "32",
+          "33",
+          "34",
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40"
+        ],
+        "dssp_gap_codes": "CCSCSSTTCGG",
+        "maximal_loop_run": [
+          25,
+          42
+        ],
+        "rcsb_old_search_sha256": "0b0a1f3671bdb784d862ede0cfb4edaeb4d218902a5dc6d2978182a056ca583b",
+        "observed_pdb_sha256": "ee4c98493bfbc7facb3ee6d4f8517e20c90be02373034d5699b821bd1be471db",
+        "template_cif_sha256": "c83bc14bda2fa89686a18aad508c292a04ce7f45ccb174440385b9b3553b57ef",
+        "yaml_sha256": "641794d20cba376546d45bced041cdfcbe4b85730873d60396f9b7fa5568ef90",
+        "plan_sha256": "5bdfd32129740e118ed5a01c1cb8f4e34a85d5727a7ee6ce8f6aa2516c2a6331"
+      }
+    }
+  },
+  "software": {
+    "MolSysMT": "1fe5c5c6c3387d1b97599a670d647bb027dc1fc6",
+    "MolSysMT_native_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+    "PATCHR": "6c161b155b52e1cdee3496b0beac40306793f4c7",
+    "Boltz-2_structure_weights_sha256": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1",
+    "PyTorch": "2.9.0+cu129",
+    "GPU": "NVIDIA GeForce RTX 2080 Ti",
+    "Gemmi": "0.7.5"
+  },
+  "controls": {
+    "9KGY": {
+      "provider_template_atom_count": 970,
+      "provider_templates_have_equal_ordered_identifiers_and_coordinates": true,
+      "rcsb_old_strict_shape_search_total": 0,
+      "rcsb_old_strict_shape_search_first_five": [],
+      "rcsb_old_shape_search_sha256": "879a250acda6caba3427db21b0fdc7935445c11704e5c89be0eef8a315d42fdd",
+      "patchr_reported_masked_template_atoms": 970
+    },
+    "27AG": {
+      "provider_template_atom_count": 621,
+      "provider_templates_have_equal_ordered_identifiers_and_coordinates": true,
+      "rcsb_old_strict_shape_search_total": 616,
+      "rcsb_old_strict_shape_search_first_five": [
+        {
+          "assembly": "5LOS-1",
+          "rcsb_score": 0.6447607021284271
+        },
+        {
+          "assembly": "6RJW-1",
+          "rcsb_score": 0.6181351677411796
+        },
+        {
+          "assembly": "6C51-1",
+          "rcsb_score": 0.6037171084108923
+        },
+        {
+          "assembly": "2N2N-1",
+          "rcsb_score": 0.6027078800301561
+        },
+        {
+          "assembly": "8A3J-2",
+          "rcsb_score": 0.6008788678517462
+        }
+      ],
+      "rcsb_old_shape_search_sha256": "781f2257475fbcabaa83b743c88769c2c78418c04ef410a2395438323b4fdf56",
+      "patchr_reported_masked_template_atoms": 620
+    },
+    "8KA7": {
+      "provider_template_atom_count": 765,
+      "provider_templates_have_equal_ordered_identifiers_and_coordinates": true,
+      "rcsb_old_strict_shape_search_total": 0,
+      "rcsb_old_strict_shape_search_first_five": [],
+      "rcsb_old_shape_search_sha256": "4d36f4f27f45171ba0466450ed4926aeb9d66ab9b5595d371e91915d61218686",
+      "patchr_reported_masked_template_atoms": 765
+    },
+    "8YL8": {
+      "provider_template_atom_count": 1497,
+      "provider_templates_have_equal_ordered_identifiers_and_coordinates": true,
+      "rcsb_old_strict_shape_search_total": 0,
+      "rcsb_old_strict_shape_search_first_five": [],
+      "rcsb_old_shape_search_sha256": "0abdcf6c4018629418d9f851deecba660b44eaa329811579712b9657a19e2a94",
+      "patchr_reported_masked_template_atoms": 1497
+    }
+  },
+  "excluded_sequence_search_control": {
+    "pdb_id": "8Y33",
+    "n_pre_cutoff_sequence_search_results": 37,
+    "query_response_sha256": "10ff546a1acb162856aba9f8554fa2f97cf4f89738652bfd627ca072ed825693"
+  },
+  "measurements": {
+    "9KGY": {
+      "experimental_geometry": {
+        "accepted": true,
+        "environment_close_pairs": 0,
+        "within_gap_close_pairs": 0,
+        "omega_outside_screen": 0,
+        "ca_handedness_disagreements": 0,
+        "non_l_alpha_carbon_group_indices": [],
+        "cn_distances_nm": [
+          0.1343763744115758,
+          0.1327459980564388,
+          0.13406345512480264,
+          0.13257348905418462,
+          0.1346297144021333,
+          0.13442551841075423
+        ],
+        "adjacent_angles_rad": [
+          [
+            2.0342899218723463,
+            2.086681839422815
+          ],
+          [
+            2.048833633919423,
+            2.070661967299172
+          ],
+          [
+            2.0865167924231733,
+            2.120762359599057
+          ],
+          [
+            2.057425885879875,
+            2.1393407431007336
+          ],
+          [
+            2.072165377975146,
+            2.0938569752813194
+          ],
+          [
+            2.037981234664506,
+            2.0891321283742803
+          ]
+        ],
+        "omega_rad": [
+          3.089396510733387,
+          3.135845541530784,
+          -3.1343345540672174,
+          3.036920848087477,
+          3.075497066530798,
+          -3.084946617960872
+        ],
+        "terminal_loop_carbonyl_deviation_degrees": [
+          0.0,
+          0.0
+        ],
+        "backbone_rmsd_angstrom": 0.0
+      },
+      "ProMod3": {
+        "generation_service_exit": "0",
+        "log_sha256": "6b9cb49791b69501feb0e48ef5b2415aa4437ca01590a557eb1013f84f6599fe",
+        "generation_service_runtime": "4.637s",
+        "generation_host_peak_report": "872.5M",
+        "provider_data": {
+          "schema": "molsysmt.loop_benchmark_candidates@1",
+          "plan_sha256": "043e77dde09625468ce22f9b089bd32da301db76fbd4f23139f79775f9ea1550",
+          "provider": "ProMod3",
+          "receipt": "executed_fragment_shortlist",
+          "method": "FillFromDatabase + ApplyCCD + ReconstructSidechains",
+          "packages": [
+            {
+              "name": "promod3",
+              "version": "3.7.1",
+              "build": "py312h9b2995c_0"
+            },
+            {
+              "name": "openstructure",
+              "version": "2.12.0",
+              "build": "py312hd71ad5a_2"
+            },
+            {
+              "name": "python",
+              "version": "3.12.16",
+              "build": "h5f976f7_0_cpython"
+            }
+          ],
+          "options": {
+            "extended_search": true,
+            "ccd_max_iterations": 500,
+            "ccd_rmsd_cutoff_angstrom": 0.1,
+            "ccd_seed": null,
+            "backbone_scoring_weights": {
+              "cbeta": 1,
+              "clash": 1
+            },
+            "candidate_limit": 3
+          },
+          "database_sha256": {
+            "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+            "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+          },
+          "found": 709,
+          "eligible": 691,
+          "closed": 683,
+          "donor_screen": {
+            "reference_pdb_id": "9KGY",
+            "method": "OpenStructure global alignment, BLOSUM62, gap open -11, extension -1",
+            "min_paired_fraction_of_target": 0.8,
+            "min_identity_in_paired_columns": 0.4,
+            "tested_database_entries": 673,
+            "excluded_database_entries": {
+              "306": "high_identity",
+              "18359": "high_identity",
+              "21085": "high_identity",
+              "1637": "high_identity",
+              "890": "high_identity",
+              "1451": "high_identity",
+              "558": "high_identity",
+              "13108": "high_identity",
+              "1532": "high_identity",
+              "145": "high_identity",
+              "8107": "high_identity",
+              "4217": "high_identity",
+              "11542": "high_identity",
+              "78": "high_identity",
+              "7230": "high_identity",
+              "8795": "high_identity",
+              "19259": "high_identity",
+              "12947": "high_identity"
+            }
+          },
+          "elapsed_seconds": 4.132906265091151
+        },
+        "count_returned": 3,
+        "count_accepted": 2,
+        "count_distinct_received_backbones": 3,
+        "minimum_within_method_backbone_pair_rmsd_angstrom": 1.2029186157540521,
+        "selected_rank": 1,
+        "selected_rmsd_angstrom": 1.3564974989743028,
+        "best_accepted_rmsd_angstrom": 1.2534150953145713,
+        "candidates": [
+          {
+            "rank": 1,
+            "candidate_id": 160,
+            "fragment_info": {
+              "chain_index": 4813,
+              "offset": 226,
+              "length": 7,
+              "structure_id": "2FGQ",
+              "chain_name": "A"
+            },
+            "native_backbone_score": -0.49673646688461304,
+            "retained_observed_atoms": 970,
+            "added_residue_atoms": 36,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.1335661406649964,
+              0.13385779503685993,
+              0.13227213937524482,
+              0.1330076838900765,
+              0.13391455362850316,
+              0.13400303576183345
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.040290305308128,
+                2.148480903472789
+              ],
+              [
+                2.0499778740889205,
+                2.133372870528961
+              ],
+              [
+                2.0661210629396205,
+                2.113879793953539
+              ],
+              [
+                2.0400030699470633,
+                2.1398010914173837
+              ],
+              [
+                2.031362202468212,
+                2.1487944722638788
+              ],
+              [
+                2.0111229618703352,
+                2.091493939770052
+              ]
+            ],
+            "omega_rad": [
+              -3.078456749889343,
+              -3.0373098150684164,
+              -3.1020171926572053,
+              -3.0684780479367184,
+              -3.130334093889455,
+              -2.9569263829472945
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              10.295788346817993,
+              12.551922627723929
+            ],
+            "backbone_rmsd_angstrom": 1.3564974989743028
+          },
+          {
+            "rank": 2,
+            "candidate_id": 702,
+            "fragment_info": {
+              "chain_index": 13400,
+              "offset": 322,
+              "length": 7,
+              "structure_id": "4CCD",
+              "chain_name": "A"
+            },
+            "native_backbone_score": -0.48539185523986816,
+            "retained_observed_atoms": 970,
+            "added_residue_atoms": 36,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.1361681253309483,
+              0.13406334926058838,
+              0.13301516304221117,
+              0.13252231292949818,
+              0.1328790198954553,
+              0.14116662914768666
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.004764732822716,
+                2.1377682078481426
+              ],
+              [
+                2.0368591157308047,
+                2.130255454675786
+              ],
+              [
+                2.045418345184344,
+                2.124423887387826
+              ],
+              [
+                2.039029280370601,
+                2.1224495145239612
+              ],
+              [
+                2.03685941859638,
+                2.097589813120079
+              ],
+              [
+                1.9621183607069825,
+                1.9555878175601797
+              ]
+            ],
+            "omega_rad": [
+              3.051879504703861,
+              -3.0580125446677484,
+              -3.061422414158318,
+              3.101028916102584,
+              -3.075186514795914,
+              -2.9400289878405528
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              10.809648455372416,
+              38.08118656111507
+            ],
+            "backbone_rmsd_angstrom": 1.2534150953145713
+          },
+          {
+            "rank": 3,
+            "candidate_id": 700,
+            "fragment_info": {
+              "chain_index": 9739,
+              "offset": 70,
+              "length": 7,
+              "structure_id": "3HZP",
+              "chain_name": "A"
+            },
+            "native_backbone_score": -0.4777076244354248,
+            "retained_observed_atoms": 970,
+            "added_residue_atoms": 36,
+            "outcome": "rejected_geometry",
+            "accepted": false,
+            "environment_close_pairs": 2,
+            "within_gap_close_pairs": 1,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.13501623573037158,
+              0.1320755862873825,
+              0.13148378530524477,
+              0.13233679633186257,
+              0.13404841454753094,
+              0.127595946608784
+            ],
+            "adjacent_angles_rad": [
+              [
+                1.9984433505991483,
+                2.1690100379547426
+              ],
+              [
+                2.0029179423141117,
+                2.118565618247343
+              ],
+              [
+                1.9904471716124943,
+                2.135725926934536
+              ],
+              [
+                2.014730238049937,
+                2.1445358624917366
+              ],
+              [
+                2.030448959625281,
+                2.1118992154977736
+              ],
+              [
+                2.0018146253486453,
+                2.1207345765332066
+              ]
+            ],
+            "omega_rad": [
+              3.0711643523095757,
+              -2.8483094955714123,
+              -2.977852328309015,
+              -2.9249244691798664,
+              3.0346731498025066,
+              -2.9557274055917153
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              64.85733823217743,
+              8.957584561026945
+            ],
+            "backbone_rmsd_angstrom": 2.951294756456854
+          }
+        ]
+      },
+      "PATCHR": {
+        "generation_service_exit": "0",
+        "log_sha256": "01aa2d82f76ca1e0c28f62ab19a0d2ed0dc988676921a6341c348a89a283a01b",
+        "generation_service_runtime": "1min 27.544s",
+        "generation_host_peak_report": "4.7G",
+        "generation_gpu_reserved_bytes": 2566914048,
+        "provider_data": {},
+        "count_returned": 3,
+        "count_accepted": 3,
+        "count_distinct_received_backbones": 3,
+        "minimum_within_method_backbone_pair_rmsd_angstrom": 0.25622428715510687,
+        "selected_rank": 1,
+        "selected_rmsd_angstrom": 0.6154609216731299,
+        "best_accepted_rmsd_angstrom": 0.3961795890802096,
+        "candidates": [
+          {
+            "rank": 1,
+            "model_sha256": "860b79a5070ca60cea3c5e6f795c94e0919a51a13153acca3d7f7c821328fb4c",
+            "confidence_sha256": "87bd4d9993aab87033d85690fe6f1186444849b044f987235fa706472c42989c",
+            "mean_loop_plddt": 89.50862121582031,
+            "confidence_score": 0.9294760823249817,
+            "transfer_status": "within_cn_distance_bounds",
+            "retained_observed_atoms": 970,
+            "added_residue_atoms": 36,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.13025083366787854,
+              0.13405364597801883,
+              0.13266186339713465,
+              0.13443861052539907,
+              0.13317405903553442,
+              0.13623897559328485
+            ],
+            "adjacent_angles_rad": [
+              [
+                1.9251853151980776,
+                2.089206877700113
+              ],
+              [
+                2.04567861230134,
+                2.10136268935754
+              ],
+              [
+                2.067010308473531,
+                2.1149694121538825
+              ],
+              [
+                2.058079305662326,
+                2.1308076599617354
+              ],
+              [
+                2.066974248637972,
+                2.1003831548821057
+              ],
+              [
+                2.049233192178055,
+                2.1534818698430853
+              ]
+            ],
+            "omega_rad": [
+              -3.1398144475587633,
+              3.1267876711475813,
+              3.13929856407774,
+              3.0698207070100376,
+              3.0719256447333354,
+              3.0834999442575572
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              6.143824523627216,
+              10.964786404136511
+            ],
+            "backbone_rmsd_angstrom": 0.6154609216731299
+          },
+          {
+            "rank": 2,
+            "model_sha256": "e7d9c930c90a6329d558fbcb2c3e4905d1add00fc2c614c922998a57be3d0064",
+            "confidence_sha256": "b29d134cd8aeb56371d6cf23ca6cfaf8d6cfc6b8515c41ce1445c309d7b65060",
+            "mean_loop_plddt": 88.98271179199219,
+            "confidence_score": 0.9288673400878906,
+            "transfer_status": "within_cn_distance_bounds",
+            "retained_observed_atoms": 970,
+            "added_residue_atoms": 36,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.13011761230400404,
+              0.1347472448697933,
+              0.1328807736280914,
+              0.1348282611324498,
+              0.1352875825787423,
+              0.1346487718328449
+            ],
+            "adjacent_angles_rad": [
+              [
+                1.9661359836086654,
+                2.1315167627902403
+              ],
+              [
+                2.041013688221952,
+                2.088946873178854
+              ],
+              [
+                2.080309234207015,
+                2.1262893050357348
+              ],
+              [
+                2.057947514501948,
+                2.123428556591131
+              ],
+              [
+                2.069658038841653,
+                2.0957518759921427
+              ],
+              [
+                2.051548542223543,
+                2.1589868534099135
+              ]
+            ],
+            "omega_rad": [
+              -3.1380254999458166,
+              3.139244920119171,
+              3.1328231130533046,
+              3.0664930904061065,
+              3.0640037196295427,
+              -3.106911723177416
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              1.8092578316391883,
+              6.034152133614364
+            ],
+            "backbone_rmsd_angstrom": 0.3961795890802096
+          },
+          {
+            "rank": 3,
+            "model_sha256": "93b4efdfdba95cb97cb2682410a5098460800d920801520f7623619d1057d5d8",
+            "confidence_sha256": "c60297cdea240eab214609fa38d9e1e8c2e5ae95593257df69d407a09e7d9c4d",
+            "mean_loop_plddt": 88.4879150390625,
+            "confidence_score": 0.9288355112075806,
+            "transfer_status": "within_cn_distance_bounds",
+            "retained_observed_atoms": 970,
+            "added_residue_atoms": 36,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.1301927076158597,
+              0.13485165924081155,
+              0.1332326536551759,
+              0.13442191041641996,
+              0.1339619722159988,
+              0.13665019604356846
+            ],
+            "adjacent_angles_rad": [
+              [
+                1.9625978795965084,
+                2.1217921989358515
+              ],
+              [
+                2.04454287895385,
+                2.101283779083315
+              ],
+              [
+                2.0663124745908004,
+                2.1127471555254895
+              ],
+              [
+                2.054961007069092,
+                2.1322786837747993
+              ],
+              [
+                2.0698571701857933,
+                2.1099679145964774
+              ],
+              [
+                2.0577713881025352,
+                2.1470866346727466
+              ]
+            ],
+            "omega_rad": [
+              -3.106395435124438,
+              3.1005651605275726,
+              3.128059031114967,
+              3.077781882697017,
+              3.0939063006833183,
+              3.1147497676771385
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              4.248531824965613,
+              6.8175532043236435
+            ],
+            "backbone_rmsd_angstrom": 0.5372157521974041
+          }
+        ]
+      }
+    },
+    "27AG": {
+      "experimental_geometry": {
+        "accepted": true,
+        "environment_close_pairs": 0,
+        "within_gap_close_pairs": 0,
+        "omega_outside_screen": 0,
+        "ca_handedness_disagreements": 0,
+        "non_l_alpha_carbon_group_indices": [],
+        "cn_distances_nm": [
+          0.13280376500687027,
+          0.13325434326880273,
+          0.13305709300897964,
+          0.13336944927531175,
+          0.13250392447018314,
+          0.13256809570933725,
+          0.1327088165872938
+        ],
+        "adjacent_angles_rad": [
+          [
+            2.07394921592771,
+            2.1146414595152736
+          ],
+          [
+            2.0320721956157435,
+            2.114051090655869
+          ],
+          [
+            2.049509102429558,
+            2.1016879610390404
+          ],
+          [
+            2.0715950400136465,
+            2.1339858934956637
+          ],
+          [
+            2.0630662274610057,
+            2.115228771447755
+          ],
+          [
+            2.0229367587986133,
+            2.102076696933907
+          ],
+          [
+            2.0779122427629133,
+            2.1093565181812926
+          ]
+        ],
+        "omega_rad": [
+          -3.0757336157885313,
+          -3.062390741796843,
+          -3.1312000691918938,
+          3.1117694442030035,
+          3.0635074960657813,
+          2.8939616318348573,
+          3.078199293325988
+        ],
+        "terminal_loop_carbonyl_deviation_degrees": [
+          0.0,
+          0.0
+        ],
+        "backbone_rmsd_angstrom": 0.0
+      },
+      "ProMod3": {
+        "generation_service_exit": "0",
+        "log_sha256": "4315e3e9bdb2644fd3e9f85f765791291990e3f9dfccf03a144a1ee0f69a9b30",
+        "generation_service_runtime": "4.423s",
+        "generation_host_peak_report": "877.5M",
+        "provider_data": {
+          "schema": "molsysmt.loop_benchmark_candidates@1",
+          "plan_sha256": "fafb8cb1d3284e79cb1e61c2c253b81b54e8338c515eea7b776b0e61c85fa997",
+          "provider": "ProMod3",
+          "receipt": "executed_fragment_shortlist",
+          "method": "FillFromDatabase + ApplyCCD + ReconstructSidechains",
+          "packages": [
+            {
+              "name": "promod3",
+              "version": "3.7.1",
+              "build": "py312h9b2995c_0"
+            },
+            {
+              "name": "openstructure",
+              "version": "2.12.0",
+              "build": "py312hd71ad5a_2"
+            },
+            {
+              "name": "python",
+              "version": "3.12.16",
+              "build": "h5f976f7_0_cpython"
+            }
+          ],
+          "options": {
+            "extended_search": true,
+            "ccd_max_iterations": 500,
+            "ccd_rmsd_cutoff_angstrom": 0.1,
+            "ccd_seed": null,
+            "backbone_scoring_weights": {
+              "cbeta": 1,
+              "clash": 1
+            },
+            "candidate_limit": 3
+          },
+          "database_sha256": {
+            "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+            "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+          },
+          "found": 332,
+          "eligible": 301,
+          "closed": 275,
+          "donor_screen": {
+            "reference_pdb_id": "27AG",
+            "method": "OpenStructure global alignment, BLOSUM62, gap open -11, extension -1",
+            "min_paired_fraction_of_target": 0.8,
+            "min_identity_in_paired_columns": 0.4,
+            "tested_database_entries": 329,
+            "excluded_database_entries": {
+              "9503": "high_identity",
+              "12367": "high_identity",
+              "11904": "high_identity",
+              "15770": "high_identity",
+              "10055": "high_identity",
+              "12053": "high_identity",
+              "1461": "high_identity",
+              "7278": "high_identity",
+              "17955": "high_identity",
+              "3341": "high_identity",
+              "2822": "high_identity",
+              "8920": "high_identity",
+              "18004": "high_identity",
+              "18522": "high_identity",
+              "4438": "high_identity",
+              "7722": "high_identity",
+              "12513": "high_identity",
+              "17855": "high_identity",
+              "20969": "high_identity",
+              "11005": "high_identity",
+              "17889": "high_identity",
+              "846": "high_identity",
+              "6709": "high_identity",
+              "38": "high_identity",
+              "2186": "high_identity",
+              "2395": "high_identity",
+              "10343": "high_identity",
+              "16018": "high_identity",
+              "2564": "high_identity",
+              "3495": "high_identity"
+            }
+          },
+          "elapsed_seconds": 3.8945768878329545
+        },
+        "count_returned": 3,
+        "count_accepted": 3,
+        "count_distinct_received_backbones": 3,
+        "minimum_within_method_backbone_pair_rmsd_angstrom": 3.2922539280740915,
+        "selected_rank": 1,
+        "selected_rmsd_angstrom": 3.4319215266520273,
+        "best_accepted_rmsd_angstrom": 0.6148400779441687,
+        "candidates": [
+          {
+            "rank": 1,
+            "candidate_id": 219,
+            "fragment_info": {
+              "chain_index": 17332,
+              "offset": 287,
+              "length": 8,
+              "structure_id": "4ZAC",
+              "chain_name": "B"
+            },
+            "native_backbone_score": -0.33734413981437683,
+            "retained_observed_atoms": 621,
+            "added_residue_atoms": 56,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.1343089545862015,
+              0.13328884206995764,
+              0.13152191678990274,
+              0.1339586691179153,
+              0.13522181364204675,
+              0.13319503900324048,
+              0.14159929420082093
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.1523528112849095,
+                2.137372867926163
+              ],
+              [
+                1.9678444127690002,
+                2.1161047762491143
+              ],
+              [
+                2.009084948373449,
+                2.1271049366986974
+              ],
+              [
+                1.9965691850255147,
+                2.1233420463097947
+              ],
+              [
+                1.9680136658555067,
+                2.1406230218376097
+              ],
+              [
+                2.0643374525007627,
+                2.079125227998091
+              ],
+              [
+                1.9929651812816191,
+                2.047149364968666
+              ]
+            ],
+            "omega_rad": [
+              -3.0408918383365986,
+              2.623335981910776,
+              3.019259681481098,
+              -2.9608794175023587,
+              3.056032748268743,
+              3.0952306158862233,
+              2.9114542109750943
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              88.82013227128407,
+              10.213179272788992
+            ],
+            "backbone_rmsd_angstrom": 3.4319215266520273
+          },
+          {
+            "rank": 2,
+            "candidate_id": 134,
+            "fragment_info": {
+              "chain_index": 4454,
+              "offset": 486,
+              "length": 8,
+              "structure_id": "2DEB",
+              "chain_name": "A"
+            },
+            "native_backbone_score": -0.3067490756511688,
+            "retained_observed_atoms": 621,
+            "added_residue_atoms": 56,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.13251254868925988,
+              0.1341370945948025,
+              0.13240398939718176,
+              0.13401958176196066,
+              0.13280164936693525,
+              0.13264646877198139,
+              0.11933048754852632
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.0965240913574346,
+                2.1094565119866484
+              ],
+              [
+                2.0498488734459275,
+                2.1118536682045708
+              ],
+              [
+                2.0482613730527515,
+                2.126250329223508
+              ],
+              [
+                2.043514079495042,
+                2.1316309327451473
+              ],
+              [
+                2.0497234315589195,
+                2.1263830959787224
+              ],
+              [
+                2.0223444968608635,
+                2.1154085275456893
+              ],
+              [
+                2.0995423861917892,
+                2.318041909724798
+              ]
+            ],
+            "omega_rad": [
+              -3.120601102143749,
+              -3.059207613957564,
+              3.1406285597830554,
+              -3.0896368288312535,
+              -3.003098562051057,
+              3.0308163154455787,
+              3.087627664219196
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              1.4427652230009935,
+              11.995716163053196
+            ],
+            "backbone_rmsd_angstrom": 0.6148400779441687
+          },
+          {
+            "rank": 3,
+            "candidate_id": 37,
+            "fragment_info": {
+              "chain_index": 16608,
+              "offset": 192,
+              "length": 8,
+              "structure_id": "4UHB",
+              "chain_name": "A"
+            },
+            "native_backbone_score": -0.1527571678161621,
+            "retained_observed_atoms": 621,
+            "added_residue_atoms": 56,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.13291565252405793,
+              0.13401845549782707,
+              0.1329132319987038,
+              0.1325177081914334,
+              0.13198123888288393,
+              0.13427620535013723,
+              0.1457761758424932
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.1086569116022966,
+                2.122335623463705
+              ],
+              [
+                2.0297785164438653,
+                2.1059809847912065
+              ],
+              [
+                2.0360637830955435,
+                2.1187952120799176
+              ],
+              [
+                2.0203734983931287,
+                2.1443357938491294
+              ],
+              [
+                2.0793981732604863,
+                2.080343124539406
+              ],
+              [
+                2.0781184877442382,
+                2.1009224176674026
+              ],
+              [
+                1.99578992024362,
+                1.8348842599503778
+              ]
+            ],
+            "omega_rad": [
+              -3.085654372792222,
+              3.054106521190114,
+              -3.0529826762980243,
+              -2.996057867403641,
+              -3.10116457141413,
+              -3.1075466193159835,
+              3.1295819917881444
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              23.234889273561087,
+              47.05298185251893
+            ],
+            "backbone_rmsd_angstrom": 3.948680356317239
+          }
+        ]
+      },
+      "PATCHR": {
+        "generation_service_exit": "0",
+        "log_sha256": "ae443628c2415c05aff6d6850d93a180107c0d108cc061d114f59063645be41a",
+        "generation_service_runtime": "1min 12.901s",
+        "generation_host_peak_report": "4.7G",
+        "generation_gpu_reserved_bytes": 2365587456,
+        "provider_data": {},
+        "count_returned": 3,
+        "count_accepted": 3,
+        "count_distinct_received_backbones": 3,
+        "minimum_within_method_backbone_pair_rmsd_angstrom": 0.10861609469343789,
+        "selected_rank": 1,
+        "selected_rmsd_angstrom": 0.2133397405679435,
+        "best_accepted_rmsd_angstrom": 0.2133397405679435,
+        "candidates": [
+          {
+            "rank": 1,
+            "model_sha256": "ef071d4c38f55b2a6a30a2b813eb2465badd5e0d946dd857deaf406deff16405",
+            "confidence_sha256": "d90932e5d20d9bd301750df6e1e13a7f9845e80146b258aa65b6b7f23d7fe985",
+            "mean_loop_plddt": 93.3664321899414,
+            "confidence_score": 0.953212559223175,
+            "transfer_status": "within_cn_distance_bounds",
+            "retained_observed_atoms": 621,
+            "added_residue_atoms": 56,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.12139418448684945,
+              0.1308337876849863,
+              0.13344219722411568,
+              0.13053405685873745,
+              0.13207778011459792,
+              0.13196749599806834,
+              0.130088804960947
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.051374659027345,
+                2.1045575894904474
+              ],
+              [
+                2.052178126004439,
+                2.1063185834352227
+              ],
+              [
+                2.0672966911123916,
+                2.111672149197258
+              ],
+              [
+                2.061707465929986,
+                2.1303435517786893
+              ],
+              [
+                2.0705705087905524,
+                2.135191968100494
+              ],
+              [
+                2.029526716172533,
+                2.1038738917227504
+              ],
+              [
+                2.1110472556797486,
+                2.1433561707450584
+              ]
+            ],
+            "omega_rad": [
+              -3.0477260805871715,
+              -3.063650070151851,
+              -3.1343585010407686,
+              -3.138040511257483,
+              3.116530782225578,
+              2.9233273935569493,
+              3.077106133137077
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              1.8796100088262269,
+              3.6813414691624606
+            ],
+            "backbone_rmsd_angstrom": 0.2133397405679435
+          },
+          {
+            "rank": 2,
+            "model_sha256": "04e90567fa7802574eb9727f52d834f719d491af2840c2ab556c26b07afe4c02",
+            "confidence_sha256": "7dd6627557270d77e301c1dc0895460660980dabc08c1d060f038e744f1d53b5",
+            "mean_loop_plddt": 93.62732696533203,
+            "confidence_score": 0.9531037211418152,
+            "transfer_status": "within_cn_distance_bounds",
+            "retained_observed_atoms": 621,
+            "added_residue_atoms": 56,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.13076463130410623,
+              0.13214703931605853,
+              0.13288468685292526,
+              0.13317664960495154,
+              0.1329689437425146,
+              0.13347827538592152,
+              0.12900948920620225
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.0348383387960736,
+                2.1005016076919354
+              ],
+              [
+                2.058857178882791,
+                2.1167704480621703
+              ],
+              [
+                2.0656891971459532,
+                2.1205414479974856
+              ],
+              [
+                2.0471920515938304,
+                2.1192238071482485
+              ],
+              [
+                2.0585570945824836,
+                2.1225400674107715
+              ],
+              [
+                2.04005132166349,
+                2.1061876897823053
+              ],
+              [
+                2.0804233251574145,
+                2.1310502292623896
+              ]
+            ],
+            "omega_rad": [
+              -3.049449729677713,
+              -3.062279247486659,
+              -3.135015516694965,
+              3.1112775296225523,
+              3.1307300311308586,
+              2.9034615239811385,
+              3.097522686683886
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              2.6576602473736455,
+              2.139652356442347
+            ],
+            "backbone_rmsd_angstrom": 0.22313611628186694
+          },
+          {
+            "rank": 3,
+            "model_sha256": "8fffe67922a209620b3fb5b69b07475ceb1408de4e8abac212b9183adffddca1",
+            "confidence_sha256": "2ea57f013d372f1c95245d9ffea9078df59e7e8a03202cc4391113828acb7f8d",
+            "mean_loop_plddt": 92.73876190185547,
+            "confidence_score": 0.9512220621109009,
+            "transfer_status": "within_cn_distance_bounds",
+            "retained_observed_atoms": 621,
+            "added_residue_atoms": 56,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.11637724071496756,
+              0.1322612944137479,
+              0.13291177524960032,
+              0.13222443042040302,
+              0.13127379784252496,
+              0.13255470568787805,
+              0.12998811635337998
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.0126041939901627,
+                2.066683264313156
+              ],
+              [
+                2.0260529410917716,
+                2.089560194133336
+              ],
+              [
+                2.0717440331459662,
+                2.121431934711494
+              ],
+              [
+                2.053747001097527,
+                2.1230833344006994
+              ],
+              [
+                2.05257008677506,
+                2.128392625781765
+              ],
+              [
+                2.0326781329376025,
+                2.111063199009464
+              ],
+              [
+                2.0945974925074755,
+                2.133668554449401
+              ]
+            ],
+            "omega_rad": [
+              -3.0514163109386576,
+              -3.0538278919211965,
+              3.140924285644755,
+              3.132297414703991,
+              3.1377030916246014,
+              2.9050348340516963,
+              3.0838832027872733
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              3.4415086318802453,
+              2.984864581030864
+            ],
+            "backbone_rmsd_angstrom": 0.2912782519688836
+          }
+        ]
+      }
+    },
+    "8KA7": {
+      "experimental_geometry": {
+        "accepted": true,
+        "environment_close_pairs": 0,
+        "within_gap_close_pairs": 0,
+        "omega_outside_screen": 0,
+        "ca_handedness_disagreements": 0,
+        "non_l_alpha_carbon_group_indices": [],
+        "cn_distances_nm": [
+          0.13332119111379112,
+          0.1331642970168806,
+          0.1331197205525913,
+          0.13311607716575785,
+          0.13353849632222164,
+          0.1340804609180622,
+          0.1349181603788015,
+          0.133420388247074,
+          0.1329205025569795
+        ],
+        "adjacent_angles_rad": [
+          [
+            2.0597601451472975,
+            2.135125130830005
+          ],
+          [
+            2.0594424969139986,
+            2.0880355466142935
+          ],
+          [
+            2.0643388754310297,
+            2.1489402807071114
+          ],
+          [
+            2.0685912034165366,
+            2.098244360364306
+          ],
+          [
+            2.0631771444045297,
+            2.1085846307830995
+          ],
+          [
+            2.059309247639829,
+            2.133731024245819
+          ],
+          [
+            2.070412953097254,
+            2.1552324744735873
+          ],
+          [
+            2.0165048882831282,
+            2.163608288937986
+          ],
+          [
+            2.0470407219654936,
+            2.124741772775012
+          ]
+        ],
+        "omega_rad": [
+          -3.139908697226013,
+          3.139176923118696,
+          3.0954653233897096,
+          -3.031960262111185,
+          -3.1341560316226644,
+          3.118614397670998,
+          -2.961399421459265,
+          3.0825898092820028,
+          -3.0000585522019283
+        ],
+        "terminal_loop_carbonyl_deviation_degrees": [
+          0.0,
+          0.0
+        ],
+        "backbone_rmsd_angstrom": 0.0
+      },
+      "ProMod3": {
+        "generation_service_exit": "0",
+        "log_sha256": "10ffd3601081b6f79fbc0b42820689b37b2f0ab1cdfbd1d96771b59d92c3c319",
+        "generation_service_runtime": "4.277s",
+        "generation_host_peak_report": "865.6M",
+        "provider_data": {
+          "schema": "molsysmt.loop_benchmark_candidates@1",
+          "plan_sha256": "55b870f39fbc35df606ce5c5f5242eaa5335fed4ac4128b41e5485c7dfe53665",
+          "provider": "ProMod3",
+          "receipt": "executed_fragment_shortlist",
+          "method": "FillFromDatabase + ApplyCCD + ReconstructSidechains",
+          "packages": [
+            {
+              "name": "promod3",
+              "version": "3.7.1",
+              "build": "py312h9b2995c_0"
+            },
+            {
+              "name": "openstructure",
+              "version": "2.12.0",
+              "build": "py312hd71ad5a_2"
+            },
+            {
+              "name": "python",
+              "version": "3.12.16",
+              "build": "h5f976f7_0_cpython"
+            }
+          ],
+          "options": {
+            "extended_search": true,
+            "ccd_max_iterations": 500,
+            "ccd_rmsd_cutoff_angstrom": 0.1,
+            "ccd_seed": null,
+            "backbone_scoring_weights": {
+              "cbeta": 1,
+              "clash": 1
+            },
+            "candidate_limit": 3
+          },
+          "database_sha256": {
+            "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+            "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+          },
+          "found": 222,
+          "eligible": 203,
+          "closed": 196,
+          "donor_screen": {
+            "reference_pdb_id": "8KA7",
+            "method": "OpenStructure global alignment, BLOSUM62, gap open -11, extension -1",
+            "min_paired_fraction_of_target": 0.8,
+            "min_identity_in_paired_columns": 0.4,
+            "tested_database_entries": 218,
+            "excluded_database_entries": {
+              "11020": "high_identity",
+              "12907": "high_identity",
+              "166": "high_identity",
+              "19555": "high_identity",
+              "16759": "high_identity",
+              "16130": "high_identity",
+              "7536": "high_identity",
+              "15323": "high_identity",
+              "21060": "high_identity",
+              "15115": "high_identity",
+              "11749": "high_identity",
+              "19313": "high_identity",
+              "18151": "high_identity",
+              "2152": "high_identity",
+              "12978": "high_identity",
+              "2365": "high_identity",
+              "6566": "high_identity",
+              "3899": "high_identity",
+              "3598": "high_identity"
+            }
+          },
+          "elapsed_seconds": 3.8135144519619644
+        },
+        "count_returned": 3,
+        "count_accepted": 2,
+        "count_distinct_received_backbones": 3,
+        "minimum_within_method_backbone_pair_rmsd_angstrom": 4.862806905369012,
+        "selected_rank": 1,
+        "selected_rmsd_angstrom": 3.4471313890231063,
+        "best_accepted_rmsd_angstrom": 3.4471313890231063,
+        "candidates": [
+          {
+            "rank": 1,
+            "candidate_id": 115,
+            "fragment_info": {
+              "chain_index": 17759,
+              "offset": 77,
+              "length": 10,
+              "structure_id": "5BUW",
+              "chain_name": "A"
+            },
+            "native_backbone_score": -0.3416641056537628,
+            "retained_observed_atoms": 765,
+            "added_residue_atoms": 62,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.1333114113892737,
+              0.13286832642685228,
+              0.13122876216578683,
+              0.13013842429140227,
+              0.1351891041705179,
+              0.13403345865147673,
+              0.13349532409715123,
+              0.1309584270654994,
+              0.12814144001007177
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.0720644099157868,
+                2.1662658368375762
+              ],
+              [
+                1.9782108369850766,
+                2.140214970406928
+              ],
+              [
+                2.007649650216184,
+                2.0839723575645603
+              ],
+              [
+                2.0425852630333816,
+                2.1011590530442152
+              ],
+              [
+                2.0833949777541307,
+                2.065843935890704
+              ],
+              [
+                2.0316150666176904,
+                2.159529719937288
+              ],
+              [
+                2.051913709481086,
+                2.071578427889957
+              ],
+              [
+                2.0707757898218957,
+                1.9872029271872689
+              ],
+              [
+                1.9744548773091604,
+                2.2294704707665804
+              ]
+            ],
+            "omega_rad": [
+              -3.0763551965851157,
+              3.110690903154055,
+              3.0697605658328695,
+              2.97600172980581,
+              3.0574377989705086,
+              -3.0942184234606382,
+              3.0726585057273503,
+              3.00691056816116,
+              -3.0933195454426534
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              59.242363713110976,
+              9.56349494838302
+            ],
+            "backbone_rmsd_angstrom": 3.4471313890231063
+          },
+          {
+            "rank": 2,
+            "candidate_id": 116,
+            "fragment_info": {
+              "chain_index": 17957,
+              "offset": 20,
+              "length": 10,
+              "structure_id": "5CXB",
+              "chain_name": "B"
+            },
+            "native_backbone_score": -0.2912122905254364,
+            "retained_observed_atoms": 765,
+            "added_residue_atoms": 62,
+            "outcome": "rejected_geometry",
+            "accepted": false,
+            "environment_close_pairs": 2,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.13034360591949626,
+              0.13300773744011513,
+              0.13288709878071794,
+              0.13198145106726303,
+              0.13360031791921964,
+              0.13336477637583094,
+              0.13246150807913684,
+              0.13327066440205518,
+              0.12384204262623465
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.0389573894716,
+                2.118760311077286
+              ],
+              [
+                2.026865851680663,
+                2.124084463331534
+              ],
+              [
+                2.04947263326811,
+                2.1143532108604
+              ],
+              [
+                2.027927832101345,
+                2.1195106671674293
+              ],
+              [
+                2.027090111837414,
+                2.133530321845011
+              ],
+              [
+                2.008148206746481,
+                2.14322898929322
+              ],
+              [
+                2.050262937854941,
+                2.0948338440331904
+              ],
+              [
+                2.041910804890998,
+                2.1113173305990194
+              ],
+              [
+                2.079243240873017,
+                2.3111426304323466
+              ]
+            ],
+            "omega_rad": [
+              -3.0184823219225563,
+              3.0954094085535346,
+              -2.9888880407866205,
+              -3.0187541646456233,
+              -3.0068979354666654,
+              3.10282197385456,
+              2.975365829788747,
+              -3.095055385875813,
+              -3.054138009083263
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              128.95925916943537,
+              15.969046321400409
+            ],
+            "backbone_rmsd_angstrom": 6.189226942542402
+          },
+          {
+            "rank": 3,
+            "candidate_id": 48,
+            "fragment_info": {
+              "chain_index": 17642,
+              "offset": 15,
+              "length": 10,
+              "structure_id": "5B2D",
+              "chain_name": "B"
+            },
+            "native_backbone_score": -0.27567505836486816,
+            "retained_observed_atoms": 765,
+            "added_residue_atoms": 62,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.13295311440586538,
+              0.13350981202214837,
+              0.13359644793384953,
+              0.13377566488920822,
+              0.1325631888240896,
+              0.13213269428746116,
+              0.13327015832906902,
+              0.13252519403558152,
+              0.13966554148553084
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.0324984185102846,
+                2.121842704047707
+              ],
+              [
+                2.0291544167375832,
+                2.1311915736257485
+              ],
+              [
+                2.0134648844706255,
+                2.144885631341227
+              ],
+              [
+                2.010561228478688,
+                2.159513797592913
+              ],
+              [
+                2.037111835142993,
+                2.1199883814752445
+              ],
+              [
+                2.0252410233658726,
+                2.124547859762173
+              ],
+              [
+                2.0400209846012913,
+                2.1050430915829668
+              ],
+              [
+                2.0104642357453315,
+                2.1137615092061024
+              ],
+              [
+                1.9747735505442767,
+                1.970523947373063
+              ]
+            ],
+            "omega_rad": [
+              2.9896817677827676,
+              3.077253620187362,
+              -3.010876933986422,
+              -2.9649326418687947,
+              -3.1138433427210277,
+              3.0916802242207004,
+              -3.120100131906219,
+              3.002366232468491,
+              -2.9505775754846857
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              52.67417170337325,
+              34.13408773344676
+            ],
+            "backbone_rmsd_angstrom": 3.9711408042615313
+          }
+        ]
+      },
+      "PATCHR": {
+        "generation_service_exit": "0",
+        "log_sha256": "31a8e0b4dc1fb31711e85e3cefbb79007584a4f9f17b0810abc54e89ad5abeb2",
+        "generation_service_runtime": "1min 14.679s",
+        "generation_host_peak_report": "4.7G",
+        "generation_gpu_reserved_bytes": 2489319424,
+        "provider_data": {},
+        "count_returned": 3,
+        "count_accepted": 3,
+        "count_distinct_received_backbones": 3,
+        "minimum_within_method_backbone_pair_rmsd_angstrom": 0.2447172399010508,
+        "selected_rank": 1,
+        "selected_rmsd_angstrom": 1.256341207317493,
+        "best_accepted_rmsd_angstrom": 0.3147351185907209,
+        "candidates": [
+          {
+            "rank": 1,
+            "model_sha256": "b5bd91ada82daef45bcca599d65b29d38bbdb5d92d0fe9fa15a93d11ec4ffa20",
+            "confidence_sha256": "bf9e07697b087f1045344b6512078eb2041351792389c598cd419491f7e5ea45",
+            "mean_loop_plddt": 75.80989837646484,
+            "confidence_score": 0.9195324778556824,
+            "transfer_status": "within_cn_distance_bounds",
+            "retained_observed_atoms": 765,
+            "added_residue_atoms": 62,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.12452717532357509,
+              0.13204143289134626,
+              0.13296924456429757,
+              0.13021082904274905,
+              0.13216917189723182,
+              0.1272084902826852,
+              0.1334201633936936,
+              0.13154178043496295,
+              0.12353938141659734
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.045809450572986,
+                2.115910393296715
+              ],
+              [
+                2.051753456364757,
+                2.0935422033969426
+              ],
+              [
+                2.077413811066412,
+                2.126211716725988
+              ],
+              [
+                2.0796484318723185,
+                2.1662632551877725
+              ],
+              [
+                2.0685803361554322,
+                2.113694262257223
+              ],
+              [
+                2.018494542609842,
+                2.162321104576805
+              ],
+              [
+                2.058239333413627,
+                2.0987796261805487
+              ],
+              [
+                2.036336741083883,
+                2.114850513636385
+              ],
+              [
+                2.0665450305159108,
+                2.221150545941316
+              ]
+            ],
+            "omega_rad": [
+              -3.031029967137505,
+              -3.0329670816273038,
+              -3.0948873556307746,
+              -2.9937642325705798,
+              -3.0855354493684315,
+              3.1104968215009823,
+              2.968364011489279,
+              3.1108044099162444,
+              -3.0888895598566566
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              2.2470259078653805,
+              5.853091057931269
+            ],
+            "backbone_rmsd_angstrom": 1.256341207317493
+          },
+          {
+            "rank": 2,
+            "model_sha256": "2d76594670509e09e20a5f8528a25f2378aa353a63409d57894c31859f4a90b9",
+            "confidence_sha256": "34b30e134695a4cb2a57ff596b12cb736e10058c1552bae1bcd348818c651baf",
+            "mean_loop_plddt": 76.96392822265625,
+            "confidence_score": 0.9139103889465332,
+            "transfer_status": "within_cn_distance_bounds",
+            "retained_observed_atoms": 765,
+            "added_residue_atoms": 62,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.12628524445111652,
+              0.13182188740873055,
+              0.13279958584272766,
+              0.1447406646385182,
+              0.1324007175207142,
+              0.13943450075214536,
+              0.13298041209140554,
+              0.1334081331853501,
+              0.1273445809396099
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.0783254859266873,
+                2.126821380262472
+              ],
+              [
+                2.0589593337807024,
+                2.0768810541195557
+              ],
+              [
+                2.0671978910491533,
+                2.110094181026587
+              ],
+              [
+                2.0190367672382785,
+                1.9874231097456108
+              ],
+              [
+                2.053307858049461,
+                2.1019987952452595
+              ],
+              [
+                2.144514195250748,
+                2.1914092509612937
+              ],
+              [
+                2.044626538382237,
+                2.0995161097529307
+              ],
+              [
+                2.0401241000040593,
+                2.1297780578141565
+              ],
+              [
+                1.9996947293805891,
+                2.1195720249405925
+              ]
+            ],
+            "omega_rad": [
+              -3.057028318722551,
+              -3.1050336987293976,
+              3.0603066220832553,
+              -2.989812994458659,
+              -3.0887497780260285,
+              3.114310232840597,
+              -2.9861248052945,
+              3.118276036746738,
+              -3.0478772710807642
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              0.9746267164939626,
+              7.914706140865034
+            ],
+            "backbone_rmsd_angstrom": 0.3147351185907209
+          },
+          {
+            "rank": 3,
+            "model_sha256": "b8e52ce7a31e329b3677b4965b7a5350b000d48a218b97ff891dfb62792e3658",
+            "confidence_sha256": "af4d059524966bb6d1b9e87b93aeb05c0a2114dba18ba6a5f5e14016d234cfaf",
+            "mean_loop_plddt": 76.70333862304688,
+            "confidence_score": 0.9138272404670715,
+            "transfer_status": "within_cn_distance_bounds",
+            "retained_observed_atoms": 765,
+            "added_residue_atoms": 62,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.11700602726842313,
+              0.13328983457113266,
+              0.13470560493164363,
+              0.12966051827753905,
+              0.13150604548841074,
+              0.13324762662051395,
+              0.13061795435544085,
+              0.13163605129294922,
+              0.12217677750158713
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.0551791219484534,
+                2.1040217687842335
+              ],
+              [
+                2.052818470064283,
+                2.094462703725539
+              ],
+              [
+                2.0573194645350643,
+                2.105945650251588
+              ],
+              [
+                2.0916330930304827,
+                2.1690550931880295
+              ],
+              [
+                2.056633407727822,
+                2.1101702611331503
+              ],
+              [
+                1.9856857687598215,
+                2.123796768845772
+              ],
+              [
+                2.0757464742089535,
+                2.13566478471445
+              ],
+              [
+                2.0419908917826777,
+                2.1223448588362808
+              ],
+              [
+                2.030461008886771,
+                2.191326286576163
+              ]
+            ],
+            "omega_rad": [
+              -2.949917071042123,
+              -3.0270912023222896,
+              -3.1219317828887347,
+              -2.991799955012206,
+              -3.095325632329086,
+              -3.1264076384312927,
+              -3.068535777164151,
+              3.1098906326475677,
+              -3.0427241506997613
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              4.131189016409389,
+              10.187824886781003
+            ],
+            "backbone_rmsd_angstrom": 0.3391378541513216
+          }
+        ]
+      }
+    },
+    "8YL8": {
+      "experimental_geometry": {
+        "accepted": true,
+        "environment_close_pairs": 0,
+        "within_gap_close_pairs": 0,
+        "omega_outside_screen": 0,
+        "ca_handedness_disagreements": 0,
+        "non_l_alpha_carbon_group_indices": [],
+        "cn_distances_nm": [
+          0.13340712124920473,
+          0.13308666349413104,
+          0.1328448719371584,
+          0.13315344531779855,
+          0.1337086384643866,
+          0.13340213641467646,
+          0.13484813680581578,
+          0.1327145056126116,
+          0.13361684025600992,
+          0.13352950984707473,
+          0.1337368311274051,
+          0.13369667161152513
+        ],
+        "adjacent_angles_rad": [
+          [
+            2.0457875435578656,
+            2.1129774039846216
+          ],
+          [
+            2.0414337420398594,
+            2.0909225019970457
+          ],
+          [
+            2.091596832837258,
+            2.1467273197170837
+          ],
+          [
+            2.0226034879714447,
+            2.134443000612233
+          ],
+          [
+            2.0188839664996276,
+            2.1156335802625144
+          ],
+          [
+            2.0464848295549474,
+            2.1130405432886636
+          ],
+          [
+            2.0645051394379452,
+            2.0959773681555496
+          ],
+          [
+            2.0503815479304777,
+            2.122672358479467
+          ],
+          [
+            2.0464255646049008,
+            2.1704039673177573
+          ],
+          [
+            2.0662404746575573,
+            2.0786554187534305
+          ],
+          [
+            2.0622915754695317,
+            2.096145037930617
+          ],
+          [
+            2.063216524290573,
+            2.118704898332176
+          ]
+        ],
+        "omega_rad": [
+          3.0178149148930684,
+          3.062143546051645,
+          3.076415631191618,
+          -3.011099337727426,
+          3.1337477868077674,
+          3.08571223488557,
+          -3.0343266562555855,
+          3.080970661748219,
+          3.0852475125631824,
+          -3.083846435557648,
+          -3.074105361390451,
+          3.1383438066734604
+        ],
+        "terminal_loop_carbonyl_deviation_degrees": [
+          8.537736462515939e-07,
+          8.537736462515939e-07
+        ],
+        "backbone_rmsd_angstrom": 0.0
+      },
+      "ProMod3": {
+        "generation_service_exit": "0",
+        "log_sha256": "375cb355213ba2d9be8b7a348e4468e49ca2440383b28e15907b80092534afb1",
+        "generation_service_runtime": "4.639s",
+        "generation_host_peak_report": "881.1M",
+        "provider_data": {
+          "schema": "molsysmt.loop_benchmark_candidates@1",
+          "plan_sha256": "5bdfd32129740e118ed5a01c1cb8f4e34a85d5727a7ee6ce8f6aa2516c2a6331",
+          "provider": "ProMod3",
+          "receipt": "executed_fragment_shortlist",
+          "method": "FillFromDatabase + ApplyCCD + ReconstructSidechains",
+          "packages": [
+            {
+              "name": "promod3",
+              "version": "3.7.1",
+              "build": "py312h9b2995c_0"
+            },
+            {
+              "name": "openstructure",
+              "version": "2.12.0",
+              "build": "py312hd71ad5a_2"
+            },
+            {
+              "name": "python",
+              "version": "3.12.16",
+              "build": "h5f976f7_0_cpython"
+            }
+          ],
+          "options": {
+            "extended_search": true,
+            "ccd_max_iterations": 500,
+            "ccd_rmsd_cutoff_angstrom": 0.1,
+            "ccd_seed": null,
+            "backbone_scoring_weights": {
+              "cbeta": 1,
+              "clash": 1
+            },
+            "candidate_limit": 3
+          },
+          "database_sha256": {
+            "frag_db.dat": "c8edc3828d7e3faaa0e1f2b7fc5ed2d5ebeb9482fe2b0e417e98c0d235f5b5f8",
+            "structure_db.dat": "0f1c6e35a3f248fddd0c2c0da2c0d1145b502d4663fe8adb7239f27adad3301a"
+          },
+          "found": 762,
+          "eligible": 761,
+          "closed": 758,
+          "donor_screen": {
+            "reference_pdb_id": "8YL8",
+            "method": "OpenStructure global alignment, BLOSUM62, gap open -11, extension -1",
+            "min_paired_fraction_of_target": 0.8,
+            "min_identity_in_paired_columns": 0.4,
+            "tested_database_entries": 751,
+            "excluded_database_entries": {
+              "2822": "high_identity"
+            }
+          },
+          "elapsed_seconds": 4.103346676798537
+        },
+        "count_returned": 3,
+        "count_accepted": 1,
+        "count_distinct_received_backbones": 3,
+        "minimum_within_method_backbone_pair_rmsd_angstrom": 2.9941976549135294,
+        "selected_rank": 3,
+        "selected_rmsd_angstrom": 5.199755831936425,
+        "best_accepted_rmsd_angstrom": 5.199755831936425,
+        "candidates": [
+          {
+            "rank": 1,
+            "candidate_id": 312,
+            "fragment_info": {
+              "chain_index": 5541,
+              "offset": 147,
+              "length": 13,
+              "structure_id": "2J8G",
+              "chain_name": "A"
+            },
+            "native_backbone_score": -0.25674015283584595,
+            "retained_observed_atoms": 1497,
+            "added_residue_atoms": 91,
+            "outcome": "rejected_geometry",
+            "accepted": false,
+            "environment_close_pairs": 3,
+            "within_gap_close_pairs": 2,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.1288046224404537,
+              0.1331511367268119,
+              0.1338354726078105,
+              0.13411914737561387,
+              0.13331920852872114,
+              0.13210233849866776,
+              0.13377583005482782,
+              0.13256317578794374,
+              0.1343913321875977,
+              0.13387256909006262,
+              0.1326271332739028,
+              0.12337876703499985
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.0727969238225126,
+                2.120671111850775
+              ],
+              [
+                2.009119007742481,
+                2.1414658856241244
+              ],
+              [
+                2.02595767463549,
+                2.154810544090597
+              ],
+              [
+                2.025361632465357,
+                2.142602146787029
+              ],
+              [
+                2.0574671526924506,
+                2.1061920496931577
+              ],
+              [
+                2.0235949717104575,
+                2.1461337135393133
+              ],
+              [
+                2.030862644983247,
+                2.139547061745974
+              ],
+              [
+                2.041969168518461,
+                2.135868346439378
+              ],
+              [
+                2.025568036613969,
+                2.1267271991197707
+              ],
+              [
+                2.0598667853170456,
+                2.1463014197431667
+              ],
+              [
+                2.0280211445534317,
+                2.1417473622767194
+              ],
+              [
+                2.1215137422012393,
+                2.384939050061998
+              ]
+            ],
+            "omega_rad": [
+              -2.895698368167137,
+              3.110444658365557,
+              3.0352151569318084,
+              -2.8787454951671565,
+              -3.068270599015791,
+              3.067474878540508,
+              3.0518342065530217,
+              -3.114343352693446,
+              3.0157423130930963,
+              3.067680218991113,
+              3.1403332812544344,
+              -3.061367456513705
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              41.794204879701695,
+              49.73098825647657
+            ],
+            "backbone_rmsd_angstrom": 4.198877377403527
+          },
+          {
+            "rank": 2,
+            "candidate_id": 567,
+            "fragment_info": {
+              "chain_index": 14970,
+              "offset": 159,
+              "length": 13,
+              "structure_id": "4KRU",
+              "chain_name": "A"
+            },
+            "native_backbone_score": -0.07549308240413666,
+            "retained_observed_atoms": 1497,
+            "added_residue_atoms": 91,
+            "outcome": "rejected_geometry",
+            "accepted": false,
+            "environment_close_pairs": 1,
+            "within_gap_close_pairs": 1,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.1318155354509525,
+              0.13187106991618966,
+              0.13182554459361928,
+              0.13283824495044486,
+              0.1324426492058187,
+              0.13295930808812192,
+              0.13304117532220955,
+              0.13188250318755776,
+              0.1323211855834631,
+              0.1326423973924459,
+              0.13405296339056566,
+              0.12054361761700348
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.056388734235199,
+                2.1092169431355225
+              ],
+              [
+                1.9913750007999849,
+                2.18209350432315
+              ],
+              [
+                2.009515838851056,
+                2.1314614513526924
+              ],
+              [
+                2.015666439473994,
+                2.131151156471227
+              ],
+              [
+                2.0214896933866497,
+                2.127172882149023
+              ],
+              [
+                2.0184338541945044,
+                2.1129915463522977
+              ],
+              [
+                2.0076664237203357,
+                2.1205074439686635
+              ],
+              [
+                2.0542171818810284,
+                2.1141201536196403
+              ],
+              [
+                2.0335464917477872,
+                2.133514779657858
+              ],
+              [
+                2.0179803067532838,
+                2.135043397301872
+              ],
+              [
+                2.0572317734570245,
+                2.0975750797999315
+              ],
+              [
+                2.1069997929573225,
+                2.3222443706254743
+              ]
+            ],
+            "omega_rad": [
+              -3.113888973250217,
+              3.093528275536955,
+              -3.0588440524814136,
+              3.1278130028807025,
+              3.104858649661275,
+              -3.0744859862197194,
+              3.0994588437089994,
+              3.1281210490397946,
+              -3.1378534489008576,
+              -3.1397108218467786,
+              3.1400330408690453,
+              -3.0578942867827275
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              3.425190417422785,
+              23.517406485622864
+            ],
+            "backbone_rmsd_angstrom": 5.413712304187618
+          },
+          {
+            "rank": 3,
+            "candidate_id": 102,
+            "fragment_info": {
+              "chain_index": 15100,
+              "offset": 52,
+              "length": 13,
+              "structure_id": "4LFT",
+              "chain_name": "B"
+            },
+            "native_backbone_score": -0.07475555688142776,
+            "retained_observed_atoms": 1497,
+            "added_residue_atoms": 91,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.12977706779838047,
+              0.13233726208150395,
+              0.13315390355613368,
+              0.13168543649393957,
+              0.1329398544177341,
+              0.13095814408402243,
+              0.13066759547749746,
+              0.13426476224391157,
+              0.1328383801394625,
+              0.13093887051149117,
+              0.13488106518281623,
+              0.1320342289973578
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.0699348442118755,
+                2.1312544704532095
+              ],
+              [
+                2.0078680094170247,
+                2.133057099054524
+              ],
+              [
+                2.0344308563846236,
+                2.1375296381299305
+              ],
+              [
+                1.986246020761816,
+                2.1488511133044823
+              ],
+              [
+                2.007260745156421,
+                2.0875211151157855
+              ],
+              [
+                2.0196700756279116,
+                2.096351041240102
+              ],
+              [
+                2.028055704508851,
+                2.177838674462198
+              ],
+              [
+                2.0444496976273214,
+                2.121166626481939
+              ],
+              [
+                1.9966622498449542,
+                2.143885596536303
+              ],
+              [
+                2.074911363746801,
+                2.1592377466562165
+              ],
+              [
+                2.0045610739022712,
+                2.0821337659795436
+              ],
+              [
+                1.9964670645137212,
+                2.1586572419781382
+              ]
+            ],
+            "omega_rad": [
+              -3.01575597883139,
+              -3.110024406432647,
+              3.0407194294296045,
+              -3.0753189047632192,
+              3.1359471597883766,
+              -2.9390989612056417,
+              2.9422758660409354,
+              -3.077577085679444,
+              -3.1307429803650484,
+              -3.024887861701601,
+              3.1250086160633996,
+              -2.840859229887726
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              19.82568364323385,
+              54.250765695438844
+            ],
+            "backbone_rmsd_angstrom": 5.199755831936425
+          }
+        ]
+      },
+      "PATCHR": {
+        "generation_service_exit": "0",
+        "log_sha256": "c9e90e574e2b9b6376c9f7c4c8d3d3cccbe351794c0e3d7ef8a1d4d0952a97f9",
+        "generation_service_runtime": "1min 21.836s",
+        "generation_host_peak_report": "4.7G",
+        "generation_gpu_reserved_bytes": 3214934016,
+        "provider_data": {},
+        "count_returned": 3,
+        "count_accepted": 1,
+        "count_distinct_received_backbones": 3,
+        "minimum_within_method_backbone_pair_rmsd_angstrom": 2.3510415726226266,
+        "selected_rank": 3,
+        "selected_rmsd_angstrom": 0.9402501288856293,
+        "best_accepted_rmsd_angstrom": 0.9402501288856293,
+        "candidates": [
+          {
+            "rank": 1,
+            "model_sha256": "ee97336affef409473440ae6568b40d9b3203639f355b14aba6439d402bc3def",
+            "confidence_sha256": "60ec18488cd059eebbec13d470872038107e49ed686bc81f9950b7a272ded11e",
+            "mean_loop_plddt": 67.93212890625,
+            "confidence_score": 0.9110808372497559,
+            "transfer_status": "requires_adjustment",
+            "retained_observed_atoms": 1497,
+            "added_residue_atoms": 91,
+            "outcome": "rejected_geometry",
+            "accepted": false,
+            "environment_close_pairs": 2,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 1,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.1741411373738931,
+              0.13161223347394443,
+              0.13012693802591374,
+              0.1302312942422061,
+              0.13447274816854157,
+              0.1344009672584243,
+              0.13410633840352248,
+              0.13388700459716046,
+              0.1321606219719018,
+              0.13384860850976404,
+              0.1346997030434738,
+              0.21479668737889654
+            ],
+            "adjacent_angles_rad": [
+              [
+                1.783779710188115,
+                1.874335268781343
+              ],
+              [
+                2.0383455186391686,
+                2.158034642984857
+              ],
+              [
+                2.052208193027578,
+                2.1247919069804393
+              ],
+              [
+                2.0566757675481457,
+                2.1432402167830062
+              ],
+              [
+                2.0361240529362554,
+                2.0975834104260462
+              ],
+              [
+                2.044483510085099,
+                2.1310423722043823
+              ],
+              [
+                2.043962700606583,
+                2.1084355543512148
+              ],
+              [
+                2.062472805965173,
+                2.1182634493056125
+              ],
+              [
+                2.190943805140153,
+                2.150436817383304
+              ],
+              [
+                2.0727501387454743,
+                2.0963024448248992
+              ],
+              [
+                2.016278339792556,
+                2.102136846081488
+              ],
+              [
+                2.407296987757596,
+                2.28472005575975
+              ]
+            ],
+            "omega_rad": [
+              3.005692670760122,
+              3.0928790484460764,
+              3.072002929565889,
+              3.0426891415507535,
+              -3.140195996695065,
+              3.129733668279002,
+              -2.9814511721062895,
+              -3.0437021791609338,
+              3.0828776374973454,
+              3.10435305132865,
+              -3.130072399429569,
+              2.1007846810830926
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              8.64297198591832,
+              27.787732306157746
+            ],
+            "backbone_rmsd_angstrom": 5.646562605436922
+          },
+          {
+            "rank": 2,
+            "model_sha256": "44ada27d3173c85ba5c1f38ff54448a65c294b90691d5e5b818b71340d26ea09",
+            "confidence_sha256": "b4aa06af56c0ef330d0c5398c6984a60c4ba1224a61c5843760d9c99cb4087f1",
+            "mean_loop_plddt": 64.63349151611328,
+            "confidence_score": 0.9083126187324524,
+            "transfer_status": "requires_adjustment",
+            "retained_observed_atoms": 1497,
+            "added_residue_atoms": 91,
+            "outcome": "rejected_geometry",
+            "accepted": false,
+            "environment_close_pairs": 25,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 1,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.2013319649141273,
+              0.13538729630212742,
+              0.13696762391163791,
+              0.13749127245029052,
+              0.13375298127518478,
+              0.13300838319444444,
+              0.1340757248721783,
+              0.13292806325227186,
+              0.1269994488177021,
+              0.1324580688368963,
+              0.13366390687092722,
+              0.2565307909921479
+            ],
+            "adjacent_angles_rad": [
+              [
+                1.700535748891529,
+                1.900023094105275
+              ],
+              [
+                2.0404346615426734,
+                2.1063379344938666
+              ],
+              [
+                2.041449093572963,
+                2.097803776896351
+              ],
+              [
+                2.140176910447641,
+                2.1767071084088037
+              ],
+              [
+                2.045789611886083,
+                2.106542543002289
+              ],
+              [
+                2.0398638497213857,
+                2.1454935657195526
+              ],
+              [
+                2.042388455827325,
+                2.1031295156221006
+              ],
+              [
+                2.058529129630886,
+                2.11977021682821
+              ],
+              [
+                2.0930405647250803,
+                2.0559457395653213
+              ],
+              [
+                2.05199487710475,
+                2.0863097014081586
+              ],
+              [
+                2.0192642546729678,
+                2.1152006608553555
+              ],
+              [
+                2.4365685244297635,
+                2.23379139480421
+              ]
+            ],
+            "omega_rad": [
+              2.6290560004610257,
+              -3.0541750671263967,
+              2.894971778472542,
+              3.06411691113353,
+              3.135257785482231,
+              3.1374490797904047,
+              -2.9982428804754186,
+              -3.0724707500735815,
+              3.0632863393552814,
+              -3.13814606508972,
+              3.0940406198164636,
+              1.9995864189114774
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              31.42687498362453,
+              31.310918505682135
+            ],
+            "backbone_rmsd_angstrom": 5.599902294571914
+          },
+          {
+            "rank": 3,
+            "model_sha256": "73272ff7b55939b4110e49d2e7165cfd01d7c47a4de357d445850ab7db3e5f4a",
+            "confidence_sha256": "cdf7189ecb66d821dc87cf8b564e9c94fb33ec24046d6c97d1fdf25e8e96baa0",
+            "mean_loop_plddt": 65.71419525146484,
+            "confidence_score": 0.9077796936035156,
+            "transfer_status": "within_cn_distance_bounds",
+            "retained_observed_atoms": 1497,
+            "added_residue_atoms": 91,
+            "outcome": "accepted",
+            "accepted": true,
+            "environment_close_pairs": 0,
+            "within_gap_close_pairs": 0,
+            "omega_outside_screen": 0,
+            "ca_handedness_disagreements": 0,
+            "non_l_alpha_carbon_group_indices": [],
+            "cn_distances_nm": [
+              0.13613422212039877,
+              0.13273902967853854,
+              0.1326078806104676,
+              0.12773726942439317,
+              0.1338280239710652,
+              0.1344284568088167,
+              0.134979516964612,
+              0.13302214101419382,
+              0.12952100215795084,
+              0.13313925041098892,
+              0.1330703573302484,
+              0.12760261076242976
+            ],
+            "adjacent_angles_rad": [
+              [
+                2.020446082823237,
+                2.102058244730259
+              ],
+              [
+                2.0332348806933704,
+                2.1047580943100486
+              ],
+              [
+                2.0583175024133857,
+                2.1345214234381404
+              ],
+              [
+                2.018854438185156,
+                2.124523432050454
+              ],
+              [
+                2.006459268920221,
+                2.094628413327751
+              ],
+              [
+                2.0345345387730505,
+                2.1310753509269826
+              ],
+              [
+                2.0593947503175474,
+                2.095910170090034
+              ],
+              [
+                2.060103964508798,
+                2.11533687550419
+              ],
+              [
+                2.093754285323631,
+                2.1124617853580796
+              ],
+              [
+                2.060109142675356,
+                2.1008513204779002
+              ],
+              [
+                2.0616412869727587,
+                2.084017393374999
+              ],
+              [
+                2.1147146992394816,
+                2.2283223416388807
+              ]
+            ],
+            "omega_rad": [
+              3.1136246315456235,
+              3.1271328853044427,
+              2.9609419656013594,
+              -3.039537091922009,
+              3.0373785738092693,
+              3.127081081225185,
+              -3.0689590395962028,
+              -3.1191298152645675,
+              -3.098198551347643,
+              -3.0230351538658202,
+              -3.123500090192809,
+              3.06202362981287
+            ],
+            "terminal_loop_carbonyl_deviation_degrees": [
+              49.068819003730304,
+              7.166337140779659
+            ],
+            "backbone_rmsd_angstrom": 0.9402501288856293
+          }
+        ]
+      }
+    }
+  },
+  "summaries": {
+    "all_cases": {
+      "method_counts": {
+        "ProMod3": {
+          "n_cases": 4,
+          "n_cases_with_an_accepted_candidate": 4,
+          "n_candidates_returned": 12,
+          "n_candidates_accepted": 8,
+          "n_cases_with_first_candidate_accepted": 3
+        },
+        "PATCHR": {
+          "n_cases": 4,
+          "n_cases_with_an_accepted_candidate": 4,
+          "n_candidates_returned": 12,
+          "n_candidates_accepted": 10,
+          "n_cases_with_first_candidate_accepted": 3
+        }
+      },
+      "paired_cases": [
+        "9KGY",
+        "27AG",
+        "8KA7",
+        "8YL8"
+      ],
+      "paired_delta_selected_rmsd_patchr_minus_promod3_angstrom": {
+        "9KGY": -0.7410365773011729,
+        "27AG": -3.218581786084084,
+        "8KA7": -2.190790181705613,
+        "8YL8": -4.259505703050796
+      },
+      "median_selected_rmsd_on_the_paired_cases_angstrom": {
+        "ProMod3": 3.439526457837567,
+        "PATCHR": 0.7778555252793796
+      }
+    },
+    "cases_with_zero_older_strict_shape_search_hits": {
+      "method_counts": {
+        "ProMod3": {
+          "n_cases": 3,
+          "n_cases_with_an_accepted_candidate": 3,
+          "n_candidates_returned": 9,
+          "n_candidates_accepted": 5,
+          "n_cases_with_first_candidate_accepted": 2
+        },
+        "PATCHR": {
+          "n_cases": 3,
+          "n_cases_with_an_accepted_candidate": 3,
+          "n_candidates_returned": 9,
+          "n_candidates_accepted": 7,
+          "n_cases_with_first_candidate_accepted": 2
+        }
+      },
+      "paired_cases": [
+        "9KGY",
+        "8KA7",
+        "8YL8"
+      ],
+      "paired_delta_selected_rmsd_patchr_minus_promod3_angstrom": {
+        "9KGY": -0.7410365773011729,
+        "8KA7": -2.190790181705613,
+        "8YL8": -4.259505703050796
+      },
+      "median_selected_rmsd_on_the_paired_cases_angstrom": {
+        "ProMod3": 3.4471313890231063,
+        "PATCHR": 0.9402501288856293
+      }
+    },
+    "generation_wall_time_range_seconds": {
+      "ProMod3": [
+        4.277,
+        4.639
+      ],
+      "PATCHR": [
+        72.901,
+        87.544
+      ]
+    }
+  },
+  "scripts_sha256": {
+    "inspect_references.py": "b86d54da7d900d4f1f486ae20cbb19d040fe4248c4999404efe566b67d604fd6",
+    "search_old_homologs.py": "94d66e778e653373b1dbde903756c576f17abc6df672529e61fa88689449b3c4",
+    "search_older_shapes.py": "027f1617f321710264b030c686475e854512dfda1a1250de71cb96b5d149f8a3",
+    "stage_panel.py": "79ae64cf603515e2dafe140a036c3b3b2b2900ce7adcd18aee5f71677f8a0120",
+    "run_cells.sh": "7793026b7ed845bb1ad8df94b95d4f534f7103095274af11c818b1972ec422a0",
+    "assess_panel.py": "b78bf9238da1bf2175d008430bfad3d2bb4e720ab91f734cfc123651e6fe2566"
+  },
+  "scope": [
+    "Four recent X-ray structures of de novo designed monomers; one gap each.",
+    "Temporal and public PDB sequence search filters; the provider training corpus also contains non-PDB data.",
+    "RCSB strict assembly shape search was a secondary interpretation control, not part of case admission.",
+    "RMSD uses N, CA, C and O in the fixed observed coordinate system before any MolSysMT relaxation.",
+    "Each method had the same emitted-candidate cap and service wall-time limit with its own hardware and internal search.",
+    "The insertion did not preserve the B-factor and occupancy columns on the expanded atom axis."
+  ]
+}
