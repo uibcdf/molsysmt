@@ -1690,6 +1690,34 @@ initial and relaxed measurements.
 [Before-and-after measurements and provenance](../devtools/data/loop_fixed_environment_pilot_20261201.json) ·
 [Source candidate pool and protocol](../devtools/data/loop_natural_wall_qualification_20261201.json).
 
+#### Testing Phe97 rotamers in the 1CEN grafts
+
+**2026-12-01, ixtlilton.** Replayed the eight relaxed PATCHR grafts and
+the admissible ProMod3 control. Rotated the six distal Phe97 heavy atoms
+about the two side-chain torsions. The loop backbone, Cβ and all 3,048
+observed atom coordinates were fixed bitwise, including both retained
+BGC groups. The common geometry screen used the complete environment
+and its 0.18 nm nonbonded heavy-atom cutoff.
+
+The four bundled Top8000 centers yielded zero admissible PATCHR
+grafts across 32 trials. The follow-up offset each torsion by ±15°
+in 5° steps around the four centers and around the saved relaxed angles.
+It evaluated 245 placements per graft and reproduced the contact counts
+and native geometry results in a second run. The best placement
+in each neighborhood was replayed through the full screen. Two PATCHR
+grafts, ranks 3 and 8, had contact-free placements. Both failed the
+planarity screen at Arg96–Phe97, with respective deviations of 56.3°
+and 39.2° from the nearest planar state. Rank 3 also had non-L Phe97
+Cα geometry. The ProMod3 control remained admissible in its saved pose.
+
+All eight raw PATCHR grafts met the omega and L Cα screens. The paired
+relaxation put at least one omega outside the screen in every graft and
+inverted one Cα in five grafts. Those changes preceded the rotamer
+search. The next qualification should preserve both gates during
+relaxation before assessing side-chain packing again.
+[Rotamer measurements and paired graft provenance](../devtools/data/loop_1cen_phe97_rotamers_20261201.json) ·
+[Bundled Top8000 source](../molsysmt/data/databases/side_chain_rotamers/README.md).
+
 #### Experimental PATCHR integration
 
 Select `build.model_missing_loop(engine="PATCHR")` for Boltz-2 inpainting.

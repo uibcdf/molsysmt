@@ -1,0 +1,2428 @@
+{
+  "schema": "molsysmt.1cen_phe97_rotamer_pilot@1",
+  "date": "2026-12-01",
+  "owner": "https://git.uibcdf.org/MolI/molsysmt/issues/689",
+  "molsysmt_base": "023b4b1f3c3c0ae2049d2e10db5f347f7a2785cc",
+  "source_bcif_sha256": "8a6b2e833db317b8c6fa340d06a0750f07a501422bd65688420b31133ade3a07",
+  "paired_refinement_summary_sha256": "a793defb2057b87fd75e381ac83b0274f45a10f6e437fcb8303d02f11b1ec23d",
+  "top8000": {
+    "sha256": "e135199d1dc5784c9e2a685784f11c49d5748f866b30fb4166261942a63b9d8e",
+    "source_revision": "7b0c33dd2885380f44c49ede639d84d5e87abad9",
+    "phe_source_git_blob": "13a1cc415d60a74ab63ddb1e142b5d6e46d54091",
+    "centers": [
+      {
+        "rotamer": "m-80",
+        "frequency_percent": 47.38,
+        "chi_degrees": [
+          -67,
+          -81
+        ]
+      },
+      {
+        "rotamer": "t80",
+        "frequency_percent": 34.27,
+        "chi_degrees": [
+          -178,
+          76
+        ]
+      },
+      {
+        "rotamer": "p90",
+        "frequency_percent": 11.17,
+        "chi_degrees": [
+          64,
+          -90
+        ]
+      },
+      {
+        "rotamer": "m-10",
+        "frequency_percent": 6.89,
+        "chi_degrees": [
+          -68,
+          -15
+        ]
+      }
+    ]
+  },
+  "profile": {
+    "python": "3.14.10",
+    "moving_atoms": [
+      "CG",
+      "CD1",
+      "CE1",
+      "CZ",
+      "CE2",
+      "CD2"
+    ],
+    "contact_cutoff_nm": 0.18,
+    "chi1_and_chi2_offsets_degrees": [
+      -15,
+      -10,
+      -5,
+      0,
+      5,
+      10,
+      15
+    ],
+    "grid_windows": "Four Top8000 centers and the saved relaxed chi angles.",
+    "grid_placements_per_graft": 245,
+    "grid_seconds": 23.03621522299727,
+    "replayed_grid_summary": true
+  },
+  "patchr_grid_zero_contact_examples": [
+    {
+      "candidate_id": "patchr-3",
+      "seed": "t80",
+      "native_peptide_pair": [
+        "ARG96",
+        "PHE97"
+      ],
+      "omega_degrees": -123.73946811431371,
+      "deviation_from_nearest_planar_degrees": 56.26053188568629,
+      "ca_handedness_failures": [
+        "PHE97"
+      ]
+    },
+    {
+      "candidate_id": "patchr-8",
+      "seed": "relaxed",
+      "native_peptide_pair": [
+        "ARG96",
+        "PHE97"
+      ],
+      "omega_degrees": -140.77405588658638,
+      "deviation_from_nearest_planar_degrees": 39.22594411341362,
+      "ca_handedness_failures": []
+    }
+  ],
+  "detailed_center_results_sha256": "39518ab78349a7a31607efb2032b342c24bf748e1b5665dc88f0e5c87f14782e",
+  "detailed_grid_results_sha256": "fcf2ae23b2f817beac33e57a361c0ec4138cf63400ab489d6e8e0a2203d47fa4",
+  "detailed_grid_replay_sha256": "dea3994a2cf9772dd19d8fdb1e53cc41d1116ce6381869365a5441bf7196f5fc",
+  "cases": {
+    "patchr-1": {
+      "refinement_receipt_sha256": "be6df12a6842c6d0617d2e62363e3e4af22290b23e56f6f358475f7ba172fbfa",
+      "coordinates_retained_bitwise": 3048,
+      "contacts_independent_of_phe97_distal_atoms": 0,
+      "raw_graft": {
+        "omega_outside_screen": 0,
+        "non_l_alpha_carbon_group_indices": [],
+        "accepted": false
+      },
+      "relaxed_graft": {
+        "accepted": false,
+        "environment_close_pairs": 2,
+        "within_gap_close_pairs": 0,
+        "clash_roles": {
+          "sidechain": 2,
+          "sidechain_to_saccharide": 2
+        },
+        "omega_outside_screen": 2,
+        "non_l_alpha_carbon_group_indices": [
+          95
+        ],
+        "cn_distance_outside_bounds": 0,
+        "adjacent_angles_outside_bounds": 1
+      },
+      "top8000_centers": {
+        "m-80": {
+          "accepted": false,
+          "environment_close_pairs": 9,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 9,
+            "sidechain_to_amino acid": 9
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 1
+        },
+        "t80": {
+          "accepted": false,
+          "environment_close_pairs": 8,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 8,
+            "sidechain_to_amino acid": 6,
+            "sidechain_to_saccharide": 1,
+            "sidechain_to_water": 1
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 1
+        },
+        "p90": {
+          "accepted": false,
+          "environment_close_pairs": 5,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 5,
+            "sidechain_to_amino acid": 3,
+            "sidechain_to_water": 2
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 1
+        },
+        "m-10": {
+          "accepted": false,
+          "environment_close_pairs": 5,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 5,
+            "sidechain_to_amino acid": 5
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 1
+        }
+      },
+      "grid_neighborhoods": {
+        "m-80": {
+          "center_degrees": [
+            -67,
+            -81
+          ],
+          "close_pair_histogram": {
+            "6": 5,
+            "7": 6,
+            "8": 6,
+            "9": 9,
+            "10": 11,
+            "11": 10,
+            "12": 2
+          },
+          "best_chi_degrees": [
+            -57.0,
+            -81.0
+          ],
+          "best_offset_degrees": [
+            10,
+            0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 6,
+            "sidechain_to_amino acid": 6
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 1
+        },
+        "t80": {
+          "center_degrees": [
+            -178,
+            76
+          ],
+          "close_pair_histogram": {
+            "3": 4,
+            "4": 1,
+            "5": 4,
+            "6": 12,
+            "7": 13,
+            "8": 12,
+            "9": 3
+          },
+          "best_chi_degrees": [
+            172.0,
+            86.0
+          ],
+          "best_offset_degrees": [
+            -10,
+            10
+          ],
+          "accepted": false,
+          "environment_close_pairs": 3,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 3,
+            "sidechain_to_amino acid": 1,
+            "sidechain_to_saccharide": 1,
+            "sidechain_to_water": 1
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 1
+        },
+        "p90": {
+          "center_degrees": [
+            64,
+            -90
+          ],
+          "close_pair_histogram": {
+            "3": 11,
+            "4": 4,
+            "5": 19,
+            "6": 12,
+            "7": 3
+          },
+          "best_chi_degrees": [
+            74.0,
+            -90.0
+          ],
+          "best_offset_degrees": [
+            10,
+            0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 3,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 3,
+            "sidechain_to_water": 2,
+            "sidechain_to_amino acid": 1
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 1
+        },
+        "m-10": {
+          "center_degrees": [
+            -68,
+            -15
+          ],
+          "close_pair_histogram": {
+            "4": 5,
+            "5": 6,
+            "6": 10,
+            "7": 13,
+            "8": 9,
+            "9": 1,
+            "10": 1,
+            "11": 1,
+            "12": 2,
+            "13": 1
+          },
+          "best_chi_degrees": [
+            -73.0,
+            -15.0
+          ],
+          "best_offset_degrees": [
+            -5,
+            0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 4,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 4,
+            "sidechain_to_amino acid": 4
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 1
+        },
+        "relaxed": {
+          "center_degrees": [
+            136.94767341958166,
+            60.39580766787562
+          ],
+          "close_pair_histogram": {
+            "2": 28,
+            "3": 15,
+            "4": 6
+          },
+          "best_chi_degrees": [
+            136.94767341958163,
+            60.39580766787563
+          ],
+          "best_offset_degrees": [
+            0,
+            0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 2,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 2,
+            "sidechain_to_saccharide": 2
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 1
+        }
+      },
+      "n_grid_placements_without_short_pairs": 0,
+      "recovered": false
+    },
+    "patchr-2": {
+      "refinement_receipt_sha256": "b0e74509f5159b2e4d9def9dd57ddb9695019c9214f54c9cc05f1495d9d07282",
+      "coordinates_retained_bitwise": 3048,
+      "contacts_independent_of_phe97_distal_atoms": 1,
+      "raw_graft": {
+        "omega_outside_screen": 0,
+        "non_l_alpha_carbon_group_indices": [],
+        "accepted": false
+      },
+      "relaxed_graft": {
+        "accepted": false,
+        "environment_close_pairs": 3,
+        "within_gap_close_pairs": 0,
+        "clash_roles": {
+          "sidechain": 3,
+          "sidechain_to_saccharide": 3
+        },
+        "omega_outside_screen": 2,
+        "non_l_alpha_carbon_group_indices": [],
+        "cn_distance_outside_bounds": 0,
+        "adjacent_angles_outside_bounds": 2
+      },
+      "top8000_centers": {
+        "m-80": {
+          "accepted": false,
+          "environment_close_pairs": 13,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 13,
+            "sidechain_to_amino acid": 12,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        },
+        "t80": {
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 6,
+            "sidechain_to_amino acid": 2,
+            "sidechain_to_saccharide": 2,
+            "sidechain_to_water": 2
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        },
+        "p90": {
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 6,
+            "sidechain_to_amino acid": 3,
+            "sidechain_to_water": 2,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        },
+        "m-10": {
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 6,
+            "sidechain_to_amino acid": 5,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        }
+      },
+      "grid_neighborhoods": {
+        "m-80": {
+          "center_degrees": [
+            -67,
+            -81
+          ],
+          "close_pair_histogram": {
+            "7": 1,
+            "8": 5,
+            "9": 11,
+            "10": 4,
+            "11": 6,
+            "12": 17,
+            "13": 5
+          },
+          "best_chi_degrees": [
+            -57.0,
+            -66.0
+          ],
+          "best_offset_degrees": [
+            10,
+            15
+          ],
+          "accepted": false,
+          "environment_close_pairs": 7,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 7,
+            "sidechain_to_amino acid": 6,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        },
+        "t80": {
+          "center_degrees": [
+            -178,
+            76
+          ],
+          "close_pair_histogram": {
+            "4": 6,
+            "5": 17,
+            "6": 10,
+            "7": 16
+          },
+          "best_chi_degrees": [
+            172.0,
+            66.0
+          ],
+          "best_offset_degrees": [
+            -10,
+            -10
+          ],
+          "accepted": false,
+          "environment_close_pairs": 4,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 4,
+            "sidechain_to_saccharide": 2,
+            "sidechain_to_water": 2
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        },
+        "p90": {
+          "center_degrees": [
+            64,
+            -90
+          ],
+          "close_pair_histogram": {
+            "5": 7,
+            "6": 21,
+            "7": 11,
+            "8": 8,
+            "9": 2
+          },
+          "best_chi_degrees": [
+            59.0,
+            -100.0
+          ],
+          "best_offset_degrees": [
+            -5,
+            -10
+          ],
+          "accepted": false,
+          "environment_close_pairs": 5,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 5,
+            "sidechain_to_amino acid": 4,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        },
+        "m-10": {
+          "center_degrees": [
+            -68,
+            -15
+          ],
+          "close_pair_histogram": {
+            "4": 3,
+            "5": 4,
+            "6": 14,
+            "7": 10,
+            "8": 7,
+            "9": 9,
+            "10": 2
+          },
+          "best_chi_degrees": [
+            -63.0,
+            -15.0
+          ],
+          "best_offset_degrees": [
+            5,
+            0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 4,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 4,
+            "sidechain_to_amino acid": 3,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        },
+        "relaxed": {
+          "center_degrees": [
+            142.56029817396495,
+            -116.0334310311969
+          ],
+          "close_pair_histogram": {
+            "3": 25,
+            "4": 17,
+            "5": 7
+          },
+          "best_chi_degrees": [
+            142.56029817396495,
+            -116.0334310311969
+          ],
+          "best_offset_degrees": [
+            0,
+            0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 3,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 3,
+            "sidechain_to_saccharide": 3
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        }
+      },
+      "n_grid_placements_without_short_pairs": 0,
+      "recovered": false
+    },
+    "patchr-3": {
+      "refinement_receipt_sha256": "fec4c0d4acbc8991301be78b400f2050f927045d4031f297301ef36d60e752ca",
+      "coordinates_retained_bitwise": 3048,
+      "contacts_independent_of_phe97_distal_atoms": 0,
+      "raw_graft": {
+        "omega_outside_screen": 0,
+        "non_l_alpha_carbon_group_indices": [],
+        "accepted": false
+      },
+      "relaxed_graft": {
+        "accepted": false,
+        "environment_close_pairs": 2,
+        "within_gap_close_pairs": 0,
+        "clash_roles": {
+          "sidechain": 2,
+          "sidechain_to_saccharide": 2
+        },
+        "omega_outside_screen": 1,
+        "non_l_alpha_carbon_group_indices": [
+          96
+        ],
+        "cn_distance_outside_bounds": 0,
+        "adjacent_angles_outside_bounds": 0
+      },
+      "top8000_centers": {
+        "m-80": {
+          "accepted": false,
+          "environment_close_pairs": 2,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 2,
+            "sidechain_to_amino acid": 2
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            96
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "t80": {
+          "accepted": false,
+          "environment_close_pairs": 1,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 1,
+            "sidechain_to_amino acid": 1
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            96
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "p90": {
+          "accepted": false,
+          "environment_close_pairs": 8,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 8,
+            "sidechain_to_water": 1,
+            "sidechain_to_amino acid": 7
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            96
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "m-10": {
+          "accepted": false,
+          "environment_close_pairs": 1,
+          "within_gap_close_pairs": 1,
+          "clash_roles": {
+            "within_loop": 1,
+            "sidechain": 1,
+            "sidechain_to_amino acid": 1
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            96
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        }
+      },
+      "grid_neighborhoods": {
+        "m-80": {
+          "center_degrees": [
+            -67,
+            -81
+          ],
+          "close_pair_histogram": {
+            "1": 19,
+            "2": 11,
+            "3": 7,
+            "4": 8,
+            "5": 3,
+            "6": 1
+          },
+          "best_chi_degrees": [
+            -67.0,
+            -76.0
+          ],
+          "best_offset_degrees": [
+            0,
+            5
+          ],
+          "accepted": false,
+          "environment_close_pairs": 1,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 1,
+            "sidechain_to_amino acid": 1
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            96
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "t80": {
+          "center_degrees": [
+            -178,
+            76
+          ],
+          "close_pair_histogram": {
+            "0": 5,
+            "1": 22,
+            "2": 20,
+            "3": 2
+          },
+          "best_chi_degrees": [
+            -173.0,
+            71.0
+          ],
+          "best_offset_degrees": [
+            5,
+            -5
+          ],
+          "accepted": false,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {},
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            96
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "p90": {
+          "center_degrees": [
+            64,
+            -90
+          ],
+          "close_pair_histogram": {
+            "6": 6,
+            "7": 14,
+            "8": 21,
+            "9": 8
+          },
+          "best_chi_degrees": [
+            59.0,
+            -85.0
+          ],
+          "best_offset_degrees": [
+            -5,
+            5
+          ],
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 6,
+            "sidechain_to_water": 1,
+            "sidechain_to_amino acid": 5
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            96
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "m-10": {
+          "center_degrees": [
+            -68,
+            -15
+          ],
+          "close_pair_histogram": {
+            "1": 7,
+            "2": 15,
+            "3": 12,
+            "4": 7,
+            "5": 6,
+            "6": 1,
+            "7": 1
+          },
+          "best_chi_degrees": [
+            -68.0,
+            -20.0
+          ],
+          "best_offset_degrees": [
+            0,
+            -5
+          ],
+          "accepted": false,
+          "environment_close_pairs": 1,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 1,
+            "sidechain_to_amino acid": 1
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            96
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "relaxed": {
+          "center_degrees": [
+            120.69063234624277,
+            75.84702383223863
+          ],
+          "close_pair_histogram": {
+            "1": 5,
+            "2": 31,
+            "3": 4,
+            "4": 9
+          },
+          "best_chi_degrees": [
+            105.69063234624275,
+            80.84702383223862
+          ],
+          "best_offset_degrees": [
+            -15,
+            5
+          ],
+          "accepted": false,
+          "environment_close_pairs": 1,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 1,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            96
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        }
+      },
+      "n_grid_placements_without_short_pairs": 5,
+      "recovered": false
+    },
+    "patchr-4": {
+      "refinement_receipt_sha256": "5364bb5dff7d58d872993e96622bce13fca59c8237cec1dfba1d06f19aaa6b62",
+      "coordinates_retained_bitwise": 3048,
+      "contacts_independent_of_phe97_distal_atoms": 0,
+      "raw_graft": {
+        "omega_outside_screen": 0,
+        "non_l_alpha_carbon_group_indices": [],
+        "accepted": false
+      },
+      "relaxed_graft": {
+        "accepted": false,
+        "environment_close_pairs": 2,
+        "within_gap_close_pairs": 0,
+        "clash_roles": {
+          "sidechain": 2,
+          "sidechain_to_saccharide": 2
+        },
+        "omega_outside_screen": 1,
+        "non_l_alpha_carbon_group_indices": [
+          95
+        ],
+        "cn_distance_outside_bounds": 0,
+        "adjacent_angles_outside_bounds": 0
+      },
+      "top8000_centers": {
+        "m-80": {
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 6,
+            "sidechain_to_amino acid": 6
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "t80": {
+          "accepted": false,
+          "environment_close_pairs": 9,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 9,
+            "sidechain_to_amino acid": 9
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "p90": {
+          "accepted": false,
+          "environment_close_pairs": 1,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 1,
+            "sidechain_to_water": 1
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "m-10": {
+          "accepted": false,
+          "environment_close_pairs": 15,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 15,
+            "sidechain_to_amino acid": 15
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        }
+      },
+      "grid_neighborhoods": {
+        "m-80": {
+          "center_degrees": [
+            -67,
+            -81
+          ],
+          "close_pair_histogram": {
+            "4": 3,
+            "5": 17,
+            "6": 17,
+            "7": 6,
+            "8": 3,
+            "9": 3
+          },
+          "best_chi_degrees": [
+            -77.0,
+            -86.0
+          ],
+          "best_offset_degrees": [
+            -10,
+            -5
+          ],
+          "accepted": false,
+          "environment_close_pairs": 4,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 4,
+            "sidechain_to_amino acid": 4
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "t80": {
+          "center_degrees": [
+            -178,
+            76
+          ],
+          "close_pair_histogram": {
+            "7": 4,
+            "8": 12,
+            "9": 17,
+            "10": 6,
+            "11": 4,
+            "12": 4,
+            "13": 2
+          },
+          "best_chi_degrees": [
+            -168.0,
+            66.0
+          ],
+          "best_offset_degrees": [
+            10,
+            -10
+          ],
+          "accepted": false,
+          "environment_close_pairs": 7,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 7,
+            "sidechain_to_amino acid": 7
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "p90": {
+          "center_degrees": [
+            64,
+            -90
+          ],
+          "close_pair_histogram": {
+            "1": 4,
+            "2": 9,
+            "3": 18,
+            "4": 13,
+            "5": 4,
+            "6": 1
+          },
+          "best_chi_degrees": [
+            64.0,
+            -90.0
+          ],
+          "best_offset_degrees": [
+            0,
+            0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 1,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 1,
+            "sidechain_to_water": 1
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "m-10": {
+          "center_degrees": [
+            -68,
+            -15
+          ],
+          "close_pair_histogram": {
+            "7": 1,
+            "8": 5,
+            "9": 3,
+            "10": 1,
+            "11": 5,
+            "12": 4,
+            "13": 6,
+            "14": 23,
+            "15": 1
+          },
+          "best_chi_degrees": [
+            -83.0,
+            -20.0
+          ],
+          "best_offset_degrees": [
+            -15,
+            -5
+          ],
+          "accepted": false,
+          "environment_close_pairs": 7,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 7,
+            "sidechain_to_amino acid": 7
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "relaxed": {
+          "center_degrees": [
+            49.20689312678508,
+            120.23619978893616
+          ],
+          "close_pair_histogram": {
+            "1": 4,
+            "2": 28,
+            "3": 13,
+            "4": 4
+          },
+          "best_chi_degrees": [
+            54.206893126785076,
+            120.23619978893618
+          ],
+          "best_offset_degrees": [
+            5,
+            0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 1,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 1,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        }
+      },
+      "n_grid_placements_without_short_pairs": 0,
+      "recovered": false
+    },
+    "patchr-5": {
+      "refinement_receipt_sha256": "dd6caefabfc9e1cd42ab7977f0a6968478fa6ba405518962e178d25ad3f87ce2",
+      "coordinates_retained_bitwise": 3048,
+      "contacts_independent_of_phe97_distal_atoms": 1,
+      "raw_graft": {
+        "omega_outside_screen": 0,
+        "non_l_alpha_carbon_group_indices": [],
+        "accepted": false
+      },
+      "relaxed_graft": {
+        "accepted": false,
+        "environment_close_pairs": 3,
+        "within_gap_close_pairs": 0,
+        "clash_roles": {
+          "sidechain": 3,
+          "sidechain_to_saccharide": 3
+        },
+        "omega_outside_screen": 1,
+        "non_l_alpha_carbon_group_indices": [
+          95
+        ],
+        "cn_distance_outside_bounds": 0,
+        "adjacent_angles_outside_bounds": 2
+      },
+      "top8000_centers": {
+        "m-80": {
+          "accepted": false,
+          "environment_close_pairs": 10,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 10,
+            "sidechain_to_amino acid": 9,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        },
+        "t80": {
+          "accepted": false,
+          "environment_close_pairs": 5,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 5,
+            "sidechain_to_amino acid": 2,
+            "sidechain_to_saccharide": 2,
+            "sidechain_to_water": 1
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        },
+        "p90": {
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 6,
+            "sidechain_to_amino acid": 3,
+            "sidechain_to_water": 2,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        },
+        "m-10": {
+          "accepted": false,
+          "environment_close_pairs": 4,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 4,
+            "sidechain_to_amino acid": 3,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        }
+      },
+      "grid_neighborhoods": {
+        "m-80": {
+          "center_degrees": [
+            -67,
+            -81
+          ],
+          "close_pair_histogram": {
+            "7": 2,
+            "8": 10,
+            "9": 15,
+            "10": 7,
+            "11": 2,
+            "12": 13
+          },
+          "best_chi_degrees": [
+            -62.0,
+            -81.0
+          ],
+          "best_offset_degrees": [
+            5,
+            0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 7,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 7,
+            "sidechain_to_amino acid": 6,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        },
+        "t80": {
+          "center_degrees": [
+            -178,
+            76
+          ],
+          "close_pair_histogram": {
+            "4": 7,
+            "5": 12,
+            "6": 14,
+            "7": 11,
+            "8": 3,
+            "9": 2
+          },
+          "best_chi_degrees": [
+            -178.0,
+            86.0
+          ],
+          "best_offset_degrees": [
+            0,
+            10
+          ],
+          "accepted": false,
+          "environment_close_pairs": 4,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 4,
+            "sidechain_to_amino acid": 1,
+            "sidechain_to_saccharide": 2,
+            "sidechain_to_water": 1
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        },
+        "p90": {
+          "center_degrees": [
+            64,
+            -90
+          ],
+          "close_pair_histogram": {
+            "4": 2,
+            "5": 12,
+            "6": 28,
+            "7": 7
+          },
+          "best_chi_degrees": [
+            64.0,
+            -75.0
+          ],
+          "best_offset_degrees": [
+            0,
+            15
+          ],
+          "accepted": false,
+          "environment_close_pairs": 4,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 4,
+            "sidechain_to_water": 2,
+            "sidechain_to_amino acid": 1,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        },
+        "m-10": {
+          "center_degrees": [
+            -68,
+            -15
+          ],
+          "close_pair_histogram": {
+            "4": 2,
+            "5": 6,
+            "6": 9,
+            "7": 10,
+            "8": 5,
+            "9": 5,
+            "10": 5,
+            "11": 6,
+            "12": 1
+          },
+          "best_chi_degrees": [
+            -68.0,
+            -15.0
+          ],
+          "best_offset_degrees": [
+            0,
+            0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 4,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 4,
+            "sidechain_to_amino acid": 3,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        },
+        "relaxed": {
+          "center_degrees": [
+            128.01410560660787,
+            -119.79092580401792
+          ],
+          "close_pair_histogram": {
+            "3": 25,
+            "4": 18,
+            "5": 6
+          },
+          "best_chi_degrees": [
+            128.01410560660787,
+            -119.79092580401792
+          ],
+          "best_offset_degrees": [
+            0,
+            0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 3,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 3,
+            "sidechain_to_saccharide": 3
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 2
+        }
+      },
+      "n_grid_placements_without_short_pairs": 0,
+      "recovered": false
+    },
+    "patchr-6": {
+      "refinement_receipt_sha256": "28ca776dee3892538248280b5c9ae0c1d07e04a5a9d1d6760994a27e4e2b5ff3",
+      "coordinates_retained_bitwise": 3048,
+      "contacts_independent_of_phe97_distal_atoms": 0,
+      "raw_graft": {
+        "omega_outside_screen": 0,
+        "non_l_alpha_carbon_group_indices": [],
+        "accepted": false
+      },
+      "relaxed_graft": {
+        "accepted": false,
+        "environment_close_pairs": 2,
+        "within_gap_close_pairs": 0,
+        "clash_roles": {
+          "sidechain": 2,
+          "sidechain_to_saccharide": 2
+        },
+        "omega_outside_screen": 2,
+        "non_l_alpha_carbon_group_indices": [],
+        "cn_distance_outside_bounds": 0,
+        "adjacent_angles_outside_bounds": 0
+      },
+      "top8000_centers": {
+        "m-80": {
+          "accepted": false,
+          "environment_close_pairs": 11,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 11,
+            "sidechain_to_amino acid": 11
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "t80": {
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 6,
+            "sidechain_to_amino acid": 4,
+            "sidechain_to_saccharide": 1,
+            "sidechain_to_water": 1
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "p90": {
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 6,
+            "sidechain_to_amino acid": 4,
+            "sidechain_to_water": 2
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "m-10": {
+          "accepted": false,
+          "environment_close_pairs": 7,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 7,
+            "sidechain_to_amino acid": 7
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        }
+      },
+      "grid_neighborhoods": {
+        "m-80": {
+          "center_degrees": [
+            -67,
+            -81
+          ],
+          "close_pair_histogram": {
+            "7": 2,
+            "8": 3,
+            "9": 5,
+            "10": 9,
+            "11": 12,
+            "12": 7,
+            "13": 9,
+            "14": 2
+          },
+          "best_chi_degrees": [
+            -52.0,
+            -71.0
+          ],
+          "best_offset_degrees": [
+            15,
+            10
+          ],
+          "accepted": false,
+          "environment_close_pairs": 7,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 7,
+            "sidechain_to_amino acid": 7
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "t80": {
+          "center_degrees": [
+            -178,
+            76
+          ],
+          "close_pair_histogram": {
+            "4": 8,
+            "5": 6,
+            "6": 14,
+            "7": 16,
+            "8": 5
+          },
+          "best_chi_degrees": [
+            172.0,
+            81.0
+          ],
+          "best_offset_degrees": [
+            -10,
+            5
+          ],
+          "accepted": false,
+          "environment_close_pairs": 4,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 4,
+            "sidechain_to_amino acid": 2,
+            "sidechain_to_saccharide": 1,
+            "sidechain_to_water": 1
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "p90": {
+          "center_degrees": [
+            64,
+            -90
+          ],
+          "close_pair_histogram": {
+            "3": 4,
+            "4": 2,
+            "5": 21,
+            "6": 8,
+            "7": 7,
+            "8": 5,
+            "9": 2
+          },
+          "best_chi_degrees": [
+            79.0,
+            -85.0
+          ],
+          "best_offset_degrees": [
+            15,
+            5
+          ],
+          "accepted": false,
+          "environment_close_pairs": 3,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 3,
+            "sidechain_to_water": 2,
+            "sidechain_to_amino acid": 1
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "m-10": {
+          "center_degrees": [
+            -68,
+            -15
+          ],
+          "close_pair_histogram": {
+            "4": 3,
+            "5": 6,
+            "6": 9,
+            "7": 12,
+            "8": 14,
+            "9": 4,
+            "10": 1
+          },
+          "best_chi_degrees": [
+            -68.0,
+            -5.0
+          ],
+          "best_offset_degrees": [
+            0,
+            10
+          ],
+          "accepted": false,
+          "environment_close_pairs": 4,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 4,
+            "sidechain_to_amino acid": 4
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "relaxed": {
+          "center_degrees": [
+            137.3993316319457,
+            66.90390536057882
+          ],
+          "close_pair_histogram": {
+            "2": 26,
+            "3": 16,
+            "4": 7
+          },
+          "best_chi_degrees": [
+            137.3993316319457,
+            66.90390536057882
+          ],
+          "best_offset_degrees": [
+            0,
+            0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 2,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 2,
+            "sidechain_to_saccharide": 2
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        }
+      },
+      "n_grid_placements_without_short_pairs": 0,
+      "recovered": false
+    },
+    "patchr-7": {
+      "refinement_receipt_sha256": "62eabfa7e69aba3c2f26b5cdc432a1f2eafba8c6f692b87dd1f243091991a4b5",
+      "coordinates_retained_bitwise": 3048,
+      "contacts_independent_of_phe97_distal_atoms": 1,
+      "raw_graft": {
+        "omega_outside_screen": 0,
+        "non_l_alpha_carbon_group_indices": [],
+        "accepted": false
+      },
+      "relaxed_graft": {
+        "accepted": false,
+        "environment_close_pairs": 3,
+        "within_gap_close_pairs": 0,
+        "clash_roles": {
+          "backbone": 1,
+          "backbone_to_amino acid": 1,
+          "sidechain": 2,
+          "sidechain_to_saccharide": 2
+        },
+        "omega_outside_screen": 2,
+        "non_l_alpha_carbon_group_indices": [
+          95
+        ],
+        "cn_distance_outside_bounds": 2,
+        "adjacent_angles_outside_bounds": 3
+      },
+      "top8000_centers": {
+        "m-80": {
+          "accepted": false,
+          "environment_close_pairs": 13,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "backbone": 1,
+            "backbone_to_amino acid": 1,
+            "sidechain": 12,
+            "sidechain_to_amino acid": 12
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 2,
+          "adjacent_angles_outside_bounds": 3
+        },
+        "t80": {
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "backbone": 1,
+            "backbone_to_amino acid": 1,
+            "sidechain": 5,
+            "sidechain_to_amino acid": 3,
+            "sidechain_to_water": 2
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 2,
+          "adjacent_angles_outside_bounds": 3
+        },
+        "p90": {
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 5,
+            "sidechain_to_amino acid": 3,
+            "backbone": 1,
+            "backbone_to_amino acid": 1,
+            "sidechain_to_saccharide": 1,
+            "sidechain_to_water": 1
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 2,
+          "adjacent_angles_outside_bounds": 3
+        },
+        "m-10": {
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "backbone": 1,
+            "backbone_to_amino acid": 1,
+            "sidechain": 5,
+            "sidechain_to_amino acid": 4,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 2,
+          "adjacent_angles_outside_bounds": 3
+        }
+      },
+      "grid_neighborhoods": {
+        "m-80": {
+          "center_degrees": [
+            -67,
+            -81
+          ],
+          "close_pair_histogram": {
+            "8": 1,
+            "9": 3,
+            "10": 7,
+            "11": 7,
+            "12": 14,
+            "13": 8,
+            "14": 8,
+            "15": 1
+          },
+          "best_chi_degrees": [
+            -52.0,
+            -66.0
+          ],
+          "best_offset_degrees": [
+            15,
+            15
+          ],
+          "accepted": false,
+          "environment_close_pairs": 8,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "backbone": 1,
+            "backbone_to_amino acid": 1,
+            "sidechain": 7,
+            "sidechain_to_amino acid": 7
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 2,
+          "adjacent_angles_outside_bounds": 3
+        },
+        "t80": {
+          "center_degrees": [
+            -178,
+            76
+          ],
+          "close_pair_histogram": {
+            "4": 1,
+            "5": 14,
+            "6": 17,
+            "7": 3,
+            "8": 8,
+            "9": 1,
+            "10": 2,
+            "11": 3
+          },
+          "best_chi_degrees": [
+            167.0,
+            61.0
+          ],
+          "best_offset_degrees": [
+            -15,
+            -15
+          ],
+          "accepted": false,
+          "environment_close_pairs": 4,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "backbone": 1,
+            "backbone_to_amino acid": 1,
+            "sidechain": 3,
+            "sidechain_to_amino acid": 1,
+            "sidechain_to_water": 2
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 2,
+          "adjacent_angles_outside_bounds": 3
+        },
+        "p90": {
+          "center_degrees": [
+            64,
+            -90
+          ],
+          "close_pair_histogram": {
+            "4": 4,
+            "5": 5,
+            "6": 23,
+            "7": 10,
+            "8": 7
+          },
+          "best_chi_degrees": [
+            64.0,
+            -95.0
+          ],
+          "best_offset_degrees": [
+            0,
+            -5
+          ],
+          "accepted": false,
+          "environment_close_pairs": 4,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 3,
+            "sidechain_to_amino acid": 2,
+            "backbone": 1,
+            "backbone_to_amino acid": 1,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 2,
+          "adjacent_angles_outside_bounds": 3
+        },
+        "m-10": {
+          "center_degrees": [
+            -68,
+            -15
+          ],
+          "close_pair_histogram": {
+            "4": 7,
+            "5": 6,
+            "6": 17,
+            "7": 8,
+            "8": 2,
+            "9": 5,
+            "10": 4
+          },
+          "best_chi_degrees": [
+            -63.0,
+            -15.0
+          ],
+          "best_offset_degrees": [
+            5,
+            0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 4,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "backbone": 1,
+            "backbone_to_amino acid": 1,
+            "sidechain": 3,
+            "sidechain_to_amino acid": 2,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 2,
+          "adjacent_angles_outside_bounds": 3
+        },
+        "relaxed": {
+          "center_degrees": [
+            -176.80960917626442,
+            -163.49613483559784
+          ],
+          "close_pair_histogram": {
+            "2": 4,
+            "3": 30,
+            "4": 9,
+            "5": 6
+          },
+          "best_chi_degrees": [
+            -166.80960917626442,
+            -153.49613483559784
+          ],
+          "best_offset_degrees": [
+            10,
+            10
+          ],
+          "accepted": false,
+          "environment_close_pairs": 2,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "backbone": 1,
+            "backbone_to_amino acid": 1,
+            "sidechain": 1,
+            "sidechain_to_saccharide": 1
+          },
+          "omega_outside_screen": 2,
+          "non_l_alpha_carbon_group_indices": [
+            95
+          ],
+          "cn_distance_outside_bounds": 2,
+          "adjacent_angles_outside_bounds": 3
+        }
+      },
+      "n_grid_placements_without_short_pairs": 0,
+      "recovered": false
+    },
+    "patchr-8": {
+      "refinement_receipt_sha256": "5b6ee4969f79a611f525eef04ee37381777b635004ad6b439e0a04f465589b83",
+      "coordinates_retained_bitwise": 3048,
+      "contacts_independent_of_phe97_distal_atoms": 0,
+      "raw_graft": {
+        "omega_outside_screen": 0,
+        "non_l_alpha_carbon_group_indices": [],
+        "accepted": false
+      },
+      "relaxed_graft": {
+        "accepted": false,
+        "environment_close_pairs": 2,
+        "within_gap_close_pairs": 0,
+        "clash_roles": {
+          "sidechain": 2,
+          "sidechain_to_saccharide": 2
+        },
+        "omega_outside_screen": 1,
+        "non_l_alpha_carbon_group_indices": [],
+        "cn_distance_outside_bounds": 0,
+        "adjacent_angles_outside_bounds": 0
+      },
+      "top8000_centers": {
+        "m-80": {
+          "accepted": false,
+          "environment_close_pairs": 10,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 10,
+            "sidechain_to_amino acid": 10
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "t80": {
+          "accepted": false,
+          "environment_close_pairs": 5,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 5,
+            "sidechain_to_water": 4,
+            "sidechain_to_amino acid": 1
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "p90": {
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 6,
+            "sidechain_to_amino acid": 6
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "m-10": {
+          "accepted": false,
+          "environment_close_pairs": 9,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 9,
+            "sidechain_to_water": 1,
+            "sidechain_to_amino acid": 8
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        }
+      },
+      "grid_neighborhoods": {
+        "m-80": {
+          "center_degrees": [
+            -67,
+            -81
+          ],
+          "close_pair_histogram": {
+            "7": 7,
+            "8": 17,
+            "9": 13,
+            "10": 10,
+            "11": 2
+          },
+          "best_chi_degrees": [
+            -52.0,
+            -81.0
+          ],
+          "best_offset_degrees": [
+            15,
+            0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 7,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 7,
+            "sidechain_to_amino acid": 7
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "t80": {
+          "center_degrees": [
+            -178,
+            76
+          ],
+          "close_pair_histogram": {
+            "2": 4,
+            "3": 8,
+            "4": 10,
+            "5": 16,
+            "6": 5,
+            "7": 6
+          },
+          "best_chi_degrees": [
+            -168.0,
+            86.0
+          ],
+          "best_offset_degrees": [
+            10,
+            10
+          ],
+          "accepted": false,
+          "environment_close_pairs": 2,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 2,
+            "sidechain_to_water": 2
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "p90": {
+          "center_degrees": [
+            64,
+            -90
+          ],
+          "close_pair_histogram": {
+            "5": 2,
+            "6": 4,
+            "7": 13,
+            "8": 12,
+            "9": 12,
+            "10": 6
+          },
+          "best_chi_degrees": [
+            69.0,
+            -90.0
+          ],
+          "best_offset_degrees": [
+            5,
+            0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 5,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 5,
+            "sidechain_to_amino acid": 5
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "m-10": {
+          "center_degrees": [
+            -68,
+            -15
+          ],
+          "close_pair_histogram": {
+            "5": 1,
+            "6": 1,
+            "7": 5,
+            "8": 10,
+            "9": 10,
+            "10": 18,
+            "11": 1,
+            "12": 2,
+            "13": 1
+          },
+          "best_chi_degrees": [
+            -83.0,
+            -5.0
+          ],
+          "best_offset_degrees": [
+            -15,
+            10
+          ],
+          "accepted": false,
+          "environment_close_pairs": 5,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 5,
+            "sidechain_to_water": 1,
+            "sidechain_to_amino acid": 4
+          },
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "relaxed": {
+          "center_degrees": [
+            -139.7509135693875,
+            -0.6637023490019927
+          ],
+          "close_pair_histogram": {
+            "0": 3,
+            "1": 13,
+            "2": 17,
+            "3": 7,
+            "4": 7,
+            "5": 2
+          },
+          "best_chi_degrees": [
+            -134.7509135693875,
+            4.336297650998006
+          ],
+          "best_offset_degrees": [
+            5,
+            5
+          ],
+          "accepted": false,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {},
+          "omega_outside_screen": 1,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        }
+      },
+      "n_grid_placements_without_short_pairs": 3,
+      "recovered": false
+    },
+    "promod3-3": {
+      "refinement_receipt_sha256": "452a23543d0d9412402d5ed0f4113f09a264d7dcae72b2e911b9fa396709c803",
+      "coordinates_retained_bitwise": 3048,
+      "contacts_independent_of_phe97_distal_atoms": 0,
+      "raw_graft": {
+        "omega_outside_screen": 0,
+        "non_l_alpha_carbon_group_indices": [],
+        "accepted": true
+      },
+      "relaxed_graft": {
+        "accepted": true,
+        "environment_close_pairs": 0,
+        "within_gap_close_pairs": 0,
+        "clash_roles": {},
+        "omega_outside_screen": 0,
+        "non_l_alpha_carbon_group_indices": [],
+        "cn_distance_outside_bounds": 0,
+        "adjacent_angles_outside_bounds": 0
+      },
+      "top8000_centers": {
+        "m-80": {
+          "accepted": true,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {},
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "t80": {
+          "accepted": true,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {},
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "p90": {
+          "accepted": false,
+          "environment_close_pairs": 1,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 1,
+            "sidechain_to_water": 1
+          },
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "m-10": {
+          "accepted": true,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {},
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        }
+      },
+      "grid_neighborhoods": {
+        "m-80": {
+          "center_degrees": [
+            -67,
+            -81
+          ],
+          "close_pair_histogram": {
+            "0": 49
+          },
+          "best_chi_degrees": [
+            -67.0,
+            -81.0
+          ],
+          "best_offset_degrees": [
+            0,
+            0
+          ],
+          "accepted": true,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {},
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "t80": {
+          "center_degrees": [
+            -178,
+            76
+          ],
+          "close_pair_histogram": {
+            "0": 49
+          },
+          "best_chi_degrees": [
+            -178.0,
+            76.0
+          ],
+          "best_offset_degrees": [
+            0,
+            0
+          ],
+          "accepted": true,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {},
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "p90": {
+          "center_degrees": [
+            64,
+            -90
+          ],
+          "close_pair_histogram": {
+            "0": 2,
+            "1": 23,
+            "2": 23,
+            "3": 1
+          },
+          "best_chi_degrees": [
+            74.0,
+            -75.0
+          ],
+          "best_offset_degrees": [
+            10,
+            15
+          ],
+          "accepted": true,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {},
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "m-10": {
+          "center_degrees": [
+            -68,
+            -15
+          ],
+          "close_pair_histogram": {
+            "0": 38,
+            "1": 6,
+            "2": 5
+          },
+          "best_chi_degrees": [
+            -68.0,
+            -15.0
+          ],
+          "best_offset_degrees": [
+            0,
+            0
+          ],
+          "accepted": true,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {},
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        },
+        "relaxed": {
+          "center_degrees": [
+            -75.2103646754964,
+            -57.705893332111565
+          ],
+          "close_pair_histogram": {
+            "0": 49
+          },
+          "best_chi_degrees": [
+            -75.2103646754964,
+            -57.70589333211157
+          ],
+          "best_offset_degrees": [
+            0,
+            0
+          ],
+          "accepted": true,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {},
+          "omega_outside_screen": 0,
+          "non_l_alpha_carbon_group_indices": [],
+          "cn_distance_outside_bounds": 0,
+          "adjacent_angles_outside_bounds": 0
+        }
+      },
+      "n_grid_placements_without_short_pairs": 187,
+      "recovered": false
+    }
+  }
+}
