@@ -1752,6 +1752,53 @@ invocation. The paired cases support testing the profile and a
 side-chain search on the natural-protein panel at matched wall limits.
 [Paired measurements and H5MSM verification](../devtools/data/loop_stereochemistry_restraints_20261201.json).
 
+#### Measuring PATCHR rescue under the same 130-second deadline
+
+**2026-12-01, ixtlilton.** The frozen 9EPT and 30DA pools each went
+from zero to eight admissible grafts with the stereochemistry profile.
+All 16 trials preserved the observed coordinates bitwise. The RMSD of
+the first provider-ranked graft changed from 1.50 to 1.91 Å in 9EPT and
+from 0.31 to 0.61 Å in 30DA. Admission recovered peptide geometry and
+removed clashes while these RMSDs increased against the held-out
+coordinates.
+
+The live comparison shared one fresh eight-sample PATCHR generation
+and native screening per case. The rescue route kept the first
+admissible raw graft. When none passed, it refined grafts with initial
+L Cα geometry in provider order and kept the first admissible result.
+Both routes used the same 130-second deadline from process startup
+through the result's geometry screen. The rescue worker was stopped
+at the deadline. RMSD was measured after selection. Each run used one
+RTX 2080 Ti for PATCHR and one CPU thread for the native and OpenMM
+stages in the same Python 3.12 interpreter. Two identical GPUs ran
+independent cases. All 56 live ModelCIF checksums matched the frozen
+ranks.
+
+| Crystal | PATCHR raw first admission (s) | First admission with rescue (s) | Selected backbone RMSD (Å) |
+| --- | ---: | ---: | ---: |
+| 8VLK | — | 89.54 | 1.145 |
+| 9VV8 | 81.08 | 81.08 | 2.122 |
+| 9EPT | — | 84.89 | 1.907 |
+| 30DA | — | 87.08 | 0.612 |
+| 9JWR | 83.12 | 83.12 | 0.796 |
+| 9EWP | 75.82 | 75.82 | 2.441 |
+| 1CEN, deposited gap | — | — | — |
+
+The rescue route moved the six natural-protein controls from 3/6 to
+6/6 cases with an admissible candidate and kept the same selections
+for the three existing successes. Each of the newly admitted cases
+used one refinement. Both the refined and raw selections were checked
+for bitwise preservation of the observed coordinates.
+
+In 1CEN the eight-sample generation and raw screening used 116.29 s.
+The first relaxation was still running at the deadline. A separate
+four-sample probe freed 22.07 s from that shared prefix. Its first
+refinement finished at 125.00 s with two close contacts, and the
+second reached the deadline. Both live trials used stereochemistry
+relaxation. The earlier offline success combined relaxation with
+the Phe97 rotamer search.
+[Wall times, frozen-graft comparisons and provenance](../devtools/data/loop_patchr_rescue_wall_20261201.json).
+
 #### Experimental PATCHR integration
 
 Select `build.model_missing_loop(engine="PATCHR")` for Boltz-2 inpainting.
