@@ -303,6 +303,13 @@ def _native_documentation(name, module="basic", *, bind_primary=True):
                     "box default. The addon does not synthesize angles. Native output "
                     "has shape (n_structures, 3, 3).\n"
                 )
+            if name == "reduce_triclinic_box":
+                function.__doc__ += (
+                    "This experimental add-on route takes a caller-supplied box. "
+                    "The optional report retains both native integer basis maps "
+                    "and attribution. Use the inverse map to express saved "
+                    "fractional coordinates or periodic images in the new basis.\n"
+                )
         if name in {
             "get_form",
             "is_a_molecular_system",

@@ -48,10 +48,9 @@ its matrix and cutoff explicit and works on an empty open view. Native
 experimental limits and independent results remain unchanged.
 This is source exposure and bounded receiving, not unconditional scientific or package compatibility.
 
-The explicit `view.addons.molsysmt.pbc` namespace also provides ten box queries
-and factories. Only `has_pbc` binds the current system; box/length/angle inputs
-remain explicit for the other nine. The same namespace adds three coordinate
-editors: `wrap_to_pbc`, `wrap_to_mic` and `unwrap`, with native independent
+The explicit `view.addons.molsysmt.pbc` namespace also provides eleven box utilities.
+Only `has_pbc` binds the current system. The other ten take explicit inputs.
+The same namespace adds three coordinate editors: `wrap_to_pbc`, `wrap_to_mic` and `unwrap`, with native independent
 outputs or managed in-place updates. Centered in-place wrapping is received through the native #467 repair; see
 the periodic sections for units and precise limits.
 
@@ -652,8 +651,8 @@ trusted-call contract; it does not bypass view lifetime checks.
 Use `tools.pbc.has_pbc()` to query the current primary system. This retains
 MolSysMT's first-structure criterion, including scientific edits pending scene
 synchronization. It does not aggregate every structure or add a structure filter.
-The other nine utilities keep their explicit scientific inputs. A box or a
-factory result never assigns itself to `view.molsys`.
+The other ten utilities keep their explicit scientific inputs and return
+independent results.
 
 ```python
 import numpy as np
@@ -700,8 +699,22 @@ with msv.new_view() as empty:
         shape="rhombic dodecahedral", length="3 nm",
     )
     independent_volume = pbc.get_volume_from_box(independent_box)
+    triclinic = np.array([[2., 0., 0.], [1.75, 1., 0.], [0., 0., 3.]])
+    reduced = pbc.reduce_triclinic_box(triclinic, return_report=True)
+    basis = reduced["report"]["basis_transform"][0]
+    np.testing.assert_allclose(
+        basis @ triclinic, puw.get_value(reduced["box"], to_unit="nm")[0]
+    )
     assert empty.molsys is None
 ```
+
+The experimental `reduce_triclinic_box` utility takes an aligned
+lower-triangular box with a positive diagonal. Plain arrays are in nm, and
+the returned quantity follows your active unit policy. With
+`return_report=True`, you receive the reduced box, the integer basis maps
+and native method attribution. Use the inverse map to express saved
+fractional coordinates or periodic images in the new basis. See
+{ref}`the native basis reduction guide <Tutorial_Reduce_triclinic_box>`.
 
 Explicit-input utilities work before loading a system while the owning view
 remains open. Their inputs stay caller-owned and must remain stable during the

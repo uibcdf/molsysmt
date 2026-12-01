@@ -3,6 +3,15 @@
 from devtools.scripts.audit_molsysviewer_tools_api import collect_inventory
 
 
+def test_pbc_inventory_exposes_native_triclinic_box_reduction():
+    inventory = collect_inventory()
+    rows = {row["path"]: row for row in inventory["functions"]}
+    route = rows["pbc.reduce_triclinic_box"]
+    assert route["exposed"]
+    assert route["input_kind"] == "explicit_inputs"
+    assert inventory["modules"]["pbc"]["missing"] == []
+
+
 def test_inventory_records_real_complete_and_missing_public_routes():
     inventory = collect_inventory()
     rows = {row["path"]: row for row in inventory["functions"]}
