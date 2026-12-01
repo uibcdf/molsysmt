@@ -14,6 +14,7 @@ from devtools.scripts.qualify_loop_refinement import (
     OMEGA_STIFFNESS,
     add_fixed_obstacles,
     add_omega_restraints,
+    diagnose,
 )
 
 
@@ -137,6 +138,18 @@ def test_pdbfixer_benchmark_only_submits_observed_geometry(tmp_path, monkeypatch
     result = json.loads(output.read_text())["candidates"][0]
     assert result["backbone_rmsd_angstrom"] < 1e-10
     assert result["retained_atoms"] == observed.topology.n_atoms
+
+    row = batch["candidates"][0]
+    normal = diagnose(observed, gaps, None, [row], check_standard_l=True)
+    assert normal[0]["non_l_alpha_carbons"] == 0
+
+    atoms = row["residue_coordinates_angstrom"][0]
+    n, ca, c, cb = (np.asarray(atoms[name]) for name in ("N", "CA", "C", "CB"))
+    unit_normal = np.cross(n - ca, c - ca)
+    unit_normal /= np.linalg.norm(unit_normal)
+    atoms["CB"] = (cb - 2 * np.dot(cb - ca, unit_normal) * unit_normal).tolist()
+    inverted = diagnose(observed, gaps, None, [row], check_standard_l=True)
+    assert inverted[0]["non_l_alpha_carbons"] == 1
 
 
 @pytest.mark.parametrize("initial_omega", [0.1, np.pi - 0.1])

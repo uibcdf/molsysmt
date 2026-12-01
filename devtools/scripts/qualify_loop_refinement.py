@@ -59,21 +59,25 @@ def clash_roles(system, geometry, generated):
     return dict(counts)
 
 
-def diagnose(source, gaps, detection, rows):
+def diagnose(source, gaps, detection, rows, *, check_standard_l=False):
     entries = []
     for rank, row in enumerate(rows, start=1):
         assembled, report = insert_candidate(source, gaps, detection, row)
         geometry = report["geometry"]
-        entries.append(
-            dict(
-                candidate_id=row["candidate_id"],
-                provider_rank=rank,
-                junctions_within_cn_bounds=geometry[
-                    "cn_distance_within_bounds"
-                ].tolist(),
-                **clash_roles(assembled, geometry, report["generated_atom_indices"]),
-            )
+        generated = report["generated_atom_indices"]
+        entry = dict(
+            candidate_id=row["candidate_id"],
+            provider_rank=rank,
+            junctions_within_cn_bounds=geometry["cn_distance_within_bounds"].tolist(),
+            **clash_roles(assembled, geometry, generated),
         )
+        if check_standard_l:
+            groups = np.unique(assembled.topology.atoms.group_index.iloc[generated])
+            signs = alpha_carbon_handedness(heavy_atoms(assembled, groups))
+            # For standard L residues the (N, C, CB) scalar triple product
+            # about CA is positive. Glycine has no CB and is excluded.
+            entry["non_l_alpha_carbons"] = int(np.count_nonzero(signs <= 0))
+        entries.append(entry)
     return sorted(
         entries,
         key=lambda row: (
@@ -383,9 +387,16 @@ def main():
     )
     parser.add_argument("--modes", choices=MODES, nargs="+", default=MODES)
     parser.add_argument("--iterations", type=int, default=350)
+    parser.add_argument(
+        "--check-standard-l",
+        action="store_true",
+        help="Count non-L C-alpha centers during pre-relaxation diagnosis.",
+    )
     args = parser.parse_args()
     if args.iterations <= 0:
         parser.error("--iterations must be positive")
+    if args.check_standard_l and args.candidate is not None:
+        parser.error("--check-standard-l applies to pre-relaxation diagnosis")
     batch = json.loads(args.assessment.read_text())
     path, source, gaps, detection, reference, withheld = load_case(
         batch["case"], args.reference_directory
@@ -402,7 +413,11 @@ def main():
     )
     if args.candidate is None:
         result["ranked_candidates"] = diagnose(
-            source, gaps, detection, batch["candidates"]
+            source,
+            gaps,
+            detection,
+            batch["candidates"],
+            check_standard_l=args.check_standard_l,
         )
     else:
         if args.candidate == "experimental":

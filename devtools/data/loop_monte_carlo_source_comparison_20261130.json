@@ -1,0 +1,889 @@
+{
+  "schema": "molsysmt.promod3_monte_carlo_source_comparison@1",
+  "date": "2026-11-30",
+  "host": "ixtlilton",
+  "platform": "Linux x86_64",
+  "cpu": "Intel Xeon E5-2630 v4",
+  "python": "3.14.10",
+  "numpy": "2.5.5",
+  "openmm": "8.6.1",
+  "molsysmt_runtime_commit": "340ac612812a008cba4c899b5853c992da496e88",
+  "rust_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+  "drivers_sha256": {
+    "devtools/scripts/_promod3_monte_carlo_benchmark.py": "3b2db2efc95d37f20c80f0545d1aa060dc892edb0de2466245fa010ab44f389a",
+    "molsysmt/build/_promod3_loop_worker.py": "09491d16b108aa45e9ad4b8519b7ae58b200dac8336b9c59fc968c125b2942e0",
+    "devtools/scripts/qualify_loop_candidates.py": "19790000219a3d09f02de77cf2bd0dcfdd48b4852ed86b7be02f68b4a4b27b11",
+    "devtools/scripts/qualify_loop_refinement.py": "3c9e1dd4c9c580c0f2d780e23f0d0793eef8a2e2c9e09175135d989534bb77bf"
+  },
+  "benchmark_case": "7rsa-11",
+  "source_sha256": "715cece1a426fbcf0d6b4e93a6810f700dd8b9455a2eb666be71aaddd21f2846",
+  "withheld_author_group_ids": [
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+  ],
+  "plan_sha256": "124a3b1f9f2fa8947b3fc374eb6f1db4ad6c345a450c078f9ad3bd327d58f0fb",
+  "observed_pdb_sha256": "f15039537d603f65c0b899d5ea9a5cc382bff355c2d6d022ac52965113e01749",
+  "generation_context": "selected_chain_heavy_atoms",
+  "assessment_context": "original_observed_system",
+  "reference_use": "Known sequence during generation. Withheld coordinates used only for comparison measurements.",
+  "timing_policy": "Fresh processes, no explicit warm-up, ordinary OS caches. Wall time includes startup.",
+  "process_limits": {
+    "threads_per_job": 1,
+    "cpus": {
+      "generation": [
+        17
+      ],
+      "assessment_and_refinement": [
+        19
+      ]
+    },
+    "virtual_address_space_bytes": 6442450944,
+    "generation_wall_seconds": 150,
+    "refinement_wall_seconds_per_candidate": 75
+  },
+  "generation": {
+    "schema": "molsysmt.loop_benchmark_candidates@1",
+    "plan_sha256": "124a3b1f9f2fa8947b3fc374eb6f1db4ad6c345a450c078f9ad3bd327d58f0fb",
+    "provider": "ProMod3",
+    "receipt": "executed_torsion_monte_carlo",
+    "method": "PhiPsiSampler + CCDCloser + ReconstructSidechains",
+    "packages": [
+      {
+        "name": "promod3",
+        "version": "3.7.1",
+        "build": "py312h9b2995c_0"
+      },
+      {
+        "name": "openstructure",
+        "version": "2.12.0",
+        "build": "py312hd71ad5a_2"
+      },
+      {
+        "name": "python",
+        "version": "3.12.16",
+        "build": "h5f976f7_0_cpython"
+      }
+    ],
+    "torsion_table_sha256": "5a472e6d6e4480519fdb3bdae0d228c6471e4d48c94c48baa6612617c12bdb26",
+    "options": {
+      "attempts": 6,
+      "steps_per_attempt": 5000,
+      "first_seed": 711,
+      "stem_rmsd_cutoff_angstrom": 0.1,
+      "backbone_duplicate_cutoff_angstrom": 0.001,
+      "backbone_scoring_weights": {
+        "cbeta": 1.0,
+        "clash": 1.0
+      },
+      "cooling_frequency_start_temperature_and_factor": [
+        100,
+        5.0,
+        0.9
+      ]
+    },
+    "elapsed_seconds": 26.010907567106187,
+    "attempts": [
+      {
+        "seed": 711,
+        "stem_rmsd_angstrom": 0.09831312298774719,
+        "status": "closed",
+        "candidate_id": 711,
+        "candidate_coordinates_sha256": "be5ad9888aceb9487abd51cea5894888dd4df983ca0175acc32ce5f45f6531c5"
+      },
+      {
+        "seed": 712,
+        "stem_rmsd_angstrom": 0.09858884662389755,
+        "status": "closed",
+        "candidate_id": 712,
+        "candidate_coordinates_sha256": "6323e1ff1dcb301663c0ca302fe12c3808a3673903c17177d3128b2ee280d9db"
+      },
+      {
+        "seed": 713,
+        "stem_rmsd_angstrom": 0.09872489422559738,
+        "status": "closed",
+        "candidate_id": 713,
+        "candidate_coordinates_sha256": "25cc1ca0e1414623e62b727b04bee5f53e4dbb1133de9c4d5b42ac5e2ef237df"
+      },
+      {
+        "seed": 714,
+        "stem_rmsd_angstrom": 0.09545458108186722,
+        "status": "closed",
+        "candidate_id": 714,
+        "candidate_coordinates_sha256": "bffd27f367596fa7f08bf90ce36e0163e28ae3375565542e017fba4bb3fa8847"
+      },
+      {
+        "seed": 715,
+        "stem_rmsd_angstrom": 0.09953758120536804,
+        "status": "closed",
+        "candidate_id": 715,
+        "candidate_coordinates_sha256": "ac2cbca1e74f894c1faf5a2dc8dd5c1455c41353fa56ed0cb176e75dc57c2006"
+      },
+      {
+        "seed": 716,
+        "stem_rmsd_angstrom": 0.09720037877559662,
+        "status": "closed",
+        "candidate_id": 716,
+        "candidate_coordinates_sha256": "4431cccac64fa5eb94313c9f02eeea0c47e022038f9f180a6f8e3bd7659e74be"
+      }
+    ]
+  },
+  "generation_process": {
+    "wall_seconds": 26.4,
+    "peak_process_rss_kib": 320456
+  },
+  "assessment_process": {
+    "wall_seconds": 4.18,
+    "peak_process_rss_kib": 186700
+  },
+  "batch_sha256": "d50796e31bab5803bd00c735638cf96b67702ccdc8f3de87bee196913613374c",
+  "assessment_sha256": "ddcd7f79359220c9e8728c0ebb44d09e9662e867e6eee5bd4047fc99c7da8881",
+  "diagnosis_sha256": "f364220efa48a2d547a133ac6710b50b556d191ceffacf3dec144321303e5202",
+  "replay": {
+    "batch_sha256": "8a35a9150b66fd469421e80cc7e14901fecf16172ba5a8e6a7f9fb29080f786c",
+    "generation_process": {
+      "wall_seconds": 28.0,
+      "peak_process_rss_kib": 320308
+    },
+    "exactly_reproduced_attempts_and_coordinates": 6,
+    "isolated_seed_716_matches_batch": true,
+    "isolated_batch_sha256": "423ed66ccefe7f5f407a8ec4fa62122e57bf762682faf34c5d84e51f15b92f2d"
+  },
+  "refinement": {
+    "mode": "omega_restraints",
+    "hydrogen_pH": 7.0,
+    "hydrogen_seed": 711,
+    "max_iterations": 350,
+    "obstacle_distance_nm": 0.2,
+    "obstacle_stiffness_kj_per_mol_nm2": 5000.0,
+    "omega_stiffness_kj_per_mol": 100.0,
+    "forcefield_resources_sha256": {
+      "amber14-all.xml": "96d635545c36ce248e37d23ea82fa05ce4d2e1a6a42cd6d0ec5db3cfe30ca44c",
+      "amber14/protein.ff14SB.xml": "d9f9779c09d67cd5f8bc657692f174ffab14c469dfd06d560ac1899fa7e976b8",
+      "amber14/tip3p.xml": "3f4b188dbcb6c02863230eaca231e927fb6bf3307ce947d8a50d0f46f6dd83d9"
+    },
+    "cpu_platform_properties": {
+      "Threads": "1",
+      "DeterministicForces": "true"
+    },
+    "candidate_limit": 6,
+    "selection_rule": "Require standard L C-alpha handedness. Rank by backbone environment close pairs, total environment close pairs, within-loop close pairs, and provider order.",
+    "selected_candidate_ids": [
+      712,
+      713,
+      714,
+      715,
+      711,
+      716
+    ],
+    "ranked_candidates": [
+      {
+        "candidate_id": 712,
+        "provider_rank": 2,
+        "junctions_within_cn_bounds": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "backbone": 4,
+        "backbone_to_amino acid": 1,
+        "sidechain": 11,
+        "sidechain_to_amino acid": 3,
+        "backbone_to_water": 2,
+        "sidechain_to_water": 5,
+        "backbone_to_small molecule": 1,
+        "sidechain_to_small molecule": 3,
+        "non_l_alpha_carbons": 0
+      },
+      {
+        "candidate_id": 713,
+        "provider_rank": 3,
+        "junctions_within_cn_bounds": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "backbone": 8,
+        "backbone_to_amino acid": 5,
+        "backbone_to_water": 3,
+        "sidechain": 3,
+        "sidechain_to_water": 3,
+        "non_l_alpha_carbons": 0
+      },
+      {
+        "candidate_id": 714,
+        "provider_rank": 4,
+        "junctions_within_cn_bounds": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "sidechain": 4,
+        "sidechain_to_amino acid": 1,
+        "backbone": 9,
+        "backbone_to_amino acid": 8,
+        "backbone_to_water": 1,
+        "sidechain_to_water": 3,
+        "non_l_alpha_carbons": 0
+      },
+      {
+        "candidate_id": 715,
+        "provider_rank": 5,
+        "junctions_within_cn_bounds": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "sidechain": 5,
+        "sidechain_to_amino acid": 1,
+        "backbone": 11,
+        "backbone_to_amino acid": 6,
+        "backbone_to_water": 5,
+        "sidechain_to_water": 4,
+        "non_l_alpha_carbons": 0
+      },
+      {
+        "candidate_id": 711,
+        "provider_rank": 1,
+        "junctions_within_cn_bounds": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "backbone": 11,
+        "backbone_to_amino acid": 4,
+        "sidechain": 11,
+        "sidechain_to_amino acid": 7,
+        "sidechain_to_water": 4,
+        "backbone_to_water": 7,
+        "non_l_alpha_carbons": 0
+      },
+      {
+        "candidate_id": 716,
+        "provider_rank": 6,
+        "junctions_within_cn_bounds": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "backbone": 12,
+        "backbone_to_amino acid": 8,
+        "sidechain": 8,
+        "sidechain_to_water": 7,
+        "sidechain_to_amino acid": 1,
+        "backbone_to_water": 4,
+        "non_l_alpha_carbons": 0
+      }
+    ],
+    "retained_observed_coordinates": "Exact equality on 1937 observed atoms in every insertion and refinement.",
+    "provider_flank_displacement": "Measured on N, CA, C and O in ProMod3 reconstructed flanks. Insertion takes only gap coordinates."
+  },
+  "outcome": {
+    "initial": {
+      "n_assessed": 6,
+      "n_admissible": 0,
+      "n_admissible_with_reference_ca_handedness": 0,
+      "best_backbone_rmsd_angstrom": 5.307846905410436,
+      "largest_backbone_rmsd_angstrom": 10.107292533849652,
+      "best_admissible_backbone_rmsd_angstrom": null
+    },
+    "relaxed": {
+      "n_assessed": 6,
+      "n_admissible": 3,
+      "n_admissible_with_reference_ca_handedness": 2,
+      "best_backbone_rmsd_angstrom": 4.96083097022363,
+      "largest_backbone_rmsd_angstrom": 10.855619307919685,
+      "best_admissible_backbone_rmsd_angstrom": 4.9922333132267624
+    }
+  },
+  "candidates": [
+    {
+      "candidate_id": 712,
+      "retained_observed_atoms": 1937,
+      "added_residue_atoms": 69,
+      "provider_max_flank_displacement_angstrom": 1.725213929259037,
+      "initial": {
+        "accepted": false,
+        "environment_close_pairs": 15,
+        "within_gap_close_pairs": 0,
+        "omega_outside_screen": 0,
+        "ca_handedness_disagreements": 0,
+        "terminal_loop_carbonyl_deviation_degrees": [
+          53.94460422631372,
+          6.25433863663495
+        ],
+        "backbone_rmsd_angstrom": 5.307846905410436,
+        "terminal_junctions": [
+          {
+            "cn_distance_nm": 0.13477257820960215,
+            "adjacent_angles_rad": [
+              2.0042353733497413,
+              2.111335800529829
+            ],
+            "omega_rad": -3.1333788653570473
+          },
+          {
+            "cn_distance_nm": 0.12055849265443573,
+            "adjacent_angles_rad": [
+              2.0719712347894395,
+              2.2839387934457265
+            ],
+            "omega_rad": 3.127842080182226
+          }
+        ]
+      },
+      "relaxed": {
+        "mode": "omega_restraints",
+        "accepted": false,
+        "environment_close_pairs": 1,
+        "within_gap_close_pairs": 0,
+        "omega_outside_screen": 3,
+        "ca_handedness_disagreements": 0,
+        "terminal_loop_carbonyl_deviation_degrees": [
+          41.92114383762159,
+          18.933313558529512
+        ],
+        "backbone_rmsd_angstrom": 4.96083097022363,
+        "forcefield_resources": [
+          "amber14-all.xml",
+          "amber14/tip3p.xml"
+        ],
+        "openmm_version": "8.6.1.dev-b399af4",
+        "iterations": 166,
+        "stop_reason": "engine_returned",
+        "converged": true,
+        "mobile_particles": 126,
+        "fixed_particles": 2306,
+        "wall_seconds": 4.388376026879996,
+        "terminal_junctions": [
+          {
+            "cn_distance_nm": 0.1346386612740191,
+            "adjacent_angles_rad": [
+              2.126737825104542,
+              2.139812349199622
+            ],
+            "omega_rad": 2.9866318234348483
+          },
+          {
+            "cn_distance_nm": 0.13294439884895703,
+            "adjacent_angles_rad": [
+              2.0030258874138536,
+              2.3062915649067905
+            ],
+            "omega_rad": 2.5803018515636786
+          }
+        ]
+      },
+      "process": {
+        "wall_seconds": 9.91,
+        "peak_process_rss_kib": 311976
+      },
+      "raw_receipt_sha256": "708c01f173b347f70d854949b8ad038974f66084d4e2551f4bf5b02a80b40ae3"
+    },
+    {
+      "candidate_id": 713,
+      "retained_observed_atoms": 1937,
+      "added_residue_atoms": 69,
+      "provider_max_flank_displacement_angstrom": 0.6805149152417012,
+      "initial": {
+        "accepted": false,
+        "environment_close_pairs": 11,
+        "within_gap_close_pairs": 0,
+        "omega_outside_screen": 0,
+        "ca_handedness_disagreements": 0,
+        "terminal_loop_carbonyl_deviation_degrees": [
+          59.774446639793,
+          5.139676200223739
+        ],
+        "backbone_rmsd_angstrom": 6.484432150526986,
+        "terminal_junctions": [
+          {
+            "cn_distance_nm": 0.13296025725221006,
+            "adjacent_angles_rad": [
+              2.0358096912530756,
+              2.118274341416067
+            ],
+            "omega_rad": -3.1136878859158315
+          },
+          {
+            "cn_distance_nm": 0.11859435595668086,
+            "adjacent_angles_rad": [
+              2.07098215702994,
+              2.251892996182639
+            ],
+            "omega_rad": -3.12539776731502
+          }
+        ]
+      },
+      "relaxed": {
+        "mode": "omega_restraints",
+        "accepted": true,
+        "environment_close_pairs": 0,
+        "within_gap_close_pairs": 0,
+        "omega_outside_screen": 0,
+        "ca_handedness_disagreements": 1,
+        "terminal_loop_carbonyl_deviation_degrees": [
+          75.77021206309678,
+          15.831004253432791
+        ],
+        "backbone_rmsd_angstrom": 5.66113599535403,
+        "forcefield_resources": [
+          "amber14-all.xml",
+          "amber14/tip3p.xml"
+        ],
+        "openmm_version": "8.6.1.dev-b399af4",
+        "iterations": 244,
+        "stop_reason": "engine_returned",
+        "converged": true,
+        "mobile_particles": 126,
+        "fixed_particles": 2306,
+        "wall_seconds": 5.763242040993646,
+        "terminal_junctions": [
+          {
+            "cn_distance_nm": 0.1341536410343048,
+            "adjacent_angles_rad": [
+              2.091739960281413,
+              2.1874188710502356
+            ],
+            "omega_rad": 2.884970703918772
+          },
+          {
+            "cn_distance_nm": 0.13260078375634832,
+            "adjacent_angles_rad": [
+              1.9471506856056346,
+              2.3348800100556173
+            ],
+            "omega_rad": 2.980674866749831
+          }
+        ]
+      },
+      "process": {
+        "wall_seconds": 11.22,
+        "peak_process_rss_kib": 311924
+      },
+      "raw_receipt_sha256": "9682cdb7fa7e81ce3d96d53e5fea708e9c607f8a6d743a2f98a4ac0627b74e07"
+    },
+    {
+      "candidate_id": 714,
+      "retained_observed_atoms": 1937,
+      "added_residue_atoms": 69,
+      "provider_max_flank_displacement_angstrom": 0.5775858849996229,
+      "initial": {
+        "accepted": false,
+        "environment_close_pairs": 13,
+        "within_gap_close_pairs": 0,
+        "omega_outside_screen": 0,
+        "ca_handedness_disagreements": 0,
+        "terminal_loop_carbonyl_deviation_degrees": [
+          59.38216735658835,
+          52.215293437222826
+        ],
+        "backbone_rmsd_angstrom": 6.109608700452428,
+        "terminal_junctions": [
+          {
+            "cn_distance_nm": 0.13277748171342582,
+            "adjacent_angles_rad": [
+              2.0391600736066575,
+              2.1188281492915984
+            ],
+            "omega_rad": -3.113628039381295
+          },
+          {
+            "cn_distance_nm": 0.14674392598842675,
+            "adjacent_angles_rad": [
+              2.0325512493231086,
+              2.0219487396664966
+            ],
+            "omega_rad": 3.102686809050096
+          }
+        ]
+      },
+      "relaxed": {
+        "mode": "omega_restraints",
+        "accepted": true,
+        "environment_close_pairs": 0,
+        "within_gap_close_pairs": 0,
+        "omega_outside_screen": 0,
+        "ca_handedness_disagreements": 0,
+        "terminal_loop_carbonyl_deviation_degrees": [
+          71.2461930300452,
+          11.510899121560069
+        ],
+        "backbone_rmsd_angstrom": 4.9922333132267624,
+        "forcefield_resources": [
+          "amber14-all.xml",
+          "amber14/tip3p.xml"
+        ],
+        "openmm_version": "8.6.1.dev-b399af4",
+        "iterations": 257,
+        "stop_reason": "engine_returned",
+        "converged": true,
+        "mobile_particles": 126,
+        "fixed_particles": 2306,
+        "wall_seconds": 5.929547482170165,
+        "terminal_junctions": [
+          {
+            "cn_distance_nm": 0.13495539643451743,
+            "adjacent_angles_rad": [
+              2.0812100216197837,
+              2.1747213300897523
+            ],
+            "omega_rad": 2.928523338261506
+          },
+          {
+            "cn_distance_nm": 0.13270478305097502,
+            "adjacent_angles_rad": [
+              2.005633570986334,
+              2.2363446957109003
+            ],
+            "omega_rad": -2.8089125725067774
+          }
+        ]
+      },
+      "process": {
+        "wall_seconds": 11.27,
+        "peak_process_rss_kib": 311656
+      },
+      "raw_receipt_sha256": "789e4ae65d248189feec0bec47da0e24318c9ef30daaa5eb0730bd43206f1836"
+    },
+    {
+      "candidate_id": 715,
+      "retained_observed_atoms": 1937,
+      "added_residue_atoms": 69,
+      "provider_max_flank_displacement_angstrom": 0.8551716860922209,
+      "initial": {
+        "accepted": false,
+        "environment_close_pairs": 16,
+        "within_gap_close_pairs": 0,
+        "omega_outside_screen": 0,
+        "ca_handedness_disagreements": 0,
+        "terminal_loop_carbonyl_deviation_degrees": [
+          55.21742521924835,
+          21.48462022822873
+        ],
+        "backbone_rmsd_angstrom": 6.610581981892289,
+        "terminal_junctions": [
+          {
+            "cn_distance_nm": 0.13330529957677897,
+            "adjacent_angles_rad": [
+              2.029849410201638,
+              2.1169827908964165
+            ],
+            "omega_rad": -3.114277475830476
+          },
+          {
+            "cn_distance_nm": 0.13530368336463555,
+            "adjacent_angles_rad": [
+              2.007860416083637,
+              1.9835581832164533
+            ],
+            "omega_rad": -3.0625164297911107
+          }
+        ]
+      },
+      "relaxed": {
+        "mode": "omega_restraints",
+        "accepted": false,
+        "environment_close_pairs": 0,
+        "within_gap_close_pairs": 0,
+        "omega_outside_screen": 1,
+        "ca_handedness_disagreements": 0,
+        "terminal_loop_carbonyl_deviation_degrees": [
+          60.206625284104064,
+          8.537063002018249
+        ],
+        "backbone_rmsd_angstrom": 6.640478538291472,
+        "forcefield_resources": [
+          "amber14-all.xml",
+          "amber14/tip3p.xml"
+        ],
+        "openmm_version": "8.6.1.dev-b399af4",
+        "iterations": 222,
+        "stop_reason": "engine_returned",
+        "converged": true,
+        "mobile_particles": 126,
+        "fixed_particles": 2306,
+        "wall_seconds": 5.291130763944238,
+        "terminal_junctions": [
+          {
+            "cn_distance_nm": 0.13264879566865562,
+            "adjacent_angles_rad": [
+              2.0943642712790327,
+              2.087762297094514
+            ],
+            "omega_rad": 2.9111601990699207
+          },
+          {
+            "cn_distance_nm": 0.13379226903587693,
+            "adjacent_angles_rad": [
+              2.0104978735030583,
+              2.1818513535457154
+            ],
+            "omega_rad": -2.7723808298760497
+          }
+        ]
+      },
+      "process": {
+        "wall_seconds": 10.71,
+        "peak_process_rss_kib": 311880
+      },
+      "raw_receipt_sha256": "e7e73d4ffe177ed92bf310d9d4c950ffdf2556a5c98fad827cc7a29f282ef304"
+    },
+    {
+      "candidate_id": 711,
+      "retained_observed_atoms": 1937,
+      "added_residue_atoms": 69,
+      "provider_max_flank_displacement_angstrom": 1.7733879003558497,
+      "initial": {
+        "accepted": false,
+        "environment_close_pairs": 22,
+        "within_gap_close_pairs": 0,
+        "omega_outside_screen": 0,
+        "ca_handedness_disagreements": 0,
+        "terminal_loop_carbonyl_deviation_degrees": [
+          45.96929877267019,
+          40.38458755013588
+        ],
+        "backbone_rmsd_angstrom": 6.236360908297571,
+        "terminal_junctions": [
+          {
+            "cn_distance_nm": 0.13482001751987951,
+            "adjacent_angles_rad": [
+              2.003402973502859,
+              2.1112901870848146
+            ],
+            "omega_rad": -3.135804730954054
+          },
+          {
+            "cn_distance_nm": 0.14160877938425587,
+            "adjacent_angles_rad": [
+              2.0123576000734156,
+              2.0778021860447984
+            ],
+            "omega_rad": 3.1260734621736015
+          }
+        ]
+      },
+      "relaxed": {
+        "mode": "omega_restraints",
+        "accepted": true,
+        "environment_close_pairs": 0,
+        "within_gap_close_pairs": 0,
+        "omega_outside_screen": 0,
+        "ca_handedness_disagreements": 0,
+        "terminal_loop_carbonyl_deviation_degrees": [
+          86.18474469541331,
+          9.033698819774408
+        ],
+        "backbone_rmsd_angstrom": 6.2221951052111395,
+        "forcefield_resources": [
+          "amber14-all.xml",
+          "amber14/tip3p.xml"
+        ],
+        "openmm_version": "8.6.1.dev-b399af4",
+        "iterations": 350,
+        "stop_reason": "iteration_budget",
+        "converged": true,
+        "mobile_particles": 126,
+        "fixed_particles": 2306,
+        "wall_seconds": 7.832285933895037,
+        "terminal_junctions": [
+          {
+            "cn_distance_nm": 0.13534565708514099,
+            "adjacent_angles_rad": [
+              2.011560535765132,
+              2.1369899086995585
+            ],
+            "omega_rad": -3.0028085839877665
+          },
+          {
+            "cn_distance_nm": 0.1344617513193994,
+            "adjacent_angles_rad": [
+              2.0038968336597813,
+              2.229811675601126
+            ],
+            "omega_rad": -2.859265783860031
+          }
+        ]
+      },
+      "process": {
+        "wall_seconds": 13.06,
+        "peak_process_rss_kib": 312276
+      },
+      "raw_receipt_sha256": "981c145c534d194c426de0576c5548ed983ce700eea0826a9c8143f5e3b450d5"
+    },
+    {
+      "candidate_id": 716,
+      "retained_observed_atoms": 1937,
+      "added_residue_atoms": 69,
+      "provider_max_flank_displacement_angstrom": 2.046517713973755,
+      "initial": {
+        "accepted": false,
+        "environment_close_pairs": 20,
+        "within_gap_close_pairs": 0,
+        "omega_outside_screen": 0,
+        "ca_handedness_disagreements": 0,
+        "terminal_loop_carbonyl_deviation_degrees": [
+          139.4281272270172,
+          14.165704082555267
+        ],
+        "backbone_rmsd_angstrom": 10.107292533849652,
+        "terminal_junctions": [
+          {
+            "cn_distance_nm": 0.13354288403698333,
+            "adjacent_angles_rad": [
+              2.0265385760505668,
+              2.1159502989855805
+            ],
+            "omega_rad": 3.114871059589332
+          },
+          {
+            "cn_distance_nm": 0.13668406527855065,
+            "adjacent_angles_rad": [
+              2.002069167335422,
+              1.976580933438524
+            ],
+            "omega_rad": -3.036912067048199
+          }
+        ]
+      },
+      "relaxed": {
+        "mode": "omega_restraints",
+        "accepted": false,
+        "environment_close_pairs": 1,
+        "within_gap_close_pairs": 0,
+        "omega_outside_screen": 2,
+        "ca_handedness_disagreements": 0,
+        "terminal_loop_carbonyl_deviation_degrees": [
+          120.16069539345281,
+          12.453733169334441
+        ],
+        "backbone_rmsd_angstrom": 10.855619307919685,
+        "forcefield_resources": [
+          "amber14-all.xml",
+          "amber14/tip3p.xml"
+        ],
+        "openmm_version": "8.6.1.dev-b399af4",
+        "iterations": 240,
+        "stop_reason": "engine_returned",
+        "converged": true,
+        "mobile_particles": 126,
+        "fixed_particles": 2306,
+        "wall_seconds": 5.6259308338630944,
+        "terminal_junctions": [
+          {
+            "cn_distance_nm": 0.13569510064134455,
+            "adjacent_angles_rad": [
+              2.3401907180473853,
+              2.1917875222469947
+            ],
+            "omega_rad": 2.438959799243118
+          },
+          {
+            "cn_distance_nm": 0.13399988217237657,
+            "adjacent_angles_rad": [
+              1.9910601219356434,
+              2.1874435933860865
+            ],
+            "omega_rad": -2.6373042436400516
+          }
+        ]
+      },
+      "process": {
+        "wall_seconds": 11.01,
+        "peak_process_rss_kib": 312188
+      },
+      "raw_receipt_sha256": "4beed010ad2416ac93e3504ed8e9d6dfa5926e8608b9d5933043281bab659cd7"
+    }
+  ],
+  "comparators": {
+    "fragment_ccd": {
+      "record": "loop_ranking_qualification_20261130.json",
+      "sha256": "a8480763eefed29c10342f64b2b0b7df7b6d928e0a77d4f17e48b7b7b56285a6",
+      "n_assessed_candidates": 183,
+      "refined_budget": 6
+    },
+    "pdbfixer": {
+      "record": "loop_pdbfixer_source_comparison_20261130.json",
+      "sha256": "b9ff513e29ee0f8f4709141c2c046de319afab7ae9c6630cab30fcbdd6da50c1",
+      "initial": {
+        "n_assessed": 6,
+        "n_admissible": 0,
+        "n_admissible_with_reference_ca_handedness": 0,
+        "best_backbone_rmsd_angstrom": 7.508337787464265,
+        "largest_backbone_rmsd_angstrom": 9.188985091540596,
+        "best_admissible_backbone_rmsd_angstrom": null
+      },
+      "relaxed": {
+        "n_assessed": 6,
+        "n_admissible": 0,
+        "n_admissible_with_reference_ca_handedness": 0,
+        "best_backbone_rmsd_angstrom": 7.157195873663399,
+        "largest_backbone_rmsd_angstrom": 8.780726962451388,
+        "best_admissible_backbone_rmsd_angstrom": null
+      }
+    }
+  }
+}

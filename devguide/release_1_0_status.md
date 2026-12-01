@@ -638,16 +638,16 @@ same refined candidates, and `62f7ea718` for the paired CCD and KIC comparison.
   coordinates in both cases. Seventeen targeted tests passed through
   pytest-receptor. [Ranking record](../devtools/data/loop_ranking_qualification_20261130.json)
   · [Paired closure record](../devtools/data/loop_kinematic_closure_qualification_20261130.json).
-- **Alternate backbone source.** Six PDBFixer candidates for 7RSA failed
-  the geometry screen both before and after fixed-flank relaxation.
-  Continue with the CCD baseline and compare a generator that constrains the
-  observed flanks and Cα handedness during sampling. Fix the budget and
-  selection rule before evaluating against the withheld coordinates.
-  Preserve 1CEN as the deposited-gap feasibility control.
-  [PDBFixer comparison](#comparing-pdbfixer-candidates-on-7rsa).
+- **Alternate backbone sources.** On 7RSA, three of six ProMod3 Monte Carlo
+  candidates passed the geometry screen after fixed-flank relaxation. Two
+  of those also retained Cα handedness. PDBFixer had no passing candidate
+  across six seeds. Keep the ProMod3 fragment and CCD baseline for recovery
+  accuracy and preserve 1CEN as the deposited-gap feasibility control.
+  [PDBFixer comparison](#comparing-pdbfixer-candidates-on-7rsa) ·
+  [Monte Carlo comparison](#comparing-torsion-monte-carlo-candidates-on-7rsa).
 - **Qualification pending.** Independent observed loops in the six-to-eight
-  and nine-to-twelve residue ranges, a fixed-flank generation comparison,
-  and the remaining [evidence for issue closure](#evidence-required-for-closure)
+  and nine-to-twelve residue ranges and the remaining
+  [evidence for issue closure](#evidence-required-for-closure)
   are still open under [Forgejo #689](https://git.uibcdf.org/MolI/molsysmt/issues/689).
   The measurements qualify the named development runs.
 
@@ -725,14 +725,18 @@ worker per benchmark.
    before deciding which kernels benefit from Rust. [FREAD](https://doi.org/10.1002/prot.22658) ·
    [Canutescu and Dunbrack CCD](https://doi.org/10.1110/ps.0242703) ·
    [Native side-chain evidence](#proline-rings-and-partially-observed-side-chains--2026-11-29).
-4. **Evaluate additional methods where the benchmark shows a gap.** Use
-   MODELLER DOPE loop refinement as a distinct comparison when its installation
-   and license are available. Consider kinematic closure for the native path
-   if fragment fit and CCD give too few distinct closed candidates. Evaluate
-   optional OpenMM refinement with fixed
-   observed atoms and explicit parameter coverage as a separate stage after
-   closure. Praxis can register validated protocols that compose these
-   operations with different budgets and selection rules. [MODELLER](https://salilab.org/modeller/10.8/manual/) ·
+4. **Evaluate additional methods where the benchmark shows a gap.** Keep
+   MODELLER `DOPELoopModel` as an independent comparison. Run it in a separate
+   licensed installation and submit coordinates for the missing groups to the
+   common insertion and geometry assessment. ProMod3 is already available in
+   the benchmark environment. MODELLER's maintainers direct framework users to
+   obtain and license their own installation. Consider kinematic closure for
+   the native path if fragment fit and CCD give too few distinct closed
+   candidates. Evaluate optional OpenMM refinement with fixed observed atoms
+   and explicit parameter coverage as a separate stage after closure. Praxis
+   can register validated protocols with different budgets and selection rules.
+   [MODELLER loop optimization](https://salilab.org/modeller/manual/node34.html) ·
+   [MODELLER licensing FAQ](https://www.salilab.org/modeller/FAQ.html) ·
    [Rosetta NGK](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0063090).
 
 #### Reproducing candidate delivery
@@ -1262,6 +1266,74 @@ same assessment and reference directory for each candidate. The six-seed
 result keeps CCD as the reference and motivates testing a source of backbone
 conformations that enforces flank geometry and Cα stereochemistry during
 generation. Independent loop-length controls remain pending under #689.
+
+#### Comparing torsion Monte Carlo candidates on 7RSA
+
+**2026-11-30, ixtlilton.** ProMod3 3.7.1 sampled the eleven-residue 7RSA
+gap using a coil torsion distribution, CCD closure against the observed
+flanks, and equal Cβ and clash scoring weights. Each of six seeds (711–716)
+ran 5,000 Monte Carlo steps with a fresh model and torsion sampler. The
+provider received the observed chain and missing sequence. MolSysMT inserted
+the gap coordinates and assessed contacts in the full observed system.
+
+All six distinct candidates passed the provider stem check at 0.10 Å,
+the C–N distance checks at all twelve introduced junctions, and the initial
+standard L Cα check. The provider stem metric aligns N, Cα and C at the
+N-terminal flank before measuring the C-terminal flank. Including oxygen,
+the maximum displacements in the provider's reconstructed flanks ranged from
+0.58 to 2.05 Å. MolSysMT retained all 1,937 observed coordinates exactly
+during insertion and relaxation.
+
+The pre-relaxation ranking kept standard L candidates and used the original
+clash order. It sent seeds 712, 713, 714, 715, 711 and 716 to OpenMM
+`omega_restraints`. Withheld coordinates supplied the comparison metrics.
+
+| Source | Geometry passes before / after relaxation | Best passing backbone RMSD after relaxation (Å) |
+| --- | --- | ---: |
+| ProMod3 torsion Monte Carlo, six seeds | 0/6 / 3/6 | 4.992 |
+| ProMod3 fragments with CCD, first six from 183 candidates | 0/6 / 3/6 | 2.641 |
+| PDBFixer, six seeds | 0/6 / 0/6 | — |
+
+Seed 713 passed the common geometry screen after relaxation and disagreed
+with the experimental Cα handedness at one group. Seeds 714 and 711 passed
+both checks, and 714 had the lowest RMSD among them. The six Monte Carlo
+RMSDs ranged from 5.308 to 10.107 Å before relaxation and from 4.961 to
+10.856 Å afterwards. The refined candidate at 4.961 Å failed the geometry
+screen. The result supports using the fragment and CCD reference for
+subsequent recovery comparisons on 7RSA.
+
+Generation took 26.40 s and all six relaxations took 67.18 s. The largest
+peak process RSS was 320,456 KiB during generation. A repeated batch gave
+exactly the same candidate coordinates and stem values. Running seed 716
+alone reproduced its entry in the full batch. The receipt records parameters,
+software, individual junction measurements, process limits and checksums.
+[Measurements and provenance](../devtools/data/loop_monte_carlo_source_comparison_20261130.json) ·
+[ProMod3 Monte Carlo](https://openstructure.org/promod3/3.7.0/modelling/monte_carlo/).
+
+Use the same checksum-pinned 7RSA file, developer environments and thread
+settings as the earlier comparisons. Export `PROMOD3_SHARED_DATA_PATH` and
+`OST_SHARED_DATA_PATH` for the ProMod3 interpreter. Stage a new case and run
+the benchmark and the MolSysMT diagnosis.
+
+```bash
+run_dir=$(mktemp -d)
+python -m devtools.scripts.qualify_loop_candidates stage \
+    7rsa-11 "$run_dir/case" --reference-directory "$references"
+timeout -k 5s 150s "$PROMOD3_PYTHON" -IB devtools/scripts/_promod3_monte_carlo_benchmark.py \
+    "$run_dir/case" "$run_dir/batch.json" --attempts 6 --steps 5000 --seed 711
+python -m devtools.scripts.qualify_loop_candidates assess \
+    "$run_dir/case" "$run_dir/assessment.json" --batch "$run_dir/batch.json" \
+    --reference-directory "$references"
+python -m devtools.scripts.qualify_loop_refinement \
+    "$run_dir/assessment.json" "$run_dir/diagnosis.json" --reference-directory "$references" \
+    --check-standard-l
+```
+
+Use up to the first six ranked candidates with zero `non_l_alpha_carbons`.
+For each ID, run `qualify_loop_refinement` with the assessment and reference
+directory, `--candidate <id> --modes omega_restraints` and the 75-second
+per-candidate timeout. Compare geometry and handedness for every refined
+candidate and report backbone RMSD against the withheld loop.
 
 #### Evidence required for closure
 
