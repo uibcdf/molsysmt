@@ -141,8 +141,11 @@ Install ProMod3 in the Conda environment where you run MolSysMT. The
 qualified Linux x86-64 profile uses ProMod3 3.7.1, OpenStructure 2.12.0 and
 Python 3.12. [ProMod3 packages](https://anaconda.org/bioconda/promod3/files).
 
+From the repository root with that Python 3.12 environment active, apply
+the ProMod3 dependency overlay.
+
 ```bash
-conda install -c conda-forge -c bioconda promod3=3.7.1 openstructure=2.12.0
+conda env update --prefix "$CONDA_PREFIX" --file devtools/conda-envs/promod3_env.yaml
 ```
 
 ```python
@@ -175,13 +178,13 @@ geometry checks and still differ substantially from the experimental loop.
 Select `engine="PATCHR"` to model one internal gap of standard amino acids.
 Install PATCHR and CUDA-enabled PyTorch in the Conda environment where
 you run MolSysMT. PATCHR Studio 1.2.7 declares support for Python 3.11
-and 3.12. The qualified GPU profile uses Python 3.12. Install the CLI
-from the upstream release source in the active environment.
+and 3.12. The qualified GPU profile uses Python 3.12. From the repository root with
+that MolSysMT environment active, apply the CUDA/PATCHR dependency overlay.
+It installs the CLI from the upstream release source.
 [PATCHR release](https://github.com/DeepFoldProtein/patchr/releases/tag/studio-v1.2.7).
 
 ```bash
-python -m pip install \
-    'patchr @ git+https://github.com/DeepFoldProtein/patchr.git@6c161b155b52e1cdee3496b0beac40306793f4c7'
+conda env update --prefix "$CONDA_PREFIX" --file devtools/conda-envs/patchr_env.yaml
 ```
 
 Prepare the local Boltz-2 cache before calling MolSysMT. Use `BOLTZ_CACHE`

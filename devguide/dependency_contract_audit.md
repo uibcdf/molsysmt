@@ -12,12 +12,29 @@ SHAs used while a coordinated Conda pair is staged live in the controlled
 source manifest named by `devtools/dependency_contract.toml`; those SHAs do
 not define public version floors.
 
-Installation hints are acquisition metadata, independently of hard/soft status.
-`build.model_missing_loop(engine='ProMod3')` selects a separate Conda Python
-executable explicitly. ProMod3 and OpenStructure are strictly optional
-requirements of that interpreter. Its tested Bioconda builds and receiving
-checks are recorded under [longer internal loops](release_1_0_status.md#plan-for-longer-internal-loops).
-The MolSysMT environment continues to resolve the PDBFixer profile through DepDigest.
+Installation hints record where to obtain a dependency. DepDigest checks
+ProMod3 and OpenStructure when the caller selects ProMod3, and checks
+the PATCHR CLI module and Biopython when the caller selects PATCHR.
+Both engines use the Python environment that runs MolSysMT. The
+`promod3_env.yaml` and `patchr_env.yaml` recipes are optional dependency
+overlays for an existing MolSysMT environment on Python 3.12. Bioconda's
+qualified Linux x86-64 ProMod3 3.7.1 build targets Python 3.12. The pinned
+PATCHR source release supports Python 3.11 and 3.12 and requires NumPy
+below 2. Record the acquired artifacts and the live provider checks
+under [longer internal loops](release_1_0_status.md#plan-for-longer-internal-loops).
+
+Both overlays resolved with the production dependencies on Linux x86-64 in a
+Mamba dry run. The ProMod3 profile selected Python 3.12.16, ProMod3 3.7.1 and
+OpenStructure 2.12.0. The PATCHR profile selected Python 3.12.16, NumPy 1.26.4
+and Conda's CUDA 12.9 PyTorch 2.9.1 build. The pip requirements constrain the
+same PyTorch minor. A pip dry run in the qualified Python 3.12 environment
+resolved the pinned PATCHR distribution's requirements while retaining the
+installed PyTorch 2.9.0+cu129. Live GPU evidence uses that build.
+
+The installed shared development profile lacked the `sphinx_togglebutton`
+import during the strict documentation check. The MolI recipe already
+declared its distribution. [MolI #80](https://git.uibcdf.org/MolI/MolI/issues/80)
+tracks installed-environment synchronization and a fresh documentation build.
 
 Ackredit remains optional and MolSysViewer remains required; both advertise
 their reviewed `uibcdf` Conda route with `pypi=None`. A required provider may
