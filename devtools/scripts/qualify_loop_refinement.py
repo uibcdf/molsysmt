@@ -20,14 +20,22 @@ from devtools.scripts.qualify_loop_candidates import (
 )
 from molsysmt import pyunitwizard as puw
 from molsysmt.build._loop_modeling import CALLER, _screen_geometry
-from molsysmt.build._peptide_junctions import alpha_carbon_handedness
+from molsysmt.build._peptide_junctions import (
+    alpha_carbon_handedness,
+    group_atom,
+    named_atoms,
+)
+from molsysmt.structure._tetrahedral_geometry import signed_tetrahedral_volume_times_six
 
 MODES = ("sidechains", "whole_loop", "omega_restraints")
+STEREOCHEMISTRY_MODE = "stereochemistry_restraints"
 PH = 7.0
 HYDROGEN_SEED = 711
 OBSTACLE_DISTANCE_NM = 0.20
 OBSTACLE_STIFFNESS = 5000.0  # kJ/(mol nm^2)
 OMEGA_STIFFNESS = 100.0  # kJ/mol for an OpenMM periodic torsion of order one
+STEREOCHEMISTRY_OMEGA_STIFFNESS = 2000.0  # kJ/mol for a periodic torsion of order one
+CA_VOLUME_STIFFNESS = 1000.0  # kJ/mol for the signed volume divided by its initial value
 
 
 def insert_candidate(source, gaps, detection, row):
@@ -185,7 +193,7 @@ def add_fixed_obstacles(system, movable_heavy_particles, centers):
     system.addForce(force)
 
 
-def add_omega_restraints(system, atom_to_particle, geometry):
+def add_omega_restraints(system, atom_to_particle, geometry, *, stiffness=OMEGA_STIFFNESS):
     from openmm import PeriodicTorsionForce
 
     quartets = atom_to_particle[geometry["atom_quartets"]]
@@ -197,8 +205,45 @@ def add_omega_restraints(system, atom_to_particle, geometry):
     for quartet, omega in zip(quartets, geometry["omega"], strict=True):
         nearest_planar = 0.0 if abs(omega) < np.pi / 2 else np.pi
         # OpenMM's 1+cos(theta-phase) reaches its minimum at phase+pi.
-        force.addTorsion(*map(int, quartet), 1, nearest_planar - np.pi, OMEGA_STIFFNESS)
+        force.addTorsion(*map(int, quartet), 1, nearest_planar - np.pi, stiffness)
     force.setForceGroup(30)
+    system.addForce(force)
+
+
+def add_ca_volume_restraints(system, assembled, generated, atom_to_particle, xyz):
+    """Restrain each generated non-glycine C-alpha to its initial signed volume."""
+    from openmm import CustomCompoundBondForce
+
+    groups = np.unique(assembled.topology.atoms.group_index.iloc[generated])
+    groups, signs = alpha_carbon_handedness(assembled, groups, CALLER)
+    if not groups.size:
+        return
+    if np.any(signs != 1):
+        raise ValueError("Chirality restraints require an initial L C-alpha geometry.")
+
+    atoms = named_atoms(assembled.topology)
+    quartets = atom_to_particle[
+        [
+            [group_atom(atoms, group, name, CALLER) for name in ("CA", "N", "C", "CB")]
+            for group in groups
+        ]
+    ]
+    if (quartets < 0).any():
+        raise ValueError("A chirality restraint references an atom outside the force field.")
+    volumes = signed_tetrahedral_volume_times_six(xyz[quartets])
+    force = CustomCompoundBondForce(
+        4,
+        "0.5*k_ca*(v/v0-1)^2;"
+        "v=ax*(by*cz-bz*cy)+ay*(bz*cx-bx*cz)+az*(bx*cy-by*cx);"
+        "ax=x2-x1; ay=y2-y1; az=z2-z1;"
+        "bx=x3-x1; by=y3-y1; bz=z3-z1;"
+        "cx=x4-x1; cy=y4-y1; cz=z4-z1",
+    )
+    force.addGlobalParameter("k_ca", CA_VOLUME_STIFFNESS)
+    force.addPerBondParameter("v0")
+    for quartet, volume in zip(quartets, volumes, strict=True):
+        force.addBond(list(map(int, quartet)), [float(volume)])
+    force.setForceGroup(29)
     system.addForce(force)
 
 
@@ -234,6 +279,11 @@ def relax(assembled, report, prepared, mode, iterations):
     add_fixed_obstacles(system, moving_heavy, prepared["obstacle_coordinates_nm"])
     if mode == "omega_restraints":
         add_omega_restraints(system, atom_map, report["geometry"])
+    elif mode == STEREOCHEMISTRY_MODE:
+        add_omega_restraints(
+            system, atom_map, report["geometry"], stiffness=STEREOCHEMISTRY_OMEGA_STIFFNESS
+        )
+        add_ca_volume_restraints(system, assembled, generated, atom_map, positions_before)
 
     integrator = VerletIntegrator(0.001)
     context = Context(
@@ -401,6 +451,11 @@ def evaluate(
                 wall_seconds=perf_counter() - start,
             )
         )
+        if mode == STEREOCHEMISTRY_MODE:
+            stages[-1]["stereochemistry_restraints"] = {
+                "omega_stiffness_kj_per_mol": STEREOCHEMISTRY_OMEGA_STIFFNESS,
+                "normalized_ca_volume_stiffness_kj_per_mol": CA_VOLUME_STIFFNESS,
+            }
     return dict(
         candidate_id=row["candidate_id"],
         retained_observed_atoms=len(retained),
@@ -425,7 +480,9 @@ def main():
         "--candidate",
         help="Stored candidate ID or 'experimental'. Omit to diagnose clashes.",
     )
-    parser.add_argument("--modes", choices=MODES, nargs="+", default=MODES)
+    parser.add_argument(
+        "--modes", choices=(*MODES, STEREOCHEMISTRY_MODE), nargs="+", default=MODES
+    )
     parser.add_argument("--iterations", type=int, default=350)
     parser.add_argument(
         "--check-standard-l",
@@ -482,7 +539,11 @@ def main():
             max_iterations=args.iterations,
             obstacle_distance_nm=OBSTACLE_DISTANCE_NM,
             obstacle_stiffness_kj_per_mol_nm2=OBSTACLE_STIFFNESS,
-            omega_stiffness_kj_per_mol=OMEGA_STIFFNESS,
+            omega_stiffness_kj_per_mol=(
+                STEREOCHEMISTRY_OMEGA_STIFFNESS
+                if STEREOCHEMISTRY_MODE in args.modes and "omega_restraints" not in args.modes
+                else OMEGA_STIFFNESS
+            ),
             **evaluate(
                 source,
                 gaps,

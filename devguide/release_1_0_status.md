@@ -1718,6 +1718,40 @@ relaxation before assessing side-chain packing again.
 [Rotamer measurements and paired graft provenance](../devtools/data/loop_1cen_phe97_rotamers_20261201.json) ·
 [Bundled Top8000 source](../molsysmt/data/databases/side_chain_rotamers/README.md).
 
+#### Preserving stereochemistry during fixed-environment relaxation
+
+**2026-12-01, ixtlilton.** The experimental
+`stereochemistry_restraints` mode starts from the original graft. It
+uses the same fixed environment, force field and 350-iteration budget
+as `omega_restraints`. It increases the omega restraint from 100 to
+2,000 kJ/mol and adds a harmonic penalty of 1,000 kJ/mol on the signed
+Cα volume normalized to its initial value. The restraint applies to
+each generated non-glycine Cα with initial L geometry. Native acceptance
+uses the unchanged peptide and 0.18 nm contact screen.
+
+All eight PATCHR grafts of 1CEN stayed within the omega and L Cα
+screens. Relaxation alone admitted 0/8. Seven grafts still had at least
+one out-of-range adjacent peptide angle. Repeating the same Phe97
+rotamer search recovered PATCHR rank 8. The four exact library centers
+failed and the successful placement came from the local chi grid. Rank 4
+also had contact-free placements and failed the other peptide checks.
+The earlier ProMod3 control stayed admissible.
+
+The rank-eight H5MSM was reopened and passed the complete screen again.
+It contained one chemical state and 59 generated heavy atoms, and retained
+all 3,048 observed coordinates bitwise. The insertion omitted the B-factor
+and occupancy columns. The 8VLK comparison admitted all eight PATCHR
+grafts again, with a loop backbone RMSD range of 0.64–1.14 Å and all
+1,146 observed coordinates retained bitwise. The earlier profile gave
+0.61–1.09 Å for the same eight grafts.
+
+Replay the fixed-environment stage on the frozen 1CEN input with
+`python -m devtools.scripts.qualify_loop_refinement "$frozen_grafts" "$receipt" --candidate patchr-8 --modes stereochemistry_restraints --complete-fixed-termini`.
+The benchmark reproduced the rank-eight relaxation in a separate
+invocation. The paired cases support testing the profile and a
+side-chain search on the natural-protein panel at matched wall limits.
+[Paired measurements and H5MSM verification](../devtools/data/loop_stereochemistry_restraints_20261201.json).
+
 #### Experimental PATCHR integration
 
 Select `build.model_missing_loop(engine="PATCHR")` for Boltz-2 inpainting.

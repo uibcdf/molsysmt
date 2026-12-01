@@ -9,9 +9,11 @@ import pytest
 import molsysmt as msm
 from devtools.scripts import qualify_loop_candidates as bench
 from devtools.scripts.qualify_loop_refinement import (
+    CA_VOLUME_STIFFNESS,
     OBSTACLE_DISTANCE_NM,
     OBSTACLE_STIFFNESS,
     OMEGA_STIFFNESS,
+    add_ca_volume_restraints,
     add_fixed_obstacles,
     add_omega_restraints,
     diagnose,
@@ -234,3 +236,35 @@ def test_fixed_obstacle_penalty_adds_all_centers_for_one_mobile_particle():
         * sum((OBSTACLE_DISTANCE_NM - r) ** 2 for r in (0.10, 0.02))
     )
     assert energy.value_in_unit(mm.unit.kilojoule_per_mole) == pytest.approx(expected)
+
+
+def test_ca_volume_restraint_penalizes_inverting_a_generated_center():
+    mm = pytest.importorskip("openmm")
+    peptide = msm.build.build_peptide("AlaGly")
+    n_atoms = peptide.topology.n_atoms
+    coordinates = msm.pyunitwizard.get_value(peptide.structures.coordinates, to_unit="nm")
+    xyz = coordinates[0].copy()
+    system = mm.System()
+    for _ in range(n_atoms):
+        system.addParticle(1.0)
+    add_ca_volume_restraints(
+        system, peptide, np.arange(n_atoms), np.arange(n_atoms), xyz
+    )
+    assert system.getForce(0).getNumBonds() == 1
+    atoms = peptide.topology.atoms
+    aa = atoms[atoms.group_index.eq(0)].reset_index().set_index("atom_name")["index"]
+    ca, nitrogen, carbon, beta = aa.loc[["CA", "N", "C", "CB"]]
+    integrator = mm.VerletIntegrator(0.001)
+    context = mm.Context(system, integrator, mm.Platform.getPlatformByName("Reference"))
+    context.setPositions(xyz * mm.unit.nanometer)
+    energy = context.getState(getEnergy=True).getPotentialEnergy()
+    assert energy.value_in_unit(mm.unit.kilojoule_per_mole) == pytest.approx(0, abs=1e-8)
+
+    normal = np.cross(xyz[nitrogen] - xyz[ca], xyz[carbon] - xyz[ca])
+    normal /= np.linalg.norm(normal)
+    xyz[beta] -= 2 * normal * (normal @ (xyz[beta] - xyz[ca]))
+    context.setPositions(xyz * mm.unit.nanometer)
+    energy = context.getState(getEnergy=True).getPotentialEnergy()
+    assert energy.value_in_unit(mm.unit.kilojoule_per_mole) == pytest.approx(
+        2 * CA_VOLUME_STIFFNESS
+    )

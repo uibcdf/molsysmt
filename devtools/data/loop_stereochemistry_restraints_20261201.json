@@ -1,0 +1,3614 @@
+{
+  "schema": "molsysmt.loop_stereochemistry_restraint_pilot@1",
+  "date": "2026-12-01",
+  "owner": "https://git.uibcdf.org/MolI/molsysmt/issues/689",
+  "molsysmt_base": "5846ea6ac0fa2cd275e99a016ad9ab27b39f13e8",
+  "prior_refinement_summary_sha256": "a793defb2057b87fd75e381ac83b0274f45a10f6e437fcb8303d02f11b1ec23d",
+  "profile": {
+    "python": "3.14.10",
+    "forcefield": [
+      "amber14-all.xml",
+      "amber14/tip3p.xml"
+    ],
+    "platform": "OpenMM CPU, one deterministic worker thread",
+    "max_optimizer_iterations": 350,
+    "omega_target": "Nearest cis or trans plane in the raw graft.",
+    "alpha_carbon_target": "Oriented volume of the initial L C-alpha, normalized to its signed size.",
+    "omega_stiffness_kj_per_mol": 2000.0,
+    "normalized_ca_volume_stiffness_kj_per_mol": 1000.0,
+    "retained_environment_contact_cutoff_nm": 0.18
+  },
+  "cases": {
+    "1CEN": {
+      "patchr": {
+        "frozen_input_sha256": "28a31cffd5384638f0d02c4ce48cabf651fa7f309eba6d5bf67a89756ede4119",
+        "candidates": {
+          "patchr-1": {
+            "raw_graft": {
+              "accepted": false,
+              "environment_close_pairs": 6,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "backbone": 3,
+                "backbone_to_water": 3,
+                "sidechain": 3,
+                "sidechain_to_water": 3
+              },
+              "cn_distances_nm": [
+                0.13748395262637628,
+                0.13323040193589458,
+                0.13238402471597466,
+                0.13177989224460568,
+                0.1324756958841885,
+                0.13169183725652933,
+                0.14538247912475083
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 13.444126031760277,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "old_relaxation": {
+              "accepted": false,
+              "environment_close_pairs": 2,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "sidechain": 2,
+                "sidechain_to_saccharide": 2
+              },
+              "cn_distances_nm": [
+                0.14313715913059358,
+                0.14494640582711618,
+                0.13426101915404867,
+                0.13327530329825207,
+                0.13449383944095927,
+                0.13260839535297975,
+                0.13675640691405877
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 1,
+              "omega_outside_screen": 2,
+              "omega_max_deviation_degrees": 62.54291931690463,
+              "non_l_alpha_carbon_group_indices": [
+                95
+              ],
+              "backbone_rmsd_angstrom": null
+            },
+            "stereochemistry_relaxation": {
+              "accepted": false,
+              "environment_close_pairs": 2,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "sidechain": 2,
+                "sidechain_to_saccharide": 2
+              },
+              "cn_distances_nm": [
+                0.1343756293760636,
+                0.14790112962304147,
+                0.13351363396168067,
+                0.13361625789439402,
+                0.13514515630652266,
+                0.13172777687262865,
+                0.13666181754821005
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 2,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 3.024325759868674,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "retained_coordinates_bitwise_equal": 3048,
+            "generated_atoms": 59,
+            "fixed_obstacle_groups": [
+              "BGC",
+              "BGC"
+            ],
+            "iterations": 103,
+            "minimizer_stop_reason": "engine_returned",
+            "openmm_version": "8.6.1.dev-b399af4",
+            "prepare_seconds": 6.4905162539980665,
+            "relax_and_rescreen_seconds": 37.36761148900041,
+            "receipt_sha256": "ce37cf135904f875a832b8d9dbab668c97d8960fbba013654b45c196d7684063"
+          },
+          "patchr-2": {
+            "raw_graft": {
+              "accepted": false,
+              "environment_close_pairs": 8,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "backbone": 3,
+                "backbone_to_water": 3,
+                "sidechain": 5,
+                "sidechain_to_water": 5
+              },
+              "cn_distances_nm": [
+                0.13327863361161654,
+                0.13201340840990367,
+                0.13149836500884712,
+                0.13233914764724738,
+                0.13239599691833645,
+                0.13288069837263736,
+                0.15496233574783208
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 14.806287666077822,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "old_relaxation": {
+              "accepted": false,
+              "environment_close_pairs": 3,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "sidechain": 3,
+                "sidechain_to_saccharide": 3
+              },
+              "cn_distances_nm": [
+                0.14029931072299628,
+                0.14512198928344935,
+                0.13413153226051697,
+                0.1336741816976836,
+                0.13349095645351203,
+                0.13281001864957015,
+                0.13615655501527435
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 2,
+              "omega_outside_screen": 2,
+              "omega_max_deviation_degrees": 76.09653669980854,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "stereochemistry_relaxation": {
+              "accepted": false,
+              "environment_close_pairs": 2,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "sidechain": 2,
+                "sidechain_to_saccharide": 2
+              },
+              "cn_distances_nm": [
+                0.1348839586151875,
+                0.14355935908680445,
+                0.1313864319694805,
+                0.13178378838530325,
+                0.13616922229674247,
+                0.1299331022333721,
+                0.1366758586246674
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 2,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 6.195101641522456,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "retained_coordinates_bitwise_equal": 3048,
+            "generated_atoms": 59,
+            "fixed_obstacle_groups": [
+              "BGC",
+              "BGC"
+            ],
+            "iterations": 115,
+            "minimizer_stop_reason": "engine_returned",
+            "openmm_version": "8.6.1.dev-b399af4",
+            "prepare_seconds": 7.2490776350023225,
+            "relax_and_rescreen_seconds": 42.61514399800217,
+            "receipt_sha256": "7e9ff9518e82bd9878d33d4868ca306c1bd5a43fd1eebd629e5066202f961cb9"
+          },
+          "patchr-3": {
+            "raw_graft": {
+              "accepted": false,
+              "environment_close_pairs": 10,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "backbone": 3,
+                "backbone_to_water": 3,
+                "sidechain": 7,
+                "sidechain_to_water": 6,
+                "sidechain_to_saccharide": 1
+              },
+              "cn_distances_nm": [
+                0.13222110924963962,
+                0.13132345563531275,
+                0.1324792059154942,
+                0.13191773951974708,
+                0.1325680957093375,
+                0.1320364722340011,
+                0.14080841137628444
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 17.211809595698895,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "old_relaxation": {
+              "accepted": false,
+              "environment_close_pairs": 2,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "sidechain": 2,
+                "sidechain_to_saccharide": 2
+              },
+              "cn_distances_nm": [
+                0.15146324102548953,
+                0.1469084071908549,
+                0.13416468761929962,
+                0.13315174988761827,
+                0.1338970147981576,
+                0.13394304048727168,
+                0.13331099983791356
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 1,
+              "omega_max_deviation_degrees": 56.260531885686746,
+              "non_l_alpha_carbon_group_indices": [
+                96
+              ],
+              "backbone_rmsd_angstrom": null
+            },
+            "stereochemistry_relaxation": {
+              "accepted": false,
+              "environment_close_pairs": 3,
+              "within_gap_close_pairs": 1,
+              "clash_roles": {
+                "within_loop": 1,
+                "sidechain": 3,
+                "sidechain_to_saccharide": 3
+              },
+              "cn_distances_nm": [
+                0.1320127113894516,
+                0.16669403106792346,
+                0.1297734979715845,
+                0.13225007308069994,
+                0.13385897822356219,
+                0.13385452699615413,
+                0.13450592728536143
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                false,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 1,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 6.122518659666582,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "retained_coordinates_bitwise_equal": 3048,
+            "generated_atoms": 59,
+            "fixed_obstacle_groups": [
+              "BGC",
+              "BGC"
+            ],
+            "iterations": 81,
+            "minimizer_stop_reason": "engine_returned",
+            "openmm_version": "8.6.1.dev-b399af4",
+            "prepare_seconds": 6.493898561999231,
+            "relax_and_rescreen_seconds": 28.4530062369995,
+            "receipt_sha256": "3919c80af5e6214b01135b94bacf515fbb6e8d1731d855f95685e10e6d3abe55"
+          },
+          "patchr-4": {
+            "raw_graft": {
+              "accepted": false,
+              "environment_close_pairs": 10,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "backbone": 4,
+                "backbone_to_amino acid": 1,
+                "sidechain": 6,
+                "sidechain_to_water": 6,
+                "backbone_to_water": 3
+              },
+              "cn_distances_nm": [
+                0.12233170938963103,
+                0.1308556838658527,
+                0.13194764113086674,
+                0.13185787803540586,
+                0.1326329144669599,
+                0.13267471499875252,
+                0.16151073796653062
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 16.388354391173237,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "old_relaxation": {
+              "accepted": false,
+              "environment_close_pairs": 2,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "sidechain": 2,
+                "sidechain_to_saccharide": 2
+              },
+              "cn_distances_nm": [
+                0.12945879830202198,
+                0.1478747018341492,
+                0.13597515653888814,
+                0.13347581376270581,
+                0.13420073379695344,
+                0.13344287854946643,
+                0.1350819425771567
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 1,
+              "omega_max_deviation_degrees": 83.56918308864796,
+              "non_l_alpha_carbon_group_indices": [
+                95
+              ],
+              "backbone_rmsd_angstrom": null
+            },
+            "stereochemistry_relaxation": {
+              "accepted": false,
+              "environment_close_pairs": 2,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "sidechain": 2,
+                "sidechain_to_saccharide": 2
+              },
+              "cn_distances_nm": [
+                0.153966895577075,
+                0.22717513403710715,
+                0.14492009670314981,
+                0.1331428218385005,
+                0.134049713980315,
+                0.13406845288497599,
+                0.1368910669405486
+              ],
+              "cn_distance_within_bounds": [
+                false,
+                false,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 2,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 15.797616006299734,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "retained_coordinates_bitwise_equal": 3048,
+            "generated_atoms": 59,
+            "fixed_obstacle_groups": [
+              "BGC",
+              "BGC"
+            ],
+            "iterations": 38,
+            "minimizer_stop_reason": "engine_returned",
+            "openmm_version": "8.6.1.dev-b399af4",
+            "prepare_seconds": 6.5516605529992376,
+            "relax_and_rescreen_seconds": 15.27015557499908,
+            "receipt_sha256": "e6e368e9d97a23d5a2c03390c001e350a2a4ca500341bdad045c47c0dbcea78c"
+          },
+          "patchr-5": {
+            "raw_graft": {
+              "accepted": false,
+              "environment_close_pairs": 8,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "backbone": 4,
+                "backbone_to_water": 4,
+                "sidechain": 4,
+                "sidechain_to_water": 4
+              },
+              "cn_distances_nm": [
+                0.1410999119420875,
+                0.13300052631474765,
+                0.13296864292005134,
+                0.13178926359912654,
+                0.13135151312413554,
+                0.13112242371158325,
+                0.13596118325550122
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 16.033043396837314,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "old_relaxation": {
+              "accepted": false,
+              "environment_close_pairs": 3,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "sidechain": 3,
+                "sidechain_to_saccharide": 3
+              },
+              "cn_distances_nm": [
+                0.14356949059711052,
+                0.14285236814257554,
+                0.13345440723782429,
+                0.13350154787981608,
+                0.1336214856761777,
+                0.133015052971229,
+                0.13616876791764157
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 2,
+              "omega_outside_screen": 1,
+              "omega_max_deviation_degrees": 58.56142492269406,
+              "non_l_alpha_carbon_group_indices": [
+                95
+              ],
+              "backbone_rmsd_angstrom": null
+            },
+            "stereochemistry_relaxation": {
+              "accepted": false,
+              "environment_close_pairs": 2,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "sidechain": 2,
+                "sidechain_to_saccharide": 2
+              },
+              "cn_distances_nm": [
+                0.13050064290245952,
+                0.14499603925509003,
+                0.13293528967065665,
+                0.1333081358008654,
+                0.13516514893110798,
+                0.13106292138221287,
+                0.13601857274811094
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 2,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 3.7122260399965796,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "retained_coordinates_bitwise_equal": 3048,
+            "generated_atoms": 59,
+            "fixed_obstacle_groups": [
+              "BGC",
+              "BGC"
+            ],
+            "iterations": 75,
+            "minimizer_stop_reason": "engine_returned",
+            "openmm_version": "8.6.1.dev-b399af4",
+            "prepare_seconds": 6.979223718000867,
+            "relax_and_rescreen_seconds": 25.406475776999287,
+            "receipt_sha256": "abc027f3824d8b1f2e3c9b4dc5bc637e13ad8f1683471608060a70768cc9ee61"
+          },
+          "patchr-6": {
+            "raw_graft": {
+              "accepted": false,
+              "environment_close_pairs": 11,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "backbone": 4,
+                "backbone_to_amino acid": 1,
+                "sidechain": 7,
+                "sidechain_to_water": 7,
+                "backbone_to_water": 3
+              },
+              "cn_distances_nm": [
+                0.1298377180509273,
+                0.13276358687531725,
+                0.13302022402627356,
+                0.13384771197147996,
+                0.13371439713060032,
+                0.1341967957888716,
+                0.13976665597491886
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 18.954084375150217,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "old_relaxation": {
+              "accepted": false,
+              "environment_close_pairs": 2,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "sidechain": 2,
+                "sidechain_to_saccharide": 2
+              },
+              "cn_distances_nm": [
+                0.13983755647488336,
+                0.14563583947142364,
+                0.13321395881658496,
+                0.13338595954163865,
+                0.1362212419243922,
+                0.13209822453746162,
+                0.13593331396112346
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 2,
+              "omega_max_deviation_degrees": 79.64278002752465,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "stereochemistry_relaxation": {
+              "accepted": false,
+              "environment_close_pairs": 2,
+              "within_gap_close_pairs": 1,
+              "clash_roles": {
+                "within_loop": 1,
+                "sidechain": 2,
+                "sidechain_to_saccharide": 2
+              },
+              "cn_distances_nm": [
+                0.14798700079164076,
+                0.15794995964707803,
+                0.12338706546488049,
+                0.13247485131761738,
+                0.1357936268630528,
+                0.13374636812630614,
+                0.13526646605377896
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                false,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 1,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 6.493994677698623,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "retained_coordinates_bitwise_equal": 3048,
+            "generated_atoms": 59,
+            "fixed_obstacle_groups": [
+              "BGC",
+              "BGC"
+            ],
+            "iterations": 101,
+            "minimizer_stop_reason": "engine_returned",
+            "openmm_version": "8.6.1.dev-b399af4",
+            "prepare_seconds": 6.45382560500002,
+            "relax_and_rescreen_seconds": 34.71826196999973,
+            "receipt_sha256": "4b46971e8e83cadc2e68eb0e0cbeb0be95b929a58e62dc403fd2658982822109"
+          },
+          "patchr-7": {
+            "raw_graft": {
+              "accepted": false,
+              "environment_close_pairs": 13,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "backbone": 4,
+                "backbone_to_amino acid": 1,
+                "sidechain": 9,
+                "sidechain_to_water": 9,
+                "backbone_to_water": 3
+              },
+              "cn_distances_nm": [
+                0.1288488646514677,
+                0.13280534627792662,
+                0.13210802398037796,
+                0.13196859474890243,
+                0.1323949017145301,
+                0.13078080898969857,
+                0.15652230641882198
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 22.41176935180502,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "old_relaxation": {
+              "accepted": false,
+              "environment_close_pairs": 3,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "backbone": 1,
+                "backbone_to_amino acid": 1,
+                "sidechain": 2,
+                "sidechain_to_saccharide": 2
+              },
+              "cn_distances_nm": [
+                0.12959466851303367,
+                0.27368843291568934,
+                0.15985578414683935,
+                0.1418176846793872,
+                0.13165740558935035,
+                0.13408912023626157,
+                0.1324326290854771
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                false,
+                false,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 3,
+              "omega_outside_screen": 2,
+              "omega_max_deviation_degrees": 74.91780712051083,
+              "non_l_alpha_carbon_group_indices": [
+                95
+              ],
+              "backbone_rmsd_angstrom": null
+            },
+            "stereochemistry_relaxation": {
+              "accepted": false,
+              "environment_close_pairs": 3,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "backbone": 1,
+                "backbone_to_amino acid": 1,
+                "sidechain": 2,
+                "sidechain_to_saccharide": 2
+              },
+              "cn_distances_nm": [
+                0.13702097283053,
+                0.12465497700280471,
+                0.12275074741801092,
+                0.13413099297323577,
+                0.13423995584446388,
+                0.13398092997342984,
+                0.13573621148562776
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 2,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 11.198376135772463,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "retained_coordinates_bitwise_equal": 3048,
+            "generated_atoms": 59,
+            "fixed_obstacle_groups": [
+              "BGC",
+              "BGC"
+            ],
+            "iterations": 114,
+            "minimizer_stop_reason": "engine_returned",
+            "openmm_version": "8.6.1.dev-b399af4",
+            "prepare_seconds": 6.972859589001018,
+            "relax_and_rescreen_seconds": 32.39508970099996,
+            "receipt_sha256": "5361acd04afd0d90972a206dd22efeb176666949421c8cb7a4bbee54bb9e54ef"
+          },
+          "patchr-8": {
+            "raw_graft": {
+              "accepted": false,
+              "environment_close_pairs": 8,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "sidechain": 5,
+                "sidechain_to_water": 4,
+                "backbone": 3,
+                "backbone_to_water": 3,
+                "sidechain_to_amino acid": 1
+              },
+              "cn_distances_nm": [
+                0.13200872604452143,
+                0.13284713019105793,
+                0.1337123030988549,
+                0.13196609413027233,
+                0.13279853161838753,
+                0.132735112159519,
+                0.13717657748339426
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 13.569166351151182,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "old_relaxation": {
+              "accepted": false,
+              "environment_close_pairs": 2,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "sidechain": 2,
+                "sidechain_to_saccharide": 2
+              },
+              "cn_distances_nm": [
+                0.1345622936044299,
+                0.1483595089121536,
+                0.13444233279724518,
+                0.1347356118329282,
+                0.13380829228932387,
+                0.13394364251201843,
+                0.1336825943687946
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 1,
+              "omega_max_deviation_degrees": 39.22594411341291,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "stereochemistry_relaxation": {
+              "accepted": false,
+              "environment_close_pairs": 2,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {
+                "sidechain": 2,
+                "sidechain_to_saccharide": 2
+              },
+              "cn_distances_nm": [
+                0.13959734407272348,
+                0.14927815405094796,
+                0.13389915851637554,
+                0.13536314990063966,
+                0.13323634218033326,
+                0.13419887297113117,
+                0.13345274672284407
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 12.861148486116292,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "retained_coordinates_bitwise_equal": 3048,
+            "generated_atoms": 59,
+            "fixed_obstacle_groups": [
+              "BGC",
+              "BGC"
+            ],
+            "iterations": 143,
+            "minimizer_stop_reason": "engine_returned",
+            "openmm_version": "8.6.1.dev-b399af4",
+            "prepare_seconds": 6.449469102997682,
+            "relax_and_rescreen_seconds": 21.387161823997303,
+            "receipt_sha256": "02d42aa4118f1a1d45c4e22394f8c0a623e29dee4050c8d5dd4cb1935217baff"
+          }
+        }
+      },
+      "promod3": {
+        "frozen_input_sha256": "bf0923616ec9cb3001cbe2e4d4e56ca51770db876fe0b9df4f7ea4774d06bd42",
+        "candidates": {
+          "promod3-3": {
+            "raw_graft": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.13130038697186774,
+                0.13369683881672703,
+                0.1333783924400012,
+                0.13264596285319533,
+                0.13274417070541247,
+                0.13265758681626724,
+                0.1271894752167718
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 6.586561988090665,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "old_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.1371398437734632,
+                0.1350202492217871,
+                0.13376650933483678,
+                0.1342162537346963,
+                0.1338822935822682,
+                0.13379511287577422,
+                0.13328674197261198
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 7.782127288658074,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "stereochemistry_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.1368390405369679,
+                0.13477579467291367,
+                0.13409468575263245,
+                0.1339979420997619,
+                0.13412563725971466,
+                0.13371664708186543,
+                0.13355272736047516
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 1.512587599185224,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": null
+            },
+            "retained_coordinates_bitwise_equal": 3048,
+            "generated_atoms": 59,
+            "fixed_obstacle_groups": [
+              "BGC",
+              "BGC"
+            ],
+            "iterations": 144,
+            "minimizer_stop_reason": "engine_returned",
+            "openmm_version": "8.6.1.dev-b399af4",
+            "prepare_seconds": 6.511437142999057,
+            "relax_and_rescreen_seconds": 21.098120680002467,
+            "receipt_sha256": "20da8458ae04d059facfa30e6e43f640c73adab8e1a77867c9cce46474150fae"
+          }
+        }
+      }
+    },
+    "8VLK": {
+      "patchr": {
+        "frozen_input_sha256": "a6fe006c1464d3cf646143198cb452c426e0efe497a3c3e5f857204907132fa6",
+        "candidates": {
+          "patchr-1": {
+            "raw_graft": {
+              "accepted": false,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.1566990683533441,
+                0.13309489096129837,
+                0.13364602500635772,
+                0.1338735970981581,
+                0.13435140490519623,
+                0.13224223984793979,
+                0.17585649215758287
+              ],
+              "cn_distance_within_bounds": [
+                false,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 10.116754007688428,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 1.4051104741782603
+            },
+            "old_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.1333873905666944,
+                0.13383402212935933,
+                0.13366586347034684,
+                0.1338530427716092,
+                0.13583139157585755,
+                0.13246660751186598,
+                0.1348343646014821
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 15.657475160427737,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 1.071835648073032
+            },
+            "stereochemistry_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.1335653023225505,
+                0.13402549441266184,
+                0.13359901267315635,
+                0.13379724173319563,
+                0.13584124839324177,
+                0.1332931931559835,
+                0.13586664834963588
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 3.4978006263749535,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 1.1448977001590583
+            },
+            "retained_coordinates_bitwise_equal": 1146,
+            "generated_atoms": 49,
+            "fixed_obstacle_groups": [],
+            "iterations": 166,
+            "minimizer_stop_reason": "engine_returned",
+            "openmm_version": "8.6.1.dev-b399af4",
+            "prepare_seconds": 2.3302163379994454,
+            "relax_and_rescreen_seconds": 4.462187625998922,
+            "receipt_sha256": "ed9f90ba9024f85436e41f2d88b3d659a7a890879d10f3c6655c108597a7f2ff"
+          },
+          "patchr-2": {
+            "raw_graft": {
+              "accepted": false,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.16057301346360814,
+                0.13326357341749528,
+                0.1331009015747078,
+                0.13346969693529698,
+                0.1353072799224047,
+                0.13208989363308618,
+                0.20431515742580494
+              ],
+              "cn_distance_within_bounds": [
+                false,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 11.150477232973174,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 1.082141263161008
+            },
+            "old_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.13358510370816082,
+                0.1337551737345869,
+                0.13326057359762863,
+                0.13380675325410152,
+                0.13576114763740024,
+                0.1327355094404583,
+                0.13624229166031446
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 12.97404796370273,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 0.9215169234078986
+            },
+            "stereochemistry_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.1331176864380605,
+                0.13421882715831482,
+                0.13334249176284207,
+                0.1340685997885346,
+                0.13521209497624542,
+                0.13247171439876565,
+                0.13557592954064204
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 3.8162847269502436,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 0.958448972958937
+            },
+            "retained_coordinates_bitwise_equal": 1146,
+            "generated_atoms": 49,
+            "fixed_obstacle_groups": [],
+            "iterations": 121,
+            "minimizer_stop_reason": "engine_returned",
+            "openmm_version": "8.6.1.dev-b399af4",
+            "prepare_seconds": 2.3604722569980368,
+            "relax_and_rescreen_seconds": 3.5566935120004928,
+            "receipt_sha256": "0f6d06b0090910ae3fbe529ed4a562223ace165e5004c238117e4d9f8bcfbabc"
+          },
+          "patchr-3": {
+            "raw_graft": {
+              "accepted": false,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.1560297075670145,
+                0.13323017676187374,
+                0.13241650199276545,
+                0.13350048689049787,
+                0.1330648713973753,
+                0.13348831409527942,
+                0.18139115079975499
+              ],
+              "cn_distance_within_bounds": [
+                false,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 6.961428498304059,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 1.0469532521645997
+            },
+            "old_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.13370210700512955,
+                0.1336977305120537,
+                0.1333124840444339,
+                0.13358575386602117,
+                0.13500721100359472,
+                0.13299975992873986,
+                0.1350838689467449
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 14.192717268746804,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 0.6876636649167849
+            },
+            "stereochemistry_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.1333695433967441,
+                0.13429480744854536,
+                0.1335758200065227,
+                0.1336993778116915,
+                0.13511125699640675,
+                0.13222915190417497,
+                0.13428451936413496
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 3.859863649635969,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 0.7523546891466089
+            },
+            "retained_coordinates_bitwise_equal": 1146,
+            "generated_atoms": 49,
+            "fixed_obstacle_groups": [],
+            "iterations": 176,
+            "minimizer_stop_reason": "engine_returned",
+            "openmm_version": "8.6.1.dev-b399af4",
+            "prepare_seconds": 2.2238117440028873,
+            "relax_and_rescreen_seconds": 4.661127100996964,
+            "receipt_sha256": "db20fbb1b40c34869712fb8fa75556845126b0495f4183ac2025aa4dd8fe785f"
+          },
+          "patchr-4": {
+            "raw_graft": {
+              "accepted": false,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.15106055925645615,
+                0.13324102221162923,
+                0.13369599844423188,
+                0.13348239584304758,
+                0.13399044742070235,
+                0.13138664315675327,
+                0.1674355025260563
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 7.0946349918683325,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 1.3531031791297146
+            },
+            "old_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.13378901407087473,
+                0.13435996032959716,
+                0.13400422338158924,
+                0.13432834996829324,
+                0.13471740799293985,
+                0.13332276526601133,
+                0.13658194646408317
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 22.18220109329306,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 0.7429777267110916
+            },
+            "stereochemistry_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.13360651696373718,
+                0.13427654106444809,
+                0.13392478283005918,
+                0.13457213612485253,
+                0.13414615974659308,
+                0.1329596152582187,
+                0.13653325889947188
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 3.560477919677851,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 0.9442075084243323
+            },
+            "retained_coordinates_bitwise_equal": 1146,
+            "generated_atoms": 49,
+            "fixed_obstacle_groups": [],
+            "iterations": 205,
+            "minimizer_stop_reason": "engine_returned",
+            "openmm_version": "8.6.1.dev-b399af4",
+            "prepare_seconds": 2.1545986569981324,
+            "relax_and_rescreen_seconds": 5.227080098000442,
+            "receipt_sha256": "8bb9b0b52cab111d6eded7b99f1e94117179c891230eaeed7c80fa49f7f0199f"
+          },
+          "patchr-5": {
+            "raw_graft": {
+              "accepted": false,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.1489882962337273,
+                0.1333006376578892,
+                0.1328739252073182,
+                0.1327789516452061,
+                0.1351403344675452,
+                0.13181115279064973,
+                0.1947855992469914
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 8.721512140843998,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 0.8888654569732785
+            },
+            "old_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.132841469659935,
+                0.13400751441452766,
+                0.13357144142657956,
+                0.1339500991543233,
+                0.13487546217343707,
+                0.13260258415077197,
+                0.13551689618389529
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 9.953374148996147,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 0.8124773664938617
+            },
+            "stereochemistry_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.13249406763449625,
+                0.1338474620260283,
+                0.1335124651137525,
+                0.13366473584250424,
+                0.13481190897609677,
+                0.13240628771001658,
+                0.1354875879167994
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 2.9613414335250923,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 0.8320602100377016
+            },
+            "retained_coordinates_bitwise_equal": 1146,
+            "generated_atoms": 49,
+            "fixed_obstacle_groups": [],
+            "iterations": 93,
+            "minimizer_stop_reason": "engine_returned",
+            "openmm_version": "8.6.1.dev-b399af4",
+            "prepare_seconds": 2.5240270529975533,
+            "relax_and_rescreen_seconds": 3.04963978899832,
+            "receipt_sha256": "a4fe440fc087bfed790d17b110df199d5c99cabaff225ab1f18ecd87870dd06e"
+          },
+          "patchr-6": {
+            "raw_graft": {
+              "accepted": false,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.14717293791615563,
+                0.13306276714393134,
+                0.13208879589124922,
+                0.13288254211897088,
+                0.13442838241978516,
+                0.13188775530730662,
+                0.1642507017248451
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 9.694115808991427,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 1.2726886046727561
+            },
+            "old_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.13368244065110765,
+                0.1335727227969607,
+                0.13334895030720667,
+                0.13418444850418398,
+                0.13524550173555466,
+                0.1328540353429519,
+                0.13512097628340217
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 18.519555732024514,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 0.9737552477339021
+            },
+            "stereochemistry_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.1334125937270496,
+                0.13392705750782688,
+                0.13331719617477747,
+                0.13442221385771194,
+                0.13598811293801674,
+                0.13262912036690994,
+                0.1361076832731724
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 5.160903895479237,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 1.0524039339693476
+            },
+            "retained_coordinates_bitwise_equal": 1146,
+            "generated_atoms": 49,
+            "fixed_obstacle_groups": [],
+            "iterations": 124,
+            "minimizer_stop_reason": "engine_returned",
+            "openmm_version": "8.6.1.dev-b399af4",
+            "prepare_seconds": 2.2899210579998908,
+            "relax_and_rescreen_seconds": 3.839599103997898,
+            "receipt_sha256": "3b8adcf5c49ea8bea2171c4b529794b2fad0f68a7dd2079b7ba2d80dfc808a2c"
+          },
+          "patchr-7": {
+            "raw_graft": {
+              "accepted": false,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.14556320186787977,
+                0.1343294829886574,
+                0.13293088429706612,
+                0.13409407145731664,
+                0.1345631450286447,
+                0.13310409460268285,
+                0.17244990382085781
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 9.484115707342426,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 1.1205549197662124
+            },
+            "old_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.13385970111843418,
+                0.13424320128778153,
+                0.13327017428422544,
+                0.13357889631290654,
+                0.13482298425314276,
+                0.13257056333741715,
+                0.13431957939253808
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 14.903686843040674,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 1.0886389306603885
+            },
+            "stereochemistry_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.13359510548584275,
+                0.13421081430198625,
+                0.13349465026995125,
+                0.13387917423343768,
+                0.13597987366810244,
+                0.13263617990056623,
+                0.13536309937548507
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 3.7802931802662556,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 1.1226377019687066
+            },
+            "retained_coordinates_bitwise_equal": 1146,
+            "generated_atoms": 49,
+            "fixed_obstacle_groups": [],
+            "iterations": 127,
+            "minimizer_stop_reason": "engine_returned",
+            "openmm_version": "8.6.1.dev-b399af4",
+            "prepare_seconds": 2.64351001400064,
+            "relax_and_rescreen_seconds": 4.119581865001237,
+            "receipt_sha256": "ed40e3bf4d7410abbb119c559631314dfd45a3ac7d69439f6f3f99c48f7803ce"
+          },
+          "patchr-8": {
+            "raw_graft": {
+              "accepted": false,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.13366509809276642,
+                0.13352041042477383,
+                0.13351812611027797,
+                0.13235807493311483,
+                0.13469677056262325,
+                0.13111571225448182,
+                0.15714166700431956
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 8.733758215387326,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 0.7581097833074406
+            },
+            "old_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.13329372586928603,
+                0.1338641890075524,
+                0.1332622889728704,
+                0.1336602578129218,
+                0.1348222789246778,
+                0.13255043782188494,
+                0.13557765485078596
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 13.351676987880325,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 0.6112145611592886
+            },
+            "stereochemistry_relaxation": {
+              "accepted": true,
+              "environment_close_pairs": 0,
+              "within_gap_close_pairs": 0,
+              "clash_roles": {},
+              "cn_distances_nm": [
+                0.13314982626620894,
+                0.13397745553827167,
+                0.13313227991038432,
+                0.1333575264819735,
+                0.13480649192919478,
+                0.13216338639123693,
+                0.13548273578726527
+              ],
+              "cn_distance_within_bounds": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "adjacent_angle_outside_bounds": 0,
+              "omega_outside_screen": 0,
+              "omega_max_deviation_degrees": 3.868117223265358,
+              "non_l_alpha_carbon_group_indices": [],
+              "backbone_rmsd_angstrom": 0.6447850093724006
+            },
+            "retained_coordinates_bitwise_equal": 1146,
+            "generated_atoms": 49,
+            "fixed_obstacle_groups": [],
+            "iterations": 91,
+            "minimizer_stop_reason": "engine_returned",
+            "openmm_version": "8.6.1.dev-b399af4",
+            "prepare_seconds": 2.4840546369996446,
+            "relax_and_rescreen_seconds": 3.1257317769996007,
+            "receipt_sha256": "1132271ca9aa2e4712a5410da528b8ac9fa5caae9c95d9206a6497e33c927f46"
+          }
+        }
+      }
+    }
+  },
+  "phe97_rotamer_replay": {
+    "patchr-1": {
+      "admissible_centers": [],
+      "n_grid_placements_without_short_pairs": 0,
+      "best_by_neighborhood": {
+        "m-80": {
+          "chi_degrees": [
+            -72.0,
+            -71.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 5,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 5,
+            "sidechain_to_amino acid": 5
+          },
+          "cn_distances_nm": [
+            0.1343756293760644,
+            0.14790112962304147,
+            0.1335136339616807,
+            0.13361625789439402,
+            0.1351451563065224,
+            0.13172777687262865,
+            0.13666181754820972
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 3.024325759868674,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "t80": {
+          "chi_degrees": [
+            -163.0,
+            91.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 3,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 3,
+            "sidechain_to_amino acid": 3
+          },
+          "cn_distances_nm": [
+            0.1343756293760644,
+            0.14790112962304147,
+            0.1335136339616807,
+            0.13361625789439402,
+            0.1351451563065224,
+            0.13172777687262865,
+            0.13666181754820972
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 3.024325759868674,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "p90": {
+          "chi_degrees": [
+            54.0,
+            -90.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 2,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 2,
+            "sidechain_to_water": 2
+          },
+          "cn_distances_nm": [
+            0.1343756293760644,
+            0.14790112962304147,
+            0.1335136339616807,
+            0.13361625789439402,
+            0.1351451563065224,
+            0.13172777687262865,
+            0.13666181754820972
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 3.024325759868674,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "m-10": {
+          "chi_degrees": [
+            -83.0,
+            -30.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 6,
+            "sidechain_to_amino acid": 6
+          },
+          "cn_distances_nm": [
+            0.1343756293760644,
+            0.14790112962304147,
+            0.1335136339616807,
+            0.13361625789439402,
+            0.1351451563065224,
+            0.13172777687262865,
+            0.13666181754820972
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 3.024325759868674,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "relaxed": {
+          "chi_degrees": [
+            109.36283492002138,
+            63.85137102166652
+          ],
+          "accepted": false,
+          "environment_close_pairs": 2,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 2,
+            "sidechain_to_saccharide": 2
+          },
+          "cn_distances_nm": [
+            0.1343756293760644,
+            0.14790112962304147,
+            0.1335136339616807,
+            0.13361625789439402,
+            0.1351451563065224,
+            0.13172777687262865,
+            0.13666181754820972
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 3.024325759868674,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        }
+      },
+      "selected_grid_placement": null
+    },
+    "patchr-2": {
+      "admissible_centers": [],
+      "n_grid_placements_without_short_pairs": 0,
+      "best_by_neighborhood": {
+        "m-80": {
+          "chi_degrees": [
+            -77.0,
+            -71.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 6,
+            "sidechain_to_amino acid": 6
+          },
+          "cn_distances_nm": [
+            0.13488395861518743,
+            0.1435593590868047,
+            0.1313864319694805,
+            0.13178378838530325,
+            0.13616922229674272,
+            0.1299331022333721,
+            0.13667585862466775
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 6.1951016415220295,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "t80": {
+          "chi_degrees": [
+            -178.0,
+            81.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 1,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 1,
+            "sidechain_to_amino acid": 1
+          },
+          "cn_distances_nm": [
+            0.13488395861518743,
+            0.1435593590868047,
+            0.1313864319694805,
+            0.13178378838530325,
+            0.13616922229674272,
+            0.1299331022333721,
+            0.13667585862466775
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 6.1951016415220295,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "p90": {
+          "chi_degrees": [
+            69.0,
+            -95.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 1,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 1,
+            "sidechain_to_saccharide": 1
+          },
+          "cn_distances_nm": [
+            0.13488395861518743,
+            0.1435593590868047,
+            0.1313864319694805,
+            0.13178378838530325,
+            0.13616922229674272,
+            0.1299331022333721,
+            0.13667585862466775
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 6.1951016415220295,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "m-10": {
+          "chi_degrees": [
+            -63.0,
+            -30.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 7,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 7,
+            "sidechain_to_amino acid": 7
+          },
+          "cn_distances_nm": [
+            0.13488395861518743,
+            0.1435593590868047,
+            0.1313864319694805,
+            0.13178378838530325,
+            0.13616922229674272,
+            0.1299331022333721,
+            0.13667585862466775
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 6.1951016415220295,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "relaxed": {
+          "chi_degrees": [
+            91.34655610269607,
+            -123.70734978879226
+          ],
+          "accepted": false,
+          "environment_close_pairs": 1,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 1,
+            "sidechain_to_saccharide": 1
+          },
+          "cn_distances_nm": [
+            0.13488395861518743,
+            0.1435593590868047,
+            0.1313864319694805,
+            0.13178378838530325,
+            0.13616922229674272,
+            0.1299331022333721,
+            0.13667585862466775
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 6.1951016415220295,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        }
+      },
+      "selected_grid_placement": null
+    },
+    "patchr-3": {
+      "admissible_centers": [],
+      "n_grid_placements_without_short_pairs": 0,
+      "best_by_neighborhood": {
+        "m-80": {
+          "chi_degrees": [
+            -77.0,
+            -81.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 9,
+          "within_gap_close_pairs": 1,
+          "clash_roles": {
+            "within_loop": 1,
+            "sidechain": 9,
+            "sidechain_to_amino acid": 8,
+            "sidechain_to_saccharide": 1
+          },
+          "cn_distances_nm": [
+            0.13201271138945173,
+            0.16669403106792308,
+            0.1297734979715846,
+            0.1322500730807,
+            0.13385897822356238,
+            0.13385452699615427,
+            0.13450592728536176
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 1,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 6.122518659666497,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "t80": {
+          "chi_degrees": [
+            -173.0,
+            81.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 3,
+          "within_gap_close_pairs": 1,
+          "clash_roles": {
+            "within_loop": 1,
+            "sidechain": 3,
+            "sidechain_to_amino acid": 2,
+            "sidechain_to_saccharide": 1
+          },
+          "cn_distances_nm": [
+            0.13201271138945173,
+            0.16669403106792308,
+            0.1297734979715846,
+            0.1322500730807,
+            0.13385897822356238,
+            0.13385452699615427,
+            0.13450592728536176
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 1,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 6.122518659666497,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "p90": {
+          "chi_degrees": [
+            74.0,
+            -90.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 3,
+          "within_gap_close_pairs": 1,
+          "clash_roles": {
+            "within_loop": 1,
+            "sidechain": 3,
+            "sidechain_to_amino acid": 2,
+            "sidechain_to_saccharide": 1
+          },
+          "cn_distances_nm": [
+            0.13201271138945173,
+            0.16669403106792308,
+            0.1297734979715846,
+            0.1322500730807,
+            0.13385897822356238,
+            0.13385452699615427,
+            0.13450592728536176
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 1,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 6.122518659666497,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "m-10": {
+          "chi_degrees": [
+            -73.0,
+            -20.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 5,
+          "within_gap_close_pairs": 1,
+          "clash_roles": {
+            "within_loop": 1,
+            "sidechain": 5,
+            "sidechain_to_amino acid": 4,
+            "sidechain_to_saccharide": 1
+          },
+          "cn_distances_nm": [
+            0.13201271138945173,
+            0.16669403106792308,
+            0.1297734979715846,
+            0.1322500730807,
+            0.13385897822356238,
+            0.13385452699615427,
+            0.13450592728536176
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 1,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 6.122518659666497,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "relaxed": {
+          "chi_degrees": [
+            73.5889827748282,
+            83.1763065488858
+          ],
+          "accepted": false,
+          "environment_close_pairs": 2,
+          "within_gap_close_pairs": 1,
+          "clash_roles": {
+            "within_loop": 1,
+            "sidechain": 2,
+            "sidechain_to_saccharide": 2
+          },
+          "cn_distances_nm": [
+            0.13201271138945173,
+            0.16669403106792308,
+            0.1297734979715846,
+            0.1322500730807,
+            0.13385897822356238,
+            0.13385452699615427,
+            0.13450592728536176
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 1,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 6.122518659666497,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        }
+      },
+      "selected_grid_placement": null
+    },
+    "patchr-4": {
+      "admissible_centers": [],
+      "n_grid_placements_without_short_pairs": 2,
+      "best_by_neighborhood": {
+        "m-80": {
+          "chi_degrees": [
+            -67.0,
+            -81.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 3,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 3,
+            "sidechain_to_amino acid": 2,
+            "sidechain_to_water": 1
+          },
+          "cn_distances_nm": [
+            0.153966895577075,
+            0.22717513403710715,
+            0.14492009670314981,
+            0.1331428218385006,
+            0.134049713980315,
+            0.13406845288497599,
+            0.1368910669405486
+          ],
+          "cn_distance_within_bounds": [
+            false,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 15.79761600629999,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "t80": {
+          "chi_degrees": [
+            167.0,
+            61.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 4,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 4,
+            "sidechain_to_amino acid": 4
+          },
+          "cn_distances_nm": [
+            0.153966895577075,
+            0.22717513403710715,
+            0.14492009670314981,
+            0.1331428218385006,
+            0.134049713980315,
+            0.13406845288497599,
+            0.1368910669405486
+          ],
+          "cn_distance_within_bounds": [
+            false,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 15.79761600629999,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "p90": {
+          "chi_degrees": [
+            49.0,
+            -80.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {},
+          "cn_distances_nm": [
+            0.153966895577075,
+            0.22717513403710715,
+            0.14492009670314981,
+            0.1331428218385006,
+            0.134049713980315,
+            0.13406845288497599,
+            0.1368910669405486
+          ],
+          "cn_distance_within_bounds": [
+            false,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 15.79761600629999,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "m-10": {
+          "chi_degrees": [
+            -68.0,
+            -5.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 4,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 4,
+            "sidechain_to_amino acid": 4
+          },
+          "cn_distances_nm": [
+            0.153966895577075,
+            0.22717513403710715,
+            0.14492009670314981,
+            0.1331428218385006,
+            0.134049713980315,
+            0.13406845288497599,
+            0.1368910669405486
+          ],
+          "cn_distance_within_bounds": [
+            false,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 15.79761600629999,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "relaxed": {
+          "chi_degrees": [
+            -24.59415717278989,
+            136.08814932258974
+          ],
+          "accepted": false,
+          "environment_close_pairs": 2,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 2,
+            "sidechain_to_saccharide": 2
+          },
+          "cn_distances_nm": [
+            0.153966895577075,
+            0.22717513403710715,
+            0.14492009670314981,
+            0.1331428218385006,
+            0.134049713980315,
+            0.13406845288497599,
+            0.1368910669405486
+          ],
+          "cn_distance_within_bounds": [
+            false,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 15.79761600629999,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        }
+      },
+      "selected_grid_placement": null
+    },
+    "patchr-5": {
+      "admissible_centers": [],
+      "n_grid_placements_without_short_pairs": 0,
+      "best_by_neighborhood": {
+        "m-80": {
+          "chi_degrees": [
+            -67.0,
+            -71.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 6,
+            "sidechain_to_amino acid": 6
+          },
+          "cn_distances_nm": [
+            0.13050064290245939,
+            0.14499603925509005,
+            0.13293528967065665,
+            0.1333081358008654,
+            0.13516514893110823,
+            0.1310629213822127,
+            0.13601857274811094
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 3.712226039996466,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "t80": {
+          "chi_degrees": [
+            -173.0,
+            91.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 2,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 2,
+            "sidechain_to_amino acid": 2
+          },
+          "cn_distances_nm": [
+            0.13050064290245939,
+            0.14499603925509005,
+            0.13293528967065665,
+            0.1333081358008654,
+            0.13516514893110823,
+            0.1310629213822127,
+            0.13601857274811094
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 3.712226039996466,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "p90": {
+          "chi_degrees": [
+            79.0,
+            -95.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 1,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 1,
+            "sidechain_to_saccharide": 1
+          },
+          "cn_distances_nm": [
+            0.13050064290245939,
+            0.14499603925509005,
+            0.13293528967065665,
+            0.1333081358008654,
+            0.13516514893110823,
+            0.1310629213822127,
+            0.13601857274811094
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 3.712226039996466,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "m-10": {
+          "chi_degrees": [
+            -78.0,
+            -25.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 7,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 7,
+            "sidechain_to_amino acid": 7
+          },
+          "cn_distances_nm": [
+            0.13050064290245939,
+            0.14499603925509005,
+            0.13293528967065665,
+            0.1333081358008654,
+            0.13516514893110823,
+            0.1310629213822127,
+            0.13601857274811094
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 3.712226039996466,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "relaxed": {
+          "chi_degrees": [
+            93.36527133448197,
+            -116.20673514826663
+          ],
+          "accepted": false,
+          "environment_close_pairs": 2,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 2,
+            "sidechain_to_saccharide": 2
+          },
+          "cn_distances_nm": [
+            0.13050064290245939,
+            0.14499603925509005,
+            0.13293528967065665,
+            0.1333081358008654,
+            0.13516514893110823,
+            0.1310629213822127,
+            0.13601857274811094
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 3.712226039996466,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        }
+      },
+      "selected_grid_placement": null
+    },
+    "patchr-6": {
+      "admissible_centers": [],
+      "n_grid_placements_without_short_pairs": 0,
+      "best_by_neighborhood": {
+        "m-80": {
+          "chi_degrees": [
+            -82.0,
+            -81.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 10,
+          "within_gap_close_pairs": 1,
+          "clash_roles": {
+            "within_loop": 1,
+            "sidechain": 10,
+            "sidechain_to_amino acid": 10
+          },
+          "cn_distances_nm": [
+            0.14798700079164076,
+            0.15794995964707803,
+            0.12338706546488036,
+            0.13247485131761738,
+            0.1357936268630526,
+            0.13374636812630597,
+            0.13526646605377896
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 1,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 6.493994677698339,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "t80": {
+          "chi_degrees": [
+            -168.0,
+            91.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 5,
+          "within_gap_close_pairs": 1,
+          "clash_roles": {
+            "within_loop": 1,
+            "sidechain": 5,
+            "sidechain_to_amino acid": 5
+          },
+          "cn_distances_nm": [
+            0.14798700079164076,
+            0.15794995964707803,
+            0.12338706546488036,
+            0.13247485131761738,
+            0.1357936268630526,
+            0.13374636812630597,
+            0.13526646605377896
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 1,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 6.493994677698339,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "p90": {
+          "chi_degrees": [
+            69.0,
+            -90.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 2,
+          "within_gap_close_pairs": 1,
+          "clash_roles": {
+            "within_loop": 1,
+            "sidechain": 2,
+            "sidechain_to_amino acid": 1,
+            "sidechain_to_saccharide": 1
+          },
+          "cn_distances_nm": [
+            0.14798700079164076,
+            0.15794995964707803,
+            0.12338706546488036,
+            0.13247485131761738,
+            0.1357936268630526,
+            0.13374636812630597,
+            0.13526646605377896
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 1,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 6.493994677698339,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "m-10": {
+          "chi_degrees": [
+            -78.0,
+            -5.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 8,
+          "within_gap_close_pairs": 1,
+          "clash_roles": {
+            "within_loop": 1,
+            "sidechain": 8,
+            "sidechain_to_amino acid": 8
+          },
+          "cn_distances_nm": [
+            0.14798700079164076,
+            0.15794995964707803,
+            0.12338706546488036,
+            0.13247485131761738,
+            0.1357936268630526,
+            0.13374636812630597,
+            0.13526646605377896
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 1,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 6.493994677698339,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "relaxed": {
+          "chi_degrees": [
+            60.19556219203412,
+            105.9105329013222
+          ],
+          "accepted": false,
+          "environment_close_pairs": 1,
+          "within_gap_close_pairs": 1,
+          "clash_roles": {
+            "within_loop": 1,
+            "sidechain": 1,
+            "sidechain_to_saccharide": 1
+          },
+          "cn_distances_nm": [
+            0.14798700079164076,
+            0.15794995964707803,
+            0.12338706546488036,
+            0.13247485131761738,
+            0.1357936268630526,
+            0.13374636812630597,
+            0.13526646605377896
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 1,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 6.493994677698339,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        }
+      },
+      "selected_grid_placement": null
+    },
+    "patchr-7": {
+      "admissible_centers": [],
+      "n_grid_placements_without_short_pairs": 0,
+      "best_by_neighborhood": {
+        "m-80": {
+          "chi_degrees": [
+            -77.0,
+            -76.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 10,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "backbone": 1,
+            "backbone_to_amino acid": 1,
+            "sidechain": 9,
+            "sidechain_to_amino acid": 7,
+            "sidechain_to_saccharide": 2
+          },
+          "cn_distances_nm": [
+            0.13702097283053,
+            0.12465497700280471,
+            0.12275074741801104,
+            0.13413099297323577,
+            0.1342399558444637,
+            0.13398092997342967,
+            0.13573621148562776
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 11.198376135773003,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "t80": {
+          "chi_degrees": [
+            167.0,
+            76.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 3,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "backbone": 1,
+            "backbone_to_amino acid": 1,
+            "sidechain": 2,
+            "sidechain_to_saccharide": 2
+          },
+          "cn_distances_nm": [
+            0.13702097283053,
+            0.12465497700280471,
+            0.12275074741801104,
+            0.13413099297323577,
+            0.1342399558444637,
+            0.13398092997342967,
+            0.13573621148562776
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 11.198376135773003,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "p90": {
+          "chi_degrees": [
+            64.0,
+            -100.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "backbone": 1,
+            "backbone_to_amino acid": 1,
+            "sidechain": 5,
+            "sidechain_to_amino acid": 1,
+            "sidechain_to_saccharide": 3,
+            "sidechain_to_water": 1
+          },
+          "cn_distances_nm": [
+            0.13702097283053,
+            0.12465497700280471,
+            0.12275074741801104,
+            0.13413099297323577,
+            0.1342399558444637,
+            0.13398092997342967,
+            0.13573621148562776
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 11.198376135773003,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "m-10": {
+          "chi_degrees": [
+            -83.0,
+            -30.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 9,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "backbone": 1,
+            "backbone_to_amino acid": 1,
+            "sidechain": 8,
+            "sidechain_to_amino acid": 6,
+            "sidechain_to_saccharide": 2
+          },
+          "cn_distances_nm": [
+            0.13702097283053,
+            0.12465497700280471,
+            0.12275074741801104,
+            0.13413099297323577,
+            0.1342399558444637,
+            0.13398092997342967,
+            0.13573621148562776
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 11.198376135773003,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "relaxed": {
+          "chi_degrees": [
+            85.92823200601163,
+            -50.24735046369295
+          ],
+          "accepted": false,
+          "environment_close_pairs": 3,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "backbone": 1,
+            "backbone_to_amino acid": 1,
+            "sidechain": 2,
+            "sidechain_to_saccharide": 2
+          },
+          "cn_distances_nm": [
+            0.13702097283053,
+            0.12465497700280471,
+            0.12275074741801104,
+            0.13413099297323577,
+            0.1342399558444637,
+            0.13398092997342967,
+            0.13573621148562776
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 2,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 11.198376135773003,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        }
+      },
+      "selected_grid_placement": null
+    },
+    "patchr-8": {
+      "admissible_centers": [],
+      "n_grid_placements_without_short_pairs": 1,
+      "best_by_neighborhood": {
+        "m-80": {
+          "chi_degrees": [
+            -67.0,
+            -81.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 6,
+            "sidechain_to_amino acid": 6
+          },
+          "cn_distances_nm": [
+            0.1395973440727239,
+            0.14927815405094796,
+            0.13389915851637554,
+            0.13536314990063958,
+            0.13323634218033326,
+            0.13419887297113117,
+            0.13345274672284407
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 0,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 12.86114848611632,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "t80": {
+          "chi_degrees": [
+            -168.0,
+            76.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 2,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 2,
+            "sidechain_to_water": 2
+          },
+          "cn_distances_nm": [
+            0.1395973440727239,
+            0.14927815405094796,
+            0.13389915851637554,
+            0.13536314990063958,
+            0.13323634218033326,
+            0.13419887297113117,
+            0.13345274672284407
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 0,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 12.86114848611632,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "p90": {
+          "chi_degrees": [
+            49.0,
+            -100.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 6,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 6,
+            "sidechain_to_amino acid": 6
+          },
+          "cn_distances_nm": [
+            0.1395973440727239,
+            0.14927815405094796,
+            0.13389915851637554,
+            0.13536314990063958,
+            0.13323634218033326,
+            0.13419887297113117,
+            0.13345274672284407
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 0,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 12.86114848611632,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "m-10": {
+          "chi_degrees": [
+            -78.0,
+            -25.0
+          ],
+          "accepted": false,
+          "environment_close_pairs": 8,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {
+            "sidechain": 8,
+            "sidechain_to_water": 1,
+            "sidechain_to_amino acid": 7
+          },
+          "cn_distances_nm": [
+            0.1395973440727239,
+            0.14927815405094796,
+            0.13389915851637554,
+            0.13536314990063958,
+            0.13323634218033326,
+            0.13419887297113117,
+            0.13345274672284407
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 0,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 12.86114848611632,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "relaxed": {
+          "chi_degrees": [
+            -138.10236689067852,
+            -3.0452461917080313
+          ],
+          "accepted": true,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {},
+          "cn_distances_nm": [
+            0.1395973440727239,
+            0.14927815405094796,
+            0.13389915851637554,
+            0.13536314990063958,
+            0.13323634218033326,
+            0.13419887297113117,
+            0.13345274672284407
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 0,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 12.86114848611632,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        }
+      },
+      "selected_grid_placement": {
+        "seed": "relaxed",
+        "chi_degrees": [
+          -138.10236689067852,
+          -3.0452461917080313
+        ],
+        "accepted": true,
+        "environment_close_pairs": 0,
+        "within_gap_close_pairs": 0,
+        "clash_roles": {},
+        "cn_distances_nm": [
+          0.1395973440727239,
+          0.14927815405094796,
+          0.13389915851637554,
+          0.13536314990063958,
+          0.13323634218033326,
+          0.13419887297113117,
+          0.13345274672284407
+        ],
+        "cn_distance_within_bounds": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "adjacent_angle_outside_bounds": 0,
+        "omega_outside_screen": 0,
+        "omega_max_deviation_degrees": 12.86114848611632,
+        "non_l_alpha_carbon_group_indices": [],
+        "backbone_rmsd_angstrom": null
+      }
+    },
+    "promod3-3": {
+      "admissible_centers": [
+        "m-80",
+        "t80",
+        "m-10"
+      ],
+      "n_grid_placements_without_short_pairs": 191,
+      "best_by_neighborhood": {
+        "m-80": {
+          "chi_degrees": [
+            -67.0,
+            -81.0
+          ],
+          "accepted": true,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {},
+          "cn_distances_nm": [
+            0.1368390405369676,
+            0.13477579467291328,
+            0.13409468575263245,
+            0.1339979420997619,
+            0.13412563725971466,
+            0.13371664708186543,
+            0.13355272736047516
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 0,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 1.5125875991847408,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "t80": {
+          "chi_degrees": [
+            -178.0,
+            76.0
+          ],
+          "accepted": true,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {},
+          "cn_distances_nm": [
+            0.1368390405369676,
+            0.13477579467291328,
+            0.13409468575263245,
+            0.1339979420997619,
+            0.13412563725971466,
+            0.13371664708186543,
+            0.13355272736047516
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 0,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 1.5125875991847408,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "p90": {
+          "chi_degrees": [
+            54.0,
+            -85.0
+          ],
+          "accepted": true,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {},
+          "cn_distances_nm": [
+            0.1368390405369676,
+            0.13477579467291328,
+            0.13409468575263245,
+            0.1339979420997619,
+            0.13412563725971466,
+            0.13371664708186543,
+            0.13355272736047516
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 0,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 1.5125875991847408,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "m-10": {
+          "chi_degrees": [
+            -68.0,
+            -15.0
+          ],
+          "accepted": true,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {},
+          "cn_distances_nm": [
+            0.1368390405369676,
+            0.13477579467291328,
+            0.13409468575263245,
+            0.1339979420997619,
+            0.13412563725971466,
+            0.13371664708186543,
+            0.13355272736047516
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 0,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 1.5125875991847408,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        },
+        "relaxed": {
+          "chi_degrees": [
+            -80.7037570134234,
+            -55.358641551464444
+          ],
+          "accepted": true,
+          "environment_close_pairs": 0,
+          "within_gap_close_pairs": 0,
+          "clash_roles": {},
+          "cn_distances_nm": [
+            0.1368390405369676,
+            0.13477579467291328,
+            0.13409468575263245,
+            0.1339979420997619,
+            0.13412563725971466,
+            0.13371664708186543,
+            0.13355272736047516
+          ],
+          "cn_distance_within_bounds": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "adjacent_angle_outside_bounds": 0,
+          "omega_outside_screen": 0,
+          "omega_max_deviation_degrees": 1.5125875991847408,
+          "non_l_alpha_carbon_group_indices": [],
+          "backbone_rmsd_angstrom": null
+        }
+      },
+      "selected_grid_placement": null
+    }
+  },
+  "reopened_h5msm_validation": {
+    "candidate_id": "patchr-8",
+    "h5msm": "1cen-first-repacked-grid.h5msm",
+    "sha256": "2e42887c217ce865123a5b626c735775c6f2e223ca2b61eb76501e6a67b393ed",
+    "retained_coordinates_bitwise_equal": 3048,
+    "generated_atoms": 59,
+    "chemical_states": 1,
+    "topology_and_bonds_equal_to_graft": true,
+    "passes_geometry_screen_after_reopening": true
+  },
+  "rank_eight_relaxation_cli_replay_sha256": "8fe036a45bdcb7af19f13d20ffae893fc182e689b102519bd40db5ea5f412cf0",
+  "phe97_search_profile": {
+    "chi_offsets_degrees": [
+      -15,
+      -10,
+      -5,
+      0,
+      5,
+      10,
+      15
+    ],
+    "top8000_sha256": "e135199d1dc5784c9e2a685784f11c49d5748f866b30fb4166261942a63b9d8e",
+    "centers_and_relaxed_angle_windows_per_candidate": 5,
+    "grid_placements_per_candidate": 245,
+    "exact_centers_results_sha256": "556cb18cc866fb1a4f78a8910323a7db899a832a4ab8f9c08f260383dc578739",
+    "grid_results_sha256": "8d081aa6d1fcfa2e6fec0373b7c4169a85c36dba907d86c8731026df88504d8c",
+    "grid_first_accepted_h5msm_roundtrip": {
+      "candidate_id": "patchr-8",
+      "seed": "relaxed",
+      "chi_degrees": [
+        -138.10236689067852,
+        -3.0452461917080313
+      ],
+      "path": "1cen-first-repacked-grid.h5msm",
+      "sha256": "2e42887c217ce865123a5b626c735775c6f2e223ca2b61eb76501e6a67b393ed",
+      "full_coordinate_sha256": "272d2f5789363ea3fe7c227f55fea98115c071bff2036ca827e8b464177816dd"
+    }
+  }
+}
