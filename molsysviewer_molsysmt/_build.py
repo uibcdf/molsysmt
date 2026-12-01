@@ -533,6 +533,7 @@ class _BuildTools:
         syntax="MolSysMT",
         engine="MolSysMT",
         *,
+        return_report=False,
         skip_digestion=False,
     ):
         return self._call(
@@ -542,6 +543,7 @@ class _BuildTools:
                 "selection": selection,
                 "syntax": syntax,
                 "engine": engine,
+                "return_report": return_report,
             },
         )
 

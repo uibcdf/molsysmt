@@ -11,6 +11,7 @@ from argdigest import UnknownArgumentError
 from molsysviewer.system_edits import SystemEditPendingError
 
 import molsysmt as msm
+from molsysmt._private.smonitor import NotImplementedMethodError
 
 puw = msm.pyunitwizard
 GROUP_READERS = (
@@ -216,6 +217,10 @@ def test_missing_sequence_reference_warning_and_explicit_chain_mapping():
         tools = view.addons.molsysmt.build
         with pytest.warns(UserWarning, match="no reference sequence"):
             assert tools.get_missing_residues() == {}
+        missing, report = tools.get_missing_residues(return_report=True)
+        assert missing == {}
+        assert report["reference_source"] == "unavailable"
+        assert report["chains"][0]["status"] == "unevaluated"
         chain_id = msm.get(view.molsys, element="chain", chain_id=True)[0]
         sequence = msm.get(
             view.molsys, element="group", selection="chain_index==0", group_name=True
@@ -227,6 +232,56 @@ def test_missing_sequence_reference_warning_and_explicit_chain_mapping():
         }
         assert reference == before
         assert tools.get_missing_residues(sequence={chain_id: sequence}) == {}
+
+
+@pytest.mark.parametrize("skip", [False, True])
+def test_missing_residue_report_preserves_selected_chain_correspondence(skip):
+    source = msm.systems["Barnase-Barstar"]["1brs.bcif.gz"]
+    molsys = msm.convert(source, to_form="molsysmt.MolSys")
+    selection = 'chain_id=="E"'
+    with msv.new_view(molsys) as view:
+        tools = view.addons.molsysmt
+        method = tools.build.get_missing_residues
+        observed, groups = msm.get(
+            view.molsys,
+            element="group",
+            selection=selection,
+            group_name=True,
+            group_index=True,
+        )
+        reference = {"E": [*observed, "ASN"]}
+        primary, state, status = (
+            view.molsys,
+            view.export_state(),
+            tools.get_sync_status(),
+        )
+        options = dict(sequence=reference, selection=selection, return_report=True)
+        missing, report = method(**options, skip_digestion=skip)
+        assert (missing, report) == msm.build.get_missing_residues(primary, **options)
+        assert missing == {(0, len(observed)): ["ASN"]}
+        assert report["schema"] == "molsysmt.missing_residue_report@1"
+        assert report["reference_source"] == "explicit"
+        (chain,) = report["chains"]
+        assert (
+            chain["chain_index"],
+            chain["source_chain_index"],
+            chain["chain_id"],
+        ) == (
+            0,
+            4,
+            "E",
+        )
+        assert chain["status"] == "evaluated"
+        assert chain["selection_covers_source_groups"] is True
+        (gap,) = chain["gaps"]
+        assert gap["previous_group"]["source_group_index"] == groups[-1]
+        assert gap["next_group"] is None
+        with pytest.raises(
+            NotImplementedMethodError, match="request a missing-residue report"
+        ):
+            method(engine="PDBFixer", return_report=True, skip_digestion=skip)
+        assert view.molsys is primary and view.export_state() == state
+        assert tools.get_sync_status() == status
 
 
 @pytest.mark.parametrize(

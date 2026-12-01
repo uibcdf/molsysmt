@@ -3266,7 +3266,7 @@ Eight further native readers are available under `view.addons.molsysmt.build`:
 | `get_missing_heavy_atoms` | Exact supported amino-acid templates; numeric selection addresses groups. Unsupported chemistry is not certified. |
 | `get_missing_terminal_cappings` | Missing terminal OXT within the selected group scope. A partial selection can define a different apparent terminus. |
 | `get_non_standard_residues` | Native standard-name suggestions; no replacement, graph validation or preparation. Unknown groups may be absent from the report. |
-| `get_missing_residues` | Comparison against an explicit chain-ID-to-name-list reference; returned chain indices/insertion positions belong to the selected subsystem. |
+| `get_missing_residues` | Comparison against a reference sequence. The optional native report links selected chains and gap flanks to the input hierarchy. |
 | `get_missing_bonds` | Heuristic missing source-atom pairs from templates/geometry, using singular `structure_index` where applicable. |
 | `get_disulfide_bonds` | Distance-based sulfur candidate pairs from one structure; these may already be declared bonds. |
 | `has_hydrogens` | Presence of any selected indexed hydrogen, not hydrogen completeness or correct protonation. |
@@ -3284,16 +3284,26 @@ with msv.demo["181L"] as view:
         element="group", selection="chain_index==0", group_name=True,
     )
     reference = {chain_id: names + ["ASN", "LEU"]}
-    assert tools.get_missing_residues(sequence=reference) == {
-        (0, len(names)): ["ASN", "LEU"],
-    }
+    missing = tools.get_missing_residues(sequence=reference)
+    assert missing == {(0, len(names)): ["ASN", "LEU"]}
+    missing_with_report, report = tools.get_missing_residues(
+        sequence=reference, return_report=True,
+    )
+    assert missing_with_report == missing
+    assert report["reference_source"] == "explicit"
     candidates = tools.get_missing_bonds(structure_index=0, pbc=False)
     sulfur_candidates = tools.get_disulfide_bonds(structure_index=0, pbc=False)
 ```
 
-The bound input is the resident MolSys, not its original PDB/BCIF source file.
-Without an explicit usable sequence, the native missing-residue reader warns and
-returns `{}`. Do not interpret that result as evidence of a complete sequence.
+The reader uses the loaded MolSys and accepts an explicit reference sequence.
+By default it returns a dictionary whose chain indices and insertion positions
+belong to the selected subsystem. With `return_report=True`, the MolSysMT engine
+returns `(missing, report)` with source-chain and flanking-group indices, plus
+reference coverage. When the reference is unavailable, the default call
+warns and returns an empty mapping. Report mode gives the empty mapping
+alongside `reference_source="unavailable"` and the unevaluated chains. See
+{ref}`Reporting source positions <user-tools-build-missing-residue-report>`.
+
 Selection syntax, engine choices, cutoffs, units, PBC and provider rejection stay
 native. Numeric group selection in the first three readers differs from atom
 selection in the two bond readers. No visible-structure substitution occurs.

@@ -791,10 +791,12 @@ def _native_documentation(name, module="basic", *, bind_primary=True):
             function.__doc__ += (
                 "The bound primary is the resident MolSys, not the original PDB/BCIF "
                 "file. Pass sequence explicitly as the native chain-ID mapping. "
-                "Without a usable reference, native MolSysMT warns and returns an "
-                "empty dict; that is not a complete-sequence certificate. Returned "
-                "chain indices/insertion positions describe the selected subsystem. "
-                "Reference extraction, selection and backend limitations remain native.\n"
+                "Returned chain indices and insertion positions describe the selected "
+                "subsystem. With return_report=True, the MolSysMT engine also returns "
+                "correspondence to the input hierarchy and reference coverage. "
+                "When the reference is unavailable, the default call warns and returns "
+                "an empty mapping. Report mode records the unavailable reference and "
+                "its unevaluated chains.\n"
             )
         if module == "build" and name in {"get_missing_bonds", "get_disulfide_bonds"}:
             function.__doc__ += (
