@@ -11,6 +11,7 @@ from argdigest import UnknownArgumentError
 from molsysviewer.system_edits import SystemEditPendingError
 
 import molsysmt as msm
+from molsysmt._private.smonitor import StructuralInconsistencyError
 
 puw = msm.pyunitwizard
 NAMES = (
@@ -55,7 +56,7 @@ def view():
             yield result
 
 
-@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("name", (*NAMES, "assess_peptide_junctions"))
 def test_explicit_signature_native_help_and_diagnostic_controls(view, name):
     method = getattr(view.addons.molsysmt.build, name)
     native = inspect.signature(getattr(msm.build, name))
@@ -99,6 +100,59 @@ def test_actual_current_structure_is_explicit_and_source_scene_remain_unchanged(
         getattr(msm.build, name)(primary)
     with pytest.raises(type(expected.value)):
         getattr(view.addons.molsysmt.build, name)()
+
+
+@pytest.mark.parametrize("skip", [False, True])
+@pytest.mark.parametrize("pbc, selection", [(False, None), (True, "all")])
+def test_junction_diagnostic_receives_explicit_groups_structure_and_clashes(
+    view, skip, pbc, selection
+):
+    tools = view.addons.molsysmt
+    primary, scene, status = view.molsys, view.export_state(), tools.get_sync_status()
+    coords = puw.get_value(primary.structures.coordinates, to_unit="nm").copy()
+    ordered = [[3, 4], [1, 2]]
+    pairs = np.array(ordered, dtype=np.int64) if skip else ordered
+    options = dict(
+        selection=selection,
+        structure_index=2,
+        clash_distance=puw.quantity(2.2, "angstrom"),
+        pbc=pbc,
+        skip_digestion=skip,
+    )
+
+    diagnose = tools.build.assess_peptide_junctions
+    report = diagnose(pairs, **options)
+    same(report, msm.build.assess_peptide_junctions(primary, pairs, **options))
+    assert report["schema"] == "molsysmt.peptide_junctions@1"
+    assert report["structure_index"] == 2
+    assert report["group_pairs"].tolist() == [[3, 4], [1, 2]]
+    assert report["adjacent_angles"].shape == (2, 2)
+    assert report["omega"].shape == (2,)
+    if selection is None:
+        assert report["clashes"] is None
+        c, n = report["atom_quartets"][:, 1:3].T
+        np.testing.assert_allclose(
+            report["cn_distance"], np.linalg.norm(coords[2, c] - coords[2, n], axis=1)
+        )
+    else:
+        assert report["clashes"]["clash_distance"] == pytest.approx(0.22)
+    assert diagnose(pairs, skip_digestion=skip)["structure_index"] == 0
+    with pytest.raises(StructuralInconsistencyError, match="amino-acid groups"):
+        diagnose([(0, 1)])
+    assert view.molsys is primary and view.export_state() == scene
+    assert tools.get_sync_status() == status
+    np.testing.assert_array_equal(
+        coords, puw.get_value(primary.structures.coordinates, to_unit="nm")
+    )
+
+
+def test_junction_diagnostic_requires_an_open_loaded_owner():
+    with msv.new_view() as view:
+        diagnose = view.addons.molsysmt.build.assess_peptide_junctions
+        with pytest.raises(ValueError, match="Load a molecular system"):
+            diagnose([(1, 2)])
+    with pytest.raises(RuntimeError, match="closed view"):
+        diagnose([(1, 2)])
 
 
 @pytest.mark.parametrize("selection", [[1, 1], "group_index==1", []])

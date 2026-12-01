@@ -55,10 +55,10 @@ editors: `wrap_to_pbc`, `wrap_to_mic` and `unwrap`, with native independent
 outputs or managed in-place updates. Centered in-place wrapping is received through the native #467 repair; see
 the periodic sections for units and precise limits.
 
-The `view.addons.molsysmt.build` namespace provides eleven read-only tools.
-The first three are:
-`get_residue_chemical_coverage`, `get_covalent_bond_candidates` and
-`get_peptide_bond_candidates`. They return diagnostics/candidates, not prepared
+The `view.addons.molsysmt.build` namespace provides twelve read-only tools.
+The first four are `get_residue_chemical_coverage`,
+`get_covalent_bond_candidates`, `get_peptide_bond_candidates` and
+`assess_peptide_junctions`. They return diagnostics/candidates, not prepared
 systems or assigned bonds. Eight further readers audit missing heavy atoms, bonds,
 residues and terminal cappings, nonstandard groups, indexed hydrogens, solvation
 and disulfide candidates; see the preparation-audit section below. Their native single-structure, exact-template and
@@ -3256,6 +3256,30 @@ a declared bond or chemical validity. No missing atom/bond is assigned and no
 result is colored or adopted. See {ref}`Tutorial_Residue_Chemical_Coverage`,
 {ref}`Tutorial_Covalent_Bond_Candidates` and {ref}`Tutorial_Peptide_Bond_Candidates`.
 
+
+### Measuring explicit peptide junctions
+
+Use `tools.build.assess_peptide_junctions` to measure supplied pairs of
+amino-acid groups in one structure of the loaded system. The experimental
+diagnostic reports the source atom indices, C–N distances in nm, adjacent
+angles and omega torsions in radians. Group pairs stay in the requested
+order. Use `structure_index` to select the source structure. The default
+is structure zero.
+
+```python
+with msv.demo["pentalanine"] as view:
+    geometry = view.addons.molsysmt.build.assess_peptide_junctions(
+        group_pairs=[(1, 2)], structure_index=0
+    )
+    assert geometry["atom_quartets"].shape == (1, 4)
+    assert geometry["cn_distance"].shape == (1,)
+```
+
+An explicit atom `selection` requests the optional close-contact report.
+Native MolSysMT uses the stored bonds to exclude bonded pairs and applies
+minimum-image distances when you request `pbc=True`. The report is a
+read-only measurement of the supplied coordinates. See
+{ref}`the native diagnostic guide <Tutorial_Assess_peptide_junctions>`.
 
 ### Auditing missing content and preparation state
 
