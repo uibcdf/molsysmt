@@ -1,5 +1,6 @@
 """Transfer a ranked PATCHR shortlist into the observed molecular system."""
 
+import sys
 from hashlib import sha256
 from pathlib import Path
 from time import monotonic
@@ -25,6 +26,8 @@ def stage(directory, source, chain, position, names):
 
 
 def _transfer(directory, source, gaps, detection, row, seed):
+    from molsysmt.basic import convert
+
     from .get_missing_residue_coordinates_from_template import (
         get_missing_residue_coordinates_from_template,
     )
@@ -37,10 +40,11 @@ def _transfer(directory, source, gaps, detection, row, seed):
     try:
         if sha256(pdb.read_bytes()).hexdigest() != row["pdb_sha256"]:
             raise ValueError("The predicted PDB does not match the provider result.")
+        donor = convert(pdb, to_form="molsysmt.MolSys", get_missing_bonds=False)
         transfer = get_missing_residue_coordinates_from_template(
             source,
             gaps,
-            pdb,
+            donor,
             detection_report=detection,
             template_source={
                 "provider": "PATCHR",
@@ -82,9 +86,7 @@ def _transfer(directory, source, gaps, detection, row, seed):
     }
 
 
-def attempts(
-    directory, python, limit, deadline, progress, *, source, gaps, detection, seed
-):
+def attempts(directory, limit, deadline, progress, *, source, gaps, detection, seed):
     remaining = deadline - monotonic()
     if remaining <= 0:
         progress["stop_reason"] = "time_budget"
@@ -93,7 +95,7 @@ def attempts(
     request_sha256 = sha256((directory / "plan.json").read_bytes()).hexdigest()
     result = run(
         [
-            str(python),
+            sys.executable,
             "-I",
             str(worker),
             str(directory),
@@ -111,8 +113,8 @@ def attempts(
             "patchr",
             caller=_CALLER,
             message=(
-                f"PATCHR is unavailable in {python}. Install PATCHR studio-v1.2.7 "
-                "in the separate CUDA-enabled Python environment described in the "
+                "Install PATCHR studio-v1.2.7 in the CUDA-enabled Conda environment "
+                "running MolSysMT, following the instructions in the "
                 "MolSysMT loop modeling user guide."
             ),
         )

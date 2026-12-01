@@ -137,25 +137,17 @@ quality depend on the observed flanks and the chosen generator.
 
 ### Using ProMod3 for a fragment shortlist
 
-Install ProMod3 in a separate Conda environment. The Linux x86-64 profile
-uses ProMod3 3.7.1, OpenStructure 2.12.0 and Python 3.12. Supply the path to
-that environment's Python executable when selecting the engine.
-[ProMod3 packages](https://anaconda.org/bioconda/promod3/files).
+Install ProMod3 in the Conda environment where you run MolSysMT. The
+qualified Linux x86-64 profile uses ProMod3 3.7.1, OpenStructure 2.12.0 and
+Python 3.12. [ProMod3 packages](https://anaconda.org/bioconda/promod3/files).
 
 ```bash
-conda create --name molsysmt-promod3 --override-channels \
-    --channel conda-forge --channel bioconda \
-    python=3.12 promod3=3.7.1 openstructure=2.12.0
+conda install -c conda-forge -c bioconda promod3=3.7.1 openstructure=2.12.0
 ```
 
 ```python
-from pathlib import Path
-
-# Use the path from `conda env list` for your ProMod3 environment.
-provider_python = Path("/path/to/molsysmt-promod3/bin/python")
 trial = msm.build.model_missing_loop(
-    molsys, gap, engine="ProMod3", engine_python=provider_python,
-    max_attempts=12, max_seconds=60,
+    molsys, gap, engine="ProMod3", max_attempts=12, max_seconds=60,
 )
 accepted_indices = trial["report"]["accepted_candidate_indices"]
 ```
@@ -181,14 +173,14 @@ geometry checks and still differ substantially from the experimental loop.
 ### Using PATCHR for Boltz-2 inpainting
 
 Select `engine="PATCHR"` to model one internal gap of standard amino acids.
-The experimental adapter uses a separate Python 3.11 or 3.12 environment
-with a CUDA-enabled PyTorch installation. The qualified Linux environment
-uses Python 3.12 and the CLI from the PATCHR Studio 1.2.7 source release.
-Install the CLI into that dedicated environment from the upstream source.
+Install PATCHR and CUDA-enabled PyTorch in the Conda environment where
+you run MolSysMT. PATCHR Studio 1.2.7 declares support for Python 3.11
+and 3.12. The qualified GPU profile uses Python 3.12. Install the CLI
+from the upstream release source in the active environment.
 [PATCHR release](https://github.com/DeepFoldProtein/patchr/releases/tag/studio-v1.2.7).
 
 ```bash
-/path/to/patchr-env/bin/python -m pip install \
+python -m pip install \
     'patchr @ git+https://github.com/DeepFoldProtein/patchr.git@6c161b155b52e1cdee3496b0beac40306793f4c7'
 ```
 
@@ -202,11 +194,8 @@ MolSysMT environment uses Biopython for sequence alignment.
 [Boltz-2 assets](https://huggingface.co/boltz-community/boltz-2/tree/6fdef46d763fee7fbb83ca5501ccceff43b85607).
 
 ```python
-from pathlib import Path
-
 trial = msm.build.model_missing_loop(
     molsys, gap, engine="PATCHR",
-    engine_python=Path("/path/to/patchr-env/bin/python"),
     max_attempts=1, max_seconds=150, random_seed=689,
 )
 accepted_indices = trial["report"]["accepted_candidate_indices"]

@@ -33,7 +33,7 @@ def stage_chain(directory, source, chain, position, names, *, provider):
     template.structures.alternate_location = None
     pdb = directory / "observed.pdb"
     convert(template, to_form=str(pdb))
-    exported = convert(pdb, to_form="molsysmt.MolSys")
+    exported = convert(pdb, to_form="molsysmt.MolSys", get_missing_bonds=False)
     if (
         list(exported.topology.atoms.atom_name)
         != list(template.topology.atoms.atom_name)

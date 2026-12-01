@@ -1,6 +1,3 @@
-import os
-from pathlib import Path
-
 from depdigest import dep_digest
 from smonitor import signal
 
@@ -13,6 +10,9 @@ from molsysmt._private.smonitor import ArgumentError, NotImplementedMethodError
 @arg_digest(**DIGEST_OPTIONS)
 @dep_digest("pdbfixer", when={"engine": "PDBFixer"})
 @dep_digest("openmm", when={"engine": "PDBFixer"})
+@dep_digest("promod3", when={"engine": "ProMod3"})
+@dep_digest("ost", when={"engine": "ProMod3"})
+@dep_digest("boltz.patchr_cli", when={"engine": "PATCHR"})
 @dep_digest("Bio", when={"engine": "PATCHR"})
 def model_missing_loop(
     molecular_system,
@@ -20,7 +20,6 @@ def model_missing_loop(
     *,
     detection_report=None,
     engine="PDBFixer",
-    engine_python=None,
     max_attempts=3,
     max_seconds=60.0,
     random_seed=0,
@@ -48,10 +47,6 @@ def model_missing_loop(
         and reconstructs the heavy side-chain atoms of the ranked proposals.
         PATCHR uses Boltz-2 inpainting on a CUDA GPU, conditioning on the
         observed chain and ranking samples by model confidence.
-    engine_python : str, path-like, or None, default=None
-        Path to the Python executable in the separate ProMod3 or PATCHR
-        environment. Required for those engines. PDBFixer uses the current
-        interpreter.
     max_attempts : int, default=3
         Maximum number of provider attempts, including timed-out, failed or
         duplicate candidates. For ProMod3 this caps the ranked proposals
@@ -95,7 +90,9 @@ def model_missing_loop(
 
     Notes
     -----
-    The supplied environment stays fixed in Cartesian space. Make periodic
+    Install the optional provider in the Conda environment running MolSysMT.
+    Candidate generation runs in a subprocess using the current interpreter.
+    The supplied molecular environment stays fixed in Cartesian space. Make periodic
     chains whole before selecting this profile. PDBFixer uses a separate
     process for each attempt. ProMod3 transports the selected chain's heavy
     atoms by PDB to one process and assesses its shortlist against the
@@ -165,28 +162,6 @@ def model_missing_loop(
             caller=caller,
             message="The PATCHR seed must be in the interval 0 to 2**32 - 1.",
         )
-    if engine in {"ProMod3", "PATCHR"}:
-        if engine_python is None:
-            raise ArgumentError(
-                "engine_python",
-                caller=caller,
-                message=f"Supply the Python executable of the {engine} environment.",
-            )
-        # Preserve virtual-environment executable symlinks and their prefixes.
-        engine_python = Path(engine_python).expanduser().absolute()
-        if not engine_python.is_file() or not os.access(engine_python, os.X_OK):
-            raise ArgumentError(
-                "engine_python",
-                caller=caller,
-                value=engine_python,
-                message="The path must name an executable Python interpreter.",
-            )
-    elif engine_python is not None:
-        raise ArgumentError(
-            "engine_python",
-            caller=caller,
-            message="An explicit interpreter is supported for ProMod3 and PATCHR.",
-        )
     from ._loop_modeling import model
 
     return model(
@@ -198,5 +173,4 @@ def model_missing_loop(
         random_seed,
         clash_distance,
         engine,
-        engine_python,
     )

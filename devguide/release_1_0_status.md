@@ -626,8 +626,8 @@ committed drivers and evidence from a clean checkout. The measured checkpoints
 are `a6600f4e8` for fixed-environment relaxation, `cf88578e1` for ranking the
 same refined candidates, and `62f7ea718` for the paired CCD and KIC comparison.
 
-- **Public route.** `build.model_missing_loop(engine="ProMod3", engine_python=...)`
-  is experimental and takes the path to the separate interpreter. The
+- **Public route.** `build.model_missing_loop(engine="ProMod3")`
+  is experimental and uses the ProMod3 installed in the current Conda environment. The
   PDBFixer default and the registration of optional engines are described in
   the [integration section](#experimental-promod3-integration-and-held-out-controls).
 - **Benchmark baseline.** Use ProMod3 fragment generation with CCD, the
@@ -660,9 +660,8 @@ same refined candidates, and `62f7ea718` for the paired CCD and KIC comparison.
   [IMP comparison](#comparing-dope-and-fisermelo-preselection).
 
 For a fresh replay, set `references` to the directory with the two
-[reference mmCIF files](#experimental-promod3-integration-and-held-out-controls)
-and set `PROMOD3_PYTHON` to the executable in the separate ProMod3 environment.
-Run the remaining Python commands in the MolSysMT development environment.
+[reference mmCIF files](#experimental-promod3-integration-and-held-out-controls).
+Run the commands in the MolSysMT Conda environment with ProMod3 installed.
 Create a new scratch directory for each case. This rebuilds the staged input,
 the donor-screened CCD assessment, the clash diagnosis and the nested ranking
 plan needed by the later relaxation and KIC commands.
@@ -676,7 +675,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_TH
 export OPENMM_DEFAULT_PLATFORM=CPU OPENMM_CPU_THREADS=1
 python -m devtools.scripts.qualify_loop_candidates stage \
     "$case_id" "$run_dir/case" --reference-directory "$references"
-timeout 60s "$PROMOD3_PYTHON" devtools/scripts/_promod3_loop_benchmark.py \
+timeout 60s python devtools/scripts/_promod3_loop_benchmark.py \
     "$run_dir/case" "$run_dir/ccd.json" --limit "$limit"
 python -m devtools.scripts.qualify_loop_candidates assess \
     "$run_dir/case" "$run_dir/ccd-assessment.json" --batch "$run_dir/ccd.json" \
@@ -755,8 +754,8 @@ explicit source atom and group maps. The stage verifies the written PDB's
 inventory and coordinate precision. It also writes a Remodel blueprint. The
 complete observed MolSys remains the reference for assessment.
 
-From the repository root, set `PROMOD3_PYTHON` to the interpreter of the
-separate ProMod3 environment. The historical fragment run used ProMod3 3.7.1
+From the repository root, use the active Conda environment with MolSysMT
+and ProMod3 installed. The historical fragment run used ProMod3 3.7.1
 and OpenStructure 2.12.0 in Python 3.12. The exact Conda builds and package
 hashes are in the [comparison record](../devtools/data/loop_provider_comparison_20261129.json).
 In a bounded, admitted execution use the following commands.
@@ -765,7 +764,7 @@ In a bounded, admitted execution use the following commands.
 run_dir=$(mktemp -d)
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python devtools/scripts/qualify_loop_candidates.py stage trp-cage-1 "$run_dir/case"
-timeout 60s "$PROMOD3_PYTHON" devtools/scripts/_promod3_loop_benchmark.py \
+timeout 60s python devtools/scripts/_promod3_loop_benchmark.py \
     "$run_dir/case" "$run_dir/promod3.json" --limit 12
 python devtools/scripts/qualify_loop_candidates.py assess \
     "$run_dir/case" "$run_dir/assessment.json" --batch "$run_dir/promod3.json"
@@ -879,21 +878,18 @@ installation and build locations had no compiled Remodel executable.
 
 #### Experimental ProMod3 integration and held-out controls
 
-Select `build.model_missing_loop(engine="ProMod3", engine_python=...)` and
-name the Python executable of a separate ProMod3 Conda environment. The
+Select `build.model_missing_loop(engine="ProMod3")` with ProMod3 and
+OpenStructure installed in the Conda environment running MolSysMT. The
 [installation and example](../docs/content/user/tools/build/add_missing_residues.md#using-promod3-for-a-fragment-shortlist)
-use the Linux x86-64 Bioconda builds above. ProMod3 and OpenStructure are
-optional external runtime requirements of that interpreter. The MolSysMT
-Python installation retains its normal dependency contract. Its PDBFixer
-branch keeps the existing DepDigest guards and remains the default.
+use the Linux x86-64 Bioconda builds. DepDigest guards both soft dependencies
+when ProMod3 is selected.
 
 The isolated process reads a PDB with verified chain order and an explicit
 gap alignment. MolSysMT validates and assesses the returned coordinates in
 nm against the full original system. The report records atom and group
 transport maps, build versions, fragment donors, scores, database hashes,
-the proposal budget and the termination reason. A missing library in the
-selected interpreter, a failed worker and a timed-out worker have distinct
-outcomes. The candidate generator is shared by the public operation and the
+the proposal budget and the termination reason. Failed dependency discovery, worker errors and worker timeouts have
+distinct outcomes. The candidate generator is shared by the public operation and the
 benchmark. ProMod3 and CCD are credited in the returned report and through
 Ackredit when available. [Contract tests](../tests/build/test_model_missing_loop.py).
 
@@ -1200,7 +1196,7 @@ To repeat generation, use the staged case, its original CCD assessment and
 the frozen ranking plan from the preceding comparison.
 
 ```bash
-timeout 60s "$PROMOD3_PYTHON" devtools/scripts/_promod3_kic_benchmark.py \
+timeout 60s python devtools/scripts/_promod3_kic_benchmark.py \
     "$case_dir" "$ccd_assessment" "$ranking_plan" "$run_dir/kic-batch.json"
 python -m devtools.scripts.qualify_loop_candidates assess \
     "$case_dir" "$run_dir/kic-assessment.json" --batch "$run_dir/kic-batch.json" \
@@ -1327,7 +1323,7 @@ the benchmark and the MolSysMT diagnosis.
 run_dir=$(mktemp -d)
 python -m devtools.scripts.qualify_loop_candidates stage \
     7rsa-11 "$run_dir/case" --reference-directory "$references"
-timeout -k 5s 150s "$PROMOD3_PYTHON" -IB devtools/scripts/_promod3_monte_carlo_benchmark.py \
+timeout -k 5s 150s python -IB devtools/scripts/_promod3_monte_carlo_benchmark.py \
     "$run_dir/case" "$run_dir/batch.json" --attempts 6 --steps 5000 --seed 711
 python -m devtools.scripts.qualify_loop_candidates assess \
     "$run_dir/case" "$run_dir/assessment.json" --batch "$run_dir/batch.json" \
@@ -1655,12 +1651,13 @@ and occupancies on the expanded atom axis.
 
 #### Experimental PATCHR integration
 
-Select `build.model_missing_loop(engine="PATCHR", engine_python=...)` for
-Boltz-2 inpainting in a separate local CUDA Python environment. The qualified
-CLI installs from the published PATCHR Studio 1.2.7 source release
-(`patchr` distribution 1.0.0, Python 3.12). The adapter runs that interpreter
-in isolated mode and uses the prepopulated Boltz-2 structure cache
-(`BOLTZ_CACHE`). The caller's environment uses Biopython for transfer.
+Select `build.model_missing_loop(engine="PATCHR")` for Boltz-2 inpainting.
+Install the PATCHR CLI and CUDA-enabled PyTorch in the Conda environment
+running MolSysMT. DepDigest checks the PATCHR module and Biopython for this
+route. The CLI comes from the published PATCHR Studio 1.2.7 source release
+(`patchr` distribution 1.0.0, Python 3.11–3.12). The worker runs the current
+interpreter in isolated mode and uses the prepopulated Boltz-2 structure
+cache selected by `BOLTZ_CACHE`.
 The supported route is installation from the release source using pip.
 MolSysMT extras, Conda and remote-service routes are disabled for this
 profile. The caller can transfer a saved PDB with
@@ -1679,11 +1676,11 @@ files are released after assessment. The worker reports missing installed
 software, unavailable CUDA and unavailable weights separately from
 execution or transfer failures. Each call uses the explicitly selected engine.
 
-**Installed-provider check.** Call `load_case("7rsa-11", reference_directory)`
+**Initial installed-provider pilot.** Call `load_case("7rsa-11", reference_directory)`
 from `devtools/scripts/qualify_loop_candidates.py` with the pinned 7RSA
 mmCIF, then pass the observed system, gap and detection report to the
 public API. With one sample, seed 689 and a 150 s budget, a wheel built
-from the release source ran in the explicit interpreter on one RTX 2080
+from the release source ran in the pilot environment on one RTX 2080
 Ti (CUDA 12.9, FP32). The public route took 83.62 s, returned one
 admissible model and reproduced the direct CLI pilot's 0.569 Å RMSD
 against residues 14–24 of the reference. Insertion left all 1,937
@@ -1694,6 +1691,16 @@ versions are in the receipt. The isolated service used one CPU core and
 peaked at 6 GiB host memory.
 [Public API measurements](../devtools/data/loop_patchr_public_qualification_20261201.json) ·
 [Direct CLI baseline](../devtools/data/loop_patchr_gpu_qualification_20261130.json).
+
+**Current-environment replay.** The public selector was replayed with
+MolSysMT and PATCHR using the same Python 3.12.12 interpreter in the test
+environment built on Conda. It yielded the same raw ModelCIF and transferred
+PDB checksums, 0.569 Å loop RMSD and 1,937 exactly retained atom coordinates
+in 77.90 s. ProMod3 3.7.1 and OpenStructure 2.12.0 ran with MolSysMT in a
+single Python 3.12.16 Conda prefix. The public call on 1CEN returned an
+admissible candidate in 12.34 s with all 3,048 atom coordinates retained
+exactly. The worker located both packaged databases from that prefix.
+[Replay receipts](../devtools/data/loop_patchr_public_qualification_20261201.json).
 
 The [contract tests](../tests/build/test_model_missing_loop.py) exercise
 explicit selection, request identity, masking in repeated sequences,

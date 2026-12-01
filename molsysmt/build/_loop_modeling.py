@@ -197,7 +197,6 @@ def model(
     random_seed,
     clash_distance,
     engine,
-    engine_python,
 ):
     from molsysmt import __version__
     from molsysmt._private.scientific_attribution import credit_executed_software
@@ -270,11 +269,9 @@ def model(
                 json.dumps(plan, allow_nan=False), encoding="utf-8"
             )
             progress["provider_input"] = plan
-            progress["provider_route"] = "external_python"
-            progress["engine_python"] = str(engine_python)
+            progress["provider_route"] = "current_environment_subprocess"
             proposals = route.attempts(
                 directory,
-                engine_python,
                 max_attempts,
                 deadline,
                 progress,

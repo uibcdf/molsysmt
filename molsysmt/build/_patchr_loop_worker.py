@@ -1,4 +1,4 @@
-"""Run the qualified PATCHR Boltz-2 profile in its own Python environment."""
+"""Run the qualified PATCHR Boltz-2 profile in an isolated process."""
 
 import argparse
 import json
@@ -230,7 +230,7 @@ def _run(directory, limit, seed):
     if not torch.cuda.is_available():
         return {
             "status": "provider_unavailable",
-            "message": "PATCHR requires a CUDA GPU visible to the selected Python environment.",
+            "message": "PATCHR requires a CUDA GPU visible to the current Conda environment.",
         }
     cache = Path(os.environ.get("BOLTZ_CACHE", "~/.boltz")).expanduser().absolute()
     try:

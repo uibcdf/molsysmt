@@ -1,5 +1,6 @@
-"""Stage a chain and receive a ranked shortlist from an explicit interpreter."""
+"""Stage a chain and receive a ranked shortlist from the current Python environment."""
 
+import sys
 from hashlib import sha256
 from pathlib import Path
 from time import monotonic
@@ -18,7 +19,8 @@ def stage(directory, source, chain, position, names):
         **stage_chain(directory, source, chain, position, names, provider="ProMod3"),
     }
 
-def attempts(directory, python, limit, deadline, progress):
+
+def attempts(directory, limit, deadline, progress):
     remaining = deadline - monotonic()
     if remaining <= 0:
         progress["stop_reason"] = "time_budget"
@@ -26,7 +28,7 @@ def attempts(directory, python, limit, deadline, progress):
     worker = Path(__file__).with_name("_promod3_loop_worker.py")
     result = run(
         [
-            str(python),
+            sys.executable,
             "-I",
             str(worker),
             str(directory),
@@ -41,7 +43,7 @@ def attempts(directory, python, limit, deadline, progress):
         raise LibraryNotFoundError(
             result["library"],
             caller=_CALLER,
-            message=f"{result['library']} is unavailable in {python}. Use the ProMod3 Conda environment.",
+            message=f"{result['library']} is unavailable to the loop worker. Install ProMod3 and OpenStructure in the Conda environment running MolSysMT.",
         )
     if result["status"] != "modelled":
         progress["stop_reason"] = result["status"]

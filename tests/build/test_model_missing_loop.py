@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 from hashlib import sha256
+from inspect import signature
 from pathlib import Path
 
 import numpy as np
@@ -163,12 +164,56 @@ def test_loop_screen_rejects_coplanar_and_inverted_alpha_carbons(
     assert not changed["passes_geometry_screen"]
 
 
-def test_promod3_uses_explicit_interpreter_and_reports_fragment_provenance(
-    promod3_control, monkeypatch
+@pytest.fixture
+def loop_provider_availability(monkeypatch):
+    from depdigest.core import checker
+
+    installed = checker.is_installed
+    providers = {"promod3", "ost", "boltz.patchr_cli"}
+
+    def set_missing(*missing):
+        def available(name):
+            return name not in missing if name in providers else installed(name)
+
+        monkeypatch.setattr(checker, "is_installed", available)
+
+    set_missing()
+    return set_missing
+
+
+@pytest.mark.parametrize(
+    "engine, missing, hint",
+    [
+        ("ProMod3", "promod3", "conda install -c bioconda promod3"),
+        ("ProMod3", "ost", "conda install -c bioconda openstructure"),
+        ("PATCHR", "boltz.patchr_cli", "boltz.patchr_cli"),
+    ],
+)
+def test_optional_loop_engine_is_checked_before_launch(
+    promod3_control, loop_provider_availability, monkeypatch, engine, missing, hint
+):
+    if engine == "PATCHR":
+        pytest.importorskip("Bio")
+    source, gap, _ = promod3_control
+    loop_provider_availability(missing)
+
+    def unexpected_worker(*args, **kwargs):
+        pytest.fail("An unavailable engine should not start a subprocess.")
+
+    monkeypatch.setattr(subprocess, "run", unexpected_worker)
+    with pytest.raises(LibraryNotFoundError, match=hint):
+        msm.build.model_missing_loop(source, gap, engine=engine)
+
+
+def test_loop_api_uses_the_current_environment():
+    assert "engine_python" not in signature(msm.build.model_missing_loop).parameters
+
+
+def test_promod3_uses_current_interpreter_and_reports_fragment_provenance(
+    promod3_control, monkeypatch, loop_provider_availability
 ):
     source, gap, points = promod3_control
     before = source.structures.coordinates.copy()
-    engine_python = Path(sys.executable)
     active = puw.get_value(before, to_unit="nm")[0, 0]
     source.structures.alternate_location = [
         {
@@ -182,7 +227,7 @@ def test_promod3_uses_explicit_interpreter_and_reports_fragment_provenance(
     ]
 
     def run(command, **options):
-        assert command[:2] == [str(engine_python), "-I"]
+        assert command[:2] == [sys.executable, "-I"]
         assert command[-2:] == ["--limit", "2"]
         assert 0 < options["timeout"] < 10
         assert options["env"]["OMP_NUM_THREADS"] == "1"
@@ -222,12 +267,11 @@ def test_promod3_uses_explicit_interpreter_and_reports_fragment_provenance(
         source,
         gap,
         engine="ProMod3",
-        engine_python=engine_python,
         max_attempts=2,
         max_seconds=10,
     )
     report = result["report"]
-    assert report["provider_route"] == "external_python"
+    assert report["provider_route"] == "current_environment_subprocess"
     assert report["software"]["promod3"] == "3.7.1"
     assert report["provider_input"]["environment_n_atoms"] == source.get_n_atoms()
     assert report["provider_search"]["database_sha256"]["frag_db.dat"] == "control"
@@ -255,7 +299,9 @@ def test_promod3_uses_explicit_interpreter_and_reports_fragment_provenance(
 @pytest.mark.parametrize(
     "failure", ["time_budget", "provider_error", "missing_library"]
 )
-def test_promod3_distinguishes_worker_failures(promod3_control, monkeypatch, failure):
+def test_promod3_distinguishes_worker_failures(
+    promod3_control, monkeypatch, loop_provider_availability, failure
+):
     source, gap, _ = promod3_control
 
     def run(command, **options):
@@ -268,9 +314,11 @@ def test_promod3_distinguishes_worker_failures(promod3_control, monkeypatch, fai
         return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(subprocess, "run", run)
-    options = {"engine": "ProMod3", "engine_python": sys.executable}
+    options = {"engine": "ProMod3"}
     if failure == "missing_library":
-        with pytest.raises(LibraryNotFoundError, match="ProMod3 Conda environment"):
+        with pytest.raises(
+            LibraryNotFoundError, match="Conda environment running MolSysMT"
+        ):
             msm.build.model_missing_loop(source, gap, **options)
     else:
         result = msm.build.model_missing_loop(source, gap, **options)
@@ -279,17 +327,12 @@ def test_promod3_distinguishes_worker_failures(promod3_control, monkeypatch, fai
         assert [row["status"] for row in result["report"]["attempts"]] == [failure]
 
 
-def test_promod3_requires_an_executable_at_the_declared_path(promod3_control, tmp_path):
+def test_deterministic_promod3_rejects_a_seed(
+    promod3_control, loop_provider_availability
+):
     source, gap, _ = promod3_control
-    for engine_python in (None, tmp_path / "missing-python"):
-        with pytest.raises(ArgumentError, match="Python"):
-            msm.build.model_missing_loop(
-                source, gap, engine="ProMod3", engine_python=engine_python
-            )
     with pytest.raises(ArgumentError, match="uses no seed"):
-        msm.build.model_missing_loop(
-            source, gap, engine="ProMod3", engine_python=sys.executable, random_seed=7
-        )
+        msm.build.model_missing_loop(source, gap, engine="ProMod3", random_seed=7)
 
 
 def test_patchr_masks_the_requested_position_in_a_repeated_sequence(tmp_path):
@@ -316,7 +359,7 @@ def test_patchr_masks_the_requested_position_in_a_repeated_sequence(tmp_path):
 
 
 def test_patchr_transfers_ranked_proposals_and_preserves_observed_atoms(
-    promod3_control, monkeypatch
+    promod3_control, monkeypatch, loop_provider_availability
 ):
     pytest.importorskip("Bio")
     source, gap, _ = promod3_control
@@ -324,10 +367,9 @@ def test_patchr_transfers_ranked_proposals_and_preserves_observed_atoms(
         msm.systems["Trp-Cage"]["1l2y.bcif.gz"], structure_indices=[0]
     )
     before = puw.get_value(source.structures.coordinates, to_unit="nm").copy()
-    executable = Path(sys.executable)
 
     def run(command, **options):
-        assert command[:2] == [str(executable), "-I"]
+        assert command[:2] == [sys.executable, "-I"]
         assert command[-4:] == ["--limit", "3", "--seed", "19"]
         assert 0 < options["timeout"] < 12
         directory = Path(command[3])
@@ -374,14 +416,13 @@ def test_patchr_transfers_ranked_proposals_and_preserves_observed_atoms(
         source,
         gap,
         engine="patchr",
-        engine_python=executable,
         max_attempts=3,
         max_seconds=12,
         random_seed=19,
     )
     report = result["report"]
     assert report["platform"] == "CUDA"
-    assert report["engine_python"] == str(executable)
+    assert report["provider_route"] == "current_environment_subprocess"
     assert [attempt["rank"] for attempt in report["attempts"]] == [0, 1, 2]
     assert [attempt["status"] for attempt in report["attempts"]] == [
         "modelled",
@@ -428,7 +469,7 @@ def test_patchr_transfers_ranked_proposals_and_preserves_observed_atoms(
     ],
 )
 def test_patchr_reports_requested_provider_failures(
-    promod3_control, monkeypatch, failure
+    promod3_control, monkeypatch, loop_provider_availability, failure
 ):
     pytest.importorskip("Bio")
     source, gap, _ = promod3_control
@@ -451,7 +492,7 @@ def test_patchr_reports_requested_provider_failures(
         return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(subprocess, "run", run)
-    options = {"engine": "PATCHR", "engine_python": sys.executable}
+    options = {"engine": "PATCHR"}
     if failure == "missing_library":
         with pytest.raises(LibraryNotFoundError, match="studio-v1.2.7"):
             msm.build.model_missing_loop(source, gap, **options)
@@ -466,19 +507,8 @@ def test_patchr_reports_requested_provider_failures(
     assert Path(calls[0][2]).name == "_patchr_loop_worker.py"
 
 
-def test_patchr_validates_interpreter_and_seed(promod3_control, tmp_path):
+def test_patchr_validates_seed(promod3_control, loop_provider_availability):
     pytest.importorskip("Bio")
     source, gap, _ = promod3_control
-    for engine_python in (None, tmp_path / "missing-python"):
-        with pytest.raises(ArgumentError, match="Python"):
-            msm.build.model_missing_loop(
-                source, gap, engine="PATCHR", engine_python=engine_python
-            )
     with pytest.raises(ArgumentError, match="PATCHR seed"):
-        msm.build.model_missing_loop(
-            source,
-            gap,
-            engine="PATCHR",
-            engine_python=sys.executable,
-            random_seed=2**32,
-        )
+        msm.build.model_missing_loop(source, gap, engine="PATCHR", random_seed=2**32)

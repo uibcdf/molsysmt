@@ -1,4 +1,4 @@
-"""Generate a bounded fragment shortlist in the selected ProMod3 environment."""
+"""Generate a bounded fragment shortlist in an isolated process."""
 
 import argparse
 import json
@@ -102,6 +102,15 @@ def fragment_identity(candidates, index, structure_db):
 
 
 def run(directory, limit, filter_donors=None):
+    share = Path(sys.prefix) / "share"
+    for variable, package_name in (
+        ("OST_SHARED_DATA_PATH", "openstructure"),
+        ("PROMOD3_SHARED_DATA_PATH", "promod3"),
+    ):
+        packaged_data = share / package_name
+        if packaged_data.is_dir():
+            os.environ.setdefault(variable, str(packaged_data))
+
     from promod3 import loop, modelling
 
     started = perf_counter()
