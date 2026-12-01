@@ -20,6 +20,7 @@ class _H5MSMTools:
         "write",
         "read_layers",
         "read_axis_sizes",
+        "read_structure_column",
         "write_layers",
         "append_structures",
         "migrate_04_to_05",
@@ -83,6 +84,22 @@ class _H5MSMTools:
 
         self._owner._view()
         return read_axis_sizes(filename=filename, skip_digestion=skip_digestion)
+
+    @_native_documentation("read_structure_column", module="h5msm", bind_primary=False)
+    @signal(tags=["addon", "io"])
+    @arg_digest(config="molsysviewer_molsysmt._argdigest")
+    def read_structure_column(
+        self, filename, name, structure_indices="all", *, skip_digestion=False
+    ):
+        from molsysmt.h5msm import read_structure_column
+
+        self._owner._view()
+        return read_structure_column(
+            filename=filename,
+            name=name,
+            structure_indices=structure_indices,
+            skip_digestion=skip_digestion,
+        )
 
     @_native_documentation("write_layers", module="h5msm", bind_primary=False)
     @signal(tags=["addon", "io"])

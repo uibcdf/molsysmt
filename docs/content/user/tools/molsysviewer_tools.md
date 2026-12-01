@@ -5017,6 +5017,11 @@ Viewer scene/session save or a browser download.
 - `read_axis_sizes(filename)` reads declared axis sizes from schema metadata,
   without materializing domain arrays. Equal sizes do not establish correspondence
   or full payload validity.
+- `read_structure_column(filename, name, structure_indices="all")` is an
+  experimental reader for one named scalar column in an H5MSM 1.0 file. It
+  reads the requested rows in order, including repeats, without loading
+  coordinates or other column payloads. The report includes values, stored
+  units, coverage, current status and provenance.
 - `write_layers(output_filename, *, topology=None, chemical_states=None,
   structures=None, molecular_mechanics=None, mechanics_n_atoms=None,
   format_version="1.0", interactions=None, associations=None)` writes only explicit
@@ -5042,6 +5047,7 @@ inputs/files must remain stable during calls; the view's molecular edit lock doe
 not lock those resources. See {func}`molsysmt.h5msm.read`,
 {func}`molsysmt.h5msm.write`, {func}`molsysmt.h5msm.read_layers`,
 {func}`molsysmt.h5msm.write_layers`, {func}`molsysmt.h5msm.read_axis_sizes`,
+{func}`molsysmt.h5msm.read_structure_column`,
 {func}`molsysmt.h5msm.append_structures`,
 {func}`molsysmt.h5msm.migrate_04_to_05` and {func}`molsysmt.h5msm.migrate_to_05`.
 
@@ -5061,6 +5067,15 @@ with TemporaryDirectory() as directory, msv.new_view() as view:
     restored = files.read(path)
     assert restored.structures.n_structures == 4
     assert restored.topology is None and view.molsys is None
+
+    columns_path = Path(directory) / "columns.h5msm"
+    times.set_column("replica", ["A", "B"])
+    files.write_layers(columns_path, structures=times)
+    rows = files.read_structure_column(
+        columns_path, "replica", structure_indices=[1, 0, 1]
+    )
+    assert rows["values"].tolist() == ["B", "A", "B"]
+    assert view.molsys is None
 ```
 
 ## Inspecting submitted FASTA records without admitting a molecular system
