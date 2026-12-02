@@ -531,10 +531,20 @@ structures in order `[3, 0, 2, 1]` at chemical state 0. The maximum gap
 against the saved CUDA double signed terms was 0.000181 kJ/mol, within
 the control's 0.01 kJ/mol tolerance.
 
-The developer verifier also compared improper torsions by mapped carrier
-indices, allowing full reversal. The positive partner files retained their
-impropers. The original negative files reordered two impropers per partner.
-The general parameter-inheritance operation remains open under #711.
+BindingMT independently received the three imports in `7993e598`. Reversing
+the 2,621-atom carrier axis preserved the energies with recomposed maps and
+the original maps were rejected against that axis.
+
+`molecular_mechanics.compare_amber_parameter_inheritance` now compares
+each imported partner with the corresponding population of the imported
+reference. It checks stored bonded terms with multiplicity, compiled
+particle and GB parameters, exclusions, scaled 1–4 terms and the effective
+12–6 coefficients for accessible pairs. Both positive partners pass. The
+receptor check covers 3,372,331 accessible pairs and the ligand check covers
+72. The original negative reports exactly two reordered improper torsions
+per partner on the carrier axis. The verifier checks the reported quartets
+against the independent ordered-improper control. Deriving parameterized
+partners from one input remains a later extension under #711.
 [Public import call](../docs/content/user/tools/molecular_mechanics/get_model_recipe.md) ·
 [Control verifier](../devtools/scripts/verify_amber_obc2_ace_control.py)
 

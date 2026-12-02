@@ -113,3 +113,129 @@ def test_import_uses_the_assigned_state_graph(dry_amber):
         msm.molecular_mechanics.import_amber_model(
             carrier, path, atom_map, structure_indices=[1]
         )
+
+
+@pytest.mark.parametrize(
+    "family", ["charge", "gb", "bond", "cross_lj", "exclusion", "scaled_14", "improper"]
+)
+def test_parameter_inheritance_reports_changed_terms(dry_amber, tmp_path, family):
+    from itertools import combinations
+
+    import openmm
+    from parmed.amber import AmberFormat
+    from parmed.constants import PrmtopPointers
+
+    path, carrier, atom_map, _ = dry_amber
+    receive = msm.molecular_mechanics.import_amber_model
+    compare = msm.molecular_mechanics.compare_amber_parameter_inheritance
+    reference = receive(carrier, path, atom_map)
+    unchanged = compare(reference, receive(carrier, path, atom_map))
+    assert unchanged["inherited"]
+    assert unchanged["checked"]["n_accessible_lj_pairs"] > 1
+    raw = AmberFormat(str(path))
+    data = raw.parm_data
+    if family == "charge":
+        data["CHARGE"][0] += 0.02
+        expected = "particle_parameters"
+    elif family == "gb":
+        data["RADII"][0] += 0.02
+        data["SCREEN"][0] += 0.01
+        expected = "particle_parameters"
+    elif family == "bond":
+        data["BOND_EQUIL_VALUE"][0] += 0.02
+        expected = "bond"
+    elif family in {"cross_lj", "exclusion"}:
+        nb = next(
+            f
+            for f in reference["system"].getForces()
+            if isinstance(f, openmm.NonbondedForce)
+        )
+        excluded = {
+            frozenset(nb.getExceptionParameters(i)[:2])
+            for i in range(nb.getNumExceptions())
+        }
+        types = data["ATOM_TYPE_INDEX"]
+        first, second = next(
+            (i, j)
+            for i, j in combinations(range(len(types)), 2)
+            if types[i] != types[j] and {i, j} not in excluded
+        )
+        if family == "cross_lj":
+            n_types = data["POINTERS"][PrmtopPointers.NTYPES]
+            offset = (types[first] - 1) * n_types + types[second] - 1
+            parameter = data["NONBONDED_PARM_INDEX"][offset] - 1
+            data["LENNARD_JONES_ACOEF"][parameter] *= 1.1
+            expected = "lennard_jones_12_6"
+        else:
+            excluded_counts = data["NUMBER_EXCLUDED_ATOMS"]
+            position = sum(excluded_counts[: first + 1])
+            data["EXCLUDED_ATOMS_LIST"].insert(position, second + 1)
+            excluded_counts[first] += 1
+            data["POINTERS"][PrmtopPointers.NEXT] += 1
+            expected = "exclusion"
+    elif family == "scaled_14":
+        size = len(data["DIHEDRAL_FORCE_CONSTANT"])
+        if "SCEE_SCALE_FACTOR" not in data:
+            raw.add_flag("SCEE_SCALE_FACTOR", "5E16.8", data=[1.2] * size)
+        data["SCEE_SCALE_FACTOR"][:] = [1.7] * size
+        expected = "scaled_14"
+    else:
+        terms = data["DIHEDRALS_INC_HYDROGEN"] + data["DIHEDRALS_WITHOUT_HYDROGEN"]
+        index = next(
+            i
+            for i in range(0, len(terms), 5)
+            if terms[i + 2] < 0 and terms[i + 3] < 0 and terms[i] and terms[i + 1]
+        )
+        terms[index], terms[index + 1] = terms[index + 1], terms[index]
+        split = len(data["DIHEDRALS_INC_HYDROGEN"])
+        data["DIHEDRALS_INC_HYDROGEN"] = terms[:split]
+        data["DIHEDRALS_WITHOUT_HYDROGEN"] = terms[split:]
+        expected = "improper"
+    changed = tmp_path / "changed.prmtop"
+    raw.write_parm(str(changed))
+    verdict = compare(reference, receive(carrier, changed, atom_map))
+    differences = [d for d in verdict["differences"] if d["kind"] == expected]
+    assert not verdict["inherited"] and differences
+    if family == "improper":
+        assert len(verdict["differences"]) == 1
+        detail = differences[0]
+        assert (
+            detail["reference"][0]["atom_indices"]
+            != detail["partner"][0]["atom_indices"]
+        )
+        assert (
+            detail["reference"][0]["parameters"] == detail["partner"][0]["parameters"]
+        )
+
+
+def test_changed_imported_system_is_rejected(dry_amber):
+    from openmm import unit
+
+    path, carrier, atom_map, _ = dry_amber
+    receive = msm.molecular_mechanics.import_amber_model
+    reference, partner = (receive(carrier, path, atom_map) for _ in range(2))
+    partner["system"].setParticleMass(0, 100 * unit.dalton)
+    with pytest.raises(msm.StructuralInconsistencyError, match="changed since import"):
+        msm.molecular_mechanics.compare_amber_parameter_inheritance(reference, partner)
+
+
+def test_parameter_inheritance_refuses_covalent_projection(dry_amber, tmp_path):
+    path, carrier, atom_map, parameters = dry_amber
+    receive = msm.molecular_mechanics.import_amber_model
+    reference = receive(carrier, path, atom_map)
+    removed = [atom.residue.idx != 0 for atom in parameters.atoms]
+    keep = np.flatnonzero(np.logical_not(removed))
+    parameters.strip(removed)
+    subset_file = tmp_path / "subset.prmtop"
+    parameters.save(str(subset_file))
+    inverse = np.full(atom_map["n_source_atoms"], -1, dtype=int)
+    inverse[keep] = np.arange(len(keep))
+    subset_map = dict(
+        atom_map,
+        n_output_atoms=len(keep),
+        source_to_output_atom_indices=inverse,
+        output_to_source_atom_indices=keep,
+    )
+    partner = receive(carrier, subset_file, subset_map)
+    with pytest.raises(msm.StructuralInconsistencyError, match="cuts a covalent"):
+        msm.molecular_mechanics.compare_amber_parameter_inheritance(reference, partner)

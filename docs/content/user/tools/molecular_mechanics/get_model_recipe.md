@@ -135,7 +135,32 @@ and structures, and the effective settings. Read `mm_groups` and
 structure, gather the coordinates in
 `atom_map["output_to_source_atom_indices"]` order before setting positions
 in a Context for that model. Each result describes its own imported
-parameters. Use a separate comparison to establish inheritance across files.
+parameters.
+
+### Checking inherited parameters
+
+Pass the imported complex and each partner to
+{func}`molsysmt.molecular_mechanics.compare_amber_parameter_inheritance`.
+Use the original AMBER files and the maps returned by import. Run this
+check before changing the compiled Systems or their force groups.
+
+```python
+inheritance = {
+    role: msm.molecular_mechanics.compare_amber_parameter_inheritance(
+        models["complex"], models[role],
+    )
+    for role in ("receptor", "ligand")
+}
+assert all(result["inherited"] for result in inheritance.values())
+```
+
+The report compares particle charges, masses and GB parameters, bonded
+terms, exclusions, scaled 1–4 interactions and all accessible 12–6 pair
+coefficients. It accepts OpenMM's mixed and tabulated AMBER 12–6 terms.
+Differences reference zero-based carrier atom indices. For an improper,
+the report gives the ordered quartet in each file, allowing only full
+reversal when comparing the orders. A covalent cut, a cross-partner
+exception or an unsupported force raises a typed error.
 
 From a MolSysMT checkout, the control verifier uses both archives and writes
 the effective parameters and four energy rows to a fresh JSON file.

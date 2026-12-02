@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 185 |
+| experimental | 186 |
 | outside-contract | 11 |
 | deprecated lifecycle | 0 |
 
@@ -300,6 +300,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 
 | Symbol | Stability | Lifecycle | Introduced |
 | --- | --- | --- | --- |
+| `molsysmt.molecular_mechanics.compare_amber_parameter_inheritance` | experimental | active | 0.24.0 |
 | `molsysmt.molecular_mechanics.get_degrees_of_freedom` | outside-contract | active | pre-1.0 |
 | `molsysmt.molecular_mechanics.get_engine_forcefield` | outside-contract | active | pre-1.0 |
 | `molsysmt.molecular_mechanics.get_forces` | outside-contract | active | pre-1.0 |

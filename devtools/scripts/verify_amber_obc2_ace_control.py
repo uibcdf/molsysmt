@@ -99,7 +99,7 @@ def main(topologies, series, output):
         to_unit="nm",
     )
     frames = [dict(structure_index=i, roles={}) for i in structure_indices]
-    models = {}
+    models, imported = {}, {}
     largest_error = 0.0
     platform = mm.Platform.getPlatformByName("Reference")
     for role in ("complex", "receptor", "ligand"):
@@ -176,6 +176,7 @@ def main(topologies, series, output):
                 )
         del context, integrator
         models[role] = row["report"]
+        imported[role] = row
     largest_cuda_error = 0.0
     for frame, control in zip(frames, endpoint["frames"], strict=True):
         frame["difference"] = {
@@ -190,6 +191,31 @@ def main(topologies, series, output):
             expected = control["difference"][term]
             largest_cuda_error = max(largest_cuda_error, abs(value - expected))
             np.testing.assert_allclose(value, expected, atol=signed_tolerance, rtol=0)
+    independent = verify_improper_controls(topologies, preparation["atom_maps"])
+    inheritance = {}
+    for role, oracle in independent.items():
+        compare = msm.molecular_mechanics.compare_amber_parameter_inheritance
+        positive = compare(imported["complex"], imported[role])
+        assert positive["inherited"]
+        original = msm.molecular_mechanics.import_amber_model(
+            carrier,
+            topologies / "negative" / f"{role}.prmtop",
+            preparation["atom_maps"][role],
+            structure_indices=structure_indices,
+        )
+        negative = compare(imported["complex"], original)
+        assert not negative["inherited"]
+        observed = set()
+        for difference in negative["differences"]:
+            assert difference["kind"] == "improper"
+            (left,) = difference["reference"]
+            (right,) = difference["partner"]
+            observed.add((tuple(left["atom_indices"]), tuple(right["atom_indices"])))
+        assert observed == {
+            (row["complex_carrier_order"], row["negative_carrier_order"])
+            for row in oracle
+        }
+        inheritance[role] = {"positive": positive, "negative": negative}
     receipt = dict(
         source_carrier_sha256=digest(carrier),
         platform="Reference",
@@ -198,9 +224,8 @@ def main(topologies, series, output):
         cuda_signed_tolerance_kj_per_mol=signed_tolerance,
         models=models,
         frames=frames,
-        negative_reordered_impropers=verify_improper_controls(
-            topologies, preparation["atom_maps"]
-        ),
+        negative_reordered_impropers=independent,
+        parameter_inheritance=inheritance,
     )
     with output.open("x", encoding="utf-8") as stream:
         json.dump(receipt, stream, indent=2)

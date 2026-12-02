@@ -45,9 +45,9 @@ def import_amber_model(
     Returns
     -------
     dict
-        The OpenMM ``system``, a detached bidirectional ``atom_map``, and a
-        ``report`` with source identity, scope, force groups and effective
-        settings. GB particle parameters use elementary charge, nm and
+        The OpenMM ``system``, a detached bidirectional ``atom_map``, the
+        absolute ``source_filename`` and a ``report`` with source identity,
+        scope, force groups and effective settings. GB particle parameters use elementary charge, nm and
         dimensionless screening factors. The ACE coefficient is in
         kJ/(mol nm²) and inverse screening length is in nm⁻¹.
 
@@ -90,6 +90,8 @@ def import_amber_model(
     from molsysmt.chemical_states import get_bondgraph
     from molsysmt.element.atom import compose_atom_maps
 
+    from ._amber_parameter_identity import carrier_sha256, map_sha256, system_sha256
+
     if get_form(filename) != "file:prmtop":
         raise ArgumentError(
             "filename", message="Provide an AMBER .prmtop file.", caller=_CALLER
@@ -129,10 +131,10 @@ def import_amber_model(
             caller=_CALLER,
         )
 
-    path = Path(filename)
+    path = Path(filename).resolve()
     with path.open("rb") as handle:
         topology_sha256 = file_digest(handle, "sha256").hexdigest()
-    reader = convert(filename, to_form="openmm.AmberPrmtopFile")
+    reader = convert(path, to_form="openmm.AmberPrmtopFile")
     topology = reader.topology
     if topology.getPeriodicBoxVectors() is not None or any(
         residue.name == "HOH" for residue in topology.residues()
@@ -142,8 +144,8 @@ def import_amber_model(
             message="The OBC2/ACE profile requires a dry nonperiodic topology.",
             caller=_CALLER,
         )
-    names, elements = get(
-        molecular_system, element="atom", atom_name=True, atom_type=True
+    atom_ids, names, elements = get(
+        molecular_system, element="atom", atom_id=True, atom_name=True, atom_type=True
     )
     observed = [
         (atom.name, atom.element.symbol if atom.element is not None else None)
@@ -248,6 +250,9 @@ def import_amber_model(
     report = {
         "schema": "molsysmt.amber_obc2_ace_model@1",
         "topology_sha256": topology_sha256,
+        "system_sha256": system_sha256(model),
+        "atom_map_sha256": map_sha256(mapping),
+        "carrier_sha256": carrier_sha256(atom_ids, names, elements, graph),
         "structure_indices": list(map(int, structures)),
         "chemical_state_index": int(states[0]),
         "software": {"openmm": openmm.__version__},
@@ -282,4 +287,9 @@ def import_amber_model(
         resources=[f"sha256:{topology_sha256}"],
         configuration="mapped_obc2_ace_import",
     )
-    return {"system": model, "atom_map": mapping, "report": report}
+    return {
+        "system": model,
+        "atom_map": mapping,
+        "source_filename": str(path),
+        "report": report,
+    }

@@ -132,4 +132,6 @@ For dry AMBER files with known particle correspondence, use the mapped
 OBC2/ACE import. This operation takes the particle parameters from the
 `.prmtop` and checks mapped identity and connectivity against the state
 assigned to the carrier structures. It returns an engine model with an
-effective-parameter report. See {ref}`Mapped AMBER import <Tutorial_Import_Amber_Model>`.
+effective-parameter report. The inheritance comparison checks the compiled
+particle and nonbonded terms and the ordered bonded definitions retained by
+each partner. See {ref}`Mapped AMBER import <Tutorial_Import_Amber_Model>`.
