@@ -1,9 +1,9 @@
 {
-  "scope": "Four of 24 predeclared engine/case combinations have measured results. Five PDBFixer, seven ProMod3 and eight PATCHR combinations remain.",
+  "scope": "Sixteen of 24 predeclared engine/case combinations have measured results. All eight cases are complete for both PDBFixer and ProMod3. Eight PATCHR combinations remain.",
   "date": "2026-12-02",
   "source_base": "603a50171",
   "provider_change": "ffb175d136eedb8d633bde1a3a600ddc2357bdaa",
-  "profile": "Source checkouts with an existing ABI3 extension. Each case ran in a fresh process without warm-up. CPU high-water marks for the parent and largest child are separate. Generated candidates were screened by the native geometry checks. The two four-residue cases used one logical CPU and OpenMM CPU.",
+  "profile": "Source checkouts with an existing ABI3 extension. Each case ran in a fresh process without warm-up. CPU high-water marks for the parent and largest child are separate. Generated candidates were screened by the native geometry checks. The two four-residue PDBFixer cases and the five follow-up PDBFixer cases used one logical CPU and OpenMM CPU. The seven follow-up ProMod3 cases used one logical CPU and ran in the Python 3.12.16 ProMod3 Conda profile.",
   "cases": [
     {
       "source": "1vii",
@@ -158,6 +158,573 @@
       "executed_source_commit": "6ed2cbec963ef574cc9aa0fa714b48f8e9e01e24",
       "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
       "observed_at": "2026-12-02T22:00:12.073668+00:00"
+    },
+    {
+      "source": "1vii",
+      "source_sha256": "f83178c87d20d4cc97058b0d06a2c6f30578d57053c5762b300f6ffa49994ac8",
+      "length": 7,
+      "start": 7,
+      "engine": "PDBFixer",
+      "sequence": [
+        "LYS",
+        "ALA",
+        "VAL",
+        "PHE",
+        "GLY",
+        "MET",
+        "THR"
+      ],
+      "seed": 711,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 14.393120397999155,
+      "stop_reason": "attempt_limit",
+      "attempts": [
+        "modelled",
+        "modelled",
+        "modelled",
+        "modelled"
+      ],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "pdbfixer": "1.12.0",
+        "openmm": "8.6.1"
+      },
+      "python": "3.14.10",
+      "process_peak_rss_kib": 275932,
+      "largest_child_peak_rss_kib": 271932,
+      "executed_source_commit": "0771b0d7c46bdaea7b096d0728f6d2be11c05515",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:13:01.802917+00:00",
+      "cpu_affinity": [
+        0
+      ],
+      "openmm_platform": "CPU"
+    },
+    {
+      "source": "1vii",
+      "source_sha256": "f83178c87d20d4cc97058b0d06a2c6f30578d57053c5762b300f6ffa49994ac8",
+      "length": 10,
+      "start": 12,
+      "engine": "PDBFixer",
+      "sequence": [
+        "MET",
+        "THR",
+        "ARG",
+        "SER",
+        "ALA",
+        "PHE",
+        "ALA",
+        "ASN",
+        "LEU",
+        "PRO"
+      ],
+      "seed": 711,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 8.012697584003035,
+      "stop_reason": "attempt_limit",
+      "attempts": [
+        "modelled",
+        "duplicate",
+        "duplicate",
+        "duplicate"
+      ],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "pdbfixer": "1.12.0",
+        "openmm": "8.6.1"
+      },
+      "python": "3.14.10",
+      "process_peak_rss_kib": 275864,
+      "largest_child_peak_rss_kib": 271704,
+      "executed_source_commit": "0771b0d7c46bdaea7b096d0728f6d2be11c05515",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:13:18.297695+00:00",
+      "cpu_affinity": [
+        0
+      ],
+      "openmm_platform": "CPU"
+    },
+    {
+      "source": "1atp",
+      "source_sha256": "d06e53ec8f5bf0083161ffb60d047ceb047c03a8dc6ac69156853561a014da2c",
+      "length": 2,
+      "start": 8,
+      "engine": "PDBFixer",
+      "sequence": [
+        "LYS",
+        "GLU"
+      ],
+      "seed": 711,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 25.495983607001108,
+      "stop_reason": "attempt_limit",
+      "attempts": [
+        "modelled",
+        "modelled",
+        "modelled",
+        "modelled"
+      ],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "pdbfixer": "1.12.0",
+        "openmm": "8.6.1"
+      },
+      "python": "3.14.10",
+      "process_peak_rss_kib": 282028,
+      "largest_child_peak_rss_kib": 278188,
+      "executed_source_commit": "0771b0d7c46bdaea7b096d0728f6d2be11c05515",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:13:28.300939+00:00",
+      "cpu_affinity": [
+        0
+      ],
+      "openmm_platform": "CPU"
+    },
+    {
+      "source": "1atp",
+      "source_sha256": "d06e53ec8f5bf0083161ffb60d047ceb047c03a8dc6ac69156853561a014da2c",
+      "length": 7,
+      "start": 7,
+      "engine": "PDBFixer",
+      "sequence": [
+        "ALA",
+        "LYS",
+        "GLU",
+        "ASP",
+        "PHE",
+        "LEU",
+        "LYS"
+      ],
+      "seed": 711,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 40.084560559997044,
+      "stop_reason": "time_budget",
+      "attempts": [
+        "modelled",
+        "time_budget"
+      ],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "pdbfixer": "1.12.0",
+        "openmm": "8.6.1"
+      },
+      "python": "3.14.10",
+      "process_peak_rss_kib": 280968,
+      "largest_child_peak_rss_kib": 278656,
+      "executed_source_commit": "0771b0d7c46bdaea7b096d0728f6d2be11c05515",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:13:55.955336+00:00",
+      "cpu_affinity": [
+        0
+      ],
+      "openmm_platform": "CPU"
+    },
+    {
+      "source": "1atp",
+      "source_sha256": "d06e53ec8f5bf0083161ffb60d047ceb047c03a8dc6ac69156853561a014da2c",
+      "length": 10,
+      "start": 12,
+      "engine": "PDBFixer",
+      "sequence": [
+        "LEU",
+        "LYS",
+        "LYS",
+        "TRP",
+        "GLU",
+        "THR",
+        "PRO",
+        "SER",
+        "GLN",
+        "ASN"
+      ],
+      "seed": 711,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 40.07897543999934,
+      "stop_reason": "time_budget",
+      "attempts": [
+        "modelled",
+        "time_budget"
+      ],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "pdbfixer": "1.12.0",
+        "openmm": "8.6.1"
+      },
+      "python": "3.14.10",
+      "process_peak_rss_kib": 281864,
+      "largest_child_peak_rss_kib": 280076,
+      "executed_source_commit": "0771b0d7c46bdaea7b096d0728f6d2be11c05515",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:14:38.180815+00:00",
+      "cpu_affinity": [
+        0
+      ],
+      "openmm_platform": "CPU"
+    },
+    {
+      "source": "1vii",
+      "source_sha256": "f83178c87d20d4cc97058b0d06a2c6f30578d57053c5762b300f6ffa49994ac8",
+      "length": 4,
+      "start": 10,
+      "engine": "ProMod3",
+      "sequence": [
+        "PHE",
+        "GLY",
+        "MET",
+        "THR"
+      ],
+      "seed": 0,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 5.05911295199985,
+      "stop_reason": "attempt_limit",
+      "attempts": [
+        "modelled",
+        "modelled",
+        "modelled",
+        "modelled"
+      ],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "promod3": "3.7.1",
+        "openstructure": "2.12.0"
+      },
+      "python": "3.12.16",
+      "process_peak_rss_kib": 178536,
+      "largest_child_peak_rss_kib": 937024,
+      "executed_source_commit": "0771b0d7c46bdaea7b096d0728f6d2be11c05515",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:18:58.797793+00:00",
+      "cpu_affinity": [
+        0
+      ]
+    },
+    {
+      "source": "1vii",
+      "source_sha256": "f83178c87d20d4cc97058b0d06a2c6f30578d57053c5762b300f6ffa49994ac8",
+      "length": 7,
+      "start": 7,
+      "engine": "ProMod3",
+      "sequence": [
+        "LYS",
+        "ALA",
+        "VAL",
+        "PHE",
+        "GLY",
+        "MET",
+        "THR"
+      ],
+      "seed": 0,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 5.146530678997806,
+      "stop_reason": "attempt_limit",
+      "attempts": [
+        "modelled",
+        "modelled",
+        "modelled",
+        "modelled"
+      ],
+      "accepted_indices": [
+        0
+      ],
+      "selected_candidate": 0,
+      "selected_backbone_rmsd_nm": 0.16265350010917143,
+      "recovered_within_0_2_nm": true,
+      "retained_atoms_checked": 490,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "promod3": "3.7.1",
+        "openstructure": "2.12.0"
+      },
+      "python": "3.12.16",
+      "process_peak_rss_kib": 179184,
+      "largest_child_peak_rss_kib": 938776,
+      "executed_source_commit": "0771b0d7c46bdaea7b096d0728f6d2be11c05515",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:19:06.198768+00:00",
+      "cpu_affinity": [
+        0
+      ]
+    },
+    {
+      "source": "1vii",
+      "source_sha256": "f83178c87d20d4cc97058b0d06a2c6f30578d57053c5762b300f6ffa49994ac8",
+      "length": 10,
+      "start": 12,
+      "engine": "ProMod3",
+      "sequence": [
+        "MET",
+        "THR",
+        "ARG",
+        "SER",
+        "ALA",
+        "PHE",
+        "ALA",
+        "ASN",
+        "LEU",
+        "PRO"
+      ],
+      "seed": 0,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 6.712578504000703,
+      "stop_reason": "attempt_limit",
+      "attempts": [
+        "modelled",
+        "modelled",
+        "modelled",
+        "modelled"
+      ],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "promod3": "3.7.1",
+        "openstructure": "2.12.0"
+      },
+      "python": "3.12.16",
+      "process_peak_rss_kib": 178624,
+      "largest_child_peak_rss_kib": 938268,
+      "executed_source_commit": "0771b0d7c46bdaea7b096d0728f6d2be11c05515",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:19:13.985852+00:00",
+      "cpu_affinity": [
+        0
+      ]
+    },
+    {
+      "source": "1atp",
+      "source_sha256": "d06e53ec8f5bf0083161ffb60d047ceb047c03a8dc6ac69156853561a014da2c",
+      "length": 2,
+      "start": 8,
+      "engine": "ProMod3",
+      "sequence": [
+        "LYS",
+        "GLU"
+      ],
+      "seed": 0,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 10.136885047002579,
+      "stop_reason": "attempt_limit",
+      "attempts": [
+        "modelled",
+        "modelled",
+        "modelled",
+        "modelled"
+      ],
+      "accepted_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "selected_candidate": 0,
+      "selected_backbone_rmsd_nm": 0.02737343144300187,
+      "recovered_within_0_2_nm": true,
+      "retained_atoms_checked": 3052,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "promod3": "3.7.1",
+        "openstructure": "2.12.0"
+      },
+      "python": "3.12.16",
+      "process_peak_rss_kib": 192104,
+      "largest_child_peak_rss_kib": 943248,
+      "executed_source_commit": "0771b0d7c46bdaea7b096d0728f6d2be11c05515",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:19:23.038530+00:00",
+      "cpu_affinity": [
+        0
+      ]
+    },
+    {
+      "source": "1atp",
+      "source_sha256": "d06e53ec8f5bf0083161ffb60d047ceb047c03a8dc6ac69156853561a014da2c",
+      "length": 4,
+      "start": 10,
+      "engine": "ProMod3",
+      "sequence": [
+        "ASP",
+        "PHE",
+        "LEU",
+        "LYS"
+      ],
+      "seed": 0,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 8.236853465998138,
+      "stop_reason": "attempt_limit",
+      "attempts": [
+        "modelled",
+        "modelled",
+        "modelled",
+        "modelled"
+      ],
+      "accepted_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "selected_candidate": 0,
+      "selected_backbone_rmsd_nm": 0.06267192225010072,
+      "recovered_within_0_2_nm": true,
+      "retained_atoms_checked": 3034,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "promod3": "3.7.1",
+        "openstructure": "2.12.0"
+      },
+      "python": "3.12.16",
+      "process_peak_rss_kib": 193864,
+      "largest_child_peak_rss_kib": 945896,
+      "executed_source_commit": "0771b0d7c46bdaea7b096d0728f6d2be11c05515",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:19:37.044252+00:00",
+      "cpu_affinity": [
+        0
+      ]
+    },
+    {
+      "source": "1atp",
+      "source_sha256": "d06e53ec8f5bf0083161ffb60d047ceb047c03a8dc6ac69156853561a014da2c",
+      "length": 7,
+      "start": 7,
+      "engine": "ProMod3",
+      "sequence": [
+        "ALA",
+        "LYS",
+        "GLU",
+        "ASP",
+        "PHE",
+        "LEU",
+        "LYS"
+      ],
+      "seed": 0,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 7.836269840001478,
+      "stop_reason": "attempt_limit",
+      "attempts": [
+        "modelled",
+        "modelled",
+        "modelled",
+        "modelled"
+      ],
+      "accepted_indices": [
+        0,
+        1
+      ],
+      "selected_candidate": 0,
+      "selected_backbone_rmsd_nm": 0.06709182682628517,
+      "recovered_within_0_2_nm": true,
+      "retained_atoms_checked": 3011,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "promod3": "3.7.1",
+        "openstructure": "2.12.0"
+      },
+      "python": "3.12.16",
+      "process_peak_rss_kib": 193796,
+      "largest_child_peak_rss_kib": 949396,
+      "executed_source_commit": "0771b0d7c46bdaea7b096d0728f6d2be11c05515",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:19:47.814454+00:00",
+      "cpu_affinity": [
+        0
+      ]
+    },
+    {
+      "source": "1atp",
+      "source_sha256": "d06e53ec8f5bf0083161ffb60d047ceb047c03a8dc6ac69156853561a014da2c",
+      "length": 10,
+      "start": 12,
+      "engine": "ProMod3",
+      "sequence": [
+        "LEU",
+        "LYS",
+        "LYS",
+        "TRP",
+        "GLU",
+        "THR",
+        "PRO",
+        "SER",
+        "GLN",
+        "ASN"
+      ],
+      "seed": 0,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 9.340232645001379,
+      "stop_reason": "attempt_limit",
+      "attempts": [
+        "modelled",
+        "modelled",
+        "modelled",
+        "modelled"
+      ],
+      "accepted_indices": [
+        0,
+        2
+      ],
+      "selected_candidate": 0,
+      "selected_backbone_rmsd_nm": 0.03219258678198948,
+      "recovered_within_0_2_nm": true,
+      "retained_atoms_checked": 2984,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "promod3": "3.7.1",
+        "openstructure": "2.12.0"
+      },
+      "python": "3.12.16",
+      "process_peak_rss_kib": 195960,
+      "largest_child_peak_rss_kib": 945944,
+      "executed_source_commit": "0771b0d7c46bdaea7b096d0728f6d2be11c05515",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:19:58.430379+00:00",
+      "cpu_affinity": [
+        0
+      ]
     }
   ],
   "observed_reference_controls": {

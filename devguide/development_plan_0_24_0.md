@@ -69,10 +69,11 @@ dimensions and aggregation are still open. [SASA evidence](../tests/scientific_t
 [Collantes and Dunn](https://pubmed.ncbi.nlm.nih.gov/7629809/)
 
 All 118 scientific cases from 75 registered nodes passed on clean
-Linux/Python 3.14.10 source at `4383460a1` and again at `6ed2cbec9`, with
-zero skips in both runs. The independent peptide construction reference
+Linux/Python 3.14.10 source at `4383460a1`, `6ed2cbec9` and `0771b0d7c`, with
+zero skips on each revision. The independent peptide construction reference
 used AmberTools 24.8 LEaP. [Initial certificate](../devtools/data/scientific_execution_024_20261202.json) ·
-[Certificate for the two-build source](../devtools/data/scientific_execution_024_6ed2cbec9.json)
+[Torsion-edit certificate](../devtools/data/scientific_execution_024_6ed2cbec9.json) ·
+[Certificate for the two-build source](../devtools/data/scientific_execution_024_0771b0d7c.json)
 
 Explicit triplets and quartets now share coordinate-block execution and a
 numerical output budget. Tests compare eager and forced execution on MolSys
@@ -135,15 +136,18 @@ Moving one Cα by 0.6 nm in the two-residue gap then gave the expected
 0.6/√8 nm. These checks used the reference coordinates exclusively for
 validating the screen and the scoring procedure. [Reference controls](../devtools/tests/test_loop_recovery_controls.py)
 
-On the first 1VII two-residue case PDBFixer 1.12.0 generated four proposals
-and none passed the fixed screen. ProMod3 3.7.1 generated four admissible
-proposals. Its first had backbone RMSD 0.04046 nm and all 570 retained atom
-coordinates survived insertion exactly. On the four-residue case in 1VII,
-PDBFixer generated four proposals in 11.29 seconds and none was admissible.
-On the four-residue case in 1ATP it generated two proposals, rejected both
-under the geometry screen and exhausted the 40-second budget on the third
-attempt. Four of 24 combinations have results. Five remain for PDBFixer,
-seven for ProMod3 and eight for PATCHR.
+PDBFixer 1.12.0 produced zero admissible candidates across all eight gaps
+under the fixed geometry screen and attempt and time limits. The 1ATP gaps
+of four, seven and ten residues reached the 40-second budget. The other five
+cases reached the four-attempt limit. The final five cases ran at `0771b0d7c`
+on one logical CPU with OpenMM CPU. ProMod3 3.7.1 recovered six of eight
+gaps at the 0.2 nm endpoint. The first admissible candidate for each of
+those six gaps preserved every observed coordinate exactly, with backbone
+RMSDs from 0.02737 to 0.16265 nm. ProMod3 recovered all four gaps in 1ATP and
+the two- and seven-residue gaps in 1VII. The ProMod3 profile used Python
+3.12.16 and OpenStructure 2.12.0. Forty-two tests covering the recovery
+controls and the public loop API passed with pytest-receptor. Sixteen of
+24 combinations have results. The eight PATCHR combinations remain.
 [Harness](../benchmarks/loop_recovery.py) ·
 [Measured outcomes and runtime profiles](../devtools/data/loop_recovery_024_20261202.json)
 
@@ -223,9 +227,9 @@ outside each checkout and use the existing ABI3 variant and
 `--no-anaconda-upload`. The installed verifier checks the resulting
 package and imported versions.
 
-The two detached checkouts at `6ed2cbec9` have independent copies of the
+The two detached checkouts at `0771b0d7c` have independent copies of the
 same tracked tree. The metadata preflight matched version
-`0.23.0+1109.g6ed2cbec9` on both and verified identical runtime
+`0.23.0+1112.g0771b0d7c` on both and verified identical runtime
 requirements with and without the development override. Compilation,
 installation and the 1U19 comparison still await an admitted Ixtlilton
 turn. [Site turn record](https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/1)
@@ -543,10 +547,23 @@ particle and GB parameters, exclusions, scaled 1–4 terms and the effective
 receptor check covers 3,372,331 accessible pairs and the ligand check covers
 72. The original negative reports exactly two reordered improper torsions
 per partner on the carrier axis. The verifier checks the reported quartets
-against the independent ordered-improper control. Deriving parameterized
-partners from one input remains a later extension under #711.
+against the independent ordered-improper control.
 [Public import call](../docs/content/user/tools/molecular_mechanics/get_model_recipe.md) ·
 [Control verifier](../devtools/scripts/verify_amber_obc2_ace_control.py)
+
+BindingMT uses the comparison from MolSysMT `0771b0d7c` in
+`estimate_mm_gbsa` (implementation `446cf241`, receiving evidence
+`a66e0a85`). Both the BindingMT checkout and its installed Linux wheel
+used the pinned MolSysMT source and reproduced all 36 OpenMM Reference
+energies in structure order `[3, 0, 2, 1]` at chemical state 0. Each
+negative partner had its input digest updated and was rejected before
+construction of an energy context. Each report preserved the two reordered
+impropers on the carrier atom axis. The stored 0.2 result retained both
+positive reports and reopened with OpenMM and ParmEd blocked. BindingMT
+passed 45 targeted tests. Deriving parameterized partners from one input
+remains a later extension.
+[BindingMT #67](https://git.uibcdf.org/MolI/bindingmt/issues/67) ·
+[MolSysMT #711](https://git.uibcdf.org/MolI/molsysmt/issues/711)
 
 ### 4. Measure where molecular construction succeeds
 
