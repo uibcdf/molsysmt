@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -22,6 +23,19 @@ from devtools.scripts.qualify_loop_refinement import (
 from devtools.scripts.qualify_loop_refinement import (
     main as refine_main,
 )
+from molsysmt.build import _promod3_loop_worker
+
+
+def test_promod3_conda_provenance_matches_package_name(tmp_path, monkeypatch):
+    metadata = tmp_path / "conda-meta"
+    metadata.mkdir()
+    python = {"name": "python", "version": "3.12.16", "build": "cpython"}
+    for record in (python, {"name": "python-dateutil", "version": "4.0", "build": "0"}):
+        name, version, build = (record[key] for key in ("name", "version", "build"))
+        (metadata / f"{name}-{version}-{build}.json").write_text(json.dumps(record))
+
+    monkeypatch.setattr(_promod3_loop_worker, "sys", SimpleNamespace(prefix=tmp_path))
+    assert _promod3_loop_worker.package("python") == python
 
 
 def test_recorded_promod3_candidate_is_assessed_in_the_original_context(

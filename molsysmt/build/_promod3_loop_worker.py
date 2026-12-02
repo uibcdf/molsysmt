@@ -10,8 +10,14 @@ from time import perf_counter
 
 
 def package(name):
-    (record,) = (Path(sys.prefix) / "conda-meta").glob(f"{name}-*.json")
-    data = json.loads(record.read_text())
+    matches = []
+    for record in (Path(sys.prefix) / "conda-meta").glob(f"{name}-*.json"):
+        data = json.loads(record.read_text())
+        if data["name"] == name:
+            matches.append(data)
+    if len(matches) != 1:
+        raise ValueError(f"Expected one Conda record for {name}, found {len(matches)}.")
+    (data,) = matches
     return {key: data[key] for key in ("name", "version", "build")}
 
 
