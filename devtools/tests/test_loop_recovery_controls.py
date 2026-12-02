@@ -1,10 +1,12 @@
 """Check the frozen loop panel's geometry screen and flank-aligned backbone RMSD."""
 
+import json
+
 import numpy as np
 import pytest
 
 import molsysmt as msm
-from benchmarks.loop_recovery import prepare_case, run, score
+from benchmarks.loop_recovery import main, prepare_case, run, score
 from molsysmt.build._loop_modeling import _assess
 
 
@@ -92,7 +94,7 @@ def test_panel_sends_only_observed_atoms_and_counts_an_unsuccessful_case(monkeyp
             "candidates": [],
             "report": {
                 "accepted_candidate_indices": [],
-                "attempts": [{"status": "time_budget"}],
+                "attempts": [{"status": "time_budget", "seed": 711}],
                 "stop_reason": "time_budget",
                 "software": {},
             },
@@ -101,5 +103,67 @@ def test_panel_sends_only_observed_atoms_and_counts_an_unsuccessful_case(monkeyp
     monkeypatch.setattr(msm.build, "model_missing_loop", empty_result)
     result = run("1vii", 2, "PDBFixer")
     assert result["attempts"] == ["time_budget"]
+    assert result["attempt_details"] == [{"status": "time_budget", "seed": 711}]
+    assert result["provider_search"] is None
+    assert result["candidate_screens"] == []
     assert result["selected_backbone_rmsd_nm"] is None
     assert result["recovered_within_0_2_nm"] is False
+
+
+def test_patchr_json_preserves_search_provenance_and_failed_geometry(
+    monkeypatch, capsys
+):
+    reference, _, _, start = prepare_case("1vii", 2)
+    accepted = observed_payload(reference, start, 2)
+    rejected = observed_payload(reference, start, 2)
+    rejected[(0, start)][0]["N"] += msm.pyunitwizard.quantity([0.6, 0, 0], "nm")
+    search = {
+        "checkpoint_sha256": "1" * 64,
+        "input_sha256": {"template.cif": "2" * 64},
+        "runtime": {"gpu": "fixture", "cuda_version": "12.9"},
+    }
+    attempt = {
+        "status": "modelled",
+        "rank": 1,
+        "modelcif_sha256": "3" * 64,
+        "template_transfer": {"fit_group_pairs": np.array([[6, 6], [7, 7]])},
+    }
+
+    def result(source, gaps, **options):
+        assert options["engine"] == "PATCHR"
+        candidates = [
+            {
+                "candidate_index": index,
+                "residue_coordinates": payload,
+                "assessment": _assess(source, gaps, None, payload, "0.18 nm"),
+            }
+            for index, payload in enumerate((rejected, accepted))
+        ]
+        return {
+            "candidates": candidates,
+            "report": {
+                "accepted_candidate_indices": [1],
+                "attempts": [{"status": "modelled", "rank": 0}, attempt],
+                "provider_search": search,
+                "stop_reason": "search_exhausted",
+                "software": {"patchr": "1.0.0"},
+            },
+        }
+
+    monkeypatch.setattr(msm.build, "model_missing_loop", result)
+    main(["--source", "1vii", "--length", "2", "--engine", "PATCHR"])
+    receipt = json.loads(capsys.readouterr().out)
+    assert receipt["provider_search"] == search
+    assert (
+        receipt["attempt_details"][1]["modelcif_sha256"] == attempt["modelcif_sha256"]
+    )
+    assert receipt["attempt_details"][1]["template_transfer"]["fit_group_pairs"] == [
+        [6, 6],
+        [7, 7],
+    ]
+    rejected_screen, accepted_screen = receipt["candidate_screens"]
+    assert not rejected_screen["passes_geometry_screen"]
+    assert not rejected_screen["cn_distance_within_bounds"][0]
+    assert accepted_screen["passes_geometry_screen"]
+    assert receipt["selected_candidate"] == accepted_screen["candidate_index"] == 1
+    assert receipt["recovered_within_0_2_nm"]

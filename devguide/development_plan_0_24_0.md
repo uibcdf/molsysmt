@@ -151,6 +151,25 @@ controls and the public loop API passed with pytest-receptor. Sixteen of
 [Harness](../benchmarks/loop_recovery.py) ·
 [Measured outcomes and runtime profiles](../devtools/data/loop_recovery_024_20261202.json)
 
+Run the eight PATCHR cases in separate processes in the same Python 3.12
+Conda profile as MolSysMT. Set `CUDA_VISIBLE_DEVICES` to the admitted GPU
+and `BOLTZ_CACHE` to the prepopulated Boltz-2 cache. From the recorded
+checkout, use the same command for each pairing of `1vii` and `1atp` with
+lengths 2, 4, 7 and 10.
+
+```bash
+"$patchr_python" -m benchmarks.loop_recovery --engine PATCHR --source "$source" --length "$length" \
+    > "$receipt/$source-$length.json" 2> "$receipt/$source-$length.log"
+```
+
+Record the checkout and native extension hash alongside the results. The
+JSON retains the provider runtime and checkpoint and input hashes when the
+search returns them. It also preserves attempt diagnostics and the junction,
+handedness and clash checks for each evaluated candidate. Include a returned
+time-budget outcome in the denominator and retain infrastructure failures
+as incomplete runs. Identify successful cases through the same 0.2 nm
+endpoint and observed-coordinate check used for the first two engines.
+
 ### Upgrade and edit controls
 
 The signature comparison with 0.23.0 reported 37 unwaived differences.

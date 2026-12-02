@@ -81,6 +81,24 @@ def prepare_case(code, length):
     return reference, source, gaps, start
 
 
+def screen_result(candidate):
+    assessment = candidate["assessment"]
+    return {
+        "candidate_index": candidate["candidate_index"],
+        "passes_geometry_screen": assessment["passes_geometry_screen"],
+        "cn_distance_within_bounds": assessment["geometry"][
+            "cn_distance_within_bounds"
+        ],
+        "adjacent_angle_within_bounds": assessment["adjacent_angle_within_bounds"],
+        "omega_planar": assessment["omega_planar"],
+        "non_l_alpha_carbon_group_indices": assessment[
+            "non_l_alpha_carbon_group_indices"
+        ],
+        "environment_clashes": assessment["environment_clashes"],
+        "within_loop_clashes": assessment["within_loop_clashes"],
+    }
+
+
 def run(code, length, engine):
     reference, source, gaps, start = prepare_case(code, length)
     seed = 0 if engine == "ProMod3" else 711
@@ -114,6 +132,11 @@ def run(code, length, engine):
         elapsed_seconds=elapsed,
         stop_reason=report["stop_reason"],
         attempts=[row["status"] for row in report["attempts"]],
+        attempt_details=report["attempts"],
+        provider_search=report.get("provider_search"),
+        candidate_screens=[
+            screen_result(candidate) for candidate in generated["candidates"]
+        ],
         accepted_indices=accepted,
         selected_candidate=accepted[0] if accepted else None,
         selected_backbone_rmsd_nm=rmsd,
@@ -128,12 +151,23 @@ def run(code, length, engine):
     )
 
 
-if __name__ == "__main__":
+def json_value(value):
+    if isinstance(value, (np.ndarray, np.generic)):
+        return value.tolist()
+    raise TypeError(f"Unsupported loop report value of type {type(value).__name__}.")
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", choices=SOURCE_DIGESTS, required=True)
     parser.add_argument("--length", type=int, choices=START_BY_LENGTH, required=True)
     parser.add_argument(
         "--engine", choices=("PDBFixer", "ProMod3", "PATCHR"), required=True
     )
-    args = parser.parse_args()
-    print(json.dumps(run(args.source, args.length, args.engine), indent=2))
+    args = parser.parse_args(argv)
+    result = run(args.source, args.length, args.engine)
+    print(json.dumps(result, default=json_value, indent=2, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()
