@@ -186,12 +186,16 @@ def references(name, kind):
     return deepcopy(items)
 
 
-def credit(name, kind, caller):
+def credit(name, kind, caller, *, include_construction=False):
     """Credit the reference data actually inspected, without claiming an engine."""
     from molsysmt import _ackredit
 
     with _ackredit.scope(caller) as provider:
         items = references(name, kind)
+        if include_construction:
+            from molsysmt._private.peptide_builder_data import reference
+
+            items.append(reference())
         _ackredit.credit(provider, items, caller, contextual=True)
 
 
