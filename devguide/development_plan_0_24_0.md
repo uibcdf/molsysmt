@@ -43,6 +43,7 @@ bond lists, the state map and every coordinate from each file. Installed
 Adding a named structure column made the 0.5 export fail before creating a
 new file or modifying an existing destination. The default for packaging is
 subject to the maintainer decision below.
+[Reader results and installed file digests](../devtools/data/h5msm_upgrade_024_20261202.json)
 
 The SASA registry now includes the unequal carbon/oxygen cap construction
 in both atom orders at 960 sphere points. The generated matrix incorporates
@@ -109,6 +110,76 @@ proposals. Its first had backbone RMSD 0.04046 nm and all 570 retained atom
 coordinates survived insertion exactly. These are one case per engine.
 [Harness](../benchmarks/loop_recovery.py) ·
 [Measured outcomes and runtime profiles](../devtools/data/loop_recovery_024_20261202.json)
+
+### Upgrade and edit controls
+
+The signature comparison with 0.23.0 reported 37 unwaived differences.
+Of these, 27 added optional keyword-only arguments and three appended an
+optional positional argument. The former include H5MSM format and layer
+options, file output destinations and GRO input naming. The latter added
+`skip_digestion=False` to MDAnalysis Universe copy, secondary structure and
+nglview HTML export. Earlier call shapes remain available. H5MSM writing
+has the separate on-disk compatibility decision described below.
+
+Two obsolete adapter implementation files had exposed a function named
+`extract` inside `copy.py`. Both forms now register separate copy and
+extraction adapters. Use the supported `msm.copy` and `msm.extract`
+entry points. Five OpenMM adapter signatures had inserted a structure
+selector in the published positional slot for `skip_digestion`. The PDBFile
+trajectory conversion and the atom/system coordinate setters for Context
+and State now take the new selector by keyword. Executing the 0.23.0 calls
+recovers all 38 requested PDB models, the intended live Context coordinates,
+or the immutable State diagnostic, respectively.
+[PDBFile controls](../tests/form/openmm_PDBFile/test_to_mdtraj_Trajectory.py) ·
+[Context controls](../tests/form/openmm_Context/test_position_assignment.py) ·
+[State controls](../tests/form/openmm_State/test_immutable_positions.py)
+
+At `a696eae94` the five restored calls preserve their published positional
+arguments. Against 0.23.0 the remaining 32 unwaived signature differences
+are the additive options and two adapter renames described above. The
+guard now counts its separate waiver summary as information.
+
+The edit controls exercise two chemical states with distinct bond lists,
+an evaluated-empty interaction structure repeated during extraction, and
+H5MSM reload. Subsetting a partially observed serine preserves measured
+occupancies, B factors, missing values, atom IDs and per-atom force-field
+types. Heavy-atom expansion preserves the mapped coordinates and IDs,
+records loss of the two dense observation fields and force-field table,
+and rejects each under strict attribute policy. The XYZ projection
+also reports discarded labels and trajectory metadata.
+[Native edits](../tests/native/test_chemical_domain_separation.py) ·
+[Repair and loss controls](../tests/build/add_missing_heavy_atoms/test_domain_preservation.py)
+
+An internal valine missing CG2 exposed a defect in native mutation to
+isoleucine. The incomplete inventory requested historical CD while the
+construction layout supplied CD1. With CD1 as the missing distal carbon,
+the repaired peptide has the eight ILE heavy atoms and seven internal
+bonds. Both stereocenters agree in handedness with ILE E 46 in the bundled
+1ATP coordinates. Retained backbone and neighboring atoms kept their string
+IDs and exact coordinates. An input with an observed CD still selects the
+historical layout. [Mutation control](../tests/build/mutate/test_mutate_engine_MolSysMT.py)
+
+The combined Python 3.14.10 edit, mutation, conversion, OpenMM and
+developer-tool run passed 496 cases with 57 warnings, including the
+expected dense attribute losses. The five Forgejo issue regressions passed
+27 cases, covering both the original 1U19 structure order and a repeated,
+nonconsecutive order. The selected doctests and documentation examples
+passed 15 cases. [Upgrade and edit changes](https://git.uibcdf.org/MolI/molsysmt/commit/a696eae94) ·
+[Isoleucine change](https://git.uibcdf.org/MolI/molsysmt/commit/1be704028)
+
+The installed-build checker compared the 0.23.0 package initializer, version
+stamp, conversion module and loaded Rust extension byte for byte with the
+published Conda archive. Two cached copies had the producer's SHA-256.
+These copies establish the published baseline. At the development build
+checkpoint run the verifier separately for each new archive and runtime,
+then compare both archives for differing files and packaging metadata.
+[Conda verifier](../devtools/scripts/verify_molsysmt_conda_build.py)
+
+```bash
+python3.14 devtools/scripts/verify_molsysmt_conda_build.py verify "$first_archive" --python "$first_prefix/bin/python"
+python3.14 devtools/scripts/verify_molsysmt_conda_build.py verify "$second_archive" --python "$second_prefix/bin/python"
+python3.14 devtools/scripts/verify_molsysmt_conda_build.py compare "$first_archive" "$second_archive"
+```
 
 ## Starting point and work order
 
@@ -383,8 +454,8 @@ XTC. Record optional-engine runs under the profiles actually exercised.
 Use pytest-receptor for targeted regressions and the complete suite at the
 agreed heavy-work checkpoint. [Installed-package verifier](../devtools/scripts/validate_installed_molsysmt.py) · [Dependency contract](dependency_contract_audit.md) · [MolI manual validation policy](https://git.uibcdf.org/MolI/MolI/src/branch/main/devguide/policies/interim_linux_validation_and_conda.md)
 
-The registry validator currently reports a stale generated matrix. Review
-#704 against the tested source and regenerate the matrix from the registry.
+The opening registry validator reported a stale generated matrix. The
+updated matrix includes the #704 entries and the unequal-sphere control.
 At qualification, execute its registered cases with
 `execute_scientific_evidence.py --require-clean --receptor llm --certificate <path>`.
 Keep the exact commit, executed nodes, skips and failures with that
@@ -416,12 +487,14 @@ differing payload or build metadata before claiming binary reproducibility.
 
 Before preparing a 0.24.0 package, reconcile the intended version with the
 build stamp, citation metadata, Conda release plan and any publication route
-selected for that version. At this review `CITATION.cff`, the staged release
+selected for that version. At the opening review `CITATION.cff`, the staged release
 plan and the hosted workflow dispatch default say `1.0.0`. Check first-shipped
-versions in the user documentation too. For example, the three public
-missing-residue and loop functions currently say `versionadded:: 1.0.0`.
-Derive each correction from its actual first release and verify the
-installed version and archive name. [Release and citation procedure](release_and_citation.md) · [Conda plan](../devtools/conda-build/release_plan.toml) · [Distribution workflow](../.github/workflows/build_and_upload_conda_packages.yaml)
+versions in the user documentation too. The three public missing-residue
+and loop functions are absent from the published tags through 0.23.0.
+Their implementation now identifies the intended 0.24.0 milestone.
+For older adapters compare the actual contents of version tags, including
+those on earlier development histories. Verify the installed version and
+archive name at packaging. [Release and citation procedure](release_and_citation.md) · [Conda plan](../devtools/conda-build/release_plan.toml) · [Distribution workflow](../.github/workflows/build_and_upload_conda_packages.yaml)
 
 Close each work item with its fixing commit, a regression or independent
 reference, and the executed result, including skips or limitations. At the

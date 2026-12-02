@@ -1,0 +1,111 @@
+{
+  "scope": "Published 0.23.0 receiving control and the two-state H5MSM upgrade fixture. Two independent development builds are still pending.",
+  "date": "2026-12-02",
+  "linux_conda_0_23": {
+    "name": "molsysmt",
+    "version": "0.23.0",
+    "build": "pyabi3h03bb3b7_0",
+    "fn": "molsysmt-0.23.0-pyabi3h03bb3b7_0.conda",
+    "sha256": "7ff102db1ceb3a6098b5c020193a2bef1c5eaa4dbcbc5a0b472ee2fa44a1971b",
+    "python": "3.12.16",
+    "imported_version": "0.23.0",
+    "verified_installed_files": {
+      "site-packages/molsysmt/__init__.py": "12e72a0f96b07077ffb19c88a0dd723cc7d07b5abcda90f93805a95792f615d9",
+      "site-packages/molsysmt/_version.py": "e9b61c8ed7004ef73df5934c8d351f3e5ac93f7fb559e9d511ceb9eaba159ff2",
+      "site-packages/molsysmt/basic/convert.py": "e261059b8b2b3f5ab923675fe3bf3aa97a0b2136c94794dda55ddae8533e9da7",
+      "site-packages/molsysmt/_rust.abi3.so": "fb07932ca17b75f1edbcfda5e290434243568d69e06ccab11263878c611a8103"
+    }
+  },
+  "fixture": {
+    "input": "Three atoms; coordinates in nm are arange(18).reshape(2, 3, 3) / 10. Both format exports use the same native source.",
+    "observed": {
+      "atom_ids": [
+        "010",
+        "011",
+        "012"
+      ],
+      "edges": [
+        [
+          [
+            0,
+            1
+          ]
+        ],
+        [
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "state": [
+        1,
+        0
+      ],
+      "xyz_nm": [
+        [
+          [
+            0.0,
+            0.1,
+            0.2
+          ],
+          [
+            0.3,
+            0.4,
+            0.5
+          ],
+          [
+            0.6,
+            0.7,
+            0.8
+          ]
+        ],
+        [
+          [
+            0.9,
+            1.0,
+            1.1
+          ],
+          [
+            1.2,
+            1.3,
+            1.4
+          ],
+          [
+            1.5,
+            1.6,
+            1.7
+          ]
+        ]
+      ]
+    },
+    "files": {
+      "0.5": "2c73719aa93d28cb6a520eb509367e4f0b7ff53e36bef3b277d937a9a31c5a5a",
+      "1.0": "5c74ae6bcbc5f59c3d93f5b8708feb9743df149906d4942b8877100c2c72ec72"
+    }
+  },
+  "reader_results": {
+    "development_0.5": "all fields matched",
+    "development_1.0": "all fields matched",
+    "published_0.5": "all fields matched",
+    "published_1.0": {
+      "error": "FormatError",
+      "message": "The data does not follow the expected format: Unsupported H5MSM version '1.0'; expected one of ['0.3', '0.4'].. Check the source of the data and its format. "
+    }
+  },
+  "named_column_legacy_export": {
+    "new": [
+      "ValueError",
+      "Named structure columns require H5MSM 1.0."
+    ],
+    "existing": [
+      "ValueError",
+      "Named structure columns require H5MSM 1.0."
+    ],
+    "existing_unchanged": true,
+    "new_exists": false,
+    "source_columns": [
+      "replica"
+    ]
+  }
+}

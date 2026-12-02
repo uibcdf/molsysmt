@@ -3,11 +3,11 @@
 ## Resume from here
 
 On 2 December 2026 the maintainer chose **MolSysMT 0.24.0** as the next
-development milestone. The review prioritizes a silently expanded AMBER
-selection (#710), trajectory axes and a peptide proposal caused by an
-undeclared chain reference. It also records two reproduced conversion
-failures (#712 and #713) and a reader-compatibility decision for the H5MSM
-writer in 0.24.0.
+development milestone. The AMBER, trajectory, chain-reference and selected
+external adapter corrections reached main at `11a230e97`. Explicit angular
+queries stream in blocks and the optional ProMod3 and PATCHR providers are
+integrated. The two independent installed builds, the full regression run,
+the remaining loop recovery cases and the H5MSM default decision are open.
 [0.24.0 development plan and work order](development_plan_0_24_0.md#starting-point-and-work-order)
 
 The deferred 1.0 work can resume from the
