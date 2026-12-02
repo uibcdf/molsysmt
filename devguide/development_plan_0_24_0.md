@@ -7,6 +7,50 @@ and measurements after saving and reopening it. The second aim is to extend
 what can be measured or modelled with a known accuracy and resource cost.
 The Studio add-on and the coordinated 1.0 review are deferred.
 
+## Implementation on 2 December
+
+The public AMBER reader now requires the complete particle inventory in
+source order (#710). XTC and MDTraj HDF5 count structures with bounded
+reads when reader length fails (#709). PDB + XTC composition retains atom
+identity, coordinates, times, boxes and step order (#707). PDBFixer sequence
+exports and the open MDTraj HDF5-to-OpenMM topology route apply the source
+atom selection (#712, #713). The executable conversion profile now covers
+226 of 620 declared edges. Six newly exercised edges have both direct and
+public entry-point checks. [Regression fixtures](../tests/conversion_truth)
+
+The combined Linux/Python 3.14.10 run with pytest-receptor passed 562 cases.
+One optional PyTraj case skipped because that package was absent. The
+selection included the native chain, AMBER, XTC, MDTraj HDF5, PDBFixer,
+legacy H5MSM units, named columns, composite conversion and SASA tests.
+The 97 adapter conformance checks and the soft-dependency audit also passed.
+
+Selected writes reject dangling atom-to-chain references before changing the
+table. Group queries diagnose previously stored dangling references. A
+native-to-H5MSM control preserves a group spanning two user chains, unknown
+atom membership and a covalent bond across chains.
+[Chain controls](../tests/build/test_get_peptide_bond_candidates.py)
+
+The 1U19 cookbook example wrote the selected ensemble from the development
+checkout and verified it in a separate process. Its negative control exchanges
+two atoms outside the first Cα pair. The clean installed-build repeats remain
+part of qualification. [Executable recipe](../devtools/scripts/verify_pdb_xtc_roundtrip.py)
+
+The development writer also emitted matching 0.5 and 1.0 files with atom
+IDs `010`, `011`, `012`, bonds 0–1 in state 0 and 1–2 in state 1, and
+structure-to-state order `[1, 0]`. The current reader recovered the IDs, both
+bond lists, the state map and every coordinate from each file. Installed
+0.23.0 recovered the same fields from 0.5 and raised `FormatError` on 1.0.
+Adding a named structure column made the 0.5 export fail before creating a
+new file or modifying an existing destination. The default for packaging is
+subject to the maintainer decision below.
+
+The SASA registry now includes the unequal carbon/oxygen cap construction
+in both atom orders at 960 sphere points. The generated matrix incorporates
+the pending #704 entries and the new reference. The available primary
+abstract for Collantes ECI/ISA still leaves their dimensions and aggregation
+unresolved. [SASA evidence](../tests/scientific_truth/physchem/test_sasa.py) ·
+[Collantes and Dunn](https://pubmed.ncbi.nlm.nih.gov/7629809/)
+
 ## Starting point and work order
 
 The published MolSysMT baseline is 0.23.0. Its Linux Conda archive was checked

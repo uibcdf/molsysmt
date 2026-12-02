@@ -309,13 +309,52 @@ def test_atom_selection_requires_both_endpoints_and_preserves_typed_empties(
     "chain_values", [[None] * 5 + [0] * 5, [0, 0, 0, 0, 1] + [0] * 5]
 )
 def test_missing_and_ambiguous_chain_membership_remain_unassessed(chain_values):
-    source = _source()
+    source = _source(chains=("A", "A", "B"))
     msm.set(
         source, element="atom", selection=list(range(5)), chain_index=chain_values[:5]
     )
     report = msm.build.get_peptide_bond_candidates(source)
     assert report["bonded_atom_pairs"].shape == (0, 2)
     assert "missing_or_ambiguous_chain" in report["links"][0]["reason_codes"]
+
+
+def test_dangling_chain_reference_cannot_generate_a_peptide_candidate():
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+
+    source = _source()
+    original = source.topology.atoms.copy(deep=True)
+    with pytest.raises(ArgumentError, match="chain"):
+        msm.set(
+            source,
+            element="atom",
+            selection=list(range(5)),
+            chain_index=[0, 0, 0, 0, 1],
+        )
+    pd.testing.assert_frame_equal(source.topology.atoms, original)
+
+    # Simulate input written before the selected setter enforced the inventory.
+    source.topology.atoms.loc[4, "chain_index"] = 1
+    with pytest.raises(StructuralInconsistencyError, match="chain"):
+        msm.get(source, element="group", chain_index=True)
+    with pytest.raises(StructuralInconsistencyError, match="chain"):
+        msm.build.get_peptide_bond_candidates(source)
+
+
+def test_user_chains_and_cross_chain_bond_survive_round_trip(tmp_path):
+    source = _source(chains=("A", "A", "B"))
+    source.chemical_states.add_bonds([[2, 10]])
+    msm.set(source, element="bond", bond_type="covalent")
+    msm.set(source, element="atom", selection=[4, 14], chain_index=[1, None])
+    path = str(tmp_path / "chains.h5msm")
+    msm.convert(source, to_form=path)
+    for system in (source, msm.convert(path)):
+        assert msm.get(system, element="group", chain_index=True) == [[0, 1], 0, 1]
+        memberships = msm.get(system, element="atom", chain_index=True)
+        assert [memberships[i] for i in (2, 5, 10, 14)] == [0, 0, 1, None]
+        np.testing.assert_array_equal(
+            msm.get(system, element="bond", bonded_atom_pairs=True), [[2, 10]]
+        )
+        assert msm.get(system, element="bond", bond_type=True) == ["covalent"]
 
 
 @pytest.mark.parametrize("file_input", [False, True])

@@ -182,6 +182,34 @@ before selection, and each domain must have one provider. You remain responsible
 for the declared index correspondence. This example assumes the selected atoms
 are not coupled to stored assembly metadata requiring additional chain remapping.
 
+(cookbook-pdb-xtc-roundtrip)=
+## Keeping atom correspondence when combining PDB and XTC
+
+The bundled 1U19 PDB identifies the atoms. The matching XTC supplies the
+coordinates, simulation steps, times and box vectors. To select all 348 Cα
+atoms, read structures 2, 0 and 2 in that order. Keep the original zero-based
+PDB atom positions alongside the saved H5MSM. The repeated structure tests
+whether the selection survives writing and reopening.
+
+Download {download}`verify_pdb_xtc_roundtrip.py <../../../../devtools/scripts/verify_pdb_xtc_roundtrip.py>`
+and run the two commands from a directory containing the script, with MDTraj
+and MolSysMT installed in the same environment. The first command creates a
+new directory. The second reads the saved file in a fresh Python process and
+checks every coordinate against MDTraj's XTC reader, with a tolerance of
+0.000001 nm. It also compares atom and group IDs, steps 20000, 0 and 20000,
+times 40, 0 and 40 ps, and the three boxes.
+
+```bash
+python verify_pdb_xtc_roundtrip.py write selected-1u19
+python verify_pdb_xtc_roundtrip.py verify selected-1u19
+```
+
+```{literalinclude} ../../../../devtools/scripts/verify_pdb_xtc_roundtrip.py
+:language: python
+:start-at: def write(directory):
+:end-before: if __name__
+```
+
 (cookbook-h5msm-imported-occupancy)=
 ## Preserving imported occupancies
 

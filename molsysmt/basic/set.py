@@ -88,7 +88,9 @@ def set(
     Direct native parent-column edits retain nullable integer storage:
     group_index/chain_index on atoms, molecule_index on groups and entity_index
     on molecules. A None entry in an aligned value vector denotes unknown
-    membership. Invalid lengths or noninteger values fail before that column
+    membership. A selected atom chain assignment requires a declared chain
+    row for each known index. A fully known whole-inventory assignment may
+    rebuild inferred chain rows. Invalid lengths or noninteger values fail before that column
     is published. This is per-column staging, not a transaction across several
     attributes or a new hierarchy-projection capability.
 

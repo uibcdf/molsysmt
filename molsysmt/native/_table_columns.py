@@ -3,8 +3,8 @@
 import pandas as pd
 
 
-def assign_nullable_integer(table, column, values, indices=None):
-    """Stage a nullable integer column edit before publishing it to its table."""
+def updated_nullable_integer(table, column, values, indices=None):
+    """Return a staged nullable integer column, leaving its source unchanged."""
     if indices is None:
         if pd.api.types.is_scalar(values):
             values = [values] * len(table)
@@ -17,7 +17,7 @@ def assign_nullable_integer(table, column, values, indices=None):
         )
         candidate.iloc[indices] = pd.array(values, dtype="Int64")
         candidate = candidate.array
-    table[column] = candidate
+    return candidate
 
 
 def equivalent(left, right):

@@ -37,13 +37,12 @@ def to_molsysmt_Structures(
     from .to_mdtraj_XTCTrajectoryFile import to_mdtraj_XTCTrajectoryFile
 
     tmp_item = to_mdtraj_XTCTrajectoryFile(item, skip_digestion=True)
-    res_item = mdtraj_XTCTrajectoryFile_to_molsysmt_Structures(
-        tmp_item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
-    )
-
-    msm.form.close(tmp_item)
-
-    return res_item
+    try:
+        return mdtraj_XTCTrajectoryFile_to_molsysmt_Structures(
+            tmp_item,
+            atom_indices=atom_indices,
+            structure_indices=structure_indices,
+            skip_digestion=True,
+        )
+    finally:
+        msm.form.close(tmp_item)

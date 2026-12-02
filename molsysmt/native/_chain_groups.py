@@ -37,21 +37,33 @@ def pack(topology, memberships):
     offsets = np.asarray(offsets, dtype=np.int64)
     groups = np.concatenate(pieces) if pieces else np.empty(0, dtype=np.int64)
     # Existing atom membership is evidence, never silently replaced by a declaration.
-    if topology.n_atoms:
-        declared = {i: set(piece.tolist()) for i, piece in enumerate(pieces)}
-        for group, chain in topology.atoms[["group_index", "chain_index"]].itertuples(
-            index=False, name=None
-        ):
-            if (
-                not pd.isna(group)
-                and not pd.isna(chain)
-                and int(group) not in declared.get(int(chain), set())
-            ):
-                raise StructuralInconsistencyError(
-                    reason="Declared chain groups conflict with stored atom membership."
-                )
+    check_declared_atom_membership(
+        topology.atoms["group_index"], topology.atoms["chain_index"], pieces
+    )
     offsets.flags.writeable = groups.flags.writeable = False
     return offsets, groups
+
+
+def check_declared_atom_membership(atom_groups, atom_chains, memberships):
+    declared = [set(groups) for groups in memberships]
+    for group, chain in zip(atom_groups, atom_chains, strict=True):
+        if pd.isna(chain):
+            continue
+        if not 0 <= chain < len(declared):
+            raise StructuralInconsistencyError(
+                reason="Atom references an undeclared chain row."
+            )
+        if not pd.isna(group) and group not in declared[chain]:
+            raise StructuralInconsistencyError(
+                reason="Declared chain groups conflict with stored atom membership."
+            )
+
+
+def _check_chain_rows(chains, n_chains):
+    if np.any(chains < -1) or np.any(chains >= n_chains):
+        raise StructuralInconsistencyError(
+            reason="Atom references an undeclared chain row."
+        )
 
 
 def by_chain(topology):
@@ -64,8 +76,18 @@ def by_chain(topology):
             raise StructuralInconsistencyError(
                 reason="Chain/group inventory changed; explicitly remap or reset its membership."
             )
-        return [indices[offsets[i] : offsets[i + 1]] for i in range(topology.n_chains)]
+        memberships = [
+            indices[offsets[i] : offsets[i + 1]] for i in range(topology.n_chains)
+        ]
+        check_declared_atom_membership(
+            topology.atoms["group_index"], topology.atoms["chain_index"], memberships
+        )
+        return memberships
     result = [set() for _ in range(topology.n_chains)]
+    _check_chain_rows(
+        topology.atoms["chain_index"].to_numpy(dtype=np.int64, na_value=-1),
+        topology.n_chains,
+    )
     for group, chain in topology.atoms[["group_index", "chain_index"]].itertuples(
         index=False, name=None
     ):
@@ -91,6 +113,7 @@ def by_group(topology):
 
 def infer_by_group(group_indices, chain_indices, n_groups, n_chains):
     """Collect known chain positions at each group position from atom columns."""
+    _check_chain_rows(chain_indices, n_chains)
     memberships = [set() for _ in range(n_groups)]
     for group, chain in zip(group_indices, chain_indices, strict=True):
         if 0 <= group < n_groups and 0 <= chain < n_chains:

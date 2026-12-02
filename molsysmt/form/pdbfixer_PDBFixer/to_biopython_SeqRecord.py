@@ -10,9 +10,9 @@ def to_biopython_SeqRecord(item, atom_indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        PDBFixer model supplying the OpenMM atom and residue inventory.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Source atom positions. Each represented amino-acid group contributes once.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -26,17 +26,10 @@ def to_biopython_SeqRecord(item, atom_indices="all", skip_digestion=False):
     """
 
     from molsysmt.form.string_amino_acids_1.to_biopython_SeqRecord import (
-        to_biopython_SeqRecord as string_amino_acids_1_to_biopython_SeqRecord,
-    )
-    from molsysmt.form.string_amino_acids_1.to_string_amino_acids_1 import (
-        to_string_amino_acids_1 as pdbfixer_PDBFixer_to_string_amino_acids_1,
+        to_biopython_SeqRecord as sequence_to_biopython,
     )
 
-    tmp_item = pdbfixer_PDBFixer_to_string_amino_acids_1(
-        item, atom_indices=atom_indices, skip_digestion=True
-    )
-    tmp_item = string_amino_acids_1_to_biopython_SeqRecord(
-        tmp_item, skip_digestion=True
-    )
+    from .to_string_amino_acids_1 import to_string_amino_acids_1
 
-    return tmp_item
+    sequence = to_string_amino_acids_1(item, atom_indices=atom_indices, skip_digestion=True)
+    return sequence_to_biopython(sequence, skip_digestion=True)

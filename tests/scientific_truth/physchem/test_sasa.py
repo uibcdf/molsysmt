@@ -18,9 +18,9 @@ _TOLERANCE = json.loads(
 )["shrake_rupley_sampling_area_atol"]["atol"]
 
 
-def _native(coordinates):
+def _native(coordinates, elements=None):
     system = MolSys(n_atoms=len(coordinates))
-    system.topology.atoms["atom_type"] = ["C"] * len(coordinates)
+    system.topology.atoms["atom_type"] = elements or ["C"] * len(coordinates)
     system.structures.append(
         coordinates=msm.pyunitwizard.quantity(np.array([coordinates]), "nm")
     )
@@ -55,6 +55,19 @@ def test_overlap_matches_spherical_cap_area():
         atol=_TOLERANCE,
         rtol=0,
     )
+
+
+@pytest.mark.parametrize("elements", [["C", "O"], ["O", "C"]])
+def test_unequal_element_spheres_match_each_exposed_cap(elements):
+    # Elemental van der Waals reference radii in nm. The intersection plane
+    # lies at different distances from the two centers for unequal spheres.
+    vdw = {"C": 0.170, "O": 0.152}
+    radii = np.array([vdw[element] + _PROBE for element in elements])
+    separation = 0.27
+    plane = (separation**2 + radii**2 - radii[::-1]**2) / (2 * separation)
+    expected = 2 * np.pi * radii * (radii + plane)
+    actual = _native([[0, 0, 0], [separation, 0, 0]], elements)
+    np.testing.assert_allclose(actual, expected[None, :], rtol=0, atol=_TOLERANCE)
 
 
 def test_native_sasa_agrees_with_independently_constructed_mdtraj():

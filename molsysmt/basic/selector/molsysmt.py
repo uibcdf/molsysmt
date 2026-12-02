@@ -54,6 +54,18 @@ def select_standard(item, selection):
 
     form_in = get_form(item)
 
+    # Standard expressions query inventory and chemistry. A companion trajectory
+    # adds no such columns and may be much larger than the requested sample.
+    if isinstance(form_in, (list, tuple)):
+        from molsysmt._private.native_composition import supplies_only_structures
+
+        inventory = [
+            (source, form) for source, form in zip(item, form_in, strict=True)
+            if not supplies_only_structures(form)
+        ]
+        if len(inventory) == 1:
+            item, form_in = inventory[0]
+
     from molsysmt.native import ChemicalStates, MolSys, Topology
 
     chemical_states = None

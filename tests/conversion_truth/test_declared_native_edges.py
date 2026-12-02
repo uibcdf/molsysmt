@@ -14,10 +14,17 @@ from devtools.scripts.audit_conversion_execution import (
     planned_edges,
     read_plan,
 )
+from tests.conversion_truth.test_selected_external_adapters import (
+    EDGES as selected_adapter_edges,
+)
+from tests.form.file_prmtop.test_openmm_reader_selection import (
+    EDGE as amber_reader_edge,
+)
 from tests.native.test_molsys import build_minimal_molsys
 
 PLAN = read_plan()
-EXPLICIT_EDGES = {tuple(edge) for edge in PLAN.get("explicit_edges", [])}
+SELECTED_ADAPTER_EDGES = selected_adapter_edges | {amber_reader_edge}
+EXPLICIT_EDGES = {tuple(edge) for edge in PLAN.get("explicit_edges", [])} - SELECTED_ADAPTER_EDGES
 # Disk/handler routes have explicit resource and schema fixtures in their own module.
 H5MSM_FORMS = {"file:h5msm", "molsysmt.H5MSMFileHandler"}
 PDB_FORMS = {"file:pdb", "string:pdb_text", "molsysmt.PDBFileHandler"}
@@ -43,6 +50,7 @@ EDGES = sorted(
     (source, target)
     for source, target in planned_edges(declared_edges(), PLAN)
     if (source, target) not in EXPLICIT_EDGES
+    and (source, target) not in SELECTED_ADAPTER_EDGES
     and not (
         {source, target}
         & (H5MSM_FORMS | PDB_FORMS | DOCKING_FORMS | GRO_FORMS | TRAJECTORY_FORMS)
@@ -314,6 +322,7 @@ def test_execution_modules_cover_the_selected_graph_once():
     partitions = [
         set(EDGES),
         EXPLICIT_EDGES,
+        SELECTED_ADAPTER_EDGES,
         set(disk_edges),
         set(pdb_edges),
         set(docking_edges),

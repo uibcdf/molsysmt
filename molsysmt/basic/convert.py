@@ -524,31 +524,66 @@ def _convert_multiple_to_one(
     if basic_index is not None:
         aux_dict = straight_conversions[basic_index]
 
-        for aux_attribute, aux_item_form in aux_dict["input_attributes"].items():
-            aux_item = aux_item_form[0]
-            aux_form = aux_item_form[1]
-            get_from = _attributes[aux_attribute]["get_from"][0]
-            get_function = getattr(
-                _dict_modules[aux_form], f"get_{aux_attribute}_from_{get_from}"
-            )
-            get_arguments = {}
-            input_arguments = set(inspect.signature(get_function).parameters)
-            if "structure_indices" in input_arguments:
-                get_arguments["structure_indices"] = structure_indices
-            if "indices" in input_arguments:
-                if not is_all(selection):
-                    get_arguments["indices"] = select(
-                        molecular_system,
-                        element=get_from,
-                        selection=selection,
-                        syntax=syntax,
-                        skip_digestion=True,
+        selected_indices = {}
+        staged_structures = {}
+
+        def indices_for(element):
+            if is_all(selection) or element == "system":
+                return "all"
+            if element not in selected_indices:
+                selected_indices[element] = select(
+                    molecular_system,
+                    element=element,
+                    selection=selection,
+                    structure_indices=structure_indices,
+                    syntax=syntax,
+                )
+            return selected_indices[element]
+
+        def read_attribute(attribute, provider):
+            from molsysmt._private.native_composition import supplies_only_structures
+
+            from .get import get
+
+            item, form = provider
+            module = _dict_modules[form]
+            element = _attributes[attribute]["get_from"][0]
+            getter = getattr(module, f"get_{attribute}_from_{element}", None)
+            if getter is None:
+                # An indirect form may deliver its trajectory fields through
+                # a single Structures conversion. Apply both source axes once.
+                if (
+                    "molsysmt.Structures" in module._convert_to
+                    and supplies_only_structures(form)
+                ):
+                    key = id(item)
+                    if key not in staged_structures:
+                        staged_structures[key] = convert(
+                            item,
+                            to_form="molsysmt.Structures",
+                            selection=indices_for("atom"),
+                            structure_indices=structure_indices,
+                        )
+                    return get(
+                        staged_structures[key], element=element, **{attribute: True}
                     )
-                else:
-                    get_arguments["indices"] = "all"
-            conversion_arguments[aux_attribute] = get_function(
-                aux_item, **get_arguments
-            )
+                return get(
+                    item,
+                    element=element,
+                    selection=indices_for(element),
+                    structure_indices=structure_indices,
+                    **{attribute: True},
+                )
+            parameters = inspect.signature(getter).parameters
+            arguments = {}
+            if "structure_indices" in parameters:
+                arguments["structure_indices"] = structure_indices
+            if "indices" in parameters:
+                arguments["indices"] = indices_for(element)
+            return getter(item, **arguments)
+
+        for attribute, provider in aux_dict["input_attributes"].items():
+            conversion_arguments[attribute] = read_attribute(attribute, provider)
         conversion_function = _dict_modules[aux_dict["form"]]._convert_to[to_form]
 
         conversion_function = load_converter(
@@ -566,16 +601,7 @@ def _convert_multiple_to_one(
             )
         for element, element_index in _element_index.items():
             if _element_indices[element] in input_arguments:
-                if not is_all(selection):
-                    conversion_arguments[_element_indices[element]] = select(
-                        molecular_system,
-                        element=element,
-                        selection=selection,
-                        syntax=syntax,
-                        skip_digestion=True,
-                    )
-                else:
-                    conversion_arguments[_element_indices[element]] = "all"
+                conversion_arguments[_element_indices[element]] = indices_for(element)
                 break
         output = conversion_function(aux_dict["item"], **conversion_arguments, **kwargs)
 
@@ -613,27 +639,7 @@ def _convert_multiple_to_one(
                         output._structure_chemical_state_indices = None
 
         for aux_attribute, aux_item_form in aux_dict["set_attributes"].items():
-            aux_item = aux_item_form[0]
-            aux_form = aux_item_form[1]
-            get_from = _attributes[aux_attribute]["get_from"][0]
-            get_function = getattr(
-                _dict_modules[aux_form], f"get_{aux_attribute}_from_{get_from}"
-            )
-            get_arguments = {}
-            input_arguments = set(inspect.signature(get_function).parameters)
-            if "structure_indices" in input_arguments:
-                get_arguments["structure_indices"] = structure_indices
-            if "indices" in input_arguments:
-                if not is_all(selection):
-                    get_arguments["indices"] = select(
-                        molecular_system,
-                        element=get_from,
-                        selection=selection,
-                        syntax=syntax,
-                    )
-                else:
-                    get_arguments["indices"] = "all"
-            value_to_set = get_function(aux_item, **get_arguments)
+            value_to_set = read_attribute(aux_attribute, aux_item_form)
             if _set_composed_structure_attribute(
                 output,
                 aux_attribute,
@@ -987,6 +993,12 @@ def convert(
     - Selection strings must follow one of the syntaxes described in
       :ref:`Introduction_Selection`.
     - Explicit structure indices are validated before a conversion adapter is called.
+    - A matching PDB and XTC may be supplied together. Static atom selections
+      use the PDB inventory. Coordinates, simulation step IDs, times and boxes
+      follow the selected XTC positions, including repetitions.
+    - Converting an AMBER parameter file to an OpenMM AmberPrmtopFile requires
+      the full inventory in source order. A subset or reordering raises
+      NotImplementedMethodError.
     - In a reference-plus-trajectory composition, structure indices address the
       trajectory axis. The off-axis reference contributes inventory, not
       broadcast observations; its own representative is never indexed using

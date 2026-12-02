@@ -77,7 +77,7 @@
   "molsysmt.physchem.get_sasa": {
     "domain": "physchem",
     "status": "partial",
-    "claim": "Native Shrake\u2013Rupley carbon-sphere SASA against isolated, separated and one-cap overlap analytic constructions; a controlled opposite-face pair under Cartesian and MIC screening, with brute-force/cell-list searches and nm/pm standard units.",
+    "claim": "Native Shrake\u2013Rupley SASA for isolated and separated carbon spheres, equal-carbon and unequal carbon/oxygen spherical caps, and a controlled opposite-face carbon pair under Cartesian and MIC screening with brute-force/cell-list searches and nm/pm standard units.",
     "units": [
       "nm**2"
     ],
@@ -97,6 +97,12 @@
         "tolerance": "shrake_rupley_sampling_area_atol"
       },
       {
+        "class": "analytic",
+        "test": "tests/scientific_truth/physchem/test_sasa.py::test_unequal_element_spheres_match_each_exposed_cap",
+        "oracle": "Accessible spherical-cap areas for C and O in both atom orders. The inflated radii are 0.310 and 0.292 nm and the center separation is 0.270 nm. For each sphere x=(d**2+Ri**2-Rj**2)/(2*d) and exposed area=2*pi*Ri*(Ri+x).",
+        "tolerance": "shrake_rupley_sampling_area_atol"
+      },
+      {
         "class": "external",
         "test": "tests/scientific_truth/physchem/test_sasa.py::test_native_sasa_agrees_with_independently_constructed_mdtraj",
         "oracle": "MDTraj Topology and Trajectory constructed directly from literal carbon-sphere inputs; public change_radii fixes carbon radius to 0.17 nm.",
@@ -109,7 +115,7 @@
         "tolerance": "shrake_rupley_sampling_area_atol"
       }
     ],
-    "gap": "Evidence remains partial: controlled carbon fixtures only. Other elements, general proteins, arbitrary periodic cells, own-image overlap and sampling convergence need separate governed evidence; wrapper-engine agreement is regression parity."
+    "gap": "Evidence covers carbon and a single carbon/oxygen overlap geometry. Multi-cap overlaps, additional elements, proteins, arbitrary periodic cells, self-image overlap and sampling convergence still require independent reference cases."
   },
   "molsysmt.physchem.get_bulkiness": {
     "domain": "physchem",

@@ -55,6 +55,10 @@ raw HDF5 indexing returns numbers in the stored unit.
 
 ## Read, Write, and Streaming Operations
 
+The {ref}`PDB and XTC round-trip recipe <cookbook-pdb-xtc-roundtrip>` saves a
+trajectory subset and checks its original atom positions, coordinates, steps,
+times and box vectors after reopening H5MSM.
+
 Use the public writers and resident readers for the default 1.0 schema:
 
 ```python

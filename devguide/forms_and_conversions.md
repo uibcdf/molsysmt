@@ -334,6 +334,17 @@ classification and complementary-domain controls also remain applicable.
 
 ## Composite molecular systems and the structure axis
 
+For a matching PDB and XTC, a static atom-name selection uses the inventory
+from the PDB. The XTC supplies its selected structures in the requested order,
+including repetitions. The native conversion reads each selected XTC structure
+series through the same projected Structures object and closes its own reader
+on success or failure. A trajectory read error propagates to the caller.
+
+The AMBER parameter-file reader represents the complete input topology in
+source order. A subset, permutation or duplicate particle selection for
+`openmm.AmberPrmtopFile` raises `NotImplementedMethodError`. The original
+AMBER parameters would need a separate remapping contract for such exports.
+
 A molecular system may be given as several complementary items. Two consistency
 contracts govern which item may deliver what, and neither depends on the order the
 caller listed them in.
@@ -1229,12 +1240,15 @@ series. Full parent projections preserve the same stored nullable dtype and
 explicit missing values in their supported paths. Unsupported chain-to-molecule
 public assignment remains refused by its existing value boundary.
 
-Known full chain assignments retain the existing reconstruction policy; unknown
-chain membership preserves declared chain rows. This fix does not redesign
-hierarchy inference, parent bounds, projected selection conflict policy,
-interaction invalidation or multi-attribute transactions. Raw pandas writes
-retain their own responsibility. Guards:
-`tests/form/molsysmt_Topology/test_nullable_membership_assignment.py`.
+Known full chain assignments retain the existing reconstruction policy when
+memberships are inferred. A selected write requires every known chain index
+to name a declared row. Unknown entries preserve the declared rows. A
+conflict with a declared chain/group relation fails before changing atom
+membership. Group projections diagnose dangling chain rows already present
+in the input. Disconnected groups may share a chain, a group may span
+multiple chains, and a stored covalent bond may cross chains.
+[Setter tests](../tests/form/molsysmt_Topology/test_nullable_membership_assignment.py)
+and [peptide search and storage controls](../tests/build/test_get_peptide_bond_candidates.py).
 
 
 ## Whole graph and molecular widget copies

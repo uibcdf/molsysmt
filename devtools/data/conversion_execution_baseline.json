@@ -321,7 +321,6 @@
         "molsysmt.MolSys",
         "molsysmt.Topology",
         "nglview.NGLWidget",
-        "openmm.AmberPrmtopFile",
         "openmm.Modeller",
         "openmm.Topology"
       ]
@@ -418,8 +417,7 @@
         "mdtraj.Topology",
         "molsysmt.MolSys",
         "molsysmt.Structures",
-        "molsysmt.Topology",
-        "openmm.Topology"
+        "molsysmt.Topology"
       ]
     },
     "mdtraj.PDBTrajectoryFile": {
@@ -750,8 +748,6 @@
     "pdbfixer.PDBFixer": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "biopython.Seq",
-        "biopython.SeqRecord",
         "file:pdb",
         "mdtraj.Topology",
         "mdtraj.Trajectory",
@@ -761,9 +757,7 @@
         "nglview.NGLWidget",
         "openmm.Modeller",
         "openmm.Topology",
-        "pdbfixer.PDBFixer",
-        "string:amino_acids_1",
-        "string:amino_acids_3"
+        "pdbfixer.PDBFixer"
       ]
     },
     "pytraj.Topology": {
@@ -897,12 +891,20 @@
       "molsysmt.MolSys"
     ],
     [
+      "file:prmtop",
+      "openmm.AmberPrmtopFile"
+    ],
+    [
       "file:smi",
       "molsysmt.MolSys"
     ],
     [
       "file:topology_yaml",
       "molsysmt.MolSys"
+    ],
+    [
+      "mdtraj.HDF5TrajectoryFile",
+      "openmm.Topology"
     ],
     [
       "openmm.AmberPrmtopFile",
@@ -917,24 +919,40 @@
       "molsysmt.MolSys"
     ],
     [
+      "pdbfixer.PDBFixer",
+      "biopython.Seq"
+    ],
+    [
+      "pdbfixer.PDBFixer",
+      "biopython.SeqRecord"
+    ],
+    [
+      "pdbfixer.PDBFixer",
+      "string:amino_acids_1"
+    ],
+    [
+      "pdbfixer.PDBFixer",
+      "string:amino_acids_3"
+    ],
+    [
       "pytraj.Topology",
       "molsysmt.MolSys"
     ],
     [
       "string:amino_acids_1",
-      "molsysmt.Topology"
+      "molsysmt.MolSys"
     ],
     [
       "string:amino_acids_1",
-      "molsysmt.MolSys"
-    ],
-    [
-      "string:amino_acids_3",
       "molsysmt.Topology"
     ],
     [
       "string:amino_acids_3",
       "molsysmt.MolSys"
+    ],
+    [
+      "string:amino_acids_3",
+      "molsysmt.Topology"
     ],
     [
       "string:smiles",

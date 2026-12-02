@@ -10,9 +10,9 @@ def to_string_amino_acids_3(item, atom_indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        PDBFixer model supplying the OpenMM atom and residue inventory.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Source atom positions. Each represented amino-acid group contributes once.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -25,9 +25,12 @@ def to_string_amino_acids_3(item, atom_indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.openmm_Topology.to_openmm_Topology import to_openmm_Topology
+    from molsysmt.form.molsysmt_Topology.to_string_amino_acids_3 import (
+        to_string_amino_acids_3 as topology_to_sequence,
+    )
+    from molsysmt.form.openmm_Topology.to_molsysmt_Topology import to_molsysmt_Topology
 
-    tmp_item = to_openmm_Topology(item, atom_indices=atom_indices, skip_digestion=True)
-    tmp_item = "".join([r.name for r in tmp_item.groups()])
-
-    return tmp_item
+    topology = to_molsysmt_Topology(
+        item.topology, atom_indices=atom_indices, get_missing_bonds=False, skip_digestion=True
+    )
+    return topology_to_sequence(topology, skip_digestion=True)
