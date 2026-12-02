@@ -85,6 +85,10 @@ recipe does not perform a repair or select a protonation state. Reassess after
 an authorized transformation; do not convert unknown chemistry into neutral
 charges, empty hydrogen expectations or an assumed covalent graph.
 
+For a gap in the deposited sequence, the separate
+{ref}`loop sampling workflow <Tutorial_Model_missing_loop>` assesses
+candidate junctions, contacts and Cα handedness before insertion.
+
 :::{seealso}
 :class: dropdown
 
