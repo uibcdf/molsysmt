@@ -45,6 +45,13 @@ Upon mastering the foundations, you must select one of the **Four Specialized Pa
 *   **Focus:** PBC mastery, complex spatial transformations, and high-performance trajectory analysis.
 *   **Goal:** Control and quantify the ionic flux through a biological nanopore.
 
+## Extending the contact-map exercise
+
+The interaction-matrix exercise in Module 32 draws contacts for one structure.
+To summarize classified observations across several evaluated structures, use
+the {ref}`weighted sparse-interaction recipe <cookbook-comparing-interaction-presence>`
+after the exercise.
+
 ---
 
 ```{eval-rst}

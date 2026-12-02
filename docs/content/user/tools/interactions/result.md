@@ -96,6 +96,30 @@ columns, explicit evaluated-structure indices, measurement units, and optional
 periodic-image vectors. Use `relation(index)` to inspect the type and roles
 referenced by a result's `relation_indices` column.
 
+(user-tools-interactions-temporal-presence)=
+## Summarizing temporal presence
+
+Use `temporal_presence()` on a result or filtered query to aggregate over
+local structures. The denominator is the sum of weights of the requested
+structures that were evaluated. An evaluated empty structure contributes its
+weight. The numerator counts each structure once per relation, even when it
+has parallel occurrences. The fraction is undefined when the denominator is
+zero.
+
+```python
+page = interactions.temporal_presence([0, 1, 2], weights=[2, 50, 1])
+assert page["denominator"] == 3.0
+assert page["rows"][0]["fraction"] == 2 / 3
+```
+
+Supply `atom_group_indices` to merge contributing relations into unordered
+group pairs and count each observed structure once per pair. Each participant
+must belong to a single assigned group and the relation must span exactly two
+groups. Rows preserve contributing catalog indices. With `group_pair`, the
+returned row also includes each observed structure's occurrence count and
+catalog indices. The summary retains local and source structure indices,
+evaluated coverage and analysis provenance.
+
 (user-tools-interactions-copying)=
 ## Copying analyses
 

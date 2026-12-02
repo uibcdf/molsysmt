@@ -159,6 +159,34 @@ without the other layers. Both `read` and `read_layers` currently materialize
 the selected interaction result in memory; they are not file-backed query
 objects.
 
+(cookbook-comparing-interaction-presence)=
+## Comparing presence across structures
+
+For a weighted contact map, supply one weight per local structure and assign
+each atom to a group. In this synthetic example the donor and hydrogen share
+group 10, and the acceptor is in group 11. Sample structures 2, 0 and 1.
+Structure 0 supplies the observation and weight 2. Structure 1 supplies weight
+1 to the denominator as an evaluated empty structure. Structure 2 was never
+evaluated, so the denominator is 3 even when its requested weight is 20.
+
+```python
+presence = interactions.temporal_presence(
+    [2, 0, 1],
+    weights=[2, 1, 20, 1, 1],
+    atom_group_indices=[10, 10, 11, 12, 12, 12, 13, 13, 13],
+    group_pair=[10, 11],
+)
+assert presence["evaluated_structure_indices"].tolist() == [0, 1]
+assert presence["denominator"] == 3
+assert presence["rows"][0]["fraction"] == 2 / 3
+assert presence["rows"][0]["observation_counts"] == {0: 1}
+```
+
+The summary keeps occurrence counts separate from presence. A structure
+contributes its weight once for a group pair even if it contains parallel
+observations or several relations for that pair. See
+{ref}`Summarizing temporal presence <user-tools-interactions-temporal-presence>`.
+
 ## Removing selected data
 
 Use the public removal operation to keep molecular domains and named analyses

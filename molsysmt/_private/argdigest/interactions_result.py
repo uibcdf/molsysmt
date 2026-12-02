@@ -11,6 +11,7 @@ import numpy as np
 
 from molsysmt._private.smonitor import ArgumentError
 from molsysmt.interactions._query_modes import QUERY_MODES
+from molsysmt.interactions._temporal_presence import normalize_weights
 
 from .argument.filename import digest_filename
 from .argument.replacement import digest_replacement
@@ -73,7 +74,7 @@ def _indices(value, caller=None, *, name):
     if method == "remap" and is_all(value):
         return "all"
     if (
-        method in {"query", "between_selections"}
+        method in {"query", "between_selections", "temporal_presence"}
         and value is None
         and name not in {"atom_indices_a", "atom_indices_b"}
     ):
@@ -166,6 +167,11 @@ ARGUMENT_DIGESTERS = {
     "filename": digest_filename,
     "replacement": digest_replacement,
     "relation_index": _relation_index,
+    "weights": normalize_weights,
+    "atom_group_indices": _bind(_integer_array, name="atom_group_indices", optional=True),
+    "group_pair": _bind(_integer_array, name="group_pair", optional=True),
+    "offset": _bind(_count, name="offset"),
+    "limit": _bind(_count, name="limit"),
     "records": _bind(_iterable, name="records"),
     "execution_records": _bind(_iterable, name="execution_records", optional=True),
     "method": _bind(_text, name="method"),
