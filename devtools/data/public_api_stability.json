@@ -2785,6 +2785,13 @@
       "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
       "contract_tests": "tests/molecular_mechanics/test_model_recipe.py"
     },
+    "molsysmt.molecular_mechanics.import_amber_model": {
+      "stability": "experimental",
+      "introduced": "0.24.0",
+      "owner": "molecular_mechanics",
+      "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
+      "contract_tests": "tests/molecular_mechanics/test_import_amber_model.py"
+    },
     "molsysmt.UnsupportedMechanicalControlError": {
       "stability": "outside-contract",
       "introduced": "1.0.0",

@@ -104,7 +104,14 @@ def credit_executed_software(software, version, caller, **context):
 
 
 def credit_implicit_solvent(
-    method, software, version, caller, *, forcefield, resources
+    method,
+    software,
+    version,
+    caller,
+    *,
+    forcefield,
+    resources,
+    configuration="engine_defaults",
 ):
     """Credit a constructed physical model and the engine actually executing it."""
     if method not in {"OBC1", "OBC2"}:
@@ -140,7 +147,7 @@ def credit_implicit_solvent(
                 "engine": software,
                 "forcefield": forcefield,
                 "resources": list(resources),
-                "configuration": "engine_defaults",
+                "configuration": configuration,
             },
         )
 

@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 184 |
+| experimental | 185 |
 | outside-contract | 11 |
 | deprecated lifecycle | 0 |
 
@@ -306,6 +306,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.molecular_mechanics.get_model_recipe` | experimental | active | 1.0.0 |
 | `molsysmt.molecular_mechanics.get_non_bonded_potential_energy` | outside-contract | active | pre-1.0 |
 | `molsysmt.molecular_mechanics.get_potential_energy` | outside-contract | active | pre-1.0 |
+| `molsysmt.molecular_mechanics.import_amber_model` | experimental | active | 0.24.0 |
 | `molsysmt.molecular_mechanics.potential_energy_minimization` | outside-contract | active | pre-1.0 |
 
 ### `molsysmt.interactions`

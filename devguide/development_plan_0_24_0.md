@@ -519,8 +519,24 @@ scientific error even when a round trip preserves array shapes.
 The proposed AMBER model receiver has a separate scientific acceptance
 test. It needs exact particle maps, independently verified effective
 solvation settings and a deliberately perturbed parameter that the
-inheritance check detects. Keep that extension on its own issue while the
-silent selection defect is repaired. [Model proposal #711](https://git.uibcdf.org/MolI/molsysmt/issues/711)
+inheritance check detects. [Model proposal #711](https://git.uibcdf.org/MolI/molsysmt/issues/711)
+
+The first delivery adds `molecular_mechanics.import_amber_model`. Each
+supplied file returns its compiled OpenMM System, the validated carrier-to-
+particle map and the effective OBC2/ACE parameters and force groups. On the
+BindingMT T4 L99A–p-xylene control, all three maps and every AMBER GB charge,
+radius and screening value matched the independent inputs. OpenMM Reference
+reproduced the saved per-role MM, GBSA and total values for all four
+structures in order `[3, 0, 2, 1]` at chemical state 0. The maximum gap
+against the saved CUDA double signed terms was 0.000181 kJ/mol, within
+the control's 0.01 kJ/mol tolerance.
+
+The developer verifier also compared improper torsions by mapped carrier
+indices, allowing full reversal. The positive partner files retained their
+impropers. The original negative files reordered two impropers per partner.
+The general parameter-inheritance operation remains open under #711.
+[Public import call](../docs/content/user/tools/molecular_mechanics/get_model_recipe.md) ·
+[Control verifier](../devtools/scripts/verify_amber_obc2_ace_control.py)
 
 ### 4. Measure where molecular construction succeeds
 

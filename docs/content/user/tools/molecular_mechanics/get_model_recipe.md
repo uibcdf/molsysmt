@@ -92,3 +92,57 @@ system without choosing the visible structure or changing the scene.
 
 See {ref}`user-foundations-support-molecular-mechanics` and
 {ref}`Tutorial_Get_forces` for scientific and execution limits.
+
+(Tutorial_Import_Amber_Model)=
+## Importing a mapped OBC2/ACE model
+
+Use {func}`molsysmt.molecular_mechanics.import_amber_model` when you already
+have a dry, nonperiodic AMBER topology and a carrier with an assigned chemical
+state. The carrier supplies the atom axis. The input `molsysmt.atom_map@1`
+record identifies the carrier atom for each particle in the original AMBER
+order. All selected structures must resolve to one chemical state. Atom names,
+elements and mapped bonds must agree with the assigned graph.
+
+The following call uses the topology and four-structure archives from the
+T4 lysozyme L99A–p-xylene control. Extract each archive to its own directory.
+[Control topologies](https://git.uibcdf.org/attachments/82c8a662-8656-4f7e-a910-b27bfd8b5632) ·
+[Four-structure carrier](https://git.uibcdf.org/attachments/56dc29a0-5a7f-4f79-aa83-b4c7faa59ed8)
+
+```python
+import json
+from pathlib import Path
+
+import molsysmt as msm
+
+topologies = Path("topologies")
+series = Path("series")
+carrier = series / "series.h5msm"
+preparation = json.loads((series / "preparation.json").read_text())
+order = [3, 0, 2, 1]
+models = {
+    role: msm.molecular_mechanics.import_amber_model(
+        carrier, topologies / f"{role}.prmtop",
+        preparation["atom_maps"][role], structure_indices=order,
+    )
+    for role in ("complex", "receptor", "ligand")
+}
+```
+
+Each result contains the OpenMM `system`, a detached `atom_map` and a
+JSON-ready `report`. The report records the AMBER file hash, selected state
+and structures, and the effective settings. Read `mm_groups` and
+`gbsa_group` for the groups assigned to the compiled forces. For each
+structure, gather the coordinates in
+`atom_map["output_to_source_atom_indices"]` order before setting positions
+in a Context for that model. Each result describes its own imported
+parameters. Use a separate comparison to establish inheritance across files.
+
+From a MolSysMT checkout, the control verifier uses both archives and writes
+the effective parameters and four energy rows to a fresh JSON file.
+
+```bash
+python devtools/scripts/verify_amber_obc2_ace_control.py topologies series amber-report.json
+```
+
+:::{versionadded} 0.24.0
+:::
