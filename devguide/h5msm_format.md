@@ -28,6 +28,18 @@ publication and exact-candidate qualification remain under #334/#524. See the
 Format stability concerns the stored contract, not certification of every
 scientific model or completion of a requested force-field parameterization.
 
+On 2026-12-02 the maintainer selected root 1.0 for new ordinary writes
+in MolSysMT 0.24.0. Explicit `format_version="0.5"` is the exchange path
+for data representable by an older reader. MolSysMT 0.23.0 recovered
+coordinates, atom IDs, state-local bonds and the structure-to-state map
+from the two-state control with topology layer 1. Its interaction result
+(payload revision 2) also retained both participants and an evaluated
+structure with zero occurrences. With a declared chain
+group order the same writer used topology layer 2 under root 0.5. The
+0.23.0 reader rejected that layer and the current reader preserved the
+order. Named structure columns and stored mechanics require richer
+schemas. [Executed exchange controls](../devtools/data/h5msm_upgrade_024_20261202.json)
+
 ## First-stable schema decision — 2026-11-15
 
 The wire contract selected for the first stable release is root **1.0** with

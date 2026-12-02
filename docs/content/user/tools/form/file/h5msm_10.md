@@ -4,11 +4,15 @@
 *Saving native molecular domains with explicit axes, units and provenance.*
 
 H5MSM 1.0 is the default output of `msm.convert`, `msm.h5msm.write` and
-`msm.h5msm.write_layers` in the current development source. It stores optional
+`msm.h5msm.write_layers` for new files in MolSysMT 0.24.0 development. It stores optional
 Topology, ChemicalStates, Structures, named Interactions and MolecularMechanics
 domains. A file can contain a complete system or independent layers with their
 declared index associations. The first stable publication is coordinated with
 MolSysMT 1.0.
+
+For a collaborator using MolSysMT 0.23.0, use the
+{ref}`0.5 exchange recipe <cookbook-h5msm-023-exchange>` to check that
+their reader can recover the stored layers.
 
 ## Writing a system
 

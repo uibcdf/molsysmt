@@ -45,8 +45,9 @@ structure-to-state order `[1, 0]`. The current reader recovered the IDs, both
 bond lists, the state map and every coordinate from each file. Installed
 0.23.0 recovered the same fields from 0.5 and raised `FormatError` on 1.0.
 Adding a named structure column made the 0.5 export fail before creating a
-new file or modifying an existing destination. The default for packaging is
-subject to the maintainer decision below.
+new file or modifying an existing destination. The maintainer chose H5MSM
+1.0 as the ordinary write default for MolSysMT 0.24.0 and explicit
+0.5 export for exchanges within the older reader's supported layer revisions.
 [Reader results and installed file digests](../devtools/data/h5msm_upgrade_024_20261202.json)
 
 The SASA registry now includes the unequal carbon/oxygen cap construction
@@ -183,6 +184,17 @@ These copies establish the published baseline. At the development build
 checkpoint run the verifier separately for each new archive and runtime,
 then compare both archives for differing files and packaging metadata.
 [Conda verifier](../devtools/scripts/verify_molsysmt_conda_build.py)
+
+For each untagged development checkout, the release recipe derives its
+package version from the last Git tag. The Python build stamp includes
+the commit distance and revision. A local conda-build metadata preflight
+confirmed that the release recipe still says `0.23.0` on this branch.
+For the two development archives use a temporary `--clobber-file` that
+sets only `package.version` to the clean checkout's complete versioningit
+value. This preserves the recipe's runtime requirements. Place the file
+outside each checkout and use the existing ABI3 variant and
+`--no-anaconda-upload`. The installed verifier checks the resulting
+package and imported versions.
 
 ```bash
 python3.14 devtools/scripts/verify_molsysmt_conda_build.py verify "$first_archive" --python "$first_prefix/bin/python"
@@ -340,17 +352,34 @@ fixture.
 | Development default | 1.0 | `FormatError` | Passed |
 | Development with `format_version="0.5"` | 0.5 | Passed | Passed |
 
-**Decision before packaging.** The current H5MSM contract schedules the
-first stable 1.0 schema announcement alongside MolSysMT 1.0. Decide which
-writer default and support promise 0.24.0 will ship. If it keeps the
-development default, document how to share a representable file with a
-0.23.0 reader. If it chooses a legacy default, specify how to request the
-richer schema explicitly. Record library version, root format and layer
-revisions separately. Reopen existing 0.3 and 0.4 fixtures and exercise a
-multi-state system, bond endpoints, structure-to-state assignments and named
-structure columns. Check that a refused export preserves source and existing
-destination. Document which fields each supported reader can recover.
+**Decision for 0.24.0, 2 December 2026.** New ordinary output uses H5MSM
+1.0. Use `format_version="0.5"` for exchange with the published 0.23.0
+reader when it supports the selected domains and layer revisions. The
+new writer refuses named structure columns and stored mechanics for root
+0.5. With topology revision 1 the published reader recovered the atom IDs,
+coordinates, both bond sets and their structure-to-state map. The sparse
+interaction control preserved its two participants and the distinction
+between one observed occurrence and an evaluated structure with none. Declaring the
+group order `[1, 0]` within a chain produced root 0.5 with topology revision
+2. The published reader rejected that revision. The current reader
+restored the declared order. This decision concerns ordinary writes during
+0.24.0 development. The coordinated first-stable schema announcement
+retains its separate qualification.
+[Exchange replay](../devtools/scripts/verify_h5msm_023_exchange.py) ·
 [H5MSM version contract](h5msm_format.md#version-identities) · [Named-column controls](../tests/form/file_h5msm/test_named_structure_columns.py)
+
+The selected H5MSM, legacy-unit, mechanics, naming, documentation and replay
+controls passed 193 cases with pytest-receptor on Linux/Python 3.14.10.
+The 45 warnings came from explicitly exercised 0.3/0.4 legacy reads.
+
+Run the exchange control from a development checkout, then replay the same
+files with the published installation in an isolated Python process.
+
+```bash
+python -m devtools.scripts.verify_h5msm_023_exchange write "$output/exchange"
+python -m devtools.scripts.verify_h5msm_023_exchange read "$output/exchange"
+"$published_prefix/bin/python" -I devtools/scripts/verify_h5msm_023_exchange.py read-023 "$output/exchange"
+```
 
 Compare public calls against the published tag as well as the preceding
 development commit. The signature guard saw zero modified Python files

@@ -11,6 +11,33 @@ The version-specific recipe below keeps a 0.3 or 0.4 source file and writes a
 separate 0.5 file. The named helper validates that the reconstructed system can
 be encoded in 0.5.
 
+(cookbook-h5msm-023-exchange)=
+## Sharing a system with someone using MolSysMT 0.23.0
+
+MolSysMT 0.24.0 development writes H5MSM 1.0 by default. To share a
+representable native system with a 0.23.0 reader, choose a new file and
+request H5MSM 0.5 explicitly.
+
+```python
+msm.convert(molsys, to_form="exchange_05.h5msm", format_version="0.5")
+```
+
+Open the file in the receiving MolSysMT environment with
+`restored = msm.convert("exchange_05.h5msm")`. For a system with several
+chemical states, verify the atom IDs, bonds in each state, coordinates and
+structure-to-state assignments. The 0.23.0 reader recovered all four from
+the two-state control with topology layer 1.
+
+If you store interaction results, also check the participant atom indices
+and which structures were evaluated. The same control retained an observed
+pair and a second evaluated structure with zero occurrences.
+
+A 0.5 root can contain newer layer revisions. For example, declaring an
+ordered group list for a chain produces topology layer 2, which 0.23.0
+rejects. Use a reader supporting that revision to keep the declaration.
+Systems with named structure columns or stored mechanics need a richer
+format. The 0.5 writer refuses those payloads.
+
 ## Translating the file
 
 ```python

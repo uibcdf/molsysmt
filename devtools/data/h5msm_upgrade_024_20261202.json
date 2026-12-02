@@ -107,5 +107,58 @@
     "source_columns": [
       "replica"
     ]
+  },
+  "root_and_topology_layer_replay": {
+    "source_base": "6f83d119bc85084176358c0ce7004354fee49376",
+    "harness": "devtools/scripts/verify_h5msm_023_exchange.py",
+    "writer_python": "3.14.10",
+    "published_reader_python": "3.12.16",
+    "published_conda_sha256": "7ff102db1ceb3a6098b5c020193a2bef1c5eaa4dbcbc5a0b472ee2fa44a1971b",
+    "receiving_scope": "The writer produced all three files in one process. Separate source and published reader processes checked the same bytes. The 0.23.0 Python ran with -I outside the source directory.",
+    "files": {
+      "default.h5msm": {
+        "root": "1.0",
+        "topology_layer": 1,
+        "interaction_result_schema": 2,
+        "sha256": "4f15fe9851138310c4ca1d0e11bfe69ebbb4dfba5ac8bb83d67400719627306c",
+        "published_reader": "rejected",
+        "error": "FormatError",
+        "reason": "Unsupported H5MSM version '1.0'",
+        "development_reader": "all checked fields matched"
+      },
+      "ordered-groups-05.h5msm": {
+        "root": "0.5",
+        "topology_layer": 2,
+        "interaction_result_schema": 2,
+        "sha256": "052526247975a0b9717f63d613e3cd113641853e1c91a1c0db2ad605eaee5589",
+        "published_reader": "rejected",
+        "error": "ValueError",
+        "reason": "Unsupported H5MSM 0.5 topology layer schema",
+        "development_reader": "all checked fields matched"
+      },
+      "standard-05.h5msm": {
+        "root": "0.5",
+        "topology_layer": 1,
+        "interaction_result_schema": 2,
+        "sha256": "c4392a9165c20f5422be072d39e623529953efdf5c800f4b8f4bdc230dd37cae",
+        "published_reader": "all checked fields matched",
+        "development_reader": "all checked fields matched"
+      }
+    },
+    "interaction_control": {
+      "method": "exchange_control",
+      "participant_atom_indices": [
+        2,
+        0
+      ],
+      "evaluated_structure_indices": [
+        0,
+        1
+      ],
+      "observed_occurrences_per_structure": [
+        1,
+        0
+      ]
+    }
   }
 }
