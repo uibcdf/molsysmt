@@ -226,7 +226,8 @@ times and boxes lost on export. `strict=True` refuses this conversion.
 Download {download}`verify_pdb_xtc_roundtrip.py <../../../../devtools/scripts/verify_pdb_xtc_roundtrip.py>`
 and run the two commands from a directory containing the script, with MDTraj
 and MolSysMT installed in the same environment. The first command creates a
-new directory. The second reads the saved file in a fresh Python process and
+new directory with the ensemble, the atom map and the SHA-256 digests of the
+installed PDB and XTC. The second reads the saved file in a fresh Python process and
 checks every coordinate against MDTraj's XTC reader, with a tolerance of
 0.000001 nm. It also compares atom and group IDs, steps 20000, 0 and 20000,
 times 40, 0 and 40 ps, and the three boxes.
@@ -236,10 +237,21 @@ python verify_pdb_xtc_roundtrip.py write selected-1u19
 python verify_pdb_xtc_roundtrip.py verify selected-1u19
 ```
 
+To compare two installations, run the writer once with each interpreter and
+give each output a separate directory. The comparison checks each sample
+against the bundled reference and then compares the two saved results
+directly. Both writers must have recorded their input digests.
+
+```bash
+"$first_prefix/bin/python" -I verify_pdb_xtc_roundtrip.py write first-1u19
+"$second_prefix/bin/python" -I verify_pdb_xtc_roundtrip.py write second-1u19
+"$second_prefix/bin/python" -I verify_pdb_xtc_roundtrip.py compare first-1u19 second-1u19
+```
+
 ```{literalinclude} ../../../../devtools/scripts/verify_pdb_xtc_roundtrip.py
 :language: python
 :start-at: def write(directory):
-:end-before: if __name__
+:end-before: def check_values(
 ```
 
 (cookbook-h5msm-imported-occupancy)=

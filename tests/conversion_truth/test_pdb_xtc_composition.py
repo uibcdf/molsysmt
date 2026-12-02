@@ -106,3 +106,60 @@ def test_cookbook_verifier_detects_an_exchange_outside_the_first_atom_pair(tmp_p
     msm.convert(molsys, to_form=exchanged / "selected.h5msm")
     with pytest.raises(AssertionError, match="Mismatched elements"):
         verify(exchanged)
+
+
+def test_cookbook_comparison_requires_both_writers_source_hashes(tmp_path):
+    import json
+
+    pytest.importorskip("mdtraj")
+    from devtools.scripts.verify_pdb_xtc_roundtrip import compare, verify, write
+
+    first, second = tmp_path / "first", tmp_path / "second"
+    write(first)
+    write(second)
+    compare(first, second)
+    manifest = second / "source_sha256.json"
+    hashes = json.loads(manifest.read_text())
+    hashes["md_1u19.xtc"] = "0" * 64
+    manifest.write_text(json.dumps(hashes))
+    with pytest.raises(ValueError, match="Source SHA-256 mismatch"):
+        compare(first, second)
+    manifest.unlink()
+    verify(second)  # Individual checks also accept the older two-file sample.
+    with pytest.raises(FileNotFoundError, match="source_sha256.json"):
+        compare(first, second)
+
+
+def test_cookbook_hashes_the_installed_files_even_if_atom_records_are_unchanged(
+    tmp_path,
+):
+    from pathlib import Path
+
+    pytest.importorskip("mdtraj")
+    from devtools.scripts.verify_pdb_xtc_roundtrip import fixture_hashes
+
+    data = dict(msm.systems["nglview"])
+    name = "md_1u19.pdb"
+    changed = tmp_path / name
+    changed.write_bytes(Path(data[name]).read_bytes() + b"\n")
+    data[name] = changed
+    with pytest.raises(ValueError, match=name):
+        fixture_hashes(data)
+
+
+def test_cookbook_compares_coordinates_between_verified_outputs(tmp_path):
+    import h5py
+
+    pytest.importorskip("mdtraj")
+    from devtools.scripts.verify_pdb_xtc_roundtrip import compare, verify, write
+
+    first, second = tmp_path / "first", tmp_path / "second"
+    for directory, offset_nm in ((first, 0.75e-6), (second, -0.75e-6)):
+        write(directory)
+        with h5py.File(directory / "selected.h5msm", "r+") as file:
+            coordinates = file["structures/coordinates"]
+            coordinates[1, 2, 0] += offset_nm
+        verify(directory)
+
+    with pytest.raises(AssertionError, match="coordinates_nm"):
+        compare(first, second)

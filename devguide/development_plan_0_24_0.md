@@ -35,9 +35,16 @@ atom membership and a covalent bond across chains.
 [Chain controls](../tests/build/test_get_peptide_bond_candidates.py)
 
 The 1U19 cookbook example wrote the selected ensemble from the development
-checkout and verified it in a separate process. Its negative control exchanges
-two atoms outside the first Cα pair. The clean installed-build repeats remain
-part of qualification. [Executable recipe](../devtools/scripts/verify_pdb_xtc_roundtrip.py)
+checkout and verified it in a separate process. The source PDB and XTC have
+the same SHA-256 digests in the checkout and the published 0.23.0 installation.
+The writer records both digests. The paired check compares atom and group IDs,
+source atom positions, XTC steps and times exactly, and every coordinate and
+box vector to 0.000001 nm. Two source-generated samples passed the paired
+check. Offsetting one coordinate in opposite directions by 0.00000075 nm
+kept each sample within tolerance of the reference and made their direct
+comparison fail. The two clean installed-build repeats remain part of
+qualification. [Executable recipe](../devtools/scripts/verify_pdb_xtc_roundtrip.py) ·
+[Positive and negative controls](../tests/conversion_truth/test_pdb_xtc_composition.py)
 
 The development writer also emitted matching 0.5 and 1.0 files with atom
 IDs `010`, `011`, `012`, bonds 0–1 in state 0 and 1–2 in state 1, and
@@ -188,7 +195,8 @@ then compare both archives for differing files and packaging metadata.
 For each untagged development checkout, the release recipe derives its
 package version from the last Git tag. The Python build stamp includes
 the commit distance and revision. A local conda-build metadata preflight
-confirmed that the release recipe still says `0.23.0` on this branch.
+returned `0.23.0` from the release recipe at clean revision `a176729c1`
+and `0.23.0+1104.ga176729c1` with the development override.
 For the two development archives use a temporary `--clobber-file` that
 sets only `package.version` to the clean checkout's complete versioningit
 value. This preserves the recipe's runtime requirements. Place the file
@@ -200,6 +208,16 @@ package and imported versions.
 python3.14 devtools/scripts/verify_molsysmt_conda_build.py verify "$first_archive" --python "$first_prefix/bin/python"
 python3.14 devtools/scripts/verify_molsysmt_conda_build.py verify "$second_archive" --python "$second_prefix/bin/python"
 python3.14 devtools/scripts/verify_molsysmt_conda_build.py compare "$first_archive" "$second_archive"
+```
+
+In a separate working directory, use the same absolute path to the 1U19
+script and distinct output directories for the two installations with MDTraj.
+Keep both output directories alongside the archive verification records.
+
+```bash
+"$first_prefix/bin/python" -I "$replay_script" write first-1u19
+"$second_prefix/bin/python" -I "$replay_script" write second-1u19
+"$second_prefix/bin/python" -I "$replay_script" compare first-1u19 second-1u19
 ```
 
 ## Starting point and work order
