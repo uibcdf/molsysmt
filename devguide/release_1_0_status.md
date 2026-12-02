@@ -3,8 +3,12 @@
 ## Resume from here
 
 On 2 December 2026 the maintainer chose **MolSysMT 0.24.0** as the next
-development milestone. Continue from the
-[0.24.0 development plan](development_plan_0_24_0.md).
+development milestone. The review prioritizes a silently expanded AMBER
+selection (#710), trajectory axes and a peptide proposal caused by an
+undeclared chain reference. It also records two reproduced conversion
+failures (#712 and #713) and a reader-compatibility decision for the H5MSM
+writer in 0.24.0.
+[0.24.0 development plan and work order](development_plan_0_24_0.md#starting-point-and-work-order)
 
 The deferred 1.0 work can resume from the
 [Studio review and host handoff](#studio-review-and-host-handoff) and the

@@ -18,15 +18,43 @@ was assessed at `4326f837d`. That checkout derived version
 `0.23.0+1045.gbe9aadc06`. The first clean development build should establish
 a baseline that another checkout can reproduce. [0.23.0 producer record](../devtools/data/stabilization_023_staging_handoff_20261006.json)
 
-Start **#709**, then **#707**, while preparing the clean build.
-The proposed core for 0.24.0 comprises those fixes, native edit and
-conversion fidelity, the physical-property review, a memory-bounded triplet
-angle calculation and a clean installed replay. Scientific reference work
-can start alongside the I/O fixes. The construction benchmark can start once
-the atom maps and edit controls are in place. Individual loop engines and
-the quartet extension have their own acceptance tests below.
+The review at `84cc7e2ce` found 97 adapters passing structural checks.
+Across all forms the execution inventory declares 620 conversion edges and
+plans smoke tests for 220. Among 496 direct Tier 1 edges, 42 have exhaustive
+loss preflight. These counts measure three different properties. The public
+registry classifies 124 stable, 184 experimental and 11 outside-contract
+symbols. The scientific evidence matrix evaluates a narrower set of
+observables. In four targeted pytest-receptor runs, 551 of 552 distinct
+cases passed. The failure reproduces the dangling chain membership described
+below. Separate public conversion probes exposed defects outside those tests.
+[Review measurements, test selections and environment](../devtools/data/development_plan_024_review_20261202.json)
 
-### 1. Return the right trajectory axis
+| Priority | Work to complete | Evidence for closing the work |
+| --- | --- | --- |
+| First | Fix the silently expanded AMBER selection (#710), the structure count (#709) and the peptide proposal produced by a dangling chain reference. Then repair direct topology + trajectory assembly (#707) and the two adapter failures under #29. Establish a clean build and start the published-reader comparison in parallel. | Normal and failing public calls, original atom and structure order, and an explicit compatibility decision for files written by 0.24.0. |
+| Next | Qualify native edits and state-dependent results, resolve the physical-property evidence and measure the memory cost of explicit triplets. | Field-by-field comparisons, independent numerical references or a documented limit on a claim, and a measured resource budget. |
+| After atom correspondence is verified | Benchmark mutations and loop reconstruction, then replay the workflows from two independent builds. | Observed recovery by gap length, including failures, and repeatable installed results. Each optional engine and the quartet extension enter the supported scope when their own controls pass. |
+
+The opening Forgejo snapshot had 109 open issues. The closing snapshot had
+113, including the incoming AMBER defect and parameterized-model proposal
+(#710 and #711) and the two new conversion reports (#712 and #713). Seven
+of eight open PRs concern the deferred Viewer work. The eighth updates the
+scientific matrix (#704). Reproduce an
+open issue at the working commit before scheduling a repair. For example,
+the nullable-membership and mmCIF entity-identity regression tests associated
+with #656 and #660 already passed at this checkpoint. [Issue tracker](ISSUE_TRACKING.md)
+
+### 1. Return the requested atoms and structures
+
+- **Honor AMBER selections.** For the bundled pentalanine topology, source
+  atoms `[62, 63, 64]` are O, H1 and H2 of one water. Converting the file to
+  `openmm.AmberPrmtopFile` with that selection silently returns all 5,207
+  atoms in the original order. Give this ordinary public call first priority.
+  Return the supported selection with its parameter and atom correspondence,
+  or raise a typed unsupported-selection error before delivery. Check a
+  whole-file import, the water and a full reordered selection against the
+  documented ordering policy. A user must be able to tell which population
+  a subsequent energy calculation will use. [Forgejo #710](https://git.uibcdf.org/MolI/molsysmt/issues/710)
 
 - **Count structures.** In the XTC and MDTraj HDF5 adapters, reproduce the
   public `get(n_structures=True)` failure with three structures and five
@@ -44,15 +72,17 @@ the quartet extension have their own acceptance tests below.
   structures. Distinguish a genuinely invalid selection from a failure to
   deliver a structural attribute. [Forgejo #707](https://git.uibcdf.org/MolI/molsysmt/issues/707) · [Trajectory fidelity tests](../tests/conversion_truth/test_coordinate_trajectory_fidelity.py)
 
-Run the adapter and conversion tests together from the repository root.
+Run the XTC and MDTraj HDF5 trajectory tests together from the repository
+root. Add the AMBER selection fixture to the file adapter's own tests.
+[AMBER file adapter tests](../tests/form/file_prmtop)
 
 ```bash
 python -m pytest --receptor=llm -n 0 tests/form/file_xtc tests/form/file_h5 tests/conversion_truth/test_coordinate_trajectory_fidelity.py
 ```
 
-All 15 existing cases passed on Linux with Python 3.14.10 at
-`4326f837d`. Add each issue's reproducer and observe it fail on the
-affected public call before applying the fix.
+All 15 existing trajectory cases passed on Linux with Python 3.14.10 at
+`4326f837d`. Capture each issue's reproducer on the affected public call
+before applying its fix.
 
 ### 2. Preserve molecular identity through editing and conversion
 
@@ -60,11 +90,15 @@ affected public call before applying the fix.
 `chain_index` refers to a declared row and `chain_id` is its label.
 Reconcile the selected atom setter with the group query. With only chain
 `0` declared, assigning `[0, 0, 0, 0, 1]` to five atoms currently stores an
-unresolved reference which the group query drops. Make a partial write to
-an undeclared row fail atomically and diagnose a dangling reference already
-present in input. Keep documented whole-inventory reassignment available.
-Test unknown membership, a group spanning two declared chains, disconnected
-components sharing a chain and an explicit covalent bond across chains.
+unresolved reference which the group query drops. The peptide search then
+proposes atom pair `[2, 5]`. With both chains declared, the same assignment
+returns both memberships and leaves the link unassessed. The all-unknown
+control also leaves it unassessed. Make a partial write to an undeclared row
+fail atomically and diagnose a dangling reference already present in input.
+Keep documented whole-inventory reassignment available. Give the existing
+ambiguity test two declared rows, and cover refusal by the setter and
+diagnosis of previously stored invalid data in separate cases. Test
+disconnected components sharing a chain and a covalent bond across chains.
 Round-trip the valid cases through H5MSM. Treat same-chain membership in
 peptide candidate discovery as a search criterion. Stored bonds belong to
 the selected chemical state. [Group query contract](native_queries.md) · [Peptide candidate tests](../tests/build/test_get_peptide_bond_candidates.py)
@@ -76,21 +110,74 @@ atom map, coordinates of retained atoms, bond endpoints in each represented
 state, and treatment of stored analysis results and force-field parameters.
 An error partway through an edit must leave the input usable with its
 original data. Include a system with unknown connectivity and one with
-known empty connectivity. [Native domain contracts](CORE_SPECIFICATION.md) · [Controlled chemistry edits](../tests/form/molsysmt_MolSys/test_chemistry_edit_interactions.py)
+known empty connectivity. The Build runs emitted drop warnings for
+`atoms_ff`, `b_factor` and `occupancy` on specific concatenations. Use a
+partially observed system to verify retained values on mapped atoms, the
+default loss report and the strict refusal when a field cannot be carried.
+[Native domain contracts](CORE_SPECIFICATION.md) · [Controlled chemistry edits](../tests/form/molsysmt_MolSys/test_chemistry_edit_interactions.py)
 
 Start with PDB + XTC to MolSys, MolSys to H5MSM and back, and a
 coordinate-only XYZ export. For each route, state which
 fields survive, compare values with the source using the format's precision,
 and exercise the supported loss report or strict refusal. Cover the public
-ordering rules for subsets and repeated structure indices. The Tier 1 audit
-at the starting point counted 42 of 496 direct routes with exhaustive loss
-preflight. Track progress by the fields and routes actually tested. [Conversion contracts](forms_and_conversions.md) · [Fidelity audit](../devtools/scripts/audit_conversion_fidelity.py)
+ordering rules for subsets and repeated structure indices. Track progress
+by the fields and routes actually tested. [Conversion contracts](forms_and_conversions.md) · [Fidelity audit](../devtools/scripts/audit_conversion_fidelity.py)
+
+Two adapter families in the execution backlog failed through `msm.convert`
+with the dependencies installed. Use these as the next additions to the
+executable profile. Repair them through the existing source-form adapters
+and cover the delegated argument names and index domain. For PDBFixer, a
+chain containing ALA and GLY must yield
+`AG` through `biopython.Seq`, `biopython.SeqRecord` and
+`string:amino_acids_1`. The first target imports a missing module and the
+other two forward an unsupported keyword. For an open MDTraj HDF5 reader,
+the whole-system OpenMM topology has eight atoms. Selecting atoms `[1, 5]`
+raises `AttributeError`. The independently subsetted topology contains the
+two Cα atoms in ALA, GLY order. Check the public selection and source
+identity along with the count. [PDBFixer reproducer #712](https://git.uibcdf.org/MolI/molsysmt/issues/712) · [HDF5 subset reproducer #713](https://git.uibcdf.org/MolI/molsysmt/issues/713) · [Conversion execution inventory](../devtools/data/conversion_execution_baseline.json) · [Forgejo #29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
 
 The 4W52 and 4W59 crystal controls offer a real-system test of state and
 atom correspondence. Once a preparation is validated, bind its H5MSM,
 structure and chemical-state indices and bidirectional atom map to the
 original `occurrence_id` and observed file digest. Identify added atoms
 explicitly. Physical accessibility remains a separate scientific question. [Forgejo #702](https://git.uibcdf.org/MolI/molsysmt/issues/702)
+
+### Qualify an upgrade from the published 0.23.0
+
+Both writers started from the same H5MSM 0.4 file distributed with 0.23.0.
+The two readers ran in separate processes on each output. The alanine
+dipeptide has 22 atoms, three groups and 21 bonds. Successful
+reads below matched the ordered atom names and IDs, group IDs, every
+coordinate in nm and all 21 unordered bond endpoint pairs of the source
+fixture.
+
+| Writer and public option | Root H5MSM version on disk | Installed 0.23.0 reader | Development reader |
+| --- | --- | --- | --- |
+| Published 0.23.0 default | 0.5 | Passed | Passed |
+| Development default | 1.0 | `FormatError` | Passed |
+| Development with `format_version="0.5"` | 0.5 | Passed | Passed |
+
+**Decision before packaging.** The current H5MSM contract schedules the
+first stable 1.0 schema announcement alongside MolSysMT 1.0. Decide which
+writer default and support promise 0.24.0 will ship. If it keeps the
+development default, document how to share a representable file with a
+0.23.0 reader. If it chooses a legacy default, specify how to request the
+richer schema explicitly. Record library version, root format and layer
+revisions separately. Reopen existing 0.3 and 0.4 fixtures and exercise a
+multi-state system, bond endpoints, structure-to-state assignments and named
+structure columns. Check that a refused export preserves source and existing
+destination. Document which fields each supported reader can recover.
+[H5MSM version contract](h5msm_format.md#version-identities) · [Named-column controls](../tests/form/file_h5msm/test_named_structure_columns.py)
+
+Compare public calls against the published tag as well as the preceding
+development commit. The signature guard saw zero modified Python files
+against the previous documentation commit. Against `0.23.0` it listed 37
+file-level differences in addition to the existing waivers. Classify which
+touch a supported call, whether a previously valid call still works, and
+which need a migration example. Run examples for copy versus in-place edits
+and the move of bond access from Topology to ChemicalStates. Review units,
+return shape and error behavior even when the signature is identical.
+[Signature guard](../devtools/scripts/validate_public_api_stability.py) · [Editing conventions](INTERFACES.md) · [ChemicalStates migration](chemical_states_migration.md)
 
 ### 3. Resolve what the reported physical quantities mean
 
@@ -108,8 +195,29 @@ beyond carbon spheres. Use two partially overlapping spheres of different
 elements, independently specified radii and a known probe radius. Compare
 each exposed area with its analytic spherical-cap result and justify the
 tolerance from the sampling resolution. Register and execute the new
-scientific cases. The starting matrix records 42 validated scopes and one
-partial scope among its 43 stable entries. [Existing SASA controls](../tests/scientific_truth/physchem/test_sasa.py) · [Scientific evidence matrix](scientific_evidence_matrix.md)
+scientific cases. The registry lists 42 validated stable scopes and one
+partial scope (`get_charge`). Of 12 separately claimed scopes, four are
+validated, seven partial and secondary-structure assignment has an evidence
+gap. A symbol can occur in both sets. Keep secondary-structure accuracy
+conditional on a curated, independently assigned reference with a stated
+assignment convention. [Existing SASA controls](../tests/scientific_truth/physchem/test_sasa.py) · [Scientific evidence matrix](scientific_evidence_matrix.md)
+
+Preserve these cross-domain controls when changing the shared native
+storage, correspondence, geometry or unit handling. Each can expose a
+scientific error even when a round trip preserves array shapes.
+
+| Surface | Check on the changed code path |
+| --- | --- |
+| PBC and structure | Compare a nonorthogonal minimum image to independent lattice enumeration and check molecule reconstruction. Check rigid alignment and ensemble observables with analytical coordinates. [Geometry references](../tests/scientific_truth/pbc) · [Reconstruction control](../tests/scientific_truth/curated/test_multimolecule_reconstruction.py) |
+| Chemical states and interactions | Retain participant identities and structure-to-state correspondence during extraction. Distinguish evaluated structures with zero occurrences from unevaluated structures, and verify invalidation after relevant edits. [Validity tests](../tests/interactions/test_frame_validity.py) · [Edits and interactions](../tests/form/molsysmt_MolSys/test_chemistry_edit_interactions.py) |
+| Molecular mechanics | Compare a harmonic force with the negative gradient of an independent energy and verify the represented constraints. Keep the measured input and parameterization profile with the result. [Force controls](../tests/scientific_truth/molecular_mechanics/test_forces.py) · [Model and constraint controls](../tests/scientific_truth/molecular_mechanics/test_model_recipe.py) |
+| File-backed execution | Check eager and chunked results against the same independent values, propagate an injected read failure and check cleanup. Measure memory on the supported path. [Executor failure controls](../tests/heavy/test_chunked_executor_failures.py) · [Scalability contract](SCALABILITY.md) |
+
+The proposed AMBER model receiver has a separate scientific acceptance
+test. It needs exact particle maps, independently verified effective
+solvation settings and a deliberately perturbed parameter that the
+inheritance check detects. Keep that extension on its own issue while the
+silent selection defect is repaired. [Model proposal #711](https://git.uibcdf.org/MolI/molsysmt/issues/711)
 
 ### 4. Measure where molecular construction succeeds
 
@@ -122,10 +230,11 @@ integrated source. Record any new shared development dependencies with MolI
 and keep the supported Python, hardware and engine profiles in
 `devtools/conda-envs/`. [Forgejo #689](https://git.uibcdf.org/MolI/molsysmt/issues/689) · [Clean engine runs on the review branch](https://git.uibcdf.org/MolI/molsysmt/src/commit/ffb175d136eedb8d633bde1a3a600ddc2357bdaa/devtools/data/loop_clean_conda_review_20261201.json)
 
-Use short gaps as controls and held-out observed loops of 6–8 and 9–12
-residues from several proteins. Keep reference coordinates out of generation
-and ranking, disclose fragment or model training overlap when known, and
-record each engine's inputs, seeds, attempt budget, time and memory. Report
+Use observed gaps of 1–3, 4–5, 6–8 and 9–12 residues from several proteins.
+Predeclare cases, family separation, acceptance thresholds and attempt
+budgets before evaluating held-out structures. Keep reference coordinates
+out of generation and ranking, disclose fragment or model training overlap
+when known, and record each engine's inputs, seeds, time and memory. Report
 how often a method finds an admissible candidate and how close its selected
 candidate lies to the held-out backbone after aligning the observed flanks.
 Use the naturally missing 1CEN loop for junction geometry and environmental
@@ -135,8 +244,11 @@ For mutations, verify atom names, state-local connectivity, stereochemistry
 and retained coordinates for a branched side chain, a ring and a partially
 observed side chain. For loops, check both junctions, handedness, clashes,
 insertion maps and preservation of the observed system. Record failed
-attempts in the denominator. Offer an optional engine for the input profile
-it passes, with a tested diagnostic when its dependencies are unavailable.
+attempts in the denominator. Report each optional engine under the Python
+and dependency versions actually exercised. The clean Python 3.12 engine
+runs on the review branch leave the regular Python 3.14 profile to verify.
+Test the public diagnostic with the engine absent and the actual computation
+with it installed in the same environment.
 [Native mutation tests](../tests/build/mutate/test_mutate_engine_MolSysMT.py) · [Loop candidate tests](../tests/build/test_model_missing_loop.py)
 
 ### 5. Bound memory for angular measurements
@@ -160,32 +272,53 @@ Build from a recorded clean commit and install the resulting artifact in a
 fresh environment. Run outside the source tree. Capture Python, resolved
 dependencies and their source revisions where applicable, import origins,
 native-extension and package SHA-256, fixture identities, commands and test
-outcomes. Run `pip check` and the installed-package checks. Start with the
-regular Linux/Python 3.14 profile and record optional-engine runs under the
-profiles actually exercised. Use pytest-receptor for targeted regressions
-and the complete suite at the agreed heavy-work checkpoint. [Installed-package verifier](../devtools/scripts/validate_installed_molsysmt.py) · [MolI manual validation policy](https://git.uibcdf.org/MolI/MolI/src/branch/main/devguide/policies/interim_linux_validation_and_conda.md)
+outcomes. Run `pip check` and the installed-package checks. Start with
+Linux/Python 3.14. In a fresh runtime with the declared hard dependencies,
+import MolSysMT, read and write native H5MSM and check the diagnostic for a
+missing optional backend. In a separate solve, install MDTraj and exercise
+XTC. Record optional-engine runs under the profiles actually exercised.
+Use pytest-receptor for targeted regressions and the complete suite at the
+agreed heavy-work checkpoint. [Installed-package verifier](../devtools/scripts/validate_installed_molsysmt.py) · [Dependency contract](dependency_contract_audit.md) · [MolI manual validation policy](https://git.uibcdf.org/MolI/MolI/src/branch/main/devguide/policies/interim_linux_validation_and_conda.md)
 
-When establishing the source baseline, review the existing matrix refresh
-against the scientific registry and record which registered tests actually
-ran. Reuse the pending patch where it agrees with the tested source.
-[Scientific matrix PR #704](https://git.uibcdf.org/MolI/molsysmt/pulls/704)
+The registry validator currently reports a stale generated matrix. Review
+#704 against the tested source and regenerate the matrix from the registry.
+At qualification, execute its registered cases with
+`execute_scientific_evidence.py --require-clean --receptor llm --certificate <path>`.
+Keep the exact commit, executed nodes, skips and failures with that
+certificate. Report other platforms and external engines under the evidence
+available for each. [Scientific matrix PR #704](https://git.uibcdf.org/MolI/molsysmt/pulls/704) · [Scientific execution command](../devtools/scripts/execute_scientific_evidence.py)
 
 The end-to-end example for the 0.24.0 review reads the matching 1U19 PDB
-and XTC, selects Cα atoms in two structures, records their source atom
-indices and saves the result as H5MSM.
-Reopen it in a fresh process and measure the distance between the first
-two selected Cα atoms in each structure. Compare with the Euclidean
-distance from the original XTC coordinates in nanometers, and verify atom
-identities, structure labels, time and box. Make this installed example
-executable in the User Guide or Cookbook. Update affected docstrings and
-Four Paths examples with each public change. [Documentation lifecycle](documentation_sync.md) · [Scientific validation](scientific_validation.md)
+and XTC, selects the 348 Cα atoms, records their original PDB atom indices
+and saves the result as H5MSM. Exercise source structure order `[2, 0, 2]`,
+including the repeat. Reopen in a fresh process and compare **every**
+coordinate with the corresponding XTC value in nm at the format's precision.
+Use the PDB topology and an independent trajectory reader to construct the
+expected result. Check atom identity, structure order, steps `[20000, 0, 20000]`,
+times `[40, 0, 40]` ps and box vectors. The guide can illustrate the distance
+between the first two Cα atoms. Swapping the coordinates at positions 2 and
+3 leaves that distance exactly correct on this fixture. Require the array
+comparison to detect that exchange. Make the example executable in the
+User Guide or Cookbook. Update affected docstrings and Four Paths examples
+with each public change. [Documentation lifecycle](documentation_sync.md) · [Scientific validation](scientific_validation.md)
 
 Rebuild the same commit from a second clean checkout with the recorded
 environment specification. Run the example again, compare IDs and maps
 exactly, and compare quantities using the recorded format and numerical
 tolerances. For each run verify that the loaded Python module and Rust
 extension belong to the recorded archive and match its file hashes.
-Retain both archive digests alongside the scientific comparisons.
+Retain both archive digests alongside the scientific comparisons. Record
+whether the archives are byte-identical. If they differ, locate the
+differing payload or build metadata before claiming binary reproducibility.
+
+Before preparing a 0.24.0 package, reconcile the intended version with the
+build stamp, citation metadata, Conda release plan and any publication route
+selected for that version. At this review `CITATION.cff`, the staged release
+plan and the hosted workflow dispatch default say `1.0.0`. Check first-shipped
+versions in the user documentation too. For example, the three public
+missing-residue and loop functions currently say `versionadded:: 1.0.0`.
+Derive each correction from its actual first release and verify the
+installed version and archive name. [Release and citation procedure](release_and_citation.md) · [Conda plan](../devtools/conda-build/release_plan.toml) · [Distribution workflow](../.github/workflows/build_and_upload_conda_packages.yaml)
 
 Close each work item with its fixing commit, a regression or independent
 reference, and the executed result, including skips or limitations. At the
