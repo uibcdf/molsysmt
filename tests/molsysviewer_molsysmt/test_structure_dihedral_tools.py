@@ -97,6 +97,27 @@ def rotated(points, quartet, block, target, box=None):
 
 
 @pytest.mark.parametrize("name", TOOLS)
+def test_bound_torsion_forwards_explicit_state(view, name):
+    source = view.molsys
+    quartet = quartets(source)[0]
+    ring = source.chemical_states.append_state()
+    path = np.column_stack((quartet[:-1], quartet[1:])).tolist()
+    source.chemical_states.add_bonds(
+        path + [[quartet[0], quartet[-1]]], chemical_state=ring
+    )
+    msm.set(source, structure_chemical_state_index=0)
+    before = xyz(source).copy()
+    with pytest.raises(msm.StructuralInconsistencyError, match="cycle"):
+        getattr(view.addons.molsysmt.structure, name)(
+            dihedral_quartets=quartet,
+            chemical_state=ring,
+            pbc=False,
+            **command(name, "20 degrees"),
+        )
+    np.testing.assert_array_equal(xyz(source), before)
+
+
+@pytest.mark.parametrize("name", TOOLS)
 def test_scientific_signature_controls_help_and_module_path(view, name):
     method = getattr(view.addons.molsysmt.structure, name)
     native = inspect.signature(getattr(msm.structure, name)).parameters

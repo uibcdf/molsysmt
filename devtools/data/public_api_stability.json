@@ -100,6 +100,8 @@
     }
   },
   "signature_waivers": {
+    "molsysmt/structure/set_dihedral_angles.py:set_dihedral_angles": "MolI/molsysmt#714 adds the keyword-only chemical_state='structure' for automatic block selection in 0.24.0. Existing positional arguments and the explicit block pool retain their call contract. Guard in tests/structure/test_dihedral_edit_contract.py.",
+    "molsysmt/structure/shift_dihedral_angles.py:shift_dihedral_angles": "MolI/molsysmt#714 adds the keyword-only chemical_state='structure' after the published positional skip_digestion argument in 0.24.0. Guard in tests/structure/test_dihedral_edit_contract.py.",
     "molsysmt/form/openmm_PDBFile/to_mdtraj_Trajectory.py:to_mdtraj_Trajectory": "Restore the 0.23.0 positional skip_digestion slot. The additional structure_indices selector is keyword-only. Tests cover all 38 models and the legacy positional call.",
     "molsysmt/form/openmm_Context/set.py:set_coordinates_to_atom": "Restore the 0.23.0 positional validation switch. Select the live structure by keyword. Guarded by tests/form/openmm_Context/test_position_assignment.py.",
     "molsysmt/form/openmm_Context/set.py:set_coordinates_to_system": "Restore the 0.23.0 positional validation switch. Select the live structure by keyword. Guarded by tests/form/openmm_Context/test_position_assignment.py.",

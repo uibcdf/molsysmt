@@ -3,7 +3,11 @@
 import numpy as np
 
 from molsysmt import pyunitwizard as puw
-from molsysmt._private.smonitor import ArgumentError, ArgumentLengthError
+from molsysmt._private.smonitor import (
+    ArgumentError,
+    ArgumentLengthError,
+    StructuralInconsistencyError,
+)
 
 
 def angular_values(value, argument, caller):
@@ -73,20 +77,52 @@ def quartet_indices(value, n_atoms, caller):
     return np.asarray(quartets, dtype=np.int64)
 
 
-def block_mask(molecular_system, quartets, blocks, n_atoms, structure_indices, caller):
+def block_mask(
+    molecular_system,
+    quartets,
+    blocks,
+    n_atoms,
+    structure_indices,
+    chemical_state,
+    caller,
+):
     mask = np.zeros((len(quartets), n_atoms), dtype=np.bool_)
     if blocks is None:
-        from molsysmt.chemical_states import get_covalent_blocks
+        from networkx import node_connected_component
 
-        for index, quartet in enumerate(quartets):
-            covalent_blocks = get_covalent_blocks(
-                molecular_system,
-                remove_bonds=quartet[1:3],
-                structure_indices=structure_indices,
+        from molsysmt.chemical_states import get_bondgraph
+        from molsysmt.chemical_states.get_covalent_blocks import _graph_after_bond_cuts
+
+        graph = get_bondgraph(
+            molecular_system,
+            chemical_state=chemical_state,
+            structure_indices=structure_indices,
+        )
+        for index, (first, left, right, last) in enumerate(quartets):
+            cut = _graph_after_bond_cuts(
+                graph,
+                [(left, right)],
+                argument="dihedral_quartets",
+                caller=caller,
             )
-            for block in covalent_blocks:
-                if quartet[3] in block:
-                    mask[index, list(block)] = True
+            right_side = node_connected_component(cut, right)
+            if left in right_side:
+                raise StructuralInconsistencyError(
+                    reason=f"Central bond {left}-{right} belongs to a cycle in the selected chemical state.",
+                    caller=caller,
+                )
+            moving = (
+                right_side
+                if last in right_side
+                else node_connected_component(cut, last)
+            )
+            if first in moving:
+                raise ArgumentError(
+                    "dihedral_quartets",
+                    caller=caller,
+                    message=f"Cutting bond {left}-{right} leaves terminal atoms {first} and {last} in the same moving block.",
+                )
+            mask[index, list(moving)] = True
     else:
         if not isinstance(blocks, (list, tuple, np.ndarray)) or not len(blocks):
             raise ArgumentError(

@@ -238,9 +238,8 @@ Keep both output directories alongside the archive verification records.
 
 ### Torsion edits on assigned chemical states
 
-Fix the automatic moving-atom selection in both torsion editors before
-qualifying the two development builds. The public calls reproduced the
-ElastNetMT report at `1a6251293` on Linux with Python 3.14.10. In the
+The public calls reproduced the ElastNetMT report at `1a6251293` on
+Linux with Python 3.14.10. In the
 bundled 5XJH structure, put the Cys273–Cys289 disulfide in the assigned
 state and remove it from the reference state. Cutting the central bond of
 φ at residue 280 separates its end atoms only in the reference graph.
@@ -257,12 +256,30 @@ but the setter returned 45°. With an open path in both states it returned
 105°. All 318 existing torsion-edit tests passed with pytest-receptor on
 the same checkout. [Existing torsion controls](../tests/structure/test_dihedral_edit_contract.py)
 
-Expose the chemical-state selector on both editors. Test that an assigned
-cyclic axis is rejected before any coordinate or state assignment is
-modified. With the open path assigned, verify the requested angle and
-every bond length. For a batch, compare nested rotations with successive
-single-quartet edits and test unresolved or mixed assignments. Keep the
-existing meaning of explicit `blocks`, a shared pool of atom sets.
+Both editors now use `chemical_state='structure'` by default when they
+derive moving atoms. They resolve one graph for the selected structures
+and cut each quartet's central bond independently. A cyclic axis or a
+missing or mixed assignment rejects the complete batch before coordinates
+are written. A state index or `'reference'` selects another graph for
+the edit. Explicit `blocks` retain their shared-pool behavior.
+
+With the disulfide assigned, both 5XJH edits rejected the 10° rotation
+and preserved every coordinate and the assignment. With the open state
+assigned, the shift agreed with 10° to within 10⁻¹²° and the largest change
+in the 1,976 stored bond lengths was below 5 × 10⁻¹⁶ nm. Two nested rotations
+matched successive calls with individually specified moving atoms within
+10⁻¹² nm. The receiving test at ElastNetMT `1d4ae61` also passed against
+the development source. The next qualification uses two independently built
+and installed packages. [Native regressions](../tests/structure/test_dihedral_edit_contract.py) ·
+[File-backed state queries](../tests/topology/test_selected_state_connectivity.py)
+
+The Linux/Python 3.14.10 pytest-receptor selection passed 472 of 473 cases,
+including calls with both editors' published positional arguments.
+The sole failure was the deferred Viewer inventory's expectation for
+`h5msm.read_structure_column`. It also reproduced at `e16a8e530`.
+Both H5MSM 0.5 and 1.0 supplied the full-atom graph for each assigned state
+while direct reads of the coordinate dataset were forbidden. The torsion
+examples in the Toolbox and Common Core also ran against the edited source.
 
 ### Baseline and original work order
 

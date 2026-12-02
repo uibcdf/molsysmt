@@ -83,6 +83,15 @@ reference. Multiple states need a declared reference or an explicit positional
 `chemical_state` index. Selecting a state for one operation never changes the
 reference or assigns that state to structures.
 
+When you edit a torsion with automatic moving atoms, the editor uses the
+state assigned to the selected structures. A sole state resolves implicitly
+when the system has no assignment map. With multiple states, process
+structures sharing one assignment together, or choose a state index or
+`chemical_state='reference'` for that edit. A bond that closes a cycle in
+the chosen graph prevents a rigid rotation about that axis.
+See {ref}`Set dihedral angles <Tutorial_Set_dihedral_angles>` and
+{ref}`Shift dihedral angles <Tutorial_Shift_dihedral_angles>`.
+
 Connectivity and components independently distinguish unavailable, partial and
 complete knowledge. Rebuilding an observed graph does not certify complete
 chemistry. Complete connectivity with known participation can yield a complete

@@ -1,9 +1,25 @@
 import numpy as np
-from networkx import connected_components
+from networkx import connected_components, restricted_view
 from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import ArgumentError, NotImplementedMethodError
+
+
+def _graph_after_bond_cuts(graph, bonds, *, argument, caller):
+    """Make a read-only view with existing undirected bonds removed."""
+    cuts = set()
+    for first, second in bonds:
+        edge = (min(first, second), max(first, second))
+        if edge in cuts or not graph.has_edge(first, second):
+            raise ArgumentError(
+                argument,
+                value=edge,
+                caller=caller,
+                message=f"Bond {first}-{second} must exist in the selected graph at the time of the cut.",
+            )
+        cuts.add(edge)
+    return restricted_view(graph, [], cuts)
 
 
 @signal(tags=["api", "chemical_states"])
@@ -134,8 +150,12 @@ def get_covalent_blocks(
                 message="Input argument bonded_atoms with wrong shape",
             )
 
-        for atom_pair in remove_bonds:
-            G.remove_edge(atom_pair[0], atom_pair[1])
+        G = _graph_after_bond_cuts(
+            G,
+            remove_bonds,
+            argument="remove_bonds",
+            caller="molsysmt.chemical_states.get_covalent_blocks",
+        )
 
     components = connected_components(G)
 

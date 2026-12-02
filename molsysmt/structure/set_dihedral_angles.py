@@ -22,14 +22,16 @@ def set_dihedral_angles(
     pbc=True,
     in_place=False,
     engine="MolSysMT",
+    *,
+    chemical_state="structure",
 ):
     """
     Setting finite target torsions by rotating selected atom blocks.
 
     For each dihedral quartet ``(i, j, k, l)``, the function determines which
     atoms form a covalently connected block on the side of atom ``l`` after the
-    bond ``j-k`` is removed.  That block is then rotated about the ``j-k`` axis
-    so that the dihedral angle reaches the target value.
+    bond ``j-k`` is removed in the selected chemical state. Rotating that
+    block about the ``j-k`` axis sets the torsion to the target angle.
 
     When ``pbc=True`` and the system has a periodic box the minimum-image
     dihedral kernel is used; otherwise the standard (non-periodic) kernel is
@@ -39,7 +41,8 @@ def set_dihedral_angles(
     Parameters
     ----------
     molecular_system : molecular system
-        Molecular system in any supported MolSysMT format.
+        System with readable and writable coordinates. Convert an input with
+        read-only coordinates to a native MolSys before editing.
     dihedral_quartets : list, tuple, numpy.ndarray, or None, default=None
         Nonempty zero-based atom-index quartets with shape ``(n_quartets, 4)``.
         A single quartet can be given as a vector. Each quartet contains four
@@ -53,7 +56,7 @@ def set_dihedral_angles(
         Pool of nonempty one-dimensional integer atom-index lists. For each
         quartet, the union of all blocks containing its fourth atom is rotated.
         Every fourth atom must belong to a block. Indices must be in range.
-        None computes covalent blocks after cutting each central bond.
+        None computes the moving block separately for each central bond.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     pbc : bool, default=True
@@ -62,6 +65,10 @@ def set_dihedral_angles(
         Whether to modify the input molecular system in place.
     engine : str, default='MolSysMT'
         Backend used to perform the calculation.
+    chemical_state : str, int or None, default='structure'
+        Graph for automatic blocks. The selected structures must resolve to
+        one state by default. Use 'reference' or None for the reference state,
+        or pass a state index. Explicit blocks supply their own moving atoms.
 
     Returns
     -------
@@ -73,11 +80,13 @@ def set_dihedral_angles(
     Raises
     ------
     ArgumentError
-        If edit values are nonfinite, complex or empty, or quartets/blocks are invalid.
+        If edit values or blocks are invalid, a central bond is absent, or
+        the terminal atoms are incompatible with the moving side.
     ArgumentLengthError
         If angular dimensions cannot broadcast to the selected structures/quartets.
     StructuralInconsistencyError
-        If the rotation produces nonfinite moving coordinates.
+        If an automatic axis lies on a cycle, the assigned state is unresolved
+        or mixed, or the rotation produces nonfinite moving coordinates.
     NotImplementedMethodError
         If an unsupported engine is requested.
 
@@ -87,11 +96,12 @@ def set_dihedral_angles(
     All validation and rotation finish before coordinates are published. Rejection
     preserves the input coordinates, box, topology and named interaction coverage.
     A successful edit invalidates interactions on edited structures, including
-    previously evaluated empty structures; no interaction detector is rerun.
-    Explicit blocks define the moving population and are used as supplied. They
-    are a shared pool, not one row assigned to each quartet. Box matrices and
-    chemical assignments are unchanged. Read-only undefined-angle measurements
-    retain their existing semantics; editing requests must be finite.
+    previously evaluated empty structures. Explicit blocks bypass the graph
+    check. Automatic blocks use stored connectivity and require a central
+    bond whose removal disconnects its endpoints. A sole chemical state
+    resolves implicitly when the system has no assignment map. For systems
+    with multiple assigned states, edit each state's structures in a separate
+    call. Selecting a graph for an edit preserves all structure assignments.
 
     Examples
     --------
@@ -108,7 +118,10 @@ def set_dihedral_angles(
 
        See :ref:`Tutorial_Set_dihedral_angles`.
 
-    .. versionadded:: 1.0.0
+    .. versionchanged:: 0.24.0
+       Automatic blocks use the assigned chemical state and reject cyclic axes.
+
+    .. versionadded:: 0.6.0b0
     """
 
     if engine == "MolSysMT":
@@ -144,6 +157,7 @@ def set_dihedral_angles(
             blocks,
             coordinates.shape[1],
             structure_indices,
+            chemical_state,
             caller,
         )
         # A private selected-coordinate buffer protects every input form until publication.
