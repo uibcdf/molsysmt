@@ -11,9 +11,12 @@ Explicit 0.5 exchange depends on the receiving reader's layer support.
 Both torsion editors now respect the assigned chemical state when deriving
 moving atoms. On 5XJH they reject rotation about the disulfide-constrained
 axis and achieve the requested angle with the open state assigned. The
-two independent installed builds, paired 1U19 replay and full regression
-run are pending. The loop panel has 22 of 24 engine/case combinations to
-measure. [0.24.0 evidence and work order](development_plan_0_24_0.md#torsion-edits-on-assigned-chemical-states)
+two clean checkouts at `6ed2cbec9` passed Conda metadata preflight, and
+the 118 registered scientific cases passed on that revision. The two
+installed builds, paired 1U19 replay and full regression run await an
+admitted turn. The loop panel has 20 of 24 combinations left, after
+two four-residue PDBFixer measurements.
+[0.24.0 evidence and work order](development_plan_0_24_0.md#implementation-on-2-december)
 
 The 0.24.0 scientific review identified conflicting published assignments
 for the ASN and GLN Collantes descriptors and for LEU ECI. The group

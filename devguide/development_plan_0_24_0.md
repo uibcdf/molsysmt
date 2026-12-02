@@ -68,10 +68,11 @@ dimensions and aggregation are still open. [SASA evidence](../tests/scientific_t
 [ISA comparison](pending_bugs/physchem_surface_area_unit_contract.md) ·
 [Collantes and Dunn](https://pubmed.ncbi.nlm.nih.gov/7629809/)
 
-All 118 scientific cases from 75 registered nodes passed on the clean
-Linux/Python 3.14.10 source at `4383460a1`, with zero skips. The external
-peptide construction reference used AmberTools 24.8 LEaP.
-[Executed scientific certificate](../devtools/data/scientific_execution_024_20261202.json)
+All 118 scientific cases from 75 registered nodes passed on clean
+Linux/Python 3.14.10 source at `4383460a1` and again at `6ed2cbec9`, with
+zero skips in both runs. The independent peptide construction reference
+used AmberTools 24.8 LEaP. [Initial certificate](../devtools/data/scientific_execution_024_20261202.json) ·
+[Certificate for the two-build source](../devtools/data/scientific_execution_024_6ed2cbec9.json)
 
 Explicit triplets and quartets now share coordinate-block execution and a
 numerical output budget. Tests compare eager and forced execution on MolSys
@@ -137,8 +138,12 @@ validating the screen and the scoring procedure. [Reference controls](../devtool
 On the first 1VII two-residue case PDBFixer 1.12.0 generated four proposals
 and none passed the fixed screen. ProMod3 3.7.1 generated four admissible
 proposals. Its first had backbone RMSD 0.04046 nm and all 570 retained atom
-coordinates survived insertion exactly. Two of 24 engine/case combinations
-have results. Seven remain for each of those engines and eight for PATCHR.
+coordinates survived insertion exactly. On the four-residue case in 1VII,
+PDBFixer generated four proposals in 11.29 seconds and none was admissible.
+On the four-residue case in 1ATP it generated two proposals, rejected both
+under the geometry screen and exhausted the 40-second budget on the third
+attempt. Four of 24 combinations have results. Five remain for PDBFixer,
+seven for ProMod3 and eight for PATCHR.
 [Harness](../benchmarks/loop_recovery.py) ·
 [Measured outcomes and runtime profiles](../devtools/data/loop_recovery_024_20261202.json)
 
@@ -217,6 +222,13 @@ value. This preserves the recipe's runtime requirements. Place the file
 outside each checkout and use the existing ABI3 variant and
 `--no-anaconda-upload`. The installed verifier checks the resulting
 package and imported versions.
+
+The two detached checkouts at `6ed2cbec9` have independent copies of the
+same tracked tree. The metadata preflight matched version
+`0.23.0+1109.g6ed2cbec9` on both and verified identical runtime
+requirements with and without the development override. Compilation,
+installation and the 1U19 comparison still await an admitted Ixtlilton
+turn. [Site turn record](https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/1)
 
 ```bash
 python3.14 devtools/scripts/verify_molsysmt_conda_build.py verify "$first_archive" --python "$first_prefix/bin/python"

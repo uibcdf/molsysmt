@@ -1,9 +1,9 @@
 {
-  "scope": "Two of 24 predeclared engine/case combinations have measured results. Seven cases remain for each of PDBFixer and ProMod3, and eight for PATCHR.",
+  "scope": "Four of 24 predeclared engine/case combinations have measured results. Five PDBFixer, seven ProMod3 and eight PATCHR combinations remain.",
   "date": "2026-12-02",
   "source_base": "603a50171",
   "provider_change": "ffb175d136eedb8d633bde1a3a600ddc2357bdaa",
-  "profile": "Source checkout with existing ABI3 extension. A fresh process ran each engine. CPU high-water marks for the parent and the largest child are separate. All generated candidates passed through the native geometry screen.",
+  "profile": "Source checkouts with an existing ABI3 extension. Each case ran in a fresh process without warm-up. CPU high-water marks for the parent and largest child are separate. Generated candidates were screened by the native geometry checks. The two four-residue cases used one logical CPU and OpenMM CPU.",
   "cases": [
     {
       "source": "1vii",
@@ -79,6 +79,85 @@
       "python": "3.12.16",
       "process_peak_rss_kib": 180864,
       "largest_child_peak_rss_kib": 935152
+    },
+    {
+      "source": "1vii",
+      "source_sha256": "f83178c87d20d4cc97058b0d06a2c6f30578d57053c5762b300f6ffa49994ac8",
+      "length": 4,
+      "start": 10,
+      "engine": "PDBFixer",
+      "sequence": [
+        "PHE",
+        "GLY",
+        "MET",
+        "THR"
+      ],
+      "seed": 711,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 11.291843864000839,
+      "stop_reason": "attempt_limit",
+      "attempts": [
+        "modelled",
+        "modelled",
+        "modelled",
+        "modelled"
+      ],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "pdbfixer": "1.12.0",
+        "openmm": "8.6.1"
+      },
+      "python": "3.14.10",
+      "process_peak_rss_kib": 275052,
+      "largest_child_peak_rss_kib": 271052,
+      "executed_source_commit": "6ed2cbec963ef574cc9aa0fa714b48f8e9e01e24",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T21:59:29.365603+00:00"
+    },
+    {
+      "source": "1atp",
+      "source_sha256": "d06e53ec8f5bf0083161ffb60d047ceb047c03a8dc6ac69156853561a014da2c",
+      "length": 4,
+      "start": 10,
+      "engine": "PDBFixer",
+      "sequence": [
+        "ASP",
+        "PHE",
+        "LEU",
+        "LYS"
+      ],
+      "seed": 711,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 40.08231775600143,
+      "stop_reason": "time_budget",
+      "attempts": [
+        "modelled",
+        "modelled",
+        "time_budget"
+      ],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "pdbfixer": "1.12.0",
+        "openmm": "8.6.1"
+      },
+      "python": "3.14.10",
+      "process_peak_rss_kib": 281896,
+      "largest_child_peak_rss_kib": 278216,
+      "executed_source_commit": "6ed2cbec963ef574cc9aa0fa714b48f8e9e01e24",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T22:00:12.073668+00:00"
     }
   ],
   "observed_reference_controls": {
