@@ -1,5 +1,5 @@
 {
-  "scope": "First measured gap from the predeclared two-family panel. The other seven cases per engine and the PATCHR run remain unmeasured at this checkpoint.",
+  "scope": "Two of 24 predeclared engine/case combinations have measured results. Seven cases remain for each of PDBFixer and ProMod3, and eight for PATCHR.",
   "date": "2026-12-02",
   "source_base": "603a50171",
   "provider_change": "ffb175d136eedb8d633bde1a3a600ddc2357bdaa",
@@ -80,5 +80,69 @@
       "process_peak_rss_kib": 180864,
       "largest_child_peak_rss_kib": 935152
     }
-  ]
+  ],
+  "observed_reference_controls": {
+    "source_revision": "43cbab2d23f98f7d59952a7d015d9999e31b5c6d",
+    "python": "3.14.10",
+    "test": "devtools/tests/test_loop_recovery_controls.py",
+    "method": "Reinsert the observed heavy atoms at each frozen gap. Apply the same native geometry screen used for provider candidates, check all retained coordinates and score N, CA, C and O after fitting two observed groups on each flank. These controls run without a modeling engine and are excluded from the 24 engine/case outcomes.",
+    "cases": [
+      {
+        "source": "1vii",
+        "length": 2,
+        "passes_geometry_screen": true,
+        "retained_atoms_checked": 570,
+        "observed_backbone_rmsd_nm": 1.5895335673121946e-16
+      },
+      {
+        "source": "1vii",
+        "length": 4,
+        "passes_geometry_screen": true,
+        "retained_atoms_checked": 538,
+        "observed_backbone_rmsd_nm": 2.0058666136869966e-16
+      },
+      {
+        "source": "1vii",
+        "length": 7,
+        "passes_geometry_screen": true,
+        "retained_atoms_checked": 490,
+        "observed_backbone_rmsd_nm": 2.3569063318149997e-16
+      },
+      {
+        "source": "1vii",
+        "length": 10,
+        "passes_geometry_screen": true,
+        "retained_atoms_checked": 443,
+        "observed_backbone_rmsd_nm": 9.323196842329331e-16
+      },
+      {
+        "source": "1atp",
+        "length": 2,
+        "passes_geometry_screen": true,
+        "retained_atoms_checked": 3052,
+        "observed_backbone_rmsd_nm": 4.675715360705058e-17
+      },
+      {
+        "source": "1atp",
+        "length": 4,
+        "passes_geometry_screen": true,
+        "retained_atoms_checked": 3034,
+        "observed_backbone_rmsd_nm": 7.955177827449826e-17
+      },
+      {
+        "source": "1atp",
+        "length": 7,
+        "passes_geometry_screen": true,
+        "retained_atoms_checked": 3011,
+        "observed_backbone_rmsd_nm": 8.839797968452156e-17
+      },
+      {
+        "source": "1atp",
+        "length": 10,
+        "passes_geometry_screen": true,
+        "retained_atoms_checked": 2984,
+        "observed_backbone_rmsd_nm": 6.044587882551266e-16
+      }
+    ]
+  }
 }

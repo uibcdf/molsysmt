@@ -121,10 +121,20 @@ study endpoint. The naturally missing 1CEN loop has no coordinate-recovery
 endpoint. Record provider version, seeds, elapsed time, peak memory and
 any unavailable hardware or shared-data dependencies.
 
+Reinserting the observed heavy atoms passed the fixed geometry screen for
+all eight gaps. Every retained coordinate matched exactly, and the largest
+flank-aligned backbone RMSD against the observed structure was below
+10⁻¹⁵ nm. In a separate scoring control, rotating and
+translating the entire system preserved zero RMSD within numerical tolerance.
+Moving one Cα by 0.6 nm in the two-residue gap then gave the expected
+0.6/√8 nm. These checks used the reference coordinates exclusively for
+validating the screen and the scoring procedure. [Reference controls](../devtools/tests/test_loop_recovery_controls.py)
+
 On the first 1VII two-residue case PDBFixer 1.12.0 generated four proposals
 and none passed the fixed screen. ProMod3 3.7.1 generated four admissible
 proposals. Its first had backbone RMSD 0.04046 nm and all 570 retained atom
-coordinates survived insertion exactly. These are one case per engine.
+coordinates survived insertion exactly. Two of 24 engine/case combinations
+have results. Seven remain for each of those engines and eight for PATCHR.
 [Harness](../benchmarks/loop_recovery.py) ·
 [Measured outcomes and runtime profiles](../devtools/data/loop_recovery_024_20261202.json)
 

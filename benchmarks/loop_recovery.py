@@ -64,7 +64,7 @@ def score(candidate, source, gaps, reference, start, length):
     return float(np.sqrt(np.mean(np.sum(delta * delta, axis=1)))), len(mapping)
 
 
-def run(code, length, engine):
+def prepare_case(code, length):
     path = Path(msm.__file__).parent / "data" / "bcif_gz" / f"{code}.bcif.gz"
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     if digest != SOURCE_DIGESTS[code]:
@@ -78,6 +78,11 @@ def run(code, length, engine):
     )
     names = reference.topology.groups.group_name.iloc[withheld].tolist()
     gaps = {(0, start): names}
+    return reference, source, gaps, start
+
+
+def run(code, length, engine):
+    reference, source, gaps, start = prepare_case(code, length)
     seed = 0 if engine == "ProMod3" else 711
     started = perf_counter()
     generated = msm.build.model_missing_loop(
@@ -98,11 +103,11 @@ def run(code, length, engine):
         rmsd, retained = score(chosen, source, gaps, reference, start, length)
     return dict(
         source=code,
-        source_sha256=digest,
+        source_sha256=SOURCE_DIGESTS[code],
         length=length,
         start=start,
         engine=engine,
-        sequence=names,
+        sequence=gaps[(0, start)],
         seed=seed,
         max_attempts=4,
         max_seconds=40,
