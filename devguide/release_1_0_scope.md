@@ -4,24 +4,29 @@
 **Accepted:** 2026-10-05 by the maintainer
 **Tracking:** uibcdf/molsysmt#334
 
-The maintainer freezes the feature scope at source
-`d609187ae17af089ef976116252e5a64b6331210`. Development now completes the
-bounded stabilization queue below. This decision does not certify that source,
-authorize a tag or release, or replace the [exact-candidate release gate](release_gate.md).
-The [execution ledger](release_1_0_status.md) records completion and evidence.
+The maintainer froze the 1.0 feature scope at source
+`d609187ae17af089ef976116252e5a64b6331210` with the bounded stabilization
+queue below. The [execution ledger](release_1_0_status.md) records completion
+and evidence. The [exact-candidate release gate](release_gate.md) defines
+the conditions for tagging a qualified release.
+
+## Development target — 2026-12-02
+
+The maintainer selected **MolSysMT 0.24.0** as the next development
+milestone and deferred the coordinated 1.0 review. The
+[0.24.0 development plan](development_plan_0_24_0.md) supersedes the
+November decision to defer that intermediate MolSysMT version. A
+MolSysViewer version can be selected in its own release process.
 
 ## Current coordinated target — 2026-11-11
 
-The agreed release target is **MolSysMT 1.0.0 / MolSysViewer 1.0.0**. Exact
-replacement producer commits, builds and artifact identities remain to be
-agreed and qualified. The existing publication pause remains in force. The
-[current ledger entry](release_1_0_status.md#resume-from-here) owns the work
-order; the dated checkpoint below retains its original historical scope.
-
-On 2026-11-11 the maintainer chooses to wait for that final pair rather than
-prepare an intermediate MolSysMT 0.24.0 / MolSysViewer 0.25.0 milestone. Use
-the interval for the pre-1.0 polishing review below. This does not authorize
-candidate construction, hosted qualification or publication.
+The agreed release target at that checkpoint was **MolSysMT 1.0.0 /
+MolSysViewer 1.0.0**. The owners had yet to agree on the producer commits,
+builds and artifact identities. The maintainer deferred the proposed
+intermediate MolSysMT 0.24.0 / MolSysViewer 0.25.0 pair and directed the
+work toward the pre-1.0 polishing review below. The
+[execution ledger](release_1_0_status.md#resume-from-here) retains the
+preparation and publication decisions for 1.0.
 
 ## Documentation-review handoff objective — 2026-11-12
 

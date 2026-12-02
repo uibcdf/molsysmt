@@ -2,10 +2,14 @@
 
 ## Resume from here
 
-The active work is the joint Studio review. Continue it from the
-[Studio review and host handoff](#studio-review-and-host-handoff), then return to
-the joint documentation review at **Tools → Basic → Convert**. Prepare the
-coordinated MolSysMT and MolSysViewer 1.0.0 pair after the review.
+On 2 December 2026 the maintainer chose **MolSysMT 0.24.0** as the next
+development milestone. Continue from the
+[0.24.0 development plan](development_plan_0_24_0.md).
+
+The deferred 1.0 work can resume from the
+[Studio review and host handoff](#studio-review-and-host-handoff) and the
+joint documentation review at **Tools → Basic → Convert**. The following
+checkpoint records the earlier coordination.
 
 **Checkpoint reviewed 2026-11-18. Candidate preparation awaits Diego's
 authorization.** Both owners agree to use the reviewed MolSysMT and

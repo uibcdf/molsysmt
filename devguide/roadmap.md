@@ -1,8 +1,9 @@
 # Developer Roadmap
 
-This roadmap is a maintained ordering principle, not a mirror of a nonexistent
-root `ROADMAP.md`. Concrete unresolved work lives under `pending_bugs/` and
-`pending_proposals/`.
+The [MolSysMT 0.24.0 development plan](development_plan_0_24_0.md) sets the
+work order from 2 December 2026. It identifies the defects to fix first, the
+scientific claims to test and the evidence needed from an installed build.
+The dated decisions below explain how the project reached this milestone.
 
 ## Chemical-domain source integration — 2026-11-02
 

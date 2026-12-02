@@ -35,9 +35,14 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-For a new session on the path to 1.0, start at
-[Resume from here](release_1_0_status.md#resume-from-here). That section
-identifies the next decision, its owner and the evidence needed to proceed.
+The next development milestone is **MolSysMT 0.24.0**. Start with the
+[0.24.0 development plan](development_plan_0_24_0.md) for the first
+trajectory fixes, the scientific work and the installed example that will
+demonstrate the result.
+
+For the deferred 1.0 coordination, the
+[execution ledger](release_1_0_status.md#resume-from-here) retains its
+decision history and handoff.
 
 - Find the reviewed source SHAs, provisional builds and proposed dispatch
   refs in the [candidate-input packet](pre_1_0_contract_closeout.md#molsysviewer-confirmation).
