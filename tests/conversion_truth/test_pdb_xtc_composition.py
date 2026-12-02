@@ -6,14 +6,14 @@ import pytest
 import molsysmt as msm
 
 
-def test_pdb_xtc_selected_ensemble_survives_native_storage(tmp_path):
+@pytest.mark.parametrize("order", [[0, 1], [2, 0, 2]])
+def test_pdb_xtc_selected_ensemble_survives_native_storage(tmp_path, order):
     md = pytest.importorskip("mdtraj")
     data = msm.systems["nglview"]
     pdb, xtc = data["md_1u19.pdb"], data["md_1u19.xtc"]
     topology = md.load_topology(str(pdb))
     ca = [a for a in topology.atoms if a.name == "CA"]
     atom_indices = [a.index for a in ca]
-    order = [2, 0, 2]
     with md.open(str(xtc)) as reader:
         xyz, times, steps, boxes = reader.read(n_frames=3)
     result = msm.convert(
@@ -43,6 +43,15 @@ def test_pdb_xtc_selected_ensemble_survives_native_storage(tmp_path):
             msm.pyunitwizard.get_value(msm.get(system, box=True), to_unit="nm"),
             boxes[order],
         )
+
+
+def test_pdb_xtc_rejects_invalid_selection_with_the_native_syntax_diagnostic():
+    pytest.importorskip("mdtraj")
+    files = msm.systems["nglview"]
+    pdb, xtc = files["md_1u19.pdb"], files["md_1u19.xtc"]
+    for item in (pdb, [pdb, xtc]):
+        with pytest.raises(msm.ArgumentError, match="selection could not be parsed"):
+            msm.convert(item, selection="atom_name ==", structure_indices=[0])
 
 
 def test_trajectory_read_failure_after_selection_closes_the_owned_reader(monkeypatch):

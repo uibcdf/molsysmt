@@ -191,6 +191,11 @@ atoms, read structures 2, 0 and 2 in that order. Keep the original zero-based
 PDB atom positions alongside the saved H5MSM. The repeated structure tests
 whether the selection survives writing and reopening.
 
+If you export this ensemble to `XYZ`, you get a coordinate quantity.
+`msm.convert(molsys, to_form="XYZ", return_report=True)` returns that
+quantity and a scoped report identifying the atom labels, XTC step IDs,
+times and boxes lost on export. `strict=True` refuses this conversion.
+
 Download {download}`verify_pdb_xtc_roundtrip.py <../../../../devtools/scripts/verify_pdb_xtc_roundtrip.py>`
 and run the two commands from a directory containing the script, with MDTraj
 and MolSysMT installed in the same environment. The first command creates a

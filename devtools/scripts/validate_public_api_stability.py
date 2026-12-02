@@ -330,9 +330,10 @@ def main():
     status, messages = validate_api_stability(base_ref=args.base, repo_root=repo_root)
 
     if status != 0:
-        print(f"❌ Public API Stability Guard: {len(messages)} violation(s) detected:")
+        count = sum(not msg.startswith("Note:") for msg in messages)
+        print(f"❌ Public API Stability Guard: {count} violation(s) detected:")
         for msg in messages:
-            print(f"  - {msg}")
+            print(f"  {msg}" if msg.startswith("Note:") else f"  - {msg}")
         sys.exit(1)
     else:
         print(

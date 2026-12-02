@@ -9,7 +9,8 @@ import molsysmt as msm
 from molsysmt.form.openmm_PDBFile.to_mdtraj_Trajectory import to_mdtraj_Trajectory
 
 
-def test_selected_atoms_keep_their_coordinates():
+@pytest.mark.parametrize("legacy_positional", [False, True])
+def test_selected_atoms_keep_their_coordinates(legacy_positional):
     """The topology and coordinates use the same selected atom order."""
     pytest.importorskip("mdtraj")
     openmm_app = pytest.importorskip("openmm.app")
@@ -17,7 +18,11 @@ def test_selected_atoms_keep_their_coordinates():
     source = openmm_app.PDBFile(str(pdb_path))
     atom_indices = [0, 2, 4]
 
-    trajectory = to_mdtraj_Trajectory(source, atom_indices=atom_indices)
+    trajectory = (
+        to_mdtraj_Trajectory(source, atom_indices, False)
+        if legacy_positional
+        else to_mdtraj_Trajectory(source, atom_indices=atom_indices)
+    )
 
     expected = np.array(
         [

@@ -618,6 +618,54 @@ def _audit_declared_capability_projection(item, source_form, target_form):
     return issues
 
 
+def _audit_native_xyz(item, selection, structure_indices, syntax):
+    """Report selected atom labels and stored sampling metadata lost from a coordinate array."""
+    from molsysmt._private.variables import is_all
+    from molsysmt.basic import select
+
+    fields = []
+    if item.topology is not None:
+        atoms = item.topology.atoms
+        if not is_all(selection):
+            indices = select(
+                item,
+                selection=selection,
+                structure_indices=structure_indices,
+                syntax=syntax,
+            )
+            atoms = atoms.iloc[indices]
+        fields.extend(
+            (name, "topology")
+            for name in ("atom_id", "atom_name", "atom_type")
+            if atoms[name].notna().any()
+        )
+    structures = item.structures
+    if (
+        structures is not None
+        and structures.n_structures
+        and (
+            is_all(structure_indices)
+            or (structure_indices is not None and len(structure_indices))
+        )
+    ):
+        fields.extend(
+            (name, "structures")
+            for name in ("structure_id", "time", "box")
+            if getattr(structures, name) is not None
+        )
+        if structures.column_names:
+            fields.append(("structure_columns", "structures"))
+    return [
+        ConversionIssue(
+            attribute=name,
+            reason=f"XYZ coordinates do not encode {name}.",
+            scope=scope,
+            kind="unsupported",
+        )
+        for name, scope in fields
+    ]
+
+
 def _audit_native_molsys_to_builder(item):
     """Return MolSys semantics that an editable builder cannot preserve."""
 
@@ -1233,6 +1281,12 @@ def build_conversion_report(
     )
     analysis_issues = audit_analysis_projection(molecular_system, target_form)
     issues = [*naming_issues, *analysis_issues]
+    if (
+        source_form == "molsysmt.MolSys"
+        and target_form == "XYZ"
+        and source_item is not None
+    ):
+        issues.extend(_audit_native_xyz(source_item, selection, structure_indices, syntax))
     pdbqt_identity = False
 
     if source_item is not None and source_form == target_form == "file:sdf":

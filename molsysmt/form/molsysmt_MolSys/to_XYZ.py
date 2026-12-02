@@ -4,27 +4,32 @@ from molsysmt._private.argdigest import arg_digest
 @arg_digest(form="molsysmt.MolSys")
 def to_XYZ(item, atom_indices="all", structure_indices="all", skip_digestion=False):
     """
-    Converting from molsysmt.MolSys to XYZ.
-
+    Projecting a native molecular system onto its coordinate array.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : molsysmt.MolSys
+        Native system supplying the coordinates.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Zero-based atom positions to include in the projection.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Zero-based structure positions. Request order and repetitions are retained.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    XYZ
-        Resulting object in XYZ form.
+    quantity
+        Positions in nanometers with shape (n_structures, n_atoms, 3).
 
 
-    .. versionadded:: 1.0.0
+    Notes
+    -----
+    The public conversion report identifies selected atom labels and sampling
+    metadata that the array cannot encode. Use ``msm.convert(..., strict=True)``
+    to refuse reported losses.
+
+    .. versionadded:: 0.6.5
     """
 
     from . import get_coordinates_from_atom

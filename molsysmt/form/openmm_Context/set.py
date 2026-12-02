@@ -14,7 +14,7 @@ form = "openmm.Context"
 
 @arg_digest(form=form)
 def set_coordinates_to_atom(
-    item, indices="all", value=None, structure_indices="all", skip_digestion=False
+    item, indices="all", value=None, skip_digestion=False, *, structure_indices="all"
 ):
     """
     Setting coordinates to atom on form openmm.Context.
@@ -29,12 +29,12 @@ def set_coordinates_to_atom(
     value : quantity or none, default=None
         Length coordinates of shape (1, n_selected_atoms, 3), converted to
         OpenMM nm before assignment.
-    structure_indices : str or list of int, default='all'
-        The current structure, either 'all' or [0]. A Context stores one pose.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    structure_indices : str or list of int, default='all'
+        Keyword-only selector for the current pose, either 'all' or [0].
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.8.3
     """
     if (not is_all(structure_indices) and list(structure_indices) != [0]) or (
         value is not None and len(value) != 1
@@ -62,7 +62,7 @@ def set_coordinates_to_atom(
 
 @arg_digest(form=form)
 def set_coordinates_to_system(
-    item, value=None, structure_indices="all", skip_digestion=False
+    item, value=None, skip_digestion=False, *, structure_indices="all"
 ):
     """
     Setting coordinates to system on form openmm.Context.
@@ -74,12 +74,12 @@ def set_coordinates_to_system(
         Live simulation context whose current positions will be changed.
     value : quantity or none, default=None
         Length coordinates of shape (1, n_atoms, 3), converted to OpenMM nm.
-    structure_indices : str or list of int, default='all'
-        The current structure, either 'all' or [0]. A Context stores one pose.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    structure_indices : str or list of int, default='all'
+        Keyword-only selector for the current pose, either 'all' or [0].
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.8.3
     """
     return set_coordinates_to_atom(
         item,

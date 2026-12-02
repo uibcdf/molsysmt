@@ -1093,6 +1093,13 @@ uibcdf/molsysmt#476, uibcdf/molsysmt#477 and the execution scope in
 
 ## XYZ coordinate edits
 
+An XYZ quantity retains the selected atoms and structures as coordinates.
+For a native MolSys source, the scoped report identifies populated selected
+atom IDs, names and types, and supplied sampling metadata (step IDs, times,
+boxes and named structure columns). These losses trigger strict refusal.
+Other native domains retain their existing preflight coverage. Inspect
+`report.is_exhaustive` when determining which properties have been audited.
+
 XYZ coordinate queries require `element='atom'`. `basic.get` defaults to
 `element='system'`; XYZ has no system-coordinate getter and that request raises
 `NotWithThisFormError`. This is an explicit supported-level boundary, not a

@@ -318,7 +318,8 @@ def test_missing_and_ambiguous_chain_membership_remain_unassessed(chain_values):
     assert "missing_or_ambiguous_chain" in report["links"][0]["reason_codes"]
 
 
-def test_dangling_chain_reference_cannot_generate_a_peptide_candidate():
+@pytest.mark.parametrize("invalid", [1, -1])
+def test_dangling_chain_reference_cannot_generate_a_peptide_candidate(invalid):
     from molsysmt._private.smonitor import StructuralInconsistencyError
 
     source = _source()
@@ -328,12 +329,12 @@ def test_dangling_chain_reference_cannot_generate_a_peptide_candidate():
             source,
             element="atom",
             selection=list(range(5)),
-            chain_index=[0, 0, 0, 0, 1],
+            chain_index=[0, 0, 0, 0, invalid],
         )
     pd.testing.assert_frame_equal(source.topology.atoms, original)
 
     # Simulate input written before the selected setter enforced the inventory.
-    source.topology.atoms.loc[4, "chain_index"] = 1
+    source.topology.atoms.loc[4, "chain_index"] = invalid
     with pytest.raises(StructuralInconsistencyError, match="chain"):
         msm.get(source, element="group", chain_index=True)
     with pytest.raises(StructuralInconsistencyError, match="chain"):

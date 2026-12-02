@@ -1018,6 +1018,11 @@ def convert(
       Default conversion retains its existing policy of permitting detected loss.
       Reports also expose omitted named analyses and invalidated evaluated
       interaction coverage when a source declaration is added to the result.
+    - A native MolSys exported to XYZ retains the requested coordinates in
+      their selected order. The scoped report also identifies selected atom
+      IDs, names and elements, stored step IDs, times, boxes and named
+      structure columns that the coordinate array cannot carry. Strict mode
+      refuses a reported loss.
     - Source naming interpretation never renames groups or changes their chemical
       state. Explicit declarations are checked on selected groups before writing
       a target. Native one-letter projection reads topology directly without

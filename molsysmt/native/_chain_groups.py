@@ -66,6 +66,15 @@ def _check_chain_rows(chains, n_chains):
         )
 
 
+def _native_chain_rows(topology):
+    chains = topology.atoms["chain_index"]
+    if (chains < 0).any():
+        raise StructuralInconsistencyError(
+            reason="Atom references an undeclared chain row."
+        )
+    return chains.to_numpy(dtype=np.int64, na_value=-1)
+
+
 def by_chain(topology):
     declared = getattr(topology, "_chain_group_membership", None)
     if declared is not None:
@@ -84,14 +93,11 @@ def by_chain(topology):
         )
         return memberships
     result = [set() for _ in range(topology.n_chains)]
-    _check_chain_rows(
-        topology.atoms["chain_index"].to_numpy(dtype=np.int64, na_value=-1),
-        topology.n_chains,
-    )
+    _check_chain_rows(_native_chain_rows(topology), topology.n_chains)
     for group, chain in topology.atoms[["group_index", "chain_index"]].itertuples(
         index=False, name=None
     ):
-        if not pd.isna(group) and not pd.isna(chain) and 0 <= int(chain) < len(result):
+        if not pd.isna(group) and not pd.isna(chain):
             result[int(chain)].add(int(group))
     return [np.asarray(sorted(groups), dtype=np.int64) for groups in result]
 
@@ -100,7 +106,7 @@ def by_group(topology):
     if getattr(topology, "_chain_group_membership", None) is None:
         return infer_by_group(
             topology.atoms["group_index"].to_numpy(dtype=np.int64, na_value=-1),
-            topology.atoms["chain_index"].to_numpy(dtype=np.int64, na_value=-1),
+            _native_chain_rows(topology),
             topology.n_groups,
             topology.n_chains,
         )

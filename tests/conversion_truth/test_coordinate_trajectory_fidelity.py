@@ -92,6 +92,49 @@ def test_xyz_native_routes_are_exhaustive_subset_safe_and_unit_safe(tmp_path):
     )
 
 
+def test_native_coordinate_export_reports_observed_labels_and_sampling_metadata():
+    from molsysmt.native import MolSys, Structures, Topology
+
+    top = Topology(n_atoms=3)
+    top.atoms["atom_id"] = ["008", "013", "021"]
+    xyz = np.arange(27, dtype=float).reshape(3, 3, 3)
+    structures = Structures(
+        coordinates=puw.quantity(xyz, "nm"),
+        time=puw.quantity([0, 5, 9], "ps"),
+        structure_id=[100, 200, 400],
+        box=puw.quantity(np.stack([np.eye(3) * edge for edge in (2, 3, 4)]), "nm"),
+    )
+    structures.set_column("replica", ["A", "B", "A"])
+    source = MolSys._from_partial_domains(topology=top, structures=structures)
+    result, report = msm.convert(
+        source,
+        to_form="XYZ",
+        selection=[2, 0],
+        structure_indices=[2, 0, 2],
+        return_report=True,
+    )
+    np.testing.assert_array_equal(
+        puw.get_value(result, to_unit="nm"), xyz[[2, 0, 2]][:, [2, 0]]
+    )
+    issues = {item.attribute for item in report.issues}
+    assert {"atom_id", "structure_id", "time", "box", "structure_columns"} <= issues
+    assert report.outcome == "lossy"
+    with pytest.raises(msm.NotCompatibleConversionError):
+        msm.convert(source, to_form="XYZ", strict=True)
+
+    subset_topology = top.copy()
+    subset_topology.atoms["atom_id"] = ["008", None, None]
+    source = MolSys._from_partial_domains(
+        topology=subset_topology,
+        structures=Structures(coordinates=puw.quantity(xyz, "nm")),
+    )
+    selected, report = msm.convert(
+        source, to_form="XYZ", selection=[1, 2], return_report=True, strict=True
+    )
+    np.testing.assert_array_equal(puw.get_value(selected, to_unit="nm"), xyz[:, [1, 2]])
+    assert not report.issues
+
+
 def test_ascii_xyz_to_xyz_is_exhaustive_and_preserves_requested_frames(tmp_path):
     filename = tmp_path / "trajectory.xyz"
     values = _coordinate_payload()

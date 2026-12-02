@@ -8,7 +8,7 @@ from .get_structural_attributes import get_box_from_system, get_coordinates_from
 @arg_digest(form="openmm.PDBFile")
 @dep_digest("mdtraj")
 def to_mdtraj_Trajectory(
-    item, atom_indices="all", structure_indices="all", skip_digestion=False
+    item, atom_indices="all", skip_digestion=False, *, structure_indices="all"
 ):
     """
     Converting from openmm.PDBFile to mdtraj.Trajectory.
@@ -16,14 +16,14 @@ def to_mdtraj_Trajectory(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : openmm.app.PDBFile
+        Parsed PDB models with their shared atom inventory.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom positions to retain once each in source order.
-    structure_indices : str or list of int, default='all'
-        PDB models to retain, preserving request order and repetitions.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    structure_indices : str or list of int, default='all'
+        Keyword-only selector for PDB models, preserving order and repetitions.
 
     Returns
     -------
@@ -31,7 +31,7 @@ def to_mdtraj_Trajectory(
         Resulting object in mdtraj.Trajectory form.
 
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.6.5
     """
 
     from mdtraj.core.trajectory import Trajectory as mdtraj_Trajectory

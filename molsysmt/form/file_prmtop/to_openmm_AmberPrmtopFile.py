@@ -31,7 +31,7 @@ def to_openmm_AmberPrmtopFile(item, atom_indices="all", skip_digestion=False):
     NotImplementedMethodError
         If a subset or reordering would require a new parameterized topology.
 
-    .. versionadded:: 0.18.0
+    .. versionadded:: 0.6.5
     """
 
     from openmm.app import AmberPrmtopFile

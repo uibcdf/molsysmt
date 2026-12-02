@@ -194,7 +194,7 @@ def test_absent_domain_and_present_zero_state_collection_are_distinct():
         empty.get(n_bonds=True)
 
 
-def test_complete_edge_free_graph_and_unknown_empty_bonds_keep_their_evidence():
+def test_complete_edge_free_graph_and_unknown_empty_bonds_keep_their_evidence(tmp_path):
     unknown = msm.ChemicalStates(n_atoms=3)
     unknown.append_state()
     payload = msm.ChemicalStatesDict(
@@ -214,6 +214,17 @@ def test_complete_edge_free_graph_and_unknown_empty_bonds_keep_their_evidence():
     ]
     assert complete.get(n_components=True) == 3
     assert unknown.get(component_completeness=True) == "unavailable"
+    for states, evidence in ((complete, "complete"), (unknown, "unavailable")):
+        path = tmp_path / f"{evidence}.h5msm"
+        msm.convert(MolSys._from_partial_domains(chemical_states=states), to_form=path)
+        restored = msm.convert(path).chemical_states
+        assert restored.get(n_bonds=True, connectivity_completeness=True) == [
+            0,
+            evidence,
+        ]
+        assert restored.get(component_completeness=True) == evidence
+        if evidence == "complete":
+            assert restored.get(n_components=True) == 3
 
 
 def test_nonconsecutive_structures_and_atoms_keep_the_selected_state(system):
@@ -248,6 +259,52 @@ def test_existing_controlled_assignment_does_not_edit_an_independent_copy(system
         0,
         0,
     ]
+
+
+def test_projected_edits_keep_state_bonds_and_evaluated_empty_structures_after_storage(
+    system, tmp_path
+):
+    system.interactions = {
+        "pair": msm.Interactions.from_records(
+            [
+                {
+                    "structure_index": 0,
+                    "interaction_type": "control",
+                    "participants": [
+                        {"role": "first", "atom_indices": [1]},
+                        {"role": "second", "atom_indices": [2]},
+                    ],
+                }
+            ],
+            n_atoms=3,
+            n_structures=4,
+            evaluated_structure_indices=[0, 3],
+            method="control",
+        )
+    }
+    atoms, frames = [1, 2], [3, 0, 3]
+    selected = msm.extract(system, selection=atoms, structure_indices=frames)
+    path = tmp_path / "stateful-selection.h5msm"
+    msm.convert(selected, to_form=path)
+    for projection in (selected, msm.convert(path)):
+        assert msm.get(projection, element="atom", atom_id=True) == ["b", "c"]
+        np.testing.assert_array_equal(
+            msm.pyunitwizard.get_value(projection.structures.coordinates, to_unit="nm"),
+            np.arange(36).reshape(4, 3, 3)[frames][:, atoms],
+        )
+        np.testing.assert_array_equal(
+            msm.get(projection, structure_chemical_state_index=True), [1, 0, 1]
+        )
+        for state, pairs in enumerate(([[0, 1]], [])):
+            bonds = projection.chemical_states.get_bonds(chemical_state=state)
+            assert bonds[["atom1_index", "atom2_index"]].values.tolist() == pairs
+        analysis = projection.interactions["pair"]
+        np.testing.assert_array_equal(analysis.participant_atoms, [0, 1])
+        np.testing.assert_array_equal(analysis.evaluated_structure_indices, [0, 1, 2])
+        assert analysis.n_interactions == 1
+        assert analysis.query(structure_indices=[1]).n_interactions == 1
+    assert system.interactions["pair"].n_atoms == 3
+    assert system.chemical_states.get_bonds(chemical_state=1).shape[0] == 1
 
 
 def test_current_full_h5msm_roundtrip_keeps_two_states_and_explicit_associations(

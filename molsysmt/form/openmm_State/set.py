@@ -10,7 +10,7 @@ form = "openmm.State"
 
 @arg_digest(form=form)
 def set_coordinates_to_atom(
-    item, indices="all", value=None, structure_indices="all", skip_digestion=False
+    item, indices="all", value=None, skip_digestion=False, *, structure_indices="all"
 ):
     """
     Refusing coordinate mutation of a captured OpenMM State.
@@ -26,17 +26,17 @@ def set_coordinates_to_atom(
     value : quantity or none, default=None
         Requested coordinates of shape (n_structures, n_atoms, 3). No values
         are assigned to the snapshot.
-    structure_indices : str or list of int, default='all'
-        Requested structure positions, accepted for the public set protocol.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    structure_indices : str or list of int, default='all'
+        Keyword-only structure selector accepted by the public set protocol.
 
     Raises
     ------
     NotImplementedMethodError
         Always: a State snapshot cannot be edited in place.
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.8.3
     """
     raise NotImplementedMethodError(
         method="assigning coordinates to an immutable openmm.State; use Context or Structures",
@@ -51,7 +51,7 @@ def set_coordinates_to_atom(
 
 @arg_digest(form=form)
 def set_coordinates_to_system(
-    item, value=None, structure_indices="all", skip_digestion=False
+    item, value=None, skip_digestion=False, *, structure_indices="all"
 ):
     """
     Refusing whole-system coordinate mutation of a captured State.
@@ -64,17 +64,17 @@ def set_coordinates_to_system(
     value : quantity or none, default=None
         Requested coordinates of shape (n_structures, n_atoms, 3). The
         snapshot is not modified.
-    structure_indices : str or list of int, default='all'
-        Requested structure positions, accepted for the public set protocol.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    structure_indices : str or list of int, default='all'
+        Keyword-only structure selector accepted by the public set protocol.
 
     Raises
     ------
     NotImplementedMethodError
         Always: a State snapshot cannot be edited in place.
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.8.3
     """
     return set_coordinates_to_atom(
         item,

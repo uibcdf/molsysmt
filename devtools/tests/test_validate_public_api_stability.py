@@ -3,6 +3,26 @@ from devtools.scripts.validate_public_api_stability import (
 )
 
 
+def test_failure_count_excludes_information_about_waived_changes(monkeypatch, capsys):
+    import sys
+
+    import pytest
+
+    from devtools.scripts import validate_public_api_stability as guard
+
+    monkeypatch.setattr(sys, "argv", ["signature-guard"])
+    monkeypatch.setattr(
+        guard,
+        "validate_api_stability",
+        lambda **kwargs: (1, ["broken call", "Note: 2 waivers"]),
+    )
+    with pytest.raises(SystemExit) as stopped:
+        guard.main()
+    assert stopped.value.code == 1
+    output = capsys.readouterr().out
+    assert "1 violation(s)" in output and "Note: 2 waivers" in output
+
+
 def test_compare_signatures_detects_parameter_inserted_in_middle():
     old_sig = {
         "pos_args": ["a", "c"],

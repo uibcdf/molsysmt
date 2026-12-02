@@ -100,6 +100,11 @@
     }
   },
   "signature_waivers": {
+    "molsysmt/form/openmm_PDBFile/to_mdtraj_Trajectory.py:to_mdtraj_Trajectory": "Restore the 0.23.0 positional skip_digestion slot. The additional structure_indices selector is keyword-only. Tests cover all 38 models and the legacy positional call.",
+    "molsysmt/form/openmm_Context/set.py:set_coordinates_to_atom": "Restore the 0.23.0 positional validation switch. Select the live structure by keyword. Guarded by tests/form/openmm_Context/test_position_assignment.py.",
+    "molsysmt/form/openmm_Context/set.py:set_coordinates_to_system": "Restore the 0.23.0 positional validation switch. Select the live structure by keyword. Guarded by tests/form/openmm_Context/test_position_assignment.py.",
+    "molsysmt/form/openmm_State/set.py:set_coordinates_to_atom": "Keep the published validation switch in its positional slot so immutable snapshots receive the documented refusal, with structure_indices supplied by keyword.",
+    "molsysmt/form/openmm_State/set.py:set_coordinates_to_system": "Keep the published validation switch in its positional slot so immutable snapshots receive the documented refusal, with structure_indices supplied by keyword.",
     "molsysmt/molecular_mechanics/get_degrees_of_freedom.py:get_degrees_of_freedom": "Forgejo MolSysMT #678: add keyword-only definition, defaulting to the corrected mechanical count. Keep all existing positional parameters and expose OpenMM kinetic-temperature counting explicitly. Guard: tests/molecular_mechanics/get_degrees_of_freedom/test_get_degrees_of_freedom.py.",
     "molsysmt/form/molsysmt_MolSys/to_openmm_Topology.py:to_openmm_Topology": "Forgejo MolSysMT #672: keyword-only chemical_state with the reference default. #81 adds keyword-only box_basis with the preserve default.",
     "molsysmt/form/molsysmt_MolSys/to_openmm_System.py:to_openmm_System": "Forgejo MolSysMT #672 and #81: forward keyword-only chemical_state and box_basis to native topology export with the reference and preserve defaults.",
