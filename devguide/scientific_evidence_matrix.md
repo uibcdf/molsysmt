@@ -107,8 +107,11 @@ after reviewing each operation's claim and available evidence.
 - `molsysmt.build.add_missing_bonds`
 - `molsysmt.build.add_missing_heavy_atoms`
 - `molsysmt.build.add_missing_hydrogens`
+- `molsysmt.build.add_missing_residues`
 - `molsysmt.build.add_missing_terminal_cappings`
+- `molsysmt.build.add_missing_virtual_sites`
 - `molsysmt.build.add_terminal_atoms`
+- `molsysmt.build.assess_peptide_junctions`
 - `molsysmt.build.assess_protonation`
 - `molsysmt.build.assign_autodock_atom_types`
 - `molsysmt.build.assign_partial_charges`
@@ -116,6 +119,7 @@ after reviewing each operation's claim and available evidence.
 - `molsysmt.build.get_disulfide_bonds`
 - `molsysmt.build.get_missing_bonds`
 - `molsysmt.build.get_missing_heavy_atoms`
+- `molsysmt.build.get_missing_residue_coordinates_from_template`
 - `molsysmt.build.get_missing_residues`
 - `molsysmt.build.get_missing_terminal_cappings`
 - `molsysmt.build.get_non_standard_residues`
@@ -127,6 +131,7 @@ after reviewing each operation's claim and available evidence.
 - `molsysmt.build.make_bioassembly`
 - `molsysmt.build.make_water_box`
 - `molsysmt.build.merge_nonpolar_hydrogens`
+- `molsysmt.build.model_missing_loop`
 - `molsysmt.build.mutate`
 - `molsysmt.build.project_atom_names`
 - `molsysmt.build.reconcile_protonation`
