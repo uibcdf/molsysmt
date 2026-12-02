@@ -100,7 +100,7 @@ def add_missing_residues(
 
        :ref:`Tutorial_Add_missing_residues`
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.24.0
     """
     from molsysmt.basic import convert
     from molsysmt.native import MolSys

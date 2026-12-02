@@ -7,7 +7,7 @@ The input supplies one coordinate structure and one chemical state.
 The result is a new `MolSys` with the groups inserted and the peptide
 bonds at the new junctions recorded in its chemical state.
 
-:::{versionadded} 1.0.0
+:::{versionadded} 0.24.0
 This operation is experimental.
 :::
 
@@ -134,6 +134,131 @@ Inspect the assessment before passing a chosen candidate's
 quality depend on the observed flanks and the chosen generator.
 [PDBFixer documentation](https://github.com/openmm/pdbfixer/blob/master/Manual.html) ·
 [Peptide torsion windows](https://doi.org/10.1002/pro.3330).
+
+### Using ProMod3 for a fragment shortlist
+
+Install ProMod3 in the Conda environment where you run MolSysMT. The
+qualified Linux x86-64 profile uses ProMod3 3.7.1, OpenStructure 2.12.0 and
+Python 3.12. [ProMod3 packages](https://anaconda.org/bioconda/promod3/files).
+
+From the repository root with that Python 3.12 environment active, apply
+the ProMod3 dependency overlay.
+
+```bash
+conda env update --prefix "$CONDA_PREFIX" --file devtools/conda-envs/promod3_env.yaml
+```
+
+```python
+trial = msm.build.model_missing_loop(
+    molsys, gap, engine="ProMod3", max_attempts=12, max_seconds=60,
+)
+accepted_indices = trial["report"]["accepted_candidate_indices"]
+```
+
+ProMod3 searches its fragment library, applies cyclic coordinate descent and
+ranks the closed fragments by its `cbeta` and `clash` scores. `max_attempts`
+caps the number of ranked proposals for which it rebuilds side chains.
+`max_seconds` also bounds the preceding database search and closure. A timeout
+returns an empty result with a `time_budget` stop reason.
+Leave `random_seed` at zero or `None` for this deterministic profile.
+
+The provider receives the selected chain's active heavy-atom coordinates.
+MolSysMT assesses
+each proposal against the full original system, including any other chains,
+ligands and waters. The report records the input maps, database checksums,
+donor identifiers, scores and software versions. Inspect the accepted
+candidates before choosing one for insertion. A candidate can pass local
+geometry checks and still differ substantially from the experimental loop.
+[ProMod3 method](https://doi.org/10.1371/journal.pcbi.1008667) ·
+[Cyclic coordinate descent](https://doi.org/10.1110/ps.0242703).
+
+(Tutorial_Model_missing_loop_PATCHR)=
+### Using PATCHR for Boltz-2 inpainting
+
+Select `engine="PATCHR"` to model one internal gap of standard amino acids.
+Install PATCHR and CUDA-enabled PyTorch in the Conda environment where
+you run MolSysMT. PATCHR Studio 1.2.7 declares support for Python 3.11
+and 3.12. The qualified GPU profile uses Python 3.12. From the repository root with
+that MolSysMT environment active, apply the CUDA/PATCHR dependency overlay.
+It installs the CLI from the upstream release source.
+[PATCHR release](https://github.com/DeepFoldProtein/patchr/releases/tag/studio-v1.2.7).
+
+```bash
+conda env update --prefix "$CONDA_PREFIX" --file devtools/conda-envs/patchr_env.yaml
+```
+
+Prepare the local Boltz-2 cache before calling MolSysMT. Use `BOLTZ_CACHE`
+to select the directory, or use the default `~/.boltz`. Place
+`boltz2_conf.ckpt` in the cache root and unpack the published `mols.tar`
+there so that the canonical amino-acid files are available under
+`mols/*.pkl`. Use the assets from the published revision below. MolSysMT
+checks the structure checkpoint's SHA-256 and uses an empty MSA. The host
+MolSysMT environment uses Biopython for sequence alignment.
+[Boltz-2 assets](https://huggingface.co/boltz-community/boltz-2/tree/6fdef46d763fee7fbb83ca5501ccceff43b85607).
+
+```python
+trial = msm.build.model_missing_loop(
+    molsys, gap, engine="PATCHR",
+    max_attempts=1, max_seconds=150, random_seed=689,
+)
+accepted_indices = trial["report"]["accepted_candidate_indices"]
+if accepted_indices:
+    molsys_repaired = msm.build.add_missing_residues(
+        molsys, gap, trial["candidates"][accepted_indices[0]]["residue_coordinates"]
+    )
+```
+
+`max_attempts` sets the number of diffusion samples in a single GPU run.
+The profile uses FP32, one recycling step, 30 diffusion steps and PATCHR
+boundary refinement. `max_seconds` includes setup and model loading. A
+timeout returns `time_budget`. An empty accepted list can also reflect
+missing assets, an execution failure or a model that fails the geometry
+screen. Inspect `report["stop_reason"]`, the attempt ledger and the candidate
+assessments to distinguish these outcomes.
+
+PATCHR receives the selected protein chain with the gap masked. MolSysMT
+rigidly fits the predicted flanks and transfers only the missing groups.
+The screen uses all retained atoms, including other chains, ligands and
+waters. The screen treats eligible heavy atoms as nonbonded clash partners.
+The report keeps the ranked model's confidence score on its native
+0–1 scale, pLDDT on a 0–100 scale with its template group indices, the fit
+RMSD in nanometers and input and output hashes. Confidence describes the
+provider's prediction. Acceptance depends on geometry after grafting.
+[Boltz-2 method](https://doi.org/10.1101/2025.06.14.659707).
+
+(Tutorial_Model_missing_loop_PATCHR_refinement)=
+### Refining a rejected PATCHR shortlist with OpenMM
+
+Set `refinement="OpenMM"` to enable experimental fixed-environment
+refinement. Install OpenMM in the same Conda environment as PATCHR and
+MolSysMT. MolSysMT uses the current interpreter for both subprocesses.
+
+```python
+trial = msm.build.model_missing_loop(
+    molsys, gap, engine="PATCHR", refinement="OpenMM",
+    max_attempts=8, max_seconds=130, random_seed=689,
+)
+refinement_report = trial["report"]["refinement"]
+```
+
+If a raw candidate passes the geometry screen, the original selection
+is used. Otherwise, MolSysMT tries the raw candidates with L Cα geometry
+in provider order. The CPU minimizer moves only the new loop atoms and
+their attached hydrogens. It uses AMBER14 with TIP3P water and restraints
+on peptide planarity and Cα handedness. Disconnected, unparameterized
+groups participate as fixed obstacles and remain in the final geometry
+screen. The supported inputs for the mechanical calculation are standard
+amino acids and water, after completion of supported terminal chemistry
+in the internal working copy.
+
+The same `max_seconds` covers generation, raw screening, refinement and
+the final geometry screen of an accepted result. `max_attempts` still
+counts PATCHR samples. The first admissible refinement is appended to the
+raw list and links to its original graft through
+`refinement_of_candidate_index`. Insert it using the accepted index in the
+same way as a raw candidate. Inspect `refinement_report["status"]` and its
+`attempts` to distinguish acceptance, rejection, unsupported preparation
+and a timeout.
 
 ## What is kept and what is dropped
 

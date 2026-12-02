@@ -45,6 +45,14 @@ reason = "Build bootstrap only; it does not install the MolSysMT runtime."
 path = "devtools/conda-envs/importable_env.yaml"
 reason = "Installs the published MolSysMT package with normal dependency resolution."
 
+[[excluded_environments]]
+path = "devtools/conda-envs/promod3_env.yaml"
+reason = "Optional ProMod3 overlay applied to an existing Python 3.12 MolSysMT environment."
+
+[[excluded_environments]]
+path = "devtools/conda-envs/patchr_env.yaml"
+reason = "Optional CUDA/PATCHR overlay applied to an existing Python 3.12 MolSysMT environment."
+
 [workflow_sources]
 controlled = [
   ".github/workflows/benchmarks.yml",

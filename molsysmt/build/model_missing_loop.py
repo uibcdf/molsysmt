@@ -3,13 +3,18 @@ from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.argdigest.residue_insertions import DIGEST_OPTIONS
-from molsysmt._private.smonitor import NotImplementedMethodError
+from molsysmt._private.smonitor import ArgumentError, NotImplementedMethodError
 
 
 @signal(tags=["api", "build", "reconstruction"])
 @arg_digest(**DIGEST_OPTIONS)
 @dep_digest("pdbfixer", when={"engine": "PDBFixer"})
 @dep_digest("openmm", when={"engine": "PDBFixer"})
+@dep_digest("promod3", when={"engine": "ProMod3"})
+@dep_digest("ost", when={"engine": "ProMod3"})
+@dep_digest("boltz.patchr_cli", when={"engine": "PATCHR"})
+@dep_digest("Bio", when={"engine": "PATCHR"})
+@dep_digest("openmm", when={"engine": "PATCHR", "refinement": "OpenMM"})
 def model_missing_loop(
     molecular_system,
     missing_residues,
@@ -20,6 +25,7 @@ def model_missing_loop(
     max_seconds=60.0,
     random_seed=0,
     clash_distance="0.18 nm",
+    refinement=None,
     skip_digestion=False,
 ):
     """Generating and assessing candidate conformations for one internal peptide gap.
@@ -37,22 +43,36 @@ def model_missing_loop(
     detection_report : dict or None, default=None
         Optional report from ``get_missing_residues(return_report=True)``
         for mapping the gap to its source chain and flanking groups.
-    engine : str, default='PDBFixer'
-        Candidate provider. This version uses PDBFixer's ``addMissingAtoms``
-        with OpenMM on one CPU thread per attempt.
+    engine : {'PDBFixer', 'ProMod3', 'PATCHR'}, default='PDBFixer'
+        Candidate provider. PDBFixer uses ``addMissingAtoms`` with OpenMM.
+        ProMod3 searches its fragment database, closes fragments with CCD
+        and reconstructs the heavy side-chain atoms of the ranked proposals.
+        PATCHR uses Boltz-2 inpainting on a CUDA GPU, conditioning on the
+        observed chain and ranking samples by model confidence.
     max_attempts : int, default=3
         Maximum number of provider attempts, including timed-out, failed or
-        duplicate candidates.
+        duplicate candidates. For ProMod3 this caps the ranked proposals
+        reconstructed after the shared database search and closure stage.
+        For PATCHR this is the number of diffusion samples in one batch.
     max_seconds : float, default=60.0
         Shared wall-clock budget in seconds for preparing the provider input
         and running attempts. The active attempt is stopped when its time
-        expires. Assessment of a completed attempt can finish after the budget.
+        expires. With the default refinement setting, assessment of a completed
+        attempt can finish after the budget. With refinement enabled, both raw
+        and refined candidates must finish their geometry screen before the deadline.
     random_seed : int or None, default=0
-        Starting seed. Zero starts with provider seed 1. None chooses a fresh
-        starting seed. Subsequent attempts increment the nonzero seed within
-        OpenMM's signed integer range. The report records each actual seed.
+        Starting seed for PDBFixer. None chooses a fresh seed. PDBFixer
+        starts at seed 1 when given zero and increments the seed on each
+        attempt. The deterministic ProMod3 profile uses no seed and accepts
+        zero or None. PATCHR uses one seed in the interval 0 to 2**32 - 1
+        for the entire batch.
     clash_distance : quantity or str, default='0.18 nm'
         Positive distance cutoff for close nonbonded heavy-atom pairs.
+    refinement : {'OpenMM'} or None, default=None
+        Experimental PATCHR fallback. If the raw shortlist has no admissible
+        candidate, try restrained minimization of its L candidates in provider
+        order, using the remaining ``max_seconds``. Requires OpenMM in the
+        environment running MolSysMT.
     skip_digestion : bool, default=False
         Skip argument digestion for already validated inputs.
 
@@ -63,27 +83,49 @@ def model_missing_loop(
         ``add_missing_residues`` and their assessments. The candidate atom and
         group maps describe a temporary assembled system. ``report`` records
         all attempts, the provider, the budget, the source flanks and the
-        indices of candidates that pass the geometry screen.
+        indices of candidates that pass the geometry screen. When refinement
+        is requested, ``report["refinement"]`` records its outcome and attempts.
+        The first admissible refinement is appended to the raw candidates and
+        identifies its parent through ``refinement_of_candidate_index``.
 
     Raises
     ------
     ArgumentError
-        If the gap, budget, detection report or cutoff is invalid.
+        If the gap, budget, detection report, cutoff or refinement setting is invalid.
     StructuralInconsistencyError
         If the observed flanks or required coordinate and chemical domains
         are absent or incompatible.
     NotImplementedMethodError
         If the requested engine is unsupported.
     LibraryNotFoundError
-        If PDBFixer or OpenMM is unavailable.
+        If a library required by the selected route is unavailable.
 
     Notes
     -----
-    The supplied environment stays fixed in Cartesian space. Make periodic
-    chains whole before selecting this profile. Each attempt uses a separate
-    provider process. Seeds may converge to the same geometry. Candidates
-    within a maximum heavy-atom displacement of 0.0001 nm are reported
-    as duplicates.
+    Install the optional provider in the Conda environment running MolSysMT.
+    Candidate generation runs in a subprocess using the current interpreter.
+    The supplied molecular environment stays fixed in Cartesian space. Make periodic
+    chains whole before selecting this profile. PDBFixer uses a separate
+    process for each attempt. ProMod3 transports the selected chain's heavy
+    atoms by PDB to one process and assesses its shortlist against the
+    original coordinates and full environment. Its provider report records
+    the transport maps, database hashes, scoring parameters and versioned
+    software. If that process times out, the entire unfinished batch is lost.
+    PATCHR receives only the observed chain with the requested gap masked.
+    MolSysMT fits each prediction to up to two groups on each observed flank
+    and screens the transferred loop in the original environment. PATCHR uses
+    local model assets from ``BOLTZ_CACHE`` (default ``~/.boltz``) and an empty
+    MSA. Its report includes model confidence, input and output hashes, and
+    the fit. Allow time for GPU model startup, for example with a 150-second
+    budget. An unfinished batch provides no candidates.
+    Raw candidates within a maximum heavy-atom displacement of 0.0001 nm are
+    reported as duplicates.
+
+    The OpenMM fallback only moves the new loop. It uses AMBER14 with TIP3P
+    water, restraints on peptide omega and L Cα volumes, and a CPU minimizer
+    capped at 350 iterations per graft. Unsupported disconnected groups remain
+    fixed as obstacles and in the final geometry screen. The fallback stops at
+    the first admissible refinement, leaving all raw candidates available.
 
     The screen requires every new C–N link to lie within the MolSysMT
     distance interval, adjacent angles from 90 to 150 degrees and zero
@@ -121,11 +163,26 @@ def model_missing_loop(
 
        :ref:`Tutorial_Model_missing_loop`
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.24.0
     """
-    if engine != "PDBFixer":
-        raise NotImplementedMethodError(
-            method=engine, caller="molsysmt.build.model_missing_loop"
+    caller = "molsysmt.build.model_missing_loop"
+    if engine not in {"PDBFixer", "ProMod3", "PATCHR"}:
+        raise NotImplementedMethodError(method=engine, caller=caller)
+    if refinement is not None and (engine != "PATCHR" or refinement != "OpenMM"):
+        raise ArgumentError(
+            "refinement", caller=caller, message="OpenMM refinement requires PATCHR."
+        )
+    if engine == "ProMod3" and random_seed not in (0, None):
+        raise ArgumentError(
+            "random_seed",
+            caller=caller,
+            message="The deterministic ProMod3 profile uses no seed.",
+        )
+    if engine == "PATCHR" and random_seed is not None and not 0 <= random_seed < 2**32:
+        raise ArgumentError(
+            "random_seed",
+            caller=caller,
+            message="The PATCHR seed must be in the interval 0 to 2**32 - 1.",
         )
     from ._loop_modeling import model
 
@@ -137,4 +194,6 @@ def model_missing_loop(
         max_seconds,
         random_seed,
         clash_distance,
+        engine,
+        refinement,
     )

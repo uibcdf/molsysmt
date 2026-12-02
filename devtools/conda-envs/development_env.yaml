@@ -1,3 +1,4 @@
+# Use promod3_env.yaml or patchr_env.yaml with a Python 3.12 MolSysMT environment.
 channels:
 - uibcdf
 - conda-forge

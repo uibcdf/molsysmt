@@ -1,0 +1,84 @@
+{
+  "scope": "First measured gap from the predeclared two-family panel. The other seven cases per engine and the PATCHR run remain unmeasured at this checkpoint.",
+  "date": "2026-12-02",
+  "source_base": "603a50171",
+  "provider_change": "ffb175d136eedb8d633bde1a3a600ddc2357bdaa",
+  "profile": "Source checkout with existing ABI3 extension. A fresh process ran each engine. CPU high-water marks for the parent and the largest child are separate. All generated candidates passed through the native geometry screen.",
+  "cases": [
+    {
+      "source": "1vii",
+      "source_sha256": "f83178c87d20d4cc97058b0d06a2c6f30578d57053c5762b300f6ffa49994ac8",
+      "length": 2,
+      "start": 8,
+      "engine": "PDBFixer",
+      "sequence": [
+        "ALA",
+        "VAL"
+      ],
+      "seed": 711,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 4.496069917999193,
+      "stop_reason": "attempt_limit",
+      "attempts": [
+        "modelled",
+        "modelled",
+        "modelled",
+        "modelled"
+      ],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "pdbfixer": "1.12.0",
+        "openmm": "8.6.1"
+      },
+      "python": "3.14.10",
+      "process_peak_rss_kib": 273888,
+      "largest_child_peak_rss_kib": 269888
+    },
+    {
+      "source": "1vii",
+      "source_sha256": "f83178c87d20d4cc97058b0d06a2c6f30578d57053c5762b300f6ffa49994ac8",
+      "length": 2,
+      "start": 8,
+      "engine": "ProMod3",
+      "sequence": [
+        "ALA",
+        "VAL"
+      ],
+      "seed": 0,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 5.440208607999011,
+      "stop_reason": "attempt_limit",
+      "attempts": [
+        "modelled",
+        "modelled",
+        "modelled",
+        "modelled"
+      ],
+      "accepted_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "selected_candidate": 0,
+      "selected_backbone_rmsd_nm": 0.04046384957973911,
+      "recovered_within_0_2_nm": true,
+      "retained_atoms_checked": 570,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06",
+        "promod3": "3.7.1",
+        "openstructure": "2.12.0"
+      },
+      "python": "3.12.16",
+      "process_peak_rss_kib": 180864,
+      "largest_child_peak_rss_kib": 935152
+    }
+  ]
+}

@@ -1,0 +1,272 @@
+{
+  "schema": "molsysmt.loop_clean_conda_review@1",
+  "date": "2026-12-01",
+  "owner": "https://git.uibcdf.org/MolI/molsysmt/issues/689",
+  "coordination": {
+    "site": "Ixtlilton",
+    "issue": "https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/1",
+    "turn": "molsysmt-689-20261201T194441",
+    "start": "2026-12-01T19:44:41-06:00",
+    "stop_limit": "2026-12-01T20:24:41-06:00",
+    "cpu_quota_percent": 200,
+    "hard_memory_limit_gib": 8,
+    "maximum_service_memory_reported_gib": 7,
+    "swap_limit": 0,
+    "tasks_max": 128
+  },
+  "command": "conda env create --no-default-packages --format environment-yaml --solver libmamba",
+  "conda_version": "26.9.4",
+  "platform": "linux-64",
+  "molsysmt_installation_scope": "Exact source checkout with the existing ABI3 native extension. Provider and runtime dependencies installed into isolated new prefixes.",
+  "native_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+  "main_chirality_fix": "4326f837d9d8d6cbd3643fc4a4e4b933e571b8d3",
+  "review_source_commit": "fa78691b559d1b01345d113b6390b611a2204ebe",
+  "initial_failures": {
+    "promod3": {
+      "case": "1cen",
+      "api_outcome": "provider_error",
+      "cause": "The filename pattern for python also matched installed records for other Conda packages."
+    },
+    "patchr": {
+      "installation_exit": 1,
+      "cause": "HTTP 000 connection failure",
+      "packages": [
+        "libmagma-2.9.0-ha7672b3_6.conda",
+        "nccl-2.32.7.1-h4d09622_0.conda"
+      ]
+    }
+  },
+  "promod3": {
+    "environment": {
+      "channels": [
+        "uibcdf",
+        "conda-forge",
+        "bioconda",
+        "nodefaults"
+      ],
+      "dependencies": [
+        "h5py>=3.11.0",
+        "numpy>=1.26",
+        "pyunitwizard>=0.29.2",
+        "pandas>=2.2.2",
+        "jinja2>=3.1.2",
+        "molsysviewer",
+        "networkx>=3.3",
+        "tqdm>=4.65.0",
+        "matplotlib>=3.8.4",
+        "py-mmcif>=1.1.1",
+        "argdigest>=0.14.0",
+        "depdigest>=0.15.1",
+        "smonitor>=0.16.0",
+        "python=3.12",
+        "bioconda::promod3=3.7.1",
+        "bioconda::openstructure=2.12.0",
+        "pip"
+      ]
+    },
+    "environment_sha256": "ac8e9bc0ff691f59140ec78b54a18d0e1f059c0908d8fa532503bf10be983b02",
+    "conda_explicit_sha256": "8d2553230292351194d4c47d02d01af8c5cc58392714786a182021474bc86981",
+    "pip_check_exit": 0,
+    "provider_import_from_prefix_exit": 0,
+    "source_commit": "fce29d9b53303f0565f728033a97bf0cf5c81740",
+    "cases": {
+      "1cen": {
+        "python": "3.12.16",
+        "case": "1cen",
+        "source_sha256": "8a6b2e833db317b8c6fa340d06a0750f07a501422bd65688420b31133ade3a07",
+        "software": {
+          "molsysmt": "0+unknown",
+          "promod3": "3.7.1",
+          "openstructure": "2.12.0"
+        },
+        "provider_route": "current_environment_subprocess",
+        "elapsed_seconds": 10.102574755001115,
+        "max_seconds": 40.0,
+        "attempts": 12,
+        "accepted_candidate_indices": [
+          2
+        ],
+        "retained_coordinates_bitwise_equal": 3048,
+        "added_atoms": 59,
+        "backbone_rmsd_angstrom": null,
+        "missing_residue_names": [
+          "ARG",
+          "PHE",
+          "GLN",
+          "ASP",
+          "PHE",
+          "LYS"
+        ]
+      },
+      "1tcd": {
+        "python": "3.12.16",
+        "case": "1tcd",
+        "source_sha256": "6f15f9412a97e38ffb01e0aec8ffa6016ac5d1ddf50042e0129583caf65be125",
+        "software": {
+          "molsysmt": "0+unknown",
+          "promod3": "3.7.1",
+          "openstructure": "2.12.0"
+        },
+        "provider_route": "current_environment_subprocess",
+        "elapsed_seconds": 9.037933830000838,
+        "max_seconds": 40.0,
+        "attempts": 12,
+        "accepted_candidate_indices": [
+          2,
+          3,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "retained_coordinates_bitwise_equal": 3829,
+        "added_atoms": 77,
+        "backbone_rmsd_angstrom": 1.438804175866621,
+        "missing_residue_names": [
+          "PRO",
+          "VAL",
+          "TRP",
+          "ALA",
+          "ILE",
+          "GLY",
+          "THR",
+          "GLY",
+          "LYS",
+          "VAL",
+          "ALA"
+        ]
+      }
+    }
+  },
+  "patchr": {
+    "environment": {
+      "channels": [
+        "uibcdf",
+        "conda-forge",
+        "nodefaults"
+      ],
+      "dependencies": [
+        "h5py>=3.11.0",
+        "pyunitwizard>=0.29.2",
+        "pandas>=2.2.2",
+        "jinja2>=3.1.2",
+        "molsysviewer",
+        "networkx>=3.3",
+        "tqdm>=4.65.0",
+        "matplotlib>=3.8.4",
+        "py-mmcif>=1.1.1",
+        "argdigest>=0.14.0",
+        "depdigest>=0.15.1",
+        "smonitor>=0.16.0",
+        "openmm>=8.2.0",
+        "python=3.12",
+        "numpy>=1.26,<2",
+        "biopython>=1.84",
+        "pytorch-gpu=2.9",
+        "git",
+        "pip",
+        {
+          "pip": [
+            "torch==2.9.*",
+            "patchr @ git+https://github.com/DeepFoldProtein/patchr.git@6c161b155b52e1cdee3496b0beac40306793f4c7"
+          ]
+        }
+      ]
+    },
+    "environment_sha256": "e50a73035f08246dffe858340345c51cfc61382710ea2dc07e5bd1aeae09d8f7",
+    "conda_explicit_sha256": "e61e3f9d777a43fdb835adc31fc390c4c762d4a1ec5fd4bd98df1846033bef4b",
+    "pip_check_exit": 0,
+    "provider_import_from_prefix_exit": 0,
+    "source_commit": "fa78691b559d1b01345d113b6390b611a2204ebe",
+    "source_commit_of_patchr": "6c161b155b52e1cdee3496b0beac40306793f4c7",
+    "cuda_tensor_smoke_test": "A one-element tensor on CUDA returned the expected scalar.",
+    "max_attempts": 8,
+    "random_seed": 689,
+    "case": {
+      "case": "8VLK",
+      "python_version": "3.12.16",
+      "wall_seconds": 100.8676066650005,
+      "budget_seconds": 130.0,
+      "provider_input_sha256": "3c7830853b21da3ffa53c580ae67181fe874db60bd1f6506082f4adcda619507",
+      "provider_route": "current_environment_subprocess",
+      "provider_search": {
+        "status": "modelled",
+        "schema": "molsysmt.patchr_loop_candidates@1",
+        "plan_sha256": "204d58e4e2c57537768ea651d94d6fded0c76f2ce5fb407157fceed993293d97",
+        "packages": {
+          "patchr": "1.0.0",
+          "torch": "2.9.1",
+          "pytorch-lightning": "2.6.6",
+          "gemmi": "0.7.5"
+        },
+        "runtime": {
+          "python_version": "3.12.16",
+          "gpu": "NVIDIA GeForce RTX 2080 Ti",
+          "cuda_version": "12.9",
+          "cuda_compute_capability": [
+            7,
+            5
+          ]
+        },
+        "profile": {
+          "backend": "boltz2",
+          "precision": "float32",
+          "recycling_steps": 1,
+          "sampling_steps": 30,
+          "inpainting": true,
+          "boundary_refinement": true,
+          "msa": "empty",
+          "custom_kernels": false,
+          "max_parallel_samples": 1
+        },
+        "checkpoint_sha256": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1",
+        "input_sha256": {
+          "template.cif": "71cd322bc143219d1734f944db4752f0c0a9facd629b2978e1bd2e18505d2c04",
+          "gap.yaml": "5e91e77bf35362b4d4e7bd71794b1783f2ce191330fba5cbdfc4313188f54861"
+        }
+      },
+      "software": {
+        "molsysmt": "0+unknown",
+        "patchr": "1.0.0",
+        "torch": "2.9.1",
+        "pytorch-lightning": "2.6.6",
+        "gemmi": "0.7.5",
+        "openmm": "8.6.1.dev-b399af4",
+        "biopython": "1.88"
+      },
+      "accepted_candidate_indices": [
+        8
+      ],
+      "refinement": {
+        "method": "OpenMM",
+        "profile": "stereochemistry_restraints",
+        "omega_stiffness_kj_per_mol": 2000.0,
+        "normalized_ca_volume_stiffness_kj_per_mol": 1000.0,
+        "status": "accepted",
+        "attempts": [
+          {
+            "source_candidate_index": 0,
+            "status": "accepted",
+            "request_sha256": "e4c68ac45639013a8797bff0d2d70818fca96a31ea59036102af0045294593f8",
+            "software": {
+              "openmm": "8.6.1.dev-b399af4"
+            },
+            "forcefield_resources": [
+              "amber14-all.xml",
+              "amber14/tip3p.xml"
+            ],
+            "iterations": 176,
+            "minimizer_stop_reason": "engine_returned",
+            "graft_sha256": "8c9a230cc8fb71899c4bf585dd7c86e1a61e1c5654e4b4fe2274bc82aa9c729a",
+            "candidate_index": 8
+          }
+        ]
+      },
+      "stop_reason": "attempt_limit",
+      "retained_coordinates_bitwise_equal": 1146,
+      "parent_candidate_index": 0,
+      "backbone_rmsd_angstrom": 1.1913881222752898
+    }
+  }
+}

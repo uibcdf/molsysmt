@@ -44,6 +44,7 @@ concentration are distinct requests. A stored chemical charge, a force-field
 charge and a tabulated pH reference are distinct sources of evidence.
 - **Key Operations**: `editable`, `get_missing_heavy_atoms`, `add_missing_heavy_atoms`, `get_missing_terminal_cappings`, `add_missing_terminal_cappings`, `add_missing_hydrogens`, `solvate`, `mutate`.
 - **Philosophy**: Modular construction and repair with explicit prerequisites. Operations combine native tools and lazily loaded optional engines according to their supported method; successful local repair does not certify complete chemical preparation.
+- **Internal peptide gaps**: Use {ref}`Tutorial_Model_missing_loop` to choose a candidate engine and screen proposed coordinates against the observed system. Install the selected optional engine in the active MolSysMT environment.
 
 ---
 

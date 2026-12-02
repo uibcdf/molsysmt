@@ -30,6 +30,19 @@ LIBRARIES = {
         "channel": "uibcdf",
     },
     "pdbfixer": {"type": "soft", "pypi": "pdbfixer"},
+    "promod3": {
+        "type": "soft",
+        "pypi": None,
+        "conda": "promod3",
+        "channel": "bioconda",
+    },
+    "ost": {
+        "type": "soft",
+        "pypi": None,
+        "conda": "openstructure",
+        "channel": "bioconda",
+    },
+    "boltz.patchr_cli": {"type": "soft", "pypi": None, "conda": None},
     "Bio": {"type": "soft", "pypi": "biopython", "conda": "biopython"},
     "rdkit": {"type": "soft", "pypi": "rdkit"},
     "openff.toolkit": {

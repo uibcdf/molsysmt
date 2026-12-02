@@ -681,6 +681,27 @@ original molecular environment. [Comparison record](../devtools/data/loop_provid
   boundaries, and credit the executed methods and data with Ackredit and
   the documentation.
 
+#### Experimental engine review — 2026-12-01
+
+[Forgejo #689](https://git.uibcdf.org/MolI/molsysmt/issues/689) adds explicit
+ProMod3 and PATCHR selection to the experimental
+`build.model_missing_loop` profile. PDBFixer is the default. The optional
+providers run in the caller's Conda environment using the current
+interpreter. The native geometry screen evaluates their proposals in the
+original environment. The API returns detached candidate coordinates
+and a report for explicit insertion.
+
+The clean Linux x86-64 Python 3.12.16 profiles passed `pip check`.
+ProMod3 reproduced 1CEN and 1TCD after the worker corrected its Conda
+package-record lookup. PATCHR with PyTorch 2.9.1 and CUDA 12.9 recovered an
+admissible 8VLK candidate with the optional OpenMM refinement. Each
+insertion preserved the observed coordinates bitwise. The paired
+130-second benchmark records admissibility and reference RMSD separately.
+These receipts retain the original tested source identities.
+[Clean installations](../devtools/data/loop_clean_conda_review_20261201.json) ·
+[Paired benchmark](../devtools/data/loop_patchr_rescue_wall_20261201.json) ·
+[User guide](../docs/content/user/tools/build/add_missing_residues.md).
+
 ### Native rotamer placement — 2026-11-29
 
 [Forgejo #690](https://git.uibcdf.org/MolI/molsysmt/issues/690) uses a shared

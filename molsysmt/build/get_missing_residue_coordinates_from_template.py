@@ -119,7 +119,7 @@ def get_missing_residue_coordinates_from_template(
 
        :ref:`Tutorial_Get_missing_residue_coordinates_from_template`
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.24.0
     """
     from ._residue_template_transfer import transfer
 

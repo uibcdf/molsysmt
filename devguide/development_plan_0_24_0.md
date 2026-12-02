@@ -69,6 +69,47 @@ accessibility of each site remains unresolved.
 [MolSysMT #702](https://git.uibcdf.org/MolI/molsysmt/issues/702) ·
 [PharmacophoreMT #194](https://git.uibcdf.org/MolI/pharmacophoremt/issues/194)
 
+The experimental ProMod3 and PATCHR providers from review commit
+`ffb175d13` are integrated alongside PDBFixer. The active interpreter owns
+each optional provider. On Python 3.14.10 the focused Build suite passed
+153 cases, including missing-provider refusal, time budgets, atom maps,
+handedness, native mutations and template transfer. The shared environment
+has PDBFixer and lacks both optional engines. The Python 3.12 profiles and
+the measured dependency versions are recorded with
+[MolI #84](https://git.uibcdf.org/MolI/MolI/issues/84).
+
+### Frozen loop recovery controls
+
+Use structure 0 of bundled 1VII (villin headpiece) and 1ATP (protein
+kinase A). Treat each chain-0 protein as a held-out family. Freeze source
+chain positions 8–9, 10–13, 7–13 and 12–21, inclusive and zero-based, for
+gap lengths 2, 4, 7 and 10 in each protein. These overlapping gaps are
+paired measurements within the same protein. Report counts by family and
+length. Earlier Trp-Cage experiments are development controls. They do not
+enter these recovery denominators. Database membership and training overlap
+are unknown. Do not use this set to tune acceptance or rank candidates.
+
+Remove each span before generation, retain observed environmental atoms,
+and pass only the sequence, flanks and observed system to the engine. For
+each provider use at most four attempts and 40 seconds per gap. Use seed
+711 for stochastic providers and the deterministic default for ProMod3.
+Select the first candidate passing the public geometry screen, including
+both peptide junctions, handedness and the 0.18 nm heavy-atom clash cutoff.
+Report all eight outcomes, including timeouts and zero candidates.
+For an accepted candidate, check every retained coordinate and report RMSD of
+N, CA, C and O after least-squares alignment of those atoms in two observed
+residues on each flank. Count recovery at RMSD ≤0.2 nm; this is a predefined
+study endpoint. The naturally missing 1CEN loop has no coordinate-recovery
+endpoint. Record provider version, seeds, elapsed time, peak memory and
+any unavailable hardware or shared-data dependencies.
+
+On the first 1VII two-residue case PDBFixer 1.12.0 generated four proposals
+and none passed the fixed screen. ProMod3 3.7.1 generated four admissible
+proposals. Its first had backbone RMSD 0.04046 nm and all 570 retained atom
+coordinates survived insertion exactly. These are one case per engine.
+[Harness](../benchmarks/loop_recovery.py) ·
+[Measured outcomes and runtime profiles](../devtools/data/loop_recovery_024_20261202.json)
+
 ## Starting point and work order
 
 The published MolSysMT baseline is 0.23.0. Its Linux Conda archive was checked

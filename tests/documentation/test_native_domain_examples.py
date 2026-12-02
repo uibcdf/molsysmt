@@ -79,7 +79,11 @@ def test_current_h5msm_guide_keeps_mechanical_requests_as_declared(
     length_unit, time_unit
 ):
     page = ROOT / "docs/content/user/tools/form/file/h5msm_10.md"
-    blocks = re.findall(r"^```python\n(.*?)^```", page.read_text(), re.M | re.S)
+    writing_section = re.search(
+        r"^## Writing a system\n(.*?)(?=^## |\Z)", page.read_text(), re.M | re.S
+    )
+    assert writing_section is not None
+    blocks = re.findall(r"^```python\n(.*?)^```", writing_section[1], re.M | re.S)
     assert len(blocks) == 1
     namespace = {}
     puw = msm.pyunitwizard

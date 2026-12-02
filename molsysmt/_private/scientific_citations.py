@@ -322,12 +322,16 @@ ARTICLES = {
 # or author list. RDKit asks additionally for the version used; the producer
 # version is attached by the consumer, without resolving a moving release DOI.
 SOFTWARE = {
+    "biopython": dict(title="Biopython", url="https://biopython.org/"),
     "mdtraj": dict(title="MDTraj", url="https://mdtraj.org"),
     "mmcif": dict(
         title="RCSB mmCIF Core Access Library", url="https://github.com/rcsb/py-mmcif"
     ),
     "openmm": dict(title="OpenMM", url="https://openmm.org"),
     "pdbfixer": dict(title="PDBFixer", url="https://github.com/openmm/pdbfixer"),
+    "patchr": dict(title="PATCHR", url="https://github.com/DeepFoldProtein/patchr"),
+    "promod3": dict(title="ProMod3", url="https://openstructure.org/promod3/"),
+    "openstructure": dict(title="OpenStructure", url="https://openstructure.org/"),
     "molsysmt": dict(
         title="MolSysMT",
         authors=["Prada-Gracia, Diego", "Moreno-Vargas, Liliana M."],
