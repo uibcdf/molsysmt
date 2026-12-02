@@ -56,7 +56,13 @@ _REFERENCES = {
     ),
     **_INDEPENDENT_REFERENCES,
 }
-CASES = ("1cen", "trp-cage-1", "trp-cage-3", "1tcd", *_REFERENCES)
+_TRP_CAGE_SPANS = {
+    "trp-cage-1": (8, 9),
+    "trp-cage-3": (8, 11),
+    "trp-cage-4": (8, 12),
+    "trp-cage-5": (8, 13),
+}
+CASES = ("1cen", *_TRP_CAGE_SPANS, "1tcd", *_REFERENCES)
 BACKBONE = ("N", "CA", "C", "O")
 PLAN_SCHEMA = "molsysmt.loop_benchmark_plan@1"
 CANDIDATE_SCHEMA = "molsysmt.loop_benchmark_candidates@1"
@@ -84,7 +90,7 @@ def load_case(case, reference_directory=None):
                 f"The {code} reference checksum differs from the declared benchmark."
             )
     else:
-        code = "1l2y" if case.startswith("trp-cage") else case
+        code = "1l2y" if case in _TRP_CAGE_SPANS else case
         path = Path(msm.__file__).parent / "data" / "bcif_gz" / f"{code}.bcif.gz"
     reference = msm.convert(path, to_form="molsysmt.MolSys", structure_indices=[0])
     if case == "1cen":
@@ -122,7 +128,7 @@ def load_case(case, reference_directory=None):
             raise ValueError(f"The declared withheld span is incomplete in {code}.")
         removed = withheld
     else:
-        withheld = [8] if case == "trp-cage-1" else [8, 9, 10]
+        withheld = list(range(*_TRP_CAGE_SPANS[case]))
         removed = withheld
 
     observed_chain = list(reference.topology.chain_groups[chain])

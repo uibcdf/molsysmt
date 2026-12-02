@@ -1928,6 +1928,48 @@ preserved all 859 and 935 observed coordinates bitwise.
 [Public API measurements](../devtools/data/loop_patchr_public_refinement_20261201.json) ·
 [User guide](../docs/content/user/tools/build/add_missing_residues.md#refining-a-rejected-patchr-shortlist-with-openmm).
 
+#### Public API review on Ixtlilton — 2026-12-01
+
+The review ran the experimental source at `fc4510e6b` with the installed
+provider profiles. The short cases also exercised the default PDBFixer
+provider in Python 3.14 without ProMod3, OpenStructure or PATCHR installed.
+
+| Provider and case | Admissible / assessed | API wall time (s) | Backbone RMSD of selected model (Å) |
+| --- | ---: | ---: | ---: |
+| ProMod3, 1CEN deposited gap | 1 / 12 | 9.94 | — |
+| ProMod3, 1TCD eleven withheld residues | 7 / 12 | 9.77 | 1.439 |
+| PATCHR with OpenMM, 8VLK six withheld residues | 1 / 9 | 88.31 | 1.156 |
+| PDBFixer, Trp-Cage one withheld residue | 0 / 3 | 2.82 | — |
+| PDBFixer, Trp-Cage four withheld residues | 0 / 3 | 5.24 | — |
+| PDBFixer, Trp-Cage five withheld residues | 0 / 3 | 4.65 | — |
+
+The public ProMod3 calls used a 40 s budget and kept 3,048 and 3,829
+observed coordinates bitwise. The 1TCD reference span was withheld in both
+chains. The installed fragment databases were used for both runs. In 8VLK
+all eight raw PATCHR candidates failed the screen. Refining the first
+candidate recovered an admissible model within the shared 130 s budget and
+kept all 1,146 observed coordinates bitwise.
+
+For the PDBFixer controls, stage `trp-cage-1`, `trp-cage-4` and
+`trp-cage-5` with `devtools.scripts.qualify_loop_candidates`. Run the
+`pdbfixer` subcommand with `--attempts 3 --seconds 75 --seed 711`, then
+run `assess --batch` on each generated batch. Reinserting the corresponding
+withheld structures passed the common screen in all three cases. Current
+`main` at `a8bf1f17a` accepts the one-residue candidate for seed 711.
+The branch rejects it because the generated Asp Cα center has inverted
+handedness, despite zero close heavy-atom contacts and a backbone RMSD of
+0.138 Å. The focused correction was also prepared on `main`'s base as
+local commit `4326f837d`. Seven checks passed, including the public
+docstring example and the inverted and planar controls. The four- and
+five-residue results concern the declared
+Trp-Cage spans and seeds and provide no basis to advertise a general
+PDBFixer length range.
+
+The focused loop and benchmark suite passed 37 tests. Dependency validation
+and the dependency contract audit passed. Rebuilding the optional Conda
+profiles from scratch remains an installation qualification step.
+[Replay receipt](../devtools/data/loop_public_review_20261201.json).
+
 #### Evidence required for closure
 
 - Demonstrate at least one documented, reproducible route for loops longer
