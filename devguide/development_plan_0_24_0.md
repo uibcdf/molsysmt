@@ -24,6 +24,10 @@ selection included the native chain, AMBER, XTC, MDTraj HDF5, PDBFixer,
 legacy H5MSM units, named columns, composite conversion and SASA tests.
 The 97 adapter conformance checks and the soft-dependency audit also passed.
 
+Forgejo issues #707, #709, #710, #712 and #713 are closed with their
+fixing commits and public regression tests. Parameter-preserving AMBER model
+extraction remains on [#711](https://git.uibcdf.org/MolI/molsysmt/issues/711).
+
 Selected writes reject dangling atom-to-chain references before changing the
 table. Group queries diagnose previously stored dangling references. A
 native-to-H5MSM control preserves a group spanning two user chains, unknown
@@ -51,6 +55,11 @@ the pending #704 entries and the new reference. The available primary
 abstract for Collantes ECI/ISA still leaves their dimensions and aggregation
 unresolved. [SASA evidence](../tests/scientific_truth/physchem/test_sasa.py) ·
 [Collantes and Dunn](https://pubmed.ncbi.nlm.nih.gov/7629809/)
+
+All 118 scientific cases from 75 registered nodes passed on the clean
+Linux/Python 3.14.10 source at `4383460a1`, with zero skips. The external
+peptide construction reference used AmberTools 24.8 LEaP.
+[Executed scientific certificate](../devtools/data/scientific_execution_024_20261202.json)
 
 Explicit triplets and quartets now share coordinate-block execution and a
 numerical output budget. Tests compare eager and forced execution on MolSys

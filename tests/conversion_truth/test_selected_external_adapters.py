@@ -79,4 +79,17 @@ def test_hdf5_reader_to_openmm_preserves_selected_atom_and_group_identities(tmp_
                 ("CA", "ALA"),
                 ("CA", "GLY"),
             ]
+        expected = reader.topology.to_openmm()
+        direct_whole = _direct_converter(*HDF5_EDGE)(reader)
+        for result in (whole, direct_whole):
+            assert [(a.name, a.residue.name) for a in result.atoms()] == [
+                (a.name, a.residue.name) for a in expected.atoms()
+            ]
+        expected_empty = reader.topology.subset([]).to_openmm()
+        for result in (
+            msm.convert(reader, selection=[], to_form=HDF5_EDGE[1]),
+            _direct_converter(*HDF5_EDGE)(reader, atom_indices=[]),
+        ):
+            assert result.getNumAtoms() == expected_empty.getNumAtoms() == 0
+            assert result.getNumResidues() == expected_empty.getNumResidues() == 0
         assert reader.tell() == 1
