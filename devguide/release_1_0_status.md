@@ -15,9 +15,11 @@ two clean checkouts at `0771b0d7c` passed Conda metadata preflight, and
 the 118 scientific cases passed on that revision. The two installed
 builds, paired 1U19 replay and full regression run await an admitted turn.
 BindingMT verified the supplied AMBER triplet workflow through
-`estimate_mm_gbsa`. The loop panel has results for 16 of 24 combinations.
-PDBFixer produced zero admissible candidates in eight cases, and ProMod3
-recovered six of eight gaps at the 0.2 nm endpoint. Eight PATCHR cases remain.
+`estimate_mm_gbsa`. The loop panel has recovery outcomes for 20 of 24
+combinations. PDBFixer produced zero admissible candidates in eight cases,
+and ProMod3 recovered six of eight gaps at the 0.2 nm endpoint. Four PATCHR
+cases reached the time limit in 1VII. Four failed during template staging
+on the phosphorylated residues in 1ATP.
 [0.24.0 evidence and work order](development_plan_0_24_0.md#implementation-on-2-december)
 
 The 0.24.0 scientific review identified conflicting published assignments

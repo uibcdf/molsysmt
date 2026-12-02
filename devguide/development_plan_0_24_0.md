@@ -146,8 +146,25 @@ those six gaps preserved every observed coordinate exactly, with backbone
 RMSDs from 0.02737 to 0.16265 nm. ProMod3 recovered all four gaps in 1ATP and
 the two- and seven-residue gaps in 1VII. The ProMod3 profile used Python
 3.12.16 and OpenStructure 2.12.0. Forty-two tests covering the recovery
-controls and the public loop API passed with pytest-receptor. Sixteen of
-24 combinations have results. The eight PATCHR combinations remain.
+controls and the public loop API passed with pytest-receptor.
+
+PATCHR ran all eight cases at `37c92ff17` on one RTX 2080 Ti with one
+logical CPU. The four 1VII runs reached the 40-second budget before the
+worker returned a shortlist. The four 1ATP runs failed during template
+preparation. The observed residues TPO and SEP at one-based sequence
+positions 183 and 324 differed from the canonical THR and SER labels
+expected by the worker. Record these four as incomplete rather than as
+geometry rejections. Twenty of 24 combinations therefore reached a
+recovery outcome. A previous measured PATCHR development case completed
+in 100.87 seconds. Both elapsed times include provider startup.
+[Earlier PATCHR control](../devtools/data/loop_clean_conda_review_20261201.json)
+
+An isolated Boltz-2 parser probe kept TPO and SEP in both the target and
+the template for the two-residue 1ATP case. It used explicit CCD
+modification positions and the matching assets from `mols.tar`. This
+verified input parsing. The MolSysMT adapter still needs to transfer and
+validate the explicit modified residue identities through inference.
+[Forgejo #689](https://git.uibcdf.org/MolI/molsysmt/issues/689) ·
 [Harness](../benchmarks/loop_recovery.py) ·
 [Measured outcomes and runtime profiles](../devtools/data/loop_recovery_024_20261202.json)
 
@@ -158,7 +175,7 @@ checkout, use the same command for each pairing of `1vii` and `1atp` with
 lengths 2, 4, 7 and 10.
 
 ```bash
-"$patchr_python" -m benchmarks.loop_recovery --engine PATCHR --source "$source" --length "$length" \
+env PYTHONPATH="$PWD" "$patchr_python" benchmarks/loop_recovery.py --engine PATCHR --source "$source" --length "$length" \
     > "$receipt/$source-$length.json" 2> "$receipt/$source-$length.log"
 ```
 

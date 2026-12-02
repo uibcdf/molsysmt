@@ -1,9 +1,9 @@
 {
-  "scope": "Sixteen of 24 predeclared engine/case combinations have measured results. All eight cases are complete for both PDBFixer and ProMod3. Eight PATCHR combinations remain.",
+  "scope": "Twenty of 24 predeclared engine/case combinations reached an evaluable outcome. PATCHR stopped at the time budget on all four 1VII cases. The four PATCHR runs on 1ATP failed while preparing the input template.",
   "date": "2026-12-02",
   "source_base": "603a50171",
   "provider_change": "ffb175d136eedb8d633bde1a3a600ddc2357bdaa",
-  "profile": "Source checkouts with an existing ABI3 extension. Each case ran in a fresh process without warm-up. CPU high-water marks for the parent and largest child are separate. Generated candidates were screened by the native geometry checks. The two four-residue PDBFixer cases and the five follow-up PDBFixer cases used one logical CPU and OpenMM CPU. The seven follow-up ProMod3 cases used one logical CPU and ran in the Python 3.12.16 ProMod3 Conda profile.",
+  "profile": "Source checkouts with an existing ABI3 extension. Each case ran in a fresh process without warm-up. CPU high-water marks for the parent and largest child are separate. Generated candidates were screened by the native geometry checks. The two four-residue PDBFixer cases and the five follow-up PDBFixer cases used one logical CPU and OpenMM CPU. The seven follow-up ProMod3 cases used one logical CPU and ran in the Python 3.12.16 ProMod3 Conda profile. PATCHR ran serially with one logical CPU and one RTX 2080 Ti in a fresh Python 3.12.16 process for each case.",
   "cases": [
     {
       "source": "1vii",
@@ -725,6 +725,241 @@
       "cpu_affinity": [
         0
       ]
+    },
+    {
+      "source": "1vii",
+      "source_sha256": "f83178c87d20d4cc97058b0d06a2c6f30578d57053c5762b300f6ffa49994ac8",
+      "length": 2,
+      "start": 8,
+      "engine": "PATCHR",
+      "sequence": [
+        "ALA",
+        "VAL"
+      ],
+      "seed": 711,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 40.27383736699994,
+      "stop_reason": "time_budget",
+      "attempts": [
+        "time_budget"
+      ],
+      "attempt_details": [
+        {
+          "attempt_index": 0,
+          "status": "time_budget",
+          "seed": 711
+        }
+      ],
+      "provider_search": null,
+      "candidate_screens": [],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06"
+      },
+      "python": "3.12.16",
+      "process_peak_rss_kib": 187452,
+      "largest_child_peak_rss_kib": 3694440,
+      "executed_source_commit": "37c92ff17346103c0fa0c69c707f3e891efa22cf",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:44:08.178585+00:00",
+      "cpu_affinity": [
+        19
+      ],
+      "gpu_device": {
+        "name": "NVIDIA GeForce RTX 2080 Ti",
+        "driver": "580.178.04",
+        "total_mib": 11264,
+        "used_mib": 4,
+        "free_mib": 10818
+      },
+      "gpu_device_peak_used_mib": 4,
+      "gpu_poll_interval_seconds": 2,
+      "process_elapsed_seconds": 42.37636482999733
+    },
+    {
+      "source": "1vii",
+      "source_sha256": "f83178c87d20d4cc97058b0d06a2c6f30578d57053c5762b300f6ffa49994ac8",
+      "length": 4,
+      "start": 10,
+      "engine": "PATCHR",
+      "sequence": [
+        "PHE",
+        "GLY",
+        "MET",
+        "THR"
+      ],
+      "seed": 711,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 40.27469336300055,
+      "stop_reason": "time_budget",
+      "attempts": [
+        "time_budget"
+      ],
+      "attempt_details": [
+        {
+          "attempt_index": 0,
+          "status": "time_budget",
+          "seed": 711
+        }
+      ],
+      "provider_search": null,
+      "candidate_screens": [],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06"
+      },
+      "python": "3.12.16",
+      "process_peak_rss_kib": 186876,
+      "largest_child_peak_rss_kib": 3754376,
+      "executed_source_commit": "37c92ff17346103c0fa0c69c707f3e891efa22cf",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:44:50.603582+00:00",
+      "cpu_affinity": [
+        19
+      ],
+      "gpu_device": {
+        "name": "NVIDIA GeForce RTX 2080 Ti",
+        "driver": "580.178.04",
+        "total_mib": 11264,
+        "used_mib": 4,
+        "free_mib": 10818
+      },
+      "gpu_device_peak_used_mib": 4,
+      "gpu_poll_interval_seconds": 2,
+      "process_elapsed_seconds": 42.05327535900142
+    },
+    {
+      "source": "1vii",
+      "source_sha256": "f83178c87d20d4cc97058b0d06a2c6f30578d57053c5762b300f6ffa49994ac8",
+      "length": 7,
+      "start": 7,
+      "engine": "PATCHR",
+      "sequence": [
+        "LYS",
+        "ALA",
+        "VAL",
+        "PHE",
+        "GLY",
+        "MET",
+        "THR"
+      ],
+      "seed": 711,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 40.26120971899945,
+      "stop_reason": "time_budget",
+      "attempts": [
+        "time_budget"
+      ],
+      "attempt_details": [
+        {
+          "attempt_index": 0,
+          "status": "time_budget",
+          "seed": 711
+        }
+      ],
+      "provider_search": null,
+      "candidate_screens": [],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06"
+      },
+      "python": "3.12.16",
+      "process_peak_rss_kib": 186724,
+      "largest_child_peak_rss_kib": 3746596,
+      "executed_source_commit": "37c92ff17346103c0fa0c69c707f3e891efa22cf",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:45:32.704047+00:00",
+      "cpu_affinity": [
+        19
+      ],
+      "gpu_device": {
+        "name": "NVIDIA GeForce RTX 2080 Ti",
+        "driver": "580.178.04",
+        "total_mib": 11264,
+        "used_mib": 4,
+        "free_mib": 10818
+      },
+      "gpu_device_peak_used_mib": 4,
+      "gpu_poll_interval_seconds": 2,
+      "process_elapsed_seconds": 42.07159577600032
+    },
+    {
+      "source": "1vii",
+      "source_sha256": "f83178c87d20d4cc97058b0d06a2c6f30578d57053c5762b300f6ffa49994ac8",
+      "length": 10,
+      "start": 12,
+      "engine": "PATCHR",
+      "sequence": [
+        "MET",
+        "THR",
+        "ARG",
+        "SER",
+        "ALA",
+        "PHE",
+        "ALA",
+        "ASN",
+        "LEU",
+        "PRO"
+      ],
+      "seed": 711,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 40.28989103499771,
+      "stop_reason": "time_budget",
+      "attempts": [
+        "time_budget"
+      ],
+      "attempt_details": [
+        {
+          "attempt_index": 0,
+          "status": "time_budget",
+          "seed": 711
+        }
+      ],
+      "provider_search": null,
+      "candidate_screens": [],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06"
+      },
+      "python": "3.12.16",
+      "process_peak_rss_kib": 186920,
+      "largest_child_peak_rss_kib": 3766988,
+      "executed_source_commit": "37c92ff17346103c0fa0c69c707f3e891efa22cf",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:46:14.826787+00:00",
+      "cpu_affinity": [
+        19
+      ],
+      "gpu_device": {
+        "name": "NVIDIA GeForce RTX 2080 Ti",
+        "driver": "580.178.04",
+        "total_mib": 11264,
+        "used_mib": 4,
+        "free_mib": 10818
+      },
+      "gpu_device_peak_used_mib": 4,
+      "gpu_poll_interval_seconds": 2,
+      "process_elapsed_seconds": 42.08219048200044
     }
   ],
   "observed_reference_controls": {
@@ -790,5 +1025,302 @@
         "observed_backbone_rmsd_nm": 6.044587882551266e-16
       }
     ]
+  },
+  "incomplete_cases": [
+    {
+      "source": "1atp",
+      "source_sha256": "d06e53ec8f5bf0083161ffb60d047ceb047c03a8dc6ac69156853561a014da2c",
+      "length": 2,
+      "start": 8,
+      "engine": "PATCHR",
+      "sequence": [
+        "LYS",
+        "GLU"
+      ],
+      "seed": 711,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 11.813807680999162,
+      "stop_reason": "provider_error",
+      "attempts": [
+        "provider_error"
+      ],
+      "attempt_details": [
+        {
+          "attempt_index": 0,
+          "status": "provider_error",
+          "message": "ValueError: The template residue does not match the insertion plan.",
+          "seed": 711
+        }
+      ],
+      "provider_search": null,
+      "candidate_screens": [],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06"
+      },
+      "python": "3.12.16",
+      "process_peak_rss_kib": 203724,
+      "largest_child_peak_rss_kib": 598412,
+      "executed_source_commit": "37c92ff17346103c0fa0c69c707f3e891efa22cf",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:46:56.957865+00:00",
+      "cpu_affinity": [
+        19
+      ],
+      "gpu_device": {
+        "name": "NVIDIA GeForce RTX 2080 Ti",
+        "driver": "580.178.04",
+        "total_mib": 11264,
+        "used_mib": 4,
+        "free_mib": 10818
+      },
+      "gpu_device_peak_used_mib": 4,
+      "gpu_poll_interval_seconds": 2,
+      "process_elapsed_seconds": 13.829153087001032
+    },
+    {
+      "source": "1atp",
+      "source_sha256": "d06e53ec8f5bf0083161ffb60d047ceb047c03a8dc6ac69156853561a014da2c",
+      "length": 4,
+      "start": 10,
+      "engine": "PATCHR",
+      "sequence": [
+        "ASP",
+        "PHE",
+        "LEU",
+        "LYS"
+      ],
+      "seed": 711,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 11.646188669001276,
+      "stop_reason": "provider_error",
+      "attempts": [
+        "provider_error"
+      ],
+      "attempt_details": [
+        {
+          "attempt_index": 0,
+          "status": "provider_error",
+          "message": "ValueError: The template residue does not match the insertion plan.",
+          "seed": 711
+        }
+      ],
+      "provider_search": null,
+      "candidate_screens": [],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06"
+      },
+      "python": "3.12.16",
+      "process_peak_rss_kib": 203136,
+      "largest_child_peak_rss_kib": 598512,
+      "executed_source_commit": "37c92ff17346103c0fa0c69c707f3e891efa22cf",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:47:10.836260+00:00",
+      "cpu_affinity": [
+        19
+      ],
+      "gpu_device": {
+        "name": "NVIDIA GeForce RTX 2080 Ti",
+        "driver": "580.178.04",
+        "total_mib": 11264,
+        "used_mib": 4,
+        "free_mib": 10818
+      },
+      "gpu_device_peak_used_mib": 4,
+      "gpu_poll_interval_seconds": 2,
+      "process_elapsed_seconds": 13.563931562999642
+    },
+    {
+      "source": "1atp",
+      "source_sha256": "d06e53ec8f5bf0083161ffb60d047ceb047c03a8dc6ac69156853561a014da2c",
+      "length": 7,
+      "start": 7,
+      "engine": "PATCHR",
+      "sequence": [
+        "ALA",
+        "LYS",
+        "GLU",
+        "ASP",
+        "PHE",
+        "LEU",
+        "LYS"
+      ],
+      "seed": 711,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 12.172051395999006,
+      "stop_reason": "provider_error",
+      "attempts": [
+        "provider_error"
+      ],
+      "attempt_details": [
+        {
+          "attempt_index": 0,
+          "status": "provider_error",
+          "message": "ValueError: The template residue does not match the insertion plan.",
+          "seed": 711
+        }
+      ],
+      "provider_search": null,
+      "candidate_screens": [],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06"
+      },
+      "python": "3.12.16",
+      "process_peak_rss_kib": 203052,
+      "largest_child_peak_rss_kib": 598480,
+      "executed_source_commit": "37c92ff17346103c0fa0c69c707f3e891efa22cf",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:47:24.450717+00:00",
+      "cpu_affinity": [
+        19
+      ],
+      "gpu_device": {
+        "name": "NVIDIA GeForce RTX 2080 Ti",
+        "driver": "580.178.04",
+        "total_mib": 11264,
+        "used_mib": 4,
+        "free_mib": 10818
+      },
+      "gpu_device_peak_used_mib": 4,
+      "gpu_poll_interval_seconds": 2,
+      "process_elapsed_seconds": 14.074468366001383
+    },
+    {
+      "source": "1atp",
+      "source_sha256": "d06e53ec8f5bf0083161ffb60d047ceb047c03a8dc6ac69156853561a014da2c",
+      "length": 10,
+      "start": 12,
+      "engine": "PATCHR",
+      "sequence": [
+        "LEU",
+        "LYS",
+        "LYS",
+        "TRP",
+        "GLU",
+        "THR",
+        "PRO",
+        "SER",
+        "GLN",
+        "ASN"
+      ],
+      "seed": 711,
+      "max_attempts": 4,
+      "max_seconds": 40,
+      "elapsed_seconds": 12.05970877800064,
+      "stop_reason": "provider_error",
+      "attempts": [
+        "provider_error"
+      ],
+      "attempt_details": [
+        {
+          "attempt_index": 0,
+          "status": "provider_error",
+          "message": "ValueError: The template residue does not match the insertion plan.",
+          "seed": 711
+        }
+      ],
+      "provider_search": null,
+      "candidate_screens": [],
+      "accepted_indices": [],
+      "selected_candidate": null,
+      "selected_backbone_rmsd_nm": null,
+      "recovered_within_0_2_nm": false,
+      "retained_atoms_checked": null,
+      "software": {
+        "molsysmt": "0.23.0+1045.gbe9aadc06"
+      },
+      "python": "3.12.16",
+      "process_peak_rss_kib": 202988,
+      "largest_child_peak_rss_kib": 597592,
+      "executed_source_commit": "37c92ff17346103c0fa0c69c707f3e891efa22cf",
+      "source_extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4",
+      "observed_at": "2026-12-02T23:47:38.574479+00:00",
+      "cpu_affinity": [
+        19
+      ],
+      "gpu_device": {
+        "name": "NVIDIA GeForce RTX 2080 Ti",
+        "driver": "580.178.04",
+        "total_mib": 11264,
+        "used_mib": 4,
+        "free_mib": 10818
+      },
+      "gpu_device_peak_used_mib": 4,
+      "gpu_poll_interval_seconds": 2,
+      "process_elapsed_seconds": 14.085002837997308
+    }
+  ],
+  "patchr_run": {
+    "executed_source_commit": "37c92ff17346103c0fa0c69c707f3e891efa22cf",
+    "python": "3.12.16",
+    "packages": {
+      "patchr": "1.0.0",
+      "torch": "2.9.1",
+      "pytorch-lightning": "2.6.6",
+      "gemmi": "0.7.5",
+      "biopython": "1.88"
+    },
+    "patchr_source_revision": "6c161b155b52e1cdee3496b0beac40306793f4c7",
+    "cuda_version": "12.9",
+    "runner_limits": {
+      "cpu.max": "100000 100000",
+      "memory.high": "8589934592",
+      "memory.max": "10737418240",
+      "memory.swap.max": "0",
+      "pids.max": "128"
+    },
+    "started_at": "2026-12-02T23:44:08.132869+00:00",
+    "completed_at": "2026-12-02T23:47:52.705837+00:00",
+    "service_memory_peak_bytes": 6162268160,
+    "service_tasks_peak": 20,
+    "1atp_input_mismatch": [
+      {
+        "model_sequence_position": 183,
+        "observed_ccd": "TPO",
+        "sequence_parent": "THR"
+      },
+      {
+        "model_sequence_position": 324,
+        "observed_ccd": "SEP",
+        "sequence_parent": "SER"
+      }
+    ],
+    "offline_modified_template_probe": {
+      "source": "1atp",
+      "length": 2,
+      "provider_path": "boltz.data.parse.yaml.parse_yaml(boltz2=True)",
+      "assets": "Canonical amino acids plus TPO and SEP from the existing Boltz-2 mols.tar.",
+      "executed_inference": false,
+      "modifications": [
+        {
+          "ccd": "TPO",
+          "position": 183
+        },
+        {
+          "ccd": "SEP",
+          "position": 324
+        }
+      ],
+      "sequence_length": 336,
+      "target_preserved": true,
+      "template_preserved": true
+    }
   }
 }
