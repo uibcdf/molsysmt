@@ -59,9 +59,13 @@ new file or modifying an existing destination. The maintainer chose H5MSM
 
 The SASA registry now includes the unequal carbon/oxygen cap construction
 in both atom orders at 960 sphere points. The generated matrix incorporates
-the pending #704 entries and the new reference. The available primary
-abstract for Collantes ECI/ISA still leaves their dimensions and aggregation
-unresolved. [SASA evidence](../tests/scientific_truth/physchem/test_sasa.py) ·
+the pending #704 entries and the new reference. For Collantes ECI and ISA,
+a labeled comparison with a later published study matched 17/20 and 18/20
+entries, respectively. ASN and GLN exchange values in both columns.
+The later ECI studies also disagree about LEU. The original 1995 table,
+dimensions and aggregation are still open. [SASA evidence](../tests/scientific_truth/physchem/test_sasa.py) ·
+[ECI comparison](pending_bugs/collantes_eci_charge_semantics.md#comparison-with-published-application-tables--2026-12-02) ·
+[ISA comparison](pending_bugs/physchem_surface_area_unit_contract.md) ·
 [Collantes and Dunn](https://pubmed.ncbi.nlm.nih.gov/7629809/)
 
 All 118 scientific cases from 75 registered nodes passed on the clean

@@ -12,6 +12,11 @@ The two independent installed builds, the full regression run and the
 remaining loop recovery cases are open.
 [0.24.0 development plan and work order](development_plan_0_24_0.md#starting-point-and-work-order)
 
+The 0.24.0 scientific review identified conflicting published assignments
+for the ASN and GLN Collantes descriptors and for LEU ECI. The group
+tables remain provisional pending comparison against the originating
+1995 table. [Affected rows and sources](pending_bugs/collantes_eci_charge_semantics.md#comparison-with-published-application-tables--2026-12-02)
+
 The deferred 1.0 work can resume from the
 [Studio review and host handoff](#studio-review-and-host-handoff) and the
 joint documentation review at **Tools → Basic → Convert**. The following

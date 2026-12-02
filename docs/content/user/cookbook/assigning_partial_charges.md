@@ -159,3 +159,5 @@ Do not replace the named assignment with
 charge index (ECI) scores. Its elementary-charge wrapper and aggregation require
 [primary-definition review #475](https://github.com/uibcdf/molsysmt/issues/475).
 The wrapper alone does not establish physical net charges or force-field parameters.
+Published ECI assignments for ASN, GLN and LEU also vary between tables.
+See the {ref}`group-level comparison <collantes-reference-tables>`.

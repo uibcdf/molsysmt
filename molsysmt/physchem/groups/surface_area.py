@@ -4,6 +4,7 @@
 # Original table unit/normalization has not been verified: uibcdf/molsysmt#473.
 # The maintainer adopts angstrom^2 provisionally pending original-paper verification.
 # Preserve historical numbers; the public reader standardizes their typed quantity.
+# For the 2020 transcription, see devguide/pending_bugs/collantes_eci_charge_semantics.md.
 
 units = "angstrom**2"
 

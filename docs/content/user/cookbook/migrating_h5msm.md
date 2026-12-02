@@ -383,6 +383,8 @@ When preparing a downstream descriptor table after loading a molecular system,
 provisional Å² convention, then PyUnitWizard standardization. Extract explicit
 Å² values to retain the historical model input scale. Original-paper verification
 is still pending under #473; unit typing does not certify conformational SASA.
+For downstream comparisons involving ASN and GLN, record the
+{ref}`table assignments <collantes-reference-tables>` alongside the unit.
 See {ref}`Tutorial_Get_surface_area`.
 
 ## Trying the experimental mechanical snapshot

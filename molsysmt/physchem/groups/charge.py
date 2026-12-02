@@ -27,6 +27,7 @@ physical_pH7 = {
 
 # E. R. Collantes, W. J. Dunn, J. Med. Chem. 1995, 38, 2705–2713
 # Electronic charge index
+# Historical transcription and conflicting rows: devguide/pending_bugs/collantes_eci_charge_semantics.md
 
 collantes = {
     "ALA": 0.050,
