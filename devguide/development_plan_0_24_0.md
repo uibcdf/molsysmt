@@ -51,6 +51,24 @@ abstract for Collantes ECI/ISA still leaves their dimensions and aggregation
 unresolved. [SASA evidence](../tests/scientific_truth/physchem/test_sasa.py) ·
 [Collantes and Dunn](https://pubmed.ncbi.nlm.nih.gov/7629809/)
 
+Explicit triplets and quartets now share coordinate-block execution and a
+numerical output budget. Tests compare eager and forced execution on MolSys
+and H5MSM with analytic angles, signed torsions, periodic images, repeated
+structures and undefined values. With eight structures per block, increasing
+the trajectory from 64 to 512 structures kept projected coordinates at 9,216
+bytes per triplet block and 12,288 per quartet block. The 16-column result
+grew from 8,192 to 65,536 bytes. Fresh process peaks ranged from 174 to 175
+MiB, including Python and imports. [Measurements](../devtools/data/angular_geometry_memory_20261202.json)
+
+The previously delivered 4W52 and 4W59 preparations have a receiving record
+in PharmacophoreMT. The two occurrence IDs resolve to separate prepared
+files with 2,634 atoms apiece, 35 mapped site atoms and structure/state
+indices 0/0. All 1,287 and 1,295 retained input coordinates, respectively,
+matched their observed sources. The maps identify added atoms. The physical
+accessibility of each site remains unresolved.
+[MolSysMT #702](https://git.uibcdf.org/MolI/molsysmt/issues/702) ·
+[PharmacophoreMT #194](https://git.uibcdf.org/MolI/pharmacophoremt/issues/194)
+
 ## Starting point and work order
 
 The published MolSysMT baseline is 0.23.0. Its Linux Conda archive was checked

@@ -512,6 +512,25 @@ Typed dictionaries, pickle and remapping can still materialize all active rows.
 See [the interaction contract](interactions_api.md#bounded-hdf5-writing) for the
 byte policy and [the H5MSM benchmark guide](benchmarking/h5msm.md) for dated evidence.
 
+## Explicit angular geometry
+
+For atom triplets and quartets, `get_angles` and `get_dihedral_angles`
+project the participating atom union. Each block is passed to the existing
+Rust Cartesian or minimum-image kernel. The local atom map retains the
+requested tuple order. The active configuration provides the numerical RAM
+budget, execution mode and maximum block size. Admission accounts for
+index workspace, the dense result, angular-unit conversion and the
+projected coordinate and box arrays. The interpreter, HDF5 caches and the
+input native object also contribute to process RSS.
+
+The analytic tests force a block boundary inside the order `[2, 0, 2]`,
+exercise periodic images, undefined angles and degree output, and compare
+both native and modular H5MSM results. On Linux, the small benchmark uses
+fresh processes for 64 and 512 structures, 16 triplets or quartets and a
+block size of eight. [Numerical and budget controls](../tests/heavy/test_angular_geometry.py) ·
+[Memory measurement](../benchmarks/angular_geometry.py) ·
+[Recorded samples](../devtools/data/angular_geometry_memory_20261202.json)
+
 ## Directed vector geometry
 
 `structure.get_vectors` uses ChunkedExecutor for large coordinate-bearing sources,

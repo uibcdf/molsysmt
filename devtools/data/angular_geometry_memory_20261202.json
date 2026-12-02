@@ -1,0 +1,66 @@
+{
+  "python": "3.14.10",
+  "system": "Linux",
+  "machine": "x86_64",
+  "chunk_size": 8,
+  "budget_bytes": 4194304,
+  "groups": 16,
+  "cases": [
+    {
+      "width": 3,
+      "structures": 64,
+      "seconds": [
+        0.02508621699962532,
+        0.025136451000435045,
+        0.02422476399988227
+      ],
+      "output_bytes": 8192,
+      "projected_coordinate_bytes_per_block": 9216,
+      "peak_rss_before_kib": 178008,
+      "peak_rss_kib": 178488,
+      "extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4"
+    },
+    {
+      "width": 4,
+      "structures": 64,
+      "seconds": [
+        0.026927574999717763,
+        0.025962941001125728,
+        0.0253408179996768
+      ],
+      "output_bytes": 8192,
+      "projected_coordinate_bytes_per_block": 12288,
+      "peak_rss_before_kib": 178076,
+      "peak_rss_kib": 178556,
+      "extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4"
+    },
+    {
+      "width": 3,
+      "structures": 512,
+      "seconds": [
+        0.1481820789995254,
+        0.1664429869997548,
+        0.15529820299889252
+      ],
+      "output_bytes": 65536,
+      "projected_coordinate_bytes_per_block": 9216,
+      "peak_rss_before_kib": 178260,
+      "peak_rss_kib": 178740,
+      "extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4"
+    },
+    {
+      "width": 4,
+      "structures": 512,
+      "seconds": [
+        0.13667504099976213,
+        0.13638968200029922,
+        0.13895750799929374
+      ],
+      "output_bytes": 65536,
+      "projected_coordinate_bytes_per_block": 12288,
+      "peak_rss_before_kib": 178304,
+      "peak_rss_kib": 178624,
+      "extension_sha256": "c567789636c5b9d38baf445a05eeb6f41a26575ba26995331efcce001e610ed4"
+    }
+  ]
+}
