@@ -1954,8 +1954,8 @@ For the PDBFixer controls, stage `trp-cage-1`, `trp-cage-4` and
 `trp-cage-5` with `devtools.scripts.qualify_loop_candidates`. Run the
 `pdbfixer` subcommand with `--attempts 3 --seconds 75 --seed 711`, then
 run `assess --batch` on each generated batch. Reinserting the corresponding
-withheld structures passed the common screen in all three cases. Current
-`main` at `a8bf1f17a` accepts the one-residue candidate for seed 711.
+withheld structures passed the common screen in all three cases.
+`main` at `a8bf1f17a` accepted the one-residue candidate for seed 711.
 The branch rejects it because the generated Asp Cα center has inverted
 handedness, despite zero close heavy-atom contacts and a backbone RMSD of
 0.138 Å. The focused correction was also prepared on `main`'s base as
@@ -1966,9 +1966,41 @@ Trp-Cage spans and seeds and provide no basis to advertise a general
 PDBFixer length range.
 
 The focused loop and benchmark suite passed 37 tests. Dependency validation
-and the dependency contract audit passed. Rebuilding the optional Conda
-profiles from scratch remains an installation qualification step.
+and the dependency contract audit passed.
 [Replay receipt](../devtools/data/loop_public_review_20261201.json).
+
+#### Creating clean Conda profiles on Ixtlilton — 2026-12-01
+
+Two new Linux x86-64 Conda prefixes combined the MolSysMT runtime
+requirements with the respective optional engine overlay. The PATCHR
+prefix also included OpenMM for the opt-in refinement. Both prefixes
+passed `pip check` and imported the requested engines from the same
+Python 3.12.16 prefix that ran MolSysMT. The review used the recorded
+source checkouts with the existing ABI3 extension.
+
+In the first ProMod3 run, the worker selected Python package records by
+filename prefix. The complete Conda installation provided additional matching
+filenames for `python-dateutil`, `python-gil` and other packages. Commit
+`fce29d9b5` makes the worker select the record by its exact package name.
+It preserves the error for a missing or ambiguous exact record. The regression
+includes both `python` and `python-dateutil`. All nine loop benchmark tests
+passed. With the fix, the clean
+ProMod3 3.7.1 and OpenStructure 2.12.0 prefix reproduced 1CEN and 1TCD
+in 10.10 s and 9.04 s, retaining 3,048 and 3,829 observed coordinates
+bitwise. The 1TCD selected backbone RMSD was 1.439 Å.
+
+The first PATCHR installation encountered connection failures downloading
+NCCL and MAGMA. The retry completed with the same environment definition.
+PyTorch 2.9.1 with CUDA 12.9 executed a tensor operation on the RTX 2080 Ti.
+The public call on 8VLK refined the first of eight rejected raw candidates
+and returned an admissible result in 100.87 s under a 130 s limit. The
+selected backbone RMSD was 1.191 Å. Insertion retained all 1,146 observed
+coordinates bitwise.
+
+The chirality correction `4326f837d` advanced local `main` separately.
+The seven targeted checks passed again on that checkout.
+[Clean profile receipt](../devtools/data/loop_clean_conda_review_20261201.json) ·
+[Ixtlilton turn record](https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/1).
 
 #### Evidence required for closure
 
