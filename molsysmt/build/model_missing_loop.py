@@ -91,8 +91,11 @@ def model_missing_loop(
     Omega must be within 30 degrees of either planar orientation, following
     the cis/trans windows described in `Williams et al. (2018)
     <https://doi.org/10.1002/pro.3330>`_. The broad angle range is a
-    MolSysMT screening policy. The return value includes the raw angles and
-    torsions for further evaluation.
+    MolSysMT screening policy. Inserted non-glycine residues must have L
+    Cα handedness. Each assessment lists the output group indices of any
+    inverted or planar centers in ``non_l_alpha_carbon_group_indices``.
+    The return value includes the raw angles and torsions for further
+    evaluation.
     Input coordinates and chemistry are preserved. A failed search can
     return an empty accepted list with budget or provider diagnostics.
 

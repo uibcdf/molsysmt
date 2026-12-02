@@ -10,6 +10,10 @@ that state's graph; it is independent of stable molecule ownership in Topology.
 Atom charges use elementary-charge units. Coordinates and periodic boxes belong
 to Structures and are not copied by chemical graph editing.
 
+Geometric evidence for a proposed insertion comes from its coordinates.
+For example, {func}`molsysmt.build.model_missing_loop` measures Cα
+handedness in the candidate structure before accepting it for insertion.
+
 The class remains experimental. Selected-state editing operates directly on
 ChemicalStates. Topology owns stable inventory and has no chemical facade,
 including while attached to MolSys. See {ref}`user-foundations-native-world-classes-molsysmt-molsys` for

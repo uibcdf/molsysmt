@@ -11,7 +11,7 @@ from molsysmt._private.amino_acid_templates import family
 from molsysmt._private.residue_templates import load_residue_template
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 
-from ._peptide_junctions import group_atom, named_atoms
+from ._peptide_junctions import alpha_carbon_handedness, group_atom, named_atoms
 from ._residue_insertion_plan import plan_insertions, reported_sites, resolve_site
 
 CALLER = "molsysmt.build.model_missing_loop"
@@ -112,16 +112,22 @@ def _assess(source, gaps, report, payload, cutoff):
     lower, upper = _ADJACENT_ANGLE_BOUNDS
     angle_ok = (lower <= angles) & (angles <= upper)
     omega_ok = np.minimum(omega, np.abs(np.pi - omega)) <= _OMEGA_MAX_DEVIATION
+    generated_groups = np.unique(assembled.topology.atoms.group_index.iloc[generated])
+    groups, handedness = alpha_carbon_handedness(assembled, generated_groups, CALLER)
+    # Positive volume in the (CA, N, C, CB) convention denotes an L center.
+    non_l_centers = groups[handedness != 1]
     passes = bool(
         geometry["cn_distance_within_bounds"].all()
         and angle_ok.all()
         and omega_ok.all()
         and len(clashes) == 0
+        and len(non_l_centers) == 0
     )
     return {
         "passes_geometry_screen": passes,
         "adjacent_angle_within_bounds": angle_ok,
         "omega_planar": omega_ok,
+        "non_l_alpha_carbon_group_indices": non_l_centers,
         "environment_clashes": int(environment),
         "within_loop_clashes": int(len(clashes) - environment),
         "geometry": geometry,
