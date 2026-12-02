@@ -459,6 +459,119 @@ def test_patchr_transfers_ranked_proposals_and_preserves_observed_atoms(
 
 
 @pytest.mark.parametrize(
+    "scenario", ["raw", "rescued", "timeout", "late_raw", "late_refined"]
+)
+def test_patchr_openmm_rescue_shares_the_deadline_and_keeps_raw_candidates(
+    promod3_control, monkeypatch, loop_provider_availability, scenario
+):
+    pytest.importorskip("Bio")
+    pytest.importorskip("openmm")
+    from molsysmt.build import _loop_modeling, _loop_refinement, _patchr_loop
+
+    source, gap, points = promod3_control
+    before = puw.get_value(source.structures.coordinates, to_unit="nm").copy()
+    now = [20.0]
+    monkeypatch.setattr(_loop_modeling, "monotonic", lambda: now[0])
+    shifted = {
+        name: (np.asarray(point) + [2.5, 0, 0]).tolist()
+        for name, point in points.items()
+    }
+    raw = points if scenario in {"raw", "late_raw"} else shifted
+
+    def attempts(*args, **kwargs):
+        now[0] += 2.0
+        yield {"status": "modelled", "coordinate_unit": "angstrom", "residues": [raw]}
+
+    monkeypatch.setattr(_patchr_loop, "stage", lambda *args: {})
+    monkeypatch.setattr(_patchr_loop, "attempts", attempts)
+
+    def refine(assembled, correspondence, geometry, directory, deadline):
+        assert deadline == 28.0 and now[0] == 22.0
+        assert scenario in {"rescued", "timeout", "late_refined"}
+        if scenario == "timeout":
+            return {"status": "time_budget"}
+        atoms = assembled.topology.atoms.iloc[correspondence["generated_atom_indices"]]
+        return {
+            "status": "refined",
+            "coordinates_nm": np.asarray([points[name] for name in atoms.atom_name]) / 10,
+            "software": {"openmm": "8.6.1"},
+        }
+
+    monkeypatch.setattr(_loop_refinement, "run_refinement", refine)
+
+    if scenario in {"late_raw", "late_refined"}:
+        assessments = []
+
+        def assess(*args):
+            result = _assess(*args)
+            assessments.append(result)
+            if scenario == "late_raw" or len(assessments) == 2:
+                now[0] = 28.0
+            return result
+
+        monkeypatch.setattr(_loop_modeling, "_assess", assess)
+
+    result = msm.build.model_missing_loop(
+        source, gap, engine="PATCHR", refinement="openmm", max_attempts=1, max_seconds=8
+    )
+    report = result["report"]
+    ledger = report["refinement"]
+    if scenario == "raw":
+        assert report["accepted_candidate_indices"] == [0]
+        assert ledger["status"] == "raw_candidate_accepted"
+        assert ledger["attempts"] == []
+    elif scenario == "late_raw":
+        assert report["accepted_candidate_indices"] == []
+        assert result["candidates"] == []
+        assert ledger["status"] == report["stop_reason"] == "time_budget"
+    else:
+        assert not result["candidates"][0]["assessment"]["passes_geometry_screen"]
+        assert report["attempts"][0]["candidate_index"] == 0
+        assert ledger["attempts"][0]["source_candidate_index"] == 0
+        if scenario in {"timeout", "late_refined"}:
+            assert report["accepted_candidate_indices"] == []
+            assert len(result["candidates"]) == 1
+            assert ledger["status"] == report["stop_reason"] == "time_budget"
+        else:
+            assert report["accepted_candidate_indices"] == [1]
+            assert ledger["status"] == "accepted"
+            role = result["candidates"][1]
+            assert role["refinement_of_candidate_index"] == 0
+            assert role["attempt_index"] == 0
+            assert report["software"]["openmm"] == "8.6.1"
+            output = msm.build.add_missing_residues(
+                source, gap, role["residue_coordinates"], return_report=True
+            )
+            indices = output["report"]["atom_map"]["source_to_output_atom_indices"]
+            coordinates = puw.get_value(
+                output["molecular_system"].structures.coordinates, to_unit="nm"
+            )
+            assert coordinates[:, indices].tobytes() == before.tobytes()
+    assert puw.get_value(source.structures.coordinates, to_unit="nm").tobytes() == before.tobytes()
+
+
+def test_patchr_openmm_dependency_is_opt_in(
+    promod3_control, monkeypatch, loop_provider_availability
+):
+    pytest.importorskip("Bio")
+    from depdigest.core import checker
+
+    from molsysmt.build import _patchr_loop
+
+    source, gap, _ = promod3_control
+    installed = checker.is_installed
+    monkeypatch.setattr(
+        checker, "is_installed", lambda name: name != "openmm" and installed(name)
+    )
+    monkeypatch.setattr(_patchr_loop, "stage", lambda *args: {})
+    monkeypatch.setattr(_patchr_loop, "attempts", lambda *args, **kwargs: iter(()))
+    raw = msm.build.model_missing_loop(source, gap, engine="PATCHR")
+    assert "refinement" not in raw["report"]
+    with pytest.raises(LibraryNotFoundError, match="openmm"):
+        msm.build.model_missing_loop(source, gap, engine="PATCHR", refinement="OpenMM")
+
+
+@pytest.mark.parametrize(
     "failure",
     [
         "time_budget",

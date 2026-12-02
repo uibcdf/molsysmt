@@ -134,12 +134,17 @@ def _gap(molecular_system, missing_residues, detection_report):
     return source, xyz, key, names, chain, position, [int(group) for group in flanks]
 
 
-def _assess(source, gaps, report, payload, cutoff):
+def _graft(source, gaps, report, payload):
     from ._residue_insertion import insert
-    from .assess_peptide_junctions import assess_peptide_junctions
 
     plans = plan_insertions(source.topology, gaps, payload, report)
-    assembled, correspondence = insert(source, plans, "intersection")
+    return insert(source, plans, "intersection")
+
+
+def _assess(source, gaps, report, payload, cutoff):
+    from .assess_peptide_junctions import assess_peptide_junctions
+
+    assembled, correspondence = _graft(source, gaps, report, payload)
     geometry = assess_peptide_junctions(
         assembled,
         correspondence["introduced_group_pairs"],
@@ -188,6 +193,83 @@ def _screen_geometry(system, geometry, generated):
     }
 
 
+def _rescue(source, gaps, detection, candidates, cutoff, directory, deadline):
+    from ._loop_refinement import (
+        CA_VOLUME_STIFFNESS,
+        STEREOCHEMISTRY_MODE,
+        STEREOCHEMISTRY_OMEGA_STIFFNESS,
+        run_refinement,
+    )
+
+    report = {
+        "method": "OpenMM",
+        "profile": STEREOCHEMISTRY_MODE,
+        "omega_stiffness_kj_per_mol": STEREOCHEMISTRY_OMEGA_STIFFNESS,
+        "normalized_ca_volume_stiffness_kj_per_mol": CA_VOLUME_STIFFNESS,
+        "status": "no_eligible_candidate",
+        "attempts": [],
+    }
+    if any(candidate["assessment"]["passes_geometry_screen"] for candidate in candidates):
+        report["status"] = "raw_candidate_accepted"
+        return report, None
+    if monotonic() >= deadline:
+        report["status"] = "time_budget"
+        return report, None
+
+    key = next(iter(gaps))
+    for candidate in candidates:
+        if monotonic() >= deadline:
+            report["status"] = "time_budget"
+            break
+        assessment = candidate["assessment"]
+        if len(assessment["non_l_alpha_carbon_group_indices"]):
+            continue
+        index = candidate["candidate_index"]
+        entry = {"source_candidate_index": index}
+        report["attempts"].append(entry)
+        report["status"] = "no_accepted_candidate"
+        assembled, correspondence = _graft(
+            source, gaps, detection, candidate["residue_coordinates"]
+        )
+        try:
+            result = run_refinement(
+                assembled, correspondence, assessment["geometry"],
+                directory / f"refine-{index}", deadline,
+            )
+        except (OSError, ValueError, StructuralInconsistencyError, ArgumentError) as error:
+            result = {"status": "not_prepared", "message": str(error)}
+        entry.update({name: value for name, value in result.items() if name != "coordinates_nm"})
+        if result["status"] == "time_budget" or monotonic() >= deadline:
+            entry["status"] = report["status"] = "time_budget"
+            break
+        if result["status"] != "refined":
+            continue
+
+        atoms = assembled.topology.atoms.iloc[correspondence["generated_atom_indices"]]
+        residues = {}
+        for group, name, point in zip(
+            atoms.group_index, atoms.atom_name, result["coordinates_nm"], strict=True
+        ):
+            residues.setdefault(group, {})[name] = puw.quantity(point, "nm")
+        payload = {key: list(residues.values())}
+        refined = _assess(source, gaps, detection, payload, cutoff)
+        if monotonic() >= deadline:
+            entry["status"] = report["status"] = "time_budget"
+            break
+        if refined["passes_geometry_screen"]:
+            entry["status"] = report["status"] = "accepted"
+            entry["candidate_index"] = len(candidates)
+            return report, {
+                "candidate_index": len(candidates),
+                "attempt_index": candidate["attempt_index"],
+                "refinement_of_candidate_index": index,
+                "residue_coordinates": payload,
+                "assessment": refined,
+            }
+        entry["status"] = "rejected_geometry"
+    return report, None
+
+
 def model(
     source,
     gaps,
@@ -197,6 +279,7 @@ def model(
     random_seed,
     clash_distance,
     engine,
+    refinement=None,
 ):
     from molsysmt import __version__
     from molsysmt._private.scientific_attribution import credit_executed_software
@@ -291,6 +374,9 @@ def model(
             if result["status"] in {"time_budget", "provider_terminated"}:
                 progress["stop_reason"] = result["status"]
                 break
+            if refinement is not None and monotonic() >= deadline:
+                entry["status"] = progress["stop_reason"] = "time_budget"
+                break
             if result["status"] != "modelled":
                 continue
             residues = result.get("residues", ())
@@ -341,6 +427,9 @@ def model(
                 ]
             }
             assessment = _assess(validation, gaps, detection, payload, clash_distance)
+            if refinement is not None and monotonic() >= deadline:
+                entry["status"] = progress["stop_reason"] = "time_budget"
+                break
             index = len(candidates)
             entry["candidate_index"] = index
             distinct_positions.append(positions)
@@ -352,6 +441,17 @@ def model(
                     "assessment": assessment,
                 }
             )
+        if refinement is not None:
+            rescue_report, refined = _rescue(
+                validation, gaps, detection, candidates, clash_distance, directory, deadline
+            )
+            progress["refinement"] = rescue_report
+            if rescue_report["status"] == "time_budget":
+                progress["stop_reason"] = "time_budget"
+            if refined is not None:
+                candidates.append(refined)
+            for entry in rescue_report["attempts"]:
+                software.update(entry.get("software", {}))
     accepted = [
         item["candidate_index"]
         for item in candidates
@@ -361,9 +461,12 @@ def model(
         software.update(entry.get("software", {}))
     for provider in ("pdbfixer", "openmm"):
         if software.get(provider) is not None:
-            credit_executed_software(
-                provider, software[provider], CALLER, method="PDBFixer.addMissingAtoms"
+            method_used = (
+                "PDBFixer.addMissingAtoms"
+                if engine == "PDBFixer"
+                else "OpenMM fixed-environment peptide refinement"
             )
+            credit_executed_software(provider, software[provider], CALLER, method=method_used)
     report = {
         **progress,
         "schema": "molsysmt.loop_modeling@1",

@@ -29,6 +29,10 @@ Comprehensive matrix of third-party packages bridged by MolSysMT, their target o
 | **CuPy** | `cupy.ndarray` | GPU-accelerated 3D coordinate array extraction and spatial transformations. | Soft Dependency |
 | **NetworkX** | `networkx.Graph` | Covalent graph network analysis, component connectivity queries. | Hard Dependency |
 
+The {ref}`optional PATCHR loop refinement <Tutorial_Model_missing_loop_PATCHR_refinement>`
+uses OpenMM for restrained minimization. Install both optional tools in the
+Conda environment where you run MolSysMT.
+
 ---
 
 ## Bridge Operation Modes

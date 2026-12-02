@@ -1901,6 +1901,33 @@ candidate for the loop benchmark.
 [RF3 measurements and provenance](../devtools/data/loop_rf3_pilot_20261201.json) ·
 [PATCHR and ProMod3 replay receipts](../devtools/data/loop_patchr_public_qualification_20261201.json).
 
+#### Experimental OpenMM fallback for PATCHR
+
+Select `engine="PATCHR", refinement="OpenMM"` to request the opt-in
+fallback. OpenMM is a soft dependency of the selected route and is
+installed in the current Conda environment. The provider and minimizer
+run in separate subprocesses using the same interpreter. The opt-in
+profile uses the shared deadline for provider work, raw screening and
+the refinement and screening of an admissible result. Raw acceptance
+returns the original selection without running the minimizer.
+
+With no accepted raw graft, the route tries L candidates in provider
+order. It transfers a native H5MSM graft to the worker and returns only
+the generated coordinates. MolSysMT screens the resulting payload in
+the complete original environment and appends the first accepted result.
+The report identifies the raw candidate, executed method, OpenMM version,
+graft checksum, restraint parameters and outcome. Timeout and preparation
+failures preserve the raw ledger. The benchmark and runtime share the
+same mechanical preparation and stereochemistry restraints.
+
+The public call rescued 9EPT in 83.49 s and 30DA in 86.36 s with eight
+samples and a 130 s budget in the same Python 3.12 Conda runtime. Both
+were refinements of the first raw graft. Their selected backbone RMSDs
+were 1.914 and 0.616 Å, respectively. Inserting the selected payloads
+preserved all 859 and 935 observed coordinates bitwise.
+[Public API measurements](../devtools/data/loop_patchr_public_refinement_20261201.json) ·
+[User guide](../docs/content/user/tools/build/add_missing_residues.md#refining-a-rejected-patchr-shortlist-with-openmm).
+
 #### Evidence required for closure
 
 - Demonstrate at least one documented, reproducible route for loops longer

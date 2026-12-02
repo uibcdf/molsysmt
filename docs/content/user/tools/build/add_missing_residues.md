@@ -226,6 +226,40 @@ RMSD in nanometers and input and output hashes. Confidence describes the
 provider's prediction. Acceptance depends on geometry after grafting.
 [Boltz-2 method](https://doi.org/10.1101/2025.06.14.659707).
 
+(Tutorial_Model_missing_loop_PATCHR_refinement)=
+### Refining a rejected PATCHR shortlist with OpenMM
+
+Set `refinement="OpenMM"` to enable experimental fixed-environment
+refinement. Install OpenMM in the same Conda environment as PATCHR and
+MolSysMT. MolSysMT uses the current interpreter for both subprocesses.
+
+```python
+trial = msm.build.model_missing_loop(
+    molsys, gap, engine="PATCHR", refinement="OpenMM",
+    max_attempts=8, max_seconds=130, random_seed=689,
+)
+refinement_report = trial["report"]["refinement"]
+```
+
+If a raw candidate passes the geometry screen, the original selection
+is used. Otherwise, MolSysMT tries the raw candidates with L Cα geometry
+in provider order. The CPU minimizer moves only the new loop atoms and
+their attached hydrogens. It uses AMBER14 with TIP3P water and restraints
+on peptide planarity and Cα handedness. Disconnected, unparameterized
+groups participate as fixed obstacles and remain in the final geometry
+screen. The supported inputs for the mechanical calculation are standard
+amino acids and water, after completion of supported terminal chemistry
+in the internal working copy.
+
+The same `max_seconds` covers generation, raw screening, refinement and
+the final geometry screen of an accepted result. `max_attempts` still
+counts PATCHR samples. The first admissible refinement is appended to the
+raw list and links to its original graft through
+`refinement_of_candidate_index`. Insert it using the accepted index in the
+same way as a raw candidate. Inspect `refinement_report["status"]` and its
+`attempts` to distinguish acceptance, rejection, unsupported preparation
+and a timeout.
+
 ## What is kept and what is dropped
 
 The retained atoms keep their coordinates and IDs. Their indices may

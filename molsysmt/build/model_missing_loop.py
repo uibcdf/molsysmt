@@ -14,6 +14,7 @@ from molsysmt._private.smonitor import ArgumentError, NotImplementedMethodError
 @dep_digest("ost", when={"engine": "ProMod3"})
 @dep_digest("boltz.patchr_cli", when={"engine": "PATCHR"})
 @dep_digest("Bio", when={"engine": "PATCHR"})
+@dep_digest("openmm", when={"engine": "PATCHR", "refinement": "OpenMM"})
 def model_missing_loop(
     molecular_system,
     missing_residues,
@@ -24,6 +25,7 @@ def model_missing_loop(
     max_seconds=60.0,
     random_seed=0,
     clash_distance="0.18 nm",
+    refinement=None,
     skip_digestion=False,
 ):
     """Generating and assessing candidate conformations for one internal peptide gap.
@@ -55,7 +57,9 @@ def model_missing_loop(
     max_seconds : float, default=60.0
         Shared wall-clock budget in seconds for preparing the provider input
         and running attempts. The active attempt is stopped when its time
-        expires. Assessment of a completed attempt can finish after the budget.
+        expires. With the default refinement setting, assessment of a completed
+        attempt can finish after the budget. With refinement enabled, both raw
+        and refined candidates must finish their geometry screen before the deadline.
     random_seed : int or None, default=0
         Starting seed for PDBFixer. None chooses a fresh seed. PDBFixer
         starts at seed 1 when given zero and increments the seed on each
@@ -64,6 +68,11 @@ def model_missing_loop(
         for the entire batch.
     clash_distance : quantity or str, default='0.18 nm'
         Positive distance cutoff for close nonbonded heavy-atom pairs.
+    refinement : {'OpenMM'} or None, default=None
+        Experimental PATCHR fallback. If the raw shortlist has no admissible
+        candidate, try restrained minimization of its L candidates in provider
+        order, using the remaining ``max_seconds``. Requires OpenMM in the
+        environment running MolSysMT.
     skip_digestion : bool, default=False
         Skip argument digestion for already validated inputs.
 
@@ -74,12 +83,15 @@ def model_missing_loop(
         ``add_missing_residues`` and their assessments. The candidate atom and
         group maps describe a temporary assembled system. ``report`` records
         all attempts, the provider, the budget, the source flanks and the
-        indices of candidates that pass the geometry screen.
+        indices of candidates that pass the geometry screen. When refinement
+        is requested, ``report["refinement"]`` records its outcome and attempts.
+        The first admissible refinement is appended to the raw candidates and
+        identifies its parent through ``refinement_of_candidate_index``.
 
     Raises
     ------
     ArgumentError
-        If the gap, budget, detection report, cutoff or interpreter path is invalid.
+        If the gap, budget, detection report, cutoff or refinement setting is invalid.
     StructuralInconsistencyError
         If the observed flanks or required coordinate and chemical domains
         are absent or incompatible.
@@ -106,8 +118,14 @@ def model_missing_loop(
     MSA. Its report includes model confidence, input and output hashes, and
     the fit. Allow time for GPU model startup, for example with a 150-second
     budget. An unfinished batch provides no candidates.
-    Candidates within a maximum heavy-atom displacement of 0.0001 nm are
+    Raw candidates within a maximum heavy-atom displacement of 0.0001 nm are
     reported as duplicates.
+
+    The OpenMM fallback only moves the new loop. It uses AMBER14 with TIP3P
+    water, restraints on peptide omega and L Cα volumes, and a CPU minimizer
+    capped at 350 iterations per graft. Unsupported disconnected groups remain
+    fixed as obstacles and in the final geometry screen. The fallback stops at
+    the first admissible refinement, leaving all raw candidates available.
 
     The screen requires every new C–N link to lie within the MolSysMT
     distance interval, adjacent angles from 90 to 150 degrees and zero
@@ -150,6 +168,10 @@ def model_missing_loop(
     caller = "molsysmt.build.model_missing_loop"
     if engine not in {"PDBFixer", "ProMod3", "PATCHR"}:
         raise NotImplementedMethodError(method=engine, caller=caller)
+    if refinement is not None and (engine != "PATCHR" or refinement != "OpenMM"):
+        raise ArgumentError(
+            "refinement", caller=caller, message="OpenMM refinement requires PATCHR."
+        )
     if engine == "ProMod3" and random_seed not in (0, None):
         raise ArgumentError(
             "random_seed",
@@ -173,4 +195,5 @@ def model_missing_loop(
         random_seed,
         clash_distance,
         engine,
+        refinement,
     )

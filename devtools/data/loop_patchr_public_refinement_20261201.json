@@ -1,0 +1,184 @@
+{
+  "schema": "molsysmt.patchr_public_openmm_refinement@1",
+  "date": "2026-12-01",
+  "owner": "https://git.uibcdf.org/MolI/molsysmt/issues/689",
+  "molsysmt_base": "7e76c7579bac59b844e2365299ec29ce4de23fc5",
+  "parameters": {
+    "engine": "PATCHR",
+    "refinement": "OpenMM",
+    "max_attempts": 8,
+    "max_seconds": 130,
+    "random_seed": 689
+  },
+  "cases": {
+    "9EPT": {
+      "case": "9EPT",
+      "python_version": "3.12.12",
+      "wall_seconds": 83.48956022100174,
+      "budget_seconds": 130.0,
+      "provider_input_sha256": "a401a6770c8ab01ed9e712a7b4ab66ac04f39bbacab631e90e5ed8a37d2aa8fb",
+      "provider_route": "current_environment_subprocess",
+      "provider_search": {
+        "status": "modelled",
+        "schema": "molsysmt.patchr_loop_candidates@1",
+        "plan_sha256": "f665b373619f6e8020133902cb5465208844d662e4015b18fbe5dca9fa981df8",
+        "packages": {
+          "patchr": "1.0.0",
+          "torch": "2.9.0+cu129",
+          "pytorch-lightning": "2.5.6",
+          "gemmi": "0.7.5"
+        },
+        "runtime": {
+          "python_version": "3.12.12",
+          "gpu": "NVIDIA GeForce RTX 2080 Ti",
+          "cuda_version": "12.9",
+          "cuda_compute_capability": [
+            7,
+            5
+          ]
+        },
+        "profile": {
+          "backend": "boltz2",
+          "precision": "float32",
+          "recycling_steps": 1,
+          "sampling_steps": 30,
+          "inpainting": true,
+          "boundary_refinement": true,
+          "msa": "empty",
+          "custom_kernels": false,
+          "max_parallel_samples": 1
+        },
+        "checkpoint_sha256": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1",
+        "input_sha256": {
+          "template.cif": "1addd890b56c7278ddb417657c1d6d3ea0e54712f9b7480d9d5e6a1505303dfd",
+          "gap.yaml": "59e08fcda3c7718b49717114e79c8ba8c735d7877731ba3a79ef20f0fe2eaea2"
+        }
+      },
+      "software": {
+        "molsysmt": "0+unknown",
+        "patchr": "1.0.0",
+        "torch": "2.9.0+cu129",
+        "pytorch-lightning": "2.5.6",
+        "gemmi": "0.7.5",
+        "openmm": "8.6.1.dev-b399af4",
+        "biopython": "1.88"
+      },
+      "accepted_candidate_indices": [
+        8
+      ],
+      "refinement": {
+        "method": "OpenMM",
+        "profile": "stereochemistry_restraints",
+        "omega_stiffness_kj_per_mol": 2000.0,
+        "normalized_ca_volume_stiffness_kj_per_mol": 1000.0,
+        "status": "accepted",
+        "attempts": [
+          {
+            "source_candidate_index": 0,
+            "status": "accepted",
+            "request_sha256": "3c3e724860de450a2297523205209e325fcca1aab81c6200a55df4a5a01dbcce",
+            "software": {
+              "openmm": "8.6.1.dev-b399af4"
+            },
+            "forcefield_resources": [
+              "amber14-all.xml",
+              "amber14/tip3p.xml"
+            ],
+            "iterations": 129,
+            "minimizer_stop_reason": "engine_returned",
+            "candidate_index": 8
+          }
+        ]
+      },
+      "stop_reason": "attempt_limit",
+      "retained_coordinates_bitwise_equal": 859,
+      "parent_candidate_index": 0,
+      "backbone_rmsd_angstrom": 1.9137751270893029
+    },
+    "30DA": {
+      "case": "30DA",
+      "python_version": "3.12.12",
+      "wall_seconds": 86.35629818100278,
+      "budget_seconds": 130.0,
+      "provider_input_sha256": "5fb281fb030cbf4efee671c19ac4b1248eae75ff1d3da5b08a85350f04db7521",
+      "provider_route": "current_environment_subprocess",
+      "provider_search": {
+        "status": "modelled",
+        "schema": "molsysmt.patchr_loop_candidates@1",
+        "plan_sha256": "263832f7021805d68a40cce74c93dc29d51fbd6efb053d8a6d6ca7842aaa8692",
+        "packages": {
+          "patchr": "1.0.0",
+          "torch": "2.9.0+cu129",
+          "pytorch-lightning": "2.5.6",
+          "gemmi": "0.7.5"
+        },
+        "runtime": {
+          "python_version": "3.12.12",
+          "gpu": "NVIDIA GeForce RTX 2080 Ti",
+          "cuda_version": "12.9",
+          "cuda_compute_capability": [
+            7,
+            5
+          ]
+        },
+        "profile": {
+          "backend": "boltz2",
+          "precision": "float32",
+          "recycling_steps": 1,
+          "sampling_steps": 30,
+          "inpainting": true,
+          "boundary_refinement": true,
+          "msa": "empty",
+          "custom_kernels": false,
+          "max_parallel_samples": 1
+        },
+        "checkpoint_sha256": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1",
+        "input_sha256": {
+          "template.cif": "d49f299b2045db52c58cad76269197ed04a9a6773382da8fb55505a8d1230200",
+          "gap.yaml": "a668b614a31dd100d9407f4be9004bea43f6bb1e23b04fd47c495eafbb7eda0c"
+        }
+      },
+      "software": {
+        "molsysmt": "0+unknown",
+        "patchr": "1.0.0",
+        "torch": "2.9.0+cu129",
+        "pytorch-lightning": "2.5.6",
+        "gemmi": "0.7.5",
+        "openmm": "8.6.1.dev-b399af4",
+        "biopython": "1.88"
+      },
+      "accepted_candidate_indices": [
+        8
+      ],
+      "refinement": {
+        "method": "OpenMM",
+        "profile": "stereochemistry_restraints",
+        "omega_stiffness_kj_per_mol": 2000.0,
+        "normalized_ca_volume_stiffness_kj_per_mol": 1000.0,
+        "status": "accepted",
+        "attempts": [
+          {
+            "source_candidate_index": 0,
+            "status": "accepted",
+            "request_sha256": "0c3174190fea9b82e5af7a901a4e22672032e675fd5f73f39e3b1cfbf5cd4c8d",
+            "software": {
+              "openmm": "8.6.1.dev-b399af4"
+            },
+            "forcefield_resources": [
+              "amber14-all.xml",
+              "amber14/tip3p.xml"
+            ],
+            "iterations": 113,
+            "minimizer_stop_reason": "engine_returned",
+            "graft_sha256": "c1c0b2412c6c9decf10c38546bab6bfd0fc8b57909f903bf479423697e337e6f",
+            "candidate_index": 8
+          }
+        ]
+      },
+      "stop_reason": "attempt_limit",
+      "retained_coordinates_bitwise_equal": 935,
+      "parent_candidate_index": 0,
+      "backbone_rmsd_angstrom": 0.6155264078914912
+    }
+  }
+}
