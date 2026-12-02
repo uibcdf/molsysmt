@@ -8,9 +8,12 @@ external adapter corrections reached main at `11a230e97`. Explicit angular
 queries stream in blocks and the optional ProMod3 and PATCHR providers are
 integrated. MolSysMT 0.24.0 uses H5MSM 1.0 for new ordinary writes.
 Explicit 0.5 exchange depends on the receiving reader's layer support.
-The two independent installed builds, the full regression run and the
-remaining loop recovery cases are open.
-[0.24.0 development plan and work order](development_plan_0_24_0.md#starting-point-and-work-order)
+A reproduced torsion defect takes priority. Editing φ at residue 280 of
+5XJH using automatic blocks stretches a disulfide present in the assigned
+chemical state. Fix both editors before the two independent installed
+builds and full regression run. The loop panel still has 22 of 24
+engine/case combinations to measure.
+[0.24.0 reproduction and work order](development_plan_0_24_0.md#torsion-edits-on-assigned-chemical-states)
 
 The 0.24.0 scientific review identified conflicting published assignments
 for the ASN and GLN Collantes descriptors and for LEU ECI. The group

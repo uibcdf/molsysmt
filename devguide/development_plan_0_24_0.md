@@ -236,6 +236,36 @@ Keep both output directories alongside the archive verification records.
 
 ## Starting point and work order
 
+### Torsion edits on assigned chemical states
+
+Fix the automatic moving-atom selection in both torsion editors before
+qualifying the two development builds. The public calls reproduced the
+ElastNetMT report at `1a6251293` on Linux with Python 3.14.10. In the
+bundled 5XJH structure, put the Cys273–Cys289 disulfide in the assigned
+state and remove it from the reference state. Cutting the central bond of
+φ at residue 280 separates its end atoms only in the reference graph.
+Increasing φ by 10° with `shift_dihedral_angles`, or specifying the same
+target with `set_dihedral_angles`, stretches the assigned S–S bond from
+2.0483 to 5.0187 Å with `pbc=False`. Both calls return state index 1.
+[MolSysMT #714](https://git.uibcdf.org/MolI/molsysmt/issues/714) ·
+[ElastNetMT #5](https://git.uibcdf.org/MolI/elastnetmt/issues/5)
+
+In a four-atom path with an extra bond connecting its ends in the assigned
+state, changing the torsion from 45° to 105° stretched that bond from
+0.14142 to 0.21753 nm. Swapping the two graphs allowed a physical rotation,
+but the setter returned 45°. With an open path in both states it returned
+105°. All 318 existing torsion-edit tests passed with pytest-receptor on
+the same checkout. [Existing torsion controls](../tests/structure/test_dihedral_edit_contract.py)
+
+Expose the chemical-state selector on both editors. Test that an assigned
+cyclic axis is rejected before any coordinate or state assignment is
+modified. With the open path assigned, verify the requested angle and
+every bond length. For a batch, compare nested rotations with successive
+single-quartet edits and test unresolved or mixed assignments. Keep the
+existing meaning of explicit `blocks`, a shared pool of atom sets.
+
+### Baseline and original work order
+
 The published MolSysMT baseline is 0.23.0. Its Linux Conda archive was checked
 against the producer SHA-256 on 2 December. The installed Python module and
 Rust extension matched the archive, and the installation read the bundled
