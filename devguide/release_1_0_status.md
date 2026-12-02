@@ -598,6 +598,37 @@ comparison through the coordinate-insertion API.
 [ProMod3 pipeline](https://openstructure.org/promod3/3.7.0/modelling/pipeline/) ·
 [Loop candidates and CCD](https://openstructure.org/promod3/3.7.0/modelling/loop_candidates/).
 
+### Linux loop-provider qualification checkpoint — 2026-12-01
+
+The baseline correction `5a93c20b3` refreshes the generated evidence matrix
+and checks the H5MSM writing example independently of the rest of the page.
+The matrix matches [Forgejo draft #704](https://git.uibcdf.org/MolI/molsysmt/pulls/704).
+With MolSysViewer `4f11fb4c`, the baseline passed all 15 fast release checks
+and 49 selected documentation and evidence-harness cases.
+
+The local [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689) candidate
+`53f4a6b6c` passed all 15 fast release checks and 78 selected cases on Linux
+with Python 3.14.10 and Pytest Receptor. It used the existing development
+interpreter and a clean MolSysViewer source snapshot. The serial service
+peaked at 63 of its 128 allowed tasks, with zero task denials. A separate
+OpenMM 8.6.1 probe observed 20 additional threads per Reference context and
+one per CPU context with `OPENMM_CPU_THREADS=1`.
+
+The wider baseline check reproduced six failures. An atom assigned to an
+out-of-range chain index remains in the stored atom table. The group query
+drops that membership and the peptide detector reports a candidate without an
+uncertainty reason. A group spanning two declared chains is reported as
+ambiguous. Resolve the invalid-index case before qualifying this discovery
+route. Three tutorial source-reference cases lack links for registered routes.
+Two course cases disagree with the coordinates in the saved peptide scene.
+[Peptide discovery case](../tests/build/test_get_peptide_bond_candidates.py) ·
+[Course scene contract](../tests/documentation/test_peptide_synthesis_course.py).
+
+The isolated Linux environment and full suite remain due in a confirmed
+Ixtlilton turn. The environment needs the AmberTools build that supplies
+PyTraj, OpenFF, the Sphinx extension and the selected clean Viewer source.
+[Site coordination](https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/1).
+
 ### Plan for longer internal loops
 
 The maintainer deferred this improvement to a later development block on
