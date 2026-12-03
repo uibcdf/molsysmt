@@ -163,6 +163,8 @@ after reviewing each operation's claim and available evidence.
 - `molsysmt.interactions.metal_coordination.get_metal_coordination`
 - `molsysmt.interactions.pi_pi.get_pi_pi_interactions`
 - `molsysmt.interactions.water_bridges.get_water_bridges`
+- `molsysmt.molecular_mechanics.compare_amber_parameter_inheritance`
+- `molsysmt.molecular_mechanics.import_amber_model`
 - `molsysmt.physchem.apply_chemical_template`
 - `molsysmt.physchem.assess_chemical_template`
 - `molsysmt.physchem.get_area_buried`

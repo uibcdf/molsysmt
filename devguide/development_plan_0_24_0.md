@@ -362,6 +362,30 @@ headers. At the next build, control timestamps and logical build paths
 independently, then compare the Rust extension and the complete archives.
 [Conda archive verifier](../devtools/scripts/verify_molsysmt_conda_build.py)
 
+### Inputs for the next development build
+
+The Conda release plan and both staging workflow defaults select
+`0.24.0`. Citation preparation and validation passed in a scratch copy.
+Apply the citation update with the release date when preparing the tag.
+
+The local trial pins MolSysViewer `0.24.0+385.g5164f13b` to wheel SHA-256
+`de449fbbf126152533ae5e5a88de0673855bc479018a53584276e50a79b79af3`.
+Its `viewer.js` and `runtime_actions.json` match the pinned Git commit byte
+for byte. The local noarch recipe takes that wheel as an input and keeps the
+provider's declared runtime requirements and entry points. The installed
+public API smoke passed with that wheel and development package
+`0771b0d7c`.
+
+The prepared Linux ABI3 trial uses the same clean source commit, Conda
+builder, package inputs, absolute build path, source epoch and Python hash
+seed for both independent builds. The builds use fresh work directories
+sequentially under the same absolute path. Metadata rendering verified that
+the trial version overlay preserves the production recipe's runtime
+requirements and ABI3 setting. The existing Conda builder writes a wall-clock
+timestamp into its index. Compare the unmodified archives and the native
+extension after both installations pass. Each installation must identify
+the same Viewer archive and load resources matching the pinned wheel.
+
 ## Starting point and work order
 
 ### Torsion edits on assigned chemical states
@@ -770,10 +794,9 @@ whether the archives are byte-identical. If they differ, locate the
 differing payload or build metadata before claiming binary reproducibility.
 
 Before preparing a 0.24.0 package, reconcile the intended version with the
-build stamp, citation metadata, Conda release plan and any publication route
-selected for that version. At the opening review `CITATION.cff`, the staged release
-plan and the hosted workflow dispatch default say `1.0.0`. Check first-shipped
-versions in the user documentation too. The three public missing-residue
+build stamp, citation metadata and selected publication route.
+The staged Conda plan and workflow defaults now select `0.24.0`.
+Check first-shipped versions in the user documentation too. The three public missing-residue
 and loop functions are absent from the published tags through 0.23.0.
 Their implementation now identifies the intended 0.24.0 milestone.
 For older adapters compare the actual contents of version tags, including
