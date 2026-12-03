@@ -15,7 +15,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def tiny_package(path, module=b"original", comment=b""):
+def tiny_package(path, module=b"original", comment=b"", mtime=0):
     index = dict(name="molsysmt", version="0.24.0.dev0", build="local")
     with zipfile.ZipFile(path, "w") as package:
         package.comment = comment
@@ -28,6 +28,7 @@ def tiny_package(path, module=b"original", comment=b""):
             with tarfile.open(fileobj=data, mode="w:zst") as tar:
                 entry = tarfile.TarInfo(filename)
                 entry.size = len(contents)
+                entry.mtime = mtime
                 tar.addfile(entry, io.BytesIO(contents))
             package.writestr(f"{component}-molsysmt.tar.zst", data.getvalue())
     return index
@@ -43,10 +44,20 @@ def test_comparison_locates_inner_change_and_outer_metadata(tmp_path):
     result = checker.compare(left, right)
     assert not result["byte_identical"]
     assert result["changed_components"] == result["changed_members"] == []
-    tiny_package(right, module=b"updated")
+    assert result["changed_payload_members"] == []
+    assert result["header_only_member_count"] == 0
+    tiny_package(right, module=b"updated", mtime=3.5)
     result = checker.compare(left, right)
-    assert result["changed_components"] == ["pkg"]
-    assert result["changed_members"] == ["pkg/site-packages/molsysmt/__init__.py"]
+    assert result["changed_components"] == ["info", "pkg"]
+    assert result["changed_members"] == [
+        "info/info/index.json",
+        "pkg/site-packages/molsysmt/__init__.py",
+    ]
+    assert result["changed_payload_members"] == [
+        "pkg/site-packages/molsysmt/__init__.py"
+    ]
+    assert result["header_only_member_count"] == 1
+    assert result["header_only_field_counts"] == {"mtime": 1, "pax_headers": 1}
 
 
 def test_matching_record_without_matching_imported_bytes_fails(tmp_path, monkeypatch):

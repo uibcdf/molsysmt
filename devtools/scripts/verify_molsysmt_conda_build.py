@@ -10,6 +10,7 @@ import sysconfig
 import tarfile
 import tempfile
 import zipfile
+from collections import Counter
 from importlib import metadata
 from pathlib import Path
 
@@ -163,6 +164,24 @@ def compare(first, second):
     changed = sorted(
         key for key in left.keys() | right.keys() if left.get(key) != right.get(key)
     )
+    payload_changes = []
+    header_only_changes = 0
+    header_fields = Counter()
+    for group, name in changed:
+        before = left.get((group, name))
+        after = right.get((group, name))
+        # A payload includes its entry type and the target of a hard or symbolic link.
+        if before is None or after is None or before[:3] != after[:3]:
+            payload_changes.append(f"{group}/{name}")
+            continue
+        header_only_changes += 1
+        header_fields.update(
+            field
+            for field, old, new in zip(
+                ("mode", "uid", "gid", "mtime", "pax_headers"), before[3:], after[3:]
+            )
+            if old != new
+        )
     return {
         "archives": [
             {"name": path.name, "sha256": digest}
@@ -173,6 +192,9 @@ def compare(first, second):
             k for k in left_components if left_components[k] != right_components[k]
         ),
         "changed_members": [f"{group}/{name}" for group, name in changed],
+        "changed_payload_members": payload_changes,
+        "header_only_member_count": header_only_changes,
+        "header_only_field_counts": dict(header_fields),
     }
 
 

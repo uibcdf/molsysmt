@@ -327,6 +327,41 @@ Keep both output directories alongside the archive verification records.
 "$second_prefix/bin/python" -I "$replay_script" compare first-1u19 second-1u19
 ```
 
+## Validation on 3 December
+
+The footer test now releases Sphinx's global registrations before the next
+build. The bond-editing tutorial test verifies the real ChemicalStates page
+and detects a broken link to the retired tutorial. The retained Toolbox
+draft renders with standard card markup. The peptide course scene was
+regenerated from its executable lesson cells with MolSysViewer
+`5164f13bb503625dbe65f3b657ab5260feadcb65`, the documentation and CI pin.
+Its 109 atoms and coordinates agree with the lesson in both tested unit
+policies. All 903 documentation and public API documentation checks passed
+in one Python 3.14.10 invocation with pytest-receptor. Sphinx 9.2.0 rebuilt
+all HTML pages from the tested source in a scratch tree with
+`-j 1 -a -W --keep-going` and exited successfully. Notebook schema
+validation covered 483 stored sources.
+[Course scene test](../tests/documentation/test_peptide_synthesis_course.py)
+
+Both previously built MolSysMT Conda archives also passed the installed
+public-runtime check in their core and MDTraj environments when the same
+MolSysViewer revision was supplied as a temporary wheel installation on
+the Python import path. The test ran outside the source tree and loaded
+MolSysMT and its Rust extension from each original Conda prefix. This
+isolates the earlier Viewer compatibility failure to the resolved
+provider pairing. The next installed qualification requires a recorded
+compatible Viewer artifact and two new MolSysMT archives.
+[Public-runtime verifier](../devtools/scripts/validate_installed_molsysmt.py)
+
+The archived pair differed only in modification times for 3,619 tar
+members with identical payloads. The Conda index differed only in its build
+timestamp. The variant inputs decoded to equal JSON with different key order.
+Pip's direct URL recorded a different local source path in each build. The
+archive comparison now reports payload changes and counts differences in tar
+headers. At the next build, control timestamps and logical build paths
+independently, then compare the Rust extension and the complete archives.
+[Conda archive verifier](../devtools/scripts/verify_molsysmt_conda_build.py)
+
 ## Starting point and work order
 
 ### Torsion edits on assigned chemical states
