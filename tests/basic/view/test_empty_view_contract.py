@@ -1,12 +1,13 @@
 """Exercise empty workspaces and preflight without rendering a browser canvas."""
 
+import warnings
 from contextlib import contextmanager
 
 import numpy as np
 import pytest
 
 import molsysmt as msm
-from molsysmt._private.smonitor import ArgumentError
+from molsysmt._private.smonitor import ArgumentError, MolSysMTDeprecationWarning
 
 
 @contextmanager
@@ -191,8 +192,16 @@ def test_explicit_viewer_none_reads_configuration_but_omission_keeps_default(
     monkeypatch.setattr(msm.configure, "default_viewer", "NGLView")
     monkeypatch.setitem(_dict_view, "MolSysViewer", lambda **kwargs: "MolSysViewer")
     monkeypatch.setitem(_dict_view, "NGLView", lambda **kwargs: "NGLView")
-    assert msm.view(viewer=None) == "NGLView"
-    assert msm.view() == "MolSysViewer"
+    with pytest.warns(MolSysMTDeprecationWarning, match="Use molsysmt.view") as emitted:
+        assert msm.view(viewer=None) == "NGLView"
+    assert emitted[0].filename == __file__
+
+    with warnings.catch_warnings(record=True) as emitted:
+        warnings.simplefilter("always", MolSysMTDeprecationWarning)
+        assert msm.view() == "MolSysViewer"
+    assert not any(
+        isinstance(event.message, MolSysMTDeprecationWarning) for event in emitted
+    )
 
 
 @pytest.mark.parametrize("argument", ["selection", "structure_indices"])

@@ -1,3 +1,5 @@
+"""Providing compatibility helpers for NGLView, deprecated since MolSysMT 0.24."""
+
 # Preserve package initialization order.
 # isort: off
 from .show_gui import show_gui

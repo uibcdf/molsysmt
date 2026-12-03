@@ -4,12 +4,16 @@ Unit and regression test for the view module of the molsysmt package on molsysmt
 
 # Import package, test suite, and other packages as needed
 
+import pytest
+
 import molsysmt as msm
+from molsysmt._private.smonitor import MolSysMTDeprecationWarning
 
 
 def test_view_molsyst_MolSys_with_NLGView_1(t4_pdb_molsys):
     molsys = t4_pdb_molsys
-    molsys_2 = msm.view(molsys, viewer="NGLView")
+    with pytest.warns(MolSysMTDeprecationWarning, match="NGLView.*deprecated"):
+        molsys_2 = msm.view(molsys, viewer="NGLView")
     check = "nglview.NGLWidget" == msm.get_form(molsys_2)
     n_molecules, n_structures = msm.get(
         molsys, element="system", n_molecules=True, n_structures=True

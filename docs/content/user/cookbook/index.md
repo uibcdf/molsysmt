@@ -25,7 +25,7 @@ Each recipe combines multiple MolSysMT tools and demonstrates how to interface w
 | **{doc}`aligning_stored_hydrogen_policies`** | Applying an explicit indexed-H permission policy before strict correspondence. |
 | **{doc}`delivering_coordinates`** | Assigning unit-bearing pose values with declared atom correspondence and explicit target structures. |
 | **{doc}`building_complex_dimers`** | Harvesting, superimposing, and merging monomers from multi-chain PDBs into a complete complex. |
-| **{doc}`spectacular_visualizations`** | Rendering molecular scenes with cartoon ribbons, pocket surfaces, and annotation vectors in NGLView. |
+| **{doc}`spectacular_visualizations`** | Rendering molecular scenes in NGLView, a backend deprecated since MolSysMT 0.24. |
 | **{doc}`simulation_workflow`** | Setting up, solvating, and executing an OpenMM molecular dynamics simulation with in-memory frame streaming. |
 | **{doc}`big_data_trajectories`** | Streaming and slicing large trajectory datasets with constant memory using H5MSM. |
 | **{doc}`from_pdb_to_solvated_box`** | Preparing, capping, and solvating experimental structures in a neutral periodic box. |

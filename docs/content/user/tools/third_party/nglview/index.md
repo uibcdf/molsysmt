@@ -1,5 +1,9 @@
 # NGLView
 
+MolSysMT deprecated the NGLView backend, widget adapter, and helpers in 0.24.
+Use `msm.view(molsys)` to open MolSysViewer in new notebooks. See
+{ref}`user-foundations-support-viewers` for the viewer API.
+
 | Tool | Description |
 | :--- | :--- |
 | [add_arrows](add_arrows.ipynb) | Adding 3D graphical vector arrows to NGLView interactive visualization widgets |

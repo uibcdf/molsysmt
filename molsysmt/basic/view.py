@@ -34,6 +34,7 @@ def view(
     viewer : str, default='MolSysViewer'
         'MolSysViewer' or 'NGLView', matched case-insensitively. An explicit None
         reads configure.default_viewer; omitting the argument uses MolSysViewer.
+        The NGLView backend is deprecated since MolSysMT 0.24.
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     skip_digestion : bool, default=False
@@ -149,6 +150,16 @@ def view(
         )
         structure_indices = validate_structure_indices(
             molecular_system, structure_indices, "molsysmt.view"
+        )
+
+    if viewer == "NGLView":
+        from molsysmt._private.smonitor import warn
+        from molsysmt._private.smonitor.warnings import NGLViewDeprecationWarning
+
+        warn(
+            NGLViewDeprecationWarning(),
+            caller="molsysmt.basic.view",
+            stacklevel=3 if skip_digestion else 5,
         )
 
     return _dict_view[viewer](

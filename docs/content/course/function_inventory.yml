@@ -244,7 +244,7 @@ molsysmt.basic.view:
   first_introduced_in: "Common_Core/04_Visualizing_Anything.ipynb"
   summary: "Renders interactive 3D visualizations of molecular systems inside Jupyter notebooks."
   doc_ref: "{func}`molsysmt.basic.view`"
-  admonition_hint: ":::{hint}\n:class: dropdown\n**msm.view()**: Renders an interactive 3D view of the molecular system using MolSysViewer or NGLView. See API doc: {func}`molsysmt.basic.view`.\n:::"
+  admonition_hint: ":::{hint}\n:class: dropdown\n**msm.view()**: Renders an interactive 3D view of the molecular system using MolSysViewer. The optional NGLView backend is deprecated since 0.24. See API doc: {func}`molsysmt.basic.view`.\n:::"
 
 molsysmt.basic.compare:
   name: "msm.compare"

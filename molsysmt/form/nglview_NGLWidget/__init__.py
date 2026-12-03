@@ -2,7 +2,7 @@ from molsysmt._private.argdigest import arg_digest
 
 form_name = "nglview.NGLWidget"
 form_type = "class"
-form_info = [""]
+form_info = ["Deprecated since MolSysMT 0.24."]
 
 piped_topological_attribute = None
 piped_structural_attribute = "molsysmt.Structures"

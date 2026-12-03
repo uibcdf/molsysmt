@@ -102,6 +102,11 @@ has PDBFixer and lacks both optional engines. The Python 3.12 profiles and
 the measured dependency versions are recorded with
 [MolI #84](https://git.uibcdf.org/MolI/MolI/issues/84).
 
+The maintainer chose to deprecate NGLView in 0.24. `msm.view` warns when
+the resolved backend is NGLView. The widget form and helper documentation
+describe the compatibility period and direct new views to MolSysViewer.
+[Viewer support](../docs/content/user/foundations/support/viewers.md)
+
 ### Frozen loop recovery controls
 
 Use structure 0 of bundled 1VII (villin headpiece) and 1ATP (protein
@@ -153,8 +158,8 @@ logical CPU. The four 1VII runs reached the 40-second budget before the
 worker returned a shortlist. The four 1ATP runs failed during template
 preparation. The observed residues TPO and SEP at one-based sequence
 positions 183 and 324 differed from the canonical THR and SER labels
-expected by the worker. Record these four as incomplete rather than as
-geometry rejections. Twenty of 24 combinations therefore reached a
+expected by the worker. These four runs remain incomplete at template
+staging. Twenty of 24 combinations therefore reached a
 recovery outcome. A previous measured PATCHR development case completed
 in 100.87 seconds. Both elapsed times include provider startup.
 [Earlier PATCHR control](../devtools/data/loop_clean_conda_review_20261201.json)

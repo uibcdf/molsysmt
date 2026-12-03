@@ -70,7 +70,7 @@ MolSysMT seamlessly digests and converts object instances from major ecosystem p
 | **`mmcif.PdbxContainers.DataContainer`** | mmCIF | Raw mmCIF DataContainer representation. |
 | **`molsysviewer.MolSysView`** | MolSysViewer | Native 3D WebGL viewer widget object. |
 | **`XYZ`** | PyUnitWizard / NumPy | Raw 3D coordinate Quantity array (`puw.Quantity`) with length units (`nm`). |
-| **`nglview.NGLWidget`** | NGLView | NGLView 3D widget object. |
+| **`nglview.NGLWidget`** | NGLView | NGLView 3D widget object. Deprecated since MolSysMT 0.24. |
 
 Biopython sequence inputs use the public form names `biopython.Seq` and
 `biopython.SeqRecord`. With `msm.get(molsys, element="group", ...)`,
