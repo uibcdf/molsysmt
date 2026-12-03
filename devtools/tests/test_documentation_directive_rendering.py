@@ -222,7 +222,6 @@ def test_third_party_trees_keep_distinct_targets_and_navigation(build, legacy):
         "api/third_party/openmm/api_openmm.rst": child,
     }
     for target in (
-        "nglview/api_nglview",
         "openmm/forces/api_forces",
         "openmm/platforms/api_platforms",
         "openmm/reporters/api_reporters",
@@ -231,6 +230,7 @@ def test_third_party_trees_keep_distinct_targets_and_navigation(build, legacy):
     app, warnings, _ = build(
         "# Third-party navigation\n\n```{toctree}\napi/third_party/api_thirds\n```\n",
         extras,
+        extensions=["sphinx.ext.autosummary"],
     )
     if legacy:
         assert "duplicate label items" in warnings
@@ -244,15 +244,17 @@ def test_third_party_trees_keep_distinct_targets_and_navigation(build, legacy):
             addnodes.toctree
         )
     )
-    assert len(parent_tree) == len(child_tree) == 1
+    assert len(parent_tree) == 1
     assert parent_tree[0]["includefiles"] == [
-        "api/third_party/nglview/api_nglview",
         "api/third_party/openmm/api_openmm",
     ]
-    assert child_tree[0]["includefiles"] == [
-        f"api/third_party/openmm/{part}/api_{part}"
-        for part in ("forces", "platforms", "reporters")
-    ]
+    assert {tuple(tree["includefiles"]) for tree in child_tree} == {
+        ("api/third_party/openmm/autosummary/molsysmt.third_party.openmm.build_parameterized_system",),
+        tuple(
+            f"api/third_party/openmm/{part}/api_{part}"
+            for part in ("forces", "platforms", "reporters")
+        ),
+    }
     for name in ("items", "openmm-items"):
         assert name in app.env.domaindata["std"]["labels"]
 
@@ -351,7 +353,10 @@ def build(tmp_path):
     )
     apps = []
 
-    def render(text, extra=None):
+    def render(text, extra=None, *, extensions=()):
+        if extensions:
+            with (source / "conf.py").open("a") as config:
+                config.write(f"extensions += {list(extensions)!r}\n")
         (source / "index.md").write_text(text)
         for relative, payload in (extra or {}).items():
             path = source / relative

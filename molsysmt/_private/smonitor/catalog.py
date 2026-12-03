@@ -84,12 +84,6 @@ CATALOG = {
             "category": "deprecation",
             "level": "WARNING",
         },
-        "NGLViewDeprecationWarning": {
-            "code": "MSM-WARN-DEP-002",
-            "source": "molsysmt.basic.view",
-            "category": "deprecation",
-            "level": "WARNING",
-        },
         "LegacyH5MSMWarning": {
             "code": "MSM-WARN-H5MSM-001",
             "source": "molsysmt.warning.h5msm_legacy",
@@ -486,11 +480,6 @@ CODES = {
         "qa_hint": "Update callsite to the recommended API. Docs: {doc_url}",
         "agent_message": "Deprecated API used in '{caller}'.",
         "agent_hint": "Update callsite to the recommended API. Docs: {doc_url}",
-    },
-    "MSM-WARN-DEP-002": {
-        "title": "Deprecated NGLView backend",
-        "user_message": "NGLView integration is deprecated since MolSysMT 0.24.",
-        "user_hint": "Use molsysmt.view(molecular_system) to open MolSysViewer.",
     },
     "MSM-WARN-PDB-001": {
         "title": "PDB bond inference did not complete",

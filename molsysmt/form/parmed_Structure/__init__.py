@@ -34,7 +34,6 @@ _convert_to = {
     "file:psf": "to_file_psf",
     "mdtraj.Topology": "to_mdtraj_Topology",
     "mdtraj.Trajectory": "to_mdtraj_Trajectory",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
     "openmm.Modeller": "to_openmm_Modeller",
     "openmm.Topology": "to_openmm_Topology",
     "molsysmt.MolSys": "to_molsysmt_MolSys",

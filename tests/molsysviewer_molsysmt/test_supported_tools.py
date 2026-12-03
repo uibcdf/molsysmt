@@ -143,9 +143,9 @@ def test_form_lists_nested_metadata_filters_and_conversion_axes():
             ).tolist() == target
             assert source == ["molsysmt.MolSys", "molsysmt.MolSys"]
         filtered = tools.conversions(
-            from_form_type="file", to_viewer="NGLView", output_type="dataframe"
+            from_form_type="file", to_viewer="MolSysViewer", output_type="dataframe"
         )
-        assert filtered.columns.tolist() == ["nglview.NGLWidget"]
+        assert filtered.columns.tolist() == ["molsysviewer.MolSysView"]
         assert set(filtered.index) == set(tools.forms("file", output_type="list"))
         self_route = tools.conversions(
             "molsysmt.MolSys", "molsysmt.MolSys", output_type="dataframe"
@@ -255,8 +255,6 @@ with msv.new_view() as view:
     table = tools.syntaxes(output_type='dataframe').set_index('Syntax')
     assert bool(table.loc['MolSysMT', 'Selection input']) is True
     assert bool(table.loc['MolSysMT', 'Translation output']) is False
-    assert bool(table.loc['NGLView', 'Selection input']) is False
-    assert bool(table.loc['NGLView', 'Translation output']) is True
     assert view.molsys is None
 assert alias_error() == before
 print(json.dumps({{'native_alias_error': before, 'metadata': 'passed'}}))

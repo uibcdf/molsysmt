@@ -14,11 +14,6 @@ syntax_capabilities = {
         "to_syntax": False,
         "scope": "Inputs convertible to MDAnalysis.Universe",
     },
-    "NGLView": {
-        "select": False,
-        "to_syntax": True,
-        "scope": "Atom, group, and chain translations",
-    },
 }
 
 selection_syntaxes = tuple(

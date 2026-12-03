@@ -42,7 +42,7 @@ from contextlib import closing
 import molsysmt as msm
 from molsysmt.native import GROFileHandler
 
-path = msm.systems['nglview']['md_1u19.gro']
+path = msm.systems['rhodopsin']['md_1u19.gro']
 with closing(GROFileHandler(path)) as handler:
     with closing(msm.copy(handler)) as copied:
         assert copied is not handler

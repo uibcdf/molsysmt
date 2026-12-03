@@ -121,7 +121,6 @@ SAMPLES = {
         {"message": "setup_logging() is deprecated"},
         "deprecated",
     ),
-    "NGLViewDeprecationWarning": ({}, "NGLView integration is deprecated"),
     "LegacyH5MSMWarning": ({"version": "0.4"}, "0.4"),
     "UserMolSysMTWarning": (
         {"message": "a plain user warning"},

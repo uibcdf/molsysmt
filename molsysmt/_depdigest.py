@@ -22,7 +22,6 @@ LIBRARIES = {
         "conda": "ambertools",
         "channel": "conda-forge",
     },
-    "nglview": {"type": "soft", "pypi": "nglview"},
     "molsysviewer": {
         "type": "hard",
         "pypi": None,
@@ -95,7 +94,6 @@ MAPPING = {
     "MDAnalysis_Topology": "MDAnalysis",
     "MDAnalysis_AtomGroup": "MDAnalysis",
     "MDAnalysis_topology_PDBParser": "MDAnalysis",
-    "nglview_NGLWidget": "nglview",
     "molsysviewer_MolSysView": "molsysviewer",
     "rdkit_Mol": "rdkit",
     "string_smiles": "rdkit",

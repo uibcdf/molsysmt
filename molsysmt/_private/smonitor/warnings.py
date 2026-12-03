@@ -53,12 +53,6 @@ class MolSysMTDeprecationWarning(DeprecationWarning):
     pass
 
 
-class NGLViewDeprecationWarning(MolSysMTCatalogWarning, MolSysMTDeprecationWarning):
-    """Report use of the deprecated NGLView viewer backend."""
-
-    catalog_key = "NGLViewDeprecationWarning"
-
-
 class LegacyH5MSMWarning(UserMolSysMTWarning):
     """Warning about reading an H5MSM schema older than 0.5."""
 
@@ -434,7 +428,6 @@ __all__ = [
     "UserMolSysMTWarning",
     "SelectionWarning",
     "MolSysMTDeprecationWarning",
-    "NGLViewDeprecationWarning",
     "LegacyH5MSMWarning",
     "PDBBondInferenceWarning",
     "CrossChainCovalentBondsWarning",

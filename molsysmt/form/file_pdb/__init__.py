@@ -50,7 +50,6 @@ _convert_to = {
     "molsysmt.Topology": "to_molsysmt_Topology",
     "molsysmt.Structures": "to_molsysmt_Structures",
     "molsysmt.PDBFileHandler": "to_molsysmt_PDBFileHandler",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
     "openmm.Modeller": "to_openmm_Modeller",
     "openmm.PDBFile": "to_openmm_PDBFile",
     "openmm.Simulation": "to_openmm_Simulation",

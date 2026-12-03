@@ -9,19 +9,7 @@ from molsysmt._private.argdigest.argument.color_values_scale import (
 from molsysmt._private.argdigest.argument.color_values_scale_2 import (
     digest_color_values_scale_2,
 )
-from molsysmt._private.argdigest.argument.representation import digest_representation
 from molsysmt._private.smonitor import ArgumentError
-
-
-def test_representation_is_caller_sensitive():
-    assert (
-        digest_representation(
-            "cartoon", caller="molsysmt.third_party.nglview.add_representation"
-        )
-        == "cartoon"
-    )
-    with pytest.raises(ArgumentError):
-        digest_representation("cartoon")
 
 
 def test_cmap_and_color_digesters_accept_supported_visual_inputs():

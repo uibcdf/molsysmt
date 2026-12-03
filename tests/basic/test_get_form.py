@@ -208,14 +208,6 @@ def test_native_molsys_skips_detectors_for_unavailable_soft_dependencies(monkeyp
     assert msm.get(molsys, n_atoms=True) > 0
 
 
-def test_nglview_NGLWidget():
-    molsys = systems["chicken villin HP35"]["chicken_villin_HP35.h5msm"]
-    molsys = msm.convert(molsys, to_form="molsysmt.MolSys")
-    molsys = msm.view(molsys, viewer="NGLView")
-    output = msm.get_form(molsys)
-    assert output == "nglview.NGLWidget"
-
-
 def test_molsysviewer_MolSysView():
     molsys = systems["chicken villin HP35"]["chicken_villin_HP35.h5msm"]
     molsys = msm.convert(molsys, to_form="molsysmt.MolSys")

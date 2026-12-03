@@ -28,7 +28,6 @@ from .iterators import StructuresIterator, TopologyIterator  # noqa: E402
 _convert_to = {
     "MDAnalysis.Universe": "to_MDAnalysis_Universe",
     "mdtraj.Trajectory": "to_mdtraj_Trajectory",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
     "file:pdb": "to_file_pdb",
     "molsysmt.MolSys": "to_molsysmt_MolSys",
     "molsysmt.Topology": "to_molsysmt_Topology",

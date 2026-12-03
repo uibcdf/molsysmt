@@ -23,7 +23,6 @@ from molsysmt._private.smonitor import ArgumentError
 HBOND_CALLER = (
     "molsysmt.molecular_mechanics.add_harmonic_bond_force.add_harmonic_bond_force"
 )
-ADD_CONTACTS_CALLER = "molsysmt.third_party.nglview.add_contacts.add_contacts"
 CONTACTS_CALLER = "molsysmt.structure.get_contacts.get_contacts"
 DISTANCES_CALLER = "molsysmt.structure.get_distances.get_distances"
 NEIGHBORS_CALLER = "molsysmt.structure.get_neighbors.get_neighbors"
@@ -38,9 +37,6 @@ def test_atom_pair_and_atom_pairs_digesters_normalize_force_and_contact_inputs()
     assert digest_atom_pairs((1, 2), caller=HBOND_CALLER) == [[1, 2]]
     assert digest_atom_pairs([(1, 2), (3, 4)], caller=HBOND_CALLER) == [[1, 2], [3, 4]]
 
-    out = digest_atom_pairs([(1, 2), (3, 4)], caller=ADD_CONTACTS_CALLER)
-    np.testing.assert_array_equal(out, np.array([[1, 2], [3, 4]]))
-    assert digest_atom_pairs(None, caller=ADD_CONTACTS_CALLER) is None
 
 
 def test_bond_length_and_force_constant_digesters_normalize_scalar_and_iterable_quantities():

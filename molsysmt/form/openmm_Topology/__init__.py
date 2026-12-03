@@ -45,7 +45,6 @@ _convert_to = {
     "openmm.System": "to_openmm_System",
     "parmed.Structure": "to_parmed_Structure",
     "pdbfixer.PDBFixer": "to_pdbfixer_PDBFixer",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
     "string:amino_acids_1": "to_string_amino_acids_1",
     "string:amino_acids_3": "to_string_amino_acids_3",
 }

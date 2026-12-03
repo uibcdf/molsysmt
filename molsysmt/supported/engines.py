@@ -10,7 +10,6 @@ engines = [
     "Modeller",
     "MolSysMT",
     "OpenPocket",
-    "NGLView",
     "pytraj",
 ]
 

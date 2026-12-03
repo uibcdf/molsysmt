@@ -102,9 +102,13 @@ has PDBFixer and lacks both optional engines. The Python 3.12 profiles and
 the measured dependency versions are recorded with
 [MolI #84](https://git.uibcdf.org/MolI/MolI/issues/84).
 
-The maintainer chose to deprecate NGLView in 0.24. `msm.view` warns when
-the resolved backend is NGLView. The widget form and helper documentation
-describe the compatibility period and direct new views to MolSysViewer.
+The maintainer retired NGLView during 0.24 development. This removes the
+backend, widget form and converters, selection translation and third-party
+helpers. Use `msm.view(molsys)` to open MolSysViewer. The bundled peptide
+and trajectory files remain available in `msm.systems["trialanine"]` and
+`msm.systems["rhodopsin"]`. The 1U19 PDB and XTC retained their reference
+SHA-256 hashes. The source and previously installed Conda package produced
+the same 348-atom selection in structure order `[2, 0, 2]`.
 [Viewer support](../docs/content/user/foundations/support/viewers.md)
 
 ### Frozen loop recovery controls
@@ -194,13 +198,12 @@ endpoint and observed-coordinate check used for the first two engines.
 
 ### Upgrade and edit controls
 
-The signature comparison with 0.23.0 reported 37 unwaived differences.
-Of these, 27 added optional keyword-only arguments and three appended an
-optional positional argument. The former include H5MSM format and layer
-options, file output destinations and GRO input naming. The latter added
-`skip_digestion=False` to MDAnalysis Universe copy, secondary structure and
-nglview HTML export. Earlier call shapes remain available. H5MSM writing
-has the separate on-disk compatibility decision described below.
+The signature checkpoint against 0.23.0 reported 37 unwaived differences.
+Of these, 27 added optional keyword-only arguments, including H5MSM format
+and layer options, file output destinations and GRO input naming. Three
+added an optional positional `skip_digestion=False` argument to MDAnalysis
+Universe copy, secondary structure and the subsequently retired NGLView HTML
+export. H5MSM writing has a separate on-disk compatibility decision below.
 
 Two obsolete adapter implementation files had exposed a function named
 `extract` inside `copy.py`. Both forms now register separate copy and

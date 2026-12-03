@@ -90,7 +90,7 @@ Explore Form →
 :::{grid-item-card} 🌍 **Third Party**
 :link: third_party/index.html
 
-Helper modules and bridges that facilitate interoperability with external packages (e.g. NGLView, OpenMM).
+Helper modules and bridges that facilitate interoperability with external packages (e.g. OpenMM and AmberTools LEaP).
 ^^^
 Explore Third Party →
 :::

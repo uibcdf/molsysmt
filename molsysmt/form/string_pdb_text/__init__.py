@@ -51,5 +51,4 @@ _convert_to = {
     "openmm.System": "to_openmm_System",
     "openmm.PDBFile": "to_openmm_PDBFile",
     "pdbfixer.PDBFixer": "to_pdbfixer_PDBFixer",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
 }

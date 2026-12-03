@@ -106,7 +106,7 @@ The **{doc}`Hbonds <../../tools/hbonds/index>`** module (`molsysmt.interactions.
 
 ## Third Party
 The **{doc}`Third Party <../../tools/third_party/index>`** module (`molsysmt.third_party`) hosts specialized bridges to external software packages in the computational biology ecosystem.
-- **Supported Integrations**: OpenMM, MDAnalysis, MDTraj, ParmEd, PyTraj, RDKit, Biopython, NGLView, MolSysViewer.
+- **Supported Integrations**: OpenMM, MDAnalysis, MDTraj, ParmEd, PyTraj, RDKit, Biopython, MolSysViewer.
 - **Philosophy**: Zero-friction handshakes allowing MolSysMT to delegate specialized computation or visualization to external engines without writing custom file conversion scripts.
 
 ---

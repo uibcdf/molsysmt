@@ -9,7 +9,7 @@ import molsysmt as msm
 @pytest.mark.parametrize("order", [[0, 1], [2, 0, 2]])
 def test_pdb_xtc_selected_ensemble_survives_native_storage(tmp_path, order):
     md = pytest.importorskip("mdtraj")
-    data = msm.systems["nglview"]
+    data = msm.systems["rhodopsin"]
     pdb, xtc = data["md_1u19.pdb"], data["md_1u19.xtc"]
     topology = md.load_topology(str(pdb))
     ca = [a for a in topology.atoms if a.name == "CA"]
@@ -47,7 +47,7 @@ def test_pdb_xtc_selected_ensemble_survives_native_storage(tmp_path, order):
 
 def test_pdb_xtc_rejects_invalid_selection_with_the_native_syntax_diagnostic():
     pytest.importorskip("mdtraj")
-    files = msm.systems["nglview"]
+    files = msm.systems["rhodopsin"]
     pdb, xtc = files["md_1u19.pdb"], files["md_1u19.xtc"]
     for item in (pdb, [pdb, xtc]):
         with pytest.raises(msm.ArgumentError, match="selection could not be parsed"):
@@ -60,7 +60,7 @@ def test_trajectory_read_failure_after_selection_closes_the_owned_reader(monkeyp
     module = import_module(
         "molsysmt.form.mdtraj_XTCTrajectoryFile.to_molsysmt_Structures"
     )
-    data = msm.systems["nglview"]
+    data = msm.systems["rhodopsin"]
     inputs = [data["md_1u19.pdb"], data["md_1u19.xtc"]]
     readers = []
     closed = []
@@ -138,7 +138,7 @@ def test_cookbook_hashes_the_installed_files_even_if_atom_records_are_unchanged(
     pytest.importorskip("mdtraj")
     from devtools.scripts.verify_pdb_xtc_roundtrip import fixture_hashes
 
-    data = dict(msm.systems["nglview"])
+    data = dict(msm.systems["rhodopsin"])
     name = "md_1u19.pdb"
     changed = tmp_path / name
     changed.write_bytes(Path(data[name]).read_bytes() + b"\n")

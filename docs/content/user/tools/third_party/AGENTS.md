@@ -1,14 +1,13 @@
 # Sub-Portal Governance: `tools/third_party/` (`AGENTS.md`)
 
-This document defines the normative governance rules and consensus template for all documentation units under `docs/content/user/tools/third_party/` (including `nglview/`, `openmm/`, and `tleap/`).
+This document defines the normative governance rules and consensus template for all documentation units under `docs/content/user/tools/third_party/` (including `openmm/` and `tleap/`).
 
 ## Scope & Purpose
-Houses tutorial units and helper modules that facilitate zero-friction bridges and interoperability with third-party packages (NGLView, OpenMM, AmberTools tLEaP).
+Houses tutorial units and helper modules that facilitate zero-friction bridges and interoperability with third-party packages (OpenMM and AmberTools tLEaP).
 
 ## Pages List & Paired Micro-`AGENTS.md` Files
 - `index.md` ➔ `index.AGENTS.md`
 - Sub-portals:
-  - `nglview/` ➔ `nglview/AGENTS.md` (15 tutorial units)
   - `openmm/` ➔ `openmm/AGENTS.md`
     - `openmm/forces/` ➔ `openmm/forces/AGENTS.md` (9 tutorial units)
     - `openmm/platforms/` ➔ `openmm/platforms/AGENTS.md` (2 tutorial units)

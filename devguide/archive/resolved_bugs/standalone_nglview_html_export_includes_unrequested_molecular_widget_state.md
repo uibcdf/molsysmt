@@ -7,7 +7,7 @@ closed: 2026-11-06
 severity: medium
 verification: reproduced
 area: [form, docs]
-guard: tests/third_party/nglview/test_write_html.py
+guard: tests/basic/view/test_empty_view_contract.py::test_nglview_routes_are_retired
 normative:
 blocked_by: []
 supersedes: []
@@ -250,3 +250,9 @@ retains public artifacts, native exits, prior failed assumptions, theme probes,
 private-provider-hook bounds and source/installed/browser limits. It does not
 claim unrelated trajectory-buffer exposure, arbitrary-data isolation or visual
 acceptance. Public delivery and actual board closeout remain separate.
+
+## Guard retirement (2026-12-02)
+
+MolSysMT retired NGLView during 0.24 development. The original guard was
+`tests/third_party/nglview/test_write_html.py`. Its replacement checks that MolSysMT rejects the retired
+viewer and conversion target and that the helper package is absent.

@@ -44,7 +44,7 @@ def test_supported_1():
             ("molsysmt.ViewerJSON", "class"),
             ("molsysviewer.MolSysView", "class"),
             ("networkx.Graph", "class"),
-            ("nglview.NGLWidget", "class"),
+
             ("openmm.AmberInpcrdFile", "class"),
             ("openmm.AmberPrmtopFile", "class"),
             ("openmm.CharmmCrdFile", "class"),
@@ -175,7 +175,7 @@ def test_supported_2():
         "molsysmt.ViewerJSON",
         "molsysviewer.MolSysView",
         "networkx.Graph",
-        "nglview.NGLWidget",
+
         "openmm.AmberInpcrdFile",
         "openmm.AmberPrmtopFile",
         "openmm.CharmmCrdFile",
@@ -225,7 +225,7 @@ def test_supported_2():
 
 def test_supported_3():
 
-    df = msm.supported.conversions(to_viewer="NGLView")
+    df = msm.supported.conversions(to_viewer="MolSysViewer")
 
     good_aux_list = [
         "biopython.Seq",
@@ -283,7 +283,7 @@ def test_supported_3():
         "molsysmt.ViewerJSON",
         "molsysviewer.MolSysView",
         "networkx.Graph",
-        "nglview.NGLWidget",
+
         "openmm.AmberInpcrdFile",
         "openmm.AmberPrmtopFile",
         "openmm.CharmmCrdFile",
@@ -328,7 +328,7 @@ def test_supported_3():
     ]
 
     assert set(df.index) == set(good_aux_list)
-    assert list(df.columns) == ["nglview.NGLWidget"]
+    assert list(df.columns) == ["molsysviewer.MolSysView"]
 
 
 def test_cif_files_use_real_adapters_without_a_phantom_native_handler(hp35_cif_file):

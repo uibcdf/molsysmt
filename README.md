@@ -99,7 +99,7 @@ macOS support is currently limited to Apple Silicon (arm64). Intel-based macOS
 reconsidered if there is demonstrated user demand.
 
 Several integrations are optional — `openmm`, `mdtraj`, `MDAnalysis`, `parmed`,
-`pytraj`, `rdkit`, `nglview`, `pdbfixer`, `biopython` — and are loaded when a
+`pytraj`, `rdkit`, `pdbfixer`, `biopython` — and are loaded when a
 requested operation needs them.
 
 This README describes the development source. Published packages may precede
@@ -228,8 +228,7 @@ view  # inline in Jupyter
   excludes stored mechanics; explicit 0.6 remains experimental. The
   [format contract](devguide/h5msm_format.md) distinguishes source support from
   the pending stable-format freeze and installed-candidate qualification.
-- **Visualisation** in notebooks through MolSysViewer, with optional NGLView
-  interoperability.
+- **Visualisation** in notebooks through MolSysViewer.
 - **No heavy mandatory dependencies.** MDTraj, MDAnalysis, OpenMM and RDKit are
   all optional.
 
@@ -249,8 +248,7 @@ the documentation's supported-forms catalog reports the current registry.
 They include PDB, mmCIF and BinaryCIF; H5MSM, XTC, DCD, GRO, MDCRD and XYZ; PSF,
 PRMTOP and TOP topologies; MOL2, SDF, PDBQT and SMILES; PDB, UniProt and AlphaFold
 identifiers and amino-acid sequence strings; and the object models of MDTraj,
-MDAnalysis, OpenMM, ParmEd, PyTraj, RDKit, OpenFF, PDBFixer, NetworkX, NGLView
-and MolSysViewer.
+MDAnalysis, OpenMM, ParmEd, PyTraj, RDKit, OpenFF, PDBFixer, NetworkX and MolSysViewer.
 
 Conversion routes carry an explicit fidelity record. MolSysMT reports what a
 given conversion preserves and what it cannot, rather than presenting every route
@@ -322,7 +320,7 @@ documentation for the most up-to-date citation instructions.
 ## Acknowledgments
 
 Thanks to the developers and maintainers of the libraries MolSysMT interoperates
-with: MDTraj, MDAnalysis, OpenMM, AmberTools, ParmEd, nglview, RDKit, Biopython
+with: MDTraj, MDAnalysis, OpenMM, AmberTools, ParmEd, RDKit, Biopython
 and others.
 
 - Daniel Ibarrola Sánchez for his contributions to the early development of

@@ -19,14 +19,14 @@ source_supplied = []
 [[environments]]
 path = "devtools/conda-envs/development_env.yaml"
 source_supplied = []
-optional_required = ["mdtraj", "pyparsing", "openmm", "pdbfixer", "mdanalysis", "rdkit", "parmed", "biopython", "nglview"]
+optional_required = ["mdtraj", "pyparsing", "openmm", "pdbfixer", "mdanalysis", "rdkit", "parmed", "biopython"]
 # Capability names only; package and channel are owned by the DepDigest registry.
 conda_provider_required = ["pytraj", "openff.toolkit", "openff.units"]
 
 [[environments]]
 path = "devtools/conda-envs/test_env.yaml"
 source_supplied = ["argdigest", "depdigest", "smonitor", "pyunitwizard", "molsysviewer"]
-optional_required = ["mdtraj", "pyparsing", "openmm", "pdbfixer", "mdanalysis", "rdkit", "parmed", "biopython", "nglview"]
+optional_required = ["mdtraj", "pyparsing", "openmm", "pdbfixer", "mdanalysis", "rdkit", "parmed", "biopython"]
 conda_provider_required = ["pytraj", "openff.toolkit", "openff.units"]
 
 [[environments]]

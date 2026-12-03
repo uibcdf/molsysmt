@@ -64,5 +64,4 @@ _convert_to = {
     "openmm.Topology": "to_openmm_Topology",
     "openmm.PDBFile": "to_openmm_PDBFile",
     "string:pdb_text": "to_string_pdb_text",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
 }

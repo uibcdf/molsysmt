@@ -12,7 +12,6 @@ MolSysMT provides a native declarative selection engine and selected interoperab
 | **`MolSysMT`** (native) | Yes | No | Any supported molecular-system form |
 | **`MDTraj`** | Yes | Yes | Inputs convertible to `mdtraj.Topology` |
 | **`MDAnalysis`** | Yes | No | Inputs convertible to `MDAnalysis.Universe` |
-| **`NGLView`** | No | Yes | Atom, group, and chain translations |
 
 Input query interpretation is selected via `syntax=...`; output translation is requested via `to_syntax=...`. A syntax supported in one direction is not implicitly supported in the other. Users can inspect the active runtime matrix via `msm.supported.syntaxes()`.
 

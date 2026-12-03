@@ -80,12 +80,6 @@
     "file:xtc"
   ],
   "accepted_unexecuted_edges": {
-    "MDAnalysis.Universe": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "nglview.NGLWidget"
-      ]
-    },
     "MDAnalysis.topology.PDBParser": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -209,12 +203,6 @@
         "string:amino_acids_1"
       ]
     },
-    "file:gro": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "nglview.NGLWidget"
-      ]
-    },
     "file:h5": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -227,14 +215,12 @@
         "molsysmt.MolSys",
         "molsysmt.Structures",
         "molsysmt.Topology",
-        "nglview.NGLWidget",
         "openmm.Topology"
       ]
     },
     "file:h5msm": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "nglview.NGLWidget",
         "string:amino_acids_1",
         "string:amino_acids_3"
       ]
@@ -263,7 +249,6 @@
         "molsysmt.MolSys",
         "molsysmt.Structures",
         "molsysmt.Topology",
-        "nglview.NGLWidget",
         "openmm.Modeller",
         "openmm.Topology",
         "parmed.Structure"
@@ -283,7 +268,6 @@
         "MDAnalysis.topology.PDBParser",
         "file:mol2",
         "mdtraj.PDBTrajectoryFile",
-        "nglview.NGLWidget",
         "openmm.PDBFile",
         "openmm.Simulation",
         "openmm.System",
@@ -320,7 +304,6 @@
         "mdtraj.Topology",
         "molsysmt.MolSys",
         "molsysmt.Topology",
-        "nglview.NGLWidget",
         "openmm.Modeller",
         "openmm.Topology"
       ]
@@ -443,7 +426,6 @@
       "targets": [
         "biopython.Seq",
         "biopython.SeqRecord",
-        "nglview.NGLWidget",
         "pdbfixer.PDBFixer",
         "pytraj.Topology",
         "pytraj.Trajectory",
@@ -474,18 +456,6 @@
         "string:pdb_text"
       ]
     },
-    "molsysmt.GROFileHandler": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "nglview.NGLWidget"
-      ]
-    },
-    "molsysmt.H5MSMFileHandler": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "nglview.NGLWidget"
-      ]
-    },
     "molsysmt.MolSys": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -498,7 +468,6 @@
         "molsysmt.ViewerJSON",
         "molsysviewer.MolSysView",
         "networkx.Graph",
-        "nglview.NGLWidget",
         "openmm.Context",
         "openmm.Simulation",
         "openmm.System",
@@ -514,12 +483,6 @@
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "file:molsys_yaml"
-      ]
-    },
-    "molsysmt.PDBFileHandler": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "nglview.NGLWidget"
       ]
     },
     "molsysmt.Structures": {
@@ -544,7 +507,6 @@
         "file:topology_yaml",
         "molsysmt.ViewerJSON",
         "networkx.Graph",
-        "nglview.NGLWidget",
         "pytraj.Topology",
         "string:amino_acids_1",
         "string:amino_acids_3"
@@ -574,19 +536,6 @@
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "networkx.Graph"
-      ]
-    },
-    "nglview.NGLWidget": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "molsysmt.MolSys",
-        "molsysmt.Structures",
-        "molsysmt.Topology",
-        "nglview.NGLWidget",
-        "openmm.Topology",
-        "string:amino_acids_1",
-        "string:amino_acids_3",
-        "string:pdb_text"
       ]
     },
     "openff.Molecule": {
@@ -660,7 +609,6 @@
     "openmm.Modeller": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "nglview.NGLWidget",
         "openmm.Simulation",
         "openmm.System",
         "pdbfixer.PDBFixer"
@@ -674,7 +622,6 @@
         "molsysmt.MolSys",
         "molsysmt.Structures",
         "molsysmt.Topology",
-        "nglview.NGLWidget",
         "openmm.Modeller",
         "openmm.PDBFile",
         "openmm.Topology"
@@ -714,7 +661,6 @@
       "targets": [
         "file:psf",
         "networkx.Graph",
-        "nglview.NGLWidget",
         "openmm.Context",
         "openmm.PDBFile",
         "openmm.Simulation",
@@ -741,7 +687,6 @@
       "targets": [
         "file:mol2",
         "file:psf",
-        "nglview.NGLWidget",
         "parmed.GromacsTopologyFile"
       ]
     },
@@ -754,7 +699,6 @@
         "molsysmt.MolSys",
         "molsysmt.Structures",
         "molsysmt.Topology",
-        "nglview.NGLWidget",
         "openmm.Modeller",
         "openmm.Topology",
         "pdbfixer.PDBFixer"
@@ -774,7 +718,6 @@
         "molsysmt.MolSys",
         "molsysmt.Structures",
         "molsysmt.Topology",
-        "nglview.NGLWidget",
         "pytraj.Topology",
         "pytraj.Trajectory"
       ]
@@ -804,7 +747,6 @@
         "molsysmt.MolSys",
         "molsysmt.Structures",
         "molsysmt.Topology",
-        "nglview.NGLWidget",
         "openmm.Modeller",
         "openmm.PDBFile",
         "openmm.Topology",
@@ -847,7 +789,6 @@
         "molsysmt.MolSys",
         "molsysmt.Structures",
         "molsysmt.Topology",
-        "nglview.NGLWidget",
         "openmm.Modeller",
         "openmm.PDBFile",
         "openmm.Topology",
@@ -859,7 +800,6 @@
     "string:pdb_text": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "nglview.NGLWidget",
         "openmm.PDBFile",
         "openmm.Simulation",
         "openmm.System",

@@ -1,106 +1,65 @@
 """Exercise empty workspaces and preflight without rendering a browser canvas."""
 
-import warnings
-from contextlib import contextmanager
+from importlib.util import find_spec
 
 import numpy as np
 import pytest
 
 import molsysmt as msm
-from molsysmt._private.smonitor import ArgumentError, MolSysMTDeprecationWarning
+from molsysmt._private.smonitor import ArgumentError
 
 
-@contextmanager
-def _owned_ngl_widgets():
-    """Dispose one test-owned widget graph, including player links."""
-    pytest.importorskip("nglview")
-    # NGLWidget.close() closes its own comm, but leaves player jslinks alive.
-    # Snapshot only this test's new widgets; do not close pre-existing widgets
-    # or modify the provider's production lifecycle/serialization behavior.
-    from ipywidgets.widgets.widget import _instances
+def test_nglview_routes_are_retired(alanine_molsys):
+    legacy_form = "nglview.NGLWidget"
+    routes = msm.supported.conversions(output_type="dataframe")
+    assert legacy_form not in routes.index
+    assert legacy_form not in routes.columns
+    assert find_spec("molsysmt.third_party.nglview") is None
 
-    previous = set(_instances)
-    try:
-        yield
-    finally:
-        for key, widget in list(_instances.items()):
-            if key not in previous:
-                widget.close()
+    with pytest.raises(ArgumentError, match="viewer"):
+        msm.view(viewer="NGLView")
+    with pytest.raises(ArgumentError, match="to_form"):
+        msm.convert(alanine_molsys, to_form=legacy_form)
 
 
-@pytest.fixture
-def owned_ngl_widgets(request):
-    """Dispose the widget graph created by each empty NGL workspace case."""
-    if request.node.callspec.params["viewer"] == "NGLView":
-        with _owned_ngl_widgets():
-            yield
-    else:
-        yield
-
-
-def test_closed_empty_ngl_workspace_keeps_later_widget_embedding_valid(monkeypatch):
-    pytest.importorskip("nglview")
-    from ipywidgets.embed import embed_snippet
-
-    monkeypatch.delenv("MSM_VIEWS_FROM_HTML_FILES", raising=False)
-    with _owned_ngl_widgets():
-        closed = msm.view(viewer="NGLView")
-        closed.close()
-    with _owned_ngl_widgets():
-        live = msm.view(viewer="NGLView")
-        html = embed_snippet([live])
-        assert live.model_id in html
-
-
-@pytest.mark.parametrize("viewer", ["MolSysViewer", "NGLView"])
 @pytest.mark.parametrize("explicit", [False, True])
 @pytest.mark.parametrize("trusted", [False, True])
 def test_default_or_explicit_none_creates_empty_workspace(
-    viewer, explicit, trusted, monkeypatch, owned_ngl_widgets
+    explicit, trusted, monkeypatch
 ):
-    pytest.importorskip("molsysviewer" if viewer == "MolSysViewer" else "nglview")
+    pytest.importorskip("molsysviewer")
     monkeypatch.delenv("MSM_VIEWS_FROM_HTML_FILES", raising=False)
-    kwargs = dict(viewer=viewer, skip_digestion=trusted)
+    kwargs = dict(skip_digestion=trusted)
     if explicit:
         kwargs["molecular_system"] = None
     result = msm.view(**kwargs)
     try:
-        if viewer == "MolSysViewer":
-            assert msm.get_form(result) == "molsysviewer.MolSysView"
-            assert result.molsys is None
-        else:
-            assert msm.get_form(result) == "nglview.NGLWidget"
-            assert result._ngl_component_ids == []
+        assert msm.get_form(result) == "molsysviewer.MolSysView"
+        assert result.molsys is None
     finally:
         result.close()
 
 
-@pytest.mark.parametrize("viewer", ["MolSysViewer", "NGLView"])
 @pytest.mark.parametrize(
     "selection,structures",
     [(None, None), ([], []), (np.array([], dtype=np.int64), "all"), ("all", [])],
 )
 def test_empty_source_accepts_all_none_and_flat_empty_axes(
-    viewer, selection, structures, monkeypatch
+    selection, structures, monkeypatch
 ):
     from molsysmt.basic.viewer import _dict_view
 
     seen = []
     monkeypatch.setitem(
-        _dict_view, viewer, lambda **kwargs: seen.append(kwargs) or kwargs
+        _dict_view, "MolSysViewer", lambda **kwargs: seen.append(kwargs) or kwargs
     )
-    result = msm.view(selection=selection, structure_indices=structures, viewer=viewer)
+    result = msm.view(selection=selection, structure_indices=structures)
     assert result["molecular_system"] is None
     assert len(seen) == 1
     assert result["skip_digestion"] is True
 
 
-@pytest.mark.parametrize(
-    "viewer,dependency", [("MolSysViewer", "molsysviewer"), ("NGLView", "nglview")]
-)
-def test_absent_selected_backend_uses_native_dependency_diagnostic(
-    viewer, dependency, monkeypatch
-):
+def test_absent_selected_backend_uses_native_dependency_diagnostic(monkeypatch):
     from depdigest.core import checker
 
     from molsysmt._private.smonitor import LibraryNotFoundError
@@ -108,28 +67,24 @@ def test_absent_selected_backend_uses_native_dependency_diagnostic(
     original_find_spec = checker.find_spec
 
     def missing(name, *args, **kwargs):
-        return None if name == dependency else original_find_spec(name, *args, **kwargs)
+        return None if name == "molsysviewer" else original_find_spec(name, *args, **kwargs)
 
     try:
         monkeypatch.setattr(checker, "find_spec", missing)
         checker.is_installed.cache_clear()
-        with pytest.raises(LibraryNotFoundError, match=dependency):
-            msm.view(viewer=viewer)
+        with pytest.raises(LibraryNotFoundError, match="molsysviewer"):
+            msm.view()
     finally:
         monkeypatch.setattr(checker, "find_spec", original_find_spec)
         checker.is_installed.cache_clear()
 
 
-@pytest.mark.parametrize("viewer", ["MolSysViewer", "NGLView"])
-def test_real_empty_axes_create_empty_workspace(viewer, monkeypatch, owned_ngl_widgets):
-    pytest.importorskip("molsysviewer" if viewer == "MolSysViewer" else "nglview")
+def test_real_empty_axes_create_empty_workspace(monkeypatch):
+    pytest.importorskip("molsysviewer")
     monkeypatch.delenv("MSM_VIEWS_FROM_HTML_FILES", raising=False)
-    result = msm.view(selection=[], structure_indices=[], viewer=viewer)
+    result = msm.view(selection=[], structure_indices=[])
     try:
-        if viewer == "MolSysViewer":
-            assert result.molsys is None
-        else:
-            assert result._ngl_component_ids == []
+        assert result.molsys is None
     finally:
         result.close()
 
@@ -189,19 +144,11 @@ def test_explicit_viewer_none_reads_configuration_but_omission_keeps_default(
 ):
     from molsysmt.basic.viewer import _dict_view
 
-    monkeypatch.setattr(msm.configure, "default_viewer", "NGLView")
+    monkeypatch.setattr(msm.configure, "default_viewer", "unknown")
     monkeypatch.setitem(_dict_view, "MolSysViewer", lambda **kwargs: "MolSysViewer")
-    monkeypatch.setitem(_dict_view, "NGLView", lambda **kwargs: "NGLView")
-    with pytest.warns(MolSysMTDeprecationWarning, match="Use molsysmt.view") as emitted:
-        assert msm.view(viewer=None) == "NGLView"
-    assert emitted[0].filename == __file__
-
-    with warnings.catch_warnings(record=True) as emitted:
-        warnings.simplefilter("always", MolSysMTDeprecationWarning)
-        assert msm.view() == "MolSysViewer"
-    assert not any(
-        isinstance(event.message, MolSysMTDeprecationWarning) for event in emitted
-    )
+    with pytest.raises(ArgumentError):
+        msm.view(viewer=None)
+    assert msm.view() == "MolSysViewer"
 
 
 @pytest.mark.parametrize("argument", ["selection", "structure_indices"])

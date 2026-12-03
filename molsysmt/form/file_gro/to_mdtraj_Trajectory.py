@@ -53,7 +53,7 @@ def to_mdtraj_Trajectory(
     Examples
     --------
     >>> import molsysmt as msm
-    >>> trajectory = msm.convert(msm.systems['nglview']['md_1u19.gro'],
+    >>> trajectory = msm.convert(msm.systems['rhodopsin']['md_1u19.gro'],
     ...                         to_form='mdtraj.Trajectory', selection=[0, 1])
     >>> trajectory.xyz.shape
     (1, 2, 3)

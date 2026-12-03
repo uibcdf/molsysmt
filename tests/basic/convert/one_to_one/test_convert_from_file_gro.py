@@ -10,7 +10,7 @@ Unit and regression test for the convert module of the molsysmt package.
 # def test_file_gro_to_mdtraj_Trajectory():
 #    import warnings
 #    warnings.filterwarnings('ignore')
-#    molsys = tests_systems['nglview']['1u19.gro']
+#    molsys = tests_systems['rhodopsin']['1u19.gro']
 #    molsys = msm.convert(molsys, to_form='mdtraj.Trajectory')
 #    warnings.resetwarnings()
 #    form = msm.get_form(molsys)

@@ -35,18 +35,6 @@ def coordinates(enkephalin):
     return msm.get(enkephalin, element="atom", coordinates=True)
 
 
-def test_nglwidget_to_openmm_topology(enkephalin):
-    """The route in the report: it failed inside `copy()`, far from the cause."""
-    pytest.importorskip("nglview")
-    widget = msm.view(enkephalin, viewer="nglview")
-
-    result = msm.convert(widget, to_form="openmm.Topology")
-
-    assert result.getNumAtoms() == int(
-        msm.get(enkephalin, element="system", n_atoms=True)
-    )
-
-
 def test_openmm_topology_to_file_pdb(topology, coordinates, tmp_path):
     output = str(tmp_path / "probe.pdb")
     result = msm.convert(
@@ -66,12 +54,6 @@ def test_openmm_topology_to_pdbfixer(topology, coordinates):
     pytest.importorskip("pdbfixer")
     result = msm.convert(topology, to_form="pdbfixer.PDBFixer", coordinates=coordinates)
     assert result.topology.getNumAtoms() == topology.getNumAtoms()
-
-
-def test_openmm_topology_to_nglwidget(topology, coordinates):
-    pytest.importorskip("nglview")
-    result = msm.convert(topology, to_form="nglview.NGLWidget", coordinates=coordinates)
-    assert result is not None
 
 
 def test_the_identity_converter_refuses_a_foreign_item():

@@ -70,8 +70,6 @@ soft = [
   # Coordinate arrays and imports must support NumPy 2.3 and later (#524).
   "parmed>=4.3.1",
   # PyTraj is supplied by Conda-forge AmberTools; its pip project is obsolete (#524).
-  # Public HTML export must support ipywidgets 8's widget-state API (#524).
-  "nglview>=3.0.4",
   # The pH hydrogen engine must complete ACE/NME cappings (#524).
   "pdbfixer>=1.11",
   # Operational public alignment-row indexing is available since 1.80 (#524).
@@ -83,8 +81,6 @@ test = [
 ]
 docs = [
   "nbformat>=5.1.3",
-  # Interactive contact-map generation for the NGLView documentation.
-  "plotly",
   "sphinx",
   "pydata-sphinx-theme",
   "myst-nb",

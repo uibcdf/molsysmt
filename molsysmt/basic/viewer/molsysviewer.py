@@ -19,10 +19,8 @@ def view(
         f_locals = None
         for frame_info in stack():
             f_locals = frame_info.frame.f_locals
-            if "molsysviewer_htmlfile" in f_locals or "nglview_htmlfile" in f_locals:
-                htmlfile = f_locals.pop("molsysviewer_htmlfile", None) or f_locals.pop(
-                    "nglview_htmlfile", None
-                )
+            if "molsysviewer_htmlfile" in f_locals:
+                htmlfile = f_locals.pop("molsysviewer_htmlfile")
                 break
 
         resolved_path = None

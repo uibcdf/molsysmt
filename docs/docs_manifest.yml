@@ -939,11 +939,6 @@ sections:
             agents_file: docs/content/user/tools/form/class/viewers/molsysviewer_MolSysView.ipynb.AGENTS.md
             description: Reviewed external-form declarations and immutable implementation/alias links, source ownership, units, supported molecular copying/selection and explicit unavailable/GPU/renderer limits.
             status: pending_review
-          - name: reviewed_nglview_NGLWidget_references
-            file: docs/content/user/tools/form/class/viewers/nglview_NGLWidget.ipynb
-            agents_file: docs/content/user/tools/form/class/viewers/nglview_NGLWidget.ipynb.AGENTS.md
-            description: Reviewed external-form declarations and immutable implementation/alias links, source ownership, units, supported molecular copying/selection and explicit unavailable/GPU/renderer limits.
-            status: pending_review
           - name: pdb_reader_context
             file: docs/content/user/tools/form/file/file_pdb.ipynb
             agents_file: docs/content/user/tools/form/file/file_pdb.ipynb.AGENTS.md
@@ -1269,9 +1264,6 @@ sections:
       - name: building_complex_dimers
         file: docs/content/user/cookbook/building_complex_dimers.ipynb
         agents_file: docs/content/user/cookbook/building_complex_dimers.ipynb.AGENTS.md
-      - name: spectacular_visualizations
-        file: docs/content/user/cookbook/spectacular_visualizations.ipynb
-        agents_file: docs/content/user/cookbook/spectacular_visualizations.ipynb.AGENTS.md
       - name: simulation_workflow
         description: OpenMM setup and dynamics, native minimization ownership, and complete-model atomic force reading with explicit structure and unit contracts.
         file: docs/content/user/cookbook/simulation_workflow.ipynb

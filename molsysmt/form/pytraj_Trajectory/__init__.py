@@ -33,5 +33,4 @@ _convert_to = {
     "molsysmt.Topology": "to_molsysmt_Topology",
     "molsysmt.Structures": "to_molsysmt_Structures",
     "pytraj.Topology": "to_pytraj_Topology",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
 }

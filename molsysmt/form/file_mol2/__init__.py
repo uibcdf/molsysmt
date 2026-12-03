@@ -37,7 +37,6 @@ _convert_to = {
     "openmm.Topology": "to_openmm_Topology",
     "openmm.Modeller": "to_openmm_Modeller",
     "parmed.Structure": "to_parmed_Structure",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
 }
 
 

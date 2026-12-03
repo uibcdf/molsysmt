@@ -54,7 +54,7 @@ def test_concatenate_flat_structure_indices_are_per_system(traj_pentalanine_h5_m
 
 def test_concatenate_accepts_multiple_topology_free_xtc_sources(md_1u19_pdb_molsys):
     """A native topology can lead several coordinate-only trajectory sources."""
-    xtc = msm.systems["nglview"]["md_1u19.xtc"]
+    xtc = msm.systems["rhodopsin"]["md_1u19.xtc"]
     result = msm.concatenate_structures(
         [md_1u19_pdb_molsys, xtc, xtc],
         structure_indices=[[0], [0, 1], [2, 3]],

@@ -34,7 +34,6 @@ _convert_to = {
     "openmm.Topology": "to_openmm_Topology",
     "openmm.Modeller": "to_openmm_Modeller",
     "mdtraj.Trajectory": "to_mdtraj_Trajectory",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
 }
 
 

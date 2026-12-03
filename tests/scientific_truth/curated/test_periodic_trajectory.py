@@ -15,8 +15,8 @@ from MDAnalysis.lib.distances import calc_bonds  # noqa: E402
 def test_multiframe_mic_distances_agree_with_both_oracles(external_float32_atol):
     """Compare boundary-spanning CA pairs in three trajectory frames."""
 
-    gro = systems["nglview"]["md_1u19.gro"]
-    xtc = systems["nglview"]["md_1u19.xtc"]
+    gro = systems["rhodopsin"]["md_1u19.gro"]
+    xtc = systems["rhodopsin"]["md_1u19.xtc"]
     structure_indices = [0, 25, 50]
     pairs = np.array([[226, 5538], [248, 5538], [226, 5514]], dtype=np.int64)
 

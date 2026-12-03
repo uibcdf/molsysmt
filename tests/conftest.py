@@ -255,14 +255,14 @@ def _base_t4_written_pdb_text(_base_t4_pdb_molsys):
 
 @pytest.fixture(scope="session")
 def _base_md_1u19_pdb_molsys():
-    molsys = msm.convert(systems["nglview"]["md_1u19.pdb"], to_form="molsysmt.MolSys")
+    molsys = msm.convert(systems["rhodopsin"]["md_1u19.pdb"], to_form="molsysmt.MolSys")
     assert molsys is not None
     return molsys
 
 
 @pytest.fixture(scope="session")
 def _base_md_1u19_pdb_text():
-    pdb_text = msm.convert(systems["nglview"]["md_1u19.pdb"], to_form="string:pdb_text")
+    pdb_text = msm.convert(systems["rhodopsin"]["md_1u19.pdb"], to_form="string:pdb_text")
     assert pdb_text is not None
     return pdb_text
 
@@ -678,7 +678,7 @@ def md_1u19_pdb_molsys(_base_md_1u19_pdb_molsys):
 
 @pytest.fixture()
 def md_1u19_pdb_file():
-    return systems["nglview"]["md_1u19.pdb"]
+    return systems["rhodopsin"]["md_1u19.pdb"]
 
 
 @pytest.fixture()
@@ -904,22 +904,3 @@ def partial_declared_inventory_molsys():
             [f"declared-{prefix}-{i}" for i in range(len(table))], dtype="string"
         )
     return molsys
-
-
-@pytest.fixture
-def nglview_ensemble_widget(builder_pdb_molsys):
-    """Provide three structures and close the owned NGL widget after use."""
-    pytest.importorskip("nglview")
-    import numpy as np
-
-    from molsysmt import pyunitwizard as puw
-    from molsysmt.native import Structures
-
-    molsys = builder_pdb_molsys.copy()
-    coordinates = puw.get_value(molsys.structures.coordinates, to_unit="nm")[:1]
-    coordinates = np.concatenate([coordinates, coordinates + 0.2, coordinates + 0.4])
-    molsys.structures = Structures(coordinates=puw.quantity(coordinates, "nm"))
-    widget = msm.convert(molsys, to_form="nglview.NGLWidget")
-    widget.frame = 1
-    yield widget
-    widget.close()

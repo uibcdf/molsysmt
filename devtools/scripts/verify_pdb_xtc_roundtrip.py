@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+from importlib.resources import files
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -16,6 +17,13 @@ REFERENCE_SHA256 = {
     "md_1u19.pdb": "e449c380b9eb7921910922eaa97495a1a300a4e1d4a5cdaecedba7a1843740d0",
     "md_1u19.xtc": "8279bc6723a4b2e70d6ef3e83fbbcaeb3f981d80546ef4195b7b1d7ba5815af1",
 }
+
+
+def reference_files():
+    return {
+        "md_1u19.pdb": files("molsysmt.data.pdb").joinpath("md_1u19.pdb"),
+        "md_1u19.xtc": files("molsysmt.data.xtc").joinpath("md_1u19.xtc"),
+    }
 
 
 def fixture_hashes(data):
@@ -32,7 +40,7 @@ def fixture_hashes(data):
 def write(directory):
     if directory.exists():
         raise FileExistsError(directory)
-    data = msm.systems["nglview"]
+    data = reference_files()
     hashes = fixture_hashes(data)
     pdb, xtc = data["md_1u19.pdb"], data["md_1u19.xtc"]
     source_indices = msm.select(pdb, selection='atom_name=="CA"')
@@ -63,7 +71,7 @@ def check_values(actual, expected):
 
 
 def verify(directory, *, require_hashes=False):
-    data = msm.systems["nglview"]
+    data = reference_files()
     hashes = fixture_hashes(data)
     manifest = directory / "source_sha256.json"
     if require_hashes or manifest.exists():

@@ -40,7 +40,6 @@ ignore:
   - "molsysmt/form/mmtf_MMTFDecoder/get_topological_attributes.py"
   - "molsysmt/form/molsysmt_GROFileHandler/get_topological_attributes.py"
   - "molsysmt/form/molsysmt_TopologyDict/get_topological_attributes.py"
-  - "molsysmt/form/nglview_NGLWidget/get_topological_attributes.py"
   - "molsysmt/form/openff_Molecule/get_topological_attributes.py"
   - "molsysmt/form/openff_Topology/get_topological_attributes.py"
   - "molsysmt/form/pdbfixer_PDBFixer/get_topological_attributes.py"

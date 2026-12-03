@@ -35,7 +35,7 @@ When you need to look up function signatures, tutorials, or usage examples for s
 - **{doc}`Physchem <../../tools/physchem/index>`**: Physical and chemical observables, including SASA, with method-specific prerequisites.
 - **{doc}`Interactions <../../tools/interactions/index>`**: Sparse named analyses, occurrence queries and experimental detector profiles.
 - **{doc}`Elements <../../tools/element/index>`**: Selection and manipulation by atom, group, component, molecule, or chain.
-- **{doc}`Third Party <../../tools/third_party/index>`**: Specialized bridges to OpenMM, MDAnalysis, MDTraj, ParmEd, RDKit, and NGLView.
+- **{doc}`Third Party <../../tools/third_party/index>`**: Specialized bridges to OpenMM, MDAnalysis, MDTraj, ParmEd, and RDKit.
 
 ---
 
@@ -50,7 +50,7 @@ If you want a systematic, step-by-step training curriculum from beginner to adva
 ---
 
 ## Showcase
-If you are interested in exploring complex integrations and interactive visualization workflows, browse the **{doc}`Showcase <../../../showcase/index>`**. It features end-to-end demonstration notebooks showing seamless interoperation with OpenMM simulations, MDAnalysis trajectory processing, RDKit chemoinformatics, and 3D web rendering via MolSysViewer and NGLView.
+If you are interested in exploring complex integrations and interactive visualization workflows, browse the **{doc}`Showcase <../../../showcase/index>`**. It features end-to-end demonstration notebooks showing seamless interoperation with OpenMM simulations, MDAnalysis trajectory processing, RDKit chemoinformatics, and 3D web rendering via MolSysViewer.
 
 ---
 

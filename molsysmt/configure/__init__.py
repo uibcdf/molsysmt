@@ -56,18 +56,6 @@ selection_shortcuts = {
     }
 }
 
-# Sphinx
-
-# Is sphinx working?
-# from os import environ
-# _sphinx_is_working = ('SPHINXWORKING' in environ)
-# del(environ)
-#
-## NGLview
-# _view_from_htmlfiles=False
-# if _sphinx_is_working:
-#    _view_from_htmlfiles=True
-
 # Optimization
 large_list_length = 10000
 

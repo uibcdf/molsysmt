@@ -50,7 +50,6 @@ _convert_to = {
     "molsysmt.MolSysBuilder": "to_molsysmt_MolSysBuilder",
     "molsysmt.MolSysDict": "to_molsysmt_MolSysDict",
     "networkx.Graph": "to_networkx_Graph",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
     "molsysviewer.MolSysView": "to_molsysviewer_MolSysView",
     "openmm.Context": "to_openmm_Context",
     "openmm.Topology": "to_openmm_Topology",

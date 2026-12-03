@@ -35,9 +35,7 @@ dependencies:
 - ipywidgets
 - py-mmcif >=1.1.1
 # Documentation-only contact-map generation; not a runtime engine.
-- plotly
 - anywidget
-- nglview>=3.0.4
 - pytest
 - pytest-receptor=1.1.0
 - pytest-cov

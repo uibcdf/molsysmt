@@ -18,7 +18,7 @@ installed runtime gate failed with the resolved MolSysViewer host. The
 resumed regression reached a result for all 33,076 collected cases and
 also passed the 118 registered scientific cases. The Viewer integration
 still has 32 collection errors and 3,250 failing or errored cases in the
-installed profile. NGLView is deprecated in MolSysMT 0.24.
+installed profile. MolSysMT 0.24 development has retired NGLView.
 BindingMT verified the supplied AMBER triplet workflow through
 `estimate_mm_gbsa`. The loop panel has recovery outcomes for 20 of 24
 combinations. PDBFixer produced zero admissible candidates in eight cases,

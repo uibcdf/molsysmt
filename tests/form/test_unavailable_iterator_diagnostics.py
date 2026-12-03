@@ -227,18 +227,6 @@ ROUTES = [
         "networkx.Graph",
     ),
     (
-        "molsysmt.form.nglview_NGLWidget.iterators",
-        "StructuresIterator",
-        "__next__",
-        "nglview.NGLWidget",
-    ),
-    (
-        "molsysmt.form.nglview_NGLWidget.iterators",
-        "TopologyIterator",
-        "__next__",
-        "nglview.NGLWidget",
-    ),
-    (
         "molsysmt.form.openff_Molecule.iterators",
         "StructuresIterator",
         "__next__",

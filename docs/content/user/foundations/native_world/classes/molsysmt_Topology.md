@@ -115,9 +115,6 @@ topology_only = msm.convert(topology, to_form="molsysmt.MolSys")
 The resulting container preserves the topology with absent chemistry and an
 empty Structures container without coordinates or observations. This is
 useful when a workflow needs the central native container before coordinates are available.
-A three-dimensional viewer has a stricter contract: converting a topology to
-`nglview.NGLWidget` requires explicit `coordinates=` because MolSysMT does not fabricate a
-geometry for a topology-only system.
 
 For an external `openmm.Topology` without recorded edges, conversion to MolSys
 can infer available intra-group template bonds. These are marked inferred and

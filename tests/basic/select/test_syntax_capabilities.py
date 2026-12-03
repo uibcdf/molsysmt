@@ -20,7 +20,6 @@ def test_declared_directions_match_the_dispatch_tables():
         "MolSysMT",
         "MDTraj",
         "MDAnalysis",
-        "NGLView",
     )
 
 
@@ -31,8 +30,6 @@ def test_supported_syntaxes_reports_both_directions():
     assert not observed.loc["MolSysMT", "Translation output"]
     assert observed.loc["MDTraj", "Selection input"]
     assert observed.loc["MDTraj", "Translation output"]
-    assert not observed.loc["NGLView", "Selection input"]
-    assert observed.loc["NGLView", "Translation output"]
 
 
 def test_historical_registry_module_keeps_public_report_callable():
@@ -52,7 +49,7 @@ def test_unimplemented_input_syntaxes_are_rejected_during_digestion(
         msm.select(t4_h5msm_molsys, selection="all", syntax=syntax)
 
 
-@pytest.mark.parametrize("to_syntax", ["Amber", "ParmEd", "MolSysMT_NEW", "MDAnalysis"])
+@pytest.mark.parametrize("to_syntax", ["Amber", "ParmEd", "MolSysMT_NEW", "MDAnalysis", "NGLView"])
 def test_unimplemented_output_syntaxes_are_rejected_during_digestion(
     t4_h5msm_molsys,
     to_syntax,
@@ -61,6 +58,5 @@ def test_unimplemented_output_syntaxes_are_rejected_during_digestion(
         msm.select(t4_h5msm_molsys, selection=[0, 1], to_syntax=to_syntax)
 
 
-def test_mdtraj_and_nglview_output_directions_are_executable(t4_h5msm_molsys):
+def test_mdtraj_output_direction_is_executable(t4_h5msm_molsys):
     assert msm.select(t4_h5msm_molsys, [0, 1], to_syntax="MDTraj") == "index 0 1"
-    assert msm.select(t4_h5msm_molsys, [0, 1], to_syntax="NGLView") == "@0,1"

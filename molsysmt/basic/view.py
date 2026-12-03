@@ -17,7 +17,7 @@ def view(
     Visualizing a molecular system.
 
     Create a viewer widget, optionally loading a molecular system. None creates
-    an empty workspace with MolSysViewer or NGLView, without a molecular payload.
+    an empty workspace with MolSysViewer, without a molecular payload.
 
 
     Parameters
@@ -32,9 +32,8 @@ def view(
         Structure indices (0-based) to include or process.
         Without a system, only 'all', None or a flat empty sequence is valid.
     viewer : str, default='MolSysViewer'
-        'MolSysViewer' or 'NGLView', matched case-insensitively. An explicit None
-        reads configure.default_viewer; omitting the argument uses MolSysViewer.
-        The NGLView backend is deprecated since MolSysMT 0.24.
+        'MolSysViewer', matched case-insensitively. An explicit None reads
+        configure.default_viewer.
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     skip_digestion : bool, default=False
@@ -43,8 +42,7 @@ def view(
     Returns
     -------
     object
-        Visualization widget returned by the selected viewer. For `'MolSysViewer'`, this is a
-        `molsysviewer.MolSysView` instance. For `'NGLView'`, this is an `nglview.NGLWidget` instance.
+        A `molsysviewer.MolSysView` visualization widget.
 
 
     Raises
@@ -53,8 +51,7 @@ def view(
         If the source or controls are invalid, including a malformed selection,
         an out-of-range index, or an expression/nonempty axis without a system.
     LibraryNotFoundError
-        If the selected viewer dependency is unavailable. Other backends are not
-        imported or selected as an automatic fallback.
+        If MolSysViewer is unavailable.
 
 
     Notes
@@ -150,16 +147,6 @@ def view(
         )
         structure_indices = validate_structure_indices(
             molecular_system, structure_indices, "molsysmt.view"
-        )
-
-    if viewer == "NGLView":
-        from molsysmt._private.smonitor import warn
-        from molsysmt._private.smonitor.warnings import NGLViewDeprecationWarning
-
-        warn(
-            NGLViewDeprecationWarning(),
-            caller="molsysmt.basic.view",
-            stacklevel=3 if skip_digestion else 5,
         )
 
     return _dict_view[viewer](

@@ -33,7 +33,6 @@ omit =
     */form/mmcif_PdbxContainers_DataContainer/get_topological_attributes.py
     */form/molsysmt_GROFileHandler/get_topological_attributes.py
     */form/molsysmt_TopologyDict/get_topological_attributes.py
-    */form/nglview_NGLWidget/get_topological_attributes.py
     */form/openff_Molecule/get_topological_attributes.py
     */form/openff_Topology/get_topological_attributes.py
     # Forms piped to openmm.Topology:

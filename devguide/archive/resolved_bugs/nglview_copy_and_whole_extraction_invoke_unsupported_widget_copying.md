@@ -7,7 +7,7 @@ closed: 2026-11-13
 severity: medium
 verification: reproduced
 area: [form, extract]
-guard: tests/form/nglview_NGLWidget/test_independent_copy.py
+guard: tests/basic/view/test_empty_view_contract.py::test_nglview_routes_are_retired
 normative:
 blocked_by: []
 supersedes: []
@@ -99,3 +99,9 @@ and [current form contract](../../forms_and_conversions.md). This closes the
 reported mechanism, not every conversion/scientific/performance capability.
 CuPy, complete-source/scientific gates, installed final-pair acceptance and
 publication remain outside this scope.
+
+## Guard retirement (2026-12-02)
+
+MolSysMT retired NGLView during 0.24 development. The original guard was
+`tests/form/nglview_NGLWidget/test_independent_copy.py`. Its replacement checks that MolSysMT rejects the retired
+viewer and conversion target and that the helper package is absent.

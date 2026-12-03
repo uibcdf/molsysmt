@@ -227,7 +227,6 @@ def validate() -> int:
         "molsysmt.third_party.openmm.forces": msm.third_party.openmm.forces,
         "molsysmt.third_party.openmm.platforms": msm.third_party.openmm.platforms,
         "molsysmt.third_party.openmm.reporters": msm.third_party.openmm.reporters,
-        "molsysmt.third_party.nglview": msm.third_party.nglview,
     }
     # Discover the public lazy families so adding a detector cannot silently
     # bypass lifecycle validation. Import failures remain visible to the gate.

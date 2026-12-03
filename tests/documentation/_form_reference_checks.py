@@ -312,7 +312,6 @@ _REMAINING_CLASS_OPERATIONS = {
         "get_structural_attributes",
         "get_mechanical_attributes",
     },
-    "nglview_NGLWidget": _FILE_HOOKS,
 }
 _EXTERNAL_CLASS_OPERATIONS.update(_REMAINING_CLASS_OPERATIONS)
 _EXTERNAL_CLASS_FOLDERS = {
@@ -322,7 +321,6 @@ _EXTERNAL_CLASS_FOLDERS = {
     "networkx_Graph": "others",
     "pdbfixer_PDBFixer": "others",
     "molsysviewer_MolSysView": "viewers",
-    "nglview_NGLWidget": "viewers",
 }
 # Reviewed alias declarations link to module headers, not invented definitions.
 _SHARED_OPERATION_MODULES = {

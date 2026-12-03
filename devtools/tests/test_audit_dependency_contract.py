@@ -166,7 +166,7 @@ def test_conda_provider_requires_its_declared_channel(contract_tree, channels, m
         ('["pytraj", "pytraj"]', "declares a capability more than once"),
         ('["not_a_provider"]', "unknown Conda provider capability not_a_provider"),
         ('["pytraj>=2.0.6"]', "unknown Conda provider capability pytraj>=2.0.6"),
-        ('["nglview"]', "is not a soft Conda-only provider"),
+        ('["mdtraj"]', "is not a soft Conda-only provider"),
     ],
 )
 def test_conda_provider_inventory_uses_unique_known_capabilities(
@@ -311,7 +311,7 @@ def test_another_required_conda_provider_uses_its_own_registry_route(contract_tr
             "unknown provider-requirements capability",
         ),
         (
-            '[tool.molsysmt.provider-requirements]\n"nglview" = "nglview>=3.0.4"',
+            '[tool.molsysmt.provider-requirements]\n"mdtraj" = "mdtraj>=1.11.0"',
             "is not Conda-only",
         ),
         (
@@ -608,7 +608,7 @@ def test_required_optional_provider_must_have_a_public_declaration(contract_tree
 def test_invalid_optional_coverage_declarations_fail(contract_tree, value):
     _replace(
         contract_tree / "devtools/dependency_contract.toml",
-        'optional_required = ["mdtraj", "pyparsing", "openmm", "pdbfixer", "mdanalysis", "rdkit", "parmed", "biopython", "nglview"]',
+        'optional_required = ["mdtraj", "pyparsing", "openmm", "pdbfixer", "mdanalysis", "rdkit", "parmed", "biopython"]',
         f"optional_required = {value}",
     )
     assert any(
