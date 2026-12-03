@@ -16,9 +16,18 @@ builds at that revision passed the installed H5MSM and paired 1U19
 controls. Their archives and Rust binaries differ, and the wider
 installed runtime gate failed with the resolved MolSysViewer host. The
 resumed regression reached a result for all 33,076 collected cases and
-also passed the 118 registered scientific cases. The Viewer integration
-still has 32 collection errors and 3,250 failing or errored cases in the
-installed profile. MolSysMT 0.24 development has retired NGLView.
+also passed the 118 registered scientific cases. That run reported 32
+Viewer collection errors and 3,250 failing or errored Viewer cases.
+MolSysMT 0.24 development has retired NGLView.
+
+The 3 December trial built `cc7242edd` twice with the same pinned Viewer
+artifact. All four installed profiles passed the public runtime checks,
+and both 1U19 samples agreed with the reference and each other. The Rust
+extension and the package payload files matched byte for byte. The Conda archives
+still differ in packaging timestamps. Repeat the complete installed suite
+on the exact candidate before tagging.
+[December 3 receipts](../devtools/data/conda_reproducibility_024_20261203.json)
+
 BindingMT verified the supplied AMBER triplet workflow through
 `estimate_mm_gbsa`. The loop panel has recovery outcomes for 20 of 24
 combinations. PDBFixer produced zero admissible candidates in eight cases,

@@ -350,7 +350,7 @@ the Python import path. The test ran outside the source tree and loaded
 MolSysMT and its Rust extension from each original Conda prefix. This
 isolates the earlier Viewer compatibility failure to the resolved
 provider pairing. The next installed qualification requires a recorded
-compatible Viewer artifact and two new MolSysMT archives.
+compatible Viewer artifact and two new MolSysMT archives, as tested below.
 [Public-runtime verifier](../devtools/scripts/validate_installed_molsysmt.py)
 
 The archived pair differed only in modification times for 3,619 tar
@@ -385,6 +385,30 @@ requirements and ABI3 setting. The existing Conda builder writes a wall-clock
 timestamp into its index. Compare the unmodified archives and the native
 extension after both installations pass. Each installation must identify
 the same Viewer archive and load resources matching the pinned wheel.
+
+### Installed development trial on 3 December
+
+Two independent Linux ABI3 builds from `cc7242edd` produced
+`0.23.0+1124.gcc7242edd`. Both Python 3.14.10 profiles of each archive
+passed the installed API, package identity and dependency checks. The core
+profiles reopened H5MSM 1.0 and reported absent MDTraj correctly. The two
+MDTraj profiles agreed with the independent 1U19 reference and each other
+for 348 atoms and structure order `[2, 0, 2]`. The build and host package
+plans matched. The four installations used the same pinned Viewer archive,
+and the dependency archive sets matched between builds for each profile.
+The runtime profiles reused the channel-corrected dependency metadata from
+the previous successful solves. In particular, the corrected `xcb-util-wm`
+record permits the installed `libxcb` version.
+
+The Rust extension was byte-identical across builds. The package payload
+files, variant-input JSON and pip source URL also matched. The Conda
+archives have distinct SHA-256 digests. Their two differing file contents
+are the Conda index's build timestamp and the source-directory timestamp in
+a rendered recipe comment. Another 3,553 entries differ in tar modification
+times. The release candidate still needs the exact-commit installed suite
+and a decision on normalizing packaging timestamps.
+[Archive and installed receipts](../devtools/data/conda_reproducibility_024_20261203.json) ·
+[Ixtlilton release](https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/1#issuecomment-13452)
 
 ## Starting point and work order
 
