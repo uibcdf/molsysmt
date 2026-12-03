@@ -11,9 +11,11 @@ Explicit 0.5 exchange depends on the receiving reader's layer support.
 Both torsion editors now respect the assigned chemical state when deriving
 moving atoms. On 5XJH they reject rotation about the disulfide-constrained
 axis and achieve the requested angle with the open state assigned. The
-two clean checkouts at `0771b0d7c` passed Conda metadata preflight, and
-the 118 scientific cases passed on that revision. The two installed
-builds, paired 1U19 replay and full regression run await an admitted turn.
+118 scientific cases passed at `0771b0d7c`. Two independent Linux Conda
+builds at that revision passed the installed H5MSM and paired 1U19
+controls. Their archives and Rust binaries differ, and the wider
+installed runtime gate failed with the resolved MolSysViewer host.
+The full regression run remains pending.
 BindingMT verified the supplied AMBER triplet workflow through
 `estimate_mm_gbsa`. The loop panel has recovery outcomes for 20 of 24
 combinations. PDBFixer produced zero admissible candidates in eight cases,

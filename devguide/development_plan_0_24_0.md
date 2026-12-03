@@ -42,8 +42,8 @@ source atom positions, XTC steps and times exactly, and every coordinate and
 box vector to 0.000001 nm. Two source-generated samples passed the paired
 check. Offsetting one coordinate in opposite directions by 0.00000075 nm
 kept each sample within tolerance of the reference and made their direct
-comparison fail. The two clean installed-build repeats remain part of
-qualification. [Executable recipe](../devtools/scripts/verify_pdb_xtc_roundtrip.py) ·
+comparison fail. The two clean Conda installations also passed against
+the reference and each other. [Executable recipe](../devtools/scripts/verify_pdb_xtc_roundtrip.py) ·
 [Positive and negative controls](../tests/conversion_truth/test_pdb_xtc_composition.py)
 
 The development writer also emitted matching 0.5 and 1.0 files with atom
@@ -263,12 +263,23 @@ outside each checkout and use the existing ABI3 variant and
 `--no-anaconda-upload`. The installed verifier checks the resulting
 package and imported versions.
 
-The two detached checkouts at `0771b0d7c` have independent copies of the
-same tracked tree. The metadata preflight matched version
-`0.23.0+1112.g0771b0d7c` on both and verified identical runtime
-requirements with and without the development override. Compilation,
-installation and the 1U19 comparison still await an admitted Ixtlilton
-turn. [Site turn record](https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/1)
+Ixtlilton compiled two Linux ABI3 Conda archives from independent
+checkouts of `0771b0d7c`. Both archives installed as
+`0.23.0+1112.g0771b0d7c` on Python 3.14.10 and had matching host, build and
+installed dependency plans. The installed core profiles passed H5MSM 1.0
+reopening and the missing MDTraj diagnostic. Both profiles with MDTraj
+passed 1U19 against the reference and each other. The broader installed
+runtime gate failed in all four profiles because the resolved
+MolSysViewer 0.24.0 host lacks the closed-view lifecycle required by the
+registered tools.
+
+The two archives have different SHA-256 digests. Eight members differ in
+contents, including the Rust extension, and another 3,619 differ in
+archive-member metadata. The Rust extension includes the corresponding
+Conda build paths and differs in `.text`, `.rodata` and `.rela.dyn`.
+Byte-for-byte reproducibility remains open.
+[Conda and 1U19 results](../devtools/data/conda_reproducibility_024_20261202.json) ·
+[Site turn record](https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/1)
 
 ```bash
 python3.14 devtools/scripts/verify_molsysmt_conda_build.py verify "$first_archive" --python "$first_prefix/bin/python"

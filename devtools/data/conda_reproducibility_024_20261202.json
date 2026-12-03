@@ -1,0 +1,138 @@
+{
+  "date": "2026-12-02",
+  "source": "0771b0d7c46bdaea7b096d0728f6d2be11c05515",
+  "source_tree": "a9e6515f5207f8fbab1e779b0c9566c79aa43c47",
+  "source_version": "0.23.0+1112.g0771b0d7c",
+  "scope": "Two independent Linux ABI3 development builds and clean Python 3.14 Conda installations. Archives were kept local.",
+  "conda_build_version": "26.9.1",
+  "archive_comparison": {
+    "archives": [
+      {
+        "name": "molsysmt-0.23.0+1112.g0771b0d7c-pyabi3h03bb3b7_0.conda",
+        "sha256": "2a3fb83c9dc2fe9d21afd4371b2ce5aa626e3179dbee08a601465330376c1008"
+      },
+      {
+        "name": "molsysmt-0.23.0+1112.g0771b0d7c-pyabi3h03bb3b7_0.conda",
+        "sha256": "54eb416d14429de5df123ac04a2ea746b7d3cdaf35d20a04aaf98bada7b83ae0"
+      }
+    ],
+    "byte_identical": false,
+    "changed_components": [
+      "info",
+      "pkg"
+    ],
+    "content_differences": [
+      "info/info/hash_input.json",
+      "info/info/index.json",
+      "info/info/paths.json",
+      "info/info/recipe/conda_build_config.yaml",
+      "info/info/recipe/meta.yaml",
+      "pkg/site-packages/molsysmt-0.23.0+1112.g0771b0d7c.dist-info/RECORD",
+      "pkg/site-packages/molsysmt-0.23.0+1112.g0771b0d7c.dist-info/direct_url.json",
+      "pkg/site-packages/molsysmt/_rust.abi3.so"
+    ],
+    "members_with_archive_metadata_changes_only": 3619,
+    "native_extension_differences": {
+      "sections_with_different_contents": [
+        ".text",
+        ".rodata",
+        ".rela.dyn"
+      ],
+      "embedded_conda_workspace_path_occurrences_per_build": 94
+    }
+  },
+  "matching_host_and_build_package_plans": true,
+  "matching_installed_dependency_manifests": {
+    "core": true,
+    "mdtraj": true
+  },
+  "installed": {
+    "a": {
+      "core": {
+        "python": "3.14.10",
+        "version": "0.23.0+1112.g0771b0d7c",
+        "installed_archive_files": {
+          "site-packages/molsysmt/__init__.py": "4a74eead2bf62b0b39c7cc10e736cfa67cf85272126e5e7418f6421862d00b9c",
+          "site-packages/molsysmt/_version.py": "6d7dc663ef86d2b3b08b90058d928868e46826a65cb166c0e9259bd0fbad723d",
+          "site-packages/molsysmt/basic/convert.py": "a822c010927af9fed57ca2156d61a2cc98902609b05149ccea05d144f845d650",
+          "site-packages/molsysmt/_rust.abi3.so": "2edc17c9a59e3352ac2e5149620cd79d7395985b56ac1b678ccb5bcbf74a571b"
+        },
+        "pip_check_passed": true,
+        "public_runtime_gate_exit_code": 1,
+        "viewer_distribution": "molsysviewer-0.24.0-py_1",
+        "native_h5msm_1_0_round_trip": true,
+        "missing_mdtraj_diagnostic": true
+      },
+      "mdtraj": {
+        "python": "3.14.10",
+        "version": "0.23.0+1112.g0771b0d7c",
+        "installed_archive_files": {
+          "site-packages/molsysmt/__init__.py": "4a74eead2bf62b0b39c7cc10e736cfa67cf85272126e5e7418f6421862d00b9c",
+          "site-packages/molsysmt/_version.py": "6d7dc663ef86d2b3b08b90058d928868e46826a65cb166c0e9259bd0fbad723d",
+          "site-packages/molsysmt/basic/convert.py": "a822c010927af9fed57ca2156d61a2cc98902609b05149ccea05d144f845d650",
+          "site-packages/molsysmt/_rust.abi3.so": "2edc17c9a59e3352ac2e5149620cd79d7395985b56ac1b678ccb5bcbf74a571b"
+        },
+        "pip_check_passed": true,
+        "public_runtime_gate_exit_code": 1,
+        "viewer_distribution": "molsysviewer-0.24.0-py_1",
+        "1u19_matches_reference": true
+      }
+    },
+    "b": {
+      "core": {
+        "python": "3.14.10",
+        "version": "0.23.0+1112.g0771b0d7c",
+        "installed_archive_files": {
+          "site-packages/molsysmt/__init__.py": "4a74eead2bf62b0b39c7cc10e736cfa67cf85272126e5e7418f6421862d00b9c",
+          "site-packages/molsysmt/_version.py": "6d7dc663ef86d2b3b08b90058d928868e46826a65cb166c0e9259bd0fbad723d",
+          "site-packages/molsysmt/basic/convert.py": "a822c010927af9fed57ca2156d61a2cc98902609b05149ccea05d144f845d650",
+          "site-packages/molsysmt/_rust.abi3.so": "0672ff1a8fdc63b65e2573cfc36b786cfddec447fd288e24b74f29627326d47f"
+        },
+        "pip_check_passed": true,
+        "public_runtime_gate_exit_code": 1,
+        "viewer_distribution": "molsysviewer-0.24.0-py_1",
+        "native_h5msm_1_0_round_trip": true,
+        "missing_mdtraj_diagnostic": true
+      },
+      "mdtraj": {
+        "python": "3.14.10",
+        "version": "0.23.0+1112.g0771b0d7c",
+        "installed_archive_files": {
+          "site-packages/molsysmt/__init__.py": "4a74eead2bf62b0b39c7cc10e736cfa67cf85272126e5e7418f6421862d00b9c",
+          "site-packages/molsysmt/_version.py": "6d7dc663ef86d2b3b08b90058d928868e46826a65cb166c0e9259bd0fbad723d",
+          "site-packages/molsysmt/basic/convert.py": "a822c010927af9fed57ca2156d61a2cc98902609b05149ccea05d144f845d650",
+          "site-packages/molsysmt/_rust.abi3.so": "0672ff1a8fdc63b65e2573cfc36b786cfddec447fd288e24b74f29627326d47f"
+        },
+        "pip_check_passed": true,
+        "public_runtime_gate_exit_code": 1,
+        "viewer_distribution": "molsysviewer-0.24.0-py_1",
+        "1u19_matches_reference": true
+      }
+    }
+  },
+  "replay_1u19": {
+    "matching_fixture_sha256": {
+      "md_1u19.pdb": "e449c380b9eb7921910922eaa97495a1a300a4e1d4a5cdaecedba7a1843740d0",
+      "md_1u19.xtc": "8279bc6723a4b2e70d6ef3e83fbbcaeb3f981d80546ef4195b7b1d7ba5815af1"
+    },
+    "n_atoms": 348,
+    "structure_indices": [
+      2,
+      0,
+      2
+    ],
+    "xtc_steps": [
+      20000,
+      0,
+      20000
+    ],
+    "times_ps": [
+      40,
+      0,
+      40
+    ],
+    "coordinates_and_box_tolerance_nm": 1e-06,
+    "matches_independent_reference": true,
+    "both_installations_agree": true
+  }
+}
