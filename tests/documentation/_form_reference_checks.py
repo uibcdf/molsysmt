@@ -9,6 +9,10 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGES = Path("docs/content/user/tools/form/class/molsysmt")
+_SOURCE_REPOSITORIES = (
+    r"https://(?:github\.com/uibcdf/molsysmt/blob|"
+    r"git\.uibcdf\.org/MolI/molsysmt/src/commit)"
+)
 _EXTERNAL_CLASS_OPERATIONS = {
     "biopython_Seq": {
         "__init__",
@@ -363,6 +367,15 @@ def _declared_converters(adapter, directory):
     return declarations
 
 
+def _source_relative_path(url):
+    match = re.fullmatch(
+        rf"{_SOURCE_REPOSITORIES}/[a-f0-9]{{40}}/(?P<path>[^#?]+)",
+        url.split("#", 1)[0],
+    )
+    assert match, url
+    return Path(match["path"])
+
+
 def _assert_native_form_reference_contract(name):
     is_file = name in _FILE_OPERATIONS
     is_string = name in _STRING_OPERATIONS
@@ -395,13 +408,11 @@ def _assert_native_form_reference_contract(name):
     assert re.findall(
         r"\*\*(\d+) registered direct conversion routes\*\*", conversions
     ) == [str(len(converters))]
-    links = re.findall(r"\]\((https://github.com/uibcdf/molsysmt/blob/[^)]+)\)", source)
+    links = re.findall(rf"\]\(({_SOURCE_REPOSITORIES}/[^)]+)\)", source)
     observed = set()
     for url in links:
         parsed = urlsplit(url)
-        parts = parsed.path.split("/")
-        assert re.fullmatch(r"[a-f0-9]{40}", parts[4])
-        path = Path(*parts[5:])
+        path = _source_relative_path(url)
         assert path in expected and (ROOT / path).is_file()
         source_lines = (ROOT / path).read_text().splitlines()
         has_content = any(line.strip() for line in source_lines)
@@ -495,7 +506,8 @@ def _assert_rendered_native_form_references(html_root, name):
     expected_operations = {
         href
         for href in expected
-        if Path(urlsplit(href).path).stem in contract["operation_names"] - {"__init__"}
+        if _source_relative_path(href).stem
+        in contract["operation_names"] - {"__init__"}
     }
     assert {
         node["href"] for node in tables[1].find_all("a", href=True)
@@ -503,7 +515,7 @@ def _assert_rendered_native_form_references(html_root, name):
     assert {node["href"] for node in tables[2].find_all("a", href=True)} == {
         href
         for href in expected
-        if Path(*urlsplit(href).path.split("/")[5:]) in contract["converter_files"]
+        if _source_relative_path(href) in contract["converter_files"]
     }
     local = set()
     for href in hrefs:
