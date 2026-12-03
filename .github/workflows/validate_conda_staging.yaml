@@ -7,7 +7,7 @@ on:
       molsysmt_version:
         description: Exact MolSysMT version in the selected channel
         required: true
-        default: 1.0.0
+        default: 0.24.0
         type: string
       molsysviewer_version:
         description: Exact MolSysViewer version in the selected channel
