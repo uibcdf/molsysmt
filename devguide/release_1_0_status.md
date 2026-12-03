@@ -14,8 +14,11 @@ axis and achieve the requested angle with the open state assigned. The
 118 scientific cases passed at `0771b0d7c`. Two independent Linux Conda
 builds at that revision passed the installed H5MSM and paired 1U19
 controls. Their archives and Rust binaries differ, and the wider
-installed runtime gate failed with the resolved MolSysViewer host.
-The full regression run remains pending.
+installed runtime gate failed with the resolved MolSysViewer host. The
+resumed regression reached a result for all 33,076 collected cases and
+also passed the 118 registered scientific cases. The Viewer integration
+still has 32 collection errors and 3,250 failing or errored cases in the
+installed profile. NGLView is deprecated in MolSysMT 0.24.
 BindingMT verified the supplied AMBER triplet workflow through
 `estimate_mm_gbsa`. The loop panel has recovery outcomes for 20 of 24
 combinations. PDBFixer produced zero admissible candidates in eight cases,

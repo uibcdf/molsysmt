@@ -286,6 +286,28 @@ Byte-for-byte reproducibility remains open.
 [Conda and 1U19 results](../devtools/data/conda_reproducibility_024_20261202.json) ·
 [Site turn record](https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/1)
 
+The default pytest selection against verified package A reached a result
+for all 33,076 collected cases across fresh processes. The recorded
+outcomes were 29,628 passes, 182 skips, 2,456 failures and 810 execution
+errors. The resolved Viewer host also produced 32 distinct collection
+errors. The add-on suite accounted for 3,250 failing or errored cases.
+The 118 registered scientific cases passed in the installed environment.
+
+Two processes aborted during OpenMM context creation. The affected
+nonbonded-energy module passed all 36 cases in a fresh process under the
+same limits. An independent NGLView 4.0.1 probe retained 12 remote-call
+threads after creating and closing six widgets. The terminal continuation
+reported all remaining cases and peaked at 123 tasks. The cause of both
+OpenMM aborts remains open.
+
+The other 16 failing cases had targeted follow-up. The docking case passed
+with the verified Rust extension on its explicit source subprocess route.
+Ten prepared-system checkpoint cases passed with the test helpers available
+to their otherwise isolated readers. The five cases covering stale form
+references passed in the 97-case run at the documentation correction.
+The original outcomes remain in the receipt.
+[Full-suite results](../devtools/data/conda_reproducibility_024_20261202.json)
+
 ```bash
 python3.14 devtools/scripts/verify_molsysmt_conda_build.py verify "$first_archive" --python "$first_prefix/bin/python"
 python3.14 devtools/scripts/verify_molsysmt_conda_build.py verify "$second_archive" --python "$second_prefix/bin/python"

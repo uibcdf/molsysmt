@@ -134,5 +134,148 @@
     "coordinates_and_box_tolerance_nm": 1e-06,
     "matches_independent_reference": true,
     "both_installations_agree": true
+  },
+  "full_suite": {
+    "source": "0771b0d7c46bdaea7b096d0728f6d2be11c05515",
+    "archive_sha256": "2a3fb83c9dc2fe9d21afd4371b2ce5aa626e3179dbee08a601465330376c1008",
+    "python": "3.14.10",
+    "pytest_receptor": "1.1.0",
+    "installed_nglview": "4.0.1",
+    "installed_openmm": "8.6.1",
+    "execution": "Default pytest selection against the verified installation. Python subprocesses used safe path handling. Test case IDs with completed teardown were excluded from each continuation and the coverage union has no repeated test case IDs.",
+    "selected_cases": 33076,
+    "raw_outcomes": {
+      "passed": 29628,
+      "skipped": 182,
+      "failed": 2456,
+      "error": 810
+    },
+    "distinct_collection_errors": 32,
+    "collection_error_scope": "tests/molsysviewer_molsysmt",
+    "failing_cases_by_scope": {
+      "tests/conversion_truth": 1,
+      "tests/documentation": 5,
+      "tests/molsysviewer_molsysmt": 3250,
+      "tests/native": 10
+    },
+    "stages": {
+      "aborted-stage-one-full-suite": {
+        "completed": 15882,
+        "outcomes": {
+          "passed": 15813,
+          "skipped": 63,
+          "failed": 6
+        },
+        "collection_errors": 32,
+        "events_sha256": "fa62f6d333ddab6d3759f57393af441762c2dd6ad9e0365afa389d1a53b0360d",
+        "exit_code": 134
+      },
+      "aborted-stage-two-full-suite": {
+        "completed": 4899,
+        "outcomes": {
+          "passed": 4878,
+          "skipped": 21
+        },
+        "collection_errors": 32,
+        "events_sha256": "2222dafd01901b9a9737be41440d4902860fd9d01b3557fabe1d70b9469e6fe3",
+        "exit_code": 134
+      },
+      "openmm-isolated": {
+        "completed": 36,
+        "outcomes": {
+          "passed": 36
+        },
+        "collection_errors": 0,
+        "events_sha256": "4e43d40aa3171f3eecbf36c7ca611b566a8ba556a86c332fd93dbf0675d304c8",
+        "receptor_terminal": {
+          "complete": true,
+          "counts": {
+            "collected": 36,
+            "deselected": 0,
+            "errors": 0,
+            "executed": 36,
+            "failed": 0,
+            "not_executed": 0,
+            "passed": 36,
+            "reruns": 0,
+            "skipped": 0,
+            "subtests": {},
+            "warnings": 1,
+            "xfailed": 0,
+            "xpassed": 0
+          }
+        },
+        "exit_code": 0
+      },
+      "full-suite": {
+        "completed": 12259,
+        "outcomes": {
+          "passed": 8901,
+          "error": 810,
+          "failed": 2450,
+          "skipped": 98
+        },
+        "collection_errors": 32,
+        "events_sha256": "93a56bbf273f9dc2696fdf765f608ef15a7754c393640b1bedbcd867c7522792",
+        "receptor_terminal": {
+          "complete": true,
+          "counts": {
+            "collected": 12259,
+            "deselected": 20857,
+            "errors": 810,
+            "executed": 12291,
+            "failed": 2482,
+            "not_executed": 0,
+            "passed": 8901,
+            "reruns": 0,
+            "skipped": 98,
+            "subtests": {},
+            "warnings": 388,
+            "xfailed": 0,
+            "xpassed": 0
+          }
+        },
+        "exit_code": 1
+      }
+    },
+    "scientific_reference_cases": {
+      "registered_nodes": 75,
+      "passed": 118
+    },
+    "terminal_junit_sha256": "2ac57ca9aba64ca87bb5e680df3906f8c2d84358f9bfec3378a484e95ef9d08e",
+    "terminal_service_peak_tasks": 123,
+    "terminal_service_peak_memory_bytes": 2738270208,
+    "terminal_service_pids_limit_hits": 0,
+    "nglview_widget_thread_probe": {
+      "nglview": "4.0.1",
+      "openmm": "8.6.1",
+      "threads_before": {
+        "_MainThread": 1
+      },
+      "threads_after": {
+        "_MainThread": 1,
+        "RemoteCallThread": 12
+      },
+      "widgets_created_and_closed": 6
+    },
+    "targeted_follow_up": {
+      "docking_source_subprocess_with_identical_rust_extension": {
+        "passed": 1,
+        "original_failures": 1
+      },
+      "prepared_checkpoint_readers_with_test_only_imports": {
+        "passed": 10,
+        "original_failures": 10
+      },
+      "form_documentation_references": {
+        "correction_commit": "71883bd7b",
+        "passed": 97,
+        "original_failures": 5
+      },
+      "nglview_deprecation": {
+        "implementation_commit": "a86005d02",
+        "passed": 83
+      }
+    }
   }
 }
