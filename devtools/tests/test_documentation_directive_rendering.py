@@ -249,7 +249,9 @@ def test_third_party_trees_keep_distinct_targets_and_navigation(build, legacy):
         "api/third_party/openmm/api_openmm",
     ]
     assert {tuple(tree["includefiles"]) for tree in child_tree} == {
-        ("api/third_party/openmm/autosummary/molsysmt.third_party.openmm.build_parameterized_system",),
+        (
+            "api/third_party/openmm/autosummary/molsysmt.third_party.openmm.build_parameterized_system",
+        ),
         tuple(
             f"api/third_party/openmm/{part}/api_{part}"
             for part in ("forces", "platforms", "reporters")
@@ -267,16 +269,18 @@ def test_bond_tutorial_links_to_existing_native_bond_editing_guide(build, legacy
     block = next(
         block["text"] for block in _dropdown_blocks(text) if block["kind"] == "seealso"
     )
-    target_path = "content/user/foundations/native_world/classes/molsysmt_Topology"
-    target = (ROOT / f"docs/{target_path}.md").read_text()
+    chemical_states = (
+        "content/user/foundations/native_world/classes/molsysmt_ChemicalStates"
+    )
+    target = (ROOT / f"docs/{chemical_states}.md").read_text()
     if legacy:
         block = block.replace(
-            "user-foundations-native-world-classes-molsysmt-topology",
+            "user-foundations-native-world-classes-molsysmt-chemicalstates",
             "Tutorial_Add_bonds",
         )
-    # Use the real target header, not a fabricated label for the missing tutorial.
+    # Use the real header from the domain that owns manual bond editing.
     extra = {
-        target_path + ".md": "---\norphan: true\n---\n\n"
+        chemical_states + ".md": "---\norphan: true\n---\n\n"
         + target.split("\n\n", 1)[0]
         + "\n"
     }
@@ -295,8 +299,8 @@ def test_bond_tutorial_links_to_existing_native_bond_editing_guide(build, legacy
         return
     assert warnings == ""
     tree = app.env.get_doctree("index")
-    assert "Topology.add_bonds" in tree.astext()
-    assert f'href="{target_path}.html' in html
+    assert "ChemicalStates.add_bonds" in tree.astext()
+    assert f'href="{chemical_states}.html' in html
 
 
 @pytest.mark.parametrize(
