@@ -46,6 +46,8 @@ decision history and handoff.
 
 - Find the reviewed source SHAs, provisional builds and proposed dispatch
   refs in the [candidate-input packet](pre_1_0_contract_closeout.md#molsysviewer-confirmation).
+- Find and verify large inputs kept outside Git in the
+  [shared development data guide](shared_development_data.md).
 - Check whether a new finding belongs in 1.0 against the
   [frozen scope](release_1_0_scope.md).
 - Verify the required checks and the conditions for Diego's review in the

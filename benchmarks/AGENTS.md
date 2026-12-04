@@ -2,6 +2,9 @@
 
 Follow the root `AGENTS.md` and `MOLSYSSUITE_GUIDE.md`. For performance disposition,
 follow [the accepted advisory policy](../devguide/benchmarking/performance_policy.md).
+Use the [shared development data guide](../devguide/shared_development_data.md)
+to locate and verify benchmark inputs kept outside Git. Write benchmark outputs
+to private run scratch.
 
 - Keep scientifically correct implementations available regardless of relative
   speed. Efficiency measurements are advisory, including comparisons with third

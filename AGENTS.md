@@ -145,6 +145,16 @@ adoption are tracked by `uibcdf/molsyssuite#61`; the central rollout is pending.
   scales exactly to the criterion and not one step past it. Review every new gate against
   the question *what conforming output would satisfy this without doing the work?*
 
+## Shared development data
+
+- Store reusable development inputs kept outside Git in the site's
+  `molsysmt/local_data/` directory. Ixtlilton uses `/fast_data_2/MolI` as the
+  site root. Follow the [shared data guide](devguide/shared_development_data.md)
+  for dataset versions, SHA-256 verification and the `moli-users` permissions.
+- Use the shared files as input. Create any modified copy in private run
+  scratch. Keep environments, build caches and transient outputs in private
+  scratch to keep the shared datasets reproducible.
+
 ## Local reporting tools
 
 When adding or removing source modules in `molsysviewer_molsysmt`, update the
