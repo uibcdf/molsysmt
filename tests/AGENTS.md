@@ -20,6 +20,9 @@ It refines the global testing rules in the repository root `AGENTS.md`.
 - For explicit validation with larger inputs kept outside Git, verify and use
   the dataset in the [shared development data guide](../devguide/shared_development_data.md).
   Use private run scratch for any modified inputs or outputs.
+- Prefer pytest-managed temporary directories for generated fixtures. Use the
+  [resource lifecycle guide](../devguide/local_resource_lifecycle.md) for
+  disposable test environments and retained validation receipts.
 - Reuse shared molecular systems defined in `tests/conftest.py` whenever possible instead of recreating fixtures inside individual tests; add new systems there so they can be shared. Keep conversion-specific tests that intentionally exercise downloads or form detection untouched (for example, `string_pdb` or `string_pdb_id` cases).
 - Keep tests deterministic: avoid reliance on network access, random seeds without control, or non-reproducible external state.
 - Mark truly slow or optional tests with appropriate pytest markers if needed (for example, `@pytest.mark.slow`), and avoid making the default test suite excessively long.

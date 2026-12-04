@@ -5,6 +5,8 @@ follow [the accepted advisory policy](../devguide/benchmarking/performance_polic
 Use the [shared development data guide](../devguide/shared_development_data.md)
 to locate and verify benchmark inputs kept outside Git. Write benchmark outputs
 to private run scratch.
+Apply the [resource lifecycle guide](../devguide/local_resource_lifecycle.md)
+when closing benchmark runs and retiring their environments and caches.
 
 - Keep scientifically correct implementations available regardless of relative
   speed. Efficiency measurements are advisory, including comparisons with third

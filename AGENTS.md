@@ -155,6 +155,17 @@ adoption are tracked by `uibcdf/molsyssuite#61`; the central rollout is pending.
   scratch. Keep environments, build caches and transient outputs in private
   scratch to keep the shared datasets reproducible.
 
+## Temporary environments and caches
+
+- Create disposable environments, package caches and build directories in
+  per-run private scratch. In Ixtlilton, use the operator's directory under
+  `/fast_data_2/scratch`. Follow the
+  [resource lifecycle guide](devguide/local_resource_lifecycle.md).
+- At the end of the last required run, keep its receipts and exact artifacts,
+  verify that its jobs have exited, and remove disposable environments and
+  caches. Record the owner, purpose and removal condition of anything held
+  for a later run.
+
 ## Local reporting tools
 
 When adding or removing source modules in `molsysviewer_molsysmt`, update the

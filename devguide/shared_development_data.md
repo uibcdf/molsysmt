@@ -89,5 +89,7 @@ an active validation references. Use a fresh copy whenever a consumer writes
 to an input.
 
 Keep compiled environments, disposable build products, package caches and
-developer credentials in private scratch. Store a retained receipt alongside
-the inputs only when it supports a reproducible check.
+developer credentials in private scratch. Follow the
+[resource lifecycle guide](local_resource_lifecycle.md) to retire run-scoped
+environments and caches. Store a retained receipt alongside the inputs when
+it supports a reproducible check.
