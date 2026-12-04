@@ -24,6 +24,16 @@ platform gaps when hosted validation resumes or before the next release
 decision. [Integration record](https://git.uibcdf.org/MolI/molsysmt/pulls/716) ·
 [Forgejo validation recovery](https://git.uibcdf.org/MolI/MolI-git/issues/9)
 
+The source-tag run selects the OpenBLAS profile used for the committed
+peptide lesson scene and forces OpenMM to use CPU. The exploratory MKL
+profile produced a different peptide conformation while meeting the lesson's
+backbone-torsion and bond-length checks. A proposed deterministic tie rule
+reconciled that scene but caused the native Val-to-Pro mutation control to
+leave three heavy atoms unbuilt. The release candidate retains the original
+builder. Keep cross-BLAS peptide reproducibility open for a later correction
+that passes both controls. [Course scene test](../tests/documentation/test_peptide_synthesis_course.py) ·
+[Mutation controls](../tests/build/mutate/test_mutate_engine_MolSysMT.py)
+
 ## Implementation on 2 December
 
 The public AMBER reader now requires the complete particle inventory in
