@@ -48,10 +48,9 @@ its matrix and cutoff explicit and works on an empty open view. Native
 experimental limits and independent results remain unchanged.
 This is source exposure and bounded receiving, not unconditional scientific or package compatibility.
 
-The explicit `view.addons.molsysmt.pbc` namespace also provides ten box queries
-and factories. Only `has_pbc` binds the current system; box/length/angle inputs
-remain explicit for the other nine. The same namespace adds three coordinate
-editors: `wrap_to_pbc`, `wrap_to_mic` and `unwrap`, with native independent
+The explicit `view.addons.molsysmt.pbc` namespace also provides eleven box utilities.
+Only `has_pbc` binds the current system. The other ten take explicit inputs.
+The same namespace adds three coordinate editors: `wrap_to_pbc`, `wrap_to_mic` and `unwrap`, with native independent
 outputs or managed in-place updates. Centered in-place wrapping is received through the native #467 repair; see
 the periodic sections for units and precise limits.
 
@@ -652,8 +651,8 @@ trusted-call contract; it does not bypass view lifetime checks.
 Use `tools.pbc.has_pbc()` to query the current primary system. This retains
 MolSysMT's first-structure criterion, including scientific edits pending scene
 synchronization. It does not aggregate every structure or add a structure filter.
-The other nine utilities keep their explicit scientific inputs. A box or a
-factory result never assigns itself to `view.molsys`.
+The other ten utilities keep their explicit scientific inputs and return
+independent results.
 
 ```python
 import numpy as np
@@ -700,8 +699,22 @@ with msv.new_view() as empty:
         shape="rhombic dodecahedral", length="3 nm",
     )
     independent_volume = pbc.get_volume_from_box(independent_box)
+    triclinic = np.array([[2., 0., 0.], [1.75, 1., 0.], [0., 0., 3.]])
+    reduced = pbc.reduce_triclinic_box(triclinic, return_report=True)
+    basis = reduced["report"]["basis_transform"][0]
+    np.testing.assert_allclose(
+        basis @ triclinic, puw.get_value(reduced["box"], to_unit="nm")[0]
+    )
     assert empty.molsys is None
 ```
+
+The experimental `reduce_triclinic_box` utility takes an aligned
+lower-triangular box with a positive diagonal. Plain arrays are in nm, and
+the returned quantity follows your active unit policy. With
+`return_report=True`, you receive the reduced box, the integer basis maps
+and native method attribution. Use the inverse map to express saved
+fractional coordinates or periodic images in the new basis. See
+{ref}`the native basis reduction guide <Tutorial_Reduce_triclinic_box>`.
 
 Explicit-input utilities work before loading a system while the owning view
 remains open. Their inputs stay caller-owned and must remain stable during the
@@ -1407,6 +1420,11 @@ for the provider's complete model, streaming and memory contract.
 ### Relaxing coordinates
 
 `potential_energy_minimization` delegates the native OpenMM L-BFGS operation.
+Use `force_tolerance` with units of energy per length and `max_iterations`
+to control stopping. With `return_report=True`, the result dictionary holds
+`molecular_system` and the native convergence `report`. For managed in-place
+minimization, `molecular_system` is `None` and the report is still returned.
+
 Its default `in_place=False` returns an independent molecular system. Keep that
 result deliberately; the current view is preserved:
 
@@ -3266,7 +3284,7 @@ Eight further native readers are available under `view.addons.molsysmt.build`:
 | `get_missing_heavy_atoms` | Exact supported amino-acid templates; numeric selection addresses groups. Unsupported chemistry is not certified. |
 | `get_missing_terminal_cappings` | Missing terminal OXT within the selected group scope. A partial selection can define a different apparent terminus. |
 | `get_non_standard_residues` | Native standard-name suggestions; no replacement, graph validation or preparation. Unknown groups may be absent from the report. |
-| `get_missing_residues` | Comparison against an explicit chain-ID-to-name-list reference; returned chain indices/insertion positions belong to the selected subsystem. |
+| `get_missing_residues` | Comparison against a reference sequence. The optional native report links selected chains and gap flanks to the input hierarchy. |
 | `get_missing_bonds` | Heuristic missing source-atom pairs from templates/geometry, using singular `structure_index` where applicable. |
 | `get_disulfide_bonds` | Distance-based sulfur candidate pairs from one structure; these may already be declared bonds. |
 | `has_hydrogens` | Presence of any selected indexed hydrogen, not hydrogen completeness or correct protonation. |
@@ -3284,16 +3302,26 @@ with msv.demo["181L"] as view:
         element="group", selection="chain_index==0", group_name=True,
     )
     reference = {chain_id: names + ["ASN", "LEU"]}
-    assert tools.get_missing_residues(sequence=reference) == {
-        (0, len(names)): ["ASN", "LEU"],
-    }
+    missing = tools.get_missing_residues(sequence=reference)
+    assert missing == {(0, len(names)): ["ASN", "LEU"]}
+    missing_with_report, report = tools.get_missing_residues(
+        sequence=reference, return_report=True,
+    )
+    assert missing_with_report == missing
+    assert report["reference_source"] == "explicit"
     candidates = tools.get_missing_bonds(structure_index=0, pbc=False)
     sulfur_candidates = tools.get_disulfide_bonds(structure_index=0, pbc=False)
 ```
 
-The bound input is the resident MolSys, not its original PDB/BCIF source file.
-Without an explicit usable sequence, the native missing-residue reader warns and
-returns `{}`. Do not interpret that result as evidence of a complete sequence.
+The reader uses the loaded MolSys and accepts an explicit reference sequence.
+By default it returns a dictionary whose chain indices and insertion positions
+belong to the selected subsystem. With `return_report=True`, the MolSysMT engine
+returns `(missing, report)` with source-chain and flanking-group indices, plus
+reference coverage. When the reference is unavailable, the default call
+warns and returns an empty mapping. Report mode gives the empty mapping
+alongside `reference_source="unavailable"` and the unevaluated chains. See
+{ref}`Reporting source positions <user-tools-build-missing-residue-report>`.
+
 Selection syntax, engine choices, cutoffs, units, PBC and provider rejection stay
 native. Numeric group selection in the first three readers differs from atom
 selection in the two bond readers. No visible-structure substitution occurs.
@@ -3693,6 +3721,8 @@ can materialize trajectory coordinates.
 own chemistry, conversion and preservation limits. It is not an automatic
 fallback and currently supports only intersection attribute policy here. The
 native engine's multi-state and strict-loss rejections remain explicit.
+The add-on forwards the optional keyword `side_chain_method` to the native
+engine contract. Its default is `None`.
 With the native engine, `return_report=True` returns the native dictionary with
 `molecular_system` and `report` unchanged. The report includes source-to-output
 and output-to-source atom maps and placement evidence; newly generated atoms
@@ -5017,6 +5047,11 @@ Viewer scene/session save or a browser download.
 - `read_axis_sizes(filename)` reads declared axis sizes from schema metadata,
   without materializing domain arrays. Equal sizes do not establish correspondence
   or full payload validity.
+- `read_structure_column(filename, name, structure_indices="all")` is an
+  experimental reader for one named scalar column in an H5MSM 1.0 file. It
+  reads the requested rows in order, including repeats, without loading
+  coordinates or other column payloads. The report includes values, stored
+  units, coverage, current status and provenance.
 - `write_layers(output_filename, *, topology=None, chemical_states=None,
   structures=None, molecular_mechanics=None, mechanics_n_atoms=None,
   format_version="1.0", interactions=None, associations=None)` writes only explicit
@@ -5042,6 +5077,7 @@ inputs/files must remain stable during calls; the view's molecular edit lock doe
 not lock those resources. See {func}`molsysmt.h5msm.read`,
 {func}`molsysmt.h5msm.write`, {func}`molsysmt.h5msm.read_layers`,
 {func}`molsysmt.h5msm.write_layers`, {func}`molsysmt.h5msm.read_axis_sizes`,
+{func}`molsysmt.h5msm.read_structure_column`,
 {func}`molsysmt.h5msm.append_structures`,
 {func}`molsysmt.h5msm.migrate_04_to_05` and {func}`molsysmt.h5msm.migrate_to_05`.
 
@@ -5061,6 +5097,15 @@ with TemporaryDirectory() as directory, msv.new_view() as view:
     restored = files.read(path)
     assert restored.structures.n_structures == 4
     assert restored.topology is None and view.molsys is None
+
+    columns_path = Path(directory) / "columns.h5msm"
+    times.set_column("replica", ["A", "B"])
+    files.write_layers(columns_path, structures=times)
+    rows = files.read_structure_column(
+        columns_path, "replica", structure_indices=[1, 0, 1]
+    )
+    assert rows["values"].tolist() == ["B", "A", "B"]
+    assert view.molsys is None
 ```
 
 ## Inspecting submitted FASTA records without admitting a molecular system

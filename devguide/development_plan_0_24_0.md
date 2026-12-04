@@ -17,9 +17,8 @@ release checks. Keep the candidate SHA and the execution receipts with the
 integration record.
 
 The Linux Python 3.11–3.13, macOS and Windows lanes are deferred for this tag.
-The release record reports Linux x86-64 with Python 3.14 as the tested scope.
-Any package publication requires validation of the exact files for its
-distribution route. The exception is limited to this source tag. Review the
+Publish only the Forgejo source tag. Report Linux x86-64 with Python 3.14
+as the tested scope. Conda build and publication are outside this checkpoint. The exception is limited to this source tag. Review the
 platform gaps when hosted validation resumes or before the next release
 decision. [Integration record](https://git.uibcdf.org/MolI/molsysmt/pulls/716) ·
 [Forgejo validation recovery](https://git.uibcdf.org/MolI/MolI-git/issues/9)
@@ -437,12 +436,12 @@ and a decision on normalizing packaging timestamps.
 [Archive and installed receipts](../devtools/data/conda_reproducibility_024_20261203.json) ·
 [Ixtlilton release](https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/1#issuecomment-13452)
 
-### Viewer 0.25.0 Linux rehearsal on 3 December
+### MolSysViewer 0.25.0 Linux rehearsal on 3 December
 
 The pre-integration rehearsal of `Interactions.temporal_presence()` passed
-on Linux x86-64 with Python 3.14.10. The installed wheels passed 82 Viewer
+on Linux x86-64 with Python 3.14.10. The installed wheels passed 82 MolSysViewer
 tests and 23 OpenCASTp tests. Chromium 158.0.8127.88 loaded the installed
-Viewer runtime. The TcTIM contact gave 50% with uniform weights and 66.67%
+MolSysViewer runtime. The TcTIM contact gave 50% with uniform weights and 66.67%
 with explicit weights. The viewer distinguished observed, evaluated-absent,
 unevaluated and excluded structures and selected atoms `[0, 1, 1912]`.
 
@@ -453,14 +452,87 @@ unevaluated and excluded structures and selected atoms `[0, 1, 1912]`.
 | OpenCASTp `0.1.0+349.g169c15d` | `169c15db967fae8a329fb521c2b4198203da1df3` | `828b247b8dd0da0a9b6ab38ee0f55f978fb2282b64c7be73b5f6f9eff857f210` |
 
 The OpenCASTp source commit has parent `ced98cb0e6fba4835dad626eacc13d8ea3334d77`.
-The Viewer rehearsal retains `linux-review-receipt.json` under
+The MolSysViewer rehearsal retains `linux-review-receipt.json` under
 `build/0.25-rehearsal/qualification/`, with SHA-256
 `47ef4f5015b193db6d9c59aad252cb026c81cc8b64ad8e539a3237652d7869d5`.
 The three wheel hashes and the JavaScript bundle hash were independently
 verified. The installed Conda matrix for the final pair remains pending. It
-requires the integrated MolSysMT 0.24.0 revision and the accepted Viewer
+requires the integrated MolSysMT 0.24.0 revision and the accepted MolSysViewer
 0.25.0 candidate. [MolSysMT PR #716](https://git.uibcdf.org/MolI/molsysmt/pulls/716) ·
 [Exact-artifact release gate](release_gate.md#4-native-conda-artifacts)
+
+### Source tag qualification on 4 December
+
+Linux x86-64 with CPython 3.14.10, NumPy OpenBLAS and OpenMM CPU covered all
+35,656 default cases at `bfec329934989852be31cf8d212e101b073a116b`. The initial
+process aborted in OpenMM Reference context creation. The continuation ran
+all 14,955 cases without completed results. Across both processes, 35,523
+passed, 126 were skipped and seven failed. All 118 registered scientific
+cases passed. The 29,581 cases outside `tests/molsysviewer_molsysmt/` had no
+failures.
+
+The seven add-on failures cover the missing-residue, heavy-atom repair and
+minimization signatures, the periodic namespace inventory, the inherited
+doctest count, and distance display after session recovery with the MolSysViewer
+review wheel. The recovery control passed with the CI-pinned MolSysViewer revision
+`5164f13bb503625dbe65f3b657ab5260feadcb65`. The source tag remains pending.
+[Ixtlilton outcome and coverage digest](https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/1#issuecomment-13573)
+
+MolSysViewer reproduced the distance error with the review wheel from `3796c9e4`
+and with its `0.25.0` source tag `8d016bbc`. The exported state retained
+structure 2 as active and preserved the complete distance series.
+`export_state()` serialized the distance for structure 0 (1.818515133 Å),
+while `measurements.info()` reported the distance for structure 2
+(1.857738286 Å). MolSysViewer verified the correction at
+`fa474207bcc3fc5b227e5e1dbaa06a3f0f801c29` with the installed MolSysMT review
+wheel from `3b9ecaf4a`. The MolSysMT candidate `bfec3299` also passed
+`test_ensemble_interactions_and_nonconsecutive_recovery` in a targeted
+Linux/Python 3.14.10 run with the corrected MolSysViewer source. The correction
+is local to MolSysViewer and the CI pin remains `5164f13b`. Six other
+failures remained at this checkpoint.
+
+### Issue and pull request review on 4 December
+
+The release candidate includes the temporal-presence implementation from
+[#716](https://git.uibcdf.org/MolI/molsysmt/pulls/716). The scientific
+matrix already includes the update proposed in
+[#704](https://git.uibcdf.org/MolI/molsysmt/pulls/704). The add-on review
+incorporates the changes from
+[#698](https://git.uibcdf.org/MolI/molsysmt/pulls/698),
+[#700](https://git.uibcdf.org/MolI/molsysmt/pulls/700) and
+[#705](https://git.uibcdf.org/MolI/molsysmt/pulls/705), forwards the
+native minimization options and checks inherited doctests against the
+native examples. The H5MSM inventory also requires the named structure
+column reader from [#697](https://git.uibcdf.org/MolI/molsysmt/pulls/697),
+which is covered by a file round trip with reordered and repeated rows.
+
+The add-on inventory records five deferred Build routes.
+They are `add_missing_residues`, `add_missing_virtual_sites`,
+`assess_peptide_junctions`,
+`get_missing_residue_coordinates_from_template` and `model_missing_loop`.
+Review these routes and the Jupyter installed receiver when the Studio
+add-on qualification resumes.
+[#695](https://git.uibcdf.org/MolI/molsysmt/issues/695) ·
+[#699](https://git.uibcdf.org/MolI/molsysmt/pulls/699) ·
+[#701](https://git.uibcdf.org/MolI/molsysmt/pulls/701) ·
+[#696](https://git.uibcdf.org/MolI/molsysmt/pulls/696)
+
+The mapped AMBER import and parameter inheritance reached BindingMT in
+[#711](https://git.uibcdf.org/MolI/molsysmt/issues/711). Per-context
+accelerator options remain a separate request in
+[#715](https://git.uibcdf.org/MolI/molsysmt/issues/715). The fixed-state
+receptor preparations from
+[#702](https://git.uibcdf.org/MolI/molsysmt/issues/702) reached their
+consumer with the observed occurrence IDs. Physical accessibility remains
+an open scientific question. New loop engines remain on
+[#689](https://git.uibcdf.org/MolI/molsysmt/issues/689). Collantes ECI and
+surface area retain their provisional scope pending primary-source
+verification. [ECI](pending_bugs/collantes_eci_charge_semantics.md) ·
+[Surface area](pending_bugs/physchem_surface_area_unit_contract.md)
+
+The source tag uses the documented MolSysViewer CI revision `5164f13b`.
+The separate MolSysViewer `0.25.0` source tag has the measurement export
+defect described above.
 
 ## Starting point and work order
 

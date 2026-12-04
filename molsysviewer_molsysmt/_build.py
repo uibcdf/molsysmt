@@ -533,6 +533,7 @@ class _BuildTools:
         syntax="MolSysMT",
         engine="MolSysMT",
         *,
+        return_report=False,
         skip_digestion=False,
     ):
         return self._call(
@@ -542,6 +543,7 @@ class _BuildTools:
                 "selection": selection,
                 "syntax": syntax,
                 "engine": engine,
+                "return_report": return_report,
             },
         )
 
@@ -828,6 +830,7 @@ class _BuildTools:
         *,
         attribute_policy="intersection",
         return_report=False,
+        side_chain_method=None,
     ):
         return self._call(
             "add_missing_heavy_atoms",
@@ -838,6 +841,7 @@ class _BuildTools:
                 "skip_digestion": skip_digestion,
                 "attribute_policy": attribute_policy,
                 "return_report": return_report,
+                "side_chain_method": side_chain_method,
             },
         )
 

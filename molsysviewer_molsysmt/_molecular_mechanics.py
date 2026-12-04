@@ -20,7 +20,8 @@ def _mechanical_documentation(name, *, bind_primary):
                 "defers scene projection only; sync_view() completes pending "
                 "work without repeating minimization. Native in_place=False "
                 "returns an independent system without adoption, regardless "
-                "of this flag.\n"
+                "of this flag. With return_report=True, the result dictionary "
+                "keeps the native convergence report for either ownership mode.\n"
                 "skip_digestion : bool, keyword-only, default=False\n"
                 "    Control addon digestion only. The native minimizer has "
                 "no declared escape hatch and always receives ordinary "
@@ -318,6 +319,9 @@ class _MolecularMechanicsTools:
         in_place=False,
         verbose=False,
         *,
+        force_tolerance=None,
+        max_iterations=0,
+        return_report=False,
         update_view=True,
         skip_digestion=False,
     ):
@@ -331,6 +335,9 @@ class _MolecularMechanicsTools:
                 "to_form": to_form,
                 "in_place": in_place,
                 "verbose": verbose,
+                "force_tolerance": force_tolerance,
+                "max_iterations": max_iterations,
+                "return_report": return_report,
             },
             update_view,
             module="molecular_mechanics",

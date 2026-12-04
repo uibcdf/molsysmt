@@ -3,6 +3,15 @@
 from devtools.scripts.audit_molsysviewer_tools_api import collect_inventory
 
 
+def test_pbc_inventory_exposes_native_triclinic_box_reduction():
+    inventory = collect_inventory()
+    rows = {row["path"]: row for row in inventory["functions"]}
+    route = rows["pbc.reduce_triclinic_box"]
+    assert route["exposed"]
+    assert route["input_kind"] == "explicit_inputs"
+    assert inventory["modules"]["pbc"]["missing"] == []
+
+
 def test_inventory_records_real_complete_and_missing_public_routes():
     inventory = collect_inventory()
     rows = {row["path"]: row for row in inventory["functions"]}
@@ -54,18 +63,9 @@ def test_inventory_records_real_complete_and_missing_public_routes():
         "basic.concatenate_structures",
         "basic.merge",
         "basic.permute_atoms",
-        "h5msm.read",
-        "h5msm.write",
-        "h5msm.read_layers",
-        "h5msm.read_axis_sizes",
-        "h5msm.write_layers",
-        "h5msm.append_structures",
-        "h5msm.migrate_04_to_05",
-        "h5msm.migrate_to_05",
     ]:
         assert rows[path]["exposed"]
     assert "basic.compose_atom_maps" not in rows
-    assert inventory["modules"]["h5msm"]["missing"] == []
     for name in (
         "get_donor_atoms",
         "get_acceptor_atoms",
@@ -100,7 +100,14 @@ def test_inventory_records_real_complete_and_missing_public_routes():
     assert rows["build.make_water_box"]["input_kind"] == "explicit_inputs"
     assert rows["build.add_ions"]["exposed"]
     assert rows["build.add_ions"]["input_kind"] == "primary"
-    assert inventory["modules"]["build"]["missing"] == []
+    # MolSysMT 0.24.0 defers these Build routes under Forgejo issue #695.
+    assert inventory["modules"]["build"]["missing"] == [
+        "build.add_missing_residues",
+        "build.add_missing_virtual_sites",
+        "build.assess_peptide_junctions",
+        "build.get_missing_residue_coordinates_from_template",
+        "build.model_missing_loop",
+    ]
     assert rows["build.assess_protonation"]["exposed"]
     assert rows["build.assess_protonation"]["input_kind"] == "primary"
     assert inventory["modules"]["topology"]["missing"] == []
@@ -268,13 +275,11 @@ def test_inventory_records_real_complete_and_missing_public_routes():
         "structure.get_distance_clusters": "explicit_inputs",
         "structure.get_pairwise_rmsd": "primary",
         "chemical_states.normalize_indexed_hydrogen_policy": "primary",
-        "h5msm.read_axis_sizes": "explicit_inputs",
     }.items():
         assert rows[path]["exposed"]
         assert rows[path]["input_kind"] == kind
     assert inventory["modules"]["structure"]["missing"] == []
     assert inventory["modules"]["chemical_states"]["missing"] == []
-    assert "h5msm.arg_digest" not in rows
     assert (
         rows["hbonds.get_buch_hbonds"]["implementation"]
         == rows["interactions.hbonds.get_buch_hbonds"]["implementation"]
@@ -287,3 +292,25 @@ def test_inventory_records_real_complete_and_missing_public_routes():
         ]
         assert counts["exposed_paths"] == sum(row["exposed"] for row in actual)
         assert all(row["signature"].startswith("(") for row in actual)
+
+
+def test_h5msm_inventory_exposes_all_native_file_routes():
+    inventory = collect_inventory()
+    rows = {row["path"]: row for row in inventory["functions"]}
+    for path in (
+        "h5msm.read",
+        "h5msm.write",
+        "h5msm.read_layers",
+        "h5msm.read_axis_sizes",
+        "h5msm.read_structure_column",
+        "h5msm.write_layers",
+        "h5msm.append_structures",
+        "h5msm.migrate_04_to_05",
+        "h5msm.migrate_to_05",
+    ):
+        assert rows[path]["exposed"]
+        assert rows[path]["input_kind"] == (
+            "primary" if path == "h5msm.write" else "explicit_inputs"
+        )
+    assert inventory["modules"]["h5msm"]["missing"] == []
+    assert "h5msm.arg_digest" not in rows

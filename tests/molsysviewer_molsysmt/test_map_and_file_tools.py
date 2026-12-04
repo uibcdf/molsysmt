@@ -31,6 +31,7 @@ PATHS = [
             "write",
             "read_layers",
             "read_axis_sizes",
+            "read_structure_column",
             "write_layers",
             "append_structures",
             "migrate_04_to_05",
@@ -270,6 +271,55 @@ def test_write_reads_pending_primary_and_read_does_not_adopt(chemical_view, tmp_
     )
 
 
+@pytest.mark.parametrize("skip", [False, True])
+def test_read_structure_column_preserves_requested_rows_and_metadata(
+    view, tmp_path, skip
+):
+    path = tmp_path / "columns.h5msm"
+    name = "measurement/distance"
+    provenance = {"method": "fixture", "measurement": "distance"}
+    structures = Structures(coordinates=puw.quantity(np.zeros((3, 1, 3)), "nm"))
+    structures.set_column(
+        name,
+        puw.quantity([1.5, 3.5], "nm"),
+        structure_indices=[0, 2],
+        source=provenance,
+        depends_on_geometry=True,
+    )
+    structures.set_coordinates(
+        structure_indices=[0], value=puw.quantity([[[0.1, 0, 0]]], "nm")
+    )
+    msm.h5msm.write_layers(path, structures=structures)
+
+    tools = view.addons.molsysmt
+    files = tools.h5msm
+    source, state, status = view.molsys, view.export_state(), tools.get_sync_status()
+    order = [2, 1, 0, 2]
+    result = files.read_structure_column(
+        path, name, structure_indices=order, skip_digestion=skip
+    )
+    native = msm.h5msm.read_structure_column(path, name, structure_indices=order)
+
+    assert result.keys() == native.keys()
+    np.testing.assert_array_equal(result["structure_indices"], order)
+    np.testing.assert_array_equal(
+        puw.get_value(result["values"], to_unit="nm"), [3.5, 0.0, 1.5, 3.5]
+    )
+    np.testing.assert_array_equal(result["covered"], [True, False, True, True])
+    np.testing.assert_array_equal(result["current"], [True, False, False, True])
+    assert (
+        result["unit"]
+        == native["unit"]
+        == puw.get_unit(native["values"], to_form="string")
+    )
+    assert result["source"] == provenance
+    assert result["depends_on_geometry"] is True
+    with pytest.raises(KeyError, match="missing"):
+        files.read_structure_column(path, "missing", skip_digestion=skip)
+    assert view.molsys is source and view.export_state() == state
+    assert tools.get_sync_status() == status
+
+
 def test_write_preserves_native_mechanics_rejection(view, tmp_path):
     view.molsys.molecular_mechanics.forcefield = "explicit-unsupported-forcefield"
     path = tmp_path / "rejected.h5msm"
@@ -484,6 +534,7 @@ def test_primary_methods_need_system_and_cached_utilities_observe_closed_view(tm
         (tools.element.atom.compose_atom_maps, ([atom_map(0, [])],)),
         (tools.basic.permute_atoms, ([],)),
         (tools.h5msm.read, (tmp_path / "absent.h5msm",)),
+        (tools.h5msm.read_structure_column, (tmp_path / "absent.h5msm", "label")),
         (tools.h5msm.write, (tmp_path / "absent.h5msm",)),
         (tools.h5msm.write_layers, (tmp_path / "absent.h5msm",)),
         (tools.form.file_fasta.read_records, (tmp_path / "absent.fasta",)),
