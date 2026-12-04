@@ -1,13 +1,23 @@
 # Temporary environments and caches
 
 Follow the [MolSysSuite temporary-resource policy](../MOLSYSSUITE_GUIDE.md#temporary-development-resources).
-On Ixtlilton, create disposable environments, build directories, caches and
-test temporaries in a named run directory under the operator's private
-`/fast_data_2/scratch/<user>/`. Keep verified inputs that other developers
-can reuse in the [shared data area](shared_development_data.md). The usual
-named development environment remains available for its supported workflows.
 
-## Before a run
+## Choosing a location
+
+- Keep repository changes in the checkout for `main` or the relevant Forgejo
+  work branch. This includes code, documentation and versioned fixtures.
+- Put reusable development inputs kept outside Git in the
+  [shared data area](shared_development_data.md). For example, use it for
+  large reference datasets and exact artifacts used in more than one
+  developer's validation.
+- Keep regenerable caches and temporary files in Git-ignored paths in the
+  checkout when local storage is convenient. Examples include pytest and
+  Ruff caches and short-lived test outputs. Use disk-backed scratch for
+  disposable environments and large builds or tests. In Ixtlilton, use a
+  named run directory under the operator's private
+  `/fast_data_2/scratch/<user>/`.
+
+## Before a disposable build or validation run
 
 1. Choose a new run directory and a separate location for the results and
    receipts that must survive cleanup.
@@ -15,9 +25,9 @@ named development environment remains available for its supported workflows.
    For example, use `conda create --prefix "$run_dir/env"` for a disposable
    environment and choose a run-specific `--basetemp` for pytest when the
    workload needs disk-backed scratch.
-3. Record the source commit, input and dependency identities, the command,
-   and the output locations with the run. Check which paths the tool
-   actually uses before starting a large build or test.
+3. For benchmarks and qualification runs, record the source commit, input
+   and dependency identities, the command, and the output locations. Check
+   which paths the tool actually uses before starting a large build or test.
 
 The following example sets paths for a one-off Ixtlilton shell. Use the
 variables that apply to the selected tool.
@@ -40,9 +50,10 @@ export XDG_CACHE_HOME="$run_dir/xdg-cache"
    specification, the input hashes and any exact package that a receiving
    check still requires. Verify the retained files before removing their
    working copies.
-3. Remove the disposable prefix, extracted packages, compiler outputs and
-   caches after their last required use. Review failed and interrupted runs
-   in the same way and keep the relevant diagnostics.
+3. Remove disposable prefixes, extracted packages, compiler outputs and
+   caches after their last required use, including those under an ignored
+   checkout path. Review failed and interrupted runs in the same way and
+   keep the relevant diagnostics.
 4. For a resource needed by a later run, record its exact path, owner,
    purpose and removal condition in the working record. Review it when that
    run closes. For a shared environment or package cache, follow its owner's

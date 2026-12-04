@@ -56,8 +56,9 @@ python devtools/scripts/verify_amber_obc2_ace_control.py \
 ```
 
 Open the shared files as input. Write extracted archives, modified inputs,
-working caches and results in private scratch. The fixtures used by the
-default suite and the bundled MolSysMT demo systems remain in Git.
+working caches and results in a local run directory. Use private disk-backed
+scratch for large runs. The fixtures used by the default suite and the
+bundled MolSysMT demo systems remain in Git.
 
 For PATCHR, verify `providers/boltz2-patchr-6c161b15` using the same procedure.
 Link the verified inputs into a fresh private Boltz cache, such as the
@@ -88,8 +89,6 @@ in the tracked manifest. Retain earlier revisions that the developer guide or
 an active validation references. Use a fresh copy whenever a consumer writes
 to an input.
 
-Keep compiled environments, disposable build products, package caches and
-developer credentials in private scratch. Follow the
-[resource lifecycle guide](local_resource_lifecycle.md) to retire run-scoped
-environments and caches. Store a retained receipt alongside the inputs when
-it supports a reproducible check.
+Follow the [resource lifecycle guide](local_resource_lifecycle.md) to place
+and retire disposable environments and caches. Store a retained receipt
+alongside the inputs when it supports a reproducible check.

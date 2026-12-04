@@ -145,26 +145,29 @@ adoption are tracked by `uibcdf/molsyssuite#61`; the central rollout is pending.
   scales exactly to the criterion and not one step past it. Review every new gate against
   the question *what conforming output would satisfy this without doing the work?*
 
-## Shared development data
+## Development files and shared data
 
+- Keep changes meant for version control in the checkout and record them on
+  the relevant Forgejo branch. Use `main` or a work branch according to the
+  repository's Git workflow.
 - Store reusable development inputs kept outside Git in the site's
   `molsysmt/local_data/` directory. Ixtlilton uses `/fast_data_2/MolI` as the
   site root. Follow the [shared data guide](devguide/shared_development_data.md)
   for dataset versions, SHA-256 verification and the `moli-users` permissions.
-- Use the shared files as input. Create any modified copy in private run
-  scratch. Keep environments, build caches and transient outputs in private
-  scratch to keep the shared datasets reproducible.
+- Use shared files as input. Put working copies and outputs in a run directory
+  owned by the developer.
 
 ## Temporary environments and caches
 
-- Create disposable environments, package caches and build directories in
-  per-run private scratch. In Ixtlilton, use the operator's directory under
-  `/fast_data_2/scratch`. Follow the
+- Keep regenerable local caches and temporary files in Git-ignored paths in
+  the checkout when convenient. Use run-scoped disk-backed scratch for
+  disposable environments and large builds or tests. In Ixtlilton, use the
+  operator's private directory under `/fast_data_2/scratch`. Follow the
   [resource lifecycle guide](devguide/local_resource_lifecycle.md).
-- At the end of the last required run, keep its receipts and exact artifacts,
-  verify that its jobs have exited, and remove disposable environments and
-  caches. Record the owner, purpose and removal condition of anything held
-  for a later run.
+- After the last required run, verify that its jobs have exited. Preserve
+  the receipts and exact artifacts needed for verification, then remove the
+  disposable environments and caches. Record the owner, purpose and removal
+  condition of anything held for a later run.
 
 ## Local reporting tools
 

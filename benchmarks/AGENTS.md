@@ -3,8 +3,8 @@
 Follow the root `AGENTS.md` and `MOLSYSSUITE_GUIDE.md`. For performance disposition,
 follow [the accepted advisory policy](../devguide/benchmarking/performance_policy.md).
 Use the [shared development data guide](../devguide/shared_development_data.md)
-to locate and verify benchmark inputs kept outside Git. Write benchmark outputs
-to private run scratch.
+to locate and verify benchmark inputs kept outside Git. Write temporary
+benchmark outputs to an ignored run directory or private scratch.
 Apply the [resource lifecycle guide](../devguide/local_resource_lifecycle.md)
 when closing benchmark runs and retiring their environments and caches.
 

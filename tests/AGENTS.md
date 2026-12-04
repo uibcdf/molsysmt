@@ -19,7 +19,7 @@ It refines the global testing rules in the repository root `AGENTS.md`.
 - Prefer bundled systems from `molsysmt.systems` and small synthetic arrays over external or ad hoc data.
 - For explicit validation with larger inputs kept outside Git, verify and use
   the dataset in the [shared development data guide](../devguide/shared_development_data.md).
-  Use private run scratch for any modified inputs or outputs.
+  Use a local run directory for modified inputs and outputs.
 - Prefer pytest-managed temporary directories for generated fixtures. Use the
   [resource lifecycle guide](../devguide/local_resource_lifecycle.md) for
   disposable test environments and retained validation receipts.
