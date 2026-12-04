@@ -42,7 +42,9 @@ def test_open_peptide_fragment_rejects_inferred_radicals():
     fragment = msm.extract(template, selection=selection)
     assert list(msm.get(fragment, n_unpaired_electrons=True)) == [0, 0, 0, 0]
 
-    with pytest.raises(NotCompatibleConversionError, match="declared radical electrons"):
+    with pytest.raises(
+        NotCompatibleConversionError, match="declared radical electrons"
+    ):
         msm.convert(fragment, to_form="rdkit.Mol")
 
     molecule = msm.convert(template, to_form="rdkit.Mol")

@@ -44,7 +44,6 @@ def test_supported_1():
             ("molsysmt.ViewerJSON", "class"),
             ("molsysviewer.MolSysView", "class"),
             ("networkx.Graph", "class"),
-
             ("openmm.AmberInpcrdFile", "class"),
             ("openmm.AmberPrmtopFile", "class"),
             ("openmm.CharmmCrdFile", "class"),
@@ -175,7 +174,6 @@ def test_supported_2():
         "molsysmt.ViewerJSON",
         "molsysviewer.MolSysView",
         "networkx.Graph",
-
         "openmm.AmberInpcrdFile",
         "openmm.AmberPrmtopFile",
         "openmm.CharmmCrdFile",
@@ -283,7 +281,6 @@ def test_supported_3():
         "molsysmt.ViewerJSON",
         "molsysviewer.MolSysView",
         "networkx.Graph",
-
         "openmm.AmberInpcrdFile",
         "openmm.AmberPrmtopFile",
         "openmm.CharmmCrdFile",

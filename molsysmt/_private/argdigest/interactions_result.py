@@ -168,7 +168,9 @@ ARGUMENT_DIGESTERS = {
     "replacement": digest_replacement,
     "relation_index": _relation_index,
     "weights": normalize_weights,
-    "atom_group_indices": _bind(_integer_array, name="atom_group_indices", optional=True),
+    "atom_group_indices": _bind(
+        _integer_array, name="atom_group_indices", optional=True
+    ),
     "group_pair": _bind(_integer_array, name="group_pair", optional=True),
     "offset": _bind(_count, name="offset"),
     "limit": _bind(_count, name="limit"),

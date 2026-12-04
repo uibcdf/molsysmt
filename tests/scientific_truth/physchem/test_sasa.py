@@ -64,7 +64,7 @@ def test_unequal_element_spheres_match_each_exposed_cap(elements):
     vdw = {"C": 0.170, "O": 0.152}
     radii = np.array([vdw[element] + _PROBE for element in elements])
     separation = 0.27
-    plane = (separation**2 + radii**2 - radii[::-1]**2) / (2 * separation)
+    plane = (separation**2 + radii**2 - radii[::-1] ** 2) / (2 * separation)
     expected = 2 * np.pi * radii * (radii + plane)
     actual = _native([[0, 0, 0], [separation, 0, 0]], elements)
     np.testing.assert_allclose(actual, expected[None, :], rtol=0, atol=_TOLERANCE)

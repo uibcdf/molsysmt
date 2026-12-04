@@ -31,6 +31,9 @@ def to_string_amino_acids_1(item, atom_indices="all", skip_digestion=False):
     from molsysmt.form.openmm_Topology.to_molsysmt_Topology import to_molsysmt_Topology
 
     topology = to_molsysmt_Topology(
-        item.topology, atom_indices=atom_indices, get_missing_bonds=False, skip_digestion=True
+        item.topology,
+        atom_indices=atom_indices,
+        get_missing_bonds=False,
+        skip_digestion=True,
     )
     return topology_to_sequence(topology, skip_digestion=True)

@@ -58,5 +58,9 @@ def to_openmm_Topology(
     from molsysmt.form.openmm_Topology._from_native import export_native
 
     return export_native(
-        item, atom_indices=atom_indices, box=box, box_basis=box_basis, skip_digestion=True
+        item,
+        atom_indices=atom_indices,
+        box=box,
+        box_basis=box_basis,
+        skip_digestion=True,
     )

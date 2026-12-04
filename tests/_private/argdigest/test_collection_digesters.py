@@ -38,7 +38,6 @@ def test_atom_pair_and_atom_pairs_digesters_normalize_force_and_contact_inputs()
     assert digest_atom_pairs([(1, 2), (3, 4)], caller=HBOND_CALLER) == [[1, 2], [3, 4]]
 
 
-
 def test_bond_length_and_force_constant_digesters_normalize_scalar_and_iterable_quantities():
     length = digest_bond_length(puw.quantity(0.12, "nanometers"), caller=HBOND_CALLER)
     assert puw.is_quantity(length)

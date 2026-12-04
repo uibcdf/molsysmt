@@ -49,7 +49,9 @@ def test_unimplemented_input_syntaxes_are_rejected_during_digestion(
         msm.select(t4_h5msm_molsys, selection="all", syntax=syntax)
 
 
-@pytest.mark.parametrize("to_syntax", ["Amber", "ParmEd", "MolSysMT_NEW", "MDAnalysis", "NGLView"])
+@pytest.mark.parametrize(
+    "to_syntax", ["Amber", "ParmEd", "MolSysMT_NEW", "MDAnalysis", "NGLView"]
+)
 def test_unimplemented_output_syntaxes_are_rejected_during_digestion(
     t4_h5msm_molsys,
     to_syntax,

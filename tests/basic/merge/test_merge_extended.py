@@ -289,7 +289,9 @@ def test_merge_projects_protein_and_coordinate_only_nodes_in_source_order(tmp_pa
 
 
 @pytest.mark.parametrize("n_states", [0, 2])
-def test_merge_preserves_rejection_of_unaligned_declared_chemistry(ala_molsys, n_states):
+def test_merge_preserves_rejection_of_unaligned_declared_chemistry(
+    ala_molsys, n_states
+):
     source = msm.convert(
         [ala_molsys.topology, ala_molsys.structures], to_form="molsysmt.MolSys"
     )
@@ -312,7 +314,9 @@ def test_merge_requests_explicit_geometry_projection_for_mixed_topology_availabi
         StructuralInconsistencyError, match="requires a topology from each source"
     ):
         msm.merge([with_inventory, without_inventory])
-    cloud = msm.merge([with_inventory, without_inventory], to_form="molsysmt.Structures")
+    cloud = msm.merge(
+        [with_inventory, without_inventory], to_form="molsysmt.Structures"
+    )
     assert cloud.n_atoms == 2
 
 

@@ -31,5 +31,7 @@ def to_biopython_SeqRecord(item, atom_indices="all", skip_digestion=False):
 
     from .to_string_amino_acids_1 import to_string_amino_acids_1
 
-    sequence = to_string_amino_acids_1(item, atom_indices=atom_indices, skip_digestion=True)
+    sequence = to_string_amino_acids_1(
+        item, atom_indices=atom_indices, skip_digestion=True
+    )
     return sequence_to_biopython(sequence, skip_digestion=True)

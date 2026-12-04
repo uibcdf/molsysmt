@@ -262,7 +262,9 @@ def _base_md_1u19_pdb_molsys():
 
 @pytest.fixture(scope="session")
 def _base_md_1u19_pdb_text():
-    pdb_text = msm.convert(systems["rhodopsin"]["md_1u19.pdb"], to_form="string:pdb_text")
+    pdb_text = msm.convert(
+        systems["rhodopsin"]["md_1u19.pdb"], to_form="string:pdb_text"
+    )
     assert pdb_text is not None
     return pdb_text
 

@@ -67,7 +67,11 @@ def test_absent_selected_backend_uses_native_dependency_diagnostic(monkeypatch):
     original_find_spec = checker.find_spec
 
     def missing(name, *args, **kwargs):
-        return None if name == "molsysviewer" else original_find_spec(name, *args, **kwargs)
+        return (
+            None
+            if name == "molsysviewer"
+            else original_find_spec(name, *args, **kwargs)
+        )
 
     try:
         monkeypatch.setattr(checker, "find_spec", missing)

@@ -78,12 +78,19 @@ def test_temporal_presence_keeps_coverage_and_deduplicates_parallel_pairs(tmp_pa
     contact = [("atom", [0]), ("atom", [3])]
     three_groups = [("a", [0]), ("b", [2]), ("c", [4])]
     analysis = msm.Interactions.from_records(
-        [_record(0, "hbond", hbond, distance=distance) for distance in (0.2, 0.21)] + [
-            _record(0, "contact", contact, distance=0.4), _record(0, "mediated", three_groups),
+        [_record(0, "hbond", hbond, distance=distance) for distance in (0.2, 0.21)]
+        + [
+            _record(0, "contact", contact, distance=0.4),
+            _record(0, "mediated", three_groups),
             _record(3, "contact", contact, distance=0.3),
         ],
-        n_atoms=5, n_structures=4, source_n_structures=26, structure_source_indices=[4, 9, 18, 25],
-        evaluated_structure_indices=[0, 1, 3], method="fixture", measure_units={"distance": "nm"},
+        n_atoms=5,
+        n_structures=4,
+        source_n_structures=26,
+        structure_source_indices=[4, 9, 18, 25],
+        evaluated_structure_indices=[0, 1, 3],
+        method="fixture",
+        measure_units={"distance": "nm"},
     )
     path = str(tmp_path / "presence.h5msm")
     msm.h5msm.write_layers(path, interactions={"contacts": analysis})
@@ -102,15 +109,30 @@ def test_temporal_presence_keeps_coverage_and_deduplicates_parallel_pairs(tmp_pa
     assert page["rows"][0]["fraction"] == 1 / 2
     assert weighted["denominator"] == 3
     row = weighted["rows"][0]
-    assert (row["group_indices"], row["observation_counts"], row["n_present"]) == ([10, 11], {0: 3}, 1)
+    assert (row["group_indices"], row["observation_counts"], row["n_present"]) == (
+        [10, 11],
+        {0: 3},
+        1,
+    )
     assert (row["numerator"], row["fraction"]) == (2, 2 / 3)
-    assert {stored.relation(index)["interaction_type"] for index in row["relations_by_structure"][0]} == {"hbond", "contact"}
+    assert {
+        stored.relation(index)["interaction_type"]
+        for index in row["relations_by_structure"][0]
+    } == {"hbond", "contact"}
     filtered = stored.query(interaction_types=["hbond"])
     rows = filtered.temporal_presence(sampled, weights=[2, 1, 100, 10])["rows"]
     assert len(rows) == 1 and rows[0]["fraction"] == 2 / 3
-    assert filtered.relation(rows[0]["relation_indices"][0])["interaction_type"] == "hbond"
-    absent = stored.temporal_presence(sampled, weights=[0, 0, 100, 10], atom_group_indices=groups, group_pair=[10, 12])
-    assert (absent["denominator"], absent["rows"][0]["fraction"], absent["rows"][0]["observation_counts"]) == (0, None, {})
+    assert (
+        filtered.relation(rows[0]["relation_indices"][0])["interaction_type"] == "hbond"
+    )
+    absent = stored.temporal_presence(
+        sampled, weights=[0, 0, 100, 10], atom_group_indices=groups, group_pair=[10, 12]
+    )
+    assert (
+        absent["denominator"],
+        absent["rows"][0]["fraction"],
+        absent["rows"][0]["observation_counts"],
+    ) == (0, None, {})
     for weights in ([1, 1], [1, 1, 1, float("inf")], [True, 1, 1, 1], [1, 1, 1, -1]):
         with pytest.raises(ValueError, match="weights"):
             stored.temporal_presence(weights=weights)

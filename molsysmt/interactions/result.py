@@ -1451,8 +1451,15 @@ class Interactions(NativeQueries):
 
     @arg_digest(**_RESULT_DIGEST)
     def temporal_presence(
-        self, structure_indices=None, *, weights=None, atom_group_indices=None,
-        group_pair=None, offset=0, limit=50, skip_digestion=False,
+        self,
+        structure_indices=None,
+        *,
+        weights=None,
+        atom_group_indices=None,
+        group_pair=None,
+        offset=0,
+        limit=50,
+        skip_digestion=False,
     ):
         """Summarizing observed presence over the evaluated structures of one analysis.
 
@@ -1508,12 +1515,17 @@ class Interactions(NativeQueries):
         """
         _check_skip_digestion(skip_digestion)
         requested = (
-            np.arange(self.n_structures, dtype=np.int64) if structure_indices is None
-            else _unique_in_order(_indices(structure_indices, self.n_structures, "structure_indices"))
+            np.arange(self.n_structures, dtype=np.int64)
+            if structure_indices is None
+            else _unique_in_order(
+                _indices(structure_indices, self.n_structures, "structure_indices")
+            )
         )
         from ._temporal_presence import temporal_presence
 
-        return temporal_presence(self, requested, weights, atom_group_indices, group_pair, offset, limit)
+        return temporal_presence(
+            self, requested, weights, atom_group_indices, group_pair, offset, limit
+        )
 
     @arg_digest()
     def to_page(

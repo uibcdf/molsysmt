@@ -24,7 +24,9 @@ from tests.native.test_molsys import build_minimal_molsys
 
 PLAN = read_plan()
 SELECTED_ADAPTER_EDGES = selected_adapter_edges | {amber_reader_edge}
-EXPLICIT_EDGES = {tuple(edge) for edge in PLAN.get("explicit_edges", [])} - SELECTED_ADAPTER_EDGES
+EXPLICIT_EDGES = {
+    tuple(edge) for edge in PLAN.get("explicit_edges", [])
+} - SELECTED_ADAPTER_EDGES
 # Disk/handler routes have explicit resource and schema fixtures in their own module.
 H5MSM_FORMS = {"file:h5msm", "molsysmt.H5MSMFileHandler"}
 PDB_FORMS = {"file:pdb", "string:pdb_text", "molsysmt.PDBFileHandler"}

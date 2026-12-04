@@ -60,7 +60,8 @@ def select_standard(item, selection):
         from molsysmt._private.native_composition import supplies_only_structures
 
         inventory = [
-            (source, form) for source, form in zip(item, form_in, strict=True)
+            (source, form)
+            for source, form in zip(item, form_in, strict=True)
             if not supplies_only_structures(form)
         ]
         if len(inventory) == 1:

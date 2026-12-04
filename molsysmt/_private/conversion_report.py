@@ -1286,7 +1286,9 @@ def build_conversion_report(
         and target_form == "XYZ"
         and source_item is not None
     ):
-        issues.extend(_audit_native_xyz(source_item, selection, structure_indices, syntax))
+        issues.extend(
+            _audit_native_xyz(source_item, selection, structure_indices, syntax)
+        )
     pdbqt_identity = False
 
     if source_item is not None and source_form == target_form == "file:sdf":

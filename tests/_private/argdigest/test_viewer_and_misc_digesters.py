@@ -13,7 +13,8 @@ from molsysmt._private.smonitor import ArgumentError
 
 def test_viewer_and_misc_digesters():
     view = msm.view(
-        msm.systems["alanine dipeptide"]["alanine_dipeptide.h5msm"], viewer="MolSysViewer"
+        msm.systems["alanine dipeptide"]["alanine_dipeptide.h5msm"],
+        viewer="MolSysViewer",
     )
     assert digest_view(view) is view
     assert digest_viewer("molsysviewer") == "MolSysViewer"
