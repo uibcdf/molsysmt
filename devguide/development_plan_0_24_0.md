@@ -7,6 +7,23 @@ and measurements after saving and reopening it. The second aim is to extend
 what can be measured or modelled with a known accuracy and resource cost.
 The Studio add-on and the coordinated 1.0 review are deferred.
 
+## Source tag validation decision on 3 December
+
+Diego approved a one-release exception for the `0.24.0` source tag during
+the Forgejo CI interruption. The tag requires a passing full suite on the
+exact candidate on Linux x86-64 with Python 3.14. Preserve the pytest result,
+the scientific evidence certificate and the results of the applicable local
+release checks. Keep the candidate SHA and the execution receipts with the
+integration record.
+
+The Linux Python 3.11–3.13, macOS and Windows lanes are deferred for this tag.
+The release record reports Linux x86-64 with Python 3.14 as the tested scope.
+Any package publication requires validation of the exact files for its
+distribution route. The exception is limited to this source tag. Review the
+platform gaps when hosted validation resumes or before the next release
+decision. [Integration record](https://git.uibcdf.org/MolI/molsysmt/pulls/716) ·
+[Forgejo validation recovery](https://git.uibcdf.org/MolI/MolI-git/issues/9)
+
 ## Implementation on 2 December
 
 The public AMBER reader now requires the complete particle inventory in
