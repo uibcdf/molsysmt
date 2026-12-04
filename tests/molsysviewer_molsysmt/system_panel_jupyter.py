@@ -376,7 +376,7 @@ def main():
     parser.add_argument(
         "--installed-pair-receipt",
         type=Path,
-        help="Verified Conda pair receipt for installed continuous/prolonged receiving.",
+        help="Exact Conda or Linux wheel pair receipt for installed receiving.",
     )
     parser.add_argument(
         "--initial-canvas-only",
@@ -455,9 +455,15 @@ def main():
     installed_pair = None
     if args.installed_pair_receipt is not None:
         if __package__:
-            from .installed_jupyter_inputs import read_pair_receipt
+            from .installed_jupyter_inputs import (
+                read_pair_receipt,
+                verify_installed_recovery,
+            )
         else:
-            from installed_jupyter_inputs import read_pair_receipt
+            from installed_jupyter_inputs import (
+                read_pair_receipt,
+                verify_installed_recovery,
+            )
 
         if args.scenario not in {"continuous-session", "prolonged-session"}:
             parser.error(
@@ -602,9 +608,9 @@ def main():
             f"_installed_tools = _receiving_runpy.run_path({str(helper)!r})\n"
             f"_installed_pair = {installed_pair!r}\n"
             f"_installed_output = Path({str(output)!r})\n"
-            "_record_installed_pair = _installed_tools['record_installed_pair']\n"
+            "_record_installed_pair = _installed_tools['InstalledPair'](_installed_pair).record\n"
             "_installed_baseline = _record_installed_pair(\n"
-            "    _installed_pair, _installed_output / 'kernel-installed-inputs.json')\n"
+            "    _installed_output / 'kernel-installed-inputs.json')\n"
             "_installed_tools['expose_test_fixtures']()\n"
             "import molsysviewer as msv\nimport molsysmt as msm\n"
             "view = msv.demo['1TCD']\nassert view.molsys.get_n_atoms() == 3983\nview\n"
@@ -1195,7 +1201,7 @@ def main():
                 else repr(recovery_receipts[0])
             )
             after_recovery = (
-                f"_record_installed_pair(_installed_pair, _installed_output / {receipt_name}, "
+                f"_record_installed_pair(_installed_output / {receipt_name}, "
                 "baseline=_installed_baseline)\n"
             )
         cells = notebook_cells(
@@ -1566,10 +1572,12 @@ def main():
                         )
                     for filename in recovery_receipts:
                         observed = json.loads((output / filename).read_text())
-                        if observed != expected:
+                        try:
+                            verify_installed_recovery(expected, observed)
+                        except RuntimeError as error:
                             raise RuntimeError(
                                 f"Installed kernel evidence changed in {filename}."
-                            )
+                            ) from error
         finally:
             if server is not None:
                 _record_session_snapshot(

@@ -119,19 +119,27 @@ Viewer source, rather than rewriting frozen JavaScript snapshots by hand.
 
 ### Installed Jupyter receiving
 
-Run from the MolSysMT test checkout with the interpreter of the clean Conda
-prefix that contains the selected pair. Use the
-`molsysmt.installed-conda-pair@1` receipt from the installed matrix cell for the
-same platform and Python minor. The prefix also needs JupyterLab, ipykernel,
-anywidget, ipywidgets, pytest, pytest-receptor and the existing workload
-dependencies. The MolSysViewer checkout supplies Playwright only. Use the same approved Chromium
-and resource limits as for the source runs. Leave `MOLSYSVIEWER_PROVIDER_ROOT`
-unset for installed receiving.
+Run from the MolSysMT test checkout with the interpreter of the clean
+environment that contains the selected pair. The environment also needs
+JupyterLab, ipykernel, anywidget, ipywidgets, pytest, pytest-receptor and the
+workload dependencies. The MolSysViewer checkout supplies Playwright and the
+browser tooling. Use the same Chromium and resource limits as for the source
+runs. Leave `MOLSYSVIEWER_PROVIDER_ROOT` unset for installed receiving.
+
+For Conda, use the `molsysmt.installed-conda-pair@1` receipt from the matrix
+cell for the same platform and Python minor. For wheels on Linux, install both
+selected wheels in the environment and provide a
+`molsysmt.installed-wheel-pair@1` receipt. The `packages` object has exactly
+two entries, `molsysmt` and `molsysviewer`. Each entry contains the absolute
+wheel `path`, the archive's `sha256` and the producer's full Git
+`source_sha`. Set `python` to the environment's minor version, for example
+`"3.14"`. Use the paths, SHA-256 values and Git revisions from the build
+receipts for those exact files.
 
 ```bash
 export MOLSYSVIEWER_ROOT=/path/to/molsysviewer-checkout
 export MOLSYSVIEWER_INSTALLED_PAIR_RECEIPT=/path/to/installed-pair.json
-/path/to/conda-prefix/bin/python -I -m pytest --import-mode=importlib --receptor=llm \
+/path/to/installed-environment/bin/python -I -m pytest --import-mode=importlib --receptor=llm \
   tests/molsysviewer_molsysmt/jupyter_receiving_guard.py::test_actual_continuous_scientific_session_and_recovery \
   tests/molsysviewer_molsysmt/jupyter_receiving_guard.py::test_actual_jupyter_prolonged_memory_campaign
 ```
@@ -140,12 +148,14 @@ The same mode is available through `system_panel_jupyter.py` with
 `--installed-pair-receipt` and either `--scenario continuous-session` or
 `--scenario prolonged-session`. Choose a fresh private output directory.
 Keep the browser and scientific ledgers with `kernel-installed-inputs.json`
-and the `kernel-installed-inputs-recovered*.json` files. The actual isolated
-kernel matches the Conda archive identities, then checks the loaded module
-origins and file digests and the widget's bundled runtime before the workload
-and after every session recovery. The prolonged campaign retains its existing
-30-cycle and same-kernel requirements. The installed matrix and this
-browser-host observation each provide their own evidence.
+and the `kernel-installed-inputs-recovered*.json` files. The isolated kernel
+matches the Conda archive identities or verifies both wheel SHA-256 values.
+It checks the origin and file hash of each loaded MolSysMT, add-on and
+MolSysViewer module and the bundled widget runtime at startup and after
+every session recovery. Recovery can load additional modules, each checked
+against the same archives. The prolonged campaign retains its 30-cycle
+and same-kernel requirements. Each installed browser result applies to the
+artifact pair recorded by its kernel.
 
 ## Tools addon implementation in progress
 

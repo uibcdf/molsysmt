@@ -7,6 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 from venv import EnvBuilder
+from zipfile import ZipFile
 
 import pytest
 
@@ -36,8 +37,10 @@ def installed_prefix(tmp_path):
     runtime = b"// packaged test runtime\n"
     packages = {
         "molsysmt": {
-            "molsysmt/__init__.py": b"",
+            "molsysmt/__init__.py": b"from ._helper import VALUE\n",
             "molsysmt/_rust.py": b"",
+            "molsysmt/_helper.py": b"VALUE = 1\n",
+            "molsysmt/_optional.py": b"OPTIONAL = True\n",
             "molsysviewer_molsysmt/__init__.py": b"",
             "molsysviewer_molsysmt/tools.py": b"",
         },
@@ -98,13 +101,48 @@ def installed_prefix(tmp_path):
     return executable, site, receipt_path
 
 
+@pytest.fixture(params=["conda", "wheel"])
+def installed_pair(installed_prefix, request):
+    executable, site, receipt = installed_prefix
+    if request.param == "conda":
+        return installed_prefix
+    if sys.platform != "linux":
+        pytest.skip("The installed wheel receiver targets Linux.")
+    pair = {
+        "schema": "molsysmt.installed-wheel-pair@1",
+        "python": f"{sys.version_info.major}.{sys.version_info.minor}",
+        "packages": {},
+    }
+    owners = {
+        "molsysmt": ("molsysmt", "molsysviewer_molsysmt"),
+        "molsysviewer": ("molsysviewer",),
+    }
+    for name, directory_names in owners.items():
+        path = receipt.parent / f"{name}-1.0.0-py3-none-any.whl"
+        with ZipFile(path, "w") as wheel:
+            wheel.write(
+                site / f"{name}-1.0.0.dist-info/METADATA",
+                f"{name}-1.0.0.dist-info/METADATA",
+            )
+            for directory in directory_names:
+                for module in (site / directory).iterdir():
+                    wheel.write(module, module.relative_to(site))
+        pair["packages"][name] = {
+            "path": str(path),
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "source_sha": "a" * 40,
+        }
+    receipt.write_text(json.dumps(pair))
+    return executable, site, receipt
+
+
 def _probe(executable, receipt, *, followup="", pythonpath=None):
     body = (
         "import runpy\nfrom pathlib import Path\n"
         f"tools = runpy.run_path({str(Path(inputs.__file__).resolve())!r})\n"
         f"pair = tools['read_pair_receipt'](Path({str(receipt)!r}))\n"
-        "record = tools['record_installed_pair']\n"
-        "startup = record(pair, Path('startup.json'))\n"
+        "record = tools['InstalledPair'](pair).record\n"
+        "startup = record(Path('startup.json'))\n"
         "paths_before = list(__import__('sys').path)\n"
         "tools['expose_test_fixtures']()\n"
         "import tests.molsysviewer_molsysmt\n"
@@ -123,8 +161,8 @@ def _probe(executable, receipt, *, followup="", pythonpath=None):
     )
 
 
-def test_isolated_installed_receiving_records_start_and_recovery(installed_prefix):
-    executable, site, receipt = installed_prefix
+def test_isolated_installed_receiving_records_start_and_recovery(installed_pair):
+    executable, site, receipt = installed_pair
     # Even a checkout on PYTHONPATH and in the working directory cannot be used.
     poison = receipt.parent / "molsysmt"
     poison.mkdir()
@@ -133,14 +171,55 @@ def test_isolated_installed_receiving_records_start_and_recovery(installed_prefi
         executable,
         receipt,
         pythonpath=poison.parent,
-        followup="record(pair, Path('recovered.json'), baseline=startup)\n",
+        followup=(
+            "import molsysmt._optional\n"
+            "record(Path('recovered.json'), baseline=startup)\n"
+        ),
     )
     assert run.returncode == 0, run.stderr
     start = json.loads((receipt.parent / "startup.json").read_text())
-    assert json.loads((receipt.parent / "recovered.json").read_text()) == start
+    recovered = json.loads((receipt.parent / "recovered.json").read_text())
+    assert recovered["kernel_pid"] == start["kernel_pid"]
+    assert "molsysmt._optional" not in start["loaded_modules"]
+    assert "molsysmt._optional" in recovered["loaded_modules"]
+    assert "molsysmt._helper" in start["loaded_modules"]
     assert start["runtime"]["origin"] == str(site / "molsysviewer/viewer.js")
     assert start["pair"] == json.loads(receipt.read_text())
     assert set(start["modules"]) == set(inputs._MODULE_OWNERS)
+
+
+@pytest.mark.parametrize("when", ["startup", "recovery"])
+def test_changed_loaded_helper_is_rejected(installed_pair, when):
+    executable, site, receipt = installed_pair
+    helper = site / "molsysmt/_helper.py"
+    followup = ""
+    if when == "startup":
+        helper.write_text("VALUE = 2\n")
+    else:
+        followup = (
+            f"Path({str(helper)!r}).write_text('VALUE = 2\\n')\n"
+            "record(Path('recovered.json'), baseline=startup)\n"
+        )
+    run = _probe(executable, receipt, followup=followup)
+    assert run.returncode != 0
+    assert "molsysmt._helper does not match its installed" in run.stderr
+    assert not (receipt.parent / "recovered.json").exists()
+    assert (receipt.parent / "startup.json").exists() == (when == "recovery")
+
+
+def test_receipt_rejects_wrong_artifact_digest(installed_pair):
+    executable, _, receipt = installed_pair
+    pair = json.loads(receipt.read_text())
+    pair["packages"]["molsysmt"]["sha256"] = "c" * 64
+    receipt.write_text(json.dumps(pair))
+    run = _probe(executable, receipt)
+    assert run.returncode != 0
+    expected = (
+        "The molsysmt wheel does not match its receipt SHA-256"
+        if pair["schema"] == "molsysmt.installed-wheel-pair@1"
+        else "Installed molsysmt does not match the exact Conda pair receipt"
+    )
+    assert expected in run.stderr
 
 
 @pytest.mark.parametrize(
@@ -148,10 +227,6 @@ def test_isolated_installed_receiving_records_start_and_recovery(installed_prefi
     [
         ("editable", "molsysmt is an editable installation"),
         ("checkout", "molsysmt resolves outside the installed package"),
-        (
-            "wrong-artifact",
-            "Installed molsysmt does not match the exact Conda pair receipt",
-        ),
         (
             "replaced-module",
             "molsysviewer_molsysmt.tools does not match its installed Conda file hash",
@@ -179,16 +254,12 @@ def test_contamination_is_rejected(installed_prefix, contamination, error):
         (site / "checkout.pth").write_text(
             f"import sys; sys.path.insert(0, {str(checkout)!r})\n"
         )
-    elif contamination == "wrong-artifact":
-        pair = json.loads(receipt.read_text())
-        pair["packages"]["molsysmt"]["sha256"] = "c" * 64
-        receipt.write_text(json.dumps(pair))
     elif contamination == "replaced-module":
         (site / "molsysviewer_molsysmt/tools.py").write_text("changed = True\n")
     elif contamination == "changed-runtime":
         followup = (
             f"Path({str(site / 'molsysviewer/viewer.js')!r}).write_text('changed')\n"
-            "record(pair, Path('recovered.json'), baseline=startup)\n"
+            "record(Path('recovered.json'), baseline=startup)\n"
         )
     run = _probe(executable, receipt, followup=followup)
     assert run.returncode != 0
@@ -211,11 +282,11 @@ def test_contamination_is_rejected(installed_prefix, contamination, error):
     ],
 )
 def test_launcher_isolates_installed_kernel_and_checks_recovery(
-    installed_prefix, tmp_path, monkeypatch, scenario, recovery_cell, output_name
+    installed_pair, tmp_path, monkeypatch, scenario, recovery_cell, output_name
 ):
     from tests.molsysviewer_molsysmt import system_panel_jupyter as launcher
 
-    _, _, receipt = installed_prefix
+    _, _, receipt = installed_pair
     output = tmp_path / "launcher"
     monkeypatch.syspath_prepend(str(Path(launcher.__file__).parent))
     monkeypatch.setenv("PYTHONPATH", str(tmp_path / "foreign"))

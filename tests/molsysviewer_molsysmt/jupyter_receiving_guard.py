@@ -5,7 +5,7 @@ MOLSYSVIEWER_ROOT and, for the recorded overlay, MOLSYSVIEWER_PROVIDER_ROOT.
 Node is selected by --node in the launcher, MOLSYSVIEWER_NODE for these
 wrappers, or node on PATH. Missing browser/Jupyter prerequisites fail; they
 are not silently skipped. The continuous and prolonged nodes accept
-MOLSYSVIEWER_INSTALLED_PAIR_RECEIPT to use the exact installed Conda pair.
+MOLSYSVIEWER_INSTALLED_PAIR_RECEIPT to use an exact installed package pair.
 """
 
 import json
