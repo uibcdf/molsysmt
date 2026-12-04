@@ -410,6 +410,31 @@ and a decision on normalizing packaging timestamps.
 [Archive and installed receipts](../devtools/data/conda_reproducibility_024_20261203.json) ·
 [Ixtlilton release](https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/1#issuecomment-13452)
 
+### Viewer 0.25.0 Linux rehearsal on 3 December
+
+The pre-integration rehearsal of `Interactions.temporal_presence()` passed
+on Linux x86-64 with Python 3.14.10. The installed wheels passed 82 Viewer
+tests and 23 OpenCASTp tests. Chromium 158.0.8127.88 loaded the installed
+Viewer runtime. The TcTIM contact gave 50% with uniform weights and 66.67%
+with explicit weights. The viewer distinguished observed, evaluated-absent,
+unevaluated and excluded structures and selected atoms `[0, 1, 1912]`.
+
+| Wheel | Source commit | Wheel SHA-256 |
+| --- | --- | --- |
+| MolSysMT `0.23.0+1123.g3b9ecaf4a` | `3b9ecaf4a2e8d21689384ab805c6717639fa7347` | `d84e3c050cc1f313937c3d63b926cf62eac17ef736025fae068d3a2abb0d30bb` |
+| MolSysViewer `0.24.0+568.g3796c9e4` | `3796c9e4704f649fa1e0ea4be3eb365e31f184e8` | `2377ead95c56b20b28cedf810ac7005174bbc346e3dff9f8f29b83fe11939d9d` |
+| OpenCASTp `0.1.0+349.g169c15d` | `169c15db967fae8a329fb521c2b4198203da1df3` | `828b247b8dd0da0a9b6ab38ee0f55f978fb2282b64c7be73b5f6f9eff857f210` |
+
+The OpenCASTp source commit has parent `ced98cb0e6fba4835dad626eacc13d8ea3334d77`.
+The Viewer rehearsal retains `linux-review-receipt.json` under
+`build/0.25-rehearsal/qualification/`, with SHA-256
+`47ef4f5015b193db6d9c59aad252cb026c81cc8b64ad8e539a3237652d7869d5`.
+The three wheel hashes and the JavaScript bundle hash were independently
+verified. The installed Conda matrix for the final pair remains pending. It
+requires the integrated MolSysMT 0.24.0 revision and the accepted Viewer
+0.25.0 candidate. [MolSysMT PR #716](https://git.uibcdf.org/MolI/molsysmt/pulls/716) ·
+[Exact-artifact release gate](release_gate.md#4-native-conda-artifacts)
+
 ## Starting point and work order
 
 ### Torsion edits on assigned chemical states
