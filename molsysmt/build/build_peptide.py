@@ -1872,6 +1872,8 @@ def build_peptide(
                                 candidate_start_index=atom_index,
                                 existing_bonded_matrix=registered_bonded_matrix,
                             )
+                            # Keep the first geometry when contact distances differ
+                            # only by floating-point roundoff.
                             for angle in np.linspace(
                                 0.0, 2.0 * np.pi, num=24, endpoint=False
                             ):
@@ -1888,7 +1890,7 @@ def build_peptide(
                                     candidate_start_index=atom_index,
                                     existing_bonded_matrix=registered_bonded_matrix,
                                 )
-                                if score > best_score:
+                                if score > best_score + 1.0e-10:
                                     best_score = score
                                     best_coordinates = trial_coordinates
                             group_coordinates = best_coordinates
@@ -1932,7 +1934,7 @@ def build_peptide(
                                             candidate_start_index=atom_index,
                                             existing_bonded_matrix=registered_bonded_matrix,
                                         )
-                                        if score > best_score:
+                                        if score > best_score + 1.0e-10:
                                             best_score = score
                                             group_coordinates = tilted_uv
                 else:

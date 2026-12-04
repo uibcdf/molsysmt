@@ -24,6 +24,16 @@ platform gaps when hosted validation resumes or before the next release
 decision. [Integration record](https://git.uibcdf.org/MolI/molsysmt/pulls/716) ·
 [Forgejo validation recovery](https://git.uibcdf.org/MolI/MolI-git/issues/9)
 
+The first CPU suite exposed a reproducibility difference in the peptide
+lesson. The capped starting coordinates differed by up to 1.116 nm between
+OpenBLAS and MKL, and the final lesson models differed by up to 0.338 nm.
+Two native junction scans now keep the first geometry for contact-distance
+scores within `1e-10` nm. The capped coordinates then agreed to within
+`4.5e-16` nm and the helical coordinates to within `1.4e-8` nm. The rendered
+scene was regenerated from the original lesson cells. The existing coordinate
+tolerance and the independent torsion and bond-length checks still apply.
+[Course scene test](../tests/documentation/test_peptide_synthesis_course.py)
+
 ## Implementation on 2 December
 
 The public AMBER reader now requires the complete particle inventory in
