@@ -134,6 +134,11 @@ named analyses in `molsys.interactions`; its extraction methods remap their
 indices. Each analysis declares which atom relationships and structures were
 searched, so an evaluated structure with no matches has a defined scope.
 An observed disulfide candidate does not establish a covalent bond.
+A temporal summary uses the evaluated structures in its sampling scope.
+Evaluated structures with no matches contribute to its denominator, while
+unevaluated structures have unknown presence. See the
+{ref}`worked example <cookbook-comparing-interaction-presence>`.
+
 Derived directional sites are another kind of analysis. Chemical recognition
 identifies candidate atoms; a local geometric model proposes directions, with
 explicit multiplicity and unsupported or undefined outcomes. A recognized
