@@ -381,7 +381,9 @@ def test_patchr_masks_the_requested_position_in_a_repeated_sequence(tmp_path):
     source = msm.extract(complete, selection="group_index!=1")
     plan = stage(tmp_path, source, 0, 1, ["GLY"])
     assert plan["template_sequence"] == "G-GG"
-    args = json.loads(_write_input(tmp_path, plan).read_text())
+    input_path, modifications = _write_input(tmp_path, plan)
+    assert modifications == {}
+    args = json.loads(input_path.read_text())
     assert args["sequences"] == [
         {"protein": {"id": "A", "sequence": "GGGG", "msa": "empty"}}
     ]
@@ -393,6 +395,88 @@ def test_patchr_masks_the_requested_position_in_a_repeated_sequence(tmp_path):
     assert len(block.find_values("_atom_site.id")) == len(
         plan["export_atom_to_source_atom_indices"]
     )
+
+
+def test_patchr_staging_preserves_observed_modified_residues_of_1atp(tmp_path):
+    gemmi = pytest.importorskip("gemmi")
+    from runpy import run_path
+
+    from molsysmt.build._patchr_loop import stage
+    from molsysmt.build._patchr_loop_worker import _write_input
+
+    benchmark = Path(__file__).resolve().parents[2] / "benchmarks" / "loop_recovery.py"
+    _, source, gaps, start = run_path(str(benchmark))["prepare_case"]("1atp", 2)
+    plan = stage(tmp_path, source, 0, start, gaps[(0, start)])
+    input_path, modifications = _write_input(tmp_path, plan)
+    assert modifications == {183: "TPO", 324: "SEP"}
+    target = json.loads(input_path.read_text())["sequences"][0]["protein"]
+    assert target["sequence"][182] == "T"
+    assert target["sequence"][323] == "S"
+    assert target["modifications"] == [
+        {"position": 183, "ccd": "TPO"},
+        {"position": 324, "ccd": "SEP"},
+    ]
+
+    block = gemmi.cif.read(str(tmp_path / "template.cif")).sole_block()
+    names = dict(block.find(["_entity_poly_seq.num", "_entity_poly_seq.mon_id"]))
+    assert {position: names[position] for position in ("183", "324")} == {
+        "183": "TPO",
+        "324": "SEP",
+    }
+    sites = {
+        (position, name)
+        for position, name in block.find(
+            ["_atom_site.label_seq_id", "_atom_site.label_comp_id"]
+        )
+    }
+    assert ("183", "TPO") in sites
+    assert ("324", "SEP") in sites
+    assert not {str(start + 1), str(start + 2)} & {position for position, _ in sites}
+
+    plan["template_group_names"][plan["template_group_names"].index("TPO")] = "THR"
+    with pytest.raises(
+        ValueError, match="PDB export changed the residue identity at position 183"
+    ):
+        _write_input(tmp_path, plan)
+
+
+@pytest.mark.parametrize("preserves_ccd", [True, False])
+def test_patchr_candidate_must_keep_requested_modified_component(
+    tmp_path, preserves_ccd
+):
+    gemmi = pytest.importorskip("gemmi")
+    from molsysmt.build._patchr_loop_worker import _read_candidate
+
+    predictions = tmp_path / "predictions"
+    predictions.mkdir()
+    pdb = predictions / "gap_model_0.pdb"
+    source = msm.build.build_peptide("ThrGlySer")
+    msm.convert(source, to_form=str(pdb))
+    structure = gemmi.read_structure(str(pdb))
+    chain = structure[0][0]
+    chain.name = "A"
+    if preserves_ccd:
+        chain[0].name = "TPO"
+    chain[2].name = "SEP"
+    structure.write_pdb(str(pdb))
+    structure.make_mmcif_document().write_file(str(predictions / "gap_model_0.cif"))
+    np.savez(predictions / "plddt_gap_model_0.npz", plddt=[0.8, 0.7, 0.9])
+    (predictions / "confidence_gap_model_0.json").write_text(
+        '{"confidence_score":0.75}', encoding="utf-8"
+    )
+
+    if preserves_ccd:
+        result = _read_candidate(predictions, tmp_path, 0, "TGS", {1: "TPO", 3: "SEP"})
+        assert result["status"] == "modelled"
+        assert result["plddt"] == [80.0, 70.0, 90.0]
+        candidate = gemmi.read_structure(str(tmp_path / "candidate-0.pdb"))
+        assert [group.name for group in candidate[0][0]] == ["TPO", "GLY", "SEP"]
+    else:
+        with pytest.raises(
+            ValueError, match="does not preserve the requested residue identities"
+        ):
+            _read_candidate(predictions, tmp_path, 0, "TGS", {1: "TPO", 3: "SEP"})
+        assert pdb.is_file()
 
 
 def test_patchr_transfers_ranked_proposals_and_preserves_observed_atoms(

@@ -19,9 +19,14 @@ _CALLER = "molsysmt.build.model_missing_loop"
 
 
 def stage(directory, source, chain, position, names):
+    plan = stage_chain(directory, source, chain, position, names, provider="PATCHR")
+    observed_groups = plan["export_group_to_source_group_indices"]
     return {
         "schema": "molsysmt.patchr_loop_input@1",
-        **stage_chain(directory, source, chain, position, names, provider="PATCHR"),
+        **plan,
+        "template_group_names": source.topology.groups.group_name.iloc[
+            observed_groups
+        ].tolist(),
     }
 
 

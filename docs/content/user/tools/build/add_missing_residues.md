@@ -194,6 +194,10 @@ there so that the canonical amino-acid files are available under
 `mols/*.pkl`. Use the assets from the published revision below. MolSysMT
 checks the structure checkpoint's SHA-256 and uses an empty MSA. The host
 MolSysMT environment uses Biopython for sequence alignment.
+For a modified amino acid in the observed chain, Gemmi must identify its
+standard parent and the cache must contain its CCD entry. MolSysMT carries
+the observed CCD identity into the target and template, and checks that
+identity in each returned candidate.
 [Boltz-2 assets](https://huggingface.co/boltz-community/boltz-2/tree/6fdef46d763fee7fbb83ca5501ccceff43b85607).
 
 ```python

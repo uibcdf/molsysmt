@@ -112,6 +112,9 @@ def model_missing_loop(
     the transport maps, database hashes, scoring parameters and versioned
     software. If that process times out, the entire unfinished batch is lost.
     PATCHR receives only the observed chain with the requested gap masked.
+    Observed modified amino acids require a recognized standard parent and
+    their CCD entry in the model cache. MolSysMT checks that predictions
+    preserve their component identities at the mapped positions.
     MolSysMT fits each prediction to up to two groups on each observed flank
     and screens the transferred loop in the original environment. PATCHR uses
     local model assets from ``BOLTZ_CACHE`` (default ``~/.boltz``) and an empty
