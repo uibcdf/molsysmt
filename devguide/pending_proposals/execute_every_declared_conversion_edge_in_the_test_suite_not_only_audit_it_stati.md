@@ -661,3 +661,20 @@ from executed checks. The broader run has three missing-PyTraj failures.
 The same three tests fail with the same missing-provider diagnostic on
 the 0.24.0 source tag in this environment. The focused CIF suite passes.
 [Forgejo #29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
+
+## CIF file copies and parser outputs — 2026-12-05
+
+`resident-files-v14` selects 250 of 590 declared edges. The eight
+additional edges cover same-format copies and conversion to the
+mmCIF data container for all four CIF and BinaryCIF file forms.
+Copies reproduce the source bytes in the requested output file.
+Container checks compare deposited atom IDs, label and author
+names, model indices, insertion codes, coordinates and the
+declared covalent endpoints. The route partition counts all 24
+CIF file edges once in the execution profile.
+
+The PyTraj bond-seam tests now check for that optional provider
+before calling it. The empty-connectivity checks of the other
+adapters run independently. The PyTraj checks retain the same
+chemistry assertions when PyTraj is present.
+[Execution evidence](../../devtools/data/post_024_engine_and_conversion_20261205.json)

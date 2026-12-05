@@ -1,0 +1,236 @@
+{
+  "date": "2026-12-05",
+  "base_revision": "ceaeb432a9167f892d47cb339139ab1ffbde345f",
+  "verified_source": "42e2a02a5c48beca62b9bd63f80f466daae12b7c",
+  "conversion_change": "a4144e573340a50a373426e53a5b2dce3d76e991",
+  "site": "Ixtlilton Linux x86-64",
+  "python_3_14_provider_availability": {
+    "promod3": {
+      "bioconda_version": "3.7.1",
+      "published_linux_64_file": "promod3-3.7.1-py312h9b2995c_0.conda",
+      "requires_python": ">=3.12,<3.13.0a0",
+      "metadata": "https://api.anaconda.org/package/bioconda/promod3"
+    },
+    "openstructure": {
+      "bioconda_version": "2.12.0",
+      "published_linux_64_python_minors": [
+        "3.10",
+        "3.11",
+        "3.12",
+        "3.13"
+      ],
+      "metadata": "https://api.anaconda.org/package/bioconda/openstructure"
+    },
+    "patchr": {
+      "revision": "6c161b155b52e1cdee3496b0beac40306793f4c7",
+      "requires_python": ">=3.11,<3.13",
+      "requires_numpy": ">=1.26,<2.0",
+      "metadata": "https://github.com/DeepFoldProtein/patchr/blob/6c161b155b52e1cdee3496b0beac40306793f4c7/pyproject.toml"
+    }
+  },
+  "promod3": {
+    "source_revision": "ceaeb432a9167f892d47cb339139ab1ffbde345f",
+    "recipe": "benchmarks/loop_recovery.py",
+    "version": "3.7.1",
+    "openstructure_version": "2.12.0",
+    "cpu_threads": 1,
+    "cases": [
+      {
+        "source": "1atp",
+        "source_sha256": "d06e53ec8f5bf0083161ffb60d047ceb047c03a8dc6ac69156853561a014da2c",
+        "length": 2,
+        "python": "3.12.16",
+        "max_attempts": 4,
+        "max_seconds": 40,
+        "elapsed_seconds": 8.025020015018526,
+        "selected_backbone_rmsd_nm": 0.02737343144300187,
+        "recovered_within_0_2_nm": true,
+        "retained_atoms_checked": 3052,
+        "selected_candidate": 0
+      },
+      {
+        "source": "1vii",
+        "source_sha256": "f83178c87d20d4cc97058b0d06a2c6f30578d57053c5762b300f6ffa49994ac8",
+        "length": 7,
+        "python": "3.12.16",
+        "max_attempts": 4,
+        "max_seconds": 40,
+        "elapsed_seconds": 5.2833783910027705,
+        "selected_backbone_rmsd_nm": 0.16265350010917143,
+        "recovered_within_0_2_nm": true,
+        "retained_atoms_checked": 490,
+        "selected_candidate": 0
+      }
+    ]
+  },
+  "patchr": {
+    "parser_probe": {
+      "entry": "1ATP",
+      "gap_length": 2,
+      "patchr": "1.0.0",
+      "python": "3.12.16",
+      "target_residues": 336,
+      "template_residues": 336,
+      "modifications": [
+        {
+          "position": 183,
+          "ccd": "TPO"
+        },
+        {
+          "position": 324,
+          "ccd": "SEP"
+        }
+      ],
+      "template_gap_mask": [
+        true,
+        true
+      ]
+    },
+    "model_dictionary_sha256": "39e076d96dbec6b4e86982bbda16f3a53a2a60c9bdc17828d88f6f9a0c7d1fd7",
+    "max_attempts": 1,
+    "seed": 711,
+    "cpu_quota_percent": 100,
+    "memory_high_gib": 8,
+    "memory_max_gib": 10,
+    "service_runtime_limit_seconds": 175,
+    "gpu_smokes": [
+      {
+        "case": "1ATP, two-residue gap",
+        "python": "3.12.16",
+        "budget_seconds": 150,
+        "elapsed_seconds": 98.29247580497758,
+        "accepted_indices": [
+          0
+        ],
+        "stop_reason": "attempt_limit",
+        "service_peak_ram_gib": 7.1,
+        "candidate": {
+          "confidence_score": 0.9243680834770203,
+          "transfer_status": "within_cn_distance_bounds",
+          "fit_rmsd": {
+            "value": 0.03575229278847505,
+            "unit": "nm"
+          }
+        },
+        "provider": {
+          "plan_sha256": "9cd818e079436cb687c0801956842e0545e2382ab876e32e4cdd7224a86dc74a",
+          "packages": {
+            "patchr": "1.0.0",
+            "torch": "2.9.1",
+            "pytorch-lightning": "2.6.6",
+            "gemmi": "0.7.5"
+          },
+          "runtime": {
+            "python_version": "3.12.16",
+            "gpu": "NVIDIA GeForce RTX 2080 Ti",
+            "cuda_version": "12.9",
+            "cuda_compute_capability": [
+              7,
+              5
+            ]
+          },
+          "profile": {
+            "backend": "boltz2",
+            "precision": "float32",
+            "recycling_steps": 1,
+            "sampling_steps": 30,
+            "inpainting": true,
+            "boundary_refinement": true,
+            "msa": "empty",
+            "custom_kernels": false,
+            "max_parallel_samples": 1
+          },
+          "checkpoint_sha256": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1",
+          "input_sha256": {
+            "template.cif": "bc53a834b84d4c1a0bd55215ddef33ac5aca5d2e33fa1f3735e868b1af9a1e5b",
+            "gap.yaml": "9373696cd81ac1ac32ab8e1e852d4755b6b944a13e38f5b4383dc3f400699e31"
+          }
+        },
+        "backbone_rmsd_nm": 0.030647278551295332,
+        "retained_atoms_checked": 3052
+      },
+      {
+        "case": "1VII, two-residue gap",
+        "python": "3.12.16",
+        "budget_seconds": 150,
+        "elapsed_seconds": 76.23851852398366,
+        "accepted_indices": [],
+        "stop_reason": "attempt_limit",
+        "service_peak_ram_gib": 4.8,
+        "candidate": {
+          "confidence_score": 0.8302076458930969,
+          "transfer_status": "requires_adjustment",
+          "fit_rmsd": {
+            "value": 0.05257238155363147,
+            "unit": "nm"
+          }
+        },
+        "provider": {
+          "plan_sha256": "630e2a03d3a64a04d31c21550be555c8304671add2ae53444c2cbd4ea3bab88e",
+          "packages": {
+            "patchr": "1.0.0",
+            "torch": "2.9.1",
+            "pytorch-lightning": "2.6.6",
+            "gemmi": "0.7.5"
+          },
+          "runtime": {
+            "python_version": "3.12.16",
+            "gpu": "NVIDIA GeForce RTX 2080 Ti",
+            "cuda_version": "12.9",
+            "cuda_compute_capability": [
+              7,
+              5
+            ]
+          },
+          "profile": {
+            "backend": "boltz2",
+            "precision": "float32",
+            "recycling_steps": 1,
+            "sampling_steps": 30,
+            "inpainting": true,
+            "boundary_refinement": true,
+            "msa": "empty",
+            "custom_kernels": false,
+            "max_parallel_samples": 1
+          },
+          "checkpoint_sha256": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1",
+          "input_sha256": {
+            "template.cif": "0da4ab5f565ef577c2e35fbe58158ce084de228e436dcdb4090690a64613cdd2",
+            "gap.yaml": "3e33482ac883d8f1d9a0ae2018474dbd0564ae975b3cf5b0d5e3b6b31e883e4c"
+          }
+        }
+      }
+    ]
+  },
+  "conversion_inventory": {
+    "profile": "resident-files-v14",
+    "declared_edges": 590,
+    "planned_smoke_edges": 250,
+    "accepted_unexecuted_edges": 340,
+    "errors": [],
+    "execution": "not performed by this audit"
+  },
+  "focused_profile": {
+    "python": "3.14.10",
+    "runner": "python -m pytest --receptor=llm -n 0",
+    "selectors": [
+      "tests/build/test_model_missing_loop.py",
+      "molsysmt/build/model_missing_loop.py",
+      "devtools/tests/test_loop_recovery_controls.py",
+      "tests/conversion_truth/test_declared_cif_edges.py",
+      "tests/conversion_truth/test_declared_native_edges.py::test_execution_modules_cover_the_selected_graph_once",
+      "tests/conversion_truth/test_native_bond_seam_adapters.py",
+      "devtools/tests/test_audit_conversion_execution.py"
+    ],
+    "counts": {
+      "tests": 127,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 3,
+      "passed": 124
+    },
+    "cif_route_cases_passed": 48,
+    "skip_reason": "PyTraj is unavailable in MolI_dev@3.14",
+    "form_adapter_validation": "passed"
+  }
+}

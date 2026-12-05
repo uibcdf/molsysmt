@@ -956,3 +956,36 @@ milestone review, identify the repeatable installed build, supported routes
 and measured modelling ranges, and name any deferred engine, observable or
 geometry path with the test that would admit it. A subsequent maintainer
 decision selects a package for publication. [Issue tracker](ISSUE_TRACKING.md) · [Release procedure](release_and_citation.md)
+
+## Post-tag engine checks on 5 December
+
+The Linux x86-64 Bioconda build of ProMod3 3.7.1 requires the CPython
+3.12 ABI. OpenStructure 2.12.0 has builds through CPython 3.13. The
+pinned PATCHR revision declares Python `>=3.11,<3.13` and NumPy
+`>=1.26,<2.0`. Use the recorded Python 3.12 profiles with MolSysMT and
+each engine in the same environment.
+[ProMod3 build metadata](https://api.anaconda.org/package/bioconda/promod3) ·
+[OpenStructure build metadata](https://api.anaconda.org/package/bioconda/openstructure) ·
+[PATCHR runtime requirements](https://github.com/DeepFoldProtein/patchr/blob/6c161b155b52e1cdee3496b0beac40306793f4c7/pyproject.toml)
+
+With ProMod3, the existing panel recovered the two-residue gap of 1ATP
+and the seven-residue gap of 1VII at 0.0274 and 0.1627 nm flank-aligned
+backbone RMSD. The independent reconstruction compared every retained
+coordinate and verified the correspondence.
+
+The PATCHR worker now carries each recognized observed modified
+component into the target and template and verifies the returned
+component at the same mapped position. On the two-residue 1ATP case,
+the pinned parser retained TPO at position 183 and SEP at position
+324 on both axes. Both withheld template positions remained masked.
+On an RTX 2080 Ti, the one-sample public call returned an admissible
+1ATP candidate in 98.29 s at 0.0306 nm backbone RMSD. It preserved
+all 3,052 retained atoms checked by the panel. A separate two-residue
+1VII run returned a candidate in 76.24 s. The transferred candidate
+required adjustment and failed the geometry screen.
+
+Both PATCHR diagnostics used seed 711 and a 150 s provider budget.
+The eight-case comparison retains its original 40 s budget and its
+original outcomes. The [receiving record](../devtools/data/post_024_engine_and_conversion_20261205.json)
+identifies the implementations, inputs, versions and results for
+these follow-up checks. [Forgejo #689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
