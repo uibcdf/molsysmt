@@ -30,6 +30,7 @@ EXPLICIT_EDGES = {
 # Disk/handler routes have explicit resource and schema fixtures in their own module.
 H5MSM_FORMS = {"file:h5msm", "molsysmt.H5MSMFileHandler"}
 PDB_FORMS = {"file:pdb", "string:pdb_text", "molsysmt.PDBFileHandler"}
+CIF_FORMS = {"file:cif", "file:cif.gz", "file:bcif", "file:bcif.gz"}
 GRO_FORMS = {
     "file:gro",
     "molsysmt.GROFileHandler",
@@ -53,6 +54,7 @@ EDGES = sorted(
     for source, target in planned_edges(declared_edges(), PLAN)
     if (source, target) not in EXPLICIT_EDGES
     and (source, target) not in SELECTED_ADAPTER_EDGES
+    and source not in CIF_FORMS
     and not (
         {source, target}
         & (H5MSM_FORMS | PDB_FORMS | DOCKING_FORMS | GRO_FORMS | TRAJECTORY_FORMS)
@@ -311,6 +313,7 @@ def test_execution_plan_accounts_for_the_entire_declared_graph():
 
 
 def test_execution_modules_cover_the_selected_graph_once():
+    from tests.conversion_truth.test_declared_cif_edges import EDGES as cif_edges
     from tests.conversion_truth.test_declared_docking_edges import (
         EDGES as docking_edges,
     )
@@ -327,6 +330,7 @@ def test_execution_modules_cover_the_selected_graph_once():
         SELECTED_ADAPTER_EDGES,
         set(disk_edges),
         set(pdb_edges),
+        set(cif_edges),
         set(docking_edges),
         set(gro_edges),
         set(trajectory_edges),

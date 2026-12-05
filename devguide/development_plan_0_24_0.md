@@ -41,8 +41,8 @@ reads when reader length fails (#709). PDB + XTC composition retains atom
 identity, coordinates, times, boxes and step order (#707). PDBFixer sequence
 exports and the open MDTraj HDF5-to-OpenMM topology route apply the source
 atom selection (#712, #713). The executable conversion profile now covers
-226 of 620 declared edges. Six newly exercised edges have both direct and
-public entry-point checks. [Regression fixtures](../tests/conversion_truth)
+226 of 590 declared edges at the source tag. Six newly exercised edges have
+both direct and public entry-point checks. [Regression fixtures](../tests/conversion_truth)
 
 The combined Linux/Python 3.14.10 run with pytest-receptor passed 562 cases.
 One optional PyTraj case skipped because that package was absent. The
@@ -593,8 +593,7 @@ was assessed at `4326f837d`. That checkout derived version
 a baseline that another checkout can reproduce. [0.23.0 producer record](../devtools/data/stabilization_023_staging_handoff_20261006.json)
 
 The review at `84cc7e2ce` found 97 adapters passing structural checks.
-Across all forms the execution inventory declares 620 conversion edges and
-plans smoke tests for 220. Among 496 direct Tier 1 edges, 42 have exhaustive
+That revision declared 620 conversion edges and planned smoke tests for 220. Among 496 direct Tier 1 edges, 42 have exhaustive
 loss preflight. These counts measure three different properties. The public
 registry classifies 124 stable, 184 experimental and 11 outside-contract
 symbols. The scientific evidence matrix evaluates a narrower set of

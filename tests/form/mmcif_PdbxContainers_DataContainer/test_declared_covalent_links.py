@@ -98,3 +98,27 @@ def test_unrepresented_covalent_endpoint_fails_clearly_without_guessing():
     with pytest.raises(FormatError, match="struct_conn"):
         msm.convert(source, get_missing_bonds=False)
     assert category.getRowList() == before
+
+
+@pytest.mark.parametrize("second_chain", ["A", "B"])
+def test_declared_bonds_warn_only_when_crossing_chains(second_chain, recwarn):
+    from molsysmt._private.smonitor import CrossChainCovalentBondsWarning
+
+    source = source_with_link()
+    if second_chain == "B":
+        source.getObj("struct_asym").append(["B", "1"])
+        atoms = source.getObj("atom_site")
+        atoms.setValue("B", "label_asym_id", 1)
+        atoms.setValue("B", "auth_asym_id", 1)
+        source.getObj("struct_conn").setValue("B", "ptnr2_label_asym_id", 0)
+
+    system = msm.convert(source, get_missing_bonds=False)
+
+    assert list(msm.get(system, element="atom", chain_id=True)) == ["A", second_chain]
+    bonds = system.chemical_states.get_bonds()
+    assert bonds[["atom1_index", "atom2_index"]].values.tolist() == [[0, 1]]
+    assert bonds.evidence.tolist() == ["explicit"]
+    warnings = [
+        entry for entry in recwarn if entry.category is CrossChainCovalentBondsWarning
+    ]
+    assert len(warnings) == (1 if second_chain == "B" else 0)

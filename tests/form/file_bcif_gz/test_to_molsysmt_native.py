@@ -32,3 +32,16 @@ def test_file_bcif_gz_to_molsysmt_molsys_preserves_explicit_entity_ids(
     molsys = msm.convert(hp35_bcif_gz_file, to_form="molsysmt.MolSys")
 
     assert molsys.topology.entities["entity_id"].to_list() == ["1"]
+
+
+def test_binary_cif_reader_accepts_pathlib_path(hp35_bcif_gz_file):
+    from pathlib import Path
+
+    from molsysmt.form.file_bcif_gz.to_mmcif_PdbxContainers_DataContainer import (
+        to_mmcif_PdbxContainers_DataContainer,
+    )
+
+    container = to_mmcif_PdbxContainers_DataContainer(Path(hp35_bcif_gz_file))
+
+    assert container.getName() == "1VII"
+    assert container.getObj("atom_site").getRowCount() == 596

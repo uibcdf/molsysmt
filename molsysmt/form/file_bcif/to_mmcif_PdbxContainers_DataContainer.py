@@ -1,3 +1,5 @@
+from os import fspath
+
 from molsysmt._private.argdigest import arg_digest
 
 
@@ -11,8 +13,8 @@ def to_mmcif_PdbxContainers_DataContainer(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : str or pathlib.Path
+        Path to the BinaryCIF file to read.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     skip_digestion : bool, default=False
@@ -33,7 +35,7 @@ def to_mmcif_PdbxContainers_DataContainer(
     from molsysmt._private.smonitor import CATALOG
 
     binary_cif_reader = BinaryCifReader()
-    containers = binary_cif_reader.deserialize(item)
+    containers = binary_cif_reader.deserialize(fspath(item))
 
     if len(containers) > 1:
         emit_from_catalog(

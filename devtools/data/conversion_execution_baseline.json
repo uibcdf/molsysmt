@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v12",
+  "profile": "resident-files-v13",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -39,7 +39,11 @@
     "file:dcd",
     "file:xtc",
     "mdtraj.DCDTrajectoryFile",
-    "mdtraj.XTCTrajectoryFile"
+    "mdtraj.XTCTrajectoryFile",
+    "file:cif",
+    "file:cif.gz",
+    "file:bcif",
+    "file:bcif.gz"
   ],
   "target_forms": [
     "molsysmt.MolSys",
@@ -137,44 +141,28 @@
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "file:bcif",
-        "file:h5msm",
-        "mmcif.PdbxContainers.DataContainer",
-        "molsysmt.MolSys",
-        "molsysmt.Structures",
-        "molsysmt.Topology"
+        "mmcif.PdbxContainers.DataContainer"
       ]
     },
     "file:bcif.gz": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "file:bcif.gz",
-        "file:h5msm",
-        "mmcif.PdbxContainers.DataContainer",
-        "molsysmt.MolSys",
-        "molsysmt.Structures",
-        "molsysmt.Topology"
+        "mmcif.PdbxContainers.DataContainer"
       ]
     },
     "file:cif": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "file:cif",
-        "file:h5msm",
-        "mmcif.PdbxContainers.DataContainer",
-        "molsysmt.MolSys",
-        "molsysmt.Structures",
-        "molsysmt.Topology"
+        "mmcif.PdbxContainers.DataContainer"
       ]
     },
     "file:cif.gz": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "file:cif.gz",
-        "file:h5msm",
-        "mmcif.PdbxContainers.DataContainer",
-        "molsysmt.MolSys",
-        "molsysmt.Structures",
-        "molsysmt.Topology"
+        "mmcif.PdbxContainers.DataContainer"
       ]
     },
     "file:crd": {
