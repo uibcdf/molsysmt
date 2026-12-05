@@ -628,3 +628,36 @@ records commands, source/input scope, provider versions, hashes, failed attempts
 and exclusions. #181 remains partial. No complete-graph, installed-pair,
 cross-platform, memory/runtime benchmark or release qualification is claimed;
 #334's publication pause remains unchanged.
+
+## CIF and BinaryCIF file routes — 2026-12-05
+
+`resident-files-v13` selects 242 of 590 declared edges. The 16 additions
+cover CIF and BinaryCIF, with and without gzip, to `MolSys`, `Topology`,
+`Structures`, and H5MSM. The partition test requires every selected route
+to belong to exactly one executor. The historical inventory at `84cc7e2ce`
+had 620 edges. The removal of NGLView accounts for the 30 retired edges.
+The four file-copy and four container routes remain deferred in the
+execution profile.
+
+The two-structure fixture keeps deliberately out-of-order atom IDs,
+distinct author and label atom names, an insertion code, and an explicit
+covalent link. Each edge is invoked directly and through `convert()` on the
+same deposited values. In-memory checks cover the returned form and the
+axes it owns. H5MSM checks reopen and compare both the legacy 0.4 direct
+output and the public 1.0 output. The input bytes are checked after each
+call.
+
+The direct compressed CIF writer now checks the registered source form.
+The two BinaryCIF readers normalize path objects at the parser boundary.
+The native reader warns about new declared bonds only when the endpoints
+have different chain indices. Both warning cases retain the declared
+bond and its evidence.
+
+The [execution receipt](../../devtools/data/conversion_execution_cif_20261205.json)
+records the Linux/Python 3.14 regression run, the eight unchanged original
+3WU2/5XNL cases and the mapped 1BRS ionic control. The receipt identifies
+the exact source commit and distinguishes the static route inventory
+from executed checks. The broader run has three missing-PyTraj failures.
+The same three tests fail with the same missing-provider diagnostic on
+the 0.24.0 source tag in this environment. The focused CIF suite passes.
+[Forgejo #29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
