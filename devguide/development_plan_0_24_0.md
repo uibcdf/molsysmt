@@ -7,6 +7,78 @@ and measurements after saving and reopening it. The second aim is to extend
 what can be measured or modelled with a known accuracy and resource cost.
 The Studio add-on and the coordinated 1.0 review are deferred.
 
+## Resume after the 5 December pause
+
+Use Forgejo `main` as the development baseline. At the pause, the verified
+product revision is `50406ff996b022605bd458fa054b077127b75f59`. The editable
+Linux environment `MolI_dev@3.14` loaded MolSysMT `0.24.0+8.g50406ff99`
+and its Rust extension from that checkout. `pip check` and two smoke tests
+passed after the synchronization. When resuming, check the branch and the
+actual import origin from outside the repository. Use the shared manifests
+for non-Git fixtures and keep generated outputs in a disposable directory.
+[Shared development data](shared_development_data.md) ·
+[Post-tag execution receipt](../devtools/data/post_024_engine_and_conversion_20261205.json)
+
+The published `0.24.0` tag points to `600e76ad4f915fea9cdb9053eda03b170e16df09`.
+It is a source tag with a Linux x86-64 and Python 3.14 qualification. The
+maintainer accepted the earlier full suite and exact-tag focused validation,
+including successful reruns of the original seven failures and the 118
+scientific evidence cases. Keep subsequent development results attached to
+the revision and environment that produced them.
+[Annotated source tag](https://git.uibcdf.org/MolI/molsysmt/src/tag/0.24.0)
+
+### 1. Expand MDTraj HDF5 and AMBER conversion tests
+
+Start with the declared `file:h5` and `mdtraj.HDF5TrajectoryFile` routes
+to native topology, structures and molecular systems, plus the registered
+H5MSM write route. Extend the existing count, selection and OpenMM controls
+with cases for partial atom selections and reordered or repeated structures.
+Check the returned form, original atom identifiers, topology correspondence,
+coordinate values and units, and any time or box data supplied by the input.
+Check file ownership for open readers and keep the input bytes intact.
+[Structure counts](../tests/conversion_truth/test_mdtraj_file_structure_count.py) ·
+[Selected adapters](../tests/conversion_truth/test_selected_external_adapters.py)
+
+Then cover `.prmtop` topology and `.inpcrd` coordinates, and verify their
+public composition against the source particle order and coordinate units.
+Preserve the full-inventory requirement on parameterized AMBER routes and
+check that unsupported selections are rejected before writing. Use the
+existing AMBER import and parameter-inheritance controls as references.
+Exercise each new edge through the registered adapter and `convert()`.
+Update the profile partition and record the executed cases. The current
+profile selects 250 of 590 declared edges. PyTraj's three optional checks
+remain available in a profile with PyTraj installed.
+[AMBER reader selection](../tests/form/file_prmtop/test_openmm_reader_selection.py) ·
+[Conversion coverage #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) ·
+[AMBER parameter inheritance #711](https://git.uibcdf.org/MolI/molsysmt/issues/711)
+
+### 2. Continue the loop recovery comparison
+
+Use the recorded Python 3.12 profiles for ProMod3 and the pinned PATCHR
+revision. Install each optional engine in the same Conda environment as
+MolSysMT. Reuse the same held-out gaps, seeds and search budgets when
+comparing engines. Keep the one-sample, 150-second PATCHR diagnostics as
+separate observations. Both 1ATP modifications passed through the parser
+and the accepted 1ATP graft preserved all retained atoms. The 1VII candidate
+required adjustment. First retry that 1VII case with `refinement="OpenMM"`
+and record the raw and refined junction geometry, clashes, handedness,
+retained coordinates and flank-aligned backbone RMSD when a graft passes.
+[Loop recovery harness](../benchmarks/loop_recovery.py) ·
+[Modelled loop follow-up #689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
+
+### 3. Complete Jupyter receiving when the paired archives are available
+
+The exact Linux wheel pair passed four atom-map cases, the continuous
+Jupyter scenario and 30 consecutive recoveries in one kernel. The remaining
+acceptance uses the final coordinated Conda pair. Use the receipt for those
+archives, verify the imports and widget runtime inside the actual kernel,
+and repeat both Jupyter scenarios. Keep the selected archive hashes and
+kernel receipts with the result. The experimental Build add-on expansion
+remains deferred.
+[Receiver issue #694](https://git.uibcdf.org/MolI/molsysmt/issues/694) ·
+[Receiver PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696) ·
+[Build add-on scope #695](https://git.uibcdf.org/MolI/molsysmt/issues/695)
+
 ## Source tag validation decision on 3 December
 
 Diego approved a one-release exception for the `0.24.0` source tag during

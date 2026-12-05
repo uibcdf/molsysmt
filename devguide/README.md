@@ -35,10 +35,10 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-The next development milestone is **MolSysMT 0.24.0**. Start with the
-[0.24.0 development plan](development_plan_0_24_0.md) for the first
-trajectory fixes, the scientific work and the installed example that will
-demonstrate the result.
+The **MolSysMT 0.24.0** source tag is published. Start with the
+[5 December re-entry plan](development_plan_0_24_0.md#resume-after-the-5-december-pause)
+for the verified development baseline and the next conversion, loop
+modelling and installed Jupyter checks.
 
 For the deferred 1.0 coordination, the
 [execution ledger](release_1_0_status.md#resume-from-here) retains its
