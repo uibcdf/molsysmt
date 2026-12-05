@@ -1,5 +1,7 @@
 """Exercise declared CIF file routes against deposited identities and geometry."""
 
+from pathlib import Path
+
 import h5py
 import numpy as np
 import pytest
@@ -48,18 +50,27 @@ def test_cif_conversion_preserves_deposited_correspondence(
 ):
     original = cif_input.read_bytes()
     assert msm.get_form(cif_input) == source
-    options = (
-        {"output_filename": str(tmp_path / "converted.h5msm")}
-        if target == "file:h5msm"
-        else {}
-    )
+    options = {}
+    if target.startswith("file:"):
+        options["output_filename"] = str(
+            tmp_path / f"converted.{target.removeprefix('file:')}"
+        )
     result = (
         _execute_direct(source, target, cif_input, **options)
         if route == "direct"
         else msm.convert(cif_input, to_form=target, **options)
     )
     assert msm.get_form(result) == target
+    assert cif_input.read_bytes() == original
 
+    if target == source:
+        copied = Path(result)
+        assert copied != cif_input
+        assert copied.read_bytes() == original
+        return
+    if target == "mmcif.PdbxContainers.DataContainer":
+        _assert_deposited_atom_rows(result)
+        return
     if target == "file:h5msm":
         with h5py.File(result, "r") as file:
             assert file.attrs["version"] == ("0.4" if route == "direct" else "1.0")
@@ -89,4 +100,30 @@ def test_cif_conversion_preserves_deposited_correspondence(
             rtol=0.0,
             atol=2e-6,
         )
-    assert cif_input.read_bytes() == original
+
+
+def _assert_deposited_atom_rows(container):
+    atoms = container.getObj("atom_site")
+    assert atoms.getRowCount() == 4
+    expected = {
+        "id": ["41", "17", "64", "52"],
+        "auth_atom_id": ["CAUTH", "OAUTH", "CAUTH", "OAUTH"],
+        "label_atom_id": ["C1", "O1", "C1", "O1"],
+        "label_asym_id": ["A", "A", "A", "A"],
+        "label_entity_id": ["1", "1", "1", "1"],
+        "pdbx_PDB_ins_code": ["A", "A", "A", "A"],
+        "pdbx_PDB_model_num": ["1", "1", "2", "2"],
+    }
+    for column, values in expected.items():
+        assert [str(atoms.getValue(column, index)) for index in range(4)] == values
+    np.testing.assert_allclose(
+        [float(atoms.getValue("Cartn_z", index)) for index in range(4)],
+        [1, 3, -2, 7],
+        rtol=0.0,
+        atol=2e-6,
+    )
+    links = container.getObj("struct_conn")
+    assert links.getRowCount() == 1
+    assert links.getValue("conn_type_id", 0) == "covale"
+    assert links.getValue("ptnr1_label_atom_id", 0) == "C1"
+    assert links.getValue("ptnr2_label_atom_id", 0) == "O1"

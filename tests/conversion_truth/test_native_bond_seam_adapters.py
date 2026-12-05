@@ -87,6 +87,8 @@ def test_first_party_single_state_consumers_fail_closed_but_h5msm_preserves_inve
 def test_endpoint_adapters_fail_closed_without_reference_state(
     rich_molsys, target_form, use_molsys
 ):
+    if target_form == "pytraj.Topology":
+        pytest.importorskip("pytraj")
     rich_molsys.chemical_states.append_state()
     rich_molsys.chemical_states._set_reference_index(None)
     source = (
@@ -115,6 +117,8 @@ def test_endpoint_adapters_fail_closed_without_reference_state(
 def test_endpoint_adapters_fail_closed_without_chemical_state(
     rich_molsys, target_form, use_molsys
 ):
+    if target_form == "pytraj.Topology":
+        pytest.importorskip("pytraj")
     rich_molsys.chemical_states._replace_states([])
     source = (
         rich_molsys
@@ -136,14 +140,21 @@ def test_endpoint_adapters_preserve_known_empty_connectivity(rich_molsys):
     openmm_topology = msm.convert(
         rich_molsys, to_form="openmm.Topology", structure_indices=[0]
     )
-    pytraj_topology = msm.convert(rich_molsys, to_form="pytraj.Topology")
     pdb_text = msm.convert(rich_molsys, to_form="string:pdb_text")
 
     assert graph.number_of_edges() == 0
     assert mdtraj_topology.n_bonds == 0
     assert openmm_topology.getNumBonds() == 0
-    assert pytraj_topology.bond_indices.shape == (0,)
     assert "CONECT" not in pdb_text
+
+
+def test_pytraj_preserves_known_empty_connectivity(rich_molsys):
+    pytest.importorskip("pytraj")
+    rich_molsys.chemical_states.remove_bonds("all")
+
+    pytraj_topology = msm.convert(rich_molsys, to_form="pytraj.Topology")
+
+    assert pytraj_topology.bond_indices.shape == (0,)
 
 
 def test_pdbfixer_subset_uses_output_atom_indices(rich_molsys):

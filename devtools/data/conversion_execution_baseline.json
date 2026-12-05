@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v13",
+  "profile": "resident-files-v14",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -135,34 +135,6 @@
       "targets": [
         "XYZ",
         "molsysmt.Structures"
-      ]
-    },
-    "file:bcif": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:bcif",
-        "mmcif.PdbxContainers.DataContainer"
-      ]
-    },
-    "file:bcif.gz": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:bcif.gz",
-        "mmcif.PdbxContainers.DataContainer"
-      ]
-    },
-    "file:cif": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:cif",
-        "mmcif.PdbxContainers.DataContainer"
-      ]
-    },
-    "file:cif.gz": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:cif.gz",
-        "mmcif.PdbxContainers.DataContainer"
       ]
     },
     "file:crd": {
@@ -814,6 +786,38 @@
     }
   },
   "explicit_edges": [
+    [
+      "file:bcif",
+      "file:bcif"
+    ],
+    [
+      "file:bcif",
+      "mmcif.PdbxContainers.DataContainer"
+    ],
+    [
+      "file:bcif.gz",
+      "file:bcif.gz"
+    ],
+    [
+      "file:bcif.gz",
+      "mmcif.PdbxContainers.DataContainer"
+    ],
+    [
+      "file:cif",
+      "file:cif"
+    ],
+    [
+      "file:cif",
+      "mmcif.PdbxContainers.DataContainer"
+    ],
+    [
+      "file:cif.gz",
+      "file:cif.gz"
+    ],
+    [
+      "file:cif.gz",
+      "mmcif.PdbxContainers.DataContainer"
+    ],
     [
       "file:fasta",
       "molsysmt.MolSys"

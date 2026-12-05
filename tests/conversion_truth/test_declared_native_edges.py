@@ -22,15 +22,15 @@ from tests.form.file_prmtop.test_openmm_reader_selection import (
 )
 from tests.native.test_molsys import build_minimal_molsys
 
+CIF_FORMS = {"file:cif", "file:cif.gz", "file:bcif", "file:bcif.gz"}
 PLAN = read_plan()
 SELECTED_ADAPTER_EDGES = selected_adapter_edges | {amber_reader_edge}
 EXPLICIT_EDGES = {
-    tuple(edge) for edge in PLAN.get("explicit_edges", [])
+    tuple(edge) for edge in PLAN.get("explicit_edges", []) if edge[0] not in CIF_FORMS
 } - SELECTED_ADAPTER_EDGES
 # Disk/handler routes have explicit resource and schema fixtures in their own module.
 H5MSM_FORMS = {"file:h5msm", "molsysmt.H5MSMFileHandler"}
 PDB_FORMS = {"file:pdb", "string:pdb_text", "molsysmt.PDBFileHandler"}
-CIF_FORMS = {"file:cif", "file:cif.gz", "file:bcif", "file:bcif.gz"}
 GRO_FORMS = {
     "file:gro",
     "molsysmt.GROFileHandler",
