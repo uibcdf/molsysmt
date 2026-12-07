@@ -675,6 +675,32 @@ def test_patchr_openmm_rescue_shares_the_deadline_and_keeps_raw_candidates(
     )
 
 
+def test_openmm_rescue_worker_does_not_use_the_ambient_platform(
+    promod3_control, tmp_path, monkeypatch
+):
+    import os
+    from time import monotonic
+
+    pytest.importorskip("openmm")
+    from molsysmt.build._loop_modeling import _graft
+    from molsysmt.build._loop_refinement import run_refinement
+
+    source, gap, points = promod3_control
+    key = next(iter(gap))
+    payload = {
+        key: [{name: puw.quantity(point, "angstrom") for name, point in points.items()}]
+    }
+    assembled, correspondence = _graft(source, gap, None, payload)
+    geometry = _assess(source, gap, None, payload, puw.quantity(0.18, "nm"))["geometry"]
+    monkeypatch.setenv("OPENMM_DEFAULT_PLATFORM", "UnknownAmbientPlatform")
+    result = run_refinement(
+        assembled, correspondence, geometry, tmp_path / "refinement", monotonic() + 20
+    )
+    assert result["status"] == "refined", result
+    assert result["coordinates_nm"].shape == (len(points), 3)
+    assert os.environ["OPENMM_DEFAULT_PLATFORM"] == "UnknownAmbientPlatform"
+
+
 def test_patchr_openmm_dependency_is_opt_in(
     promod3_control, monkeypatch, loop_provider_availability
 ):

@@ -5,8 +5,10 @@ import os
 import subprocess
 
 
-def run(command, directory, timeout):
+def run(command, directory, timeout, *, environment=None):
     env = os.environ.copy()
+    if environment is not None:
+        env.update(environment)
     for key in (
         "OPENMM_CPU_THREADS",
         "PM3_OPENMM_CPU_THREADS",
