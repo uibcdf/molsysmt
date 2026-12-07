@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v16",
+  "profile": "resident-files-v17",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -255,11 +255,7 @@
       "targets": [
         "file:pdb",
         "file:prmtop",
-        "mdtraj.Topology",
-        "molsysmt.MolSys",
-        "molsysmt.Topology",
-        "openmm.Modeller",
-        "openmm.Topology"
+        "openmm.Modeller"
       ]
     },
     "file:psf": {
@@ -514,17 +510,13 @@
     "openmm.AmberInpcrdFile": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "molsysmt.Structures",
         "openmm.AmberInpcrdFile"
       ]
     },
     "openmm.AmberPrmtopFile": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "molsysmt.Topology",
-        "openmm.AmberPrmtopFile",
-        "openmm.System",
-        "openmm.Topology"
+        "openmm.AmberPrmtopFile"
       ]
     },
     "openmm.CharmmCrdFile": {
@@ -839,7 +831,23 @@
     ],
     [
       "file:prmtop",
+      "mdtraj.Topology"
+    ],
+    [
+      "file:prmtop",
+      "molsysmt.MolSys"
+    ],
+    [
+      "file:prmtop",
+      "molsysmt.Topology"
+    ],
+    [
+      "file:prmtop",
       "openmm.AmberPrmtopFile"
+    ],
+    [
+      "file:prmtop",
+      "openmm.Topology"
     ],
     [
       "file:smi",
@@ -866,8 +874,24 @@
       "openmm.Topology"
     ],
     [
+      "openmm.AmberInpcrdFile",
+      "molsysmt.Structures"
+    ],
+    [
       "openmm.AmberPrmtopFile",
       "molsysmt.MolSys"
+    ],
+    [
+      "openmm.AmberPrmtopFile",
+      "molsysmt.Topology"
+    ],
+    [
+      "openmm.AmberPrmtopFile",
+      "openmm.System"
+    ],
+    [
+      "openmm.AmberPrmtopFile",
+      "openmm.Topology"
     ],
     [
       "openmm.CharmmPsfFile",

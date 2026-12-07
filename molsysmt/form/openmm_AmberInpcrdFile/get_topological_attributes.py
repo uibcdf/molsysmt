@@ -32,7 +32,7 @@ def get_atom_index_from_atom(item, indices="all", skip_digestion=False):
     if indices is None:
         return None
     if is_all(indices):
-        return list(range(item.getNumAtoms()))
+        return list(range(get_n_atoms_from_system(item, skip_digestion=True)))
     return list(indices)
 
 
@@ -57,7 +57,7 @@ def get_n_atoms_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    return item.getNumAtoms()
+    return len(item.getPositions())
 
 
 # List of functions to be imported

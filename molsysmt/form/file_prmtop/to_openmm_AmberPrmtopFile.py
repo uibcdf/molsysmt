@@ -1,8 +1,6 @@
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import NotImplementedMethodError
-from molsysmt._private.variables import is_all
 
 
 @arg_digest(form="file:prmtop")
@@ -36,13 +34,10 @@ def to_openmm_AmberPrmtopFile(item, atom_indices="all", skip_digestion=False):
 
     from openmm.app import AmberPrmtopFile
 
+    from ..openmm_AmberPrmtopFile._particle_selection import require_complete_inventory
+
     reader = AmberPrmtopFile(item)
-    if not is_all(atom_indices) and (
-        len(atom_indices) != reader.topology.getNumAtoms()
-        or any(index != position for position, index in enumerate(atom_indices))
-    ):
-        raise NotImplementedMethodError(
-            method="file:prmtop to openmm.AmberPrmtopFile",
-            message="The AMBER parameter reader requires the complete atom inventory in source order.",
-        )
+    require_complete_inventory(
+        reader.topology, atom_indices, method="file:prmtop to openmm.AmberPrmtopFile"
+    )
     return reader

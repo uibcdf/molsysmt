@@ -51,11 +51,17 @@ the requested atom order and repetitions. Public composition of the pentalanine
 in nm for the selected water. Subset writes on both file forms reject before
 changing an existing destination.
 
-Continue with the remaining `.prmtop` topology and `.inpcrd` routes. Exercise
-each new edge through the registered adapter and `convert()` while preserving
-the full-inventory requirement on parameterized AMBER routes. The current
-profile selects 259 of 590 declared edges. PyTraj's three optional checks
-remain available in a profile with PyTraj installed.
+The follow-up extends the profile to 267 of 590 edges. Direct and public
+AMBER topology conversions check selected atom positions, source labels and
+remapped bonds. The OpenMM and MDTraj topology paths honor a selection,
+and the parameterized OpenMM System path rejects changes to its particle
+axis before construction. The open INPCRD reader reports its atom count
+from stored positions and delivers ordered, repeated positions to native
+Structures. The focused AMBER campaign passed 74 checks.
+
+Continue with the remaining AMBER identity routes and coordinate-dependent
+exports from `.prmtop`. PyTraj's three optional checks remain available in a
+profile with PyTraj installed.
 [AMBER coordinate tests](../tests/form/file_inpcrd/test_getters.py) ·
 [AMBER reader selection](../tests/form/file_prmtop/test_openmm_reader_selection.py) ·
 [Conversion coverage #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) ·
