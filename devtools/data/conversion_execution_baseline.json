@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v15",
+  "profile": "resident-files-v16",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -184,9 +184,7 @@
     "file:inpcrd": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "file:inpcrd",
-        "molsysmt.Structures",
-        "openmm.AmberInpcrdFile"
+        "file:inpcrd"
       ]
     },
     "file:mdcrd": {
@@ -830,6 +828,14 @@
     [
       "file:h5",
       "molsysmt.Topology"
+    ],
+    [
+      "file:inpcrd",
+      "molsysmt.Structures"
+    ],
+    [
+      "file:inpcrd",
+      "openmm.AmberInpcrdFile"
     ],
     [
       "file:prmtop",

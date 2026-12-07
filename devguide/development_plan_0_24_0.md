@@ -42,15 +42,21 @@ campaign passed 75 tests, including the conversion partition check.
 [Structure counts](../tests/conversion_truth/test_mdtraj_file_structure_count.py) ·
 [Selected adapters](../tests/conversion_truth/test_selected_external_adapters.py)
 
-Then cover `.prmtop` topology and `.inpcrd` coordinates, and verify their
-public composition against the source particle order and coordinate units.
-Preserve the full-inventory requirement on parameterized AMBER routes and
-check that unsupported selections are rejected before writing. Use the
-existing AMBER import and parameter-inheritance controls as references.
-Exercise each new edge through the registered adapter and `convert()`.
-Update the profile partition and record the executed cases. The current
-profile selects 257 of 590 declared edges. PyTraj's three optional checks
+The same profile with OpenMM 8.6.1 passed 78 AMBER tests, including the
+parameter-import controls. Both the registered adapters and `convert()`
+exercise the `.inpcrd` routes to Structures and the OpenMM coordinate reader.
+The reader requires the complete coordinate record. Native Structures retain
+the requested atom order and repetitions. Public composition of the pentalanine
+`.prmtop` and `.inpcrd` agrees with the OpenMM source particle names and coordinates
+in nm for the selected water. Subset writes on both file forms reject before
+changing an existing destination.
+
+Continue with the remaining `.prmtop` topology and `.inpcrd` routes. Exercise
+each new edge through the registered adapter and `convert()` while preserving
+the full-inventory requirement on parameterized AMBER routes. The current
+profile selects 259 of 590 declared edges. PyTraj's three optional checks
 remain available in a profile with PyTraj installed.
+[AMBER coordinate tests](../tests/form/file_inpcrd/test_getters.py) ·
 [AMBER reader selection](../tests/form/file_prmtop/test_openmm_reader_selection.py) ·
 [Conversion coverage #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) ·
 [AMBER parameter inheritance #711](https://git.uibcdf.org/MolI/molsysmt/issues/711)

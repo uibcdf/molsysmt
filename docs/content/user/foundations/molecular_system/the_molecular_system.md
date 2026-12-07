@@ -163,3 +163,8 @@ A molecular system in MolSysMT can be instantiated from a single item or built b
 
 - **Single-Item System**: A system represented by a single container file or Python object (such as a PDB file, an `.h5msm` file, or a `molsysmt.MolSys` object). A single-item system does not need to contain every possible attribute; it may represent a partial model with missing attributes, which is completely valid—it is simply the molecular system as currently defined.
 - **Multiple-Item System**: A system constructed by combining multiple complementary items—for example, pairing a topology file (`.prmtop` or `.psf`) with a coordinate or trajectory file (`.inpcrd` or `.dcd`). MolSysMT merges these complementary items into a single unified molecular system.
+
+An AMBER `.prmtop` and `.inpcrd` pair shares an atom axis in source particle
+order. A selection on the combined system applies to both domains.
+An `openmm.AmberInpcrdFile` conversion represents the complete coordinate
+record. Use `molsysmt.Structures` for a coordinate selection.
