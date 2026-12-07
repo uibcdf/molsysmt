@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v17",
+  "profile": "resident-files-v18",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -181,12 +181,6 @@
         "string:amino_acids_3"
       ]
     },
-    "file:inpcrd": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:inpcrd"
-      ]
-    },
     "file:mdcrd": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -248,14 +242,6 @@
         "file:fasta",
         "file:pir",
         "string:amino_acids_1"
-      ]
-    },
-    "file:prmtop": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:pdb",
-        "file:prmtop",
-        "openmm.Modeller"
       ]
     },
     "file:psf": {
@@ -505,18 +491,6 @@
         "molsysmt.Topology",
         "openff.Molecule",
         "openmm.Topology"
-      ]
-    },
-    "openmm.AmberInpcrdFile": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "openmm.AmberInpcrdFile"
-      ]
-    },
-    "openmm.AmberPrmtopFile": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "openmm.AmberPrmtopFile"
       ]
     },
     "openmm.CharmmCrdFile": {
@@ -823,11 +797,23 @@
     ],
     [
       "file:inpcrd",
+      "file:inpcrd"
+    ],
+    [
+      "file:inpcrd",
       "molsysmt.Structures"
     ],
     [
       "file:inpcrd",
       "openmm.AmberInpcrdFile"
+    ],
+    [
+      "file:prmtop",
+      "file:pdb"
+    ],
+    [
+      "file:prmtop",
+      "file:prmtop"
     ],
     [
       "file:prmtop",
@@ -844,6 +830,10 @@
     [
       "file:prmtop",
       "openmm.AmberPrmtopFile"
+    ],
+    [
+      "file:prmtop",
+      "openmm.Modeller"
     ],
     [
       "file:prmtop",
@@ -878,12 +868,20 @@
       "molsysmt.Structures"
     ],
     [
+      "openmm.AmberInpcrdFile",
+      "openmm.AmberInpcrdFile"
+    ],
+    [
       "openmm.AmberPrmtopFile",
       "molsysmt.MolSys"
     ],
     [
       "openmm.AmberPrmtopFile",
       "molsysmt.Topology"
+    ],
+    [
+      "openmm.AmberPrmtopFile",
+      "openmm.AmberPrmtopFile"
     ],
     [
       "openmm.AmberPrmtopFile",

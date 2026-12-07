@@ -1,3 +1,5 @@
+"""Reading the complete particle inventory of a parameterized AMBER file."""
+
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest

@@ -1,5 +1,8 @@
 """Verify the particle population delivered by a parameterized AMBER reader."""
 
+from pathlib import Path
+
+import numpy as np
 import pytest
 
 import molsysmt as msm
@@ -13,7 +16,11 @@ TOPOLOGY_EDGES = {
     for target in ("molsysmt.MolSys", "molsysmt.Topology", "openmm.Topology")
 } | {("file:prmtop", "mdtraj.Topology")}
 SYSTEM_EDGE = ("openmm.AmberPrmtopFile", "openmm.System")
-EDGES = {EDGE, SYSTEM_EDGE} | TOPOLOGY_EDGES
+COORDINATE_EXPORTS = {
+    ("file:prmtop", target) for target in ["file:pdb", "openmm.Modeller"]
+}
+IDENTITY_EDGES = {(form, form) for form in EDGE}
+EDGES = {EDGE, SYSTEM_EDGE} | TOPOLOGY_EDGES | COORDINATE_EXPORTS | IDENTITY_EDGES
 
 
 @pytest.mark.parametrize(
@@ -131,3 +138,89 @@ def test_amber_system_requires_complete_particle_axis(amber_reader):
             compute(reader, atom_indices=selection)
         with pytest.raises(NotImplementedMethodError, match="source order"):
             msm.convert(reader, to_form=target, selection=selection)
+
+
+@pytest.mark.parametrize("target", ["file:pdb", "openmm.Modeller"])
+@pytest.mark.parametrize("coordinate_axis", ["source", "selected"])
+def test_amber_pdb_and_modeller_exports_use_the_same_atom_axis(
+    amber_reader, target, coordinate_axis, tmp_path
+):
+    from openmm.app import PDBFile
+
+    puw = msm.pyunitwizard
+    filename, reference = amber_reader
+    positions = msm.get(
+        msm.systems["pentalanine"]["pentalanine.inpcrd"], coordinates=True
+    )
+    selected = [62, 63, 64]
+    selection = [64, 62, 63, 62]
+    expected = puw.get_value(positions, to_unit="nm")[0, selected]
+    if coordinate_axis == "selected":
+        positions = positions[:, selected, :]
+    module = _dict_modules["file:prmtop"]
+    direct = load_converter(module, module._convert_to[target])
+    if target == "file:pdb":
+        public_file = msm.convert(
+            filename,
+            to_form=tmp_path / "public.pdb",
+            selection=selection,
+            coordinates=positions,
+        )
+        adapted_file = direct(
+            filename,
+            output_filename=tmp_path / "direct.pdb",
+            atom_indices=selection,
+            coordinates=positions,
+        )
+        public = PDBFile(str(public_file))
+        adapted = PDBFile(str(adapted_file))
+    else:
+        public = msm.convert(
+            filename, to_form=target, selection=selection, coordinates=positions
+        )
+        adapted = direct(filename, atom_indices=selection, coordinates=positions)
+    source = list(reference.topology.atoms())
+    for result in (public, adapted):
+        assert [atom.name for atom in result.topology.atoms()] == [
+            source[i].name for i in selected
+        ]
+        np.testing.assert_allclose(
+            puw.get_value(result.positions, to_unit="nm"), expected, atol=5e-5
+        )
+
+
+def test_amber_pdb_export_refuses_an_incompatible_coordinate_axis_before_writing(
+    amber_reader, tmp_path
+):
+    source, _ = amber_reader
+    destination = tmp_path / "existing.pdb"
+    destination.write_text("existing\n")
+    coordinates = msm.pyunitwizard.quantity(np.zeros((1, 2, 3)), "nm")
+    with pytest.raises(msm.ArgumentError, match="coordinates"):
+        msm.convert(
+            source, to_form=destination, selection=[62, 63, 64], coordinates=coordinates
+        )
+    assert destination.read_text() == "existing\n"
+
+
+def test_amber_parameter_identity_preserves_parser_and_file_bytes(
+    amber_reader, tmp_path
+):
+    source, reader = amber_reader
+    file_module = _dict_modules["file:prmtop"]
+    direct = load_converter(file_module, file_module._convert_to["file:prmtop"])
+    direct_file = direct(source, output_filename=tmp_path / "direct.prmtop")
+    public_file = msm.convert(source, to_form=tmp_path / "public.prmtop")
+    assert (
+        Path(direct_file).read_bytes()
+        == Path(public_file).read_bytes()
+        == Path(source).read_bytes()
+    )
+    reader_module = _dict_modules["openmm.AmberPrmtopFile"]
+    direct = load_converter(
+        reader_module, reader_module._convert_to["openmm.AmberPrmtopFile"]
+    )
+    assert direct(reader) is reader
+    assert msm.convert(reader, to_form="openmm.AmberPrmtopFile") is reader
+    with pytest.raises(NotImplementedMethodError):
+        msm.convert(reader, to_form="openmm.AmberPrmtopFile", selection=[62, 63, 64])

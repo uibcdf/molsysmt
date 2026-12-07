@@ -59,9 +59,14 @@ axis before construction. The open INPCRD reader reports its atom count
 from stored positions and delivers ordered, repeated positions to native
 Structures. The focused AMBER campaign passed 74 checks.
 
-Continue with the remaining AMBER identity routes and coordinate-dependent
-exports from `.prmtop`. PyTraj's three optional checks remain available in a
-profile with PyTraj installed.
+The next follow-up covers 273 of 590 declared edges. The PRMTOP and INPCRD
+identity file exports preserve the original bytes. The OpenMM identity
+routes retain the complete reader and reject partial projections. PDB and
+OpenMM Modeller export align a PRMTOP selection with either full-source
+positions or coordinates already in selected source order. An incompatible
+coordinate axis leaves a pre-existing output untouched. The focused AMBER,
+profile, and adapter-reference run passed 156 cases on Linux/Python 3.14.10.
+PyTraj's optional checks still need an environment with PyTraj installed.
 [AMBER coordinate tests](../tests/form/file_inpcrd/test_getters.py) ·
 [AMBER reader selection](../tests/form/file_prmtop/test_openmm_reader_selection.py) ·
 [Conversion coverage #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) ·
@@ -77,6 +82,29 @@ terms matched the archived CUDA values exactly. The separate shared Python
 3.14 runtime has NVRTC 13.5 and its CUDA initialization returned
 `CUDA_ERROR_UNSUPPORTED_PTX_VERSION` with Ixtlilton's 580.178.04 driver.
 [Per-context platform properties #715](https://git.uibcdf.org/MolI/molsysmt/issues/715)
+
+### ElastNetMT receiving controls
+
+- The prepared 181L control returned `24.999999999999822 kJ/mol` from the
+  dedicated restraint group 31. The five physical forces retained shared
+  group 0 and the result agreed with OpenMM's direct query.
+  [Force-group report #692](https://git.uibcdf.org/MolI/molsysmt/issues/692)
+- A two-particle constrained minimization exposed successive OpenMM penalty
+  phases, a reset local iteration counter and the last callback. The sampled
+  relative distance errors and the final projected constraint error are
+  reported separately. The history limit is exercised explicitly.
+  [Optimizer history #708](https://git.uibcdf.org/MolI/molsysmt/issues/708)
+- The 2,612-atom prepared 181L model on CPU in OpenMM 8.6.1 produced identical
+  coordinates for `4 + 3` steps and one seven-step run when both independent
+  starts used the same Langevin and thermal velocity seeds. The endpoint was
+  reattached to the native preparation in source atom order and state 0.
+  [Bounded dynamics #685](https://git.uibcdf.org/MolI/molsysmt/issues/685)
+- The 181L experimental PDB yielded 138 mapped Cα occurrences in five images
+  at 12 Å with lattice shell one, and 144 in six images with shell two.
+  Independent brute-force distances and the original six SMTRY operations
+  verified each source index and transformed position on the nonorthogonal
+  cell. The implemented reader covers the original PDB and its parsed handler.
+  [Mapped crystal contacts #706](https://git.uibcdf.org/MolI/molsysmt/issues/706)
 
 ### 2. Continue the loop recovery comparison
 

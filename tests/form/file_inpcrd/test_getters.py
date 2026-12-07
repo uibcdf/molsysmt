@@ -25,7 +25,8 @@ N_ATOMS = 5207
 READER_EDGE = ("file:inpcrd", "openmm.AmberInpcrdFile")
 STRUCTURES_EDGE = ("file:inpcrd", "molsysmt.Structures")
 OPEN_STRUCTURES_EDGE = ("openmm.AmberInpcrdFile", "molsysmt.Structures")
-EDGES = {READER_EDGE, STRUCTURES_EDGE, OPEN_STRUCTURES_EDGE}
+IDENTITY_EDGES = {(form, form) for form in READER_EDGE}
+EDGES = {READER_EDGE, STRUCTURES_EDGE, OPEN_STRUCTURES_EDGE} | IDENTITY_EDGES
 
 
 @pytest.fixture()
@@ -241,6 +242,28 @@ def test_amber_file_subset_is_rejected_before_modifying_the_destination(
         msm.convert(source, selection=[62, 63], to_form=destination)
     assert source.read_bytes() == original
     assert destination.read_bytes() == b"existing destination"
+
+
+def test_amber_coordinate_identity_preserves_parser_and_file_bytes(inpcrd, tmp_path):
+    app = pytest.importorskip("openmm.app")
+    file_module = _dict_modules["file:inpcrd"]
+    direct = load_converter(file_module, file_module._convert_to["file:inpcrd"])
+    direct_file = direct(inpcrd, output_filename=tmp_path / "direct.inpcrd")
+    public_file = msm.convert(inpcrd, to_form=tmp_path / "public.inpcrd")
+    assert (
+        Path(direct_file).read_bytes()
+        == Path(public_file).read_bytes()
+        == Path(inpcrd).read_bytes()
+    )
+    reader = app.AmberInpcrdFile(inpcrd)
+    reader_module = _dict_modules["openmm.AmberInpcrdFile"]
+    direct = load_converter(
+        reader_module, reader_module._convert_to["openmm.AmberInpcrdFile"]
+    )
+    assert direct(reader) is reader
+    assert msm.convert(reader, to_form="openmm.AmberInpcrdFile") is reader
+    with pytest.raises(NotImplementedMethodError):
+        msm.convert(reader, to_form="openmm.AmberInpcrdFile", selection=[62, 63, 64])
 
 
 @pytest.mark.parametrize(

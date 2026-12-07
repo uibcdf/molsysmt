@@ -20,7 +20,8 @@ def to_file_pdb(
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     coordinates : object, default=None
-        Argument coordinates.
+        Positions for the complete source axis or the retained atom axis in
+        source order. Coordinates are required because PRMTOP stores topology.
     output_filename : str or pathlib.Path, default=None
         Output file path for serialization.
     skip_digestion : bool, default=False
@@ -39,11 +40,13 @@ def to_file_pdb(
         to_file_pdb as openmm_Topology_to_file_pdb,
     )
 
-    from .to_openmm_Topology import to_openmm_Topology
+    from ._coordinate_export import prepare_export
 
-    tmp_item = to_openmm_Topology(item, atom_indices=atom_indices, skip_digestion=True)
+    topology, coordinates = prepare_export(
+        item, atom_indices, coordinates, "molsysmt.form.file_prmtop.to_file_pdb"
+    )
     tmp_item = openmm_Topology_to_file_pdb(
-        tmp_item,
+        topology,
         coordinates=coordinates,
         output_filename=output_filename,
         skip_digestion=True,
