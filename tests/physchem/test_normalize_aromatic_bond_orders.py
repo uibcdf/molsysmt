@@ -19,6 +19,9 @@ def declared_source(n_states=1):
     state = molsys.chemical_states._states[0]
     aromatic = state.bonds.index[state.bonds.is_aromatic.eq(True)]
     state.bonds.loc[aromatic, "bond_order"] = [1, 2, 1, 2, 1, 2]
+    state.bonds["bond_order_evidence"] = (
+        state.bonds["bond_order"].notna().map({True: "explicit", False: pd.NA})
+    )
     state.bonds.loc[aromatic, "fractional_bond_order"] = pd.NA
     state.connectivity_completeness = "partial"
     structures = Structures()
@@ -67,6 +70,7 @@ def test_normalization_preserves_nonaromatic_chemistry_pose_and_all_other_states
     )
     assert after.connectivity_completeness == "partial"
     assert after.bonds.loc[aromatic, "bond_order"].isna().all()
+    assert after.bonds.loc[aromatic, "bond_order_evidence"].isna().all()
     assert after.bonds.loc[aromatic, "fractional_bond_order"].eq(1.5).all()
     pd.testing.assert_frame_equal(after.atom_attributes, before.atom_attributes)
     other = after.bonds.index.difference(aromatic)
@@ -89,6 +93,10 @@ def test_normalization_preserves_nonaromatic_chemistry_pose_and_all_other_states
     msm.convert(molsys, to_form="file:h5msm", output_filename=str(target))
     loaded = msm.convert(target, to_form="molsysmt.MolSys")
     pd.testing.assert_frame_equal(loaded.chemical_states._states[0].bonds, after.bonds)
+    assert_tree(
+        loaded.chemical_states.get_preparation_history(),
+        molsys.chemical_states.get_preparation_history(),
+    )
 
 
 @pytest.mark.parametrize(

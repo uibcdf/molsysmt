@@ -26,6 +26,7 @@ import molsysmt as msm
 molsys = msm.systems['caffeine']['caffeine.sdf']
 report = msm.physchem.get_chemical_readiness(molsys)
 assert report['fields']['formal_charge']['status'] == 'present'
+assert set(report['fields']['bond_order']['origin']) == {'explicit'}
 assert len(report['explicit_hydrogen_atom_indices']) == 10
 assert 'valence' in report['unassessed_checks']
 ```
@@ -67,10 +68,13 @@ Consistency checks identify repeated atom IDs, invalid/self/duplicate bond
 endpoints and nonfinite coordinates. Repeated IDs flag ambiguous identity by
 ID; atoms still retain their distinct source indices.
 
-Stored bond `evidence` identifies declared `explicit` or `inferred`
-relationships. Other origins are `unassessed`. Edge evidence does not establish
-how an order, aromatic flag or atom property was assigned. The stored state
-provenance index is retained as a pointer, without authenticating its content.
+The `bond_type` field reads the evidence for the relationship. The `bond_order`
+field uses its own evidence for each integer order and reports `explicit`,
+`inferred` or `unassessed`. A missing order or an order with unknown origin
+reports `unassessed`. The native SDF reader records CTAB orders 1, 2 and 3 as
+`explicit`, independently of the relationship evidence. Changing an integer
+order through `msm.set` clears the previous order evidence. The state provenance
+index, when available, points to the source record.
 
 `covalent_multiplicity` accepts stored conventional orders 1, 2 and 3, or a
 declared aromatic bond. Dative relationships are excluded from that field and

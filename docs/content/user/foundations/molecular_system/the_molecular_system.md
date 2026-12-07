@@ -109,6 +109,8 @@ ambiguous state associations remain unknown; the assessment does not repair
 the system. Its {ref}`chemical readiness guide <Tutorial_Chemical_Readiness>`
 explains why stored formal charges, bond orders or H counts alone do not
 certify protonation, valence or readiness for a downstream calculation.
+Integer bond orders can carry their own explicit or inferred origin on each
+state-local bond row. The audit reports unknown order origins as unassessed.
 
 For grouped residues, `msm.build.get_residue_chemical_coverage()` adds a bounded
 comparison against exact supported templates. Unsupported groups appear explicitly

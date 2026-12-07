@@ -4,6 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import h5py
 import numpy as np
 import pandas as pd
 import pytest
@@ -38,9 +39,8 @@ def chain():
 
 
 def test_caffeine_reports_presence_without_claiming_chemical_validation():
-    molsys = msm.convert(
-        msm.systems["caffeine"]["caffeine.sdf"], to_form="molsysmt.MolSys"
-    )
+    source = msm.systems["caffeine"]["caffeine.sdf"]
+    molsys = msm.convert(source, to_form="molsysmt.MolSys")
     before = msm.convert(
         molsys.chemical_states, to_form="molsysmt.ChemicalStatesDict"
     ).to_dict()
@@ -53,6 +53,19 @@ def test_caffeine_reports_presence_without_claiming_chemical_validation():
     assert report["chemical_state_status"] == "resolved"
     assert report["fields"]["formal_charge"]["status"] == "present"
     assert set(report["fields"]["formal_charge"]["origin"]) == {"unassessed"}
+    order = report["fields"]["bond_order"]
+    lines = Path(source).read_text().splitlines()
+    n_atoms = int(lines[3][:3])
+    n_bonds = int(lines[3][3:6])
+    expected = {}
+    for line in lines[4 + n_atoms : 4 + n_atoms + n_bonds]:
+        pair = tuple(sorted((int(line[:3]) - 1, int(line[3:6]) - 1)))
+        expected[pair] = int(line[6:9])
+    assert (
+        dict(zip(map(tuple, report["bonded_atom_pairs"]), order["values"])) == expected
+    )
+    assert order["indices"].tolist() == list(range(25))
+    assert order["origin"].tolist() == ["explicit"] * 25
     assert report["fields"]["coordinates"]["values"].tolist() == [True] * 24
     assert report["connectivity"]["declared_completeness"] == "complete"
     assert report["explicit_hydrogen_atom_indices"].tolist() == list(range(14, 24))
@@ -69,6 +82,82 @@ def test_caffeine_reports_presence_without_claiming_chemical_validation():
     np.testing.assert_array_equal(
         msm.pyunitwizard.get_value(molsys.structures.coordinates, to_unit="nm"), coords
     )
+
+
+@pytest.mark.parametrize("version", ["0.5", "0.6", "1.0"])
+def test_caffeine_order_evidence_roundtrips_in_modular_h5msm(version, tmp_path):
+    source = msm.systems["caffeine"]["caffeine.sdf"]
+    molsys = msm.convert(source, to_form="molsysmt.MolSys")
+    expected = msm.physchem.get_chemical_readiness(molsys, selection=[2, 14])
+    target = tmp_path / "caffeine.h5msm"
+    msm.h5msm.write(molsys, target, format_version=version)
+    with h5py.File(target) as stored:
+        assert stored.attrs["version"] == version
+        assert stored["chemical_states"].attrs["schema_version"] == 3
+    for item in (target, msm.h5msm.read(target)):
+        restored = msm.physchem.get_chemical_readiness(item, selection=[2, 14])
+        np.testing.assert_array_equal(
+            restored["bonded_atom_pairs"], expected["bonded_atom_pairs"]
+        )
+        np.testing.assert_equal(
+            restored["fields"]["bond_order"], expected["fields"]["bond_order"]
+        )
+
+
+def test_bond_order_evidence_uses_the_selected_state_and_survives_dictionary(chain):
+    states = chain.chemical_states
+    state = states.append_state()
+    bonds = states.get_bonds().copy()
+    bonds["bond_order"] = pd.array([1, 2, None], dtype="UInt8")
+    bonds["evidence"] = ["explicit", "inferred", "explicit"]
+    bonds["bond_order_evidence"] = ["inferred", "explicit", "unknown"]
+    states._set_chemical_state_bonds(bonds, state_index=state)
+    encoded = msm.convert(states, to_form="molsysmt.ChemicalStatesDict")
+    assert encoded.data["version"] == 3
+    assert encoded.get(n_chemical_states=True) == 2
+    restored = msm.convert(encoded, to_form="molsysmt.ChemicalStates")
+
+    for item in (chain, restored):
+        report = msm.physchem.get_chemical_readiness(
+            item, selection=[2], chemical_state=state
+        )
+        assert report["bonded_atom_pairs"].tolist() == [[1, 2], [2, 3]]
+        assert report["fields"]["bond_type"]["origin"].tolist() == [
+            "inferred",
+            "explicit",
+        ]
+        order = report["fields"]["bond_order"]
+        assert order["indices"].tolist() == [1, 2]
+        assert order["values"].tolist() == [2, None]
+        assert order["origin"].tolist() == ["explicit", "unassessed"]
+        report = msm.physchem.get_chemical_readiness(item, chemical_state=state)
+        assert report["fields"]["bond_order"]["origin"][0] == "inferred"
+
+    msm.set(chain, element="bond", selection=[0], chemical_state=state, bond_order=1)
+    report = msm.physchem.get_chemical_readiness(chain, chemical_state=state)
+    assert report["fields"]["bond_order"]["origin"][0] == "inferred"
+    msm.set(chain, element="bond", selection=[0], chemical_state=state, bond_order=3)
+    report = msm.physchem.get_chemical_readiness(chain, chemical_state=state)
+    assert report["fields"]["bond_order"]["values"].tolist() == [3, 2, None]
+    assert report["fields"]["bond_order"]["origin"].tolist() == [
+        "unassessed",
+        "explicit",
+        "unassessed",
+    ]
+    reference = msm.physchem.get_chemical_readiness(chain)
+    assert reference["fields"]["bond_order"]["values"].tolist() == [1, 1, 1]
+    assert set(reference["fields"]["bond_order"]["origin"]) == {"unassessed"}
+
+
+def test_known_evidence_requires_integer_bond_order(chain):
+    states = chain.chemical_states
+    bonds = states.get_bonds().copy()
+    bonds.loc[0, "bond_order"] = pd.NA
+    bonds["bond_order_evidence"] = ["explicit", None, None]
+    with pytest.raises(
+        StructuralInconsistencyError, match="requires a stored integer order"
+    ):
+        states._set_chemical_state_bonds(bonds)
 
 
 def test_partial_unsupported_and_inferred_chemistry_are_distinct(chain):

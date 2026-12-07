@@ -132,11 +132,15 @@ class H5MSMFileHandler:
         Pure Topology writes only its inventory. It cannot supply the chemical
         collection required by the complete H5MSM 0.4 MolSys reader. The public
         conversion route writes optional domains using modular H5MSM 1.0 by
-        default. This handler retains its legacy format contract.
+        default. Use modular H5MSM for stored bond order evidence.
         """
 
         from molsysmt._private.variables import is_all
         from molsysmt.basic import convert, select
+        from molsysmt.form._h5msm_chemical_states import (
+            validate_legacy_bond_columns,
+            write_chemical_states,
+        )
         from molsysmt.form.molsysmt_Topology.to_file_h5msm import dump_topology_to_h5msm
         from molsysmt.native import Topology
 
@@ -156,10 +160,10 @@ class H5MSMFileHandler:
         )
         if source.topology is None:
             raise ValueError("Writing topology requires an explicit stable inventory.")
+        if source.chemical_states is not None:
+            validate_legacy_bond_columns(source.chemical_states)
         dump_topology_to_h5msm(source.topology, file=self.file)
         if source.chemical_states is not None:
-            from molsysmt.form._h5msm_chemical_states import write_chemical_states
-
             dataset = self.file["topology"]["atoms"]["atom_id"]
             options = {"compression": dataset.compression}
             if dataset.compression == "gzip":

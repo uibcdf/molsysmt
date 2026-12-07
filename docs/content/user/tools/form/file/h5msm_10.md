@@ -75,6 +75,9 @@ nm/ps, temperature in K and energies in kJ/mol. Typed chemistry and mechanics
 columns retain their declared encodings. Scalar mechanical quantities retain
 their recorded units. Public queries follow your PyUnitWizard policy.
 
+The ChemicalStates layer uses schema 3 when it carries integer bond-order
+evidence. See the {ref}`shared chemical-state schema <user-tools-form-h5msm-05>`.
+
 ## Named structure columns
 
 Save a `Structures` or `MolSys` containing

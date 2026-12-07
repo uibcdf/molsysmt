@@ -77,6 +77,7 @@ def to_native(record, *, discard_properties=False):
             "bond_id": str(bond.serial),
             "bond_type": "dative" if bond.order == 9 else "covalent",
             "bond_order": bond.order if bond.order in {1, 2, 3} else pd.NA,
+            "bond_order_evidence": "explicit" if bond.order in {1, 2, 3} else pd.NA,
             "fractional_bond_order": 1.5 if bond.order == 4 else pd.NA,
             "is_aromatic": True if bond.order == 4 else pd.NA,
             "donor_atom_index": mapping[bond.atom1] if bond.order == 9 else pd.NA,

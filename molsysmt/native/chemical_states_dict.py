@@ -189,7 +189,11 @@ def _decode_table(payload):
 def _encode_chemical_states(states):
     from molsysmt._private.preparation_history import encode_history
 
-    from ._chemical_state import _BOND_OPTIONAL_DTYPES, _BOND_REQUIRED_COLUMNS
+    from ._chemical_state import (
+        _BOND_OPTIONAL_DTYPES,
+        _BOND_REQUIRED_COLUMNS,
+        _has_bond_order_evidence,
+    )
 
     bond_dtypes = {
         **_BOND_OPTIONAL_DTYPES,
@@ -216,12 +220,16 @@ def _encode_chemical_states(states):
                 "bonds": _encode_table(state.bonds, bond_dtypes),
             }
         )
+    if _has_bond_order_evidence(states._states):
+        version = 3
+    else:
+        version = (
+            2 if any(state._preparation_history for state in states._states) else 1
+        )
     return ChemicalStatesDict(
         {
             "schema": "molsysmt.chemical_states_dict",
-            "version": 2
-            if any(state._preparation_history for state in states._states)
-            else 1,
+            "version": version,
             "n_atoms": states.n_atoms,
             "reference_chemical_state_index": states._reference_index,
             "states": records,
@@ -240,15 +248,18 @@ def _decode_chemical_states(payload):
     from .chemical_states import ChemicalStates
 
     data = payload.data
-    if data.get("schema") != "molsysmt.chemical_states_dict" or data.get(
-        "version"
-    ) not in {1, 2}:
+    version = data.get("version")
+    if data.get("schema") != "molsysmt.chemical_states_dict" or version not in {
+        1,
+        2,
+        3,
+    }:
         raise ValueError("Unsupported ChemicalStatesDict schema or version.")
     n_atoms = int(data["n_atoms"])
     collection = ChemicalStates(n_atoms=n_atoms)
     records = []
     for record in data["states"]:
-        if "preparation_history" in record and data["version"] != 2:
+        if "preparation_history" in record and version < 2:
             raise ValueError(
                 "Preparation history requires ChemicalStatesDict version 2."
             )
@@ -258,6 +269,10 @@ def _decode_chemical_states(payload):
             components[name] = components_table[name]
 
         bonds_table = _decode_table(record["bonds"])
+        if "bond_order_evidence" in bonds_table and version < 3:
+            raise ValueError(
+                "Bond order evidence requires ChemicalStatesDict version 3."
+            )
         bonds = Bonds_DataFrame(n_bonds=len(bonds_table))
         for name in bonds_table:
             bonds[name] = bonds_table[name]

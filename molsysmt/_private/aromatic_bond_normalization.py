@@ -85,6 +85,8 @@ def normalize(molecular_system, chemical_state, caller):
             )
         if "bond_order" in target:
             target.loc[indices, "bond_order"] = pd.NA
+        if "bond_order_evidence" in target:
+            target.loc[indices, "bond_order_evidence"] = pd.NA
         target.loc[indices, "fractional_bond_order"] = 1.5
         result.chemical_states = states
     items = [

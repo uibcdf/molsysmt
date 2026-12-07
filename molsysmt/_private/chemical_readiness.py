@@ -43,9 +43,8 @@ def _field(indices, values=None, *, supported=None, conflicts=None, origin=None)
     if origin is not None:
         raw = np.asarray(origin, dtype=object)
         for label in ("explicit", "inferred"):
-            evidence[np.asarray(pd.Series(raw).eq(label).fillna(False), dtype=bool)] = (
-                label
-            )
+            matches = pd.Series(raw).eq(label).fillna(False).to_numpy(dtype=bool)
+            evidence[~missing & matches] = label
     return {
         "status": status,
         "indices": indices,
@@ -402,7 +401,11 @@ def _assess_from_domains(
     duplicate = np.asarray(pd.DataFrame(np.sort(pairs, axis=1)).duplicated(keep=False))
     incident = np.isin(pairs, atoms).any(axis=1)
     bond_indices = all_bonds[incident]
-    origin = _column(bonds, "evidence", bond_indices)
+    edge_evidence = _column(bonds, "evidence", bond_indices)
+    evidence = {
+        "bond_type": edge_evidence,
+        "bond_order": _column(bonds, "bond_order_evidence", bond_indices),
+    }
     for name in (
         "bond_id",
         "bond_type",
@@ -430,7 +433,7 @@ def _assess_from_domains(
             bond_indices,
             values,
             supported=supported,
-            origin=origin if name == "bond_type" else None,
+            origin=evidence.get(name),
         )
     relationships = _column(bonds, "bond_type", bond_indices)
     if relationships is not None:
@@ -516,9 +519,7 @@ def _assess_from_domains(
             "crossing_bond_indices": bond_indices[
                 ~np.isin(pairs[incident], atoms).all(axis=1)
             ],
-            "evidence": np.full(len(bond_indices), None, dtype=object)
-            if origin is None
-            else _field(bond_indices, origin)["values"],
+            "evidence": _field(bond_indices, edge_evidence)["values"],
         },
         "explicit_hydrogen_atom_indices": np.empty(0, dtype=np.int64)
         if atom_types is None

@@ -47,12 +47,17 @@ def to_file_h5msm(
     ------
     ValueError
         If the source MolSys lacks topology, chemical states, or structures, or contains
-        interaction analyses unsupported by H5MSM 0.4.
+        interaction analyses or bond order evidence unsupported by H5MSM 0.4.
 
 
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt._private.variables import is_all
+    from molsysmt.form._h5msm_chemical_states import (
+        validate_legacy_bond_columns,
+        write_chemical_states,
+    )
     from molsysmt.native import H5MSMFileHandler
 
     from ..molsysmt_Structures.to_file_h5msm import dump_structures_to_h5msm
@@ -69,6 +74,12 @@ def to_file_h5msm(
             "write the analyses as standalone Interactions files until H5MSM 0.5."
         )
 
+    states = (
+        item.chemical_states
+        if is_all(atom_indices)
+        else item.chemical_states._extract_atoms(atom_indices)
+    )
+    validate_legacy_bond_columns(states)
     handler = H5MSMFileHandler(
         output_filename,
         io_mode="w",
@@ -82,14 +93,6 @@ def to_file_h5msm(
 
     dump_topology_to_h5msm(item.topology, handler, atom_indices=atom_indices)
 
-    from molsysmt._private.variables import is_all
-    from molsysmt.form._h5msm_chemical_states import write_chemical_states
-
-    states = (
-        item.chemical_states
-        if is_all(atom_indices)
-        else item.chemical_states._extract_atoms(atom_indices)
-    )
     options = {"compression": compression}
     if compression == "gzip":
         options["compression_opts"] = compression_opts

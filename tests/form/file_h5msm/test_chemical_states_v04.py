@@ -65,6 +65,16 @@ def _rich_molsys():
     return topology
 
 
+def test_v04_export_rejects_order_evidence_before_creating_destination(tmp_path):
+    source = msm.convert(
+        msm.systems["caffeine"]["caffeine.sdf"], to_form="molsysmt.MolSys"
+    )
+    output = tmp_path / "legacy.h5msm"
+    with pytest.raises(ValueError, match="Bond order evidence requires modular H5MSM"):
+        write_legacy_molsys(source, output_filename=output)
+    assert not output.exists()
+
+
 def test_v04_roundtrip_preserves_full_reference_state(tmp_path):
     topology = _rich_molsys()
     filename = tmp_path / "rich.h5msm"
