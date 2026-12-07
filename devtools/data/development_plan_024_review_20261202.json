@@ -1,0 +1,383 @@
+{
+  "review_date": "2026-12-02",
+  "source_commit": "84cc7e2ce392bf02e9112075f9b2ba27ec9bb574",
+  "development": {
+    "platform": "Linux x86_64",
+    "python": "3.14.10",
+    "installed_build_stamp": "0.23.0+1045.gbe9aadc06",
+    "imported_from": "review checkout",
+    "dependencies": {
+      "numpy": "2.5.5",
+      "mdtraj": "1.11.2",
+      "h5py": "3.16.0",
+      "pdbfixer": "1.12.0",
+      "biopython": "1.88",
+      "openmm": "8.6.1",
+      "pytest-receptor": "1.2.3+6.g4687c72"
+    }
+  },
+  "published": {
+    "version": "0.23.0",
+    "source_commit": "46ef28eb60a258aa77d82ff1bc39ee0d1591e3c9",
+    "python": "3.12.16",
+    "linux_conda_archive": "molsysmt-0.23.0-pyabi3h03bb3b7_0.conda",
+    "sha256": "7ff102db1ceb3a6098b5c020193a2bef1c5eaa4dbcbc5a0b472ee2fa44a1971b"
+  },
+  "forgejo": {
+    "opening": {
+      "open_issues": 109,
+      "open_pull_requests": 8
+    },
+    "closing": {
+      "open_issues": 113,
+      "open_pull_requests": 8
+    },
+    "incoming_issues": [
+      710,
+      711
+    ],
+    "new_conversion_issues": [
+      712,
+      713
+    ],
+    "matrix_refresh_pr": 704
+  },
+  "inventory": {
+    "validate_api_stability.py": {
+      "namespaces": 24,
+      "symbols": {
+        "stable": 124,
+        "experimental": 184,
+        "outside-contract": 11
+      }
+    },
+    "validate_public_api_stability.py": {
+      "base_HEAD_previous": "zero modified Python files",
+      "base_0.23.0": {
+        "exit": 1,
+        "listed_file_level_differences": 37,
+        "already_waived_modifications": 359
+      }
+    },
+    "validate_form_adapters.py": {
+      "adapters_checked": 97,
+      "exit": 0
+    },
+    "audit_conversion_execution.py": {
+      "all_declared": 620,
+      "planned_for_smoke_execution": 220,
+      "accepted_outside_planned_profile": 400,
+      "executes_tests": false
+    },
+    "audit_conversion_fidelity.py": {
+      "tier_1_forms": 75,
+      "tier_1_direct_edges": 496,
+      "exhaustive_loss_preflight": 42,
+      "accepted_non_exhaustive": 454
+    },
+    "validate_dependencies.py": {
+      "exit": 0
+    },
+    "audit_dependency_contract.py": {
+      "exit": 0
+    },
+    "validate_scientific_evidence.py": {
+      "exit": 1,
+      "diagnostic": "Generated matrix is stale",
+      "overlapping_registry_scopes": {
+        "Stable": {
+          "validated": 42,
+          "partial": 1
+        },
+        "Claimed": {
+          "partial": 7,
+          "validated": 4,
+          "gap": 1
+        }
+      }
+    }
+  },
+  "pytest": {
+    "command": "python -m pytest --receptor=llm -n 0 --junitxml=<output> <selected files>",
+    "distinct_cases": 552,
+    "passed": 551,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "runs": [
+      {
+        "profile": "compatibility",
+        "files": [
+          "tests/form/file_h5msm/test_legacy_unit_contract.py",
+          "tests/form/mmcif_PdbxContainers_DataContainer/test_entity_identity.py",
+          "tests/form/molsysmt_Topology/test_nullable_membership_assignment.py",
+          "tests/scientific_truth/curated/test_multimolecule_reconstruction.py",
+          "tests/test_correspondence_axis_units.py",
+          "tests/test_dependencies_architecture.py",
+          "tests/test_form_inspection_visibility.py"
+        ],
+        "tests": 201,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "profile": "domain",
+        "files": [
+          "tests/form/file_h5msm/test_named_structure_columns.py",
+          "tests/form/file_h5msm/test_original_packet_default_migration.py",
+          "tests/heavy/test_chunked_executor_failures.py",
+          "tests/interactions/test_frame_validity.py",
+          "tests/scientific_truth/build/test_ion_replacement.py",
+          "tests/scientific_truth/curated/test_ionic_interactions.py",
+          "tests/scientific_truth/curated/test_water_bridges.py",
+          "tests/scientific_truth/molecular_mechanics/test_forces.py",
+          "tests/scientific_truth/molecular_mechanics/test_model_recipe.py",
+          "tests/scientific_truth/pbc/test_box_classification.py",
+          "tests/scientific_truth/pbc/test_box_geometry.py",
+          "tests/scientific_truth/pbc/test_minimum_image.py",
+          "tests/scientific_truth/pbc/test_wrapping.py",
+          "tests/scientific_truth/physchem/test_sasa.py",
+          "tests/scientific_truth/structure/test_alignment.py",
+          "tests/scientific_truth/structure/test_ensemble_observables.py"
+        ],
+        "tests": 152,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "profile": "route",
+        "files": [
+          "tests/basic/test_in_place_contract.py",
+          "tests/conversion_truth/test_declared_h5msm_edges.py",
+          "tests/conversion_truth/test_declared_trajectory_edges.py"
+        ],
+        "tests": 70,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "profile": "construction",
+        "files": [
+          "tests/build/mutate/test_mutate_engine_MolSysMT.py",
+          "tests/build/test_get_peptide_bond_candidates.py",
+          "tests/build/test_model_missing_loop.py",
+          "tests/interactions/hbonds/test_donor_pair_integrity.py",
+          "tests/scientific_truth/chemical_states/test_peptide_termini.py",
+          "tests/scientific_truth/physchem/test_reference_properties.py",
+          "tests/scientific_truth/topology/test_graph_topology.py"
+        ],
+        "tests": 129,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "failing_nodes": [
+          "tests/build/test_get_peptide_bond_candidates.py::test_missing_and_ambiguous_chain_membership_remain_unassessed[chain_values1]"
+        ]
+      }
+    ],
+    "isolated_confirmation": "Re-running both chain-membership parameters passed the unknown case and reproduced the undeclared row failure.",
+    "construction_warning_fields": [
+      "atoms_ff",
+      "b_factor",
+      "occupancy"
+    ]
+  },
+  "chain_controls": {
+    "undeclared": {
+      "chains": [
+        "A"
+      ],
+      "atom_chain_indices": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "group_chain_indices": "[0]",
+      "candidates": [
+        [
+          2,
+          5
+        ]
+      ],
+      "first_reason_codes": []
+    },
+    "declared_split": {
+      "chains": [
+        "A",
+        "B"
+      ],
+      "atom_chain_indices": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "group_chain_indices": "[[0, 1]]",
+      "candidates": [],
+      "first_reason_codes": [
+        "missing_or_ambiguous_chain"
+      ]
+    },
+    "unknown": {
+      "chains": [
+        "A"
+      ],
+      "atom_chain_indices": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "group_chain_indices": "[None]",
+      "candidates": [],
+      "first_reason_codes": [
+        "missing_or_ambiguous_chain"
+      ]
+    }
+  },
+  "public_conversions": {
+    "pdbfixer": {
+      "issue": "https://git.uibcdf.org/MolI/molsysmt/issues/712",
+      "source_residue_names": [
+        "ALA",
+        "GLY"
+      ],
+      "string_to_biopython_seq": "AG",
+      "public_target_exceptions": {
+        "biopython.Seq": "ModuleNotFoundError",
+        "biopython.SeqRecord": "TypeError",
+        "string:amino_acids_1": "TypeError"
+      },
+      "three_letter_text_to_all_three_targets": "AG"
+    },
+    "mdtraj_hdf5": {
+      "issue": "https://git.uibcdf.org/MolI/molsysmt/issues/713",
+      "whole_openmm_atoms": 8,
+      "selection": [
+        1,
+        5
+      ],
+      "selected_exception": "AttributeError",
+      "mdtraj_subset_to_openmm": [
+        [
+          "CA",
+          "ALA"
+        ],
+        [
+          "CA",
+          "GLY"
+        ]
+      ]
+    },
+    "amber_prmtop": {
+      "issue": "https://git.uibcdf.org/MolI/molsysmt/issues/710",
+      "source": "molsysmt/data/prmtop/pentalanine.prmtop",
+      "source_sha256": "48f7b419740653785c397ebdeedcd83cebba15985a7a93f1345ef9fa85d2ccbc",
+      "source_selection": [
+        62,
+        63,
+        64
+      ],
+      "expected_atom_and_group_names": [
+        [
+          "O",
+          "HOH"
+        ],
+        [
+          "H1",
+          "HOH"
+        ],
+        [
+          "H2",
+          "HOH"
+        ]
+      ],
+      "whole_reader_atoms": 5207,
+      "selected_reader_atoms": 5207,
+      "selected_reader_matches_full_order": true,
+      "selected_file_extraction": "NotImplementedMethodError"
+    }
+  },
+  "h5msm_interchange": {
+    "fixture": "A byte-identical copy of the 0.23.0 package's alanine_dipeptide.h5msm was read by both writers.",
+    "source_sha256": "92ec5f1d3e2b2e753891488c7e984631609819ab07b1b046b2c7b312bed47069",
+    "source_root_version": "0.4",
+    "atoms": 22,
+    "groups": 3,
+    "structures": 1,
+    "bonds": 21,
+    "public_calls": "Use separate processes for each reader and writer. Read with msm.convert(path, to_form='molsysmt.MolSys'). Write with msm.convert(system, to_form='file:h5msm', output_filename=path) and the indicated option. Inspect the on-disk root version with h5py.",
+    "equality": "Ordered atom names, string atom and group IDs, every coordinate in nm, bond count and the set of unordered endpoint pairs match the common input exactly.",
+    "results": [
+      {
+        "writer": "published",
+        "format_version_argument": "omitted",
+        "root_version": "0.5",
+        "file_sha256": "e1aa2a1ca41e227aedd317a695413a3fca3fd2cd9e43afcbab2b42603201981c",
+        "published_reader": "matched all listed fields",
+        "development_reader": "matched all listed fields"
+      },
+      {
+        "writer": "development",
+        "format_version_argument": "omitted",
+        "root_version": "1.0",
+        "file_sha256": "b9daf600ccf6abf4c88ff74d7e26fd309373fcf3fff6a97dcde6ac4dbc390a08",
+        "published_reader": "FormatError",
+        "development_reader": "matched all listed fields"
+      },
+      {
+        "writer": "development",
+        "format_version_argument": "0.5",
+        "root_version": "0.5",
+        "file_sha256": "12a3fedd8c374ff1fee01a99822e57566e5dacea324ea64d7372975684e76668",
+        "published_reader": "matched all listed fields",
+        "development_reader": "matched all listed fields"
+      }
+    ]
+  },
+  "trajectory_negative_control": {
+    "fixture_pdb": "md_1u19.pdb",
+    "fixture_xtc": "md_1u19.xtc",
+    "pdb_sha256": "e449c380b9eb7921910922eaa97495a1a300a4e1d4a5cdaecedba7a1843740d0",
+    "xtc_sha256": "8279bc6723a4b2e70d6ef3e83fbbcaeb3f981d80546ef4195b7b1d7ba5815af1",
+    "source_structure_indices": [
+      2,
+      0,
+      2
+    ],
+    "source_steps": [
+      20000,
+      0,
+      20000
+    ],
+    "time_ps": [
+      40.0,
+      0.0,
+      40.0
+    ],
+    "selected_atoms": 348,
+    "exchange_zero_based_positions": [
+      2,
+      3
+    ],
+    "first_pair_distance_nm": [
+      0.38587304949760437,
+      0.38547250628471375,
+      0.38587304949760437
+    ],
+    "first_pair_exactly_equal": true,
+    "positions_with_a_changed_coordinate": [
+      2,
+      3
+    ],
+    "comparison": "Read the first three structures with mdtraj.open, take Cα indices from mdtraj.load_topology, project the indicated source structure indices, and swap only the two indicated atoms in a copy. Compare Euclidean distance for atoms 0 and 1 and every coordinate against the unmodified projection."
+  },
+  "scope": "Targeted Linux source review and a published-package reader comparison. Full-suite, registered-evidence execution on a clean commit, clean development builds, other platforms, richer H5MSM interchange and new loop accuracy benchmarks remain pending."
+}

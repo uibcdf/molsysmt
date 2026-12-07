@@ -232,7 +232,7 @@ Artifact hashes and source notes are maintained in
 | Pentaalanine | Coordinates, box, time, MIC distances, phi/psi dihedrals, and CA least-RMSD | MDTraj HDF5 plus paired H5MSM artifact | Distributed subset of a 5000-frame trajectory |
 | Solvated chicken villin HP35 | Covalent reconstruction after deliberate periodic image shifts in distinct solvent molecules | MDTraj periodic bond distances | Frames 0, 10, and 19 |
 | Trp-cage 1L2Y | Reader identity, CA coordinates and distances, phi dihedrals, and CA least-RMSD | MDTraj and MDAnalysis | All 38 NMR models or a documented representative subset |
-| NGLView `md_1u19` | Boundary-spanning MIC distances and XTC box delivery | MDTraj and MDAnalysis | Frames 0, 25, and 50 |
+| Rhodopsin (1U19) `md_1u19` | Boundary-spanning MIC distances and XTC box delivery | MDTraj and MDAnalysis | Frames 0, 25, and 50 |
 
 The curated layer tests scientific behavior on realistic molecular data. The
 paired HDF5/H5MSM pentaalanine check is artifact parity evidence; the geometry

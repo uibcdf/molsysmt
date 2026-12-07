@@ -20,7 +20,7 @@ Welcome to **Supported**, the foundational module detailing MolSysMT's interoper
   Supported atom and residue selection syntaxes (MolSysMT, AMBER, MDAnalysis, PyTraj) and configured shortcuts.
 
 - **{doc}`viewers`**  
-  Supported 3D rendering backends (MolSysViewer, NGLView, Py3Dmol) and environment compatibility.
+  MolSysViewer rendering and environment compatibility.
 
 - **{doc}`third_party_bridges`**  
   Supported third-party library bridges (MDTraj, OpenMM, MDAnalysis, ParmEd, PyTraj, BioPython, OpenFF, RDKit, NetworkX).

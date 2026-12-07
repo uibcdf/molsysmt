@@ -1,26 +1,14 @@
 # Viewers and Visualization
 
-`molsysmt.basic.view()` currently dispatches to `MolSysViewer` by default and
-supports `NGLView` when its optional dependency is available. Viewer packages
-must remain lazily imported.
+`molsysmt.basic.view()` dispatches to MolSysViewer. The distribution requires
+MolSysViewer and imports it lazily when constructing a view.
 
 ## Viewer objects as forms
 
-MolSysMT registers adapters for:
-
-- `molsysviewer.MolSysView`;
-- `nglview.NGLWidget`.
-
-Recognition as a form enables the adapter capabilities that are actually
-implemented and tested. It does not require or guarantee the full MolSysMT basic
-API. The MolSysViewer adapter currently exposes conversion, `get`, `extract`,
-`copy`, `append_structures`, and attribute getters; NGLView exposes a different,
-broader set. Always consult adapter code and public delivery tests.
-
-Both viewers are explicitly registered as Tier 1 for compatibility with the
-existing support policy. That classification is not independent evidence of
-complete capability or scientific fidelity; consult delivery and parity tests
-for the workflow being claimed.
+MolSysMT registers `molsysviewer.MolSysView` as a Tier 1 form. Its adapter
+exposes conversion, `get`, `extract`, `copy`, `append_structures`, and attribute
+getters. Consult the public delivery and parity tests for the capabilities and
+fidelity of a specific workflow.
 
 ## State and fidelity
 

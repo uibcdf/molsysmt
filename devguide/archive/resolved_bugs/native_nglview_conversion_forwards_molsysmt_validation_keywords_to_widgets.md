@@ -7,7 +7,7 @@ closed: 2026-11-06
 severity: low
 verification: reproduced
 area: [form, deps]
-guard: tests/form/nglview_NGLWidget/test_conversion_boundary.py
+guard: tests/basic/view/test_empty_view_contract.py::test_nglview_routes_are_retired
 normative:
 blocked_by: []
 supersedes: []
@@ -87,3 +87,9 @@ retains both providers, original outcomes, explicit old-SMonitor bridge exceptio
 and source/installed/frontend limits. Public source delivery and actual issue
 closure are recorded separately. #524 remains partial for its remaining route,
 actual Viewer and clean installed closure.
+
+## Guard retirement (2026-12-02)
+
+MolSysMT retired NGLView during 0.24 development. The original guard was
+`tests/form/nglview_NGLWidget/test_conversion_boundary.py`. Its replacement checks that MolSysMT rejects the retired
+viewer and conversion target and that the helper package is absent.

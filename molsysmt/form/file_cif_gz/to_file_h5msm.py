@@ -1,7 +1,7 @@
 from molsysmt._private.argdigest import arg_digest
 
 
-@arg_digest(form="file:gz.cif")
+@arg_digest(form="file:cif.gz")
 def to_file_h5msm(
     item,
     atom_indices="all",

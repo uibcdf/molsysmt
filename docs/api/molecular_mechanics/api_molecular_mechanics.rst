@@ -11,6 +11,8 @@ API Molecular Mechanics
    get_degrees_of_freedom
    get_engine_forcefield
    get_model_recipe
+   import_amber_model
+   compare_amber_parameter_inheritance
    get_forces
    get_non_bonded_potential_energy
    get_potential_energy

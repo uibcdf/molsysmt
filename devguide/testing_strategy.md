@@ -426,7 +426,7 @@ The excluded forms as of July 2026 are (24 total):
 `file:prmtop`, `file:psf`, `file:smi`, `file:topology_yaml`,
 `MDAnalysis.AtomGroup`, `mmcif.PdbxContainers.DataContainer`,
 `molsysmt.GROFileHandler`, `molsysmt.TopologyDict`,
-`nglview.NGLWidget`, `openff.Molecule`, `openff.Topology`.
+`openff.Molecule`, `openff.Topology`.
 
 *Piped to `openmm.Topology` (3 forms):*
 `pdbfixer.PDBFixer`, `openmm.Simulation`, `openmm.Modeller`.

@@ -41,6 +41,20 @@ def result(records, coverage, **changes):
     return msm.Interactions.from_records(records, **options)
 
 
+def test_temporal_presence_uses_active_frames_without_packing():
+    original = result([record(0, 0.2), record(2, 0.4)], [0, 1, 2])
+    filtered = original.invalidate_structures([2])
+    edited = filtered.replace_structures(result([record(3, 0.3)], [0, 3]))
+    for analysis, covered, observed in ((filtered, [0, 1], 0), (edited, [0, 1, 3], 3)):
+        report = analysis.temporal_presence(
+            atom_group_indices=[0, 1, 2, 3, 4, 5], group_pair=[0, 1]
+        )
+        assert report["evaluated_structure_indices"].tolist() == covered
+        assert report["rows"][0]["observation_counts"] == {observed: 1}
+        assert report["rows"][0]["fraction"] == 1 / len(covered)
+        assert analysis._packed_result is None
+
+
 @pytest.mark.parametrize("periodic", [False, True])
 def test_replacement_handles_new_relations_empty_frames_and_parallel_images(
     periodic, tmp_path

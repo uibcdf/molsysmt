@@ -13,7 +13,7 @@ The canonical variable representing the input system is `molsys` and modified sy
    - H1 Title `# Set dihedral angles`
    - Italic gerund summary `*Setting dihedral angles to target values by rotating covalent blocks.*`
    - Narrative intro paragraph explaining function role.
-   - Version admonition `:::{versionadded} 1.0.0 :::`
+   - Version admonition `:::{versionadded} 0.6.0b0 :::`
    - Collapsible API documentation box `:::{admonition} API documentation \n :class: dropdown`.
 3. **Cell 3 (Markdown - First Real H2 Opener)**:
    - Header H2 `## Basic usage`

@@ -18,6 +18,7 @@ class _PbcTools:
         "get_volume_from_lengths_and_angles",
         "get_box_from_lengths_and_angles",
         "get_box_with_shape",
+        "reduce_triclinic_box",
         "wrap_to_pbc",
         "wrap_to_mic",
         "unwrap",
@@ -135,6 +136,19 @@ class _PbcTools:
                 "shape": shape,
                 "length": length,
                 "n_structures": n_structures,
+                "skip_digestion": skip_digestion,
+            },
+        )
+
+    @_native_documentation("reduce_triclinic_box", module="pbc", bind_primary=False)
+    @signal(tags=["addon", "pbc"])
+    @arg_digest(config="molsysviewer_molsysmt._argdigest")
+    def reduce_triclinic_box(self, box, *, return_report=False, skip_digestion=False):
+        return self._call_explicit(
+            "reduce_triclinic_box",
+            {
+                "box": box,
+                "return_report": return_report,
                 "skip_digestion": skip_digestion,
             },
         )

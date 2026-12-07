@@ -87,7 +87,7 @@ def get_coordinates_from_system(item, structure_indices="all", skip_digestion=Fa
     Examples
     --------
     >>> import molsysmt as msm
-    >>> reader = msm.convert(msm.systems['nglview']['md_1u19.gro'],
+    >>> reader = msm.convert(msm.systems['rhodopsin']['md_1u19.gro'],
     ...                      to_form='mdtraj.GroTrajectoryFile')
     >>> get_coordinates_from_system(reader).ndim
     3

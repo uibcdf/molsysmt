@@ -183,9 +183,9 @@ def conversions(
     to_form_type : str or None, default=None
         Optional class, file or string filter overriding destination form names.
     from_viewer : str or None, default=None
-        Optional MolSysViewer or NGLView source filter, applied before type filters.
+        Optional MolSysViewer source filter, applied before type filters.
     to_viewer : str or None, default=None
-        Optional MolSysViewer or NGLView destination filter.
+        Optional MolSysViewer destination filter.
     as_rows : str, default='from'
         Use from for source rows or to for destination rows.
     output_type : str, default='styler'

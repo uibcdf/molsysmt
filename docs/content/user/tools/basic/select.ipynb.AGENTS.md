@@ -20,6 +20,6 @@ Governance rules and frozen contracts for `docs/content/user/tools/basic/select.
    - Opening sentence introducing `1TCD`.
 5. **Cell 11 (Code)**:
    - `import molsysmt as msm`
-6. **Cells 12+**: Executable selection examples across atom/group/molecule/chain levels, external variables (`@var`), spatial distances (`within ... of`), bonding relationships (`bonded to`), hierarchical queries (`in elements of`), and syntax translations (`MDTraj`, `NGLView`).
+6. **Cells 12+**: Executable selection examples across atom/group/molecule/chain levels, external variables (`@var`), spatial distances (`within ... of`), bonding relationships (`bonded to`), hierarchical queries (`in elements of`), and syntax translations (`MDTraj`).
 7. **Final Cell (Markdown)**:
    - Collapsible `{seealso}` dropdown listing related tools and Foundations in strict chronological order of first appearance.

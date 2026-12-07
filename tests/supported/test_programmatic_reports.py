@@ -71,9 +71,9 @@ def test_literal_conversion_routes_and_empty_axes(orientation):
 
 def test_filters_and_compatibility_syntax_module_keep_the_output_contract():
     table = msm.supported.conversions(
-        to_viewer="NGLView", from_form_type="file", output_type="dataframe"
+        to_viewer="MolSysViewer", from_form_type="file", output_type="dataframe"
     )
-    assert table.columns.tolist() == ["nglview.NGLWidget"]
+    assert table.columns.tolist() == ["molsysviewer.MolSysView"]
     assert set(table.index) == set(msm.supported.forms("file", output_type="list"))
     importlib.import_module("molsysmt.supported.syntaxes")
     assert "Syntax" in msm.supported.syntaxes(output_type="dictionary")["columns"]

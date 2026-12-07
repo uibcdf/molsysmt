@@ -88,6 +88,11 @@ def get_charge(
     reference/parameter-preservation cases does not validate Collantes ECI;
     the combined API is classified as partial in the scientific evidence matrix.
 
+    Published application tables assign the ASN and GLN ECI values in the
+    reverse order to this lookup. Their LEU entries also differ. See
+    :ref:`Collantes table assignments <collantes-reference-tables>` for the
+    affected values and sources.
+
     Values are rounded to 4 decimal places for the ``'OpenMM'`` definition
     to avoid floating-point noise from unit conversions.
 
@@ -105,7 +110,7 @@ def get_charge(
 
        See :ref:`Tutorial_Get_charge` for selection, supported scope and reference definitions.
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.8.2
     """
 
     from molsysmt.basic import get

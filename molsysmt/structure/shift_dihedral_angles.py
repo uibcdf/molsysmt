@@ -17,6 +17,8 @@ def shift_dihedral_angles(
     in_place=False,
     engine="MolSysMT",
     skip_digestion=False,
+    *,
+    chemical_state="structure",
 ):
     """
     Shifting torsions by finite increments within selected atom blocks.
@@ -30,7 +32,8 @@ def shift_dihedral_angles(
     Parameters
     ----------
     molecular_system : molecular system
-        Molecular system in any supported MolSysMT format.
+        System with readable and writable coordinates. Convert an input with
+        read-only coordinates to a native MolSys before editing.
     dihedral_quartets : list, tuple, numpy.ndarray, or None, default=None
         Nonempty zero-based atom-index quartets with shape ``(n_quartets, 4)``.
         A single quartet can be given as a vector. Each quartet contains four
@@ -44,7 +47,7 @@ def shift_dihedral_angles(
         Pool of nonempty one-dimensional integer atom-index lists. For each
         quartet, the union of all blocks containing its fourth atom is rotated.
         Every fourth atom must belong to a block. Indices must be in range.
-        None computes covalent blocks after cutting each central bond.
+        None computes the moving block separately for each central bond.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     pbc : bool, default=True
@@ -55,6 +58,10 @@ def shift_dihedral_angles(
         Backend used to perform the calculation.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    chemical_state : str, int or None, default='structure'
+        Graph for automatic blocks. The selected structures must resolve to
+        one state by default. Use 'reference' or None for the reference state,
+        or pass a state index. Explicit blocks supply their own moving atoms.
 
     Returns
     -------
@@ -66,11 +73,13 @@ def shift_dihedral_angles(
     Raises
     ------
     ArgumentError
-        If increments are nonfinite, complex or empty, or quartets/blocks are invalid.
+        If increments or blocks are invalid, a central bond is absent, or the
+        terminal atoms are incompatible with the moving side.
     ArgumentLengthError
         If angular dimensions cannot broadcast to the selected structures/quartets.
     StructuralInconsistencyError
-        If the resulting rotation produces nonfinite moving coordinates.
+        If an automatic axis lies on a cycle, the assigned state is unresolved
+        or mixed, or the rotation produces nonfinite moving coordinates.
     NotImplementedMethodError
         If an unsupported engine is requested.
 
@@ -80,11 +89,12 @@ def shift_dihedral_angles(
     All validation and rotation finish before coordinates are published. Rejection
     preserves the input coordinates, box, topology and named interaction coverage.
     A successful edit invalidates interactions on edited structures, including
-    previously evaluated empty structures; no interaction detector is rerun.
-    Explicit blocks define the moving population and are used as supplied. They
-    are a shared pool, not one row assigned to each quartet. Box matrices and
-    chemical assignments are unchanged. Read-only undefined-angle measurements
-    retain their existing semantics; editing requests must be finite.
+    previously evaluated empty structures. Explicit blocks bypass the graph
+    check. Automatic blocks use stored connectivity and require a central
+    bond whose removal disconnects its endpoints. A sole chemical state
+    resolves implicitly when the system has no assignment map. For systems
+    with multiple assigned states, edit each state's structures in a separate
+    call. Selecting a graph for an edit preserves all structure assignments.
 
     Examples
     --------
@@ -104,7 +114,10 @@ def shift_dihedral_angles(
 
        See :ref:`Tutorial_Shift_dihedral_angles`.
 
-    .. versionadded:: 1.0.0
+    .. versionchanged:: 0.24.0
+       Automatic blocks use the assigned chemical state and reject cyclic axes.
+
+    .. versionadded:: 0.6.0b0
     """
 
     from molsysmt.basic import get
@@ -145,4 +158,5 @@ def shift_dihedral_angles(
         pbc=pbc,
         in_place=in_place,
         engine=engine,
+        chemical_state=chemical_state,
     )

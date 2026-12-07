@@ -10,7 +10,7 @@ md = pytest.importorskip("mdtraj")
 
 
 def test_box_uses_xtc_box_vectors_instead_of_step_values():
-    path = systems["nglview"]["md_1u19.xtc"]
+    path = systems["rhodopsin"]["md_1u19.xtc"]
     structure_indices = [0, 25, 50]
     with md.formats.XTCTrajectoryFile(str(path), mode="r") as handle:
         expected = handle.read()[3][structure_indices]

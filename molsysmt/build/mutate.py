@@ -99,6 +99,8 @@ def mutate(
     Geometry and short contacts are evaluated separately in each structure.
     Proline placement checks ring closure against the observed backbone and
     the preceding peptide attachment, when present.
+    The internal isoleucine layout names its distal carbon CD1 and checks
+    handedness at both CA and CB during rotamer placement.
     The native preparation history records the heavy-atom completion stage.
     Inspect the remaining inventory with ``get_missing_heavy_atoms`` if placement
     emits an ``UnassessedResidueWarning``. Resolve covalent links such as a
@@ -146,7 +148,7 @@ def mutate(
 
        See :ref:`Tutorial_Mutate` for mutation specifications and reconstruction limits.
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.6.0b0
     """
 
     from molsysmt.basic import copy

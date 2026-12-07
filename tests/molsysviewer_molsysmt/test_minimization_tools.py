@@ -206,6 +206,40 @@ def test_minimum_matches_direct_openmm_and_preserves_noncoordinate_domains(
 
 
 @pytest.mark.parametrize("in_place", [False, True])
+def test_iteration_budget_and_report_preserve_native_ownership(view, engine, in_place):
+    before = snapshot(view)
+    native_input = view.molsys.copy()
+    parameters = dict(
+        in_place=in_place,
+        force_tolerance=puw.quantity(0.5, "kJ/(mol*nm)"),
+        max_iterations=1,
+        return_report=True,
+    )
+    native = msm.molecular_mechanics.potential_energy_minimization(
+        native_input, **parameters
+    )
+    result = view.addons.molsysmt.molecular_mechanics.potential_energy_minimization(
+        **parameters, update_view=False
+    )
+    report = result["report"]
+    for key in ("schema", "platform", "iterations", "max_iterations", "stop_reason"):
+        assert report[key] == native["report"][key]
+    assert report["iterations"] == report["max_iterations"] == 1
+    assert report["stop_reason"] == "iteration_budget"
+    assert puw.get_value(report["force_tolerance"], to_unit="kJ/(mol*nm)") == 0.5
+    if in_place:
+        assert result["molecular_system"] is native["molecular_system"] is None
+        assert view.addons.molsysmt.get_sync_status()["state"] == "pending"
+        np.testing.assert_allclose(xyz(view.molsys), xyz(native_input))
+    else:
+        assert result["molecular_system"] is not view.molsys
+        np.testing.assert_allclose(
+            xyz(result["molecular_system"]), xyz(native["molecular_system"])
+        )
+        unchanged(view, before)
+
+
+@pytest.mark.parametrize("in_place", [False, True])
 def test_skip_is_local_and_never_bypasses_native_method_validation(
     view, engine, in_place
 ):

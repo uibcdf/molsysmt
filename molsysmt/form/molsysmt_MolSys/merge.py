@@ -92,7 +92,10 @@ def merge(
     topologies = [item.topology for item in items]
     if all(topology is not None for topology in topologies):
         topology = merge_molsysmt_Topology(
-            topologies, atom_indices=atom_indices, keep_ids=keep_ids, skip_digestion=True
+            topologies,
+            atom_indices=atom_indices,
+            keep_ids=keep_ids,
+            skip_digestion=True,
         )
     elif has_chemistry or any(topology is not None for topology in topologies):
         raise StructuralInconsistencyError(
@@ -119,7 +122,9 @@ def merge(
             )
             if states is None:
                 states = (
-                    current.copy() if is_all(selected) else current._extract_atoms(selected)
+                    current.copy()
+                    if is_all(selected)
+                    else current._extract_atoms(selected)
                 )
                 offset_topology = projected
             else:

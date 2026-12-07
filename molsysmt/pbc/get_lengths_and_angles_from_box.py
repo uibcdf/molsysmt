@@ -44,7 +44,9 @@ def get_lengths_and_angles_from_box(box, skip_digestion=False):
 
     Examples
     --------
+    >>> import numpy as np
     >>> from molsysmt import pyunitwizard as puw
+    >>> from molsysmt.pbc import get_lengths_and_angles_from_box
     >>> box = puw.quantity(np.eye(3)[None, :, :], 'angstrom')
     >>> with puw.context(standard_units=['pm', 'fs', 'degrees']):
     ...     lengths, angles = get_lengths_and_angles_from_box(box)

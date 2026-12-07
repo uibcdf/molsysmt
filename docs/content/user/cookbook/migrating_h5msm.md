@@ -11,6 +11,33 @@ The version-specific recipe below keeps a 0.3 or 0.4 source file and writes a
 separate 0.5 file. The named helper validates that the reconstructed system can
 be encoded in 0.5.
 
+(cookbook-h5msm-023-exchange)=
+## Sharing a system with someone using MolSysMT 0.23.0
+
+MolSysMT 0.24.0 development writes H5MSM 1.0 by default. To share a
+representable native system with a 0.23.0 reader, choose a new file and
+request H5MSM 0.5 explicitly.
+
+```python
+msm.convert(molsys, to_form="exchange_05.h5msm", format_version="0.5")
+```
+
+Open the file in the receiving MolSysMT environment with
+`restored = msm.convert("exchange_05.h5msm")`. For a system with several
+chemical states, verify the atom IDs, bonds in each state, coordinates and
+structure-to-state assignments. The 0.23.0 reader recovered all four from
+the two-state control with topology layer 1.
+
+If you store interaction results, also check the participant atom indices
+and which structures were evaluated. The same control retained an observed
+pair and a second evaluated structure with zero occurrences.
+
+A 0.5 root can contain newer layer revisions. For example, declaring an
+ordered group list for a chain produces topology layer 2, which 0.23.0
+rejects. Use a reader supporting that revision to keep the declaration.
+Systems with named structure columns or stored mechanics need a richer
+format. The 0.5 writer refuses those payloads.
+
 ## Translating the file
 
 ```python
@@ -182,6 +209,51 @@ before selection, and each domain must have one provider. You remain responsible
 for the declared index correspondence. This example assumes the selected atoms
 are not coupled to stored assembly metadata requiring additional chain remapping.
 
+(cookbook-pdb-xtc-roundtrip)=
+## Keeping atom correspondence when combining PDB and XTC
+
+The bundled 1U19 PDB identifies the atoms. The matching XTC supplies the
+coordinates, simulation steps, times and box vectors. To select all 348 Cα
+atoms, read structures 2, 0 and 2 in that order. Keep the original zero-based
+PDB atom positions alongside the saved H5MSM. The repeated structure tests
+whether the selection survives writing and reopening.
+
+If you export this ensemble to `XYZ`, you get a coordinate quantity.
+`msm.convert(molsys, to_form="XYZ", return_report=True)` returns that
+quantity and a scoped report identifying the atom labels, XTC step IDs,
+times and boxes lost on export. `strict=True` refuses this conversion.
+
+Download {download}`verify_pdb_xtc_roundtrip.py <../../../../devtools/scripts/verify_pdb_xtc_roundtrip.py>`
+and run the two commands from a directory containing the script, with MDTraj
+and MolSysMT installed in the same environment. The first command creates a
+new directory with the ensemble, the atom map and the SHA-256 digests of the
+installed PDB and XTC. The second reads the saved file in a fresh Python process and
+checks every coordinate against MDTraj's XTC reader, with a tolerance of
+0.000001 nm. It also compares atom and group IDs, steps 20000, 0 and 20000,
+times 40, 0 and 40 ps, and the three boxes.
+
+```bash
+python verify_pdb_xtc_roundtrip.py write selected-1u19
+python verify_pdb_xtc_roundtrip.py verify selected-1u19
+```
+
+To compare two installations, run the writer once with each interpreter and
+give each output a separate directory. The comparison checks each sample
+against the bundled reference and then compares the two saved results
+directly. Both writers must have recorded their input digests.
+
+```bash
+"$first_prefix/bin/python" -I verify_pdb_xtc_roundtrip.py write first-1u19
+"$second_prefix/bin/python" -I verify_pdb_xtc_roundtrip.py write second-1u19
+"$second_prefix/bin/python" -I verify_pdb_xtc_roundtrip.py compare first-1u19 second-1u19
+```
+
+```{literalinclude} ../../../../devtools/scripts/verify_pdb_xtc_roundtrip.py
+:language: python
+:start-at: def write(directory):
+:end-before: def check_values(
+```
+
 (cookbook-h5msm-imported-occupancy)=
 ## Preserving imported occupancies
 
@@ -311,6 +383,8 @@ When preparing a downstream descriptor table after loading a molecular system,
 provisional Å² convention, then PyUnitWizard standardization. Extract explicit
 Å² values to retain the historical model input scale. Original-paper verification
 is still pending under #473; unit typing does not certify conformational SASA.
+For downstream comparisons involving ASN and GLN, record the
+{ref}`table assignments <collantes-reference-tables>` alongside the unit.
 See {ref}`Tutorial_Get_surface_area`.
 
 ## Trying the experimental mechanical snapshot

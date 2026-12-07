@@ -10,6 +10,10 @@ that state's graph; it is independent of stable molecule ownership in Topology.
 Atom charges use elementary-charge units. Coordinates and periodic boxes belong
 to Structures and are not copied by chemical graph editing.
 
+Geometric evidence for a proposed insertion comes from its coordinates.
+For example, {func}`molsysmt.build.model_missing_loop` measures Cα
+handedness in the candidate structure before accepting it for insertion.
+
 The class remains experimental. Selected-state editing operates directly on
 ChemicalStates. Topology owns stable inventory and has no chemical facade,
 including while attached to MolSys. See {ref}`user-foundations-native-world-classes-molsysmt-molsys` for
@@ -78,6 +82,15 @@ No editing method creates a state implicitly. A single state resolves as the
 reference. Multiple states need a declared reference or an explicit positional
 `chemical_state` index. Selecting a state for one operation never changes the
 reference or assigns that state to structures.
+
+When you edit a torsion with automatic moving atoms, the editor uses the
+state assigned to the selected structures. A sole state resolves implicitly
+when the system has no assignment map. With multiple states, process
+structures sharing one assignment together, or choose a state index or
+`chemical_state='reference'` for that edit. A bond that closes a cycle in
+the chosen graph prevents a rigid rotation about that axis.
+See {ref}`Set dihedral angles <Tutorial_Set_dihedral_angles>` and
+{ref}`Shift dihedral angles <Tutorial_Shift_dihedral_angles>`.
 
 Connectivity and components independently distinguish unavailable, partial and
 complete knowledge. Rebuilding an observed graph does not certify complete

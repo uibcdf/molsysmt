@@ -44,8 +44,8 @@ def get_chemical_readiness(
     -------
     dict
         Detached molsysmt.chemical_readiness@1 report with source atom/bond
-        indices, selected state/structure, per-field values and coverage, explicit
-        or inferred bond evidence when stored, connectivity boundary/integrity
+        indices, selected state/structure, per-field values and coverage, separate
+        origins for the bond relationship and integer order, connectivity boundary/integrity
         checks, explicit H atom indices and unassessed scientific checks.
         Coverage statuses are present, partial, missing, unsupported, conflict
         or empty. Coordinates contain finite-position booleans, assessed in nm;
@@ -64,8 +64,10 @@ def get_chemical_readiness(
     Notes
     -----
     A stored value does not establish its original interpretation or validation.
-    Unknown atom-property origins remain unassessed. Bond evidence is retained
-    as declared, without independently validating its truth. Labels missing or
+    Unknown atom-property origins remain unassessed. The bond type and integer
+    order report explicit or inferred origins from their own stored evidence.
+    Missing orders and orders without a known origin remain unassessed. The
+    native SDF reader records integer orders 1, 2 and 3 as explicit. Labels missing or
     'unspecified' do not establish achirality. Virtual/implicit H counts are
     distinct from explicit H atoms and their observed coordinates. The audit
     checks conventional covalent multiplicities 1/2/3 or declared aromatic bonds;
@@ -86,6 +88,8 @@ def get_chemical_readiness(
     >>> report = msm.physchem.get_chemical_readiness(msm.systems['caffeine']['caffeine.sdf'])
     >>> report['fields']['formal_charge']['status']
     'present'
+    >>> set(report['fields']['bond_order']['origin'])
+    {'explicit'}
     >>> len(report['explicit_hydrogen_atom_indices'])
     10
     >>> 'valence' in report['unassessed_checks']

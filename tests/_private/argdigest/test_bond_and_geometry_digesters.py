@@ -25,7 +25,6 @@ SELECT_CALLER = "molsysmt.basic.select.select"
 HBOND_CALLER = (
     "molsysmt.molecular_mechanics.add_harmonic_bond_force.add_harmonic_bond_force"
 )
-CONTACTS_CALLER = "molsysmt.third_party.nglview.add_contacts.add_contacts"
 LEGACY_ADD_BONDS_CALLER = "molsysmt.build.add_bonds.add_bonds"
 DIHEDRAL_CALLER = "molsysmt.structure.get_dihedral_angles.get_dihedral_angles"
 
@@ -57,14 +56,6 @@ def test_atom_pair_and_atom_pairs_digesters_support_supported_callers():
     assert digest_atom_pair([(1, 2), (3, 4)], caller=HBOND_CALLER) == [[1, 2], [3, 4]]
 
     assert digest_atom_pairs([1, 2], caller=HBOND_CALLER) == [[1, 2]]
-    assert np.array_equal(
-        digest_atom_pairs([1, 2], caller=CONTACTS_CALLER), np.array([[1, 2]])
-    )
-    assert np.array_equal(
-        digest_atom_pairs([(1, 2), (3, 4)], caller=CONTACTS_CALLER),
-        np.array([[1, 2], [3, 4]]),
-    )
-    assert digest_atom_pairs(None, caller=CONTACTS_CALLER) is None
 
     with pytest.raises(ArgumentError):
         digest_atom_pair([1, 2], caller=GET_CALLER)

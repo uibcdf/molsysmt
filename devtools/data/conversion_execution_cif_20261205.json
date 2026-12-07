@@ -1,0 +1,178 @@
+{
+  "date": "2026-12-05",
+  "tracker": "https://git.uibcdf.org/MolI/molsysmt/issues/29",
+  "tested_commit": "485f19991ec8ddfa9e83dfcd53e481589eda3453",
+  "platform": "Linux x86_64",
+  "profile": "MolI_dev@3.14",
+  "runtime": {
+    "python": "3.14.10",
+    "packages": {
+      "mmcif": "1.1.1",
+      "numpy": "2.5.5",
+      "h5py": "3.16.0",
+      "pytest": "9.2.0",
+      "pytest-receptor": "1.2.3+6.g4687c72"
+    },
+    "native_extension": {
+      "source_reference": "600e76ad4f915fea9cdb9053eda03b170e16df09",
+      "sha256": "92075d18e0037f8f8e9ebc929d0c2afb7c68912f8c5c4c46834ad8f44cba89d9"
+    }
+  },
+  "inventory_audit": {
+    "profile": "resident-files-v13",
+    "declared_edges": 590,
+    "planned_smoke_edges": 242,
+    "accepted_unexecuted_edges": 348,
+    "errors": [],
+    "execution": "not performed by this audit"
+  },
+  "regression_suite": {
+    "runner": "python -m pytest --receptor=llm -n 0",
+    "paths": [
+      "tests/conversion_truth",
+      "tests/form/file_cif",
+      "tests/form/file_cif_gz",
+      "tests/form/file_bcif",
+      "tests/form/file_bcif_gz",
+      "tests/form/mmcif_PdbxContainers_DataContainer/test_declared_covalent_links.py",
+      "tests/form/mmcif_PdbxContainers_DataContainer/test_primary_occupancy.py",
+      "devtools/tests/test_audit_conversion_execution.py"
+    ],
+    "exit": 1,
+    "counts": {
+      "tests": 1326,
+      "failures": 3,
+      "errors": 0,
+      "skipped": 1,
+      "passed": 1322,
+      "elapsed_seconds": 234.667
+    },
+    "known_environment_failure": {
+      "provider": "pytraj",
+      "baseline_source": "600e76ad4f915fea9cdb9053eda03b170e16df09",
+      "baseline_exit": 1,
+      "baseline_counts": {
+        "tests": 3,
+        "failures": 3,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 0,
+        "elapsed_seconds": 1.827
+      },
+      "same_missing_dependency_cases": [
+        "test_endpoint_adapters_fail_closed_without_chemical_state[pytraj.Topology-False]",
+        "test_endpoint_adapters_fail_closed_without_reference_state[pytraj.Topology-False]",
+        "test_endpoint_adapters_preserve_known_empty_connectivity"
+      ]
+    },
+    "cif_route_cases_passed": {
+      "direct": 16,
+      "public": 16
+    },
+    "declared_bond_warning_cases_passed": 2,
+    "skips": [
+      "could not import 'pytraj': No module named 'pytraj'"
+    ]
+  },
+  "targeted_suite": {
+    "exit": 0,
+    "counts": {
+      "tests": 112,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 112,
+      "elapsed_seconds": 45.464
+    },
+    "paths": [
+      "tests/conversion_truth/test_declared_cif_edges.py",
+      "tests/form/file_bcif/test_to_molsysmt_native.py",
+      "tests/form/file_bcif_gz/test_to_molsysmt_native.py",
+      "tests/form/file_cif_gz/test_to_molsysmt_native.py",
+      "tests/form/mmcif_PdbxContainers_DataContainer/test_declared_covalent_links.py",
+      "tests/form/mmcif_PdbxContainers_DataContainer/test_primary_occupancy.py",
+      "tests/conversion_truth/test_declared_native_edges.py::test_execution_modules_cover_the_selected_graph_once",
+      "devtools/tests/test_audit_conversion_execution.py"
+    ]
+  },
+  "real_entry_receiving": {
+    "path": "tests/form/mmcif_PdbxContainers_DataContainer/real_entry_receiving.py",
+    "input_manifest": "devtools/data/mmcif_entity_identity_763_manifest.json",
+    "input_directory_environment_variable": "MOLSYS_MT_763_ORIGINALS",
+    "input_sha256": {
+      "3WU2": "308668f3ad989ce025b310e9693e47668df6504c8b0809151c383f23f29989b6",
+      "5XNL": "c8e32cae7b6b6950784560b49be64f6c0e343de88183ae235ddde602777c357e"
+    },
+    "exit": 0,
+    "counts": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 8,
+      "elapsed_seconds": 60.873
+    }
+  },
+  "ionic_interface": {
+    "label": "1BRS_ARG83_ASP39_ionic_interface",
+    "recipe": "devtools/scripts/qualify_1brs_ionic_reference.py",
+    "source_sha256": "aed172bd303f4de89f9458494985064d9ff878279726b2b01b46bb24a4791e82",
+    "output_sha256": "f8c452a7ff5d6c83f6e76b145ebee497bfef18ed80e6d7faeb2b52aeacda935d",
+    "result": {
+      "method": "molsysmt.interactions.ionic.get_ionic_interactions",
+      "measurements": {
+        "distance": 0.24972514891376116,
+        "positive_charge": 1.0,
+        "negative_charge": -1.0
+      },
+      "measurement_units": {
+        "distance": "nm",
+        "positive_charge": "e",
+        "negative_charge": "e"
+      },
+      "participants": [
+        {
+          "role": "positive",
+          "output_atom_indices": [
+            7,
+            8,
+            9,
+            10
+          ],
+          "source_atom_indices": [
+            621,
+            622,
+            623,
+            624
+          ]
+        },
+        {
+          "role": "negative",
+          "output_atom_indices": [
+            16,
+            17,
+            18
+          ],
+          "source_atom_indices": [
+            2895,
+            2896,
+            2897
+          ]
+        }
+      ],
+      "software": {
+        "molsysmt": "0+unknown"
+      }
+    },
+    "exit": 0
+  },
+  "form_adapter_validation": {
+    "passed": 96,
+    "exit": 0
+  },
+  "observed_before_fixes": [
+    "The direct compressed CIF-to-H5MSM route rejected its registered source form.",
+    "Eight direct BinaryCIF paths reported parser errors when passed pathlib.Path.",
+    "The within-chain declared-bond control emitted CrossChainCovalentBondsWarning."
+  ]
+}

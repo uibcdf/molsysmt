@@ -264,35 +264,6 @@ def test_eager_bridge_docstrings_render_without_rst_errors(
         assert result.failed == 0 and result.attempted == 3
 
 
-def test_nglview_color_docstring_renders_without_rst_errors(tmp_path, monkeypatch):
-    _render_api_docstring(
-        tmp_path,
-        "molsysmt.third_party.nglview.set_color_by_value",
-        "Tutorial_NGLView_Set_color_by_value",
-    )
-
-    import doctest
-    from importlib import import_module
-
-    pytest.importorskip("nglview")
-    from molsysmt.third_party.nglview import set_color_by_value
-
-    def reject_remote_example(*args, **kwargs):
-        raise AssertionError("The public example must use bundled local data.")
-
-    downloader = import_module("molsysmt.form.file_pdb.download")
-    monkeypatch.setattr(downloader, "download", reject_remote_example)
-    example = doctest.DocTestParser().get_doctest(
-        set_color_by_value.__doc__, {}, "set_color_by_value", "public-docstring", 0
-    )
-    runner = doctest.DocTestRunner()
-    result = runner.run(example, clear_globs=False)
-    assert result.failed == 0
-    representation = example.globs["view"]._ngl_msg_archive[-1]
-    assert representation["reconstruc_color_scheme"] is True
-    assert len(representation["kwargs"]["color"]) == len(example.globs["values"])
-
-
 def test_legacy_toolbox_cards_render_without_directive_errors(tmp_path):
     """Render the retained draft's actual cards, without its separate navigation."""
     pytest.importorskip("sphinx_design")

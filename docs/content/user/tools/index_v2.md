@@ -11,7 +11,7 @@ Welcome to the MolSysMT **Toolbox**. These functional modules provide targeted, 
 :link: basic/index.html
 
 Verbs to load, inspect, convert, copy, select, compare, and display molecular systems in a form-agnostic manner.
-^^^
+
 Explore Basic →
 :::
 
@@ -19,7 +19,7 @@ Explore Basic →
 :link: build/index.html
 
 Methods to complete, modify, mutate, edit, solvate, and reconstruct topological or structural features.
-^^^
+
 Explore Build →
 :::
 
@@ -27,7 +27,7 @@ Explore Build →
 :link: topology/index.html
 
 Functions to explore and retrieve structural connectivity, element definitions, and chemical metadata.
-^^^
+
 Explore Topology →
 :::
 
@@ -35,7 +35,7 @@ Explore Topology →
 :link: structure/index.html
 
 Getters and tools to extract coordinates, compute distances, map shapes, and compute structural descriptors.
-^^^
+
 Explore Structure →
 :::
 
@@ -43,7 +43,7 @@ Explore Structure →
 :link: pbc/index.html
 
 Functions to handle and normalize box vectors, center systems, and calculate minimum image convention coordinates.
-^^^
+
 Explore PBC →
 :::
 
@@ -51,7 +51,7 @@ Explore PBC →
 :link: physchem/index.html
 
 Methods to calculate physical, chemical, and thermodynamic properties (e.g. molecular weight, SASA).
-^^^
+
 Explore PhysChem →
 :::
 
@@ -59,7 +59,7 @@ Explore PhysChem →
 :link: hbonds/index.html
 
 Analyzers to identify, evaluate, and monitor polar interactions and hydrogen bonds across structures.
-^^^
+
 Explore HBonds →
 :::
 
@@ -67,7 +67,7 @@ Explore HBonds →
 :link: molecular_mechanics/index.html
 
 Integrations to compute forces, potential energies, and set up force-field evaluations.
-^^^
+
 Explore Mechanics →
 :::
 
@@ -75,7 +75,7 @@ Explore Mechanics →
 :link: element/index.html
 
 APIs to query and manipulate specific entities within the orthogonal hierarchy (atoms, groups, chains, molecules).
-^^^
+
 Explore Element →
 :::
 
@@ -83,15 +83,15 @@ Explore Element →
 :link: form/index.html
 
 Specialized functions to query and inspect characteristics of specific coordinate or topology file formats.
-^^^
+
 Explore Form →
 :::
 
 :::{grid-item-card} 🌍 **Third Party**
 :link: third_party/index.html
 
-Helper modules and bridges that facilitate interoperability with external packages (e.g. NGLView, OpenMM).
-^^^
+Helper modules and bridges that facilitate interoperability with external packages (e.g. OpenMM and AmberTools LEaP).
+
 Explore Third Party →
 :::
 

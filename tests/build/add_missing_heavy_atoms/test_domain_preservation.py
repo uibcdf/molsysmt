@@ -135,12 +135,59 @@ def test_multiple_chemical_states_fail_before_atom_domain_expansion():
     ].evaluated_structure_indices.tolist() == [0]
 
 
-@pytest.mark.parametrize("attribute", ["atoms_ff", "b_factor"])
+def test_partial_observations_follow_atom_extraction_and_are_reported_on_repair():
+    puw = msm.pyunitwizard
+    source = incomplete_serine()
+    n_atoms = source.get_n_atoms()
+    # Preserve literal labels and measured zero independently of a missing observation.
+    source.topology.atoms["atom_id"] = [f"{index:04d}" for index in range(n_atoms)]
+    observed = np.linspace(0.0, 1.0, n_atoms)[None, :]
+    observed[0, 1] = np.nan
+    source.structures.occupancy = observed.copy()
+    source.structures.b_factor = puw.quantity(observed.copy(), "nm**2")
+    selected = [0, 1, n_atoms - 1]
+    subset = msm.extract(source, selection=selected)
+    np.testing.assert_array_equal(subset.structures.occupancy, observed[:, selected])
+    np.testing.assert_array_equal(
+        puw.get_value(subset.structures.b_factor, to_unit="nm**2"),
+        observed[:, selected],
+    )
+    assert subset.topology.atoms.atom_id.tolist() == [
+        f"{index:04d}" for index in selected
+    ]
+    pd.testing.assert_frame_equal(
+        subset.molecular_mechanics.atoms_ff.reset_index(drop=True),
+        source.molecular_mechanics.atoms_ff.iloc[selected].reset_index(drop=True),
+    )
+    with pytest.warns(StructuralAttributeDropWarning):
+        repair = msm.build.add_missing_heavy_atoms(source, return_report=True)
+    out, report = repair["molecular_system"], repair["report"]
+    forward = report["source_to_output_atom_indices"]
+    inverse = report["output_to_source_atom_indices"]
+    np.testing.assert_array_equal(inverse[forward], np.arange(n_atoms))
+    np.testing.assert_array_equal(inverse[report["generated_atom_indices"]], [-1])
+    np.testing.assert_array_equal(
+        out.topology.atoms.atom_id.iloc[forward], source.topology.atoms.atom_id
+    )
+    np.testing.assert_array_equal(
+        puw.get_value(out.structures.coordinates, to_unit="nm")[:, forward],
+        puw.get_value(source.structures.coordinates, to_unit="nm"),
+    )
+    assert {"occupancy", "b_factor", "atoms_ff"} <= set(report["dropped_attributes"])
+    assert out.structures.occupancy is None and out.structures.b_factor is None
+    assert out.molecular_mechanics.atoms_ff is None
+    np.testing.assert_array_equal(source.structures.occupancy, observed)
+    np.testing.assert_array_equal(
+        puw.get_value(source.structures.b_factor, to_unit="nm**2"), observed
+    )
+
+
+@pytest.mark.parametrize("attribute", ["atoms_ff", "b_factor", "occupancy"])
 def test_strict_attribute_policy_rejects_expansion_transactionally(attribute):
     source = incomplete_serine()
-    if attribute == "b_factor":
+    if attribute in {"b_factor", "occupancy"}:
         source.molecular_mechanics.atoms_ff = None
-        source.structures.b_factor = np.ones((1, source.get_n_atoms()))
+        setattr(source.structures, attribute, np.ones((1, source.get_n_atoms())))
     original = source.copy()
     with pytest.raises(StructuralInconsistencyError, match=attribute):
         msm.build.add_missing_heavy_atoms(source, attribute_policy="strict")

@@ -36,7 +36,6 @@ _convert_to = {
     "mdtraj.Topology": "to_mdtraj_Topology",
     "molsysmt.MolSys": "to_molsysmt_MolSys",
     "molsysmt.Topology": "to_molsysmt_Topology",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
     "openmm.AmberPrmtopFile": "to_openmm_AmberPrmtopFile",
     "openmm.Modeller": "to_openmm_Modeller",
     "openmm.Topology": "to_openmm_Topology",

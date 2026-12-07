@@ -16,6 +16,18 @@ molsysmt.molecular_mechanics.get_engine_forcefield:
   summary: "Returns independent engine resource metadata, distinct from the requested physical model and actual engine parameterization."
   doc_ref: "{func}`molsysmt.molecular_mechanics.get_engine_forcefield`"
 
+molsysmt.molecular_mechanics.import_amber_model:
+  name: "msm.molecular_mechanics.import_amber_model"
+  first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"
+  summary: "Receives a dry AMBER parameter file, checks its declared particle map and reports the compiled OBC2/ACE settings."
+  doc_ref: "{func}`molsysmt.molecular_mechanics.import_amber_model`"
+
+molsysmt.molecular_mechanics.compare_amber_parameter_inheritance:
+  name: "msm.molecular_mechanics.compare_amber_parameter_inheritance"
+  first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"
+  summary: "Compares parameters of a mapped AMBER partner and the corresponding population in its reference model."
+  doc_ref: "{func}`molsysmt.molecular_mechanics.compare_amber_parameter_inheritance`"
+
 molsysmt.physchem.get_area_buried:
   name: "msm.physchem.get_area_buried"
   first_introduced_in: "Path_Alzheimer/39_Physicochemical_Properties.ipynb"
@@ -232,7 +244,7 @@ molsysmt.basic.view:
   first_introduced_in: "Common_Core/04_Visualizing_Anything.ipynb"
   summary: "Renders interactive 3D visualizations of molecular systems inside Jupyter notebooks."
   doc_ref: "{func}`molsysmt.basic.view`"
-  admonition_hint: ":::{hint}\n:class: dropdown\n**msm.view()**: Renders an interactive 3D view of the molecular system using MolSysViewer or NGLView. See API doc: {func}`molsysmt.basic.view`.\n:::"
+  admonition_hint: ":::{hint}\n:class: dropdown\n**msm.view()**: Renders an interactive 3D view of the molecular system using MolSysViewer. See API doc: {func}`molsysmt.basic.view`.\n:::"
 
 molsysmt.basic.compare:
   name: "msm.compare"

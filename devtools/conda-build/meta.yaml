@@ -61,7 +61,7 @@ about:
     engine for supported chemical profiles, and its own precompiled compute kernels.
     It also interoperates with other forms — files,
     libraries and in-memory objects — including MDTraj, MDAnalysis, OpenMM, ParmEd,
-    RDKit, OpenFF, PDBFixer and NGLView.
+    RDKit, OpenFF, PDBFixer and MolSysViewer.
 
     '
   dev_url: https://github.com/uibcdf/MolSysMT

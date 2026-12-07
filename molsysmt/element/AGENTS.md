@@ -93,4 +93,4 @@ This guide refines the repository root `AGENTS.md` for public element helpers un
 - When the change affects rebuild behavior, also add or update integration tests that exercise:
   - native rebuild workflows,
   - PDB and string-PDB conversions,
-  - downstream consumers such as `compare`, `info`, or `nglview.NGLWidget` when relevant.
+  - downstream consumers such as `compare` and `info` when relevant.

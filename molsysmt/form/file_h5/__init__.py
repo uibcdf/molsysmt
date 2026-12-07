@@ -33,7 +33,6 @@ _convert_to = {
     "molsysmt.MolSys": "to_molsysmt_MolSys",
     "molsysmt.Topology": "to_molsysmt_Topology",
     "molsysmt.Structures": "to_molsysmt_Structures",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
     "openmm.Topology": "to_openmm_Topology",
     "mdtraj.Topology": "to_mdtraj_Topology",
     "mdtraj.Trajectory": "to_mdtraj_Trajectory",

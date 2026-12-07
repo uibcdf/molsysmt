@@ -1,6 +1,29 @@
 """Compose complementary native domains behind the public conversion boundary."""
 
 
+def supplies_only_structures(form):
+    """Identify a coordinate provider with no independent inventory or chemistry."""
+    from molsysmt.attribute import (
+        is_chemical_state_attribute,
+        is_structural_attribute,
+        is_topological_attribute,
+    )
+    from molsysmt.form import _dict_modules
+
+    capabilities = _dict_modules[form].attributes
+    return capabilities.get("coordinates", False) and not any(
+        supplied
+        and (
+            is_chemical_state_attribute(attribute, skip_digestion=True)
+            or (
+                is_topological_attribute(attribute, skip_digestion=True)
+                and not is_structural_attribute(attribute, skip_digestion=True)
+            )
+        )
+        for attribute, supplied in capabilities.items()
+    )
+
+
 def compose_with_coordinate_source(items, forms, structure_indices):
     """Join explicit native chemistry with one coordinate-only foreign provider.
 
@@ -9,13 +32,7 @@ def compose_with_coordinate_source(items, forms, structure_indices):
     native result. Never discard a foreign inventory or chemical domain merely
     to make it fit this complementary-input route.
     """
-    from molsysmt.attribute import (
-        is_chemical_state_attribute,
-        is_structural_attribute,
-        is_topological_attribute,
-    )
     from molsysmt.basic import convert
-    from molsysmt.form import _dict_modules
     from molsysmt.native import (
         ChemicalStates,
         MolecularMechanics,
@@ -39,18 +56,8 @@ def compose_with_coordinate_source(items, forms, structure_indices):
     if len(foreign) != 1:
         return None
     index = foreign[0]
-    capabilities = _dict_modules[forms[index]].attributes
-    if not capabilities.get("coordinates", False):
+    if not supplies_only_structures(forms[index]):
         return None
-    for attribute, supplied in capabilities.items():
-        if supplied and (
-            is_chemical_state_attribute(attribute, skip_digestion=True)
-            or (
-                is_topological_attribute(attribute, skip_digestion=True)
-                and not is_structural_attribute(attribute, skip_digestion=True)
-            )
-        ):
-            return None
     providers = list(items)
     providers[index] = convert(
         items[index],

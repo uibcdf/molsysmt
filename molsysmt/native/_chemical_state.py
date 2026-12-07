@@ -36,6 +36,7 @@ _BOND_REQUIRED_COLUMNS = ("atom1_index", "atom2_index")
 _BOND_OPTIONAL_DTYPES = {
     "bond_id": "string",
     "bond_order": "UInt8",
+    "bond_order_evidence": "string",
     "fractional_bond_order": "Float64",
     "bond_type": "string",
     "is_aromatic": "boolean",
@@ -293,6 +294,7 @@ class _ChemicalStateStorage:
             self._preparation_history = []
 
         self._normalize_atom_attribute_columns()
+        _validate_bond_order_evidence(self.bonds)
 
     def _validate_atom_domain(self, n_atoms, *, check_component_indices=True):
         """Check current storage alignment without repairing or changing it.
@@ -761,6 +763,8 @@ def _coerce_bond_table(value, n_atoms=None):
                 caller="molsysmt.native.ChemicalStates",
             )
 
+    _validate_bond_order_evidence(output)
+
     if "fractional_bond_order" in output.columns:
         fractional_orders = (
             output["fractional_bond_order"].dropna().to_numpy(dtype=float)
@@ -835,6 +839,30 @@ def _coerce_bond_table(value, n_atoms=None):
     output._remove_empty_columns()
     output._sort_bonds()
     return output
+
+
+def _has_bond_order_evidence(records):
+    return any("bond_order_evidence" in state.bonds for state in records)
+
+
+def _validate_bond_order_evidence(bonds):
+    if "bond_order_evidence" not in bonds:
+        return
+    evidence = bonds["bond_order_evidence"]
+    invalid = set(evidence.dropna()) - _CHEMICAL_STATE_EVIDENCE_VALUES
+    if invalid:
+        raise StructuralInconsistencyError(
+            reason=f"Invalid bond order evidence values: {sorted(invalid)}.",
+            caller="molsysmt.native.ChemicalStates",
+        )
+    declared = evidence.notna() & evidence.ne("unknown")
+    if declared.any() and (
+        "bond_order" not in bonds or bonds.loc[declared, "bond_order"].isna().any()
+    ):
+        raise StructuralInconsistencyError(
+            reason="Known bond order evidence requires a stored integer order.",
+            caller="molsysmt.native.ChemicalStates",
+        )
 
 
 def _concatenate_bond_tables(*tables, n_atoms=None):

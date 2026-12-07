@@ -30,9 +30,16 @@ converts explicitly back to angstroms regardless of your unit policy.
 ```python
 assessment = msm.physchem.get_chemical_readiness(molsys)
 assert assessment['fields']['formal_charge']['status'] == 'present'
+assert set(assessment['fields']['bond_order']['origin']) == {'explicit'}
 assert assessment['connectivity']['declared_completeness'] == 'complete'
 assert assessment['fields']['n_implicit_hydrogens']['status'] == 'missing'
 ```
+
+Each integer order of 1, 2 or 3 from the SDF bond block has an `explicit` origin
+on the corresponding bond row. Aromatic and dative declarations have their own
+fields in the chemical state. Use `assessment['bonded_atom_pairs']` to match the
+order report to the source atom indices in the converted system. Modular H5MSM
+preserves the evidence when you save and reopen the system.
 
 The native reader retains explicit source chemistry. Its absent implicit-H
 counts remain unknown, even when all ten source H atoms have coordinates.

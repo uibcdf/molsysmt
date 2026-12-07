@@ -482,7 +482,10 @@ def test_missing_mass_unit_policy_rejects_before_write_and_can_be_retried(case):
             assert refreshed["stage"] == "error"
             assert refreshed["message"] == diagnostic
             assert "review" not in refreshed
-        assert view._active_panel_widgets[None][2]._editor._diagnostic.message == diagnostic
+        assert (
+            view._active_panel_widgets[None][2]._editor._diagnostic.message
+            == diagnostic
+        )
     np.testing.assert_array_equal(coords(view), before)
     rejected = view.addons.molsysmt.get_sync_status()
     for key in (

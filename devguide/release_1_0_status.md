@@ -2,10 +2,49 @@
 
 ## Resume from here
 
-The active work is the joint Studio review. Continue it from the
-[Studio review and host handoff](#studio-review-and-host-handoff), then return to
-the joint documentation review at **Tools → Basic → Convert**. Prepare the
-coordinated MolSysMT and MolSysViewer 1.0.0 pair after the review.
+On 2 December 2026 the maintainer chose **MolSysMT 0.24.0** as the next
+development milestone. The AMBER, trajectory, chain-reference and selected
+external adapter corrections reached main at `11a230e97`. Explicit angular
+queries stream in blocks and the optional ProMod3 and PATCHR providers are
+integrated. MolSysMT 0.24.0 uses H5MSM 1.0 for new ordinary writes.
+Explicit 0.5 exchange depends on the receiving reader's layer support.
+Both torsion editors now respect the assigned chemical state when deriving
+moving atoms. On 5XJH they reject rotation about the disulfide-constrained
+axis and achieve the requested angle with the open state assigned. The
+118 scientific cases passed at `0771b0d7c`. Two independent Linux Conda
+builds at that revision passed the installed H5MSM and paired 1U19
+controls. Their archives and Rust binaries differ, and the wider
+installed runtime gate failed with the resolved MolSysViewer host. The
+resumed regression reached a result for all 33,076 collected cases and
+also passed the 118 registered scientific cases. That run reported 32
+Viewer collection errors and 3,250 failing or errored Viewer cases.
+MolSysMT 0.24 development has retired NGLView.
+
+The 3 December trial built `cc7242edd` twice with the same pinned Viewer
+artifact. All four installed profiles passed the public runtime checks,
+and both 1U19 samples agreed with the reference and each other. The Rust
+extension and the package payload files matched byte for byte. The Conda archives
+still differ in packaging timestamps. Repeat the complete installed suite
+on the exact candidate before tagging.
+[December 3 receipts](../devtools/data/conda_reproducibility_024_20261203.json)
+
+BindingMT verified the supplied AMBER triplet workflow through
+`estimate_mm_gbsa`. The loop panel has recovery outcomes for 20 of 24
+combinations. PDBFixer produced zero admissible candidates in eight cases,
+and ProMod3 recovered six of eight gaps at the 0.2 nm endpoint. Four PATCHR
+cases reached the time limit in 1VII. Four failed during template staging
+on the phosphorylated residues in 1ATP.
+[0.24.0 evidence and work order](development_plan_0_24_0.md#implementation-on-2-december)
+
+The 0.24.0 scientific review identified conflicting published assignments
+for the ASN and GLN Collantes descriptors and for LEU ECI. The group
+tables remain provisional pending comparison against the originating
+1995 table. [Affected rows and sources](pending_bugs/collantes_eci_charge_semantics.md#comparison-with-published-application-tables--2026-12-02)
+
+The deferred 1.0 work can resume from the
+[Studio review and host handoff](#studio-review-and-host-handoff) and the
+joint documentation review at **Tools → Basic → Convert**. The following
+checkpoint records the earlier coordination.
 
 **Checkpoint reviewed 2026-11-18. Candidate preparation awaits Diego's
 authorization.** Both owners agree to use the reviewed MolSysMT and
@@ -672,6 +711,27 @@ original molecular environment. [Comparison record](../devtools/data/loop_provid
   fragment provenance. Use ArgDigest, DepDigest and SMonitor at the supported
   boundaries, and credit the executed methods and data with Ackredit and
   the documentation.
+
+#### Experimental engine review — 2026-12-01
+
+[Forgejo #689](https://git.uibcdf.org/MolI/molsysmt/issues/689) adds explicit
+ProMod3 and PATCHR selection to the experimental
+`build.model_missing_loop` profile. PDBFixer is the default. The optional
+providers run in the caller's Conda environment using the current
+interpreter. The native geometry screen evaluates their proposals in the
+original environment. The API returns detached candidate coordinates
+and a report for explicit insertion.
+
+The clean Linux x86-64 Python 3.12.16 profiles passed `pip check`.
+ProMod3 reproduced 1CEN and 1TCD after the worker corrected its Conda
+package-record lookup. PATCHR with PyTorch 2.9.1 and CUDA 12.9 recovered an
+admissible 8VLK candidate with the optional OpenMM refinement. Each
+insertion preserved the observed coordinates bitwise. The paired
+130-second benchmark records admissibility and reference RMSD separately.
+These receipts retain the original tested source identities.
+[Clean installations](../devtools/data/loop_clean_conda_review_20261201.json) ·
+[Paired benchmark](../devtools/data/loop_patchr_rescue_wall_20261201.json) ·
+[User guide](../docs/content/user/tools/build/add_missing_residues.md).
 
 ### Native rotamer placement — 2026-11-29
 

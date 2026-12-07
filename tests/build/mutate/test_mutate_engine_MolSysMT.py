@@ -52,6 +52,72 @@ def test_mutate_val_to_gly_atom_count(ala_val_pro):
     assert n_after < n_before
 
 
+def test_mutate_partial_valine_to_isoleucine_preserves_both_stereocenters(ala_val_pro):
+    source = msm.extract(
+        ala_val_pro,
+        selection='atom_type!="H" and not (group_index==1 and atom_name=="CG2")',
+    )
+    source.topology.atoms["atom_id"] = [
+        f"{i:04d}" for i in range(source.topology.n_atoms)
+    ]
+    mutated = msm.build.mutate(source, mutations={1: "ILE"})
+    observed = source.topology.atoms
+    atoms = mutated.topology.atoms
+    indices = {
+        atom.atom_name: i for i, atom in atoms[atoms.group_index == 1].iterrows()
+    }
+    assert set(indices) == {"N", "CA", "C", "O", "CB", "CG1", "CG2", "CD1"}
+    pairs = mutated.chemical_states.get_bonds()[["atom1_index", "atom2_index"]]
+    names = {index: name for name, index in indices.items()}
+    local = {
+        frozenset((names[a], names[b]))
+        for a, b in pairs.itertuples(index=False, name=None)
+        if a in names and b in names
+    }
+    assert local == {
+        frozenset(edge)
+        for edge in (
+            ("N", "CA"),
+            ("CA", "C"),
+            ("C", "O"),
+            ("CA", "CB"),
+            ("CB", "CG1"),
+            ("CB", "CG2"),
+            ("CG1", "CD1"),
+        )
+    }
+    xyz = msm.pyunitwizard.get_value(mutated.structures.coordinates, to_unit="nm")[0]
+    input_xyz = msm.pyunitwizard.get_value(source.structures.coordinates, to_unit="nm")[
+        0
+    ]
+    retained = observed[
+        (observed.group_index != 1) | observed.atom_name.isin(["N", "CA", "C", "O"])
+    ]
+    output_rows = {(row.group_index, row.atom_name): i for i, row in atoms.iterrows()}
+    for index, row in retained.iterrows():
+        output_index = output_rows[row.group_index, row.atom_name]
+        assert atoms.at[output_index, "atom_id"] == row.atom_id
+        np.testing.assert_array_equal(xyz[output_index], input_xyz[index])
+
+    # 1ATP, ILE E 46, deposited ATOM records 263–269 in angstroms.
+    reference = dict(
+        N=[4.018, 22.249, 7.811],
+        CA=[3.895, 21.762, 9.147],
+        C=[5.158, 21.190, 9.770],
+        CB=[2.690, 20.850, 9.194],
+        CG1=[1.521, 21.660, 8.631],
+        CG2=[2.403, 20.441, 10.634],
+    )
+    for center, neighbors in (("CA", ["N", "C", "CB"]), ("CB", ["CA", "CG1", "CG2"])):
+        expected = np.linalg.det(
+            (np.asarray([reference[n] for n in neighbors]) - reference[center]) / 10
+        )
+        measured = np.linalg.det(
+            xyz[[indices[n] for n in neighbors]] - xyz[indices[center]]
+        )
+        assert abs(measured) > 0.001 and np.sign(measured) == np.sign(expected)
+
+
 def test_mutate_val_to_trp_builds_an_indole_with_retained_backbone(ala_val_pro):
     """Check both ring closures, handedness and exact observed positions."""
     original = ala_val_pro.copy()

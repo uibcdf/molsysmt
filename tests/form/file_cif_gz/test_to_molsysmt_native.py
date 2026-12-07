@@ -51,3 +51,17 @@ def test_file_cif_gz_conversion_uses_the_portable_public_adapter(
 
     assert container.getName() == "1VII"
     assert container.getObj("atom_site").getRowCount() == 596
+
+
+def test_compressed_cif_h5msm_adapter_accepts_source_form_and_atom_subset(
+    hp35_cif_gz_file, tmp_path
+):
+    from molsysmt.form.file_cif_gz.to_file_h5msm import to_file_h5msm
+
+    output = to_file_h5msm(
+        hp35_cif_gz_file, atom_indices=[1], output_filename=str(tmp_path / "ca.h5msm")
+    )
+
+    result = msm.convert(output)
+    assert result.topology.atoms.atom_name.tolist() == ["CA"]
+    assert result.structures.coordinates.shape == (1, 1, 3)

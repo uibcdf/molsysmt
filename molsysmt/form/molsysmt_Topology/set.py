@@ -8,12 +8,11 @@ from molsysmt._private.variables import is_all
 form = "molsysmt.Topology"
 
 
-def _assign_membership(table, column, indices, value):
-    """Preserve the native nullable schema when assigning stable parents."""
-    from molsysmt.native._table_columns import assign_nullable_integer
+def _updated_membership(table, column, indices, value):
+    from molsysmt.native._table_columns import updated_nullable_integer
 
     try:
-        assign_nullable_integer(
+        return updated_nullable_integer(
             table, column, value, indices=None if is_all(indices) else indices
         )
     except (TypeError, ValueError) as error:
@@ -22,6 +21,35 @@ def _assign_membership(table, column, indices, value):
             caller=__name__,
             message="Membership values must be nullable integers aligned with the selected rows.",
         ) from error
+
+
+def _assign_membership(table, column, indices, value):
+    table[column] = _updated_membership(table, column, indices, value)
+
+
+def _assign_atom_chains(item, indices, value, *, whole_inventory):
+    from molsysmt.native._chain_groups import check_declared_atom_membership
+
+    chains = _updated_membership(item.atoms, "chain_index", indices, value)
+    declared = item._chain_group_membership
+    can_rebuild = whole_inventory and declared is None and not chains.isna().any()
+    outside = (chains >= item.n_chains).any()
+    if (chains < 0).any() or (outside and not can_rebuild):
+        raise ArgumentError(
+            "chain_index",
+            caller=__name__,
+            message="Each known atom chain index must refer to a declared chain row.",
+        )
+    if declared is not None:
+        offsets, groups = declared
+        check_declared_atom_membership(
+            item.atoms["group_index"],
+            chains,
+            [groups[left:right] for left, right in zip(offsets[:-1], offsets[1:])],
+        )
+    item.atoms["chain_index"] = chains
+    if can_rebuild and (outside or len(chains.unique()) != item.n_chains):
+        item.rebuild_chains()
 
 
 def _string_labels(value):
@@ -241,30 +269,16 @@ def set_chain_index_to_atom(item, indices="all", value=None, skip_digestion=Fals
     not partially update that column. Existing projection and reconstruction
     contracts remain separate.
 
-    If any assigned chain membership is unknown, the declared chain inventory
-    is retained. Complete known assignments retain the existing rebuild policy.
+    Selected assignments refer to existing chain rows. Unknown membership
+    retains the declared inventory. A complete known assignment can rebuild
+    the inventory when no explicit chain/group relation has been declared.
 
     .. versionadded:: 1.0.0
     """
-    if is_all(indices):
-        if len(value) == 1:
-            value = [value[0]] * item.n_atoms
-        _assign_membership(item.atoms, "chain_index", indices, value)
-        if item.atoms["chain_index"].isna().any():
-            return
-        n_chains = item.atoms["chain_index"].nunique()
-        if n_chains != item.chains.shape[0]:
-            item.reset_chains(n_chains=n_chains)
-            item.rebuild_chains(
-                redefine_indices=True,
-                redefine_ids=True,
-                redefine_types=True,
-                redefine_names=True,
-            )
-    else:
-        _assign_membership(item.atoms, "chain_index", indices, value)
-
-    pass
+    whole_inventory = is_all(indices)
+    if whole_inventory and len(value) == 1:
+        value = [value[0]] * item.n_atoms
+    _assign_atom_chains(item, indices, value, whole_inventory=whole_inventory)
 
 
 # @arg_digest(form=form)
@@ -1936,20 +1950,7 @@ def set_chain_index_to_molecule(item, indices="all", value=None, skip_digestion=
             if mi in idx_set:
                 new_chain[ai] = value[list(indices).index(mi)]
 
-    _assign_membership(item.atoms, "chain_index", "all", new_chain)
-    if item.atoms["chain_index"].isna().any():
-        return
-    n_chains = item.atoms["chain_index"].nunique()
-    if n_chains != item.chains.shape[0]:
-        item.reset_chains(n_chains=n_chains)
-        item.rebuild_chains(
-            redefine_indices=True,
-            redefine_ids=True,
-            redefine_types=True,
-            redefine_names=True,
-        )
-
-    pass
+    _assign_atom_chains(item, "all", new_chain, whole_inventory=is_all(indices))
 
 
 ## ---------------------------------------------------------------------------

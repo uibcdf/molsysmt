@@ -99,11 +99,10 @@ The reader-facing version of this process is `docs/content/developer/reporting.m
   - **SHA256 Code Cell Fingerprinting (`code_sha256`)**: `docs/execute_notebooks.py` tracks execution marks via SHA256 hashes of code cells (`code_sha256`). Edits to Markdown prose do not trigger re-execution. In CI environments, always run with `--force` (`-f`) to catch API drift regardless of code fingerprints.
   - **Transparent Background Policy**: All static 3D views exported via `view.export.html(..., background="transparent")` MUST specify `background="transparent"` for instant 0ms dark/light theme transitions without visual lag or blink.
   - **Pre-Generation Script Rule**: Static HTML views MUST be pre-generated via scripts under `docs/generate_static_views/` and committed to `docs/_static/views/`. Views MUST NOT be generated on-the-fly during notebook execution, preventing Git repository bloat from multi-megabyte trajectory files.
-  - **Transitory CDNs Policy**: The `require.js` and `nglview` CDN script declarations in `docs/conf.py` are preserved *transitorily* only while migrating legacy NGLView notebooks, and MUST be removed once all 3D views adopt MolSysViewer.
   - **Local Development Environment**: Use the declared documentation environment and the audited MolSysViewer source selected by `devtools/dependency_contract.toml`. An existing editable checkout may support local development; retain its exact source and working-tree state in evidence. The published 0.24.0 build-1 package is a qualified pre-1.0 baseline. Local source builds do not qualify a different installed release artifact.
 
 - **Visualization Backend Policy:**  
-  **MolSysViewer** is the mandatory default 3D viewer across all documentation pages and tutorials. **NGLView** is reserved exclusively for pages/notebooks specifically dedicated to demonstrating, explaining, or comparing NGLView integration.
+  **MolSysViewer** provides 3D visualization across documentation pages and tutorials.
 - When creating or substantially revising a section in the User Guide, Showcase, or Developer Hub, update its entry in `docs/docs_manifest.yml`.
 
 ## Safety and maintenance

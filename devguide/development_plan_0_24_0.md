@@ -1,0 +1,1072 @@
+# MolSysMT 0.24.0 development plan
+
+On 2 December 2026 the maintainer selected **MolSysMT 0.24.0** as the next
+development milestone. The aim is for a scientist to combine topology and
+trajectory files, edit a molecular system, and recover the same atoms, states
+and measurements after saving and reopening it. The second aim is to extend
+what can be measured or modelled with a known accuracy and resource cost.
+The Studio add-on and the coordinated 1.0 review are deferred.
+
+## Resume after the 5 December pause
+
+Use Forgejo `main` as the development baseline. At the pause, the verified
+product revision is `50406ff996b022605bd458fa054b077127b75f59`. The editable
+Linux environment `MolI_dev@3.14` loaded MolSysMT `0.24.0+8.g50406ff99`
+and its Rust extension from that checkout. `pip check` and two smoke tests
+passed after the synchronization. When resuming, check the branch and the
+actual import origin from outside the repository. Use the shared manifests
+for non-Git fixtures and keep generated outputs in a disposable directory.
+[Shared development data](shared_development_data.md) ·
+[Post-tag execution receipt](../devtools/data/post_024_engine_and_conversion_20261205.json)
+
+The published `0.24.0` tag points to `600e76ad4f915fea9cdb9053eda03b170e16df09`.
+It is a source tag with a Linux x86-64 and Python 3.14 qualification. The
+maintainer accepted the earlier full suite and exact-tag focused validation,
+including successful reruns of the original seven failures and the 118
+scientific evidence cases. Keep subsequent development results attached to
+the revision and environment that produced them.
+[Annotated source tag](https://git.uibcdf.org/MolI/molsysmt/src/tag/0.24.0)
+
+### 1. Expand MDTraj HDF5 and AMBER conversion tests
+
+On 2026-12-07, the Linux/Python 3.14.10 profile with MDTraj 1.11.2 passed all
+14 direct and public cases for the seven selected HDF5 routes. Both input
+forms were tested with native topology, structures and molecular systems.
+The file form was also tested with H5MSM output. A provider-written fixture
+checks atom names, stored group IDs, bond correspondence, coordinates, time
+and boxes in structure order `[2, 0, 2]` with atom selection `[1, 3]`.
+The MDTraj writer omits atom serials from its embedded topology. The tests
+also verify open-reader position and unchanged source bytes. The focused
+campaign passed 75 tests, including the conversion partition check.
+[HDF5 conversion cases](../tests/conversion_truth/test_declared_mdtraj_hdf5_edges.py) ·
+[Structure counts](../tests/conversion_truth/test_mdtraj_file_structure_count.py) ·
+[Selected adapters](../tests/conversion_truth/test_selected_external_adapters.py)
+
+The same profile with OpenMM 8.6.1 passed 78 AMBER tests, including the
+parameter-import controls. Both the registered adapters and `convert()`
+exercise the `.inpcrd` routes to Structures and the OpenMM coordinate reader.
+The reader requires the complete coordinate record. Native Structures retain
+the requested atom order and repetitions. Public composition of the pentalanine
+`.prmtop` and `.inpcrd` agrees with the OpenMM source particle names and coordinates
+in nm for the selected water. Subset writes on both file forms reject before
+changing an existing destination.
+
+Continue with the remaining `.prmtop` topology and `.inpcrd` routes. Exercise
+each new edge through the registered adapter and `convert()` while preserving
+the full-inventory requirement on parameterized AMBER routes. The current
+profile selects 259 of 590 declared edges. PyTraj's three optional checks
+remain available in a profile with PyTraj installed.
+[AMBER coordinate tests](../tests/form/file_inpcrd/test_getters.py) ·
+[AMBER reader selection](../tests/form/file_prmtop/test_openmm_reader_selection.py) ·
+[Conversion coverage #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) ·
+[AMBER parameter inheritance #711](https://git.uibcdf.org/MolI/molsysmt/issues/711)
+
+### 2. Continue the loop recovery comparison
+
+Use the recorded Python 3.12 profiles for ProMod3 and the pinned PATCHR
+revision. Install each optional engine in the same Conda environment as
+MolSysMT. Reuse the same held-out gaps, seeds and search budgets when
+comparing engines. Keep the one-sample, 150-second PATCHR diagnostics as
+separate observations. Both 1ATP modifications passed through the parser
+and the accepted 1ATP graft preserved all retained atoms. The 1VII candidate
+required adjustment. First retry that 1VII case with `refinement="OpenMM"`
+and record the raw and refined junction geometry, clashes, handedness,
+retained coordinates and flank-aligned backbone RMSD when a graft passes.
+[Loop recovery harness](../benchmarks/loop_recovery.py) ·
+[Modelled loop follow-up #689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
+
+### 3. Complete Jupyter receiving when the paired archives are available
+
+The exact Linux wheel pair passed four atom-map cases, the continuous
+Jupyter scenario and 30 consecutive recoveries in one kernel. The remaining
+acceptance uses the final coordinated Conda pair. Use the receipt for those
+archives, verify the imports and widget runtime inside the actual kernel,
+and repeat both Jupyter scenarios. Keep the selected archive hashes and
+kernel receipts with the result. The experimental Build add-on expansion
+remains deferred.
+[Receiver issue #694](https://git.uibcdf.org/MolI/molsysmt/issues/694) ·
+[Receiver PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696) ·
+[Build add-on scope #695](https://git.uibcdf.org/MolI/molsysmt/issues/695)
+
+## Source tag validation decision on 3 December
+
+Diego approved a one-release exception for the `0.24.0` source tag during
+the Forgejo CI interruption. The tag requires a passing full suite on the
+exact candidate on Linux x86-64 with Python 3.14. Preserve the pytest result,
+the scientific evidence certificate and the results of the applicable local
+release checks. Keep the candidate SHA and the execution receipts with the
+integration record.
+
+The Linux Python 3.11–3.13, macOS and Windows lanes are deferred for this tag.
+Publish only the Forgejo source tag. Report Linux x86-64 with Python 3.14
+as the tested scope. Conda build and publication are outside this checkpoint. The exception is limited to this source tag. Review the
+platform gaps when hosted validation resumes or before the next release
+decision. [Integration record](https://git.uibcdf.org/MolI/molsysmt/pulls/716) ·
+[Forgejo validation recovery](https://git.uibcdf.org/MolI/MolI-git/issues/9)
+
+The source-tag run selects the OpenBLAS profile used for the committed
+peptide lesson scene and forces OpenMM to use CPU. The exploratory MKL
+profile produced a different peptide conformation while meeting the lesson's
+backbone-torsion and bond-length checks. A proposed deterministic tie rule
+reconciled that scene but caused the native Val-to-Pro mutation control to
+leave three heavy atoms unbuilt. The release candidate retains the original
+builder. Keep cross-BLAS peptide reproducibility open for a later correction
+that passes both controls. [Course scene test](../tests/documentation/test_peptide_synthesis_course.py) ·
+[Mutation controls](../tests/build/mutate/test_mutate_engine_MolSysMT.py)
+
+## Implementation on 2 December
+
+The public AMBER reader now requires the complete particle inventory in
+source order (#710). XTC and MDTraj HDF5 count structures with bounded
+reads when reader length fails (#709). PDB + XTC composition retains atom
+identity, coordinates, times, boxes and step order (#707). PDBFixer sequence
+exports and the open MDTraj HDF5-to-OpenMM topology route apply the source
+atom selection (#712, #713). The executable conversion profile now covers
+226 of 590 declared edges at the source tag. Six newly exercised edges have
+both direct and public entry-point checks. [Regression fixtures](../tests/conversion_truth)
+
+The combined Linux/Python 3.14.10 run with pytest-receptor passed 562 cases.
+One optional PyTraj case skipped because that package was absent. The
+selection included the native chain, AMBER, XTC, MDTraj HDF5, PDBFixer,
+legacy H5MSM units, named columns, composite conversion and SASA tests.
+The 97 adapter conformance checks and the soft-dependency audit also passed.
+
+Forgejo issues #707, #709, #710, #712 and #713 are closed with their
+fixing commits and public regression tests. Parameter-preserving AMBER model
+extraction remains on [#711](https://git.uibcdf.org/MolI/molsysmt/issues/711).
+
+Selected writes reject dangling atom-to-chain references before changing the
+table. Group queries diagnose previously stored dangling references. A
+native-to-H5MSM control preserves a group spanning two user chains, unknown
+atom membership and a covalent bond across chains.
+[Chain controls](../tests/build/test_get_peptide_bond_candidates.py)
+
+The 1U19 cookbook example wrote the selected ensemble from the development
+checkout and verified it in a separate process. The source PDB and XTC have
+the same SHA-256 digests in the checkout and the published 0.23.0 installation.
+The writer records both digests. The paired check compares atom and group IDs,
+source atom positions, XTC steps and times exactly, and every coordinate and
+box vector to 0.000001 nm. Two source-generated samples passed the paired
+check. Offsetting one coordinate in opposite directions by 0.00000075 nm
+kept each sample within tolerance of the reference and made their direct
+comparison fail. The two clean Conda installations also passed against
+the reference and each other. [Executable recipe](../devtools/scripts/verify_pdb_xtc_roundtrip.py) ·
+[Positive and negative controls](../tests/conversion_truth/test_pdb_xtc_composition.py)
+
+The development writer also emitted matching 0.5 and 1.0 files with atom
+IDs `010`, `011`, `012`, bonds 0–1 in state 0 and 1–2 in state 1, and
+structure-to-state order `[1, 0]`. The current reader recovered the IDs, both
+bond lists, the state map and every coordinate from each file. Installed
+0.23.0 recovered the same fields from 0.5 and raised `FormatError` on 1.0.
+Adding a named structure column made the 0.5 export fail before creating a
+new file or modifying an existing destination. The maintainer chose H5MSM
+1.0 as the ordinary write default for MolSysMT 0.24.0 and explicit
+0.5 export for exchanges within the older reader's supported layer revisions.
+[Reader results and installed file digests](../devtools/data/h5msm_upgrade_024_20261202.json)
+
+The SASA registry now includes the unequal carbon/oxygen cap construction
+in both atom orders at 960 sphere points. The generated matrix incorporates
+the pending #704 entries and the new reference. For Collantes ECI and ISA,
+a labeled comparison with a later published study matched 17/20 and 18/20
+entries, respectively. ASN and GLN exchange values in both columns.
+The later ECI studies also disagree about LEU. The original 1995 table,
+dimensions and aggregation are still open. [SASA evidence](../tests/scientific_truth/physchem/test_sasa.py) ·
+[ECI comparison](pending_bugs/collantes_eci_charge_semantics.md#comparison-with-published-application-tables--2026-12-02) ·
+[ISA comparison](pending_bugs/physchem_surface_area_unit_contract.md) ·
+[Collantes and Dunn](https://pubmed.ncbi.nlm.nih.gov/7629809/)
+
+All 118 scientific cases from 75 registered nodes passed on clean
+Linux/Python 3.14.10 source at `4383460a1`, `6ed2cbec9` and `0771b0d7c`, with
+zero skips on each revision. The independent peptide construction reference
+used AmberTools 24.8 LEaP. [Initial certificate](../devtools/data/scientific_execution_024_20261202.json) ·
+[Torsion-edit certificate](../devtools/data/scientific_execution_024_6ed2cbec9.json) ·
+[Certificate for the two-build source](../devtools/data/scientific_execution_024_0771b0d7c.json)
+
+Explicit triplets and quartets now share coordinate-block execution and a
+numerical output budget. Tests compare eager and forced execution on MolSys
+and H5MSM with analytic angles, signed torsions, periodic images, repeated
+structures and undefined values. With eight structures per block, increasing
+the trajectory from 64 to 512 structures kept projected coordinates at 9,216
+bytes per triplet block and 12,288 per quartet block. The 16-column result
+grew from 8,192 to 65,536 bytes. Fresh process peaks ranged from 174 to 175
+MiB, including Python and imports. [Measurements](../devtools/data/angular_geometry_memory_20261202.json)
+
+The previously delivered 4W52 and 4W59 preparations have a receiving record
+in PharmacophoreMT. The two occurrence IDs resolve to separate prepared
+files with 2,634 atoms apiece, 35 mapped site atoms and structure/state
+indices 0/0. All 1,287 and 1,295 retained input coordinates, respectively,
+matched their observed sources. The maps identify added atoms. The physical
+accessibility of each site remains unresolved.
+[MolSysMT #702](https://git.uibcdf.org/MolI/molsysmt/issues/702) ·
+[PharmacophoreMT #194](https://git.uibcdf.org/MolI/pharmacophoremt/issues/194)
+
+The experimental ProMod3 and PATCHR providers from review commit
+`ffb175d13` are integrated alongside PDBFixer. The active interpreter owns
+each optional provider. On Python 3.14.10 the focused Build suite passed
+153 cases, including missing-provider refusal, time budgets, atom maps,
+handedness, native mutations and template transfer. The shared environment
+has PDBFixer and lacks both optional engines. The Python 3.12 profiles and
+the measured dependency versions are recorded with
+[MolI #84](https://git.uibcdf.org/MolI/MolI/issues/84).
+
+The maintainer retired NGLView during 0.24 development. This removes the
+backend, widget form and converters, selection translation and third-party
+helpers. Use `msm.view(molsys)` to open MolSysViewer. The bundled peptide
+and trajectory files remain available in `msm.systems["trialanine"]` and
+`msm.systems["rhodopsin"]`. The 1U19 PDB and XTC retained their reference
+SHA-256 hashes. The source and previously installed Conda package produced
+the same 348-atom selection in structure order `[2, 0, 2]`.
+[Viewer support](../docs/content/user/foundations/support/viewers.md)
+
+### Frozen loop recovery controls
+
+Use structure 0 of bundled 1VII (villin headpiece) and 1ATP (protein
+kinase A). Treat each chain-0 protein as a held-out family. Freeze source
+chain positions 8–9, 10–13, 7–13 and 12–21, inclusive and zero-based, for
+gap lengths 2, 4, 7 and 10 in each protein. These overlapping gaps are
+paired measurements within the same protein. Report counts by family and
+length. Earlier Trp-Cage experiments are development controls. They do not
+enter these recovery denominators. Database membership and training overlap
+are unknown. Do not use this set to tune acceptance or rank candidates.
+
+Remove each span before generation, retain observed environmental atoms,
+and pass only the sequence, flanks and observed system to the engine. For
+each provider use at most four attempts and 40 seconds per gap. Use seed
+711 for stochastic providers and the deterministic default for ProMod3.
+Select the first candidate passing the public geometry screen, including
+both peptide junctions, handedness and the 0.18 nm heavy-atom clash cutoff.
+Report all eight outcomes, including timeouts and zero candidates.
+For an accepted candidate, check every retained coordinate and report RMSD of
+N, CA, C and O after least-squares alignment of those atoms in two observed
+residues on each flank. Count recovery at RMSD ≤0.2 nm; this is a predefined
+study endpoint. The naturally missing 1CEN loop has no coordinate-recovery
+endpoint. Record provider version, seeds, elapsed time, peak memory and
+any unavailable hardware or shared-data dependencies.
+
+Reinserting the observed heavy atoms passed the fixed geometry screen for
+all eight gaps. Every retained coordinate matched exactly, and the largest
+flank-aligned backbone RMSD against the observed structure was below
+10⁻¹⁵ nm. In a separate scoring control, rotating and
+translating the entire system preserved zero RMSD within numerical tolerance.
+Moving one Cα by 0.6 nm in the two-residue gap then gave the expected
+0.6/√8 nm. These checks used the reference coordinates exclusively for
+validating the screen and the scoring procedure. [Reference controls](../devtools/tests/test_loop_recovery_controls.py)
+
+PDBFixer 1.12.0 produced zero admissible candidates across all eight gaps
+under the fixed geometry screen and attempt and time limits. The 1ATP gaps
+of four, seven and ten residues reached the 40-second budget. The other five
+cases reached the four-attempt limit. The final five cases ran at `0771b0d7c`
+on one logical CPU with OpenMM CPU. ProMod3 3.7.1 recovered six of eight
+gaps at the 0.2 nm endpoint. The first admissible candidate for each of
+those six gaps preserved every observed coordinate exactly, with backbone
+RMSDs from 0.02737 to 0.16265 nm. ProMod3 recovered all four gaps in 1ATP and
+the two- and seven-residue gaps in 1VII. The ProMod3 profile used Python
+3.12.16 and OpenStructure 2.12.0. Forty-two tests covering the recovery
+controls and the public loop API passed with pytest-receptor.
+
+PATCHR ran all eight cases at `37c92ff17` on one RTX 2080 Ti with one
+logical CPU. The four 1VII runs reached the 40-second budget before the
+worker returned a shortlist. The four 1ATP runs failed during template
+preparation. The observed residues TPO and SEP at one-based sequence
+positions 183 and 324 differed from the canonical THR and SER labels
+expected by the worker. These four runs remain incomplete at template
+staging. Twenty of 24 combinations therefore reached a
+recovery outcome. A previous measured PATCHR development case completed
+in 100.87 seconds. Both elapsed times include provider startup.
+[Earlier PATCHR control](../devtools/data/loop_clean_conda_review_20261201.json)
+
+An isolated Boltz-2 parser probe kept TPO and SEP in both the target and
+the template for the two-residue 1ATP case. It used explicit CCD
+modification positions and the matching assets from `mols.tar`. This
+verified input parsing. The MolSysMT adapter still needs to transfer and
+validate the explicit modified residue identities through inference.
+[Forgejo #689](https://git.uibcdf.org/MolI/molsysmt/issues/689) ·
+[Harness](../benchmarks/loop_recovery.py) ·
+[Measured outcomes and runtime profiles](../devtools/data/loop_recovery_024_20261202.json)
+
+Run the eight PATCHR cases in separate processes in the same Python 3.12
+Conda profile as MolSysMT. Set `CUDA_VISIBLE_DEVICES` to the admitted GPU
+and `BOLTZ_CACHE` to the prepopulated Boltz-2 cache. From the recorded
+checkout, use the same command for each pairing of `1vii` and `1atp` with
+lengths 2, 4, 7 and 10.
+
+```bash
+env PYTHONPATH="$PWD" "$patchr_python" benchmarks/loop_recovery.py --engine PATCHR --source "$source" --length "$length" \
+    > "$receipt/$source-$length.json" 2> "$receipt/$source-$length.log"
+```
+
+Record the checkout and native extension hash alongside the results. The
+JSON retains the provider runtime and checkpoint and input hashes when the
+search returns them. It also preserves attempt diagnostics and the junction,
+handedness and clash checks for each evaluated candidate. Include a returned
+time-budget outcome in the denominator and retain infrastructure failures
+as incomplete runs. Identify successful cases through the same 0.2 nm
+endpoint and observed-coordinate check used for the first two engines.
+
+### Upgrade and edit controls
+
+The signature checkpoint against 0.23.0 reported 37 unwaived differences.
+Of these, 27 added optional keyword-only arguments, including H5MSM format
+and layer options, file output destinations and GRO input naming. Three
+added an optional positional `skip_digestion=False` argument to MDAnalysis
+Universe copy, secondary structure and the subsequently retired NGLView HTML
+export. H5MSM writing has a separate on-disk compatibility decision below.
+
+Two obsolete adapter implementation files had exposed a function named
+`extract` inside `copy.py`. Both forms now register separate copy and
+extraction adapters. Use the supported `msm.copy` and `msm.extract`
+entry points. Five OpenMM adapter signatures had inserted a structure
+selector in the published positional slot for `skip_digestion`. The PDBFile
+trajectory conversion and the atom/system coordinate setters for Context
+and State now take the new selector by keyword. Executing the 0.23.0 calls
+recovers all 38 requested PDB models, the intended live Context coordinates,
+or the immutable State diagnostic, respectively.
+[PDBFile controls](../tests/form/openmm_PDBFile/test_to_mdtraj_Trajectory.py) ·
+[Context controls](../tests/form/openmm_Context/test_position_assignment.py) ·
+[State controls](../tests/form/openmm_State/test_immutable_positions.py)
+
+At `a696eae94` the five restored calls preserve their published positional
+arguments. Against 0.23.0 the remaining 32 unwaived signature differences
+are the additive options and two adapter renames described above. The
+guard now counts its separate waiver summary as information.
+
+The edit controls exercise two chemical states with distinct bond lists,
+an evaluated-empty interaction structure repeated during extraction, and
+H5MSM reload. Subsetting a partially observed serine preserves measured
+occupancies, B factors, missing values, atom IDs and per-atom force-field
+types. Heavy-atom expansion preserves the mapped coordinates and IDs,
+records loss of the two dense observation fields and force-field table,
+and rejects each under strict attribute policy. The XYZ projection
+also reports discarded labels and trajectory metadata.
+[Native edits](../tests/native/test_chemical_domain_separation.py) ·
+[Repair and loss controls](../tests/build/add_missing_heavy_atoms/test_domain_preservation.py)
+
+An internal valine missing CG2 exposed a defect in native mutation to
+isoleucine. The incomplete inventory requested historical CD while the
+construction layout supplied CD1. With CD1 as the missing distal carbon,
+the repaired peptide has the eight ILE heavy atoms and seven internal
+bonds. Both stereocenters agree in handedness with ILE E 46 in the bundled
+1ATP coordinates. Retained backbone and neighboring atoms kept their string
+IDs and exact coordinates. An input with an observed CD still selects the
+historical layout. [Mutation control](../tests/build/mutate/test_mutate_engine_MolSysMT.py)
+
+The combined Python 3.14.10 edit, mutation, conversion, OpenMM and
+developer-tool run passed 496 cases with 57 warnings, including the
+expected dense attribute losses. The five Forgejo issue regressions passed
+27 cases, covering both the original 1U19 structure order and a repeated,
+nonconsecutive order. The selected doctests and documentation examples
+passed 15 cases. [Upgrade and edit changes](https://git.uibcdf.org/MolI/molsysmt/commit/a696eae94) ·
+[Isoleucine change](https://git.uibcdf.org/MolI/molsysmt/commit/1be704028)
+
+The installed-build checker compared the 0.23.0 package initializer, version
+stamp, conversion module and loaded Rust extension byte for byte with the
+published Conda archive. Two cached copies had the producer's SHA-256.
+These copies establish the published baseline. At the development build
+checkpoint run the verifier separately for each new archive and runtime,
+then compare both archives for differing files and packaging metadata.
+[Conda verifier](../devtools/scripts/verify_molsysmt_conda_build.py)
+
+For each untagged development checkout, the release recipe derives its
+package version from the last Git tag. The Python build stamp includes
+the commit distance and revision. A local conda-build metadata preflight
+returned `0.23.0` from the release recipe at clean revision `a176729c1`
+and `0.23.0+1104.ga176729c1` with the development override.
+For the two development archives use a temporary `--clobber-file` that
+sets only `package.version` to the clean checkout's complete versioningit
+value. This preserves the recipe's runtime requirements. Place the file
+outside each checkout and use the existing ABI3 variant and
+`--no-anaconda-upload`. The installed verifier checks the resulting
+package and imported versions.
+
+Ixtlilton compiled two Linux ABI3 Conda archives from independent
+checkouts of `0771b0d7c`. Both archives installed as
+`0.23.0+1112.g0771b0d7c` on Python 3.14.10 and had matching host, build and
+installed dependency plans. The installed core profiles passed H5MSM 1.0
+reopening and the missing MDTraj diagnostic. Both profiles with MDTraj
+passed 1U19 against the reference and each other. The broader installed
+runtime gate failed in all four profiles because the resolved
+MolSysViewer 0.24.0 host lacks the closed-view lifecycle required by the
+registered tools.
+
+The two archives have different SHA-256 digests. Eight members differ in
+contents, including the Rust extension, and another 3,619 differ in
+archive-member metadata. The Rust extension includes the corresponding
+Conda build paths and differs in `.text`, `.rodata` and `.rela.dyn`.
+Byte-for-byte reproducibility remains open.
+[Conda and 1U19 results](../devtools/data/conda_reproducibility_024_20261202.json) ·
+[Site turn record](https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/1)
+
+The default pytest selection against verified package A reached a result
+for all 33,076 collected cases across fresh processes. The recorded
+outcomes were 29,628 passes, 182 skips, 2,456 failures and 810 execution
+errors. The resolved Viewer host also produced 32 distinct collection
+errors. The add-on suite accounted for 3,250 failing or errored cases.
+The 118 registered scientific cases passed in the installed environment.
+
+Two processes aborted during OpenMM context creation. The affected
+nonbonded-energy module passed all 36 cases in a fresh process under the
+same limits. An independent NGLView 4.0.1 probe retained 12 remote-call
+threads after creating and closing six widgets. The terminal continuation
+reported all remaining cases and peaked at 123 tasks. The cause of both
+OpenMM aborts remains open.
+
+The other 16 failing cases had targeted follow-up. The docking case passed
+with the verified Rust extension on its explicit source subprocess route.
+Ten prepared-system checkpoint cases passed with the test helpers available
+to their otherwise isolated readers. The five cases covering stale form
+references passed in the 97-case run at the documentation correction.
+The original outcomes remain in the receipt.
+[Full-suite results](../devtools/data/conda_reproducibility_024_20261202.json)
+
+```bash
+python3.14 devtools/scripts/verify_molsysmt_conda_build.py verify "$first_archive" --python "$first_prefix/bin/python"
+python3.14 devtools/scripts/verify_molsysmt_conda_build.py verify "$second_archive" --python "$second_prefix/bin/python"
+python3.14 devtools/scripts/verify_molsysmt_conda_build.py compare "$first_archive" "$second_archive"
+```
+
+In a separate working directory, use the same absolute path to the 1U19
+script and distinct output directories for the two installations with MDTraj.
+Keep both output directories alongside the archive verification records.
+
+```bash
+"$first_prefix/bin/python" -I "$replay_script" write first-1u19
+"$second_prefix/bin/python" -I "$replay_script" write second-1u19
+"$second_prefix/bin/python" -I "$replay_script" compare first-1u19 second-1u19
+```
+
+## Validation on 3 December
+
+The footer test now releases Sphinx's global registrations before the next
+build. The bond-editing tutorial test verifies the real ChemicalStates page
+and detects a broken link to the retired tutorial. The retained Toolbox
+draft renders with standard card markup. The peptide course scene was
+regenerated from its executable lesson cells with MolSysViewer
+`5164f13bb503625dbe65f3b657ab5260feadcb65`, the documentation and CI pin.
+Its 109 atoms and coordinates agree with the lesson in both tested unit
+policies. All 903 documentation and public API documentation checks passed
+in one Python 3.14.10 invocation with pytest-receptor. Sphinx 9.2.0 rebuilt
+all HTML pages from the tested source in a scratch tree with
+`-j 1 -a -W --keep-going` and exited successfully. Notebook schema
+validation covered 483 stored sources.
+[Course scene test](../tests/documentation/test_peptide_synthesis_course.py)
+
+Both previously built MolSysMT Conda archives also passed the installed
+public-runtime check in their core and MDTraj environments when the same
+MolSysViewer revision was supplied as a temporary wheel installation on
+the Python import path. The test ran outside the source tree and loaded
+MolSysMT and its Rust extension from each original Conda prefix. This
+isolates the earlier Viewer compatibility failure to the resolved
+provider pairing. The next installed qualification requires a recorded
+compatible Viewer artifact and two new MolSysMT archives, as tested below.
+[Public-runtime verifier](../devtools/scripts/validate_installed_molsysmt.py)
+
+The archived pair differed only in modification times for 3,619 tar
+members with identical payloads. The Conda index differed only in its build
+timestamp. The variant inputs decoded to equal JSON with different key order.
+Pip's direct URL recorded a different local source path in each build. The
+archive comparison now reports payload changes and counts differences in tar
+headers. At the next build, control timestamps and logical build paths
+independently, then compare the Rust extension and the complete archives.
+[Conda archive verifier](../devtools/scripts/verify_molsysmt_conda_build.py)
+
+### Inputs for the next development build
+
+The Conda release plan and both staging workflow defaults select
+`0.24.0`. Citation preparation and validation passed in a scratch copy.
+Apply the citation update with the release date when preparing the tag.
+
+The local trial pins MolSysViewer `0.24.0+385.g5164f13b` to wheel SHA-256
+`de449fbbf126152533ae5e5a88de0673855bc479018a53584276e50a79b79af3`.
+Its `viewer.js` and `runtime_actions.json` match the pinned Git commit byte
+for byte. The local noarch recipe takes that wheel as an input and keeps the
+provider's declared runtime requirements and entry points. The installed
+public API smoke passed with that wheel and development package
+`0771b0d7c`.
+
+The prepared Linux ABI3 trial uses the same clean source commit, Conda
+builder, package inputs, absolute build path, source epoch and Python hash
+seed for both independent builds. The builds use fresh work directories
+sequentially under the same absolute path. Metadata rendering verified that
+the trial version overlay preserves the production recipe's runtime
+requirements and ABI3 setting. The existing Conda builder writes a wall-clock
+timestamp into its index. Compare the unmodified archives and the native
+extension after both installations pass. Each installation must identify
+the same Viewer archive and load resources matching the pinned wheel.
+
+### Installed development trial on 3 December
+
+Two independent Linux ABI3 builds from `cc7242edd` produced
+`0.23.0+1124.gcc7242edd`. Both Python 3.14.10 profiles of each archive
+passed the installed API, package identity and dependency checks. The core
+profiles reopened H5MSM 1.0 and reported absent MDTraj correctly. The two
+MDTraj profiles agreed with the independent 1U19 reference and each other
+for 348 atoms and structure order `[2, 0, 2]`. The build and host package
+plans matched. The four installations used the same pinned Viewer archive,
+and the dependency archive sets matched between builds for each profile.
+The runtime profiles reused the channel-corrected dependency metadata from
+the previous successful solves. In particular, the corrected `xcb-util-wm`
+record permits the installed `libxcb` version.
+
+The Rust extension was byte-identical across builds. The package payload
+files, variant-input JSON and pip source URL also matched. The Conda
+archives have distinct SHA-256 digests. Their two differing file contents
+are the Conda index's build timestamp and the source-directory timestamp in
+a rendered recipe comment. Another 3,553 entries differ in tar modification
+times. The release candidate still needs the exact-commit installed suite
+and a decision on normalizing packaging timestamps.
+[Archive and installed receipts](../devtools/data/conda_reproducibility_024_20261203.json) ·
+[Ixtlilton release](https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/1#issuecomment-13452)
+
+### MolSysViewer 0.25.0 Linux rehearsal on 3 December
+
+The pre-integration rehearsal of `Interactions.temporal_presence()` passed
+on Linux x86-64 with Python 3.14.10. The installed wheels passed 82 MolSysViewer
+tests and 23 OpenCASTp tests. Chromium 158.0.8127.88 loaded the installed
+MolSysViewer runtime. The TcTIM contact gave 50% with uniform weights and 66.67%
+with explicit weights. The viewer distinguished observed, evaluated-absent,
+unevaluated and excluded structures and selected atoms `[0, 1, 1912]`.
+
+| Wheel | Source commit | Wheel SHA-256 |
+| --- | --- | --- |
+| MolSysMT `0.23.0+1123.g3b9ecaf4a` | `3b9ecaf4a2e8d21689384ab805c6717639fa7347` | `d84e3c050cc1f313937c3d63b926cf62eac17ef736025fae068d3a2abb0d30bb` |
+| MolSysViewer `0.24.0+568.g3796c9e4` | `3796c9e4704f649fa1e0ea4be3eb365e31f184e8` | `2377ead95c56b20b28cedf810ac7005174bbc346e3dff9f8f29b83fe11939d9d` |
+| OpenCASTp `0.1.0+349.g169c15d` | `169c15db967fae8a329fb521c2b4198203da1df3` | `828b247b8dd0da0a9b6ab38ee0f55f978fb2282b64c7be73b5f6f9eff857f210` |
+
+The OpenCASTp source commit has parent `ced98cb0e6fba4835dad626eacc13d8ea3334d77`.
+The MolSysViewer rehearsal retains `linux-review-receipt.json` under
+`build/0.25-rehearsal/qualification/`, with SHA-256
+`47ef4f5015b193db6d9c59aad252cb026c81cc8b64ad8e539a3237652d7869d5`.
+The three wheel hashes and the JavaScript bundle hash were independently
+verified. The installed Conda matrix for the final pair remains pending. It
+requires the integrated MolSysMT 0.24.0 revision and the accepted MolSysViewer
+0.25.0 candidate. [MolSysMT PR #716](https://git.uibcdf.org/MolI/molsysmt/pulls/716) ·
+[Exact-artifact release gate](release_gate.md#4-native-conda-artifacts)
+
+### Source tag qualification on 4 December
+
+Linux x86-64 with CPython 3.14.10, NumPy OpenBLAS and OpenMM CPU covered all
+35,656 default cases at `bfec329934989852be31cf8d212e101b073a116b`. The initial
+process aborted in OpenMM Reference context creation. The continuation ran
+all 14,955 cases without completed results. Across both processes, 35,523
+passed, 126 were skipped and seven failed. All 118 registered scientific
+cases passed. The 29,581 cases outside `tests/molsysviewer_molsysmt/` had no
+failures.
+
+The seven add-on failures cover the missing-residue, heavy-atom repair and
+minimization signatures, the periodic namespace inventory, the inherited
+doctest count, and distance display after session recovery with the MolSysViewer
+review wheel. The recovery control passed with the CI-pinned MolSysViewer revision
+`5164f13bb503625dbe65f3b657ab5260feadcb65`. The source tag remains pending.
+[Ixtlilton outcome and coverage digest](https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/1#issuecomment-13573)
+
+MolSysViewer reproduced the distance error with the review wheel from `3796c9e4`
+and with its `0.25.0` source tag `8d016bbc`. The exported state retained
+structure 2 as active and preserved the complete distance series.
+`export_state()` serialized the distance for structure 0 (1.818515133 Å),
+while `measurements.info()` reported the distance for structure 2
+(1.857738286 Å). MolSysViewer verified the correction at
+`fa474207bcc3fc5b227e5e1dbaa06a3f0f801c29` with the installed MolSysMT review
+wheel from `3b9ecaf4a`. The MolSysMT candidate `bfec3299` also passed
+`test_ensemble_interactions_and_nonconsecutive_recovery` in a targeted
+Linux/Python 3.14.10 run with the corrected MolSysViewer source. The correction
+is local to MolSysViewer and the CI pin remains `5164f13b`. Six other
+failures remained at this checkpoint.
+
+### Issue and pull request review on 4 December
+
+The release candidate includes the temporal-presence implementation from
+[#716](https://git.uibcdf.org/MolI/molsysmt/pulls/716). The scientific
+matrix already includes the update proposed in
+[#704](https://git.uibcdf.org/MolI/molsysmt/pulls/704). The add-on review
+incorporates the changes from
+[#698](https://git.uibcdf.org/MolI/molsysmt/pulls/698),
+[#700](https://git.uibcdf.org/MolI/molsysmt/pulls/700) and
+[#705](https://git.uibcdf.org/MolI/molsysmt/pulls/705), forwards the
+native minimization options and checks inherited doctests against the
+native examples. The H5MSM inventory also requires the named structure
+column reader from [#697](https://git.uibcdf.org/MolI/molsysmt/pulls/697),
+which is covered by a file round trip with reordered and repeated rows.
+
+The add-on inventory records five deferred Build routes.
+They are `add_missing_residues`, `add_missing_virtual_sites`,
+`assess_peptide_junctions`,
+`get_missing_residue_coordinates_from_template` and `model_missing_loop`.
+Review these routes and the Jupyter installed receiver when the Studio
+add-on qualification resumes.
+[#695](https://git.uibcdf.org/MolI/molsysmt/issues/695) ·
+[#699](https://git.uibcdf.org/MolI/molsysmt/pulls/699) ·
+[#701](https://git.uibcdf.org/MolI/molsysmt/pulls/701) ·
+[#696](https://git.uibcdf.org/MolI/molsysmt/pulls/696)
+
+The mapped AMBER import and parameter inheritance reached BindingMT in
+[#711](https://git.uibcdf.org/MolI/molsysmt/issues/711). Per-context
+accelerator options remain a separate request in
+[#715](https://git.uibcdf.org/MolI/molsysmt/issues/715). The fixed-state
+receptor preparations from
+[#702](https://git.uibcdf.org/MolI/molsysmt/issues/702) reached their
+consumer with the observed occurrence IDs. Physical accessibility remains
+an open scientific question. New loop engines remain on
+[#689](https://git.uibcdf.org/MolI/molsysmt/issues/689). Collantes ECI and
+surface area retain their provisional scope pending primary-source
+verification. [ECI](pending_bugs/collantes_eci_charge_semantics.md) ·
+[Surface area](pending_bugs/physchem_surface_area_unit_contract.md)
+
+The source tag uses the documented MolSysViewer CI revision `5164f13b`.
+The separate MolSysViewer `0.25.0` source tag has the measurement export
+defect described above.
+
+## Starting point and work order
+
+### Torsion edits on assigned chemical states
+
+The public calls reproduced the ElastNetMT report at `1a6251293` on
+Linux with Python 3.14.10. In the
+bundled 5XJH structure, put the Cys273–Cys289 disulfide in the assigned
+state and remove it from the reference state. Cutting the central bond of
+φ at residue 280 separates its end atoms only in the reference graph.
+Increasing φ by 10° with `shift_dihedral_angles`, or specifying the same
+target with `set_dihedral_angles`, stretches the assigned S–S bond from
+2.0483 to 5.0187 Å with `pbc=False`. Both calls return state index 1.
+[MolSysMT #714](https://git.uibcdf.org/MolI/molsysmt/issues/714) ·
+[ElastNetMT #5](https://git.uibcdf.org/MolI/elastnetmt/issues/5)
+
+In a four-atom path with an extra bond connecting its ends in the assigned
+state, changing the torsion from 45° to 105° stretched that bond from
+0.14142 to 0.21753 nm. Swapping the two graphs allowed a physical rotation,
+but the setter returned 45°. With an open path in both states it returned
+105°. All 318 existing torsion-edit tests passed with pytest-receptor on
+the same checkout. [Existing torsion controls](../tests/structure/test_dihedral_edit_contract.py)
+
+Both editors now use `chemical_state='structure'` by default when they
+derive moving atoms. They resolve one graph for the selected structures
+and cut each quartet's central bond independently. A cyclic axis or a
+missing or mixed assignment rejects the complete batch before coordinates
+are written. A state index or `'reference'` selects another graph for
+the edit. Explicit `blocks` retain their shared-pool behavior.
+
+With the disulfide assigned, both 5XJH edits rejected the 10° rotation
+and preserved every coordinate and the assignment. With the open state
+assigned, the shift agreed with 10° to within 10⁻¹²° and the largest change
+in the 1,976 stored bond lengths was below 5 × 10⁻¹⁶ nm. Two nested rotations
+matched successive calls with individually specified moving atoms within
+10⁻¹² nm. The receiving test at ElastNetMT `1d4ae61` also passed against
+the development source. The next qualification uses two independently built
+and installed packages. [Native regressions](../tests/structure/test_dihedral_edit_contract.py) ·
+[File-backed state queries](../tests/topology/test_selected_state_connectivity.py)
+
+The Linux/Python 3.14.10 pytest-receptor selection passed 472 of 473 cases,
+including calls with both editors' published positional arguments.
+The sole failure was the deferred Viewer inventory's expectation for
+`h5msm.read_structure_column`. It also reproduced at `e16a8e530`.
+Both H5MSM 0.5 and 1.0 supplied the full-atom graph for each assigned state
+while direct reads of the coordinate dataset were forbidden. The torsion
+examples in the Toolbox and Common Core also ran against the edited source.
+
+### Baseline and original work order
+
+The published MolSysMT baseline is 0.23.0. Its Linux Conda archive was checked
+against the producer SHA-256 on 2 December. The installed Python module and
+Rust extension matched the archive, and the installation read the bundled
+alanine dipeptide as 22 atoms, three groups and one structure. Development
+was assessed at `4326f837d`. That checkout derived version
+`0.23.0+1094.g4326f837d`, while the imported build stamp identified
+`0.23.0+1045.gbe9aadc06`. The first clean development build should establish
+a baseline that another checkout can reproduce. [0.23.0 producer record](../devtools/data/stabilization_023_staging_handoff_20261006.json)
+
+The review at `84cc7e2ce` found 97 adapters passing structural checks.
+That revision declared 620 conversion edges and planned smoke tests for 220. Among 496 direct Tier 1 edges, 42 have exhaustive
+loss preflight. These counts measure three different properties. The public
+registry classifies 124 stable, 184 experimental and 11 outside-contract
+symbols. The scientific evidence matrix evaluates a narrower set of
+observables. In four targeted pytest-receptor runs, 551 of 552 distinct
+cases passed. The failure reproduces the dangling chain membership described
+below. Separate public conversion probes exposed defects outside those tests.
+[Review measurements, test selections and environment](../devtools/data/development_plan_024_review_20261202.json)
+
+| Priority | Work to complete | Evidence for closing the work |
+| --- | --- | --- |
+| First | Fix the silently expanded AMBER selection (#710), the structure count (#709) and the peptide proposal produced by a dangling chain reference. Then repair direct topology + trajectory assembly (#707) and the two adapter failures under #29. Establish a clean build and start the published-reader comparison in parallel. | Normal and failing public calls, original atom and structure order, and an explicit compatibility decision for files written by 0.24.0. |
+| Next | Qualify native edits and state-dependent results, resolve the physical-property evidence and measure the memory cost of explicit triplets. | Field-by-field comparisons, independent numerical references or a documented limit on a claim, and a measured resource budget. |
+| After atom correspondence is verified | Benchmark mutations and loop reconstruction, then replay the workflows from two independent builds. | Observed recovery by gap length, including failures, and repeatable installed results. Each optional engine and the quartet extension enter the supported scope when their own controls pass. |
+
+The opening Forgejo snapshot had 109 open issues. The closing snapshot had
+113, including the incoming AMBER defect and parameterized-model proposal
+(#710 and #711) and the two new conversion reports (#712 and #713). Seven
+of eight open PRs concern the deferred Viewer work. The eighth updates the
+scientific matrix (#704). Reproduce an
+open issue at the working commit before scheduling a repair. For example,
+the nullable-membership and mmCIF entity-identity regression tests associated
+with #656 and #660 already passed at this checkpoint. [Issue tracker](ISSUE_TRACKING.md)
+
+### 1. Return the requested atoms and structures
+
+- **Honor AMBER selections.** For the bundled pentalanine topology, source
+  atoms `[62, 63, 64]` are O, H1 and H2 of one water. Converting the file to
+  `openmm.AmberPrmtopFile` with that selection silently returns all 5,207
+  atoms in the original order. Give this ordinary public call first priority.
+  Return the supported selection with its parameter and atom correspondence,
+  or raise a typed unsupported-selection error before delivery. Check a
+  whole-file import, the water and a full reordered selection against the
+  documented ordering policy. A user must be able to tell which population
+  a subsequent energy calculation will use. [Forgejo #710](https://git.uibcdf.org/MolI/molsysmt/issues/710)
+
+- **Count structures.** In the XTC and MDTraj HDF5 adapters, reproduce the
+  public `get(n_structures=True)` failure with three structures and five
+  atoms. Both readers return three normally and five when their length
+  operation raises. Obtain the actual structure count with bounded reads
+  where supported, or surface an informative failure with its cause. Test
+  both adapters with a working length operation, an unavailable length and
+  an actual read error. [Forgejo #709 with executable reproducer](https://git.uibcdf.org/MolI/molsysmt/issues/709)
+- **Assemble topology and coordinates directly.** Repair the attribute
+  dispatch for `convert([pdb, xtc], ...)`. On the bundled 1U19 example the
+  direct call should select the same 348 Cα atoms as the working route
+  through `Structures`, with steps `0` and `10000` and times 0 and 20 ps.
+  Compare atom identities and order against the PDB, and coordinates, boxes,
+  steps and times against the trajectory reader. Repeat with nonconsecutive
+  structures. Distinguish a genuinely invalid selection from a failure to
+  deliver a structural attribute. [Forgejo #707](https://git.uibcdf.org/MolI/molsysmt/issues/707) · [Trajectory fidelity tests](../tests/conversion_truth/test_coordinate_trajectory_fidelity.py)
+
+Run the XTC and MDTraj HDF5 trajectory tests together from the repository
+root. Add the AMBER selection fixture to the file adapter's own tests.
+[AMBER file adapter tests](../tests/form/file_prmtop)
+
+```bash
+python -m pytest --receptor=llm -n 0 tests/form/file_xtc tests/form/file_h5 tests/conversion_truth/test_coordinate_trajectory_fidelity.py
+```
+
+All 15 existing trajectory cases passed on Linux with Python 3.14.10 at
+`4326f837d`. Capture each issue's reproducer on the affected public call
+before applying its fix.
+
+### 2. Preserve molecular identity through editing and conversion
+
+**Topology and ChemicalStates.** A chain is a user-defined grouping.
+`chain_index` refers to a declared row and `chain_id` is its label.
+Reconcile the selected atom setter with the group query. With only chain
+`0` declared, assigning `[0, 0, 0, 0, 1]` to five atoms currently stores an
+unresolved reference which the group query drops. The peptide search then
+proposes atom pair `[2, 5]`. With both chains declared, the same assignment
+returns both memberships and leaves the link unassessed. The all-unknown
+control also leaves it unassessed. Make a partial write to an undeclared row
+fail atomically and diagnose a dangling reference already present in input.
+Keep documented whole-inventory reassignment available. Give the existing
+ambiguity test two declared rows, and cover refusal by the setter and
+diagnosis of previously stored invalid data in separate cases. Test
+disconnected components sharing a chain and a covalent bond across chains.
+Round-trip the valid cases through H5MSM. Treat same-chain membership in
+peptide candidate discovery as a search criterion. Stored bonds belong to
+the selected chemical state. [Group query contract](native_queries.md) · [Peptide candidate tests](../tests/build/test_get_peptide_bond_candidates.py)
+
+**Forms and native edits.** Exercise public selection, extraction and
+mutation on a small system with identifiable atom coordinates, string IDs,
+multiple chemical states and an existing analysis. Check the old-to-new
+atom map, coordinates of retained atoms, bond endpoints in each represented
+state, and treatment of stored analysis results and force-field parameters.
+An error partway through an edit must leave the input usable with its
+original data. Include a system with unknown connectivity and one with
+known empty connectivity. The Build runs emitted drop warnings for
+`atoms_ff`, `b_factor` and `occupancy` on specific concatenations. Use a
+partially observed system to verify retained values on mapped atoms, the
+default loss report and the strict refusal when a field cannot be carried.
+[Native domain contracts](CORE_SPECIFICATION.md) · [Controlled chemistry edits](../tests/form/molsysmt_MolSys/test_chemistry_edit_interactions.py)
+
+Start with PDB + XTC to MolSys, MolSys to H5MSM and back, and a
+coordinate-only XYZ export. For each route, state which
+fields survive, compare values with the source using the format's precision,
+and exercise the supported loss report or strict refusal. Cover the public
+ordering rules for subsets and repeated structure indices. Track progress
+by the fields and routes actually tested. [Conversion contracts](forms_and_conversions.md) · [Fidelity audit](../devtools/scripts/audit_conversion_fidelity.py)
+
+Two adapter families in the execution backlog failed through `msm.convert`
+with the dependencies installed. Use these as the next additions to the
+executable profile. Repair them through the existing source-form adapters
+and cover the delegated argument names and index domain. For PDBFixer, a
+chain containing ALA and GLY must yield
+`AG` through `biopython.Seq`, `biopython.SeqRecord` and
+`string:amino_acids_1`. The first target imports a missing module and the
+other two forward an unsupported keyword. For an open MDTraj HDF5 reader,
+the whole-system OpenMM topology has eight atoms. Selecting atoms `[1, 5]`
+raises `AttributeError`. The independently subsetted topology contains the
+two Cα atoms in ALA, GLY order. Check the public selection and source
+identity along with the count. [PDBFixer reproducer #712](https://git.uibcdf.org/MolI/molsysmt/issues/712) · [HDF5 subset reproducer #713](https://git.uibcdf.org/MolI/molsysmt/issues/713) · [Conversion execution inventory](../devtools/data/conversion_execution_baseline.json) · [Forgejo #29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
+
+The 4W52 and 4W59 crystal controls offer a real-system test of state and
+atom correspondence. Once a preparation is validated, bind its H5MSM,
+structure and chemical-state indices and bidirectional atom map to the
+original `occurrence_id` and observed file digest. Identify added atoms
+explicitly. Physical accessibility remains a separate scientific question. [Forgejo #702](https://git.uibcdf.org/MolI/molsysmt/issues/702)
+
+### Qualify an upgrade from the published 0.23.0
+
+Both writers started from the same H5MSM 0.4 file distributed with 0.23.0.
+The two readers ran in separate processes on each output. The alanine
+dipeptide has 22 atoms, three groups and 21 bonds. Successful
+reads below matched the ordered atom names and IDs, group IDs, every
+coordinate in nm and all 21 unordered bond endpoint pairs of the source
+fixture.
+
+| Writer and public option | Root H5MSM version on disk | Installed 0.23.0 reader | Development reader |
+| --- | --- | --- | --- |
+| Published 0.23.0 default | 0.5 | Passed | Passed |
+| Development default | 1.0 | `FormatError` | Passed |
+| Development with `format_version="0.5"` | 0.5 | Passed | Passed |
+
+**Decision for 0.24.0, 2 December 2026.** New ordinary output uses H5MSM
+1.0. Use `format_version="0.5"` for exchange with the published 0.23.0
+reader when it supports the selected domains and layer revisions. The
+new writer refuses named structure columns and stored mechanics for root
+0.5. With topology revision 1 the published reader recovered the atom IDs,
+coordinates, both bond sets and their structure-to-state map. The sparse
+interaction control preserved its two participants and the distinction
+between one observed occurrence and an evaluated structure with none. Declaring the
+group order `[1, 0]` within a chain produced root 0.5 with topology revision
+2. The published reader rejected that revision. The current reader
+restored the declared order. This decision concerns ordinary writes during
+0.24.0 development. The coordinated first-stable schema announcement
+retains its separate qualification.
+[Exchange replay](../devtools/scripts/verify_h5msm_023_exchange.py) ·
+[H5MSM version contract](h5msm_format.md#version-identities) · [Named-column controls](../tests/form/file_h5msm/test_named_structure_columns.py)
+
+The selected H5MSM, legacy-unit, mechanics, naming, documentation and replay
+controls passed 193 cases with pytest-receptor on Linux/Python 3.14.10.
+The 45 warnings came from explicitly exercised 0.3/0.4 legacy reads.
+
+Run the exchange control from a development checkout, then replay the same
+files with the published installation in an isolated Python process.
+
+```bash
+python -m devtools.scripts.verify_h5msm_023_exchange write "$output/exchange"
+python -m devtools.scripts.verify_h5msm_023_exchange read "$output/exchange"
+"$published_prefix/bin/python" -I devtools/scripts/verify_h5msm_023_exchange.py read-023 "$output/exchange"
+```
+
+Compare public calls against the published tag as well as the preceding
+development commit. The signature guard saw zero modified Python files
+against the previous documentation commit. Against `0.23.0` it listed 37
+file-level differences in addition to the existing waivers. Classify which
+touch a supported call, whether a previously valid call still works, and
+which need a migration example. Run examples for copy versus in-place edits
+and the move of bond access from Topology to ChemicalStates. Review units,
+return shape and error behavior even when the signature is identical.
+[Signature guard](../devtools/scripts/validate_public_api_stability.py) · [Editing conventions](INTERFACES.md) · [ChemicalStates migration](chemical_states_migration.md)
+
+### 3. Resolve what the reported physical quantities mean
+
+**PhysChem.** Resolve the Collantes electronic charge index (ECI) and
+isotropic surface area (ISA) against the primary definitions. Recover the
+formula, table, normalization, physical dimension and permitted aggregation
+for each. Use independently transcribed cases to test group values, sums
+where justified, and unit conversions. Preserve compatibility explicitly if
+a descriptor needs a different public interpretation. If a primary
+definition remains unavailable, document exactly which interpretation is
+provisional and keep that evidence gap open. [ECI investigation](pending_bugs/collantes_eci_charge_semantics.md) · [ISA investigation](pending_bugs/physchem_surface_area_unit_contract.md)
+
+Extend the independent solvent-accessible surface area (SASA) controls
+beyond carbon spheres. Use two partially overlapping spheres of different
+elements, independently specified radii and a known probe radius. Compare
+each exposed area with its analytic spherical-cap result and justify the
+tolerance from the sampling resolution. Register and execute the new
+scientific cases. The registry lists 42 validated stable scopes and one
+partial scope (`get_charge`). Of 12 separately claimed scopes, four are
+validated, seven partial and secondary-structure assignment has an evidence
+gap. A symbol can occur in both sets. Keep secondary-structure accuracy
+conditional on a curated, independently assigned reference with a stated
+assignment convention. [Existing SASA controls](../tests/scientific_truth/physchem/test_sasa.py) · [Scientific evidence matrix](scientific_evidence_matrix.md)
+
+Preserve these cross-domain controls when changing the shared native
+storage, correspondence, geometry or unit handling. Each can expose a
+scientific error even when a round trip preserves array shapes.
+
+| Surface | Check on the changed code path |
+| --- | --- |
+| PBC and structure | Compare a nonorthogonal minimum image to independent lattice enumeration and check molecule reconstruction. Check rigid alignment and ensemble observables with analytical coordinates. [Geometry references](../tests/scientific_truth/pbc) · [Reconstruction control](../tests/scientific_truth/curated/test_multimolecule_reconstruction.py) |
+| Chemical states and interactions | Retain participant identities and structure-to-state correspondence during extraction. Distinguish evaluated structures with zero occurrences from unevaluated structures, and verify invalidation after relevant edits. [Validity tests](../tests/interactions/test_frame_validity.py) · [Edits and interactions](../tests/form/molsysmt_MolSys/test_chemistry_edit_interactions.py) |
+| Molecular mechanics | Compare a harmonic force with the negative gradient of an independent energy and verify the represented constraints. Keep the measured input and parameterization profile with the result. [Force controls](../tests/scientific_truth/molecular_mechanics/test_forces.py) · [Model and constraint controls](../tests/scientific_truth/molecular_mechanics/test_model_recipe.py) |
+| File-backed execution | Check eager and chunked results against the same independent values, propagate an injected read failure and check cleanup. Measure memory on the supported path. [Executor failure controls](../tests/heavy/test_chunked_executor_failures.py) · [Scalability contract](SCALABILITY.md) |
+
+The proposed AMBER model receiver has a separate scientific acceptance
+test. It needs exact particle maps, independently verified effective
+solvation settings and a deliberately perturbed parameter that the
+inheritance check detects. [Model proposal #711](https://git.uibcdf.org/MolI/molsysmt/issues/711)
+
+The first delivery adds `molecular_mechanics.import_amber_model`. Each
+supplied file returns its compiled OpenMM System, the validated carrier-to-
+particle map and the effective OBC2/ACE parameters and force groups. On the
+BindingMT T4 L99A–p-xylene control, all three maps and every AMBER GB charge,
+radius and screening value matched the independent inputs. OpenMM Reference
+reproduced the saved per-role MM, GBSA and total values for all four
+structures in order `[3, 0, 2, 1]` at chemical state 0. The maximum gap
+against the saved CUDA double signed terms was 0.000181 kJ/mol, within
+the control's 0.01 kJ/mol tolerance.
+
+BindingMT independently received the three imports in `7993e598`. Reversing
+the 2,621-atom carrier axis preserved the energies with recomposed maps and
+the original maps were rejected against that axis.
+
+`molecular_mechanics.compare_amber_parameter_inheritance` now compares
+each imported partner with the corresponding population of the imported
+reference. It checks stored bonded terms with multiplicity, compiled
+particle and GB parameters, exclusions, scaled 1–4 terms and the effective
+12–6 coefficients for accessible pairs. Both positive partners pass. The
+receptor check covers 3,372,331 accessible pairs and the ligand check covers
+72. The original negative reports exactly two reordered improper torsions
+per partner on the carrier axis. The verifier checks the reported quartets
+against the independent ordered-improper control.
+[Public import call](../docs/content/user/tools/molecular_mechanics/get_model_recipe.md) ·
+[Control verifier](../devtools/scripts/verify_amber_obc2_ace_control.py)
+
+BindingMT uses the comparison from MolSysMT `0771b0d7c` in
+`estimate_mm_gbsa` (implementation `446cf241`, receiving evidence
+`a66e0a85`). Both the BindingMT checkout and its installed Linux wheel
+used the pinned MolSysMT source and reproduced all 36 OpenMM Reference
+energies in structure order `[3, 0, 2, 1]` at chemical state 0. Each
+negative partner had its input digest updated and was rejected before
+construction of an energy context. Each report preserved the two reordered
+impropers on the carrier atom axis. The stored 0.2 result retained both
+positive reports and reopened with OpenMM and ParmEd blocked. BindingMT
+passed 45 targeted tests. Deriving parameterized partners from one input
+remains a later extension.
+[BindingMT #67](https://git.uibcdf.org/MolI/bindingmt/issues/67) ·
+[MolSysMT #711](https://git.uibcdf.org/MolI/molsysmt/issues/711)
+
+### 4. Measure where molecular construction succeeds
+
+**Build.** Start with native side-chain mutation, transfer from a template
+and the PDBFixer loop baseline on `main`. Reuse the ProMod3 and PATCHR
+adapters already tested on the review branch. Evaluate each through
+`build.model_missing_loop(engine=...)` with its soft dependencies in the
+same Conda environment as MolSysMT. Recheck the reported cases on the
+integrated source. Record any new shared development dependencies with MolI
+and keep the supported Python, hardware and engine profiles in
+`devtools/conda-envs/`. [Forgejo #689](https://git.uibcdf.org/MolI/molsysmt/issues/689) · [Clean engine runs on the review branch](https://git.uibcdf.org/MolI/molsysmt/src/commit/ffb175d136eedb8d633bde1a3a600ddc2357bdaa/devtools/data/loop_clean_conda_review_20261201.json)
+
+Use observed gaps of 1–3, 4–5, 6–8 and 9–12 residues from several proteins.
+Predeclare cases, family separation, acceptance thresholds and attempt
+budgets before evaluating held-out structures. Keep reference coordinates
+out of generation and ranking, disclose fragment or model training overlap
+when known, and record each engine's inputs, seeds, time and memory. Report
+how often a method finds an admissible candidate and how close its selected
+candidate lies to the held-out backbone after aligning the observed flanks.
+Use the naturally missing 1CEN loop for junction geometry and environmental
+contacts. Reserve recovery RMSD for cases with an observed reference. [Existing comparison and provenance](../devtools/data/loop_provider_comparison_20261129.json)
+
+For mutations, verify atom names, state-local connectivity, stereochemistry
+and retained coordinates for a branched side chain, a ring and a partially
+observed side chain. For loops, check both junctions, handedness, clashes,
+insertion maps and preservation of the observed system. Record failed
+attempts in the denominator. Report each optional engine under the Python
+and dependency versions actually exercised. The clean Python 3.12 engine
+runs on the review branch leave the regular Python 3.14 profile to verify.
+Test the public diagnostic with the engine absent and the actual computation
+with it installed in the same environment.
+[Native mutation tests](../tests/build/mutate/test_mutate_engine_MolSysMT.py) · [Loop candidate tests](../tests/build/test_model_missing_loop.py)
+
+### 5. Bound memory for angular measurements
+
+**Structure.** Bring explicit triplets in `get_angles` through the existing
+chunk executor and geometry kernels. Then extend the measured route to
+explicit quartets in `get_dihedral_angles`. Compare MolSys and H5MSM with
+analytic geometries and eager execution for nonconsecutive and repeated
+structures, periodic boxes, undefined angles and nondefault units. Force a
+chunk boundary through a known case. [Forgejo #74](https://git.uibcdf.org/MolI/molsysmt/issues/74) · [Scalability contract](SCALABILITY.md)
+
+Repeat the measurement with a longer trajectory at the same chunk size and
+budget. Record peak resident memory, input working set, result bytes and wall
+time. Demonstrate that the budget covers both the requested output and a work
+chunk, or reject the call before materializing an oversized result. Keep
+quartets on their owning issue if only triplets meet these criteria.
+
+## Reproduce the result from an installed development build
+
+Build from a recorded clean commit and install the resulting artifact in a
+fresh environment. Run outside the source tree. Capture Python, resolved
+dependencies and their source revisions where applicable, import origins,
+native-extension and package SHA-256, fixture identities, commands and test
+outcomes. Run `pip check` and the installed-package checks. Start with
+Linux/Python 3.14. In a fresh runtime with the declared hard dependencies,
+import MolSysMT, read and write native H5MSM and check the diagnostic for a
+missing optional backend. In a separate solve, install MDTraj and exercise
+XTC. Record optional-engine runs under the profiles actually exercised.
+Use pytest-receptor for targeted regressions and the complete suite at the
+agreed heavy-work checkpoint. [Installed-package verifier](../devtools/scripts/validate_installed_molsysmt.py) · [Dependency contract](dependency_contract_audit.md) · [MolI manual validation policy](https://git.uibcdf.org/MolI/MolI/src/branch/main/devguide/policies/interim_linux_validation_and_conda.md)
+
+The opening registry validator reported a stale generated matrix. The
+updated matrix includes the #704 entries and the unequal-sphere control.
+At qualification, execute its registered cases with
+`execute_scientific_evidence.py --require-clean --receptor llm --certificate <path>`.
+Keep the exact commit, executed nodes, skips and failures with that
+certificate. Report other platforms and external engines under the evidence
+available for each. [Scientific matrix PR #704](https://git.uibcdf.org/MolI/molsysmt/pulls/704) · [Scientific execution command](../devtools/scripts/execute_scientific_evidence.py)
+
+The end-to-end example for the 0.24.0 review reads the matching 1U19 PDB
+and XTC, selects the 348 Cα atoms, records their original PDB atom indices
+and saves the result as H5MSM. Exercise source structure order `[2, 0, 2]`,
+including the repeat. Reopen in a fresh process and compare **every**
+coordinate with the corresponding XTC value in nm at the format's precision.
+Use the PDB topology and an independent trajectory reader to construct the
+expected result. Check atom identity, structure order, steps `[20000, 0, 20000]`,
+times `[40, 0, 40]` ps and box vectors. The guide can illustrate the distance
+between the first two Cα atoms. Swapping the coordinates at positions 2 and
+3 leaves that distance exactly correct on this fixture. Require the array
+comparison to detect that exchange. Make the example executable in the
+User Guide or Cookbook. Update affected docstrings and Four Paths examples
+with each public change. [Documentation lifecycle](documentation_sync.md) · [Scientific validation](scientific_validation.md)
+
+Rebuild the same commit from a second clean checkout with the recorded
+environment specification. Run the example again, compare IDs and maps
+exactly, and compare quantities using the recorded format and numerical
+tolerances. For each run verify that the loaded Python module and Rust
+extension belong to the recorded archive and match its file hashes.
+Retain both archive digests alongside the scientific comparisons. Record
+whether the archives are byte-identical. If they differ, locate the
+differing payload or build metadata before claiming binary reproducibility.
+
+Before preparing a 0.24.0 package, reconcile the intended version with the
+build stamp, citation metadata and selected publication route.
+The staged Conda plan and workflow defaults now select `0.24.0`.
+Check first-shipped versions in the user documentation too. The three public missing-residue
+and loop functions are absent from the published tags through 0.23.0.
+Their implementation now identifies the intended 0.24.0 milestone.
+For older adapters compare the actual contents of version tags, including
+those on earlier development histories. Verify the installed version and
+archive name at packaging. [Release and citation procedure](release_and_citation.md) · [Conda plan](../devtools/conda-build/release_plan.toml) · [Distribution workflow](../.github/workflows/build_and_upload_conda_packages.yaml)
+
+Close each work item with its fixing commit, a regression or independent
+reference, and the executed result, including skips or limitations. At the
+milestone review, identify the repeatable installed build, supported routes
+and measured modelling ranges, and name any deferred engine, observable or
+geometry path with the test that would admit it. A subsequent maintainer
+decision selects a package for publication. [Issue tracker](ISSUE_TRACKING.md) · [Release procedure](release_and_citation.md)
+
+## Post-tag engine checks on 5 December
+
+The Linux x86-64 Bioconda build of ProMod3 3.7.1 requires the CPython
+3.12 ABI. OpenStructure 2.12.0 has builds through CPython 3.13. The
+pinned PATCHR revision declares Python `>=3.11,<3.13` and NumPy
+`>=1.26,<2.0`. Use the recorded Python 3.12 profiles with MolSysMT and
+each engine in the same environment.
+[ProMod3 build metadata](https://api.anaconda.org/package/bioconda/promod3) ·
+[OpenStructure build metadata](https://api.anaconda.org/package/bioconda/openstructure) ·
+[PATCHR runtime requirements](https://github.com/DeepFoldProtein/patchr/blob/6c161b155b52e1cdee3496b0beac40306793f4c7/pyproject.toml)
+
+With ProMod3, the existing panel recovered the two-residue gap of 1ATP
+and the seven-residue gap of 1VII at 0.0274 and 0.1627 nm flank-aligned
+backbone RMSD. The independent reconstruction compared every retained
+coordinate and verified the correspondence.
+
+The PATCHR worker now carries each recognized observed modified
+component into the target and template and verifies the returned
+component at the same mapped position. On the two-residue 1ATP case,
+the pinned parser retained TPO at position 183 and SEP at position
+324 on both axes. Both withheld template positions remained masked.
+On an RTX 2080 Ti, the one-sample public call returned an admissible
+1ATP candidate in 98.29 s at 0.0306 nm backbone RMSD. It preserved
+all 3,052 retained atoms checked by the panel. A separate two-residue
+1VII run returned a candidate in 76.24 s. The transferred candidate
+required adjustment and failed the geometry screen.
+
+Both PATCHR diagnostics used seed 711 and a 150 s provider budget.
+The eight-case comparison retains its original 40 s budget and its
+original outcomes. The [receiving record](../devtools/data/post_024_engine_and_conversion_20261205.json)
+identifies the implementations, inputs, versions and results for
+these follow-up checks. [Forgejo #689](https://git.uibcdf.org/MolI/molsysmt/issues/689)

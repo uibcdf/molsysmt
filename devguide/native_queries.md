@@ -139,6 +139,11 @@ membership must not be recomputed from later chemical components.
 
 ## Selection boundaries
 
+Native group-to-chain queries return all known user-declared memberships
+and preserve ambiguity. A known atom chain index pointing outside the chain
+table raises `StructuralInconsistencyError`, including during peptide candidate
+discovery. Connectivity is stored independently in each chemical state.
+
 All/unrestricted and flat explicit index queries use the native provider's
 direct selection path. Boolean masks use shared mask validation; numeric
 intersections preserve existing selection semantics. Expression languages,

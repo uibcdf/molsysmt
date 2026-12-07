@@ -14,7 +14,7 @@ during the coordinated ChemicalStates migration.
 | Field | Meaning |
 | :--- | :--- |
 | `schema` | `molsysmt.chemical_states_dict`. |
-| `version` | 1, or 2 when preparation history is encoded. |
+| `version` | 3 for bond-order evidence, 2 for preparation history alone, or 1 for the base fields. |
 | `n_atoms` | Shared atom-domain size; atom indices remain positions. |
 | `reference_chemical_state_index` | Nullable reference position. One stored state resolves as reference 0 even if this field is None. |
 | `states` | Ordered state records, each with IDs, completeness/evidence, optional history, atom attributes, bonds, component rows and atom-to-component membership. |
@@ -25,6 +25,9 @@ means unknown; its placeholder magnitude carries no value. A missing atom-proper
 column differs from a present nullable column. Formal charges retain Int16 counts
 in multiples of elementary charge. Bond order is dimensionless. No coordinate
 units or application-dependent charge conversion are inferred while reading.
+When supplied, the nullable `bond_order_evidence` column records the origin of
+the corresponding integer order. The `evidence` column describes the bond
+relationship.
 
 ## Querying Stored Data
 

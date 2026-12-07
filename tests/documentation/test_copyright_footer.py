@@ -33,7 +33,7 @@ class Links(HTMLParser):
 
 def test_actual_footer_resolves_authors_from_root_and_nested_pages(tmp_path):
     pytest.importorskip("pydata_sphinx_theme")
-    from sphinx.application import Sphinx
+    from sphinx.testing.util import SphinxTestApp
 
     source = tmp_path / "source"
     templates = source / "_templates"
@@ -52,21 +52,21 @@ def test_actual_footer_resolves_authors_from_root_and_nested_pages(tmp_path):
     )
     (source / "nested/lesson.rst").write_text("Lesson\n======\n")
     (source / "content/about/who.rst").write_text("Authors\n=======\n")
-    output = tmp_path / "html"
     warnings = StringIO()
-    app = Sphinx(
-        str(source),
-        str(source),
-        str(output),
-        str(tmp_path / "doctrees"),
-        "html",
+    app = SphinxTestApp(
+        srcdir=source,
+        builddir=tmp_path,
         status=StringIO(),
         warning=warnings,
         warningiserror=True,
         freshenv=True,
     )
-    app.build(force_all=True)
-    assert app.statuscode == 0, warnings.getvalue()
+    try:
+        app.build(force_all=True)
+        assert app.statuscode == 0, warnings.getvalue()
+    finally:
+        app.cleanup()
+    output = Path(app.outdir)
     for name in ("index.html", "nested/lesson.html"):
         page = output / name
         parser = Links()

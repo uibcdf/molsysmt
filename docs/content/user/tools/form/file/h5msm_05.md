@@ -235,13 +235,22 @@ Readers reject malformed identity markers rather than infer an intended map.
 
 ## Reading optional layers
 
+### Bond-order evidence
+
+Chemical-state layer schema 3 stores the optional UTF-8 column
+`/chemical_states/<state_index>/bonds/bond_order_evidence` with the standard
+nullable column encoding. Its rows follow the bond table of that state.
+The layer can also retain preparation history. Current readers accept
+schemas 1, 2 and 3. Use a reader that supports schema 3 to open files with
+this column, including when the root version is 0.5 or 0.6.
+
 ### Preparation history
 
 Chemical-state layer schema 2 extends schema 1 with optional historical records
 under `/chemical_states/<state_index>/preparation_history`. Writers use schema 2
-when a state has history and keep schema 1 when none has it. Current readers
-accept both; older builds that only support schema 1 require updating for files
-with history. The H5MSM root version remains 0.5.
+for history without bond-order evidence and use schema 1 for the base fields.
+Older readers require the schema revision used by the file. The H5MSM root
+version remains 0.5.
 
 The history group uses `schema_version=1`, a gzip-compressed UTF-8 byte-vector
 `manifest`, and typed `arrays/<index>` datasets. The manifest declares a
@@ -249,7 +258,8 @@ The history group uses `schema_version=1`, a gzip-compressed UTF-8 byte-vector
 shapes and NumPy dtypes. Each array dataset carries `numpy_dtype`; readers reject
 inconsistent shapes, dtypes, duplicate references, orphan arrays and unknown
 schemas. No pickle or arbitrary Python object reconstruction is used.
-`ChemicalStatesDict` uses version 2 when history is present and version 1 otherwise.
+`ChemicalStatesDict` uses version 2 for preparation history without bond-order
+evidence and version 3 when bond-order evidence is present.
 
 Successful chemical-template applications, peptide-template construction,
 aromatic normalization, fixed-state H generation and terminal attachment

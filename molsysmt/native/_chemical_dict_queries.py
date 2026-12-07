@@ -39,7 +39,7 @@ def header(item):
         or data.get("schema") != "molsysmt.chemical_states_dict"
     ):
         _bad("Unsupported ChemicalStatesDict schema or version.")
-    if _integer(data.get("version"), "version") not in {1, 2}:
+    if _integer(data.get("version"), "version") not in {1, 2, 3}:
         _bad("Unsupported ChemicalStatesDict schema or version.")
     atoms = _integer(data.get("n_atoms"), "n_atoms")
     records = data.get("states")

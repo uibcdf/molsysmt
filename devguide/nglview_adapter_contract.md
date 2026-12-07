@@ -1,7 +1,7 @@
 # NGLView Adapter Contract
 
-**Status:** normative for the `nglview.NGLWidget` form and MolSysMT's NGLView
-integration.
+**Status:** historical. MolSysMT retired the NGLView backend and the
+`nglview.NGLWidget` form during 0.24 development.
 
 ## Instance-dependent coverage
 
