@@ -4,8 +4,69 @@ import numpy as np
 
 from molsysmt import pyunitwizard as puw
 
+_HISTORY_LIMIT = 256
 
-def minimize(context, force_tolerance, max_iterations, return_report):
+
+class _OptimizerHistory:
+    """Keep sampled scalars, prioritizing penalty-phase starts and the final row."""
+
+    def __init__(self, stride):
+        self.stride = stride
+        self.rows = []
+        self.last = None
+        self.phase = -1
+        self.dropped = 0
+
+    def _append(self, row):
+        if len(self.rows) == _HISTORY_LIMIT:
+            position = next(
+                (i for i, entry in enumerate(self.rows) if not entry["phase_start"]), 0
+            )
+            del self.rows[position]
+            self.dropped += 1
+        self.rows.append(row)
+
+    def record(self, callback, iteration, gradient_rms, constraint_error, stats):
+        strength = float(stats["restraint strength"])
+        phase_start = self.last is None or strength != self.last["penalty_strength"]
+        if phase_start:
+            self.phase += 1
+        self.last = {
+            "callback": callback,
+            "local_iteration": iteration,
+            "penalty_phase": self.phase,
+            "phase_start": phase_start,
+            "potential_energy": float(stats["system energy"]),
+            "penalty_energy": float(stats["restraint energy"]),
+            "penalty_strength": strength,
+            "objective_gradient_rms": gradient_rms,
+            "max_relative_constraint_error": constraint_error,
+        }
+        if phase_start or (callback - 1) % self.stride == 0:
+            self._append(self.last)
+
+    def report(self, callbacks):
+        if self.last is not None and self.rows[-1] is not self.last:
+            self._append(self.last)
+        return {
+            "schema": "molsysmt.openmm_optimizer_history@1",
+            "stride": self.stride,
+            "max_records": _HISTORY_LIMIT,
+            "omitted_callbacks": callbacks - len(self.rows),
+            "truncated_by_limit": self.dropped > 0,
+            "units": {
+                "potential_energy": "kJ/mol",
+                "penalty_energy": "kJ/mol",
+                "penalty_strength": "kJ/(mol*nm**2)",
+                "objective_gradient_rms": "kJ/(mol*nm)",
+            },
+            "rows": self.rows,
+        }
+
+
+def minimize(
+    context, force_tolerance, max_iterations, return_report, history_stride=None
+):
     from openmm import LocalEnergyMinimizer, MinimizationReporter, unit, version
 
     if force_tolerance is None and max_iterations == 0 and not return_report:
@@ -24,6 +85,8 @@ def minimize(context, force_tolerance, max_iterations, return_report):
     class BudgetReached(Exception):
         pass
 
+    history = None if history_stride is None else _OptimizerHistory(history_stride)
+
     class Reporter(MinimizationReporter):
         iterations = 0
         rms_gradient = None
@@ -36,6 +99,14 @@ def minimize(context, force_tolerance, max_iterations, return_report):
                 gradient = np.asarray(grad, dtype=float)
                 self.rms_gradient = float(np.sqrt(np.mean(gradient**2)))
                 self.constraint_error = float(args["max constraint error"])
+                if history is not None:
+                    history.record(
+                        self.iterations,
+                        iteration,
+                        self.rms_gradient,
+                        self.constraint_error,
+                        args,
+                    )
             if max_iterations and self.iterations == max_iterations:
                 self.positions = np.asarray(x, dtype=float).reshape(-1, 3)
                 raise BudgetReached
@@ -100,7 +171,7 @@ def minimize(context, force_tolerance, max_iterations, return_report):
         method="LocalEnergyMinimizer",
         max_iterations=max_iterations,
     )
-    return dict(
+    report = dict(
         schema="molsysmt.energy_minimization@1",
         method="L-BFGS",
         engine="OpenMM",
@@ -120,3 +191,6 @@ def minimize(context, force_tolerance, max_iterations, return_report):
         converged=converged,
         stop_reason="iteration_budget" if exhausted else "engine_returned",
     )
+    if history is not None:
+        report["optimizer_history"] = history.report(reporter.iterations)
+    return report

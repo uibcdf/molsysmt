@@ -123,6 +123,11 @@ energy decrease does not establish the nearest/global minimum, equilibrium,
 binding free energy or thermodynamic stability. Energy comparisons must retain
 the same physical model, constraints and unit convention.
 
+For constrained minimization, optimizer history describes the local penalty
+objective and can show when the penalty strength changes. The final distance
+error describes the projected output structure and can be much smaller than
+the error at the last optimizer callback.
+
 Independent work on a live engine object requires a supported copy operation
 before optimization. Existing OpenMM Context/Simulation copy adapters are
 currently unsupported, so such requests fail without changing the source; an

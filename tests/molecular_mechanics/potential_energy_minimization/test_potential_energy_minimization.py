@@ -90,12 +90,25 @@ def test_minimization_reports_constrained_budget_and_preserves_distance():
         system, VerletIntegrator(0.001), Platform.getPlatformByName("Reference")
     )
     context.setPositions([[2, 0, 0], [2.2, 0, 0]] * unit.nanometer)
+    from molsysmt._private.smonitor import ArgumentConflictError
+
+    with pytest.raises(ArgumentConflictError):
+        msm.molecular_mechanics.potential_energy_minimization(
+            context, in_place=True, history_stride=7
+        )
+    np.testing.assert_array_equal(
+        context.getState(getPositions=True).getPositions(asNumpy=True).value_in_unit(
+            unit.nanometer
+        ),
+        [[2.0, 0.0, 0.0], [2.2, 0.0, 0.0]],
+    )
     result = msm.molecular_mechanics.potential_energy_minimization(
         context,
         in_place=True,
         force_tolerance="1e-8 kJ/(mol*nm)",
         max_iterations=1,
         return_report=True,
+        history_stride=7,
     )
     report = result["report"]
     assert report["stop_reason"] == "iteration_budget"
@@ -106,10 +119,82 @@ def test_minimization_reports_constrained_budget_and_preserves_distance():
         == "last_objective_gradient_rms_including_constraint_penalties"
     )
     assert report["final_constraint_error"] < 1e-5
+    history = report["optimizer_history"]
+    assert history["stride"] == 7
+    assert history["omitted_callbacks"] == 0
+    (row,) = history["rows"]
+    assert row["callback"] == report["iterations"]
+    assert (
+        row["max_relative_constraint_error"] == report["last_reported_constraint_error"]
+    )
     xyz = context.getState(getPositions=True).getPositions(asNumpy=True)
     assert np.linalg.norm(
         np.diff(xyz.value_in_unit(unit.nanometer), axis=0)
     ) == pytest.approx(0.2)
+
+
+def test_minimization_history_retains_constraint_penalty_phases_and_final_row():
+    mm = pytest.importorskip("openmm")
+    system = mm.System()
+    system.addParticle(12)
+    system.addParticle(12)
+    system.addConstraint(0, 1, 0.2)
+    opposing = mm.HarmonicBondForce()
+    opposing.addBond(0, 1, 0.5, 10_000)
+    system.addForce(opposing)
+    context = mm.Context(
+        system, mm.VerletIntegrator(0.001), mm.Platform.getPlatformByName("Reference")
+    )
+    context.setPositions([[0, 0, 0], [0.2, 0, 0]] * mm.unit.nanometer)
+    report = msm.molecular_mechanics.potential_energy_minimization(
+        context,
+        in_place=True,
+        force_tolerance="0.01 kJ/(mol*nm)",
+        max_iterations=50,
+        return_report=True,
+        history_stride=100,
+    )["report"]
+    history = report["optimizer_history"]
+    phase_starts = [row for row in history["rows"] if row["phase_start"]]
+    assert len(phase_starts) >= 2
+    assert all(row["local_iteration"] == 0 for row in phase_starts)
+    assert all(
+        left["penalty_strength"] < right["penalty_strength"]
+        for left, right in zip(phase_starts, phase_starts[1:])
+    )
+    assert history["rows"][-1]["callback"] == report["iterations"]
+    assert history["rows"][-1]["objective_gradient_rms"] == pytest.approx(
+        puw.get_value(report["force_rms"], to_unit="kJ/(mol*nm)")
+    )
+    assert history["omitted_callbacks"] == report["iterations"] - len(history["rows"])
+
+
+def test_minimization_history_limit_preserves_phase_transitions():
+    from molsysmt.molecular_mechanics._openmm_minimization import (
+        _HISTORY_LIMIT,
+        _OptimizerHistory,
+    )
+
+    history = _OptimizerHistory(stride=1)
+    for callback in range(1, _HISTORY_LIMIT + 5):
+        new_phase = callback >= 2
+        history.record(
+            callback,
+            callback - (2 if new_phase else 1),
+            gradient_rms=2.0,
+            constraint_error=0.1,
+            stats={
+                "restraint strength": 10.0 if new_phase else 1.0,
+                "system energy": 3.0,
+                "restraint energy": 4.0,
+            },
+        )
+    result = history.report(_HISTORY_LIMIT + 4)
+    assert result["truncated_by_limit"]
+    assert result["omitted_callbacks"] == 4
+    assert len(result["rows"]) == _HISTORY_LIMIT
+    assert [row["callback"] for row in result["rows"] if row["phase_start"]] == [1, 2]
+    assert result["rows"][-1]["callback"] == _HISTORY_LIMIT + 4
 
 
 def test_minimization_report_on_detached_alanine(alanine_molsys):
@@ -124,6 +209,7 @@ def test_minimization_report_on_detached_alanine(alanine_molsys):
     )
     assert result["molecular_system"] is not molecule
     assert result["report"]["stop_reason"] == "iteration_budget"
+    assert "optimizer_history" not in result["report"]
     np.testing.assert_array_equal(
         puw.get_value(molecule.get(coordinates=True), to_unit="nm"), before
     )

@@ -325,6 +325,7 @@ class _MolecularMechanicsTools:
         force_tolerance=None,
         max_iterations=0,
         return_report=False,
+        history_stride=None,
         update_view=True,
         skip_digestion=False,
     ):
@@ -341,6 +342,7 @@ class _MolecularMechanicsTools:
                 "force_tolerance": force_tolerance,
                 "max_iterations": max_iterations,
                 "return_report": return_report,
+                "history_stride": history_stride,
             },
             update_view,
             module="molecular_mechanics",
