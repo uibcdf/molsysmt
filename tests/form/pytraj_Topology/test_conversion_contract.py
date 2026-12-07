@@ -1,3 +1,7 @@
+from importlib.util import find_spec
+
+import pytest
+
 import molsysmt as msm
 from molsysmt.form.molsysmt_Topology.to_pytraj_Topology import (
     _pytraj_chain_id,
@@ -7,6 +11,12 @@ from molsysmt.form.molsysmt_Topology.to_pytraj_Topology import (
 
 def _edge_set(bond_pairs):
     return {tuple(sorted((int(atom1), int(atom2)))) for atom1, atom2 in bond_pairs}
+
+
+@pytest.fixture(scope="module")
+def pytraj_runtime():
+    if find_spec("pytraj") is None:
+        pytest.skip("PyTraj is not installed")
 
 
 def test_native_chain_identifier_is_text_for_pytraj(builder_pdb_molsys):
@@ -32,6 +42,7 @@ def test_pytraj_chain_identifier_abi_is_detected():
     assert not _pytraj_uses_text_chain_id(LegacyResidue)
 
 
+@pytest.mark.usefixtures("pytraj_runtime")
 def test_native_pytraj_roundtrip_preserves_representable_subset(builder_pdb_molsys):
     source = builder_pdb_molsys
 
@@ -63,6 +74,7 @@ def test_native_pytraj_roundtrip_preserves_representable_subset(builder_pdb_mols
     assert output.topology.n_chains == 0
 
 
+@pytest.mark.usefixtures("pytraj_runtime")
 def test_native_to_pytraj_subset_remaps_bonds(builder_pdb_molsys):
     pytraj_topology = msm.convert(
         builder_pdb_molsys,
@@ -74,6 +86,7 @@ def test_native_to_pytraj_subset_remaps_bonds(builder_pdb_molsys):
     assert _edge_set(pytraj_topology.bond_indices) == {(0, 1)}
 
 
+@pytest.mark.usefixtures("pytraj_runtime")
 def test_pytraj_to_native_subset_remaps_bonds(builder_pdb_molsys):
     pytraj_topology = msm.convert(
         builder_pdb_molsys,
@@ -93,6 +106,7 @@ def test_pytraj_to_native_subset_remaps_bonds(builder_pdb_molsys):
     ) == {(0, 1)}
 
 
+@pytest.mark.usefixtures("pytraj_runtime")
 def test_pytraj_get_uses_native_topology_pipe(builder_pdb_molsys):
     pytraj_topology = msm.convert(
         builder_pdb_molsys,
