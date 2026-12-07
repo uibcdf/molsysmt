@@ -29,13 +29,16 @@ the revision and environment that produced them.
 
 ### 1. Expand MDTraj HDF5 and AMBER conversion tests
 
-Start with the declared `file:h5` and `mdtraj.HDF5TrajectoryFile` routes
-to native topology, structures and molecular systems, plus the registered
-H5MSM write route. Extend the existing count, selection and OpenMM controls
-with cases for partial atom selections and reordered or repeated structures.
-Check the returned form, original atom identifiers, topology correspondence,
-coordinate values and units, and any time or box data supplied by the input.
-Check file ownership for open readers and keep the input bytes intact.
+On 2026-12-07, the Linux/Python 3.14.10 profile with MDTraj 1.11.2 passed all
+14 direct and public cases for the seven selected HDF5 routes. Both input
+forms were tested with native topology, structures and molecular systems.
+The file form was also tested with H5MSM output. A provider-written fixture
+checks atom names, stored group IDs, bond correspondence, coordinates, time
+and boxes in structure order `[2, 0, 2]` with atom selection `[1, 3]`.
+The MDTraj writer omits atom serials from its embedded topology. The tests
+also verify open-reader position and unchanged source bytes. The focused
+campaign passed 75 tests, including the conversion partition check.
+[HDF5 conversion cases](../tests/conversion_truth/test_declared_mdtraj_hdf5_edges.py) ·
 [Structure counts](../tests/conversion_truth/test_mdtraj_file_structure_count.py) ·
 [Selected adapters](../tests/conversion_truth/test_selected_external_adapters.py)
 
@@ -46,7 +49,7 @@ check that unsupported selections are rejected before writing. Use the
 existing AMBER import and parameter-inheritance controls as references.
 Exercise each new edge through the registered adapter and `convert()`.
 Update the profile partition and record the executed cases. The current
-profile selects 250 of 590 declared edges. PyTraj's three optional checks
+profile selects 257 of 590 declared edges. PyTraj's three optional checks
 remain available in a profile with PyTraj installed.
 [AMBER reader selection](../tests/form/file_prmtop/test_openmm_reader_selection.py) ·
 [Conversion coverage #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) ·

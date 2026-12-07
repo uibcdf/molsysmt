@@ -4,8 +4,9 @@
 This command checks the plan and accepted unexecuted debt, not execution. Run
 ``test_declared_native_edges.py``, ``test_declared_h5msm_edges.py``,
 ``test_declared_pdb_edges.py``, ``test_declared_docking_edges.py`` and
-``test_declared_gro_edges.py``, ``test_declared_trajectory_edges.py`` and
-``test_declared_cif_edges.py`` under ``tests/conversion_truth`` for execution evidence.
+``test_declared_gro_edges.py``, ``test_declared_trajectory_edges.py``,
+``test_declared_cif_edges.py`` and ``test_declared_mdtraj_hdf5_edges.py`` under
+``tests/conversion_truth`` for execution evidence.
 """
 
 from __future__ import annotations

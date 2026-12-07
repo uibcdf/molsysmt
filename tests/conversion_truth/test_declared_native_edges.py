@@ -23,10 +23,13 @@ from tests.form.file_prmtop.test_openmm_reader_selection import (
 from tests.native.test_molsys import build_minimal_molsys
 
 CIF_FORMS = {"file:cif", "file:cif.gz", "file:bcif", "file:bcif.gz"}
+MDTRAJ_HDF5_FORMS = {"file:h5", "mdtraj.HDF5TrajectoryFile"}
 PLAN = read_plan()
 SELECTED_ADAPTER_EDGES = selected_adapter_edges | {amber_reader_edge}
 EXPLICIT_EDGES = {
-    tuple(edge) for edge in PLAN.get("explicit_edges", []) if edge[0] not in CIF_FORMS
+    tuple(edge)
+    for edge in PLAN.get("explicit_edges", [])
+    if edge[0] not in CIF_FORMS | MDTRAJ_HDF5_FORMS
 } - SELECTED_ADAPTER_EDGES
 # Disk/handler routes have explicit resource and schema fixtures in their own module.
 H5MSM_FORMS = {"file:h5msm", "molsysmt.H5MSMFileHandler"}
@@ -54,7 +57,7 @@ EDGES = sorted(
     for source, target in planned_edges(declared_edges(), PLAN)
     if (source, target) not in EXPLICIT_EDGES
     and (source, target) not in SELECTED_ADAPTER_EDGES
-    and source not in CIF_FORMS
+    and source not in CIF_FORMS | MDTRAJ_HDF5_FORMS
     and not (
         {source, target}
         & (H5MSM_FORMS | PDB_FORMS | DOCKING_FORMS | GRO_FORMS | TRAJECTORY_FORMS)
@@ -319,6 +322,9 @@ def test_execution_modules_cover_the_selected_graph_once():
     )
     from tests.conversion_truth.test_declared_gro_edges import EDGES as gro_edges
     from tests.conversion_truth.test_declared_h5msm_edges import EDGES as disk_edges
+    from tests.conversion_truth.test_declared_mdtraj_hdf5_edges import (
+        EDGES as mdtraj_hdf5_edges,
+    )
     from tests.conversion_truth.test_declared_pdb_edges import EDGES as pdb_edges
     from tests.conversion_truth.test_declared_trajectory_edges import (
         EDGES as trajectory_edges,
@@ -334,6 +340,7 @@ def test_execution_modules_cover_the_selected_graph_once():
         set(docking_edges),
         set(gro_edges),
         set(trajectory_edges),
+        set(mdtraj_hdf5_edges),
     ]
     assert set.union(*partitions) == planned_edges(declared_edges(), PLAN)
     assert sum(map(len, partitions)) == len(set.union(*partitions))
