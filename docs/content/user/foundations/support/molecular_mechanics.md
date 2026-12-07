@@ -131,6 +131,10 @@ State contains selected observations, not the complete runtime/model. Deliberate
 engine in-place work retains the original model/platform and its distinct
 mutation semantics.
 
+OpenMM can store several initialized forces in one force group. Reading a
+selected group gives the combined energy of its assigned terms and uses
+the live coordinates, box and parameters.
+
 Atomic potential forces are the negative spatial gradient of the declared
 potential, normally expressed in kJ/(mol*nm). Selecting atoms filters the force
 result while retaining the complete physical environment. These forces exclude

@@ -266,6 +266,8 @@ class _MolecularMechanicsTools:
         engine="OpenMM",
         syntax="MolSysMT",
         skip_digestion=False,
+        *,
+        force_groups=None,
     ):
         from molsysmt.molecular_mechanics import get_potential_energy
 
@@ -278,6 +280,7 @@ class _MolecularMechanicsTools:
                 "engine": engine,
                 "syntax": syntax,
                 "skip_digestion": skip_digestion,
+                "force_groups": force_groups,
             },
         )
 

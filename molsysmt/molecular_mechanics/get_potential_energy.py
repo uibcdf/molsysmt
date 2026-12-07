@@ -15,6 +15,8 @@ def get_potential_energy(
     engine="OpenMM",
     syntax="MolSysMT",
     skip_digestion=False,
+    *,
+    force_groups=None,
 ):
     """
     Calculating the potential energy of a molecular system or selected subsystem.
@@ -46,6 +48,11 @@ def get_potential_energy(
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    force_groups : int, array-like of int, set of int or None, default=None
+        Group indices from 0 to 31 on a live OpenMM Context or Simulation.
+        One scalar energy sums contributions from the requested groups.
+        Repeated indices count once and an empty collection returns zero.
+        None requests the total. Requires selection='all' and decomposition=False.
 
     Returns
     -------
@@ -58,6 +65,10 @@ def get_potential_energy(
 
     Raises
     ------
+    ArgumentError
+        If force group indices are invalid or the source is not a live OpenMM model.
+    ArgumentConflictError
+        If a force-group query also requests atom selection or per-force decomposition.
     ExecutionPlatformUnavailableError
         If a recognized execution platform is not registered by the engine.
     ArgumentChoiceError
@@ -81,6 +92,12 @@ def get_potential_energy(
     the same force appear under one key. Models constructed for the calculation
     can use a separate evaluation Context when their groups overlap.
 
+    Explicit force-group queries use the initialized Context directly.
+    Multiple forces can contribute to a group. Reciprocal-space terms count
+    in the group assigned by OpenMM, including a separate reciprocal group
+    when configured. The query preserves the model, its active state and
+    its force assignments.
+
     .. versionadded:: 1.0.0
     """
 
@@ -88,6 +105,39 @@ def get_potential_energy(
 
     if engine == "OpenMM":
         form_in = get_form(molecular_system)
+
+        if force_groups is not None:
+            from molsysmt._private.smonitor import ArgumentConflictError, ArgumentError
+
+            caller = "molsysmt.molecular_mechanics.get_potential_energy"
+            if form_in not in ("openmm.Context", "openmm.Simulation"):
+                raise ArgumentError(
+                    "force_groups",
+                    value=force_groups,
+                    caller=caller,
+                    message="force_groups requires a live OpenMM Context or Simulation.",
+                )
+            if decomposition:
+                raise ArgumentConflictError(
+                    "force_groups",
+                    "decomposition",
+                    caller=caller,
+                    reason="Force-group selection returns one energy for the requested groups.",
+                )
+            if not is_all(selection):
+                raise ArgumentConflictError(
+                    "force_groups",
+                    "selection",
+                    caller=caller,
+                    reason="Force-group selection reads the complete live atom inventory.",
+                )
+            context = (
+                molecular_system
+                if form_in == "openmm.Context"
+                else molecular_system.context
+            )
+            state = context.getState(getEnergy=True, groups=force_groups or 0)
+            return puw.standardize(state.getPotentialEnergy())
 
         if form_in == "openmm.Context":
             if is_all(selection):

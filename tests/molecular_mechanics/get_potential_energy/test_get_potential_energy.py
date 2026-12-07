@@ -180,6 +180,11 @@ def test_simulation_decomposition_uses_reciprocal_group_and_refuses_overlap(shar
     context = simulation.context
     context.setPositions([[0, 0, 0], [0.5, 0, 0]] * mm.unit.nanometer)
     total = context.getState(getEnergy=True).getPotentialEnergy()
+    reciprocal = context.getState(getEnergy=True, groups={7}).getPotentialEnergy()
+    assert puw.get_value(
+        msm.molecular_mechanics.get_potential_energy(simulation, force_groups=[7]),
+        to_unit="kJ/mol",
+    ) == pytest.approx(reciprocal.value_in_unit(mm.unit.kilojoule_per_mole))
     if shared:
         with pytest.raises(NotImplementedMethodError, match="overlapping force groups"):
             msm.molecular_mechanics.get_potential_energy(simulation, decomposition=True)
@@ -197,6 +202,66 @@ def test_simulation_decomposition_uses_reciprocal_group_and_refuses_overlap(shar
     assert nonbonded.getReciprocalSpaceForceGroup() == 7
     assert bond.getForceGroup() == group
     assert context.getState(getEnergy=True).getPotentialEnergy() == total
+
+
+def test_force_groups_read_shared_physical_forces_and_a_live_restraint():
+    import molsysmt as msm
+
+    mm = pytest.importorskip("openmm")
+    from openmm import unit
+
+    system = _two_particles(mm)
+    for value, name in ((3, "physical one"), (2, "physical two")):
+        force = _custom_bond(mm, str(value), name, 0)
+        force.addBond(0, 1, [])
+        system.addForce(force)
+    context = mm.Context(
+        system, mm.VerletIntegrator(0.001), mm.Platform.getPlatformByName("Reference")
+    )
+    context.setPositions([[0, 0, 0], [0.5, 0, 0]] * unit.nanometer)
+    context.setVelocities(np.full((2, 3), 0.1) * unit.nanometer / unit.picosecond)
+    pinning = msm.third_party.openmm.forces
+    force = pinning.pin_atoms(context, selection=[0], force_group=31, pbc=False)
+    pinning.set_pinned_atom_centers(
+        context, force, [0], puw.quantity([[0.1, 0, 0]], "nm")
+    )
+    before = context.getState(getPositions=True, getVelocities=True, getParameters=True)
+    read = msm.molecular_mechanics.get_potential_energy
+    for groups, expected in (([0], 5), (31, 25), ((31, 0, 31), 30), ([], 0)):
+        assert puw.get_value(read(context, force_groups=groups), to_unit="kJ/mol") == (
+            pytest.approx(expected)
+        )
+    assert puw.get_value(read(context), to_unit="kJ/mol") == pytest.approx(30)
+    after = context.getState(getPositions=True, getVelocities=True, getParameters=True)
+    np.testing.assert_array_equal(
+        after.getPositions(asNumpy=True), before.getPositions(asNumpy=True)
+    )
+    np.testing.assert_array_equal(
+        after.getVelocities(asNumpy=True), before.getVelocities(asNumpy=True)
+    )
+    assert dict(after.getParameters()) == dict(before.getParameters())
+    assert [force.getForceGroup() for force in system.getForces()] == [0, 0, 31]
+
+
+def test_force_groups_reject_incompatible_sources_and_selections():
+    import molsysmt as msm
+    from molsysmt._private.smonitor import ArgumentConflictError, ArgumentError
+
+    mm = pytest.importorskip("openmm")
+    system = _two_particles(mm)
+    read = msm.molecular_mechanics.get_potential_energy
+    with pytest.raises(ArgumentError, match="live OpenMM"):
+        read(system, force_groups=[0])
+    context = mm.Context(
+        system, mm.VerletIntegrator(0.001), mm.Platform.getPlatformByName("Reference")
+    )
+    for invalid in (-1, 32, True, [None], [[0]], ["0"]):
+        with pytest.raises(ArgumentError, match="force_groups"):
+            read(context, force_groups=invalid)
+    with pytest.raises(ArgumentConflictError, match="force_groups"):
+        read(context, force_groups=[0], selection=[0])
+    with pytest.raises(ArgumentConflictError, match="force_groups"):
+        read(context, force_groups=[0], decomposition=True)
 
 
 def test_decomposition_refuses_a_context_with_unassigned_live_energy():
