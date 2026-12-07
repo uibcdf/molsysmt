@@ -128,6 +128,12 @@ objective and can show when the penalty strength changes. The final distance
 error describes the projected output structure and can be much smaller than
 the error at the last optimizer callback.
 
+A live dynamics interval uses the integrator, state and parameters of the
+existing simulation. A thermal velocity draw changes its initial velocities.
+Its seed and the stochastic integrator's seed control separate operations.
+An endpoint snapshot retains the engine's particle order. To transfer it to a
+native model, carry forward the preparation atom map and the assigned state.
+
 Independent work on a live engine object requires a supported copy operation
 before optimization. Existing OpenMM Context/Simulation copy adapters are
 currently unsupported, so such requests fail without changing the source; an

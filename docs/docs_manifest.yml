@@ -675,6 +675,10 @@ sections:
             description: Native minimization ownership and units, preflight engine-copy refusal including explicit/composite outputs, deliberate engine in-place editing, and scientific interpretation limits.
             file: docs/content/user/tools/molecular_mechanics/potential_energy_minimization.ipynb
             agents_file: docs/content/user/tools/molecular_mechanics/potential_energy_minimization.ipynb.AGENTS.md
+          - name: run_steps
+            description: Bounded live OpenMM integration, explicit seeded velocity initialization, and endpoint ownership and correspondence.
+            file: docs/content/user/tools/molecular_mechanics/run_steps.md
+            agents_file: docs/content/user/tools/molecular_mechanics/run_steps.md.AGENTS.md
       - name: element
         path: docs/content/user/tools/element
         agents_file: docs/content/user/tools/element/AGENTS.md

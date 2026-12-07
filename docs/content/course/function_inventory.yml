@@ -28,6 +28,12 @@ molsysmt.molecular_mechanics.compare_amber_parameter_inheritance:
   summary: "Compares parameters of a mapped AMBER partner and the corresponding population in its reference model."
   doc_ref: "{func}`molsysmt.molecular_mechanics.compare_amber_parameter_inheritance`"
 
+molsysmt.molecular_dynamics.run_steps:
+  name: "msm.molecular_dynamics.run_steps"
+  first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"
+  summary: "Advances an initialized OpenMM Context or Simulation and returns its endpoint and a bounded run report."
+  doc_ref: "{func}`molsysmt.molecular_dynamics.run_steps`"
+
 molsysmt.physchem.get_area_buried:
   name: "msm.physchem.get_area_buried"
   first_introduced_in: "Path_Alzheimer/39_Physicochemical_Properties.ipynb"
