@@ -1585,6 +1585,20 @@
       "documentation": "docs/content/user/tools/pbc",
       "contract_tests": "tests/pbc"
     },
+    "molsysmt.pbc.get_crystal_symmetry": {
+      "stability": "experimental",
+      "introduced": "1.0.0",
+      "owner": "pbc",
+      "documentation": "docs/content/user/tools/pbc/crystal_neighbors.md",
+      "contract_tests": "tests/pbc/test_crystal_neighbors.py"
+    },
+    "molsysmt.pbc.get_crystal_neighbors": {
+      "stability": "experimental",
+      "introduced": "1.0.0",
+      "owner": "pbc",
+      "documentation": "docs/content/user/tools/pbc/crystal_neighbors.md",
+      "contract_tests": "tests/pbc/test_crystal_neighbors.py"
+    },
     "molsysmt.pbc.get_box_from_lengths_and_angles": {
       "stability": "stable",
       "introduced": "pre-1.0",

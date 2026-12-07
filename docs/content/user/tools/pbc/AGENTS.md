@@ -12,6 +12,7 @@ Houses tutorial units for periodic boundary condition operations, box dimensions
 - `get_angles_from_box.ipynb` ➔ `get_angles_from_box.ipynb.AGENTS.md`
 - `get_box_from_lengths_and_angles.ipynb` ➔ `get_box_from_lengths_and_angles.ipynb.AGENTS.md`
 - `get_box_with_shape.ipynb` ➔ `get_box_with_shape.ipynb.AGENTS.md`
+- `crystal_neighbors.md` ➔ `crystal_neighbors.md.AGENTS.md`
 - `get_lengths_and_angles_from_box.ipynb` ➔ `get_lengths_and_angles_from_box.ipynb.AGENTS.md`
 - `get_lengths_from_box.ipynb` ➔ `get_lengths_from_box.ipynb.AGENTS.md`
 - `get_shape_from_angles.ipynb` ➔ `get_shape_from_angles.ipynb.AGENTS.md`

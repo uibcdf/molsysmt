@@ -489,6 +489,10 @@ sections:
           - name: get_box_from_lengths_and_angles
             file: docs/content/user/tools/pbc/get_box_from_lengths_and_angles.ipynb
             agents_file: docs/content/user/tools/pbc/get_box_from_lengths_and_angles.ipynb.AGENTS.md
+          - name: crystal_neighbors
+            description: PDB crystal operations and bounded, mapped neighboring atom occurrences.
+            file: docs/content/user/tools/pbc/crystal_neighbors.md
+            agents_file: docs/content/user/tools/pbc/crystal_neighbors.md.AGENTS.md
       - name: physchem
         path: docs/content/user/tools/physchem
         agents_file: docs/content/user/tools/physchem/AGENTS.md

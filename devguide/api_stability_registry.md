@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 188 |
+| experimental | 190 |
 | outside-contract | 13 |
 | deprecated lifecycle | 0 |
 
@@ -224,6 +224,8 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.pbc.get_angles_from_box` | stable | active | pre-1.0 |
 | `molsysmt.pbc.get_box_from_lengths_and_angles` | stable | active | pre-1.0 |
 | `molsysmt.pbc.get_box_with_shape` | stable | active | pre-1.0 |
+| `molsysmt.pbc.get_crystal_neighbors` | experimental | active | 1.0.0 |
+| `molsysmt.pbc.get_crystal_symmetry` | experimental | active | 1.0.0 |
 | `molsysmt.pbc.get_lengths_and_angles_from_box` | stable | active | pre-1.0 |
 | `molsysmt.pbc.get_lengths_from_box` | stable | active | pre-1.0 |
 | `molsysmt.pbc.get_shape_from_angles` | stable | active | pre-1.0 |

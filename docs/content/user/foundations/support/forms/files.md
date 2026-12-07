@@ -63,6 +63,11 @@ or fails. Reading coordinates does not establish complete connectivity, bond
 orders or a protonation state. See {ref}`Tutorial_Form_file_pdb` and
 {ref}`cookbook-pdb-connectivity-policy`.
 
+The original PDB file and its parsed handler also expose explicit
+crystallographic SMTRY records and unit-cell vectors. Keep the original PDB
+source when you need these crystal-image operators. The biological assembly
+records describe a separate set of transformations.
+
 The native SDF adapter retains all explicitly drawn hydrogens, ordinary and
 explicit aromatic bonds, formal charges, supported radical counts, isotopes
 and coordinates. V3000 also retains coordination relationships and endpoint

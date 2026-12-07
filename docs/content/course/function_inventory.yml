@@ -34,6 +34,18 @@ molsysmt.molecular_dynamics.run_steps:
   summary: "Advances an initialized OpenMM Context or Simulation and returns its endpoint and a bounded run report."
   doc_ref: "{func}`molsysmt.molecular_dynamics.run_steps`"
 
+molsysmt.pbc.get_crystal_symmetry:
+  name: "msm.pbc.get_crystal_symmetry"
+  first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"
+  summary: "Reads explicitly declared Cartesian crystal operations and the source cell basis from PDB."
+  doc_ref: "{func}`molsysmt.pbc.get_crystal_symmetry`"
+
+molsysmt.pbc.get_crystal_neighbors:
+  name: "msm.pbc.get_crystal_neighbors"
+  first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"
+  summary: "Enumerates nearby crystal images in a finite shell and retains their source atom indices and transformation identities."
+  doc_ref: "{func}`molsysmt.pbc.get_crystal_neighbors`"
+
 molsysmt.physchem.get_area_buried:
   name: "msm.physchem.get_area_buried"
   first_introduced_in: "Path_Alzheimer/39_Physicochemical_Properties.ipynb"

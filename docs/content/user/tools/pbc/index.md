@@ -5,6 +5,7 @@
 | [Get angles from box](get_angles_from_box.ipynb) | Getting the angles of a PBC box |
 | [Get box from lengths and angles](get_box_from_lengths_and_angles.ipynb) | Getting the PBC box defined by its lengths and angles |
 | [Get box with shape](get_box_with_shape.ipynb) | Constructing a PBC box matrix for a given shape |
+| [Crystal symmetry and neighbors](crystal_neighbors.md) | Reading crystallographic operations and mapping neighboring images |
 | [Get lengths and angles from box](get_lengths_and_angles_from_box.ipynb) | Getting the lengths and angles of a PBC box |
 | [Get lengths from box](get_lengths_from_box.ipynb) | Getting the lengths of a PBC box |
 | [Get shape from angles](get_shape_from_angles.ipynb) | Getting the shape of a PBC box defined by its angles |
@@ -58,6 +59,7 @@ basis reduction. See {ref}`Exporting a periodic box to OpenMM <Tutorial_OpenMM_p
    get_angles_from_box.ipynb
    get_box_from_lengths_and_angles.ipynb
    get_box_with_shape.ipynb
+   crystal_neighbors.md
    get_lengths_and_angles_from_box.ipynb
    get_lengths_from_box.ipynb
    get_shape_from_angles.ipynb
