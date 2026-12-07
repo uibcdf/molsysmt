@@ -32,6 +32,11 @@ standard model definitions. A future engine translates the same physical
 choices within its own adapter or refuses unsupported combinations. OpenMM
 resources and force classes are not part of the native mechanics model.
 
+Execution properties belong to a particular engine context. When constructing
+an OpenMM Context, use `platform` to choose the engine platform and
+`platform_properties` for its per-context settings. Read the effective
+properties from the returned platform.
+
 ---
 
 ## Non-Bonded and Continuum Solvent Settings

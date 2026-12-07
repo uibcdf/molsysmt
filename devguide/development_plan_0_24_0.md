@@ -67,6 +67,17 @@ profile with PyTraj installed.
 [Conversion coverage #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) ·
 [AMBER parameter inheritance #711](https://git.uibcdf.org/MolI/molsysmt/issues/711)
 
+OpenMM Context conversion also accepts per-context platform properties.
+The Linux/Python 3.14 CPU checks verify the effective properties and
+unchanged platform defaults. The existing Conda Python 3.12 runtime with
+OpenMM 8.6.1 and NVRTC 12.9 verified CUDA double precision on logical
+device zero for all three OBC2/ACE models across structure order
+`[3, 0, 2, 1]`. All 36 role energies were evaluated and the 12 signed
+terms matched the archived CUDA values exactly. The separate shared Python
+3.14 runtime has NVRTC 13.5 and its CUDA initialization returned
+`CUDA_ERROR_UNSUPPORTED_PTX_VERSION` with Ixtlilton's 580.178.04 driver.
+[Per-context platform properties #715](https://git.uibcdf.org/MolI/molsysmt/issues/715)
+
 ### 2. Continue the loop recovery comparison
 
 Use the recorded Python 3.12 profiles for ProMod3 and the pinned PATCHR

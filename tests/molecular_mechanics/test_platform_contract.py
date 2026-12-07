@@ -30,6 +30,66 @@ def test_reference_energy_works_through_the_normal_public_boundary(alanine_molsy
     assert np.isfinite(msm.pyunitwizard.get_value(energy, to_unit="kJ/mol"))
 
 
+@pytest.mark.parametrize(
+    "form", ["openmm.System", "openmm.Topology", "molsysmt.MolSys"]
+)
+def test_context_properties_are_applied_without_changing_platform_defaults(
+    alanine_molsys, form
+):
+    native = msm.extract(alanine_molsys, structure_indices=0)
+    source = msm.convert(native, to_form=form)
+    cpu = openmm.Platform.getPlatformByName("CPU")
+    previous = cpu.getPropertyDefaultValue("Threads")
+    threads = "2" if previous == "1" else "1"
+    options = {"Threads": threads, "DeterministicForces": "true"}
+
+    context = msm.convert(
+        source,
+        to_form="openmm.Context",
+        integrator=openmm.VerletIntegrator(0.001),
+        platform="CPU",
+        platform_properties=options,
+    )
+    active = context.getPlatform()
+    assert active.getName() == "CPU"
+    assert active.getPropertyValue(context, "Threads") == threads
+    assert active.getPropertyValue(context, "DeterministicForces") == "true"
+    assert cpu.getPropertyDefaultValue("Threads") == previous
+    assert options == {"Threads": threads, "DeterministicForces": "true"}
+
+
+@pytest.mark.parametrize(
+    "properties",
+    [[], {"Threads": 1}, {1: "value"}, {" ": "value"}],
+)
+def test_invalid_platform_properties_fail_at_the_public_boundary(properties):
+    from molsysmt._private.smonitor import ArgumentError
+
+    system = openmm.System()
+    system.addParticle(12)
+    with pytest.raises(ArgumentError, match="platform_properties"):
+        msm.convert(
+            system,
+            to_form="openmm.Context",
+            platform="CPU",
+            platform_properties=properties,
+        )
+
+
+def test_property_for_another_platform_names_the_selected_platform():
+    from molsysmt._private.smonitor import ArgumentError
+
+    system = openmm.System()
+    system.addParticle(12)
+    with pytest.raises(ArgumentError, match="Reference.*Precision"):
+        msm.convert(
+            system,
+            to_form="openmm.Context",
+            platform="Reference",
+            platform_properties={"Precision": "double"},
+        )
+
+
 @pytest.mark.parametrize("model", [None, "OBC1", "OBC2"])
 def test_cpu_reference_energy_parity_preserves_units_and_source(alanine_molsys, model):
     puw = msm.pyunitwizard

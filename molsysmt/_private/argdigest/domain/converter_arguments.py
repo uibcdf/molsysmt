@@ -907,6 +907,7 @@ CONVERTER_ARGUMENTS = {
         "integrator",
         "non_bonded_method",
         "platform",
+        "platform_properties",
         "skip_digestion",
         "structure_indices",
         "switch_distance",

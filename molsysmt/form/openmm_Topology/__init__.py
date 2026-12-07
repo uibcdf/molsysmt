@@ -50,5 +50,6 @@ _convert_to = {
 }
 
 _conversion_opt_kwargs = {
+    "openmm.Context": ["platform_properties"],
     "openmm.Simulation": ["collisions_rate", "integration_timestep"],
 }

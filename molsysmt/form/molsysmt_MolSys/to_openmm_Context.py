@@ -23,6 +23,7 @@ def to_openmm_Context(
     *,
     chemical_state="reference",
     box_basis="preserve",
+    platform_properties=None,
 ):
     """
     Converting from molsysmt.MolSys to openmm.Context.
@@ -74,6 +75,8 @@ def to_openmm_Context(
     box_basis : {'preserve', 'reduce'}, default='preserve'
         'reduce' uses an equivalent basis for a single already aligned periodic box.
         Positions stay in the input Cartesian axes.
+    platform_properties : mapping of str to str or None, default=None
+        OpenMM properties applied when constructing this Context.
 
     Returns
     -------
@@ -124,6 +127,7 @@ def to_openmm_Context(
         friction=friction,
         time_step=time_step,
         platform=platform,
+        platform_properties=platform_properties,
         skip_digestion=True,
     )
 

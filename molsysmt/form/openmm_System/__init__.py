@@ -31,3 +31,5 @@ _convert_to = {
     "openmm.System": "to_openmm_System",
     "openmm.Context": "to_openmm_Context",
 }
+
+_conversion_opt_kwargs = {"openmm.Context": ["platform_properties"]}

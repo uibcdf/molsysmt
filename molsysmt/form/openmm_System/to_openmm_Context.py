@@ -15,6 +15,8 @@ def to_openmm_Context(
     time_step="2 femtoseconds",
     platform="CUDA",
     skip_digestion=False,
+    *,
+    platform_properties=None,
 ):
     """
     Converting from openmm.System to openmm.Context.
@@ -46,6 +48,10 @@ def to_openmm_Context(
         No different platform is selected on failure.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    platform_properties : mapping of str to str or None, default=None
+        OpenMM properties for this Context, such as CUDA Precision and
+        DeviceIndex. Read the effective values with the returned Context's
+        platform. The platform defaults stay in effect for omitted properties.
 
     Returns
     -------
@@ -59,6 +65,7 @@ def to_openmm_Context(
     import openmm as mm
 
     from molsysmt import pyunitwizard as puw
+    from molsysmt._private.smonitor import ArgumentError
     from molsysmt.form.openmm_Context import set_coordinates_to_atom
 
     if integrator == "Langevin":
@@ -70,16 +77,34 @@ def to_openmm_Context(
 
     from molsysmt.third_party.openmm.platforms._resolve import resolve_platform
 
-    platform = resolve_platform(
-        platform, "molsysmt.form.openmm_System.to_openmm_Context"
-    )
+    caller = "molsysmt.form.openmm_System.to_openmm_Context"
+    platform = resolve_platform(platform, caller)
+    context_arguments = (item, integrator, platform)
+    if platform_properties:
+        unsupported = set(platform_properties) - set(platform.getPropertyNames())
+        if unsupported:
+            raise ArgumentError(
+                "platform_properties",
+                caller=caller,
+                value=platform_properties,
+                message=(
+                    f"OpenMM platform {platform.getName()!r} does not recognize "
+                    f"properties {sorted(unsupported)}."
+                ),
+            )
+        context_arguments += (platform_properties,)
 
     try:
-        context = mm.Context(item, integrator, platform)
+        context = mm.Context(*context_arguments)
     except mm.OpenMMException as error:
         if "already bound to a context" in str(error).lower():
             error.add_note(
                 "Supply a separate unbound Integrator for each OpenMM Context."
+            )
+        if platform_properties:
+            error.add_note(
+                f"The Context was requested on OpenMM platform {platform.getName()!r} "
+                f"with platform properties {sorted(platform_properties)}."
             )
         raise
 
