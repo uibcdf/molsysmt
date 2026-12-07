@@ -153,11 +153,6 @@ def identity_attribution(software_version):
 
 def biopython_reference(software_version):
     """Describe the provider version that actually executed the alignment."""
-    return dict(
-        id=f"software:biopython:{software_version}",
-        type="software",
-        title="Biopython",
-        version=software_version,
-        url="https://biopython.org/",
-        roles=["executed_software"],
-    )
+    from molsysmt._private.scientific_attribution import executed_software_reference
+
+    return executed_software_reference("biopython", software_version)

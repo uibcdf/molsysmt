@@ -63,7 +63,6 @@ _TIER_1_FORMS = (
     "molsysmt.ViewerJSON",
     "molsysviewer.MolSysView",
     "networkx.Graph",
-    "nglview.NGLWidget",
     "openff.Molecule",
     "openff.Topology",
     "openmm.AmberInpcrdFile",

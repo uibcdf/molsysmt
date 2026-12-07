@@ -9,6 +9,14 @@ the destination structure explicitly. MolSysMT checks axis compatibility; you
 remain responsible for declaring that the atom positions refer to the same
 atoms in the same order.
 
+For an already parameterized AMBER model, use the returned
+`output_to_source_atom_indices` to gather coordinates in particle order.
+Read the structures in the same order supplied during import so each row
+retains its original structure index.
+For a partner supplied as another AMBER file, check parameter inheritance
+against the imported reference model before computing energy differences.
+See {ref}`Mapped AMBER import <Tutorial_Import_Amber_Model>`.
+
 ```python
 import numpy as np
 import molsysmt as msm

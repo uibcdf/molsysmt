@@ -19,14 +19,14 @@ source_supplied = []
 [[environments]]
 path = "devtools/conda-envs/development_env.yaml"
 source_supplied = []
-optional_required = ["mdtraj", "pyparsing", "openmm", "pdbfixer", "mdanalysis", "rdkit", "parmed", "biopython", "nglview"]
+optional_required = ["mdtraj", "pyparsing", "openmm", "pdbfixer", "mdanalysis", "rdkit", "parmed", "biopython"]
 # Capability names only; package and channel are owned by the DepDigest registry.
 conda_provider_required = ["pytraj", "openff.toolkit", "openff.units"]
 
 [[environments]]
 path = "devtools/conda-envs/test_env.yaml"
 source_supplied = ["argdigest", "depdigest", "smonitor", "pyunitwizard", "molsysviewer"]
-optional_required = ["mdtraj", "pyparsing", "openmm", "pdbfixer", "mdanalysis", "rdkit", "parmed", "biopython", "nglview"]
+optional_required = ["mdtraj", "pyparsing", "openmm", "pdbfixer", "mdanalysis", "rdkit", "parmed", "biopython"]
 conda_provider_required = ["pytraj", "openff.toolkit", "openff.units"]
 
 [[environments]]
@@ -44,6 +44,14 @@ reason = "Build bootstrap only; it does not install the MolSysMT runtime."
 [[excluded_environments]]
 path = "devtools/conda-envs/importable_env.yaml"
 reason = "Installs the published MolSysMT package with normal dependency resolution."
+
+[[excluded_environments]]
+path = "devtools/conda-envs/promod3_env.yaml"
+reason = "Optional ProMod3 overlay applied to an existing Python 3.12 MolSysMT environment."
+
+[[excluded_environments]]
+path = "devtools/conda-envs/patchr_env.yaml"
+reason = "Optional CUDA/PATCHR overlay applied to an existing Python 3.12 MolSysMT environment."
 
 [workflow_sources]
 controlled = [

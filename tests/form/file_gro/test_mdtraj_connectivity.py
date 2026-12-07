@@ -174,10 +174,10 @@ def test_gro_native_separates_consecutive_different_groups_with_same_label(tmp_p
     assert result.atoms.group_index.tolist() == [0, 1]
 
 
-def test_bundled_nglview_gro_uses_native_connectivity():
+def test_bundled_rhodopsin_gro_uses_native_connectivity():
     pytest.importorskip("mdtraj")
     topology = msm.convert(
-        msm.systems["nglview"]["md_1u19.gro"],
+        msm.systems["rhodopsin"]["md_1u19.gro"],
         to_form="mdtraj.Topology",
     )
     assert topology.n_atoms == 5547

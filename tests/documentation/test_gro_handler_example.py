@@ -92,7 +92,7 @@ def test_bundled_gro_example_keeps_copy_units_and_deposited_coordinates(
 ):
     blocks = re.findall(r"```python\n(.*?)\n```", PAGE.read_text(), re.S)
     assert len(blocks) == 1
-    path = Path(msm.systems["nglview"]["md_1u19.gro"])
+    path = Path(msm.systems["rhodopsin"]["md_1u19.gro"])
     original = path.read_bytes()
     lines = original.decode().splitlines()
     expected = np.array(

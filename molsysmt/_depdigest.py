@@ -22,7 +22,6 @@ LIBRARIES = {
         "conda": "ambertools",
         "channel": "conda-forge",
     },
-    "nglview": {"type": "soft", "pypi": "nglview"},
     "molsysviewer": {
         "type": "hard",
         "pypi": None,
@@ -30,6 +29,19 @@ LIBRARIES = {
         "channel": "uibcdf",
     },
     "pdbfixer": {"type": "soft", "pypi": "pdbfixer"},
+    "promod3": {
+        "type": "soft",
+        "pypi": None,
+        "conda": "promod3",
+        "channel": "bioconda",
+    },
+    "ost": {
+        "type": "soft",
+        "pypi": None,
+        "conda": "openstructure",
+        "channel": "bioconda",
+    },
+    "boltz.patchr_cli": {"type": "soft", "pypi": None, "conda": None},
     "Bio": {"type": "soft", "pypi": "biopython", "conda": "biopython"},
     "rdkit": {"type": "soft", "pypi": "rdkit"},
     "openff.toolkit": {
@@ -82,7 +94,6 @@ MAPPING = {
     "MDAnalysis_Topology": "MDAnalysis",
     "MDAnalysis_AtomGroup": "MDAnalysis",
     "MDAnalysis_topology_PDBParser": "MDAnalysis",
-    "nglview_NGLWidget": "nglview",
     "molsysviewer_MolSysView": "molsysviewer",
     "rdkit_Mol": "rdkit",
     "string_smiles": "rdkit",

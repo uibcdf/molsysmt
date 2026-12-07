@@ -48,6 +48,7 @@ def to_molsysmt_MolSys(
     hydrogen removal, default implicit-hydrogen inference, CIP assignment or Kekule
     aromaticity perception. Explicit stereo_engine='rdkit' invokes the public
     CIP tool before atom extraction, retaining every source hydrogen atom.
+    Integer orders 1, 2 and 3 retain explicit order evidence in ChemicalStates.
     V3000 coordination type 9 becomes a dative relationship. The first source
     endpoint is the donor and the second is the acceptor, following the adapter's
     direction convention; electronic donor suitability is not inferred. These

@@ -45,5 +45,4 @@ _convert_to = {
     "openmm.PDBFile": "to_openmm_PDBFile",
     "string:pdb_text": "to_string_pdb_text",
     "string:amino_acids_1": "to_string_amino_acids_1",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
 }

@@ -4,18 +4,8 @@ form_info = ["", ""]
 
 
 def _extract_pdb_id(item):
-    """Return the bare 4-character PDB ID from any accepted input variant.
-
-    The canonical form is the plain 4-character code (e.g. '181L') or
-    'pdb_id:181L'. The 'pdb:' prefix is accepted as a user-friendliness
-    fallback only — it is NOT an official MolSysMT syntax and must NOT be
-    documented or promoted as such.
-    """
-    lowered = item.lower()
-    for prefix in ("pdb_id:", "pdb:", "pdb_"):
-        if lowered.startswith(prefix):
-            return lowered[len(prefix) :]
-    return lowered
+    """Return the bare lowercase accession from an accepted PDB identifier."""
+    return _split_pdb_identifier(item)[1]
 
 
 piped_topological_attribute = "molsysmt.MolSys"
@@ -27,7 +17,7 @@ bonds_can_be_computed = True
 # Form metadata and export initialization must retain their established order.
 # The wildcard imports expose the form's getter and setter functions.
 # isort: off
-from .is_form import is_form  # noqa: E402
+from .is_form import _split_pdb_identifier, is_form  # noqa: E402
 
 from .attributes import attributes  # noqa: E402
 from .has_attribute import has_attribute  # noqa: E402
@@ -64,5 +54,4 @@ _convert_to = {
     "openmm.Topology": "to_openmm_Topology",
     "openmm.PDBFile": "to_openmm_PDBFile",
     "string:pdb_text": "to_string_pdb_text",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
 }

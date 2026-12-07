@@ -24,6 +24,19 @@ MolSysMT manages execution through the `ChunkedExecutor` engine:
 
 ## Controlling Execution (`heavy_mode`)
 
+For explicit atom triplets and dihedral quartets on a native system or a
+modular H5MSM trajectory, the angle functions use the configuration context.
+The example reads at most two structures per coordinate block and keeps the
+dense angle array in memory. The budget includes both that answer and space
+for a work block.
+
+```python
+with msm.configure.context(heavy_mode="force", chunk_size=2):
+    angles = msm.structure.get_angles(
+        molsys, triplets=[[0, 1, 2]], structure_indices=[2, 0, 2]
+    )
+```
+
 The public chunked route is available for `get_center`, `get_rmsd`, `get_distances`, `get_radius_of_gyration` and `get_rmsf`, subject to each function's supported combinations. The experimental ionic detector also accepts a keyword-only `heavy_mode`, supporting native MolSys and H5MSM 0.5 paths with integer atom-index selections or `'all'`.
 
 ### Session Configuration vs. Function Override

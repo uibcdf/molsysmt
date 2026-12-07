@@ -40,7 +40,6 @@ _convert_to = {
     "molsysmt.MolSys": "to_molsysmt_MolSys",
     "molsysmt.Topology": "to_molsysmt_Topology",
     "molsysmt.Structures": "to_molsysmt_Structures",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
     "string:amino_acids_1": "to_string_amino_acids_1",
     "string:amino_acids_3": "to_string_amino_acids_3",
 }

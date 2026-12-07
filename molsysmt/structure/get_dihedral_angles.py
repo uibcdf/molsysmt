@@ -1,11 +1,7 @@
 import numpy as np
 from smonitor import signal
 
-from molsysmt import pyunitwizard as puw
-from molsysmt._private import rust_backend as _kernels
 from molsysmt._private.argdigest import arg_digest
-from molsysmt.basic import get
-from molsysmt.lib.structure._kernel_inputs import extract_coordinates_value_and_unit
 
 
 @signal(tags=["api", "structure"])
@@ -67,6 +63,11 @@ def get_dihedral_angles(
 
     Notes
     -----
+    Explicit quartets can stream native and H5MSM coordinates in structure
+    blocks with ``configure.context(heavy_mode="force", chunk_size=...)``.
+    The dense output and the coordinate workspace share the numerical budget.
+    Named requests first resolve quartets using topology and chemical states.
+
     MolSysMT's initial angle policy is radians, but an existing application or
     user policy takes precedence. For a numerical consumer requiring a specific
     unit, extract values explicitly, for example
@@ -115,72 +116,11 @@ def get_dihedral_angles(
                 angles_split.append(len(aux_dihedral_quartets))
         dihedral_quartets = np.concatenate(dihedral_quartets)
 
-    atom_indices = []
-    n_quartets = dihedral_quartets.shape[0]
-    aux_dihedral_quartets = np.zeros((n_quartets, 4), dtype=np.int64)
-    aux_dict = {}
-    mm = 0
-    for ii in range(n_quartets):
-        for jj in range(4):
-            kk = dihedral_quartets[ii, jj]
-            if kk in aux_dict:
-                aux_dihedral_quartets[ii, jj] = aux_dict[kk]
-            else:
-                aux_dict[kk] = mm
-                atom_indices.append(kk)
-                aux_dihedral_quartets[ii, jj] = mm
-                mm += 1
-    dihedral_quartets = aux_dihedral_quartets
-    del (aux_dict, aux_dihedral_quartets)
+    from ._angular_geometry import angular_geometry
 
-    coordinates = get(
-        molecular_system,
-        element="atom",
-        selection=atom_indices,
-        structure_indices=structure_indices,
-        coordinates=True,
+    angles = angular_geometry(
+        molecular_system, dihedral_quartets, structure_indices, pbc, use_gpu, width=4
     )
-
-    coordinates, length_unit = extract_coordinates_value_and_unit(coordinates)
-
-    if pbc:
-        box = get(
-            molecular_system,
-            element="system",
-            structure_indices=structure_indices,
-            box=True,
-        )
-
-        if box is not None:
-            if box[0] is not None:
-                box = np.asarray(
-                    puw.get_value(box, to_unit=length_unit), dtype=np.float64
-                )
-                angles = _kernels.get_mic_dihedral_angles(
-                    coordinates, box, dihedral_quartets
-                )
-                del (coordinates, box, dihedral_quartets)
-            else:
-                pbc = False
-        else:
-            pbc = False
-
-    if not pbc:
-        from molsysmt._private.gpu import resolve_use_gpu
-
-        payload = coordinates.shape[0] * dihedral_quartets.shape[0]
-        if resolve_use_gpu(use_gpu, payload):
-            from molsysmt.lib.structure.get_dihedral_angles_cuda import (
-                get_dihedral_angles as _gpu_dihedral,
-            )
-
-            angles = _gpu_dihedral(coordinates, dihedral_quartets)
-        else:
-            angles = _kernels.get_dihedral_angles(coordinates, dihedral_quartets)
-        del (coordinates, dihedral_quartets)
-
-    angles = puw.quantity(angles, "radians")
-    angles = puw.standardize(angles)
 
     if angles_split is None:
         output = angles

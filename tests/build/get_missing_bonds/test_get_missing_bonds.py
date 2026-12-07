@@ -18,7 +18,7 @@ def test_get_missing_bonds_molsysmt_MolSys_1():
     pytest.importorskip("pytraj")
 
     molsys = msm.convert(
-        msm.systems["nglview"]["md_1u19.pdb"], to_form="molsysmt.MolSys"
+        msm.systems["rhodopsin"]["md_1u19.pdb"], to_form="molsysmt.MolSys"
     )
     # This fixture is an Amber-prepared system; state labels are not CCD names.
     state_groups = molsys.topology.groups.index[

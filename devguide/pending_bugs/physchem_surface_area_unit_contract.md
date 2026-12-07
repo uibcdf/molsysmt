@@ -119,6 +119,20 @@ reverses these two ISA labels (ASN 17.87, GLN 19.53). Conflicting reproductions
 make the original table important; they are not a sufficient basis to correct
 either number here. No numerical change has been made.
 
+On 2 December 2026 a group-labeled comparison of all 20 public
+`get_surface_area(definition="collantes")` results at `809303713` with
+the accepted manuscript confirmed 18 matching ISA entries. Expressing the
+MolSysMT quantity in its provisional Å² convention recovered the table-scale
+numbers for this comparison. The only differences were ASN and GLN. The
+ECI comparison on the same groups identified a second reversal and a
+separate disagreement about leucine. [Application table, PDF page 35](https://nru.uncst.go.ug/server/api/core/bitstreams/259a5ab2-84d5-4741-9759-949926a3e99c/content#page=35) ·
+[ECI evidence and source digest](collantes_eci_charge_semantics.md#comparison-with-published-application-tables--2026-12-02) ·
+[Forgejo issue #61](https://git.uibcdf.org/MolI/molsysmt/issues/61)
+
+Both tables entered MolSysMT together in June 2020. The project's cited
+article and its likely intermediate transcription source are traced in
+[the historical source comparison](collantes_eci_charge_semantics.md#source-of-the-historical-tables).
+
 ## Implemented clarification
 
 The public docstring and table comments identify the original DOI/PMID,

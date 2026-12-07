@@ -1135,6 +1135,7 @@ class _StructureTools:
         in_place=False,
         engine="MolSysMT",
         *,
+        chemical_state="structure",
         skip_digestion=False,
         update_view=True,
     ):
@@ -1147,6 +1148,7 @@ class _StructureTools:
                 "dihedral_quartets": dihedral_quartets,
                 "angles": angles,
                 "blocks": blocks,
+                "chemical_state": chemical_state,
                 "structure_indices": structure_indices,
                 "pbc": pbc,
                 "in_place": in_place,
@@ -1169,6 +1171,7 @@ class _StructureTools:
         engine="MolSysMT",
         skip_digestion=False,
         *,
+        chemical_state="structure",
         update_view=True,
     ):
         from ._geometry import _run_geometry_transform
@@ -1180,6 +1183,7 @@ class _StructureTools:
                 "dihedral_quartets": dihedral_quartets,
                 "shifts": shifts,
                 "blocks": blocks,
+                "chemical_state": chemical_state,
                 "structure_indices": structure_indices,
                 "pbc": pbc,
                 "in_place": in_place,

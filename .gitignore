@@ -121,6 +121,7 @@ record.txt
 codex_session.sh
 
 # In This Library
+/local_data
 devtools/playground/*
 !devtools/playground/README.md
 !molsysmt/build/*

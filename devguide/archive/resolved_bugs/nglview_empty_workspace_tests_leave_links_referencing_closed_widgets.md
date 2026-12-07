@@ -7,7 +7,7 @@ closed: 2026-11-06
 severity: medium
 verification: reproduced
 area: [tests, basic]
-guard: tests/basic/view/test_empty_view_contract.py::test_closed_empty_ngl_workspace_keeps_later_widget_embedding_valid
+guard: tests/basic/view/test_empty_view_contract.py::test_nglview_routes_are_retired
 normative:
 blocked_by: []
 supersedes: []
@@ -62,3 +62,9 @@ this closeout. The new NMR guard belongs to the received source above.
 retain these independent profiles and their overlapping counts. Existing failed
 full-suite history, remaining version-matrix/installed gates and release authority
 are not changed by this bounded bug closure.
+
+## Guard retirement (2026-12-02)
+
+MolSysMT retired NGLView during 0.24 development. The original guard was
+`tests/basic/view/test_empty_view_contract.py::test_closed_empty_ngl_workspace_keeps_later_widget_embedding_valid`. Its replacement checks that MolSysMT rejects the retired
+viewer and conversion target and that the helper package is absent.

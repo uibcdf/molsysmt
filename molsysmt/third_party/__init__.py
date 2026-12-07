@@ -3,7 +3,6 @@ import importlib
 __all__ = [
     "tleap",
     "openmm",
-    "nglview",
 ]
 
 

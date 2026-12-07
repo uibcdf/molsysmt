@@ -25,11 +25,18 @@ spec.loader.exec_module(route)
 
 def test_staged_plan_is_bound_to_the_new_version():
     plan = route.read_plan()
-    assert plan["version"] == "1.0.0"
+    assert plan["version"] == "0.24.0"
     assert plan["route"] == "staged"
     assert plan["reason"].strip()
-    assert route.select_route("1.0.0", "workflow_dispatch") == "staged"
-    assert route.select_route("1.0.0", "release") == "staged"
+    for name, field in (
+        ("build_and_upload_conda_packages.yaml", "version"),
+        ("validate_conda_staging.yaml", "molsysmt_version"),
+    ):
+        workflow = yaml.safe_load(PROMOTION.with_name(name).read_text(encoding="utf-8"))
+        version = workflow[True]["workflow_dispatch"]["inputs"][field]["default"]
+        assert version == plan["version"]
+    assert route.select_route(plan["version"], "workflow_dispatch") == "staged"
+    assert route.select_route(plan["version"], "release") == "staged"
     with pytest.raises(ValueError, match="release plan is for"):
         route.select_route("9.9.9", "release")
 
@@ -41,7 +48,7 @@ def test_dispatch_command_emits_the_selected_route(tmp_path):
             sys.executable,
             str(ROUTE_FILE),
             "--version",
-            "1.0.0",
+            route.read_plan()["version"],
             "--event",
             "workflow_dispatch",
             "--github-output",

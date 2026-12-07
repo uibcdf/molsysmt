@@ -109,6 +109,8 @@ ambiguous state associations remain unknown; the assessment does not repair
 the system. Its {ref}`chemical readiness guide <Tutorial_Chemical_Readiness>`
 explains why stored formal charges, bond orders or H counts alone do not
 certify protonation, valence or readiness for a downstream calculation.
+Integer bond orders can carry their own explicit or inferred origin on each
+state-local bond row. The audit reports unknown order origins as unassessed.
 
 For grouped residues, `msm.build.get_residue_chemical_coverage()` adds a bounded
 comparison against exact supported templates. Unsupported groups appear explicitly
@@ -134,6 +136,11 @@ named analyses in `molsys.interactions`; its extraction methods remap their
 indices. Each analysis declares which atom relationships and structures were
 searched, so an evaluated structure with no matches has a defined scope.
 An observed disulfide candidate does not establish a covalent bond.
+A temporal summary uses the evaluated structures in its sampling scope.
+Evaluated structures with no matches contribute to its denominator, while
+unevaluated structures have unknown presence. See the
+{ref}`worked example <cookbook-comparing-interaction-presence>`.
+
 Derived directional sites are another kind of analysis. Chemical recognition
 identifies candidate atoms; a local geometric model proposes directions, with
 explicit multiplicity and unsupported or undefined outcomes. A recognized
@@ -156,3 +163,8 @@ A molecular system in MolSysMT can be instantiated from a single item or built b
 
 - **Single-Item System**: A system represented by a single container file or Python object (such as a PDB file, an `.h5msm` file, or a `molsysmt.MolSys` object). A single-item system does not need to contain every possible attribute; it may represent a partial model with missing attributes, which is completely valid—it is simply the molecular system as currently defined.
 - **Multiple-Item System**: A system constructed by combining multiple complementary items—for example, pairing a topology file (`.prmtop` or `.psf`) with a coordinate or trajectory file (`.inpcrd` or `.dcd`). MolSysMT merges these complementary items into a single unified molecular system.
+
+An AMBER `.prmtop` and `.inpcrd` pair shares an atom axis in source particle
+order. A selection on the combined system applies to both domains.
+An `openmm.AmberInpcrdFile` conversion represents the complete coordinate
+record. Use `molsysmt.Structures` for a coordinate selection.

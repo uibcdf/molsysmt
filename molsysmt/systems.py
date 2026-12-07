@@ -221,13 +221,15 @@ systems["particles 4"]["traj_particles_4.xyznpy"] = path(
     "molsysmt.data.xyznpy", "traj_particles_4.xyznpy"
 )
 
-systems["nglview"] = {}
-systems["nglview"]["ala3.pdb"] = path("molsysmt.data.pdb", "ala3.pdb")
-systems["nglview"]["md_1u19.gro"] = path("molsysmt.data.gro", "md_1u19.gro")
-systems["nglview"]["md_1u19.pdb"] = path("molsysmt.data.pdb", "md_1u19.pdb")
-systems["nglview"]["md_1u19.traj"] = path("molsysmt.data.traj", "md_1u19.traj")
-systems["nglview"]["md_1u19.trr"] = path("molsysmt.data.trr", "md_1u19.trr")
-systems["nglview"]["md_1u19.xtc"] = path("molsysmt.data.xtc", "md_1u19.xtc")
+systems["trialanine"] = {}
+systems["trialanine"]["ala3.pdb"] = path("molsysmt.data.pdb", "ala3.pdb")
+
+systems["rhodopsin"] = {}
+systems["rhodopsin"]["md_1u19.gro"] = path("molsysmt.data.gro", "md_1u19.gro")
+systems["rhodopsin"]["md_1u19.pdb"] = path("molsysmt.data.pdb", "md_1u19.pdb")
+systems["rhodopsin"]["md_1u19.traj"] = path("molsysmt.data.traj", "md_1u19.traj")
+systems["rhodopsin"]["md_1u19.trr"] = path("molsysmt.data.trr", "md_1u19.trr")
+systems["rhodopsin"]["md_1u19.xtc"] = path("molsysmt.data.xtc", "md_1u19.xtc")
 
 
 # -----------------------------------------------------------------------------
@@ -491,12 +493,17 @@ systems.info = {
             "traj_particles_4.xyznpy": "XYZNpy file with 2 consecutive NPY records: a shape header (n_structures, 4, 3), followed by coordinates."
         },
     },
-    "nglview": {
-        "title": "NGLView Bridge Test Suite",
-        "category": "Toy & Synthetic Models",
-        "summary": "Specialized test files for NGLView, MDTraj, and GROMACS interoperability bridges.",
+    "trialanine": {
+        "title": "Trialanine",
+        "category": "Dipeptides & Small Peptides",
+        "summary": "A three-residue alanine peptide.",
+        "files": {"ala3.pdb": "Trialanine PDB structure file."},
+    },
+    "rhodopsin": {
+        "title": "Rhodopsin (1U19)",
+        "category": "Lipids & Membranes",
+        "summary": "Bovine rhodopsin structure and matching trajectories in several formats.",
         "files": {
-            "ala3.pdb": "Tri-alanine peptide PDB structure file.",
             "md_1u19.gro": "GROMACS GRO structure file for PDB 1U19.",
             "md_1u19.pdb": "PDB structure file for PDB 1U19.",
             "md_1u19.traj": "MDTraj trajectory file.",

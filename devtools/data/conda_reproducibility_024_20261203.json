@@ -1,0 +1,152 @@
+{
+  "date": "2026-12-03",
+  "source": "cc7242edd4748f6d83f74e2cabb46cee3dcdf35d",
+  "source_version": "0.23.0+1124.gcc7242edd",
+  "scope": "Two local Linux x86-64 ABI3 development archives and four Python 3.14 installed profiles.",
+  "site_admission": "https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/1#issuecomment-13425",
+  "build_inputs": {
+    "source_date_epoch": 1796325187,
+    "python_hash_seed": 0,
+    "same_absolute_build_path": true
+  },
+  "viewer": {
+    "source": "5164f13bb503625dbe65f3b657ab5260feadcb65",
+    "wheel_sha256": "de449fbbf126152533ae5e5a88de0673855bc479018a53584276e50a79b79af3",
+    "archive": {
+      "name": "molsysviewer-0.24.0+385.g5164f13b-py_0.conda",
+      "sha256": "7a27609199c6d93a5e5dca3a6af54c4cc0de18dc52649c8915231642dbf000ef"
+    }
+  },
+  "source_scientific_evidence": {
+    "passed": 118,
+    "skipped": 0
+  },
+  "builds": {
+    "a": {
+      "archive": {
+        "name": "molsysmt-0.23.0+1124.gcc7242edd-pyabi3h03bb3b7_0.conda",
+        "sha256": "ae0b1185ff3cce0f06096046118bfbecee86585fb533e79224ec0c01d7710198"
+      },
+      "profiles": {
+        "core": {
+          "python": "3.14.10",
+          "molsysmt_archive_sha256": "ae0b1185ff3cce0f06096046118bfbecee86585fb533e79224ec0c01d7710198",
+          "viewer_archive_sha256": "7a27609199c6d93a5e5dca3a6af54c4cc0de18dc52649c8915231642dbf000ef",
+          "native_extension_sha256": "e10875ca7b5f853cc20e9320bbf7978f41d4b18568798e0ca2e4cf9ac5b2cb39",
+          "viewer_resource_hashes": {
+            "molsysviewer/__init__.py": "76c5968d9a66d9fe01a475166515f4e0f02c3784b135ec60319cb2bf83b17cd4",
+            "molsysviewer/_version.py": "1440ab73f165f7a3e8a58121b24301a93fff7103f00a7a32f7ce0e7f24fd0c02",
+            "molsysviewer/viewer.js": "11bf63f596cb9e2454c6ba4886387339b6c5f8a918adf0ae78e0733401e95735",
+            "molsysviewer/runtime_actions.json": "2fa74aae10eadd71a49def432f289350e8f8c761ce36f230172c09159c5d314f"
+          }
+        },
+        "mdtraj": {
+          "python": "3.14.10",
+          "molsysmt_archive_sha256": "ae0b1185ff3cce0f06096046118bfbecee86585fb533e79224ec0c01d7710198",
+          "viewer_archive_sha256": "7a27609199c6d93a5e5dca3a6af54c4cc0de18dc52649c8915231642dbf000ef",
+          "native_extension_sha256": "e10875ca7b5f853cc20e9320bbf7978f41d4b18568798e0ca2e4cf9ac5b2cb39",
+          "viewer_resource_hashes": {
+            "molsysviewer/__init__.py": "76c5968d9a66d9fe01a475166515f4e0f02c3784b135ec60319cb2bf83b17cd4",
+            "molsysviewer/_version.py": "1440ab73f165f7a3e8a58121b24301a93fff7103f00a7a32f7ce0e7f24fd0c02",
+            "molsysviewer/viewer.js": "11bf63f596cb9e2454c6ba4886387339b6c5f8a918adf0ae78e0733401e95735",
+            "molsysviewer/runtime_actions.json": "2fa74aae10eadd71a49def432f289350e8f8c761ce36f230172c09159c5d314f"
+          }
+        }
+      },
+      "selected_1u19_sha256": "0b0be85bed94c0d03935d94ad33fea69d66cd6d3888b5914007b0b13826bd402"
+    },
+    "b": {
+      "archive": {
+        "name": "molsysmt-0.23.0+1124.gcc7242edd-pyabi3h03bb3b7_0.conda",
+        "sha256": "b3bf02172cefbe36084a621e8e59c4e7604039926ea3f20ebd9ccb75b076f334"
+      },
+      "profiles": {
+        "core": {
+          "python": "3.14.10",
+          "molsysmt_archive_sha256": "b3bf02172cefbe36084a621e8e59c4e7604039926ea3f20ebd9ccb75b076f334",
+          "viewer_archive_sha256": "7a27609199c6d93a5e5dca3a6af54c4cc0de18dc52649c8915231642dbf000ef",
+          "native_extension_sha256": "e10875ca7b5f853cc20e9320bbf7978f41d4b18568798e0ca2e4cf9ac5b2cb39",
+          "viewer_resource_hashes": {
+            "molsysviewer/__init__.py": "76c5968d9a66d9fe01a475166515f4e0f02c3784b135ec60319cb2bf83b17cd4",
+            "molsysviewer/_version.py": "1440ab73f165f7a3e8a58121b24301a93fff7103f00a7a32f7ce0e7f24fd0c02",
+            "molsysviewer/viewer.js": "11bf63f596cb9e2454c6ba4886387339b6c5f8a918adf0ae78e0733401e95735",
+            "molsysviewer/runtime_actions.json": "2fa74aae10eadd71a49def432f289350e8f8c761ce36f230172c09159c5d314f"
+          }
+        },
+        "mdtraj": {
+          "python": "3.14.10",
+          "molsysmt_archive_sha256": "b3bf02172cefbe36084a621e8e59c4e7604039926ea3f20ebd9ccb75b076f334",
+          "viewer_archive_sha256": "7a27609199c6d93a5e5dca3a6af54c4cc0de18dc52649c8915231642dbf000ef",
+          "native_extension_sha256": "e10875ca7b5f853cc20e9320bbf7978f41d4b18568798e0ca2e4cf9ac5b2cb39",
+          "viewer_resource_hashes": {
+            "molsysviewer/__init__.py": "76c5968d9a66d9fe01a475166515f4e0f02c3784b135ec60319cb2bf83b17cd4",
+            "molsysviewer/_version.py": "1440ab73f165f7a3e8a58121b24301a93fff7103f00a7a32f7ce0e7f24fd0c02",
+            "molsysviewer/viewer.js": "11bf63f596cb9e2454c6ba4886387339b6c5f8a918adf0ae78e0733401e95735",
+            "molsysviewer/runtime_actions.json": "2fa74aae10eadd71a49def432f289350e8f8c761ce36f230172c09159c5d314f"
+          }
+        }
+      },
+      "selected_1u19_sha256": "88b7b9c15425d86e79cf755f5e8a78859add919eacd333be8ea5c6cbd6878504"
+    }
+  },
+  "archive_comparison": {
+    "byte_identical": false,
+    "changed_components": [
+      "info",
+      "pkg"
+    ],
+    "changed_payload_members": [
+      "info/info/index.json",
+      "info/info/recipe/meta.yaml"
+    ],
+    "header_only_member_count": 3553,
+    "header_only_field_counts": {
+      "mtime": 3553,
+      "pax_headers": 3553
+    },
+    "identical_toolchain_and_host_plans": true,
+    "host_and_toolchain_plan_sizes": [
+      37,
+      20
+    ],
+    "identical_rust_extension": true
+  },
+  "metadata_comparison": {
+    "index_changed_fields": [
+      "timestamp"
+    ],
+    "hash_input_same_values": true,
+    "direct_url_same_values": true,
+    "recipe_differing_lines": 1,
+    "recipe_difference": "source directory modification time in a rendered comment",
+    "unchanged_payload_members_with_changed_pax_mtime": 3553
+  },
+  "installed_dependency_comparison": {
+    "core": {
+      "dependency_artifacts": 217,
+      "identical_dependencies": true,
+      "viewer_sha256": "7a27609199c6d93a5e5dca3a6af54c4cc0de18dc52649c8915231642dbf000ef",
+      "identical_viewer_resources": true
+    },
+    "mdtraj": {
+      "dependency_artifacts": 229,
+      "identical_dependencies": true,
+      "viewer_sha256": "7a27609199c6d93a5e5dca3a6af54c4cc0de18dc52649c8915231642dbf000ef",
+      "identical_viewer_resources": true
+    }
+  },
+  "one_u19": {
+    "source_hashes": {
+      "md_1u19.pdb": "e449c380b9eb7921910922eaa97495a1a300a4e1d4a5cdaecedba7a1843740d0",
+      "md_1u19.xtc": "8279bc6723a4b2e70d6ef3e83fbbcaeb3f981d80546ef4195b7b1d7ba5815af1"
+    },
+    "structures": [
+      2,
+      0,
+      2
+    ],
+    "atoms": 348,
+    "matches_independent_reference_and_both_builds": true
+  },
+  "site_release": "https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/1#issuecomment-13452"
+}

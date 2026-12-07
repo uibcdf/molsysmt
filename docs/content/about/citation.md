@@ -17,7 +17,7 @@ Coming soon...
 ```{tab-item} Software
 
 Diego Prada-Gracia & Liliana M. Moreno-Vargas. (2026). MolSysMT (Version
-1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.1298752
+0.24.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.1298752
 
 {download}`BibTeX <../../_bibtex/software.bib>`
 

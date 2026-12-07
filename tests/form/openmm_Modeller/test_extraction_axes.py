@@ -49,7 +49,9 @@ def test_modeller_copy_is_independent_and_full_extract_can_reuse(openmm_pdb_ense
     assert msm.extract(source, copy_if_all=False) is source
 
 
-def test_native_modeller_conversion_avoids_standard_unit_round_trip(openmm_pdb_ensemble):
+def test_native_modeller_conversion_avoids_standard_unit_round_trip(
+    openmm_pdb_ensemble,
+):
     from openmm import Vec3, unit
     from openmm.app import Modeller
 
@@ -61,7 +63,8 @@ def test_native_modeller_conversion_avoids_standard_unit_round_trip(openmm_pdb_e
     with puw.context(standard_units=["pm", "fs"]):
         native = msm.convert(source, to_form="molsysmt.MolSys", structure_indices=0)
         np.testing.assert_array_equal(
-            puw.get_value(native.structures.coordinates, to_unit="nm"), coordinates[None]
+            puw.get_value(native.structures.coordinates, to_unit="nm"),
+            coordinates[None],
         )
         np.testing.assert_array_equal(
             puw.get_value(native.structures.box, to_unit="nm"), box[None]

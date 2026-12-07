@@ -8,6 +8,30 @@ from molsysmt import pyunitwizard as puw
 
 
 @pytest.mark.parametrize("element", ["atom", "system"])
+def test_direct_023_call_retains_positional_validation_switch(
+    openmm_reference_context, element
+):
+    from openmm import unit
+
+    from molsysmt.form.openmm_Context.set import (
+        set_coordinates_to_atom,
+        set_coordinates_to_system,
+    )
+
+    value = puw.quantity([[[1, 2, 3], [4, 5, 6]]], "nm")
+    if element == "atom":
+        set_coordinates_to_atom(openmm_reference_context, "all", value, False)
+    else:
+        set_coordinates_to_system(openmm_reference_context, value, False)
+    result = openmm_reference_context.getState(getPositions=True).getPositions(
+        asNumpy=True
+    )
+    np.testing.assert_array_equal(
+        result.value_in_unit(unit.nanometer), [[1, 2, 3], [4, 5, 6]]
+    )
+
+
+@pytest.mark.parametrize("element", ["atom", "system"])
 @pytest.mark.parametrize("length,time", [("nm", "ps"), ("pm", "fs")])
 def test_public_context_coordinate_assignment_accepts_shared_structure_selector(
     openmm_reference_context, element, length, time

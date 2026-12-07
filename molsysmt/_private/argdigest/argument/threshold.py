@@ -11,7 +11,6 @@ common_functions_with_threshold = [
 
 common_functions_with_threshold_and_None = [
     "molsysmt.structure.get_neighbors.get_neighbors",
-    "molsysmt.third_party.nglview.add_contacts.add_contacts",
 ]
 
 

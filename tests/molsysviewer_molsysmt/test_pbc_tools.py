@@ -21,6 +21,7 @@ NAMES = (
     "get_volume_from_lengths_and_angles",
     "get_box_from_lengths_and_angles",
     "get_box_with_shape",
+    "reduce_triclinic_box",
 )
 NO_NATIVE_SKIP = {"get_volume_from_box", "get_volume_from_lengths_and_angles"}
 
@@ -104,7 +105,7 @@ def test_namespace_matches_reviewed_public_native_exports(view):
         if not n.startswith("_") and inspect.isfunction(f)
     }
     assert set(dir(view.addons.molsysmt.pbc)) == native == set(NAMES) | editors
-    assert len(native) == 13
+    assert len(native) == 14
     assert "pbc" in dir(view.addons.molsysmt)
 
 
@@ -203,6 +204,40 @@ def test_factories_preserve_metric_without_assigning_a_system_box(
             assert view.molsys is None
 
 
+@pytest.mark.parametrize("skip", [False, True])
+def test_reduce_triclinic_box_receives_native_basis_maps_and_units(skip):
+    original = np.array(
+        [[[2.0, 0, 0], [3, 3, 0], [0, 5, 4]], [[3, 0, 0], [0, 4, 0], [0, 0, 5]]]
+    )
+    box = original.copy() if skip else puw.quantity(10 * original, "angstrom")
+    with msv.new_view() as view, puw.context(standard_units=["pm", "ps", "radians"]):
+        tools = view.addons.molsysmt
+        state, status = view.export_state(), tools.get_sync_status()
+        native = msm.pbc.reduce_triclinic_box(original, return_report=True)
+        result = tools.pbc.reduce_triclinic_box(
+            box, return_report=True, skip_digestion=skip
+        )
+        reduced = values(result["box"], "nm")
+        assert puw.get_unit(result["box"]) == puw.unit("pm")
+        np.testing.assert_allclose(reduced, values(native["box"], "nm"), atol=1e-12)
+        report = result["report"]
+        transform = report["basis_transform"]
+        inverse = report["inverse_basis_transform"]
+        np.testing.assert_array_equal(transform, native["report"]["basis_transform"])
+        np.testing.assert_array_equal(
+            inverse, native["report"]["inverse_basis_transform"]
+        )
+        np.testing.assert_array_equal(transform @ inverse, [np.eye(3, dtype=int)] * 2)
+        np.testing.assert_allclose(transform @ original, reduced, atol=1e-12)
+        np.testing.assert_allclose(inverse @ reduced, original, atol=1e-12)
+        assert report["attribution"] == native["report"]["attribution"]
+        plain = tools.pbc.reduce_triclinic_box(box, skip_digestion=skip)
+        np.testing.assert_array_equal(values(plain, "nm"), reduced)
+        np.testing.assert_array_equal(box if skip else values(box, "nm"), original)
+        assert view.molsys is None and view.export_state() == state
+        assert tools.get_sync_status() == status
+
+
 def test_default_factory_and_explicit_factories_before_load():
     with msv.new_view() as view:
         pbc = view.addons.molsysmt.pbc
@@ -284,12 +319,15 @@ def test_addon_only_skip_keeps_native_validation_and_closed_view_guards(skip):
         pbc.get_box_with_shape(skip_digestion=skip)
     with pytest.raises(RuntimeError, match="closed view"):
         pbc.has_pbc(skip_digestion=skip)
+    with pytest.raises(RuntimeError, match="closed view"):
+        pbc.reduce_triclinic_box(np.eye(3)[None], skip_digestion=skip)
 
 
 @pytest.mark.parametrize(
     "name,arguments",
     [
         ("get_box_with_shape", {"shape": "unknown"}),
+        ("reduce_triclinic_box", {"box": np.array([[2, 1, 0], [0, 3, 0], [0, 0, 4]])}),
         ("get_lengths_from_box", {"box": puw.quantity(np.ones((2, 2)), "nm")}),
         (
             "get_box_from_lengths_and_angles",

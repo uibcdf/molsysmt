@@ -10,15 +10,21 @@ Oracle: the bundled pentalanine system (prmtop + inpcrd, 5207 atoms), plus
 openmm.AmberInpcrdFile as the numerical source of truth for coordinates.
 """
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 import molsysmt as msm
 from molsysmt import pyunitwizard as puw
 from molsysmt import systems
-from molsysmt.form import _dict_modules
+from molsysmt._private.smonitor import NotImplementedMethodError
+from molsysmt.form import _dict_modules, load_converter
 
 N_ATOMS = 5207
+READER_EDGE = ("file:inpcrd", "openmm.AmberInpcrdFile")
+STRUCTURES_EDGE = ("file:inpcrd", "molsysmt.Structures")
+EDGES = {READER_EDGE, STRUCTURES_EDGE}
 
 
 @pytest.fixture()
@@ -130,6 +136,101 @@ def test_mismatched_prmtop_and_inpcrd_are_not_a_molecular_system(prmtop, tiny_in
     # Without get_n_atoms_from_system the atom-count probe raised, the exception
     # was swallowed, and this pair was silently accepted as a valid system.
     assert msm.basic.is_a_molecular_system([prmtop, tiny_inpcrd]) is False
+
+
+def test_composition_keeps_amber_particle_correspondence(prmtop, inpcrd):
+    app = pytest.importorskip("openmm.app")
+    selected = [62, 63, 64]
+    topology = app.AmberPrmtopFile(prmtop).topology
+    coordinates = app.AmberInpcrdFile(inpcrd).getPositions()
+    source_atoms = list(topology.atoms())
+    expected = np.asarray(puw.get_value(coordinates, to_unit="nm"))
+    result = msm.convert(
+        [prmtop, inpcrd], selection=selected, to_form="molsysmt.MolSys"
+    )
+    assert result.topology.atoms["atom_name"].tolist() == [
+        source_atoms[index].name for index in selected
+    ]
+    np.testing.assert_allclose(
+        puw.get_value(result.structures.coordinates, to_unit="nm"),
+        expected[None, selected],
+    )
+
+
+@pytest.mark.parametrize("route", ["direct", "public"])
+@pytest.mark.parametrize(
+    "atoms,structures,message",
+    [
+        ("all", "all", None),
+        ([0, 1, 2], [0], None),
+        ([2, 1, 0], "all", "source order"),
+        ([1], "all", "complete atom inventory"),
+        ([], "all", "complete atom inventory"),
+        ("all", [], "single source structure"),
+        ("all", [0, 0], "single source structure"),
+    ],
+)
+def test_openmm_coordinate_reader_requires_a_complete_record(
+    tiny_inpcrd, route, atoms, structures, message
+):
+    pytest.importorskip("openmm")
+    source, target = READER_EDGE
+    module = _dict_modules[source]
+    if route == "direct":
+        convert = load_converter(module, module._convert_to[target])
+        options = {"atom_indices": atoms, "structure_indices": structures}
+    else:
+        convert = msm.convert
+        options = {
+            "to_form": target,
+            "selection": atoms,
+            "structure_indices": structures,
+        }
+    if message is not None:
+        with pytest.raises(NotImplementedMethodError, match=message):
+            convert(tiny_inpcrd, **options)
+        return
+    result = convert(tiny_inpcrd, **options)
+    assert msm.get_form(result) == target
+    np.testing.assert_allclose(
+        puw.get_value(result.getPositions(), to_unit="nm"),
+        [[0.1, 0.0, 0.0], [0.2, 0.0, 0.0], [0.3, 0.0, 0.0]],
+    )
+
+
+def test_native_coordinate_conversion_honors_reordered_and_repeated_atoms(tiny_inpcrd):
+    pytest.importorskip("openmm")
+    source, target = STRUCTURES_EDGE
+    module = _dict_modules[source]
+    atoms = [2, 0, 2]
+    direct = load_converter(module, module._convert_to[target])(
+        tiny_inpcrd, atom_indices=atoms
+    )
+    public = msm.convert(tiny_inpcrd, to_form=target, selection=atoms)
+    for result in (direct, public):
+        assert msm.get_form(result) == target
+        np.testing.assert_allclose(
+            puw.get_value(result.coordinates, to_unit="nm"),
+            [[[0.3, 0.0, 0.0], [0.1, 0.0, 0.0], [0.3, 0.0, 0.0]]],
+        )
+
+
+@pytest.mark.parametrize(
+    "suffix,error",
+    [("prmtop", NotImplementedMethodError), ("inpcrd", NotImplementedError)],
+)
+def test_amber_file_subset_is_rejected_before_modifying_the_destination(
+    suffix, error, tmp_path
+):
+    pytest.importorskip("openmm")
+    source = Path(msm.systems["pentalanine"][f"pentalanine.{suffix}"])
+    original = source.read_bytes()
+    destination = tmp_path / f"selected.{suffix}"
+    destination.write_bytes(b"existing destination")
+    with pytest.raises(error):
+        msm.convert(source, selection=[62, 63], to_form=destination)
+    assert source.read_bytes() == original
+    assert destination.read_bytes() == b"existing destination"
 
 
 @pytest.mark.parametrize(

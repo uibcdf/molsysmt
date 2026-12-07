@@ -68,6 +68,8 @@ def get_bondgraph(
       is introduced. State resolution never falls back to reference on ambiguity.
     - Nodes are ordered by source atom index, independently of selection order
       or repetition. Selecting a subset does not connect it through omitted atoms.
+    - For a modular H5MSM file, the full-atom graph and its selected state
+      can be read without loading coordinates.
 
 
     Examples
@@ -85,18 +87,24 @@ def get_bondgraph(
 
     import numpy as np
 
+    from molsysmt._private.h5msm import modular_h5msm_dimensions
+    from molsysmt._private.variables import is_all
     from molsysmt.basic import convert, get, get_form
     from molsysmt.native import ChemicalStates, ChemicalStatesDict, MolSys, Topology
 
     if chemical_state != "reference" and not isinstance(
         molecular_system, (MolSys, Topology, ChemicalStates, ChemicalStatesDict)
     ):
-        molecular_system = convert(
-            molecular_system,
-            to_form="molsysmt.Topology"
-            if get_form(molecular_system) == "molsysmt.TopologyDict"
-            else "molsysmt.MolSys",
+        bounded_file_graph = (
+            is_all(selection) and modular_h5msm_dimensions(molecular_system) is not None
         )
+        if not bounded_file_graph:
+            molecular_system = convert(
+                molecular_system,
+                to_form="molsysmt.Topology"
+                if get_form(molecular_system) == "molsysmt.TopologyDict"
+                else "molsysmt.MolSys",
+            )
 
     output = None
 

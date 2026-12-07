@@ -7,7 +7,7 @@ def digest_view(view, caller=None):
 
     in_form = get_form(view)
 
-    if in_form in ["molsysviewer.MolSysView", "nglview.NGLWidget"]:
+    if in_form == "molsysviewer.MolSysView":
         return view
 
     raise ArgumentError("view", value=view, caller=caller, message=None)

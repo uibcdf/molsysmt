@@ -1,0 +1,9 @@
+# Linux x86-64 overlay for an existing MolSysMT Python 3.12 environment.
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.12
+  - bioconda::promod3=3.7.1
+  - bioconda::openstructure=2.12.0

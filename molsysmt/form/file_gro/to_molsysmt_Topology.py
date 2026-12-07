@@ -48,7 +48,7 @@ def to_molsysmt_Topology(
     Examples
     --------
     >>> import molsysmt as msm
-    >>> topology = msm.convert(msm.systems['nglview']['md_1u19.gro'],
+    >>> topology = msm.convert(msm.systems['rhodopsin']['md_1u19.gro'],
     ...                        to_form='molsysmt.Topology', selection=[0, 1])
     >>> topology.n_atoms
     2

@@ -121,7 +121,7 @@ def test_append_structures_keeps_single_state_association_implicit():
 
 
 def test_append_structures_accepts_topology_free_xtc(md_1u19_pdb_molsys):
-    xtc = systems["nglview"]["md_1u19.xtc"]
+    xtc = systems["rhodopsin"]["md_1u19.xtc"]
     expected = msm.get(
         xtc,
         element="atom",

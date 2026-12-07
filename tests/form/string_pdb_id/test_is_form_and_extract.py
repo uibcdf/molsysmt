@@ -1,5 +1,8 @@
 """Tests for string_pdb_id form recognition and PDB ID extraction."""
 
+import pytest
+
+import molsysmt as msm
 from molsysmt.form.string_pdb_id import _extract_pdb_id
 from molsysmt.form.string_pdb_id.is_form import is_form
 
@@ -93,3 +96,16 @@ class TestExtractPdbId:
 
     def test_extended_id_uppercase_stripped(self):
         assert _extract_pdb_id("PDB_0000181L") == "0000181l"
+
+
+@pytest.mark.parametrize("prefix", ["pdb_id:", "pdbid:", "PDBID:"])
+def test_public_pdb_identifier_detection_and_normalization(prefix):
+    item = prefix + "1TCD"
+    assert msm.get_form(item) == "string:pdb_id"
+    assert _extract_pdb_id(item) == "1tcd"
+
+
+@pytest.mark.parametrize("suffix", ["", "TCD", "1TCDX", "00001TCD", "1TC-"])
+def test_pdbid_compatibility_prefix_uses_canonical_accession_validation(suffix):
+    assert not is_form("pdbid:" + suffix)
+    assert not is_form("pdb_id:" + suffix)

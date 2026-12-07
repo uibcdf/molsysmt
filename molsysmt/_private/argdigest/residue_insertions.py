@@ -93,6 +93,14 @@ def _seconds(max_seconds, caller=None):
     raise ArgumentError("max_seconds", caller=caller, value=max_seconds)
 
 
+def _refinement(refinement, caller=None):
+    if refinement is None:
+        return None
+    if isinstance(refinement, str) and refinement.casefold() == "openmm":
+        return "OpenMM"
+    raise ArgumentError("refinement", caller=caller, value=refinement)
+
+
 def _fit_names(fit_atom_names, caller=None):
     names = _flat_atom_name_list(fit_atom_names, caller, argument="fit_atom_names")
     if not names or any(not name for name in names) or len(set(names)) != len(names):
@@ -138,6 +146,7 @@ ARGUMENT_DIGESTERS = {
     "random_seed": digest_random_seed,
     "max_attempts": _attempts,
     "max_seconds": _seconds,
+    "refinement": _refinement,
     "group_pairs": _pairs,
     "selection": digest_selection,
     "structure_index": digest_structure_index,

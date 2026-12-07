@@ -54,7 +54,7 @@ def read(filename, skip_digestion=False):
     to structures are not inferred. A present-empty
     interaction layer has no index domains and requires :func:`read_layers`.
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.23.0
     """
     from molsysmt._private.h5msm_storage.modular import read_molsys_file
 
@@ -104,7 +104,7 @@ def read_structure_column(
     The reader inspects structure headers and reads only the requested rows
     of the named column. Coordinates and other domain payloads stay on disk.
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.24.0
     """
     from molsysmt._private.h5msm_storage.modular import _header
     from molsysmt._private.h5msm_storage.structure_columns import read_column
@@ -146,7 +146,8 @@ def write(
     format_version : str, default='1.0'
         Output schema. '1.0' stores the independent native domains, including
         molecular mechanics. '0.5' selects the mechanics-free schema and
-        '0.6' selects the experimental modular schema.
+        '0.6' selects the experimental modular schema. For exchange with
+        MolSysMT 0.23.0, use '0.5' with layer revisions that reader supports.
 
     Returns
     -------
@@ -189,7 +190,11 @@ def write(
     ...     msm.h5msm.read(path).get_n_atoms()
     2
 
-    .. versionadded:: 1.0.0
+    .. versionchanged:: 0.24.0
+       New files default to H5MSM 1.0. Select an older output root with
+       the keyword-only ``format_version`` argument.
+
+    .. versionadded:: 0.23.0
     """
     from molsysmt._private.h5msm_storage.versions import write_version
 
@@ -238,7 +243,7 @@ def read_layers(filename, layers=None, analysis_names=None, skip_digestion=False
     Integral headers are validated without numeric coercion. Selecting a layer
     does not decode or establish compatibility of omitted domain payloads.
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.23.0
     """
     from molsysmt._private.h5msm_storage.versions import root_version
     from molsysmt.form._h5msm05_modular import read_modular_file
@@ -297,7 +302,7 @@ def read_axis_sizes(filename, skip_digestion=False):
     ...     msm.h5msm.read_axis_sizes(path)
     {('molecular_mechanics', None, 'atom'): 7}
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.24.0
     """
     from molsysmt._private.h5msm_storage.modular import read_axis_sizes as read_sizes
 
@@ -339,6 +344,8 @@ def write_layers(
     format_version : str, default='1.0'
         Output schema. '1.0' is the default modular root. '0.5' selects the
         mechanics-free root and '0.6' selects the experimental mechanics root.
+        An ordered chain-group declaration uses topology layer 2 even under
+        root '0.5' and requires a reader supporting that layer.
     interactions : dict, default=None
         Named sparse interaction analyses.
     associations : list of dict, default=None
@@ -378,7 +385,11 @@ def write_layers(
 
        See :ref:`user-tools-form-h5msm-06` for experimental stored mechanics.
 
-    .. versionadded:: 1.0.0
+    .. versionchanged:: 0.24.0
+       New files default to H5MSM 1.0. Select an older output root with
+       the keyword-only ``format_version`` argument.
+
+    .. versionadded:: 0.23.0
     """
     from molsysmt._private.h5msm_storage.versions import write_version
     from molsysmt.form._h5msm05_modular import write_modular_file
@@ -447,7 +458,7 @@ def append_structures(
     site records grow with the structural series when both are present.
     Named columns require appending in memory and writing a new file.
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.23.0
     """
     from molsysmt._private.h5msm_storage.versions import (
         MECHANICS_VERSIONS,
@@ -496,7 +507,7 @@ def migrate_04_to_05(filename, output_filename, skip_digestion=False):
         If the source is not 0.4, its empty scaffolding is ambiguous, or a
         source field cannot be encoded by the 0.5 writer.
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.23.0
     """
     from molsysmt.form._h5msm05_modular import migrate_04_to_05 as migrate
 
@@ -527,7 +538,7 @@ def migrate_to_05(filename, output_filename, skip_digestion=False):
         If the source version is unsupported, its empty scaffolding is
         ambiguous, or a source field cannot be encoded by the 0.5 writer.
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.23.0
     """
     from molsysmt.form._h5msm05_modular import migrate_to_05 as migrate
 

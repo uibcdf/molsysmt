@@ -292,11 +292,17 @@ def test_inherited_expected_heavy_atom_examples_are_executable():
         doc = inspect.getdoc(
             view.addons.molsysmt.element.group.amino_acid.get_expected_heavy_atoms
         )
-        example = doctest.DocTestParser().get_doctest(
+        parser = doctest.DocTestParser()
+        example = parser.get_doctest(
             doc, {"get_expected_heavy_atoms": native}, "addon-heavy-atoms", None, 0
         )
+        native_examples = parser.get_examples(inspect.getdoc(native))
+        assert native_examples
+        assert [(item.source, item.want) for item in example.examples] == [
+            (item.source, item.want) for item in native_examples
+        ]
         result = doctest.DocTestRunner().run(example)
-        assert result.attempted == 6
+        assert result.attempted == len(native_examples)
         assert result.failed == 0
 
 

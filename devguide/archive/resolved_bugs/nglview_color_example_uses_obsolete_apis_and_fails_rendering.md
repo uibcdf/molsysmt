@@ -7,7 +7,7 @@ closed: 2026-10-09
 severity: low
 verification: reproduced
 area: [docs, api]
-guard: devtools/tests/test_public_api_docs.py::test_nglview_color_docstring_renders_without_rst_errors
+guard: tests/basic/view/test_empty_view_contract.py::test_nglview_routes_are_retired
 normative:
 blocked_by: []
 supersedes: []
@@ -109,3 +109,9 @@ local socket restriction and used a mismatched PATH launcher. The successful
 retry explicitly selected the existing Python 3.14 Jupyter tools and permitted
 local kernel sockets; no auxiliary environment was created. Browser rendering
 and the whole-site warning inventory remain outside this bounded qualification.
+
+## Guard retirement (2026-12-02)
+
+MolSysMT retired NGLView during 0.24 development. The original guard was
+`devtools/tests/test_public_api_docs.py::test_nglview_color_docstring_renders_without_rst_errors`. Its replacement checks that MolSysMT rejects the retired
+viewer and conversion target and that the helper package is absent.

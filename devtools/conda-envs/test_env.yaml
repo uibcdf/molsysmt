@@ -36,7 +36,6 @@ dependencies:
 - pyyaml
 - scipy
 - traitlets >=5
-- nglview>=3.0.4
 - pytest
 # The release preflight validates stored documentation schemas without Sphinx.
 - nbformat >=5.1.3

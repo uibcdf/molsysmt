@@ -70,6 +70,11 @@ def get_surface_area(
     optimized structures for QSAR; this function does not run its generation
     procedure or compute an area from the input coordinates.
 
+    This lookup assigns ASN 19.53 and GLN 17.87 on the historical scale.
+    A published application assigns these values in the reverse order.
+    See :ref:`Collantes table assignments <collantes-reference-tables>`
+    for the source comparison.
+
 
     References
     ----------
@@ -93,7 +98,7 @@ def get_surface_area(
 
        See :ref:`Tutorial_Get_surface_area` for reference values and selections.
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.8.2
     """
 
     from molsysmt.basic import get

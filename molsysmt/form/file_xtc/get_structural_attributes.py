@@ -1,12 +1,15 @@
 import types
 
+from depdigest import dep_digest
+
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.variables import is_all
+from molsysmt.form._mdtraj_file import count_structures
 
 form = "file:xtc"
 
 
 @arg_digest(form=form)
+@dep_digest("mdtraj")
 def get_n_structures_from_system(item, structure_indices="all", skip_digestion=False):
     """
     Getting n structures from system in form file:xtc.
@@ -23,24 +26,13 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    int
+        Number of requested structures in the XTC trajectory.
 
 
     .. versionadded:: 1.0.0
     """
-    import mdtraj as md
-
-    with md.open(item) as tmp_item:
-        # mdtraj XTCTrajectoryFile uses __len__ for n_frames
-        try:
-            output = len(tmp_item)
-        except Exception:
-            coords = tmp_item.read(n_frames=1)[0]
-            output = coords.shape[1]
-    if not is_all(structure_indices):
-        output = len(structure_indices)
-    return output
+    return count_structures(item, structure_indices)
 
 
 # List of functions to be imported

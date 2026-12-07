@@ -62,7 +62,8 @@ def test_to_mmcif_pdbxcontainers_datacontainer_reports_aggregated_offline_error(
     assert "cif offline" in text
 
 
-def test_convert_multimodel_pdb_id_uses_all_nmr_models_offline(monkeypatch):
+@pytest.mark.parametrize("item", ["1L2Y", "pdbid:1L2Y"])
+def test_convert_multimodel_pdb_id_uses_all_nmr_models_offline(monkeypatch, item):
     """Convert the public 1L2Y identifier into its complete NMR ensemble."""
 
     source = msm.systems["Trp-Cage"]["1l2y.bcif.gz"]
@@ -96,7 +97,7 @@ def test_convert_multimodel_pdb_id_uses_all_nmr_models_offline(monkeypatch):
     file_bcif_gz = importlib.import_module("molsysmt.form.file_bcif_gz")
     monkeypatch.setattr(file_bcif_gz, "download", use_bundled_bcif)
 
-    ensemble = msm.convert("1L2Y")
+    ensemble = msm.convert(item)
 
     # Downloads use the canonical lowercase ID; the ensemble stays complete.
     assert requested_ids == ["1l2y"]

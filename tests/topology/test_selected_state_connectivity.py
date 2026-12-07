@@ -95,6 +95,40 @@ def test_selected_graph_is_induced_not_full_graph_projection():
     )
 
 
+@pytest.mark.parametrize("cuts", [[[0, 5]], [[0, 1], [1, 0]]])
+def test_missing_or_repeated_cut_keeps_stored_graph(cuts):
+    molsys = source()
+    before = blocks(molsys)
+    with pytest.raises(ArgumentError, match="must exist"):
+        msm.chemical_states.get_covalent_blocks(molsys, remove_bonds=cuts)
+    assert blocks(molsys) == before
+
+
+@pytest.mark.parametrize("format_version", ["0.5", "1.0"])
+def test_assigned_file_graph_reads_bonds_without_coordinates(
+    tmp_path, monkeypatch, format_version
+):
+    import h5py
+
+    path = tmp_path / "graphs.h5msm"
+    msm.h5msm.write(source(), path, format_version=format_version)
+    read_dataset = h5py.Dataset.__getitem__
+
+    def read(dataset, key):
+        if dataset.name == "/structures/coordinates":
+            raise AssertionError("A bond graph loaded trajectory coordinates.")
+        return read_dataset(dataset, key)
+
+    monkeypatch.setattr(h5py.Dataset, "__getitem__", read)
+    assert blocks(path, chemical_state="structure", structure_indices=0) == [
+        {0, 1, 2},
+        {3, 4, 5},
+    ]
+    assert blocks(path, chemical_state="structure", structure_indices=1) == [
+        set(range(6))
+    ]
+
+
 @pytest.mark.parametrize("function", ["get_bondgraph", "get_covalent_blocks"])
 def test_ambiguous_missing_invalid_or_unavailable_state_never_falls_back(function):
     molsys = source()

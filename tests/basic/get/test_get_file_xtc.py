@@ -10,7 +10,7 @@ from molsysmt import systems
 
 
 def test_get_file_xtc_1():
-    molsys = systems["nglview"]["md_1u19.xtc"]
+    molsys = systems["rhodopsin"]["md_1u19.xtc"]
     n_atoms, n_structures = msm.get(
         molsys, element="system", n_atoms=True, n_structures=True
     )
@@ -18,7 +18,7 @@ def test_get_file_xtc_1():
 
 
 def test_get_file_xtc_mixed_atom_and_system_attributes_preserves_order():
-    molsys = systems["nglview"]["md_1u19.xtc"]
+    molsys = systems["rhodopsin"]["md_1u19.xtc"]
 
     coordinates, time, structure_id = msm.get(
         molsys,
@@ -36,7 +36,7 @@ def test_get_file_xtc_mixed_atom_and_system_attributes_preserves_order():
 
 
 def test_get_file_xtc_mixed_atom_and_system_attributes_preserves_dictionary_order():
-    molsys = systems["nglview"]["md_1u19.xtc"]
+    molsys = systems["rhodopsin"]["md_1u19.xtc"]
 
     output = msm.get(
         molsys,

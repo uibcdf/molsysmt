@@ -1,8 +1,6 @@
-from importlib.util import find_spec
-
 import pytest
 
-from molsysmt import MolSysBuilder
+import molsysmt as msm
 from molsysmt._private.argdigest.argument.allow_reassign import digest_allow_reassign
 from molsysmt._private.argdigest.argument.constant_box import digest_constant_box
 from molsysmt._private.argdigest.argument.constant_id_step import (
@@ -49,16 +47,9 @@ def test_keep_and_wrap_digesters_use_caller_sensitive_semantics():
         digest_wrap("bad", caller=convert_caller)
 
 
-def test_view_digester_accepts_supported_view_objects():
-    if find_spec("nglview") is None:
-        pytest.skip("nglview is an optional viewer backend")
-    import nglview as nv
-
-    builder = MolSysBuilder()
-    builder.add_atom(atom_name="Ar", atom_type="Ar")
-    molsys = builder.build()
-    ngl_view = nv.NGLWidget()
-    ngl_view._ngl_component_ids = []
-    assert digest_view(ngl_view) is ngl_view
+def test_view_digester_accepts_supported_view_objects(alanine_molsys):
+    pytest.importorskip("molsysviewer")
+    with msm.view(alanine_molsys) as view:
+        assert digest_view(view) is view
     with pytest.raises(ArgumentError):
-        digest_view(molsys)
+        digest_view(alanine_molsys)

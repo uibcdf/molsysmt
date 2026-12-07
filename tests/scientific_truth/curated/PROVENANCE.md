@@ -12,8 +12,8 @@ the artifacts independently.
 | Pentaalanine | `molsysmt/data/h5/traj_pentalanine.h5` | MDTraj-readable 5000-frame periodic trajectory oracle | `aedcb9817e0a398b7a718104e13dd2d94e7819f0536ccea343cf6faa3dc69475` |
 | Pentaalanine | `molsysmt/data/h5msm/traj_pentalanine.h5msm` | Paired MolSysMT H5MSM 1.0 trajectory artifact | `dc4059415fd150416d6cfdfee797ed5b92077b8b95e2b5f8ea5aa0cd95acbd98` |
 | Solvated chicken villin HP35 | `molsysmt/data/h5/traj_chicken_villin_HP35_solvated.h5` | Multi-molecule covalent reconstruction against MDTraj periodic bond distances | `701372a9749186302717c0c85027e6177bebdeb43a09620f43b930f692898959` |
-| NGLView `md_1u19` | `molsysmt/data/gro/md_1u19.gro` | Topology for a periodic multiframe demo trajectory | `8eec93cb0b45c43abc50ec40e49f983e2c2484671077777db19bf7340c068c76` |
-| NGLView `md_1u19` | `molsysmt/data/xtc/md_1u19.xtc` | Periodic coordinates and boxes for MIC comparisons | `8279bc6723a4b2e70d6ef3e83fbbcaeb3f981d80546ef4195b7b1d7ba5815af1` |
+| Rhodopsin (1U19) `md_1u19` | `molsysmt/data/gro/md_1u19.gro` | Topology for a periodic multiframe demo trajectory | `8eec93cb0b45c43abc50ec40e49f983e2c2484671077777db19bf7340c068c76` |
+| Rhodopsin (1U19) `md_1u19` | `molsysmt/data/xtc/md_1u19.xtc` | Periodic coordinates and boxes for MIC comparisons | `8279bc6723a4b2e70d6ef3e83fbbcaeb3f981d80546ef4195b7b1d7ba5815af1` |
 | Chicken villin HP35, PDB 1VII | `molsysmt/data/pdb/1vii.pdb` | Ionic contacts in a declared formal-charge state | `ebecd3d6c0dd9c8b34bcbea9b57c73e4f73986cc674150f0aaa0687db66e77ef` |
 
 The ionic fixtures additionally use `devtools/data/ionic_validation_systems.json`

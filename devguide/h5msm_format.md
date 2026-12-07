@@ -28,6 +28,18 @@ publication and exact-candidate qualification remain under #334/#524. See the
 Format stability concerns the stored contract, not certification of every
 scientific model or completion of a requested force-field parameterization.
 
+On 2026-12-02 the maintainer selected root 1.0 for new ordinary writes
+in MolSysMT 0.24.0. Explicit `format_version="0.5"` is the exchange path
+for data representable by an older reader. MolSysMT 0.23.0 recovered
+coordinates, atom IDs, state-local bonds and the structure-to-state map
+from the two-state control with topology layer 1. Its interaction result
+(payload revision 2) also retained both participants and an evaluated
+structure with zero occurrences. With a declared chain
+group order the same writer used topology layer 2 under root 0.5. The
+0.23.0 reader rejected that layer and the current reader preserved the
+order. Named structure columns and stored mechanics require richer
+schemas. [Executed exchange controls](../devtools/data/h5msm_upgrade_024_20261202.json)
+
 ## First-stable schema decision — 2026-11-15
 
 The wire contract selected for the first stable release is root **1.0** with
@@ -352,17 +364,34 @@ reference records remain in synthetic template axes and are imported into a
 destination only through explicit historical archival. No report duplicates
 coordinates or certifies present chemistry.
 
-The chemical-state layer uses schema 2 when history exists, otherwise schema 1.
-Readers accept both; older schema-1-only readers reject schema 2. Each state's
-optional `preparation_history` group has its own schema version 1, a compressed
+The chemical-state layer uses schema 2 for history without bond-order evidence.
+Each state's optional `preparation_history` group has its own schema version 1, a compressed
 UTF-8 manifest and typed numeric/string datasets with explicit NumPy dtype/shape
 declarations. No pickle or object-array decoding is supported. The public layout
 is specified in [H5MSM 0.5](../docs/content/user/tools/form/file/h5msm_05.md).
-ChemicalStatesDict similarly writes version 2 for history-bearing states and
-reads versions 1/2. MolSysDict 0.1 rejects histories it cannot retain. Guards:
+ChemicalStatesDict similarly writes version 2 for history without bond-order
+evidence. MolSysDict 0.1 rejects histories it cannot retain. Guards:
 `tests/native/test_preparation_history.py` and
 `tests/build/add_missing_hydrogens/test_preparation_history.py`, with construction
 and normalization controls in `tests/physchem/test_chemical_preparation_evidence.py`.
+
+### Integer bond-order evidence
+
+The native bond table can carry the nullable string `bond_order_evidence` on
+each state-local row. A declared origin requires a stored integer order.
+`get_chemical_readiness` reads this column independently of relationship
+`evidence`. Missing and unknown order origins remain unassessed. Controlled
+edits that replace or clear an integer order clear its earlier evidence.
+
+Modular H5MSM roots 0.5, 0.6 and 1.0 use chemical-state layer schema 3 when
+any state carries this column. The column is a UTF-8 dataset in the state's
+`bonds` group with an optional `bond_order_evidence__is_null` mask. Schema 3
+also admits the preparation history from schema 2. Files containing only the
+base fields use schema 1. Current readers accept all three revisions.
+The legacy 0.4 writer rejects inputs that carry the new column.
+ChemicalStatesDict uses version 3 for the same optional bond column and reads
+versions 1, 2 and 3. Native SDF conversion and the modular round trips are guarded
+in [the chemical readiness tests](../tests/physchem/test_get_chemical_readiness.py).
 
 ## Version 0.4 topology
 

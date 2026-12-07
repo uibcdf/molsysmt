@@ -7,6 +7,10 @@ An empty missing-heavy-atom query can hide an unsupported residue. Inspect both
 the gaps and the assessment scope before choosing a repair policy. This narrative
 recipe uses bundled data; its executable controls are in the coverage tests.
 
+When inspecting an internal isoleucine, look for `CD1` in the predicted
+heavy-atom inventory. If the input already uses the historical name `CD`,
+the compatible inventory keeps that label.
+
 :::{versionadded} 1.0.0
 :::
 
@@ -84,6 +88,10 @@ different supported template or explicit external chemical assignment. This
 recipe does not perform a repair or select a protonation state. Reassess after
 an authorized transformation; do not convert unknown chemistry into neutral
 charges, empty hydrogen expectations or an assumed covalent graph.
+
+For a gap in the deposited sequence, the separate
+{ref}`loop sampling workflow <Tutorial_Model_missing_loop>` assesses
+candidate junctions, contacts and Cα handedness before insertion.
 
 :::{seealso}
 :class: dropdown

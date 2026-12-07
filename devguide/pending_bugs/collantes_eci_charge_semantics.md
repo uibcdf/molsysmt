@@ -118,3 +118,50 @@ typed by the earlier maintainer decision. Original values, units, wrappers
 and aggregation are unchanged; original-paper verification is still pending.
 This closes no primary-reference question and promotes no scientific evidence
 classification. Scoped execution/documentation acceptance is recorded separately.
+
+## Source of the historical tables
+
+Diego added both 20-entry dictionaries on 3 June 2020 in `17faa5dad`.
+The charge module already contained the pH 7 scale. That commit appended
+Collantes ECI and created the surface-area module for ISA. The comments
+identify Collantes and Dunn, journal, year, volume and pages. The commit
+and the two original files give the article as their sole source citation.
+[Original MolSysMT change](https://git.uibcdf.org/MolI/molsysmt/commit/17faa5dad9511bbfcfa1c19f9f8be5d87c0c6881)
+
+The modlAMP revision dated 15 July 2019 already contained every one of
+these 40 labeled values. The same MolSysMT commit also added all 20
+McMeekin refractivity entries with the same values as modlAMP, including
+the nine-decimal entries. Both bibliography strings in the MolSysMT
+comments occur in modlAMP's descriptor documentation with the same
+wording and punctuation through the page ranges. This combination makes
+modlAMP a likely transcription source. A common intermediary could also
+account for it. [2019 ISA/ECI table](https://github.com/alexarnimueller/modlAMP/blob/263b904754d7b7690abe571091fdf149463e8ba9/modlamp/core.py#L863) ·
+[2019 refractivity table](https://github.com/alexarnimueller/modlAMP/blob/263b904754d7b7690abe571091fdf149463e8ba9/modlamp/core.py#L941) ·
+[2019 source citations](https://github.com/alexarnimueller/modlAMP/blob/263b904754d7b7690abe571091fdf149463e8ba9/modlamp/descriptors.py#L721)
+
+## Comparison with published application tables — 2026-12-02
+
+At `809303713`, the public group-level `get_charge(definition="collantes")`
+lookup matched 17 of 20 ECI entries in Table 1 of Marrero-Ponce et al.
+(2015). The comparison used the residue labels in the authors' accepted
+manuscript, PDF page 35. Its SHA-256 is
+`453025309e521f97dd770cdcaaf28b182c2c43318d91f46496dfee8a6ae084ce`.
+MolSysMT values below are the numbers returned in its historical
+elementary-charge wrapper. [Table 1 in the institutional copy](https://nru.uncst.go.ug/server/api/core/bitstreams/259a5ab2-84d5-4741-9759-949926a3e99c/content#page=35)
+
+| Group | MolSysMT ECI | Marrero-Ponce et al. ECI | Li et al. ECI |
+| --- | ---: | ---: | ---: |
+| ASN | 1.36 | 1.31 | 1.31 |
+| GLN | 1.31 | 1.36 | 1.36 |
+| LEU | 0.10 | 0.01 | 0.10 |
+
+Li et al. (2008) tabulate ECI separately from their signed net charge
+index and describe ECI using absolute atomic charge contributions. The
+opposite ASN and GLN assignments cancel in a sum containing one of each,
+so check each labeled group independently. The two application studies
+also disagree on LEU. These are direct observations of the numbers used
+in the later studies. The originating 1995 table, its charge convention
+and any normalization still require inspection before changing public
+results. [Li et al., Table 1, p. 489](https://www.sciengine.com/doi/pdf/fcca90b2e4f847b7a7f1cd638a0ad4ea#page=3) ·
+[Original article](https://doi.org/10.1021/jm00014a022) ·
+[Forgejo issue #62](https://git.uibcdf.org/MolI/molsysmt/issues/62)

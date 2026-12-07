@@ -241,6 +241,11 @@ fragments; labels alone cannot select a raw variant. Standard twenty names retai
 the existing catalogue/pH behavior, while MSE/SEP/TPO/MLY have separate CCD-derived
 heavy-only references. A source declaration does not itself validate ChemicalStates.
 
+For internal isoleucine, a missing distal carbon receives the standard name
+`CD1` from the bundled peptide construction layout. An existing `CD` selects
+the historical atom layout, and an existing terminal `OXT` is retained in
+the expected inventory.
+
 The eight state references currently cover internal peptide groups. Named-state
 terminal H completion and unsupported layouts remain unassessed. A supported
 inventory does not imply that coordinate placement is verified. The standard pH

@@ -60,7 +60,7 @@ def to_file_xtc(
     >>> from pathlib import Path
     >>> from tempfile import TemporaryDirectory
     >>> import molsysmt as msm
-    >>> source = msm.systems['nglview']['md_1u19.xtc']
+    >>> source = msm.systems['rhodopsin']['md_1u19.xtc']
     >>> with TemporaryDirectory() as folder:
     ...     target = to_file_xtc(source, output_filename=Path(folder) / 'snapshot.xtc')
     ...     assert filecmp.cmp(source, target, shallow=False)

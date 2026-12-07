@@ -1095,12 +1095,18 @@ def to_molsysmt_MolSys(
         redefine_names=False,
     )
 
-    # Warnings on struct conn new covalent bonds
-    if len(atom_pairs_bonded_by_struct_conn):
+    # Report newly declared bonds whose endpoints belong to different chains.
+    atom_chain_indices = tmp_item.topology.atoms["chain_index"].to_numpy()
+    cross_chain_pairs = [
+        (first, second)
+        for first, second in atom_pairs_bonded_by_struct_conn
+        if atom_chain_indices[first] != atom_chain_indices[second]
+    ]
+    if cross_chain_pairs:
         warn(
             CrossChainCovalentBondsWarning(
                 molecular_system=tmp_item,
-                atom_pairs=atom_pairs_bonded_by_struct_conn,
+                atom_pairs=cross_chain_pairs,
                 caller="molsysmt.form.mmcif_PdbxContainers_DataContainer.to_molsysmt_MolSys",
             )
         )

@@ -38,8 +38,8 @@ def test_convert_file_psf_and_file_dcd_to_molsysmt_MolSys():
 
 
 def test_convert_file_gro_and_file_xtc_to_molsysmt_MolSys():
-    molsys_1 = systems["nglview"]["md_1u19.gro"]
-    molsys_2 = systems["nglview"]["md_1u19.xtc"]
+    molsys_1 = systems["rhodopsin"]["md_1u19.gro"]
+    molsys_2 = systems["rhodopsin"]["md_1u19.xtc"]
     molsys = msm.convert([molsys_1, molsys_2], to_form="molsysmt.MolSys")
     form = msm.get_form(molsys)
     assert "molsysmt.MolSys" == form

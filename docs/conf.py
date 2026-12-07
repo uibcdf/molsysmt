@@ -240,12 +240,6 @@ def _place_runtime(app):
 def setup(app):
     app.connect("builder-inited", _place_runtime)
     app.add_css_file("custom.css")
-    app.add_js_file(
-        "https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"
-    )
-    app.add_js_file(
-        "https://cdn.jsdelivr.net/npm/nglview-js-widgets@3.1.0/dist/index.js"
-    )
 
 
 # -- Options for HTMLHelp output ---------------------------------------------

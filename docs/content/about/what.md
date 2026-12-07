@@ -25,7 +25,7 @@ It is also deliberately open to the rest of the ecosystem. MolSysMT interoperate
 with other forms — files, libraries and in-memory objects — so a system can arrive or
 leave in whatever shape the rest of your workflow needs, and so you can hand work
 over to a specialised tool whenever that is what you want. It was never designed
-to replicate what MDAnalysis, MDTraj, PDBFixer, OpenMM, ParmEd, RDKit or NGLView
+to replicate what MDAnalysis, MDTraj, PDBFixer, OpenMM, ParmEd, RDKit or MolSysViewer
 already do well. Whenever you use methods or tools from these packages, all credit
 should be given to their respective authors, developers, maintainers, and
 contributors.

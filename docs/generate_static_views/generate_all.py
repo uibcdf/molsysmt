@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Master runner to regenerate all static HTML views (MolSysViewer and NGLView)."""
+"""Master runner to regenerate all MolSysViewer static HTML views."""
 
 import subprocess
 import sys
@@ -25,7 +25,6 @@ scripts = [
     "tools_topology.py",
     "cookbook_recipes.py",
     "showcase_views.py",
-    "nglview_views.py",
 ]
 
 print("=" * 60)

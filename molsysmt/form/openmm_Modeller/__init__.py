@@ -40,7 +40,6 @@ _convert_to = {
     "openmm.Simulation": "to_openmm_Simulation",
     "openmm.Topology": "to_openmm_Topology",
     "pdbfixer.PDBFixer": "to_pdbfixer_PDBFixer",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
 }
 
 _conversion_opt_kwargs = {

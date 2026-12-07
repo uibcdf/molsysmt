@@ -19,6 +19,5 @@ Governance rules and frozen contracts for `docs/content/user/tools/basic/view.ip
 4. **Cell 4 (Code)**:
    - `import molsysmt as msm`
 5. **Cells 5-14**: MolSysViewer default view calls with pre-generated static 3D HTML view assets (`tools_basic_view_1.html`, `tools_basic_view_2.html`, `tools_basic_view_3.html`).
-6. **Section 2 (`## Working with NGLView`)**: Demonstrating optional NGLView integration (`viewer='NGLView'`) and passing `nglview.NGLWidget` form objects into MolSysMT tools.
-7. **Final Cell (Markdown)**:
+6. **Final Cell (Markdown)**:
    - Collapsible `{seealso}` dropdown listing related tools and Foundations in strict chronological order of first appearance.

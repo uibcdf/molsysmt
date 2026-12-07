@@ -1,0 +1,15 @@
+# Linux x86-64 CUDA overlay for an existing MolSysMT Python 3.12 environment.
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - numpy>=1.26,<2
+  - biopython>=1.84
+  - pytorch-gpu=2.9
+  - git
+  - pip
+  - pip:
+      # Keep the pip resolver on the same PyTorch minor as the Conda CUDA build.
+      - torch==2.9.*
+      - patchr @ git+https://github.com/DeepFoldProtein/patchr.git@6c161b155b52e1cdee3496b0beac40306793f4c7

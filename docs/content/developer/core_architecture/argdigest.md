@@ -30,7 +30,7 @@ Public functions consistently accept and process standardized argument conventio
 | `molecular_system` | Input system | Validates recognized form item, file path, or string representation |
 | `selection` | Atom or element filter | Resolves string syntax, list of integers, or array; converts to 0-based indices |
 | `structure_indices` | Coordinate frame filter | Resolves integer list, slice, or `'all'` into 0-based structure indices |
-| `syntax` | Grammar for `selection` | Validates selection engine (`'MolSysMT'`, `'MDTraj'`, `'NGLView'`, etc.) |
+| `syntax` | Grammar for `selection` | Validates selection engine (`'MolSysMT'`, `'MDTraj'`, `'MDAnalysis'`) |
 | `to_form` | Conversion target | Validates supported destination form name |
 | `skip_digestion` | Validation bypass | Boolean flag; defaults to `False` on public APIs |
 

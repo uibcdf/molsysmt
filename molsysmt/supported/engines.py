@@ -2,13 +2,14 @@ engines = [
     "Amber",
     "Biopython",
     "PDBFixer",
+    "ProMod3",
+    "PATCHR",
     "OpenMM",
     "MDTraj",
     "LEaP",
     "Modeller",
     "MolSysMT",
     "OpenPocket",
-    "NGLView",
     "pytraj",
 ]
 

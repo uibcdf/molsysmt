@@ -42,5 +42,4 @@ _convert_to = {
     "openmm.Modeller": "to_openmm_Modeller",
     "biopython.Seq": "to_biopython_Seq",
     "biopython.SeqRecord": "to_biopython_SeqRecord",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
 }

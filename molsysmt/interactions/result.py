@@ -1449,6 +1449,84 @@ class Interactions(NativeQueries):
             "image_vectors": image_vectors,
         }
 
+    @arg_digest(**_RESULT_DIGEST)
+    def temporal_presence(
+        self,
+        structure_indices=None,
+        *,
+        weights=None,
+        atom_group_indices=None,
+        group_pair=None,
+        offset=0,
+        limit=50,
+        skip_digestion=False,
+    ):
+        """Summarizing observed presence over the evaluated structures of one analysis.
+
+        Parameters
+        ----------
+        structure_indices : array-like of int or None, default=None
+            Sampled local structures. Repeated indices count once in first-seen
+            order. None requests every structure in this analysis.
+        weights : array-like of float or None, default=None
+            Finite nonnegative weights indexed by local structure. None gives
+            each structure weight one.
+        atom_group_indices : array-like of int or None, default=None
+            Group index per local atom, with -1 for unassigned atoms. None
+            groups occurrences by their original relation. With this axis,
+            each participant must belong to one group. Relations spanning
+            exactly two distinct groups contribute to an unordered pair.
+        group_pair : array-like of int or None, default=None
+            Return detail for this pair. Positive observation counts are
+            indexed by local structure and include parallel occurrences.
+        offset : int, default=0
+            Offset into the lexicographically ordered observed relations or pairs.
+        limit : int, default=50
+            Maximum number of returned rows.
+        skip_digestion : bool, default=False
+            Skip digestion for validated arguments.
+
+        Returns
+        -------
+        dict
+            Sampled and evaluated indices, source indices, aligned sampled
+            weights, weighted denominator, bounded rows and analysis provenance.
+            Each row contains its contributing catalog indices, the number of
+            present structures, the weighted numerator, and the fraction or
+            None when the evaluated denominator is zero.
+
+        Notes
+        -----
+        An evaluated empty structure contributes to the denominator. An
+        unevaluated structure contributes to neither sum. Parallel observations
+        and relations in one pair contribute one presence per structure.
+        Filters on a query reduce occurrences before this reduction and retain
+        the search scope. Absent rows in an overview are not a dense matrix.
+
+        Examples
+        --------
+        >>> import molsysmt as msm
+        >>> analysis = msm.Interactions.from_records(
+        ...     [], n_atoms=2, n_structures=3, evaluated_structure_indices=[0, 1],
+        ...     method="example")
+        >>> page = analysis.temporal_presence([2, 0, 1, 0], weights=[2, 1, 50])
+        >>> page["evaluated_structure_indices"].tolist(), page["denominator"]
+        ([0, 1], 3.0)
+        """
+        _check_skip_digestion(skip_digestion)
+        requested = (
+            np.arange(self.n_structures, dtype=np.int64)
+            if structure_indices is None
+            else _unique_in_order(
+                _indices(structure_indices, self.n_structures, "structure_indices")
+            )
+        )
+        from ._temporal_presence import temporal_presence
+
+        return temporal_presence(
+            self, requested, weights, atom_group_indices, group_pair, offset, limit
+        )
+
     @arg_digest()
     def to_page(
         self, offset=0, limit=50, max_participant_atoms=10000, skip_digestion=False

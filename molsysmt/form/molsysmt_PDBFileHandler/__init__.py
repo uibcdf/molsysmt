@@ -22,7 +22,6 @@ _convert_to = {
     "molsysmt.Topology": "to_molsysmt_Topology",
     "molsysmt.Structures": "to_molsysmt_Structures",
     "molsysmt.MolSys": "to_molsysmt_MolSys",
-    "nglview.NGLWidget": "to_nglview_NGLWidget",
 }
 
 from .is_form import is_form  # noqa: E402

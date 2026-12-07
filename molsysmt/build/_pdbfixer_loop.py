@@ -1,13 +1,13 @@
 """Transport an explicit environment to PDBFixer and bound its execution."""
 
 import json
-import os
-import subprocess
 import sys
 from pathlib import Path
+from time import monotonic
 
 import numpy as np
 
+from ._loop_provider import run
 from ._pdbfixer_loop_worker import atom_identity
 
 
@@ -45,40 +45,17 @@ def stage(directory, source, coordinates, chain_index, position, names):
 
 
 def attempt(directory, seed, timeout):
-    env = os.environ.copy()
-    for key in (
-        "OPENMM_CPU_THREADS",
-        "OMP_NUM_THREADS",
-        "OPENBLAS_NUM_THREADS",
-        "MKL_NUM_THREADS",
-        "NUMEXPR_NUM_THREADS",
-    ):
-        env[key] = "1"
     worker = Path(__file__).with_name("_pdbfixer_loop_worker.py")
-    log_path = directory / "provider.log"
-    try:
-        with log_path.open("wb") as log:
-            process = subprocess.run(
-                [sys.executable, str(worker), str(directory), str(seed)],
-                stdout=log,
-                stderr=subprocess.STDOUT,
-                timeout=timeout,
-                env=env,
-                check=False,
-            )
-    except subprocess.TimeoutExpired:
-        return {"status": "time_budget"}
-    if process.returncode:
-        with log_path.open("rb") as log:
-            log.seek(max(0, log_path.stat().st_size - 2048))
-            last_line = log.read().decode(errors="replace").strip().splitlines()
-        return {
-            "status": "provider_terminated"
-            if process.returncode < 0
-            else "provider_error",
-            "message": last_line[-1]
-            if last_line
-            else f"Provider exit {process.returncode}.",
-        }
-    result = json.loads((directory / "result.json").read_text(encoding="utf-8"))
-    return {"status": "modelled", **result}
+    return run(
+        [sys.executable, str(worker), str(directory), str(seed)], directory, timeout
+    )
+
+
+def attempts(directory, start_seed, max_seed, limit, deadline, progress):
+    for number in range(limit):
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            progress["stop_reason"] = "time_budget"
+            return
+        seed = ((start_seed + number - 1) % max_seed) + 1
+        yield {**attempt(directory, seed, remaining), "seed": seed}

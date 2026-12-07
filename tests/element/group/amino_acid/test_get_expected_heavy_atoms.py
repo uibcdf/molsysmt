@@ -1,6 +1,18 @@
 from molsysmt.element.group.amino_acid import get_expected_heavy_atoms
 
 
+def test_isoleucine_uses_internal_cd1_and_honors_observed_cd_and_terminal_atoms():
+    backbone = ["N", "CA", "C", "O"]
+    internal = set(backbone + ["CB", "CG1", "CG2", "CD1"])
+    assert get_expected_heavy_atoms("ILE", backbone) == internal
+    assert get_expected_heavy_atoms("ILE", backbone + ["CD1"]) == internal
+    assert get_expected_heavy_atoms("ILE", backbone + ["OXT"]) == internal | {"OXT"}
+    assert get_expected_heavy_atoms("ILE", backbone + ["CD"]) == (
+        internal - {"CD1"}
+    ) | {"CD"}
+    assert get_expected_heavy_atoms("ILE", backbone + ["CD", "CD1"]) is None
+
+
 def test_modified_residues_use_exact_templates():
     assert "SE" in get_expected_heavy_atoms("MSE", ["N", "CA"])
     assert "P" in get_expected_heavy_atoms("SEP", ["N", "CA", "OG"])
