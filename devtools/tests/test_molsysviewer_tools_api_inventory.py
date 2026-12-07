@@ -106,7 +106,6 @@ def test_inventory_records_real_complete_and_missing_public_routes():
     assert inventory["modules"]["build"]["missing"] == [
         "build.add_missing_residues",
         "build.add_missing_virtual_sites",
-        "build.assess_peptide_junctions",
         "build.get_missing_residue_coordinates_from_template",
         "build.model_missing_loop",
     ]
