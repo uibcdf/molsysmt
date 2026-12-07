@@ -44,6 +44,7 @@ def test_inventory_records_real_complete_and_missing_public_routes():
         "make_bioassembly",
         "merge_nonpolar_hydrogens",
         "add_terminal_atoms",
+        "add_missing_virtual_sites",
         "add_missing_hydrogens",
         "add_missing_terminal_cappings",
         "editable",
@@ -105,7 +106,6 @@ def test_inventory_records_real_complete_and_missing_public_routes():
     # MolSysMT 0.24.0 defers these Build routes under Forgejo issue #695.
     assert inventory["modules"]["build"]["missing"] == [
         "build.add_missing_residues",
-        "build.add_missing_virtual_sites",
         "build.get_missing_residue_coordinates_from_template",
         "build.model_missing_loop",
     ]

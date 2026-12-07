@@ -1,4 +1,4 @@
-"""Receive explicit water construction without reading or adopting a primary."""
+"""Receive explicit water construction and independent virtual-site results."""
 
 import inspect
 
@@ -8,12 +8,14 @@ import pytest
 from argdigest import UnknownArgumentError
 
 import molsysmt as msm
+from molsysmt._private.smonitor import ArgumentChoiceError, ArgumentError
 from tests.build.make_water_box.test_cell_membership import (
     BOXES,
     SKEWED,
     reference_water_coordinates,
 )
 from tests.molsysviewer_molsysmt.test_build_assignment_tools import (
+    same,
     snapshot,
     unchanged,
 )
@@ -221,3 +223,81 @@ def test_loading_factory_output_is_an_explicit_separate_action():
         view.load(result)
         assert view.molsys is not None
         assert msm.get(view.molsys, n_waters=True) == msm.get(result, n_waters=True)
+
+
+def test_virtual_site_signature_and_owner_lifetime():
+    with msv.new_view() as view:
+        build = view.addons.molsysmt.build
+        method = build.add_missing_virtual_sites
+        native = inspect.signature(msm.build.add_missing_virtual_sites)
+        assert inspect.signature(method) == native.replace(
+            parameters=list(native.parameters.values())[1:]
+        )
+        assert method.digestion_plan is not None
+        assert "add_missing_virtual_sites" in dir(build)
+        assert not hasattr(view.addons.molsysmt, "add_missing_virtual_sites")
+        assert "View integration" in inspect.getdoc(method)
+        with pytest.raises(ValueError, match="Load a molecular system"):
+            method("TIP4P-EW")
+        with pytest.raises(UnknownArgumentError):
+            method("TIP4P-EW", update_view=False)
+    with pytest.raises(RuntimeError, match="closed view"):
+        method("TIP4P-EW")
+
+
+@pytest.mark.parametrize(
+    "forcefield,model,site_names",
+    [("AMBER14", "TIP4P-EW", ["M"]), ("CHARMM36", "TIP5P", ["LP1", "LP2"])],
+)
+@pytest.mark.parametrize("skip", [False, True])
+def test_virtual_sites_use_requested_pending_water_structure(
+    forcefield, model, site_names, skip
+):
+    pytest.importorskip("openmm")
+    water = msm.build.make_water_box(puw.quantity(np.eye(3), "nm"))
+    initial = puw.get_value(water.structures.coordinates, to_unit="nm")
+    water.structures.append(
+        coordinates=puw.quantity(initial + 0.1, "nm"), box=water.structures.box
+    )
+    pending = np.concatenate((initial, initial + 0.2))
+    with msv.new_view(water) as view:
+        tools = view.addons.molsysmt
+        tools.basic.set(coordinates=puw.quantity(pending, "nm"), update_view=False)
+        assert tools.get_sync_status()["state"] == "pending"
+        before = snapshot(view)
+        options = dict(
+            forcefield=forcefield,
+            structure_indices=np.array([1], dtype=np.int64) if skip else 1,
+            skip_digestion=skip,
+        )
+        actual = tools.build.add_missing_virtual_sites(
+            model, return_report=True, **options
+        )
+        expected = msm.build.add_missing_virtual_sites(
+            view.molsys, model, return_report=True, **options
+        )
+        same(actual, expected)
+        result, report = actual["molecular_system"], actual["report"]
+        generated = report["generated_output_atom_indices"]
+        mapped = report["atom_map"]["source_to_output_atom_indices"]
+        assert result is not view.molsys
+        assert result.structures.n_structures == 1
+        assert report["source_structure_indices"].tolist() == [1]
+        assert result.topology.atoms.iloc[generated]["atom_name"].tolist() == (
+            site_names * (water.get_n_atoms() // 3)
+        )
+        np.testing.assert_allclose(
+            puw.get_value(result.structures.coordinates, to_unit="nm")[0, mapped],
+            pending[1],
+            atol=1e-14,
+            rtol=0,
+        )
+        same(tools.build.add_missing_virtual_sites(model, **options), result)
+        with pytest.raises(ArgumentError, match="exactly one structure"):
+            tools.build.add_missing_virtual_sites(model, forcefield=forcefield)
+        with pytest.raises(ArgumentChoiceError):
+            tools.build.add_missing_virtual_sites(
+                "TIP3P", forcefield=forcefield, structure_indices=1
+            )
+        unchanged(view, before)
+    assert result.get_n_atoms() == water.get_n_atoms() + generated.size

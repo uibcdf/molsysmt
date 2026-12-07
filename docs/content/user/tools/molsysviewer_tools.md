@@ -5462,6 +5462,34 @@ water system. See {func}`molsysmt.build.make_water_box` for the complete native
 contract, and {func}`molsysmt.build.solvate` to add solvent around a molecule.
 
 
+### Preparing virtual sites for existing waters
+
+The experimental `tools.build.add_missing_virtual_sites` route reads the
+current system, including completed edits that are pending scene
+synchronization. Supply a water model and select one source structure.
+OpenMM provides the dependent sites for AMBER14/TIP4P-EW or CHARMM36/TIP5P.
+The input needs one chemical state and intact water groups with both O–H
+bonds.
+
+```python
+with msv.new_view(water) as view:
+    prepared = view.addons.molsysmt.build.add_missing_virtual_sites(
+        water_model="TIP4P-EW", structure_indices=0, return_report=True
+    )
+    new_system = prepared["molecular_system"]
+    report = prepared["report"]
+    assert new_system is not view.molsys
+    assert report["source_structure_indices"].tolist() == [0]
+```
+
+The result is an independent single-structure MolSys. The optional report
+records the atom maps, generated sites and native method attribution.
+H5MSM 1.0 can preserve the site inventory, coordinates and preparation
+evidence. Use the same force field and water model during parameterization
+to recreate the live site rules. See
+{ref}`the native virtual-site guide <Tutorial_Add_missing_virtual_sites>`.
+
+
 ## Removing atoms through molecular tools
 
 This section describes the experimental source integration, not an admission
