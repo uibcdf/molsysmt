@@ -175,6 +175,16 @@ on the same gaps were rejected by the geometry gate. They took 3.42 s and
 to other proteins and several seeds to measure recovery rate and cost.
 [Length-four and length-seven receipts](https://git.uibcdf.org/MolI/molsysmt/issues/689#issuecomment-13975)
 
+The comparison script now accepts an explicit seed and adds Trp-Cage
+(`1l2y`) from the bundled experimental structures. For seven-residue
+gaps in `1atp` and `1l2y`, deterministic ProMod3 accepted its only
+candidate in each case. The withheld backbone RMSDs were 0.06709 nm
+and 0.05813 nm. PDBFixer generated candidates for both gaps with seeds
+711 and 1729. All four failed the geometry screen. These CPU runs used a
+50 s limit and one attempt. The corresponding PATCHR trials use the same
+gaps, both seeds and a 150 s provider limit with CPU refinement. The
+comparison records the different provider limits and elapsed times.
+
 ### 3. Complete Jupyter receiving when the paired archives are available
 
 The exact Linux wheel pair passed four atom-map cases, the continuous

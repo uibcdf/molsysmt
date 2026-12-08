@@ -16,8 +16,10 @@ from molsysmt import pyunitwizard as puw
 SOURCE_DIGESTS = {
     "1vii": "f83178c87d20d4cc97058b0d06a2c6f30578d57053c5762b300f6ffa49994ac8",
     "1atp": "d06e53ec8f5bf0083161ffb60d047ceb047c03a8dc6ac69156853561a014da2c",
+    "1l2y": "5d957e071343a8779ad3bae8d79e85f7271d29aa8ff078700b03a1f89fe65cc4",
 }
 START_BY_LENGTH = {2: 8, 4: 10, 7: 7, 10: 12}
+SOURCE_STARTS = {("1l2y", 10): 5}
 BACKBONE = ("N", "CA", "C", "O")
 
 
@@ -70,7 +72,7 @@ def prepare_case(code, length):
     if digest != SOURCE_DIGESTS[code]:
         raise ValueError(f"Unexpected source digest for {code}.")
     reference = msm.convert(path, structure_indices=[0])
-    start = START_BY_LENGTH[length]
+    start = SOURCE_STARTS.get((code, length), START_BY_LENGTH[length])
     withheld = list(reference.topology.chain_groups[0][start : start + length])
     backbone(reference, withheld)
     source = msm.extract(
@@ -107,9 +109,12 @@ def screen_result(candidate):
     }
 
 
-def run(code, length, engine, *, max_attempts=4, max_seconds=40, refinement=None):
+def run(
+    code, length, engine, *, max_attempts=4, max_seconds=40, refinement=None, seed=None
+):
     reference, source, gaps, start = prepare_case(code, length)
-    seed = 0 if engine == "ProMod3" else 711
+    if seed is None:
+        seed = 0 if engine == "ProMod3" else 711
     started = perf_counter()
     generated = msm.build.model_missing_loop(
         source,
@@ -176,6 +181,11 @@ def main(argv=None):
     )
     parser.add_argument("--max-attempts", type=int, default=4)
     parser.add_argument("--max-seconds", type=float, default=40.0)
+    parser.add_argument(
+        "--seed",
+        type=int,
+        help="Provider seed. ProMod3 is deterministic and uses zero.",
+    )
     parser.add_argument("--refinement", choices=("OpenMM",))
     args = parser.parse_args(argv)
     result = run(
@@ -185,6 +195,7 @@ def main(argv=None):
         max_attempts=args.max_attempts,
         max_seconds=args.max_seconds,
         refinement=args.refinement,
+        seed=args.seed,
     )
     print(json.dumps(result, default=json_value, indent=2, allow_nan=False))
 
