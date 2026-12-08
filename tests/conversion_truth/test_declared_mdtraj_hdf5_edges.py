@@ -340,6 +340,28 @@ def test_hdf5_subset_write_failure_leaves_source_cursor_and_destination(
     assert sorted(tmp_path.iterdir()) == [path]
 
 
+def test_file_hdf5_subset_with_coordinates_without_embedded_topology(
+    hdf5_source, tmp_path
+):
+    mdtraj = pytest.importorskip("mdtraj")
+    _, xyz, time, _ = hdf5_source
+    path = tmp_path / "coordinates.h5"
+    with mdtraj.formats.HDF5TrajectoryFile(str(path), "w") as writer:
+        writer.write(xyz, time=time)
+    result = msm.convert(
+        path,
+        to_form="file:h5",
+        selection=[3, 1],
+        structure_indices=[2, 0, 2],
+        output_filename=tmp_path / "selected.h5",
+    )
+    with mdtraj.open(str(result)) as reopened:
+        assert reopened.topology is None
+        fields = reopened.read()
+    np.testing.assert_array_equal(fields.coordinates, xyz[[2, 0, 2]][:, [1, 3]])
+    np.testing.assert_array_equal(fields.time, time[[2, 0, 2]])
+
+
 def test_open_mdtraj_hdf5_selection_reads_only_requested_rows_and_restores_position(
     hdf5_source, tmp_path, monkeypatch
 ):

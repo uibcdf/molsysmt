@@ -506,6 +506,7 @@ Selected atoms follow the order of the embedded topology and appear once.
 HDF5 subset writes use this same atom order in the embedded topology,
 coordinates and velocities. They retain optional per-structure fields, write
 to a distinct new file, and restore a caller-owned reader's position.
+When the input lacks topology, the output preserves that absence.
 Conversion to the reader form opens or reuses the complete source. A
 requested subset uses a trajectory result or a new file via extraction.
 The PDB route retains selected atom identities and ordered coordinates at

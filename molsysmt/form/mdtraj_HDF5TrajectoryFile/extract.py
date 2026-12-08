@@ -85,7 +85,14 @@ def extract(
             )
 
         n_structures = len(item)
+        n_atoms = item.root.coordinates.shape[1]
         topology = item.topology
+        if topology is not None and topology.n_atoms != n_atoms:
+            raise ArgumentError(
+                "item",
+                caller=caller,
+                message="The embedded topology and coordinates have different atom counts.",
+            )
         read_atoms = None
         if not all_atoms:
             requested = np.asarray(atom_indices)
@@ -93,11 +100,12 @@ def extract(
                 requested.ndim != 1
                 or not requested.size
                 or requested.dtype.kind not in "iu"
-                or np.any((requested < 0) | (requested >= topology.n_atoms))
+                or np.any((requested < 0) | (requested >= n_atoms))
             ):
                 raise ArgumentError("atom_indices", value=atom_indices, caller=caller)
             read_atoms = np.unique(requested)
-            topology = topology.subset(read_atoms)
+            if topology is not None:
+                topology = topology.subset(read_atoms)
 
         if all_structures:
             selected_structures = range(n_structures)
@@ -115,7 +123,7 @@ def extract(
             selected_structures = np.where(
                 requested < 0, requested + n_structures, requested
             )
-        if not n_structures or not topology.n_atoms:
+        if not n_structures or not n_atoms:
             raise ArgumentError(
                 "output_filename",
                 value=output_filename,

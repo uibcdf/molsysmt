@@ -82,10 +82,12 @@ the four remaining routes in the HDF5 source family. A subset HDF5 export
 uses the same atom order for coordinates, velocities and the embedded
 topology. The tests reopen the output and verify time, cell and per-structure
 fields, atom identities and remapped bonds. A failed write leaves the
-original file and caller's cursor intact. The two reader routes require
+original file and caller's cursor intact. Files with coordinates and
+no embedded topology can still be subset and retain that property.
+The two reader routes require
 the complete file and reject subset requests. PDB export retains ordered
 coordinates at PDB precision and refuses empty outputs before writing.
-The focused runs passed 263 HDF5 and documentation checks, followed by
+The focused runs passed 264 HDF5 and documentation checks, followed by
 47 file-transaction, PDB and public API checks.
 [HDF5 follow-up](../tests/conversion_truth/test_declared_mdtraj_hdf5_edges.py) ·
 [AMBER coordinate tests](../tests/form/file_inpcrd/test_getters.py) ·
