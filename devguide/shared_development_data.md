@@ -61,15 +61,22 @@ scratch for large runs. The fixtures used by the default suite and the
 bundled MolSysMT demo systems remain in Git.
 
 For PATCHR, verify `providers/boltz2-patchr-6c161b15` using the same procedure.
-Link the verified inputs into a fresh private Boltz cache, such as the
-`boltz` directory of your run scratch. PATCHR can populate that cache during
-execution.
+Prepare a private Boltz cache before running MolSysMT. The worker checks
+the extracted CCD entries for canonical residues and any observed modified
+residues used in the input. The following command also stages SEP and TPO
+for the 1ATP control.
 
 ```bash
 assets="$data_root/providers/boltz2-patchr-6c161b15"
 export BOLTZ_CACHE="$run_dir/boltz"
 mkdir -p "$BOLTZ_CACHE"
 ln -s "$assets/boltz2_conf.ckpt" "$assets/mols.tar" "$BOLTZ_CACHE/"
+components=(ALA ARG ASN ASP CYS GLN GLU GLY HIS ILE LEU LYS MET PHE PRO SER THR TRP TYR UNK VAL SEP TPO)
+members=()
+for component in "${components[@]}"; do
+    members+=("mols/$component.pkl")
+done
+tar -xf "$assets/mols.tar" -C "$BOLTZ_CACHE" -- "${members[@]}"
 ```
 
 To reproduce the installed Jupyter run, verify

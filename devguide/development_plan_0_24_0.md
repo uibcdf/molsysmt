@@ -183,9 +183,27 @@ gaps in `1atp` and `1l2y`, deterministic ProMod3 accepted its only
 candidate in each case. The withheld backbone RMSDs were 0.06709 nm
 and 0.05813 nm. PDBFixer generated candidates for both gaps with seeds
 711 and 1729. All four failed the geometry screen. These CPU runs used a
-50 s limit and one attempt. The corresponding PATCHR trials use the same
-gaps, both seeds and a 150 s provider limit with CPU refinement. The
-comparison records the different provider limits and elapsed times.
+50 s limit and one attempt.
+
+PATCHR at `a70438cda` accepted both seeds on the same two seven-residue gaps
+with one attempt and a 150 s limit on the RTX 2080 Ti. OpenMM CPU refinement
+was available and was needed by the accepted Trp-Cage candidate at seed
+1729. All four accepted candidates had zero clashes and preserved the
+retained atom coordinates exactly.
+
+| Structure | Seed | Flank-aligned backbone RMSD (nm) | Retained atoms | Total time (s) |
+|---|---:|---:|---:|---:|
+| Trp-Cage (`1l2y`) | 711 | 0.06393 | 220 | 71.52 |
+| Trp-Cage (`1l2y`) | 1729 | 0.06687 | 220 | 72.18 |
+| `1atp` | 711 | 0.03626 | 3,011 | 89.61 |
+| `1atp` | 1729 | 0.04018 | 3,011 | 84.49 |
+
+Before inference, the 1ATP worker required the SEP and TPO chemical
+components for observed modified residues. Both entries came from the
+verified provider archive. The successful runs used Python 3.12.16,
+PATCHR 1.0.0 and OpenMM 8.6.1. The CPU and GPU time limits differ, and the
+measured recovery here applies to these two gaps.
+[#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
 
 ### 3. Complete Jupyter receiving when the paired archives are available
 
