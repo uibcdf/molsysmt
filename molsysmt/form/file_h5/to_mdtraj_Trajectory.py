@@ -14,9 +14,10 @@ def to_mdtraj_Trajectory(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atom indices (0-based) to include in stored topology order. Repeated
+        indices select one copy of the stored atom.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Structure indices (0-based) to include, retaining order and repetitions.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -29,16 +30,16 @@ def to_mdtraj_Trajectory(
     .. versionadded:: 1.0.0
     """
 
-    import mdtraj as mdt
+    from molsysmt.form.mdtraj_HDF5TrajectoryFile.to_mdtraj_Trajectory import (
+        to_mdtraj_Trajectory as from_reader,
+    )
 
-    from molsysmt._private.variables import is_all
+    from .to_mdtraj_HDF5TrajectoryFile import to_mdtraj_HDF5TrajectoryFile
 
-    if is_all(atom_indices):
-        atom_indices = None
-
-    if is_all(structure_indices):
-        tmp_item = mdt.load(item, atom_indices=atom_indices)
-    else:
-        tmp_item = mdt.load(item, atom_indices=atom_indices, frame=structure_indices)
-
-    return tmp_item
+    with to_mdtraj_HDF5TrajectoryFile(item, skip_digestion=True) as source:
+        return from_reader(
+            source,
+            atom_indices=atom_indices,
+            structure_indices=structure_indices,
+            skip_digestion=True,
+        )

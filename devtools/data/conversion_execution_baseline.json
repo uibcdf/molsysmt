@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v18",
+  "profile": "resident-files-v19",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -168,10 +168,7 @@
       "targets": [
         "file:h5",
         "file:pdb",
-        "mdtraj.HDF5TrajectoryFile",
-        "mdtraj.Topology",
-        "mdtraj.Trajectory",
-        "openmm.Topology"
+        "mdtraj.HDF5TrajectoryFile"
       ]
     },
     "file:h5msm": {
@@ -332,8 +329,7 @@
     "mdtraj.HDF5TrajectoryFile": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "mdtraj.HDF5TrajectoryFile",
-        "mdtraj.Topology"
+        "mdtraj.HDF5TrajectoryFile"
       ]
     },
     "mdtraj.PDBTrajectoryFile": {
@@ -785,6 +781,14 @@
     ],
     [
       "file:h5",
+      "mdtraj.Topology"
+    ],
+    [
+      "file:h5",
+      "mdtraj.Trajectory"
+    ],
+    [
+      "file:h5",
       "molsysmt.MolSys"
     ],
     [
@@ -794,6 +798,10 @@
     [
       "file:h5",
       "molsysmt.Topology"
+    ],
+    [
+      "file:h5",
+      "openmm.Topology"
     ],
     [
       "file:inpcrd",
@@ -846,6 +854,10 @@
     [
       "file:topology_yaml",
       "molsysmt.MolSys"
+    ],
+    [
+      "mdtraj.HDF5TrajectoryFile",
+      "mdtraj.Topology"
     ],
     [
       "mdtraj.HDF5TrajectoryFile",

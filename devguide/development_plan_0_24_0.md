@@ -67,6 +67,16 @@ positions or coordinates already in selected source order. An incompatible
 coordinate axis leaves a pre-existing output untouched. The focused AMBER,
 profile, and adapter-reference run passed 156 cases on Linux/Python 3.14.10.
 PyTraj's optional checks still need an environment with PyTraj installed.
+
+The HDF5 follow-up covers 277 of 590 declared edges. Four additional routes
+have direct and public tests for MDTraj and OpenMM outputs. The trajectory
+route now accepts scalar, empty, and ordered or repeated structure selections.
+It reads contiguous runs of requested positions once and preserves their
+order, time and box in the returned trajectory. The OpenMM topology route
+closes its temporary reader. The tests check atom identity, group IDs,
+remapped bonds, unchanged source bytes and the position of a caller-owned
+reader. The focused campaign passed 112 tests on Linux/Python 3.14.10.
+[HDF5 follow-up](../tests/conversion_truth/test_declared_mdtraj_hdf5_edges.py) ·
 [AMBER coordinate tests](../tests/form/file_inpcrd/test_getters.py) ·
 [AMBER reader selection](../tests/form/file_prmtop/test_openmm_reader_selection.py) ·
 [Conversion coverage #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) ·
@@ -138,6 +148,22 @@ Ixtlilton run directory has SHA-256
 [Loop recovery harness](../benchmarks/loop_recovery.py) ·
 [Modelled loop follow-up #689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
 
+On `2f220165f`, another two held-out 1VII gaps used the same seed 711 and
+one PATCHR attempt per gap under the 150 s limit. PATCHR 1.0.0 ran with
+Python 3.12.16 on the RTX 2080 Ti and OpenMM 8.6.1 CPU refinement.
+
+| Gap length | Raw environment clashes | Refined backbone RMSD (nm) | Retained atoms | Total time (s) |
+|---:|---:|---:|---:|---:|
+| 4 | 3 | 0.07898 | 538 | 79.20 |
+| 7 | 1 | 0.16673 | 490 | 75.34 |
+
+Both refined models passed the local geometry checks with zero clashes and
+preserved the retained coordinates exactly. The one-attempt PDBFixer controls
+on the same gaps were rejected by the geometry gate. They took 3.42 s and
+4.83 s. These measurements cover one protein and one seed. Extend the comparison
+to other proteins and several seeds to measure recovery rate and cost.
+[Length-four and length-seven receipts](https://git.uibcdf.org/MolI/molsysmt/issues/689#issuecomment-13975)
+
 ### 3. Complete Jupyter receiving when the paired archives are available
 
 The exact Linux wheel pair passed four atom-map cases, the continuous
@@ -153,12 +179,17 @@ covered every case interrupted by OpenMM reaching the task limit. All 14
 remaining failures reproduced on published `main` `d4095cd32`: six PyTraj
 requirements, four OpenFF requirements, and four stale documentation anchors.
 Strict Sphinx HTML passed. The documentation corrections and optional-runtime
-test guards each passed directed checks in the working source. Keep the
-stack order #699 then #701 for integration.
+test guards each passed directed checks in the working source. On public
+`main` `2f220165f`, the refreshed #699 `58076c182` passed 92 targeted
+tests and stacked #701 `148137968` passed 185 with 10 skips for the
+unavailable optional dependencies. All four documentation failures passed
+in the refreshed stack. Keep the stack order #699 then #701 for integration.
 [Receiver issue #694](https://git.uibcdf.org/MolI/molsysmt/issues/694) ·
 [Receiver PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696) ·
 [Build add-on scope #695](https://git.uibcdf.org/MolI/molsysmt/issues/695) ·
-[Stacked source receipt](https://git.uibcdf.org/MolI/molsysmt/pulls/701#issuecomment-13948)
+[Stacked source receipt](https://git.uibcdf.org/MolI/molsysmt/pulls/701#issuecomment-13948) ·
+[Refreshed #699 receipt](https://git.uibcdf.org/MolI/molsysmt/pulls/699#issuecomment-13964) ·
+[Refreshed #701 receipt](https://git.uibcdf.org/MolI/molsysmt/pulls/701#issuecomment-13962)
 
 ## Source tag validation decision on 3 December
 

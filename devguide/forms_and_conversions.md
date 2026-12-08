@@ -498,6 +498,12 @@ and native conversion. DCD coordinates cross the MDTraj boundary in angstroms;
 XTC coordinates cross it in nanometers. Both are normalized through
 PyUnitWizard and delivered in MolSysMT's canonical units.
 
+Converting `file:h5` to `mdtraj.Trajectory` reads just the requested source
+structures when a selection is supplied. The result preserves their order
+and repetitions. It retains stored times and cell data when available and
+uses source positions for MDTraj's implicit time axis when time is absent.
+Selected atoms follow the order of the embedded topology and appear once.
+
 The MDTraj HDF5 structural iterator differs from its eager getters: it reads
 one selected structure per provider call, decodes stored units through MDTraj,
 and applies the active PyUnitWizard output policy. Missing optional series are
