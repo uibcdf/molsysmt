@@ -9,7 +9,11 @@ def test_pbc_inventory_exposes_native_triclinic_box_reduction():
     route = rows["pbc.reduce_triclinic_box"]
     assert route["exposed"]
     assert route["input_kind"] == "explicit_inputs"
-    assert inventory["modules"]["pbc"]["missing"] == []
+    # Crystal operations need an explicit source that retains crystallographic records.
+    assert inventory["modules"]["pbc"]["missing"] == [
+        "pbc.get_crystal_neighbors",
+        "pbc.get_crystal_symmetry",
+    ]
 
 
 def test_inventory_records_real_complete_and_missing_public_routes():
@@ -124,6 +128,15 @@ def test_inventory_records_real_complete_and_missing_public_routes():
         assert rows[f"hbonds.{name}"]["exposed"]
     assert inventory["modules"]["hbonds"]["missing"] == []
     assert inventory["modules"]["molecular_dynamics"]["explicit_native_stubs"] == 2
+    assert inventory["modules"]["molecular_dynamics"]["missing"] == [
+        "molecular_dynamics.run_NPT_equilibration",
+        "molecular_dynamics.run_NVT_equilibration",
+        "molecular_dynamics.run_steps",
+    ]
+    assert (
+        rows["molecular_dynamics.run_steps"]["declaration_status"]
+        == "callable_unqualified"
+    )
     assert rows["molecular_mechanics.get_forces"]["exposed"]
     assert rows["molecular_mechanics.get_forces"]["input_kind"] == "primary"
     assert rows["molecular_mechanics.get_engine_forcefield"]["exposed"]

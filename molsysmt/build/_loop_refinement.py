@@ -289,7 +289,14 @@ def run_refinement(assembled, correspondence, geometry, directory, deadline):
     if remaining <= 0:
         return {"status": "time_budget"}
     worker = Path(__file__).with_name("_loop_refinement_worker.py")
-    result = run([sys.executable, str(worker), str(directory)], directory, remaining)
+    # Hydrogen placement also constructs a Context. Keep that step on the same
+    # CPU platform as relaxation so fixed coordinates retain exact lineage.
+    result = run(
+        [sys.executable, str(worker), str(directory)],
+        directory,
+        remaining,
+        environment={"OPENMM_DEFAULT_PLATFORM": "CPU"},
+    )
     if monotonic() >= deadline:
         return {"status": "time_budget"}
     if result["status"] != "refined":

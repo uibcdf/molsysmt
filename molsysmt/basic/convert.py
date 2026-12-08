@@ -999,6 +999,9 @@ def convert(
     - Converting an AMBER parameter file to an OpenMM AmberPrmtopFile requires
       the full inventory in source order. A subset or reordering raises
       NotImplementedMethodError.
+    - For OpenMM Context construction, supply OpenMM device options with
+      platform_properties. Property values are strings. Query effective values
+      with context.getPlatform().getPropertyValue(context, name).
     - In a reference-plus-trajectory composition, structure indices address the
       trajectory axis. The off-axis reference contributes inventory, not
       broadcast observations; its own representative is never indexed using

@@ -51,15 +51,65 @@ the requested atom order and repetitions. Public composition of the pentalanine
 in nm for the selected water. Subset writes on both file forms reject before
 changing an existing destination.
 
-Continue with the remaining `.prmtop` topology and `.inpcrd` routes. Exercise
-each new edge through the registered adapter and `convert()` while preserving
-the full-inventory requirement on parameterized AMBER routes. The current
-profile selects 259 of 590 declared edges. PyTraj's three optional checks
-remain available in a profile with PyTraj installed.
+The follow-up extends the profile to 267 of 590 edges. Direct and public
+AMBER topology conversions check selected atom positions, source labels and
+remapped bonds. The OpenMM and MDTraj topology paths honor a selection,
+and the parameterized OpenMM System path rejects changes to its particle
+axis before construction. The open INPCRD reader reports its atom count
+from stored positions and delivers ordered, repeated positions to native
+Structures. The focused AMBER campaign passed 74 checks.
+
+The next follow-up covers 273 of 590 declared edges. The PRMTOP and INPCRD
+identity file exports preserve the original bytes. The OpenMM identity
+routes retain the complete reader and reject partial projections. PDB and
+OpenMM Modeller export align a PRMTOP selection with either full-source
+positions or coordinates already in selected source order. An incompatible
+coordinate axis leaves a pre-existing output untouched. The focused AMBER,
+profile, and adapter-reference run passed 156 cases on Linux/Python 3.14.10.
+PyTraj's optional checks still need an environment with PyTraj installed.
 [AMBER coordinate tests](../tests/form/file_inpcrd/test_getters.py) ·
 [AMBER reader selection](../tests/form/file_prmtop/test_openmm_reader_selection.py) ·
 [Conversion coverage #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) ·
 [AMBER parameter inheritance #711](https://git.uibcdf.org/MolI/molsysmt/issues/711)
+
+OpenMM Context conversion also accepts per-context platform properties.
+The Linux/Python 3.14 CPU checks verify the effective properties and
+unchanged platform defaults. The existing Conda Python 3.12 runtime with
+OpenMM 8.6.1 and NVRTC 12.9 verified CUDA double precision on logical
+device zero for all three OBC2/ACE models across structure order
+`[3, 0, 2, 1]`. All 36 role energies were evaluated and the 12 signed
+terms matched the archived CUDA values exactly. The separate shared Python
+3.14 runtime has NVRTC 13.5 and its CUDA initialization returned
+`CUDA_ERROR_UNSUPPORTED_PTX_VERSION` with Ixtlilton's 580.178.04 driver.
+[Per-context platform properties #715](https://git.uibcdf.org/MolI/molsysmt/issues/715)
+
+### ElastNetMT receiving controls
+
+- The prepared 181L control returned `24.999999999999822 kJ/mol` from the
+  dedicated restraint group 31. The five physical forces retained shared
+  group 0 and the result agreed with OpenMM's direct query.
+  [Force-group report #692](https://git.uibcdf.org/MolI/molsysmt/issues/692)
+- A two-particle constrained minimization exposed successive OpenMM penalty
+  phases, a reset local iteration counter and the last callback. The sampled
+  relative distance errors and the final projected constraint error are
+  reported separately. A second control used prepared 181L with 2,612 atoms
+  and 1,318 constraints. At the 360-callback cap, the public history retained
+  256 rows and agreed with OpenMM's direct reporter on every retained row
+  from the same start. The penalty changed from `1e6` to `1e7 kJ/mol/nm²`
+  and the local iteration reset at callback 310. The last raw relative
+  error was `0.003273`, and the projected error was `2.99e-6`.
+  [Optimizer history #708](https://git.uibcdf.org/MolI/molsysmt/issues/708)
+- The 2,612-atom prepared 181L model on CPU in OpenMM 8.6.1 produced identical
+  coordinates for `4 + 3` steps and one seven-step run when both independent
+  starts used the same Langevin and thermal velocity seeds. The endpoint was
+  reattached to the native preparation in source atom order and state 0.
+  [Bounded dynamics #685](https://git.uibcdf.org/MolI/molsysmt/issues/685)
+- The 181L experimental PDB yielded 138 mapped Cα occurrences in five images
+  at 12 Å with lattice shell one, and 144 in six images with shell two.
+  Independent brute-force distances and the original six SMTRY operations
+  verified each source index and transformed position on the nonorthogonal
+  cell. The implemented reader covers the original PDB and its parsed handler.
+  [Mapped crystal contacts #706](https://git.uibcdf.org/MolI/molsysmt/issues/706)
 
 ### 2. Continue the loop recovery comparison
 
@@ -68,10 +118,23 @@ revision. Install each optional engine in the same Conda environment as
 MolSysMT. Reuse the same held-out gaps, seeds and search budgets when
 comparing engines. Keep the one-sample, 150-second PATCHR diagnostics as
 separate observations. Both 1ATP modifications passed through the parser
-and the accepted 1ATP graft preserved all retained atoms. The 1VII candidate
-required adjustment. First retry that 1VII case with `refinement="OpenMM"`
-and record the raw and refined junction geometry, clashes, handedness,
-retained coordinates and flank-aligned backbone RMSD when a graft passes.
+and the accepted 1ATP graft preserved all retained atoms. On 7 December,
+the two-residue 1VII case with seed 711 reproduced a raw graft with
+one clash and a `0.07952 nm` flank C–N distance. OpenMM hydrogen placement
+with the inherited GPU default failed the exact atom-lineage check.
+With OpenMM CPU, the same raw graft passed refinement. The three C–N
+distances were `0.13380`, `0.13317`, and `0.13648 nm`. All checked angles,
+peptide torsions and L Cα centers passed. The graft had zero retained or
+internal clashes, preserved all 570 retained coordinates exactly and
+reached `0.04630 nm` flank-aligned backbone RMSD.
+
+Commit `e5434f2c6` pins OpenMM CPU inside the refinement subprocess while
+PATCHR uses CUDA. The exact revision reproduced the raw and refined geometry
+with CUDA selected in the parent environment on the RTX 2080 Ti. The single
+attempt finished in `68.60 s` under the `150 s` limit. The directed loop
+and hydrogen-lineage suite passed 37 tests. The JSON receipt in the local
+Ixtlilton run directory has SHA-256
+`cd71eea351d6a46341e1c86925aaf497336a4a1cf7779663e05e12c1f9093c6a`.
 [Loop recovery harness](../benchmarks/loop_recovery.py) ·
 [Modelled loop follow-up #689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
 
@@ -83,10 +146,19 @@ acceptance uses the final coordinated Conda pair. Use the receipt for those
 archives, verify the imports and widget runtime inside the actual kernel,
 and repeat both Jupyter scenarios. Keep the selected archive hashes and
 kernel receipts with the result. The experimental Build add-on expansion
-remains deferred.
+retains its source-review checkpoint on #699 and #701. The Linux/Python
+3.14.10 suite on their stacked `03f13bb8d` revision recorded 35,641 passes,
+97 skips and 14 failures across 35,752 distinct cases. A serial retry
+covered every case interrupted by OpenMM reaching the task limit. All 14
+remaining failures reproduced on published `main` `d4095cd32`: six PyTraj
+requirements, four OpenFF requirements, and four stale documentation anchors.
+Strict Sphinx HTML passed. The documentation corrections and optional-runtime
+test guards each passed directed checks in the working source. Keep the
+stack order #699 then #701 for integration.
 [Receiver issue #694](https://git.uibcdf.org/MolI/molsysmt/issues/694) ·
 [Receiver PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696) ·
-[Build add-on scope #695](https://git.uibcdf.org/MolI/molsysmt/issues/695)
+[Build add-on scope #695](https://git.uibcdf.org/MolI/molsysmt/issues/695) ·
+[Stacked source receipt](https://git.uibcdf.org/MolI/molsysmt/pulls/701#issuecomment-13948)
 
 ## Source tag validation decision on 3 December
 

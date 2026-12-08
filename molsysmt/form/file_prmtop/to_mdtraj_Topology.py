@@ -15,7 +15,7 @@ def to_mdtraj_Topology(item, atom_indices="all", skip_digestion=False):
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atom indices (0-based) to retain. Explicit subsets follow source order.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -30,6 +30,11 @@ def to_mdtraj_Topology(item, atom_indices="all", skip_digestion=False):
 
     from mdtraj import load_prmtop
 
-    tmp_item = load_prmtop(item)
+    from ..mdtraj_Topology.extract import extract
 
-    return tmp_item
+    return extract(
+        load_prmtop(item),
+        atom_indices=atom_indices,
+        copy_if_all=False,
+        skip_digestion=True,
+    )

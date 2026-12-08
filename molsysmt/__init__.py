@@ -39,6 +39,7 @@ _LAZY_ATTRIBUTES = {
     "pbc": ".pbc",
     "physchem": ".physchem",
     "molecular_mechanics": ".molecular_mechanics",
+    "molecular_dynamics": ".molecular_dynamics",
     "h5msm": ".h5msm",
     "interactions": ".interactions",
     "hbonds": ".hbonds",

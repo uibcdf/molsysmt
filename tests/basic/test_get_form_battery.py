@@ -18,6 +18,7 @@ Shrinking `UNREACHED` is incremental work: most entries need an item built direc
 the third-party library rather than through `msm.convert`.
 """
 
+from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
@@ -204,6 +205,8 @@ def _build(form, origins):
         for index in (1, 2):
             item.bonds.append(pmd.Bond(item.atoms[0], item.atoms[index], order=1))
         return item
+    if form.startswith("pytraj.") and find_spec("pytraj") is None:
+        pytest.skip("PyTraj is not installed")
     if form == "pytraj.Trajectory":
         try:
             from molsysmt.form.pytraj_Trajectory._runtime import (
@@ -228,6 +231,8 @@ def _build(form, origins):
     if route[0] == "convert_file":
         return msm.convert(systems[route[1]][route[2]], to_form=form)
     if route[0] == "openff":
+        if find_spec("openff") is None or find_spec("openff.toolkit") is None:
+            pytest.skip("OpenFF Toolkit is not installed")
         from openff.toolkit.topology import Molecule
 
         molecule = Molecule.from_smiles("CCO")

@@ -126,7 +126,9 @@ def model_missing_loop(
 
     The OpenMM fallback only moves the new loop. It uses AMBER14 with TIP3P
     water, restraints on peptide omega and L Cα volumes, and a CPU minimizer
-    capped at 350 iterations per graft. Unsupported disconnected groups remain
+    capped at 350 iterations per graft. OpenMM hydrogen preparation also runs
+    on CPU inside the same subprocess to preserve the fixed coordinates.
+    Unsupported disconnected groups remain
     fixed as obstacles and in the final geometry screen. The fallback stops at
     the first admissible refinement, leaving all raw candidates available.
 

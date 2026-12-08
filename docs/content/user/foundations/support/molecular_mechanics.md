@@ -32,6 +32,11 @@ standard model definitions. A future engine translates the same physical
 choices within its own adapter or refuses unsupported combinations. OpenMM
 resources and force classes are not part of the native mechanics model.
 
+Execution properties belong to a particular engine context. When constructing
+an OpenMM Context, use `platform` to choose the engine platform and
+`platform_properties` for its per-context settings. Read the effective
+properties from the returned platform.
+
 ---
 
 ## Non-Bonded and Continuum Solvent Settings
@@ -118,6 +123,17 @@ energy decrease does not establish the nearest/global minimum, equilibrium,
 binding free energy or thermodynamic stability. Energy comparisons must retain
 the same physical model, constraints and unit convention.
 
+For constrained minimization, optimizer history describes the local penalty
+objective and can show when the penalty strength changes. The final distance
+error describes the projected output structure and can be much smaller than
+the error at the last optimizer callback.
+
+A live dynamics interval uses the integrator, state and parameters of the
+existing simulation. A thermal velocity draw changes its initial velocities.
+Its seed and the stochastic integrator's seed control separate operations.
+An endpoint snapshot retains the engine's particle order. To transfer it to a
+native model, carry forward the preparation atom map and the assigned state.
+
 Independent work on a live engine object requires a supported copy operation
 before optimization. Existing OpenMM Context/Simulation copy adapters are
 currently unsupported, so such requests fail without changing the source; an
@@ -125,6 +141,10 @@ explicit output form or composite input does not bypass that check. A captured
 State contains selected observations, not the complete runtime/model. Deliberate
 engine in-place work retains the original model/platform and its distinct
 mutation semantics.
+
+OpenMM can store several initialized forces in one force group. Reading a
+selected group gives the combined energy of its assigned terms and uses
+the live coordinates, box and parameters.
 
 Atomic potential forces are the negative spatial gradient of the declared
 potential, normally expressed in kJ/(mol*nm). Selecting atoms filters the force

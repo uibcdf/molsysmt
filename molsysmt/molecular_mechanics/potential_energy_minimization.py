@@ -18,6 +18,7 @@ def potential_energy_minimization(
     force_tolerance=None,
     max_iterations=0,
     return_report=False,
+    history_stride=None,
 ):
     """
     Minimizing potential energy with the selected engine's local optimizer.
@@ -65,6 +66,11 @@ def potential_energy_minimization(
         back onto the constraints after a budget stop.
     return_report : bool, default=False
         Return the result and a convergence report as a dictionary.
+    history_stride : int or None, default=None
+        Sample scalar optimizer callbacks at this positive stride. Record
+        the first callback in each constraint-penalty phase and the final
+        callback. At most 256 rows are retained. Requires return_report=True.
+        None disables history.
 
     Returns
     -------
@@ -75,7 +81,9 @@ def potential_energy_minimization(
         place. Existing Context/Simulation inputs operate on their engine context.
         With return_report, the dictionary contains 'molecular_system' with the
         ordinary value (including None in place) and 'report' with the settings,
-        stopping reason and force measure.
+        stopping reason and force measure. An enabled 'optimizer_history'
+        includes callback index, local iteration, phase, energies, penalty
+        strength, objective-gradient RMS, relative distance error and units.
 
 
     Raises
@@ -86,6 +94,8 @@ def potential_energy_minimization(
         If a requested platform name is unknown to the selected engine.
     LibraryNotFoundError
         If the selected execution engine is not installed.
+    ArgumentConflictError
+        If optimizer history is requested without a report.
 
     NotImplementedError
         Raised if the requested ``engine`` is not supported.
@@ -109,6 +119,11 @@ def potential_energy_minimization(
     and after the final constraint projection. If there was no iteration to
     report, constrained convergence remains unavailable. The reported predicate
     uses the requested force threshold and these distance errors.
+    History rows describe the optimizer's unprojected state. Its callback
+    index advances across resets of the local L-BFGS counter. The row limit
+    discards older regular samples first and reports omitted callbacks.
+    The final convergence report describes the published structure and its
+    post-projection distance error separately.
     Local optimization does not guarantee the nearest or global
     minimum, thermodynamic stability, equilibrium or a stable bound complex.
     Chemistry, spatial assembly and force-field parameters must already be
@@ -150,6 +165,15 @@ def potential_energy_minimization(
     """
 
     from molsysmt import convert, copy, get_form, set
+    from molsysmt._private.smonitor import ArgumentConflictError
+
+    if history_stride is not None and not return_report:
+        raise ArgumentConflictError(
+            "history_stride",
+            "return_report",
+            caller="molsysmt.molecular_mechanics.potential_energy_minimization",
+            reason="Set return_report=True to receive optimizer history.",
+        )
 
     if engine == "OpenMM":
         from ._openmm_minimization import minimize
@@ -186,7 +210,9 @@ def potential_energy_minimization(
 
         if verbose:
             state_pre_min = context.getState(getEnergy=True)
-        report = minimize(context, force_tolerance, max_iterations, return_report)
+        report = minimize(
+            context, force_tolerance, max_iterations, return_report, history_stride
+        )
         state_post_min = context.getState(getEnergy=verbose, getPositions=True)
 
         if verbose:

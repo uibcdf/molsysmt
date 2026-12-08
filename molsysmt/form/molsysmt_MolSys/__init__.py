@@ -99,7 +99,7 @@ _conversion_opt_kwargs = {
     "openmm.Topology": ["chemical_state", "box_basis"],
     "openmm.Modeller": ["box_basis"],
     "openmm.System": ["chemical_state", "box_basis"],
-    "openmm.Context": ["chemical_state", "box_basis"],
+    "openmm.Context": ["chemical_state", "box_basis", "platform_properties"],
     "openmm.Simulation": [
         "collisions_rate",
         "integration_timestep",
