@@ -1,7 +1,9 @@
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
+from molsysmt import systems
 from molsysmt.form.mdtraj_AmberRestartFile.get_topological_attributes import (
     get_atom_index_from_atom as get_amber_restart_atom_index,
 )
@@ -58,6 +60,10 @@ def test_pdb_trajectory_atom_indices_follow_topology():
 
 
 def test_openmm_inpcrd_atom_indices_follow_reported_count():
-    item = SimpleNamespace(getNumAtoms=lambda: 3)
+    app = pytest.importorskip("openmm.app")
+    item = app.AmberInpcrdFile(systems["pentalanine"]["pentalanine.inpcrd"])
 
-    assert get_openmm_inpcrd_atom_index(item, skip_digestion=True) == [0, 1, 2]
+    assert get_openmm_inpcrd_atom_index(item, skip_digestion=True) == list(range(5207))
+    assert get_openmm_inpcrd_atom_index(
+        item, indices=[5206, 1, 1], skip_digestion=True
+    ) == [5206, 1, 1]
