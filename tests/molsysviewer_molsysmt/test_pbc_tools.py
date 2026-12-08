@@ -99,13 +99,15 @@ def test_public_signature_validation_and_binding_help(view, name):
 
 def test_namespace_matches_reviewed_public_native_exports(view):
     editors = {"wrap_to_pbc", "wrap_to_mic", "unwrap"}
+    crystal_source_tools = {"get_crystal_symmetry", "get_crystal_neighbors"}
+    addon_tools = set(NAMES) | editors
     native = {
         n
         for n, f in vars(msm.pbc).items()
         if not n.startswith("_") and inspect.isfunction(f)
     }
-    assert set(dir(view.addons.molsysmt.pbc)) == native == set(NAMES) | editors
-    assert len(native) == 14
+    assert set(dir(view.addons.molsysmt.pbc)) == addon_tools
+    assert native == addon_tools | crystal_source_tools
     assert "pbc" in dir(view.addons.molsysmt)
 
 
