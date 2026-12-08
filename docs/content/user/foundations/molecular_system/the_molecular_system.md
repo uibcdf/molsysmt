@@ -168,3 +168,5 @@ An AMBER `.prmtop` and `.inpcrd` pair shares an atom axis in source particle
 order. A selection on the combined system applies to both domains.
 An `openmm.AmberInpcrdFile` conversion represents the complete coordinate
 record. Use `molsysmt.Structures` for a coordinate selection.
+Topology projections support subsets. A parameterized AMBER OpenMM
+`System` requires the complete particle inventory in source order.

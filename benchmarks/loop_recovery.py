@@ -83,12 +83,20 @@ def prepare_case(code, length):
 
 def screen_result(candidate):
     assessment = candidate["assessment"]
+    geometry = assessment["geometry"]
     return {
         "candidate_index": candidate["candidate_index"],
+        "refinement_of_candidate_index": candidate.get("refinement_of_candidate_index"),
         "passes_geometry_screen": assessment["passes_geometry_screen"],
-        "cn_distance_within_bounds": assessment["geometry"][
-            "cn_distance_within_bounds"
-        ],
+        **{
+            key: np.where(np.isfinite(geometry[field]), geometry[field], None).tolist()
+            for key, field in (
+                ("cn_distance_nm", "cn_distance"),
+                ("adjacent_angles_rad", "adjacent_angles"),
+                ("omega_rad", "omega"),
+            )
+        },
+        "cn_distance_within_bounds": geometry["cn_distance_within_bounds"],
         "adjacent_angle_within_bounds": assessment["adjacent_angle_within_bounds"],
         "omega_planar": assessment["omega_planar"],
         "non_l_alpha_carbon_group_indices": assessment[
@@ -99,7 +107,7 @@ def screen_result(candidate):
     }
 
 
-def run(code, length, engine):
+def run(code, length, engine, *, max_attempts=4, max_seconds=40, refinement=None):
     reference, source, gaps, start = prepare_case(code, length)
     seed = 0 if engine == "ProMod3" else 711
     started = perf_counter()
@@ -107,10 +115,11 @@ def run(code, length, engine):
         source,
         gaps,
         engine=engine,
-        max_attempts=4,
-        max_seconds=40,
+        max_attempts=max_attempts,
+        max_seconds=max_seconds,
         random_seed=seed,
         clash_distance="0.18 nm",
+        refinement=refinement,
     )
     elapsed = perf_counter() - started
     report = generated["report"]
@@ -127,13 +136,14 @@ def run(code, length, engine):
         engine=engine,
         sequence=gaps[(0, start)],
         seed=seed,
-        max_attempts=4,
-        max_seconds=40,
+        max_attempts=max_attempts,
+        max_seconds=max_seconds,
         elapsed_seconds=elapsed,
         stop_reason=report["stop_reason"],
         attempts=[row["status"] for row in report["attempts"]],
         attempt_details=report["attempts"],
         provider_search=report.get("provider_search"),
+        refinement=report.get("refinement"),
         candidate_screens=[
             screen_result(candidate) for candidate in generated["candidates"]
         ],
@@ -164,8 +174,18 @@ def main(argv=None):
     parser.add_argument(
         "--engine", choices=("PDBFixer", "ProMod3", "PATCHR"), required=True
     )
+    parser.add_argument("--max-attempts", type=int, default=4)
+    parser.add_argument("--max-seconds", type=float, default=40.0)
+    parser.add_argument("--refinement", choices=("OpenMM",))
     args = parser.parse_args(argv)
-    result = run(args.source, args.length, args.engine)
+    result = run(
+        args.source,
+        args.length,
+        args.engine,
+        max_attempts=args.max_attempts,
+        max_seconds=args.max_seconds,
+        refinement=args.refinement,
+    )
     print(json.dumps(result, default=json_value, indent=2, allow_nan=False))
 
 

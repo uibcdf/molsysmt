@@ -17,9 +17,9 @@ def to_openmm_Topology(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atom indices (0-based) to retain. Explicit subsets follow source order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Unused compatibility argument. The parameter reader has no structures.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -32,6 +32,8 @@ def to_openmm_Topology(
     .. versionadded:: 1.0.0
     """
 
-    tmp_item = item.topology
+    from ..openmm_Topology.extract import extract
 
-    return tmp_item
+    return extract(
+        item.topology, atom_indices=atom_indices, copy_if_all=False, skip_digestion=True
+    )

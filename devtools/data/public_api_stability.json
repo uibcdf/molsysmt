@@ -38,6 +38,10 @@
       "source": "molsysmt/molecular_mechanics/__init__.py",
       "discovery": "package-init"
     },
+    "molsysmt.molecular_dynamics": {
+      "source": "molsysmt/molecular_dynamics/__init__.py",
+      "discovery": "package-init"
+    },
     "molsysmt.interactions": {
       "source": "molsysmt/interactions/__init__.py",
       "discovery": "package-init"
@@ -110,12 +114,15 @@
     "molsysmt/molecular_mechanics/get_degrees_of_freedom.py:get_degrees_of_freedom": "Forgejo MolSysMT #678: add keyword-only definition, defaulting to the corrected mechanical count. Keep all existing positional parameters and expose OpenMM kinetic-temperature counting explicitly. Guard: tests/molecular_mechanics/get_degrees_of_freedom/test_get_degrees_of_freedom.py.",
     "molsysmt/form/molsysmt_MolSys/to_openmm_Topology.py:to_openmm_Topology": "Forgejo MolSysMT #672: keyword-only chemical_state with the reference default. #81 adds keyword-only box_basis with the preserve default.",
     "molsysmt/form/molsysmt_MolSys/to_openmm_System.py:to_openmm_System": "Forgejo MolSysMT #672 and #81: forward keyword-only chemical_state and box_basis to native topology export with the reference and preserve defaults.",
-    "molsysmt/form/molsysmt_MolSys/to_openmm_Context.py:to_openmm_Context": "Forgejo MolSysMT #672 and #81: use keyword-only chemical_state and box_basis during native parameterization with the reference and preserve defaults.",
+    "molsysmt/form/molsysmt_MolSys/to_openmm_Context.py:to_openmm_Context": "Forgejo MolSysMT #672 and #81: use keyword-only chemical_state and box_basis during native parameterization. #715 adds keyword-only platform_properties=None for per-context settings. Prior defaults are preserved.",
+    "molsysmt/form/openmm_System/to_openmm_Context.py:to_openmm_Context": "Forgejo MolSysMT #715 adds keyword-only platform_properties=None. Preserve positional arguments and process-wide OpenMM defaults. Guard: tests/molecular_mechanics/test_platform_contract.py.",
+    "molsysmt/form/openmm_Topology/to_openmm_Context.py:to_openmm_Context": "Forgejo MolSysMT #715 forwards keyword-only platform_properties=None to the OpenMM System adapter. Guard: tests/molecular_mechanics/test_platform_contract.py.",
     "molsysmt/form/molsysmt_MolSys/to_openmm_Simulation.py:to_openmm_Simulation": "Forgejo MolSysMT #672 and #81: use keyword-only chemical_state and box_basis during native parameterization with the reference and preserve defaults.",
     "molsysmt/form/molsysmt_MolSys/to_openmm_Modeller.py:to_openmm_Modeller": "Forgejo MolSysMT #81: add keyword-only box_basis with the preserve default.",
     "molsysmt/form/molsysmt_Topology/to_openmm_Topology.py:to_openmm_Topology": "Forgejo MolSysMT #81: add keyword-only box_basis with the preserve default.",
     "molsysmt/third_party/openmm/forces/pin_atoms.py:pin_atoms": "Forgejo MolSysMT #668: add optional keyword-only force_group for isolated restraint-energy queries. Preserve prior positional arguments and return modes.",
-    "molsysmt/molecular_mechanics/potential_energy_minimization.py:potential_energy_minimization": "Forgejo MolSysMT #669: add keyword-only force_tolerance, max_iterations and return_report while preserving existing argument defaults and ordinary returns.",
+    "molsysmt/molecular_mechanics/potential_energy_minimization.py:potential_energy_minimization": "Forgejo MolSysMT #669 and #708 add keyword-only force_tolerance, max_iterations, return_report and history_stride. Ordinary calls and the report without history preserve their prior outputs.",
+    "molsysmt/molecular_mechanics/get_potential_energy.py:get_potential_energy": "Forgejo MolSysMT #692 adds keyword-only force_groups=None for combined live OpenMM group queries. Guard: tests/molecular_mechanics/get_potential_energy/test_get_potential_energy.py.",
     "molsysmt/basic/add.py:add": "Maintainer-approved pre-1.0 change under MolI/molsysmt#632: in_place defaults to False. Mutating callers pass True explicitly. Guard: tests/basic/test_in_place_contract.py::test_edit_modes_select_the_destination_and_own_the_result.",
     "molsysmt/basic/append_structures.py:append_structures": "Maintainer-approved pre-1.0 change under MolI/molsysmt#632: in_place defaults to False. Mutating callers pass True explicitly. Guard: tests/basic/test_in_place_contract.py::test_edit_modes_select_the_destination_and_own_the_result.",
     "molsysmt/build/add_missing_bonds.py:add_missing_bonds": "Maintainer-approved pre-1.0 change under MolI/molsysmt#632: in_place defaults to False. Mutating callers pass True explicitly. Guard: tests/basic/test_in_place_contract.py::test_edit_modes_select_the_destination_and_own_the_result.",
@@ -1581,6 +1588,20 @@
       "documentation": "docs/content/user/tools/pbc",
       "contract_tests": "tests/pbc"
     },
+    "molsysmt.pbc.get_crystal_symmetry": {
+      "stability": "experimental",
+      "introduced": "1.0.0",
+      "owner": "pbc",
+      "documentation": "docs/content/user/tools/pbc/crystal_neighbors.md",
+      "contract_tests": "tests/pbc/test_crystal_neighbors.py"
+    },
+    "molsysmt.pbc.get_crystal_neighbors": {
+      "stability": "experimental",
+      "introduced": "1.0.0",
+      "owner": "pbc",
+      "documentation": "docs/content/user/tools/pbc/crystal_neighbors.md",
+      "contract_tests": "tests/pbc/test_crystal_neighbors.py"
+    },
     "molsysmt.pbc.get_box_from_lengths_and_angles": {
       "stability": "stable",
       "introduced": "pre-1.0",
@@ -2798,6 +2819,34 @@
       "owner": "molecular_mechanics",
       "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
       "contract_tests": "tests/molecular_mechanics/test_import_amber_model.py"
+    },
+    "molsysmt.molecular_dynamics": {
+      "stability": "experimental",
+      "introduced": "1.0.0",
+      "owner": "molecular_dynamics",
+      "documentation": "docs/content/user/tools/molecular_mechanics/run_steps.md",
+      "contract_tests": "tests/molecular_dynamics/test_run_steps.py"
+    },
+    "molsysmt.molecular_dynamics.run_NPT_equilibration": {
+      "stability": "outside-contract",
+      "introduced": "pre-1.0",
+      "owner": "molecular_dynamics",
+      "documentation": "devguide/api_surface.md",
+      "contract_tests": "tests/molecular_dynamics/test_run_steps.py"
+    },
+    "molsysmt.molecular_dynamics.run_NVT_equilibration": {
+      "stability": "outside-contract",
+      "introduced": "pre-1.0",
+      "owner": "molecular_dynamics",
+      "documentation": "devguide/api_surface.md",
+      "contract_tests": "tests/molecular_dynamics/test_run_steps.py"
+    },
+    "molsysmt.molecular_dynamics.run_steps": {
+      "stability": "experimental",
+      "introduced": "1.0.0",
+      "owner": "molecular_dynamics",
+      "documentation": "docs/content/user/tools/molecular_mechanics/run_steps.md",
+      "contract_tests": "tests/molecular_dynamics/test_run_steps.py"
     },
     "molsysmt.UnsupportedMechanicalControlError": {
       "stability": "outside-contract",

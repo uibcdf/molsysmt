@@ -20,6 +20,8 @@ def to_openmm_Context(
     time_step="2 femtoseconds",
     platform="CUDA",
     skip_digestion=False,
+    *,
+    platform_properties=None,
 ):
     """
     Converting from openmm.Topology to openmm.Context.
@@ -65,6 +67,8 @@ def to_openmm_Context(
         No different platform is selected on failure.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    platform_properties : mapping of str to str or None, default=None
+        OpenMM properties applied when constructing this Context.
 
     Returns
     -------
@@ -102,6 +106,7 @@ def to_openmm_Context(
         friction=friction,
         time_step=time_step,
         platform=platform,
+        platform_properties=platform_properties,
         skip_digestion=True,
     )
 

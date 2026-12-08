@@ -17,21 +17,28 @@ def to_openmm_System(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Complete particle inventory in source order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Unused compatibility argument. The parameter reader has no structures.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     openmm.System
-        Resulting object in openmm.System form.
+        Parameterized system with the original particle inventory.
 
+    Raises
+    ------
+    NotImplementedMethodError
+        If the selection drops, repeats or reorders source particles.
 
     .. versionadded:: 1.0.0
     """
 
-    tmp_item = item.createSystem()
+    from ._particle_selection import require_complete_inventory
 
-    return tmp_item
+    require_complete_inventory(
+        item.topology, atom_indices, method="openmm.AmberPrmtopFile to openmm.System"
+    )
+    return item.createSystem()

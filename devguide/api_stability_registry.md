@@ -11,8 +11,8 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 186 |
-| outside-contract | 11 |
+| experimental | 190 |
+| outside-contract | 13 |
 | deprecated lifecycle | 0 |
 
 ## Symbols
@@ -85,6 +85,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.is_a_molecular_system` | stable | active | pre-1.0 |
 | `molsysmt.is_composed_of` | stable | active | pre-1.0 |
 | `molsysmt.merge` | stable | active | pre-1.0 |
+| `molsysmt.molecular_dynamics` | experimental | active | 1.0.0 |
 | `molsysmt.molecular_mechanics` | outside-contract | active | pre-1.0 |
 | `molsysmt.pbc` | stable | active | pre-1.0 |
 | `molsysmt.permute_atoms` | experimental | active | 1.0.0 |
@@ -223,6 +224,8 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.pbc.get_angles_from_box` | stable | active | pre-1.0 |
 | `molsysmt.pbc.get_box_from_lengths_and_angles` | stable | active | pre-1.0 |
 | `molsysmt.pbc.get_box_with_shape` | stable | active | pre-1.0 |
+| `molsysmt.pbc.get_crystal_neighbors` | experimental | active | 1.0.0 |
+| `molsysmt.pbc.get_crystal_symmetry` | experimental | active | 1.0.0 |
 | `molsysmt.pbc.get_lengths_and_angles_from_box` | stable | active | pre-1.0 |
 | `molsysmt.pbc.get_lengths_from_box` | stable | active | pre-1.0 |
 | `molsysmt.pbc.get_shape_from_angles` | stable | active | pre-1.0 |
@@ -309,6 +312,14 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.molecular_mechanics.get_potential_energy` | outside-contract | active | pre-1.0 |
 | `molsysmt.molecular_mechanics.import_amber_model` | experimental | active | 0.24.0 |
 | `molsysmt.molecular_mechanics.potential_energy_minimization` | outside-contract | active | pre-1.0 |
+
+### `molsysmt.molecular_dynamics`
+
+| Symbol | Stability | Lifecycle | Introduced |
+| --- | --- | --- | --- |
+| `molsysmt.molecular_dynamics.run_NPT_equilibration` | outside-contract | active | pre-1.0 |
+| `molsysmt.molecular_dynamics.run_NVT_equilibration` | outside-contract | active | pre-1.0 |
+| `molsysmt.molecular_dynamics.run_steps` | experimental | active | 1.0.0 |
 
 ### `molsysmt.interactions`
 

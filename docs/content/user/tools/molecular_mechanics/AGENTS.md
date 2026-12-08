@@ -16,3 +16,4 @@ Houses tutorial units for molecular mechanics operations: potential energy calcu
 - `get_non_bonded_potential_energy.ipynb` ➔ `get_non_bonded_potential_energy.ipynb.AGENTS.md`
 - `get_potential_energy.ipynb` ➔ `get_potential_energy.ipynb.AGENTS.md`
 - `potential_energy_minimization.ipynb` ➔ `potential_energy_minimization.ipynb.AGENTS.md`
+- `run_steps.md` ➔ `run_steps.md.AGENTS.md`

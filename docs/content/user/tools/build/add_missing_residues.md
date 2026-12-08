@@ -247,8 +247,9 @@ refinement_report = trial["report"]["refinement"]
 
 If a raw candidate passes the geometry screen, the original selection
 is used. Otherwise, MolSysMT tries the raw candidates with L Cα geometry
-in provider order. The CPU minimizer moves only the new loop atoms and
-their attached hydrogens. It uses AMBER14 with TIP3P water and restraints
+in provider order. OpenMM uses CPU for hydrogen placement and refinement
+inside the refinement subprocess. The minimizer moves only the new loop
+atoms and their attached hydrogens. It uses AMBER14 with TIP3P water and restraints
 on peptide planarity and Cα handedness. Disconnected, unparameterized
 groups participate as fixed obstacles and remain in the final geometry
 screen. The supported inputs for the mechanical calculation are standard
