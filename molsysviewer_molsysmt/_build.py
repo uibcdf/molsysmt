@@ -352,6 +352,7 @@ class _BuildTools:
         "build_peptide",
         "solvate",
         "add_ions",
+        "add_missing_virtual_sites",
         "make_water_box",
         "reconcile_protonation",
         "assess_protonation",
@@ -387,6 +388,30 @@ class _BuildTools:
 
         self._owner._view()
         return build.make_water_box(box=box, form=form, skip_digestion=skip_digestion)
+
+    @_independent_build_documentation("add_missing_virtual_sites")
+    @signal(tags=["addon", "build", "preparation"])
+    @arg_digest(config="molsysviewer_molsysmt._argdigest")
+    def add_missing_virtual_sites(
+        self,
+        water_model,
+        forcefield="AMBER14",
+        structure_indices="all",
+        attribute_policy="intersection",
+        return_report=False,
+        skip_digestion=False,
+    ):
+        return self._call(
+            "add_missing_virtual_sites",
+            {
+                "water_model": water_model,
+                "forcefield": forcefield,
+                "structure_indices": structure_indices,
+                "attribute_policy": attribute_policy,
+                "return_report": return_report,
+                "skip_digestion": skip_digestion,
+            },
+        )
 
     @_native_documentation("get_residue_chemical_coverage", module="build")
     @signal(tags=["addon", "build"])

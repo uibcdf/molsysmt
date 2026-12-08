@@ -118,6 +118,7 @@ def test_explicit_native_signature_and_local_only_skip_control(view, name):
         "solve_atoms_with_alternate_location",
         "solvate",
         "add_ions",
+        "add_missing_virtual_sites",
         "make_water_box",
         "reconcile_protonation",
         "assess_protonation",
