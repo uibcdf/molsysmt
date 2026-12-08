@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v19",
+  "profile": "resident-files-v20",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -163,14 +163,6 @@
         "string:amino_acids_1"
       ]
     },
-    "file:h5": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:h5",
-        "file:pdb",
-        "mdtraj.HDF5TrajectoryFile"
-      ]
-    },
     "file:h5msm": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -324,12 +316,6 @@
       "reason": "Open-reader construction/identity needs separate ownership and copy-policy qualification; this profile executes coordinate readers and file outputs, not reader cloning.",
       "targets": [
         "mdtraj.DCDTrajectoryFile"
-      ]
-    },
-    "mdtraj.HDF5TrajectoryFile": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "mdtraj.HDF5TrajectoryFile"
       ]
     },
     "mdtraj.PDBTrajectoryFile": {
@@ -777,7 +763,19 @@
     ],
     [
       "file:h5",
+      "file:h5"
+    ],
+    [
+      "file:h5",
       "file:h5msm"
+    ],
+    [
+      "file:h5",
+      "file:pdb"
+    ],
+    [
+      "file:h5",
+      "mdtraj.HDF5TrajectoryFile"
     ],
     [
       "file:h5",
@@ -854,6 +852,10 @@
     [
       "file:topology_yaml",
       "molsysmt.MolSys"
+    ],
+    [
+      "mdtraj.HDF5TrajectoryFile",
+      "mdtraj.HDF5TrajectoryFile"
     ],
     [
       "mdtraj.HDF5TrajectoryFile",

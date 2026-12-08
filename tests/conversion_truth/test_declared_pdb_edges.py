@@ -29,6 +29,7 @@ EDGES = sorted(
     if {s, t} & PDB_FORMS
     and not ({s, t} & DOCKING_FORMS)
     and (s, t) not in SELECTED_ADAPTER_EDGES
+    and (s, t) != ("file:h5", "file:pdb")
 )
 
 

@@ -128,6 +128,12 @@ subset serialization. Copying or writing a subset onto source aliases is
 rejected before modifying the source; an explicit no-copy request for a complete
 selection may instead return the original path.
 
+For MDTraj HDF5, use
+`msm.convert(source, to_form='file:h5', selection=[3, 1], structure_indices=[2, 0, 2], output_filename=destination)`.
+The new file stores selected atoms in topology order and structures in the
+requested order. An HDF5 reader opened on the original file retains its
+position when you use `extract()` to write a subset.
+
 For selected AMBER `.inpcrd` coordinates, use
 `msm.convert(source, to_form='molsysmt.Structures', selection=[2, 0, 2])`.
 The OpenMM `AmberInpcrdFile` route requires the complete source record.

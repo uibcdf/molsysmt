@@ -16,38 +16,34 @@ def to_mdtraj_HDF5TrajectoryFile(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Use 'all' to open the complete atom inventory.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Use 'all' to open the complete structure axis.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     mdtraj.HDF5TrajectoryFile
-        Resulting object in mdtraj.HDF5TrajectoryFile form.
+        Open reader for the file. The caller closes the reader.
 
+    Raises
+    ------
+    NotImplementedMethodError
+        If a selected reader is requested. Convert to mdtraj.Trajectory for
+        an in-memory selection.
 
     .. versionadded:: 1.0.0
     """
 
     from mdtraj.formats import HDF5TrajectoryFile
 
-    from molsysmt.form.mdtraj_HDF5TrajectoryFile.extract import (
-        extract as extract_mdtraj_HDF5TrajectoryFile,
-    )
+    from molsysmt._private.smonitor import NotImplementedMethodError
+    from molsysmt._private.variables import is_all
 
-    if isinstance(item, (str, os.PathLike)):
-        tmp_item = HDF5TrajectoryFile(str(item), mode="r")
-    else:
-        tmp_item = item
-
-    tmp_item = extract_mdtraj_HDF5TrajectoryFile(
-        tmp_item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        copy_if_all=False,
-        skip_digestion=True,
-    )
-
-    return tmp_item
+    if not (is_all(atom_indices) and is_all(structure_indices)):
+        raise NotImplementedMethodError(
+            method="file:h5 to mdtraj.HDF5TrajectoryFile",
+            message="The reader opens the complete file. Convert to mdtraj.Trajectory for a selection.",
+        )
+    return HDF5TrajectoryFile(os.fspath(item), mode="r")

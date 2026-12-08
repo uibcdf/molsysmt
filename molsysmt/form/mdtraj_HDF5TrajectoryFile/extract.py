@@ -24,13 +24,15 @@ def extract(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atom indices (0-based) to include. File output retains each selected
+        atom once in stored topology order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Structure indices (0-based) to include in output order, with repeats.
     output_filename : str or pathlib.Path, default=None
         Output file path for serialization.
     copy_if_all : object, default=True
-        Argument copy_if_all.
+        Accepted for compatibility. A whole selection reuses the source
+        reader when no destination is provided.
     progress_bar : object, default=False
         Argument progress_bar.
     skip_digestion : bool, default=False
@@ -38,121 +40,117 @@ def extract(
 
     Returns
     -------
-    mdtraj.HDF5TrajectoryFile
-        Resulting object in mdtraj.HDF5TrajectoryFile form.
+    mdtraj.HDF5TrajectoryFile or mdtraj.Trajectory
+        A reader for a whole selection or newly written file. A subset
+        without a destination returns an in-memory trajectory.
+
+    Raises
+    ------
+    ArgumentError
+        If a file write would contain no atoms or no structures, or a
+        selected index is outside the source.
+    FileExistsError
+        If the destination already exists.
 
 
     .. versionadded:: 1.0.0
     """
 
+    import numpy as np
     from mdtraj.formats import HDF5TrajectoryFile
     from tqdm import tqdm
 
-    from molsysmt.form.mdtraj_Topology.extract import extract as extract_mdtraj_Topology
+    from molsysmt._private.files_and_directories import atomic_new_file
+    from molsysmt._private.smonitor import ArgumentError
 
-    opened_here = False
-    if isinstance(item, str):
+    caller = "molsysmt.form.mdtraj_HDF5TrajectoryFile.extract"
+    all_atoms = is_all(atom_indices)
+    all_structures = is_all(structure_indices)
+    opened_here = isinstance(item, str)
+    if opened_here:
         item = HDF5TrajectoryFile(item, mode="r")
-        opened_here = True
+
+    if output_filename is None and all_atoms and all_structures:
+        return item
 
     try:
-        mdtraj_atom_indices = atom_indices
-        if is_all(atom_indices):
-            mdtraj_atom_indices = None
+        if output_filename is None:
+            from .to_mdtraj_Trajectory import to_mdtraj_Trajectory
 
-        if is_all(atom_indices) and is_all(structure_indices):
-            if output_filename is not None:
-                from .get_structural_attributes import get_n_structures_from_system
+            return to_mdtraj_Trajectory(
+                item,
+                atom_indices=atom_indices,
+                structure_indices=structure_indices,
+                skip_digestion=True,
+            )
 
-                n_structures = get_n_structures_from_system(item, skip_digestion=True)
+        n_structures = len(item)
+        n_atoms = item.root.coordinates.shape[1]
+        topology = item.topology
+        if topology is not None and topology.n_atoms != n_atoms:
+            raise ArgumentError(
+                "item",
+                caller=caller,
+                message="The embedded topology and coordinates have different atom counts.",
+            )
+        read_atoms = None
+        if not all_atoms:
+            requested = np.asarray(atom_indices)
+            if (
+                requested.ndim != 1
+                or not requested.size
+                or requested.dtype.kind not in "iu"
+                or np.any((requested < 0) | (requested >= n_atoms))
+            ):
+                raise ArgumentError("atom_indices", value=atom_indices, caller=caller)
+            read_atoms = np.unique(requested)
+            if topology is not None:
+                topology = topology.subset(read_atoms)
 
-                item.seek(0)
-                tmp_item = HDF5TrajectoryFile(
-                    output_filename, "w", force_overwrite=False, compression="zlib"
-                )
-
-                iterator = (
-                    tqdm(range(n_structures)) if progress_bar else range(n_structures)
-                )
-
-                for ii in iterator:
-                    output = item.read(1, atom_indices=mdtraj_atom_indices)
-                    tmp_item.write(
-                        coordinates=output.coordinates,
-                        time=output.time,
-                        cell_lengths=output.cell_lengths,
-                        cell_angles=output.cell_angles,
-                        velocities=output.velocities,
-                        kineticEnergy=output.kineticEnergy,
-                        potentialEnergy=output.potentialEnergy,
-                        temperature=output.temperature,
-                        alchemicalLambda=output.alchemicalLambda,
-                    )
-
-                tmp_item.topology = item.topology
-                tmp_item.close()
-                tmp_item = HDF5TrajectoryFile(output_filename, mode="r")
-            else:
-                tmp_item = item
-
+        if all_structures:
+            selected_structures = range(n_structures)
         else:
-            # Filtering requested
-            if output_filename is None:
-                # If no output file is specified, we must convert to mdtraj.Trajectory (in-memory)
-                from .to_mdtraj_Trajectory import to_mdtraj_Trajectory
-
-                tmp_item = to_mdtraj_Trajectory(
-                    item,
-                    atom_indices=atom_indices,
-                    structure_indices=structure_indices,
-                    skip_digestion=True,
+            requested = np.asarray(structure_indices)
+            if (
+                requested.ndim != 1
+                or not requested.size
+                or requested.dtype.kind not in "iu"
+                or np.any((requested < -n_structures) | (requested >= n_structures))
+            ):
+                raise ArgumentError(
+                    "structure_indices", value=structure_indices, caller=caller
                 )
-            else:
-                from .get_structural_attributes import get_n_structures_from_system
+            selected_structures = np.where(
+                requested < 0, requested + n_structures, requested
+            )
+        if not n_structures or not n_atoms:
+            raise ArgumentError(
+                "output_filename",
+                value=output_filename,
+                caller=caller,
+                message="HDF5 output requires at least one atom and one structure.",
+            )
 
-                topology = item.topology
-                if not is_all(atom_indices):
-                    topology = extract_mdtraj_Topology(
-                        topology, atom_indices=atom_indices, skip_digestion=True
+        position = item.tell()
+        try:
+            with atomic_new_file(output_filename, suffix=".h5") as staging:
+                with HDF5TrajectoryFile(
+                    str(staging), "w", compression="zlib"
+                ) as writer:
+                    iterator = (
+                        tqdm(selected_structures)
+                        if progress_bar
+                        else selected_structures
                     )
+                    for index in iterator:
+                        item.seek(int(index))
+                        record = item.read(1, atom_indices=read_atoms)
+                        writer.write(**record._asdict())
+                    writer.topology = topology
+        finally:
+            item.seek(position)
 
-                if is_all(structure_indices):
-                    n_structures = get_n_structures_from_system(
-                        item, skip_digestion=True
-                    )
-                    structure_indices = range(n_structures)
-
-                item.seek(0)
-                tmp_item = HDF5TrajectoryFile(
-                    output_filename, "w", force_overwrite=False, compression="zlib"
-                )
-
-                iterator = (
-                    tqdm(structure_indices) if progress_bar else structure_indices
-                )
-
-                for ii in iterator:
-                    item.seek(ii)
-                    output = item.read(1, atom_indices=mdtraj_atom_indices)
-                    tmp_item.write(
-                        coordinates=output.coordinates,
-                        time=output.time,
-                        cell_lengths=output.cell_lengths,
-                        cell_angles=output.cell_angles,
-                        velocities=output.velocities,
-                        kineticEnergy=output.kineticEnergy,
-                        potentialEnergy=output.potentialEnergy,
-                        temperature=output.temperature,
-                        alchemicalLambda=output.alchemicalLambda,
-                    )
-
-                tmp_item.topology = topology
-                tmp_item.close()
-                tmp_item = HDF5TrajectoryFile(output_filename, mode="r")
-
-    except Exception as e:
+        return HDF5TrajectoryFile(str(output_filename), mode="r")
+    finally:
         if opened_here:
             item.close()
-        raise e
-
-    return tmp_item
