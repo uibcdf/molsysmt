@@ -27,6 +27,8 @@ def test_inventory_records_real_complete_and_missing_public_routes():
         == "explicit_inputs"
     )
     assert rows["build.get_peptide_bond_candidates"]["exposed"]
+    assert rows["build.assess_peptide_junctions"]["exposed"]
+    assert rows["build.assess_peptide_junctions"]["input_kind"] == "primary"
     for name in (
         "get_missing_heavy_atoms",
         "get_missing_bonds",
@@ -108,7 +110,6 @@ def test_inventory_records_real_complete_and_missing_public_routes():
     # MolSysMT 0.24.0 defers these Build routes under Forgejo issue #695.
     assert inventory["modules"]["build"]["missing"] == [
         "build.add_missing_residues",
-        "build.assess_peptide_junctions",
         "build.get_missing_residue_coordinates_from_template",
         "build.model_missing_loop",
     ]

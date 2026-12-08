@@ -359,6 +359,7 @@ class _BuildTools:
         "get_residue_chemical_coverage",
         "get_covalent_bond_candidates",
         "get_peptide_bond_candidates",
+        "assess_peptide_junctions",
         "get_missing_heavy_atoms",
         "get_missing_bonds",
         "get_missing_residues",
@@ -486,6 +487,33 @@ class _BuildTools:
                 "syntax": syntax,
                 "skip_digestion": skip_digestion,
                 "method": method,
+            },
+        )
+
+    @_native_documentation("assess_peptide_junctions", module="build")
+    @signal(tags=["addon", "build", "diagnostics"])
+    @arg_digest(config="molsysviewer_molsysmt._argdigest")
+    def assess_peptide_junctions(
+        self,
+        group_pairs,
+        *,
+        selection=None,
+        structure_index=0,
+        clash_distance="0.18 nm",
+        pbc=False,
+        syntax="MolSysMT",
+        skip_digestion=False,
+    ):
+        return self._call(
+            "assess_peptide_junctions",
+            {
+                "group_pairs": group_pairs,
+                "selection": selection,
+                "structure_index": structure_index,
+                "clash_distance": clash_distance,
+                "pbc": pbc,
+                "syntax": syntax,
+                "skip_digestion": skip_digestion,
             },
         )
 

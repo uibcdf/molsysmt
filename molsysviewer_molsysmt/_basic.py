@@ -755,6 +755,7 @@ def _native_documentation(name, module="basic", *, bind_primary=True):
             "get_residue_chemical_coverage",
             "get_covalent_bond_candidates",
             "get_peptide_bond_candidates",
+            "assess_peptide_junctions",
             "get_missing_heavy_atoms",
             "get_missing_bonds",
             "get_missing_residues",

@@ -30,6 +30,7 @@ ORIGINAL = (
     "get_residue_chemical_coverage",
     "get_covalent_bond_candidates",
     "get_peptide_bond_candidates",
+    "assess_peptide_junctions",
 )
 
 
