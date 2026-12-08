@@ -25,15 +25,17 @@ NATIVE_TARGETS = {
     "file:h5msm",
 }
 EXTERNAL_TARGETS = {"mdtraj.Topology", "mdtraj.Trajectory", "openmm.Topology"}
+FILE_AND_READER_TARGETS = {"file:h5", "file:pdb", "mdtraj.HDF5TrajectoryFile"}
 EDGES = sorted(
     (source, target)
     for source, target in planned_edges(declared_edges(), read_plan())
     if source in MDTRAJ_HDF5_FORMS
-    and target in NATIVE_TARGETS | EXTERNAL_TARGETS
+    and target in NATIVE_TARGETS | EXTERNAL_TARGETS | FILE_AND_READER_TARGETS
     and (source, target) != ("mdtraj.HDF5TrajectoryFile", "openmm.Topology")
 )
 NATIVE_EDGES = [edge for edge in EDGES if edge[1] in NATIVE_TARGETS]
 EXTERNAL_EDGES = [edge for edge in EDGES if edge[1] in EXTERNAL_TARGETS]
+FILE_AND_READER_EDGES = [edge for edge in EDGES if edge[1] in FILE_AND_READER_TARGETS]
 
 
 @pytest.fixture
@@ -60,7 +62,13 @@ def hdf5_source(tmp_path):
     with mdtraj.formats.HDF5TrajectoryFile(str(path), "w") as writer:
         writer.topology = topology
         writer.write(
-            xyz, time=time, cell_lengths=lengths, cell_angles=np.full((3, 3), 90.0)
+            xyz,
+            time=time,
+            cell_lengths=lengths,
+            cell_angles=np.full((3, 3), 90.0),
+            velocities=xyz * 2,
+            kineticEnergy=np.array([10, 20, 30]),
+            temperature=np.array([295, 296, 297]),
         )
     return path, xyz, time, box
 
@@ -214,6 +222,122 @@ def test_file_hdf5_trajectory_accepts_each_structure_selection(hdf5_source, stru
     )
     np.testing.assert_allclose(result.xyz, xyz[expected])
     np.testing.assert_array_equal(result.time, time[expected])
+
+
+@pytest.mark.parametrize(
+    "source_form,target",
+    FILE_AND_READER_EDGES,
+    ids=[f"{source}->{target}" for source, target in FILE_AND_READER_EDGES],
+)
+@pytest.mark.parametrize("route", ["direct", "public"])
+def test_mdtraj_hdf5_file_and_reader_routes(
+    source_form, target, route, hdf5_source, tmp_path
+):
+    mdtraj = pytest.importorskip("mdtraj")
+    path, xyz, time, box = hdf5_source
+    original = path.read_bytes()
+    opened = source_form == "mdtraj.HDF5TrajectoryFile"
+    with mdtraj.open(str(path)) if opened else nullcontext(path) as source:
+        if opened:
+            source.seek(1)
+
+        def convert(**kwargs):
+            if route == "direct":
+                return _execute_direct(source_form, target, source, **kwargs)
+            if "atom_indices" in kwargs:
+                kwargs["selection"] = kwargs.pop("atom_indices")
+            return msm.convert(source, to_form=target, **kwargs)
+
+        if target == "mdtraj.HDF5TrajectoryFile":
+            result = convert()
+            assert msm.get_form(result) == target
+            if opened:
+                assert result is source
+                assert source.tell() == 1
+            else:
+                with result:
+                    assert result.tell() == 0
+                    np.testing.assert_array_equal(result.read().coordinates, xyz)
+            with pytest.raises(msm.NotImplementedMethodError, match="complete"):
+                convert(atom_indices=[3, 1], structure_indices=[2, 0, 2])
+            if opened:
+                assert source.tell() == 1
+        else:
+            indices, atoms = [2, 0, 2], [1, 3]
+            destination = tmp_path / (
+                "subset.h5" if target == "file:h5" else "subset.pdb"
+            )
+            result = convert(
+                atom_indices=[3, 1],
+                structure_indices=indices,
+                output_filename=destination,
+            )
+            assert Path(result) == destination
+            if target == "file:h5":
+                duplicate = tmp_path / "full.h5"
+                assert Path(convert(output_filename=duplicate)) == duplicate
+                assert duplicate.read_bytes() == original
+                with mdtraj.open(str(result)) as reopened:
+                    fields = reopened.read()
+                    topology = reopened.topology
+                np.testing.assert_array_equal(
+                    fields.coordinates, xyz[indices][:, atoms]
+                )
+                np.testing.assert_array_equal(fields.time, time[indices])
+                np.testing.assert_array_equal(
+                    fields.velocities, xyz[indices][:, atoms] * 2
+                )
+                np.testing.assert_array_equal(fields.kineticEnergy, [30, 10, 30])
+                np.testing.assert_array_equal(fields.temperature, [297, 295, 297])
+                np.testing.assert_array_equal(
+                    fields.cell_lengths, np.diagonal(box[indices], axis1=1, axis2=2)
+                )
+                assert [
+                    tuple(atom.index for atom in bond) for bond in topology.bonds
+                ] == [(0, 1)]
+                with pytest.raises(msm.ArgumentError, match="structure_indices"):
+                    convert(structure_indices=[], output_filename=tmp_path / "empty.h5")
+                assert not (tmp_path / "empty.h5").exists()
+            else:
+                reopened = mdtraj.load_pdb(str(result))
+                topology = reopened.topology
+                np.testing.assert_allclose(
+                    reopened.xyz, xyz[indices][:, atoms], atol=5.1e-5, rtol=0
+                )
+                written = destination.read_bytes()
+                with pytest.raises(msm.NotImplementedMethodError, match="at least one"):
+                    convert(structure_indices=[], output_filename=destination)
+                assert destination.read_bytes() == written
+            assert [(atom.name, atom.residue.resSeq) for atom in topology.atoms] == [
+                ("CA", 17),
+                ("C", 42),
+            ]
+    assert path.read_bytes() == original
+
+
+def test_hdf5_subset_write_failure_leaves_source_cursor_and_destination(
+    hdf5_source, tmp_path, monkeypatch
+):
+    mdtraj = pytest.importorskip("mdtraj")
+    from molsysmt.form.mdtraj_HDF5TrajectoryFile.extract import extract
+
+    path, *_ = hdf5_source
+    destination = tmp_path / "incomplete.h5"
+    with mdtraj.open(str(path)) as source:
+        source.seek(1)
+        read = source.read
+
+        def fail_at_second_structure(*args, **kwargs):
+            if source.tell() == 2:
+                raise OSError("Failed to read the second requested structure")
+            return read(*args, **kwargs)
+
+        monkeypatch.setattr(source, "read", fail_at_second_structure)
+        with pytest.raises(OSError, match="Failed to read"):
+            extract(source, structure_indices=[0, 2], output_filename=destination)
+        assert source.tell() == 1
+    assert not destination.exists()
+    assert sorted(tmp_path.iterdir()) == [path]
 
 
 def test_open_mdtraj_hdf5_selection_reads_only_requested_rows_and_restores_position(

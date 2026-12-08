@@ -76,6 +76,17 @@ order, time and box in the returned trajectory. The OpenMM topology route
 closes its temporary reader. The tests check atom identity, group IDs,
 remapped bonds, unchanged source bytes and the position of a caller-owned
 reader. The focused campaign passed 112 tests on Linux/Python 3.14.10.
+
+The next HDF5 follow-up reaches 281 of 590 declared edges. It exercises
+the four remaining routes in the HDF5 source family. A subset HDF5 export
+uses the same atom order for coordinates, velocities and the embedded
+topology. The tests reopen the output and verify time, cell and per-structure
+fields, atom identities and remapped bonds. A failed write leaves the
+original file and caller's cursor intact. The two reader routes require
+the complete file and reject subset requests. PDB export retains ordered
+coordinates at PDB precision and refuses empty outputs before writing.
+The focused runs passed 263 HDF5 and documentation checks, followed by
+47 file-transaction, PDB and public API checks.
 [HDF5 follow-up](../tests/conversion_truth/test_declared_mdtraj_hdf5_edges.py) ·
 [AMBER coordinate tests](../tests/form/file_inpcrd/test_getters.py) ·
 [AMBER reader selection](../tests/form/file_prmtop/test_openmm_reader_selection.py) ·

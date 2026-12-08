@@ -21,13 +21,14 @@ def resolve_output_filename(output_filename, output_name, *, caller):
 
 
 @contextmanager
-def atomic_new_file(destination):
+def atomic_new_file(destination, *, suffix=".tmp"):
     """Stage privately and publish one complete new file without replacing a path.
 
     The caller must close its writer before leaving the context. Publication
-    requires hard-link support on the destination filesystem. Normal failures
-    remove staging files; abrupt process termination may leave private staging.
-    Atomic visibility does not imply crash durability.
+    requires hard-link support on the destination filesystem. A writer can
+    provide a suffix when it needs a recognized file extension. Normal
+    failures remove staging files. Abrupt process termination may leave
+    private staging. Atomic visibility does not imply crash durability.
     """
     import os
 
@@ -35,7 +36,7 @@ def atomic_new_file(destination):
     if os.path.lexists(target):
         raise FileExistsError(f"Output already exists: {target}")
     descriptor, staged = tempfile.mkstemp(
-        dir=target.parent, prefix=".molsysmt-new-", suffix=".tmp"
+        dir=target.parent, prefix=".molsysmt-new-", suffix=suffix
     )
     os.close(descriptor)
     try:

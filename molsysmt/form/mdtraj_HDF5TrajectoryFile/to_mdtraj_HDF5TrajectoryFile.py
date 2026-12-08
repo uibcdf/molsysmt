@@ -21,29 +21,34 @@ def to_mdtraj_HDF5TrajectoryFile(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Use 'all' to retain the complete atom inventory.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
-    copy_if_all : object, default=True
-        Argument copy_if_all.
+        Use 'all' to retain the complete structure axis.
+    copy_if_all : bool, default=True
+        Accepted for compatibility. This route retains the caller's reader.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     mdtraj.HDF5TrajectoryFile
-        Resulting object in mdtraj.HDF5TrajectoryFile form.
+        The source reader, with its position unchanged.
 
+    Raises
+    ------
+    NotImplementedMethodError
+        If a selected reader is requested. Use extract() with an output
+        filename to create a reader for a subset written to a new file.
 
     .. versionadded:: 1.0.0
     """
 
-    from .extract import extract
+    from molsysmt._private.smonitor import NotImplementedMethodError
+    from molsysmt._private.variables import is_all
 
-    return extract(
-        item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        copy_if_all=copy_if_all,
-        skip_digestion=True,
-    )
+    if not (is_all(atom_indices) and is_all(structure_indices)):
+        raise NotImplementedMethodError(
+            method="mdtraj.HDF5TrajectoryFile to mdtraj.HDF5TrajectoryFile",
+            message="Identity conversion retains the complete reader. Use extract() to select a subset.",
+        )
+    return item
