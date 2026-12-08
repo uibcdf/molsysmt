@@ -205,6 +205,16 @@ PATCHR 1.0.0 and OpenMM 8.6.1. The CPU and GPU time limits differ, and the
 measured recovery here applies to these two gaps.
 [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
 
+The six-residue natural gap at deposited positions 96–101 in 1CEN also
+passed on working revision `e6d55d1d0`. ProMod3 3.7.1 screened 12 candidates
+in 9.36 s and accepted candidate index 2. The accepted geometry had zero
+internal or environment clashes and terminal C–N distances of 0.13130
+and 0.12719 nm. The inserted system preserved all 3,048 observed atom
+coordinates exactly, including both BGC groups and 221 waters. The
+default insertion policy discarded occupancy and B factors from the
+result because the inserted atoms lacked those attributes. This naturally
+unresolved gap has no experimental loop coordinates for a recovery RMSD.
+
 ### 3. Complete Jupyter receiving when the paired archives are available
 
 The exact Linux wheel pair passed four atom-map cases, the continuous
