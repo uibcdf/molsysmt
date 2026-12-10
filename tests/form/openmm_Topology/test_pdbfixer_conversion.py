@@ -217,7 +217,7 @@ def test_invalid_modeller_position_count_cannot_look_like_a_selected_pose(
     from openmm import app
 
     topology, positions = pose
-    with pytest.raises(ArgumentError, match="positions"):
+    with pytest.raises(ArgumentError, match="number of Modeller positions"):
         convert(app.Modeller(topology, positions[:2]), [0, 2])
 
 

@@ -35,6 +35,6 @@ def selected_coordinates(item, retained, caller):
         raise ArgumentError(
             "positions",
             caller=caller,
-            message="The number of positions must match the source topology.",
+            message=f"The number of {type(item).__name__} positions must match the source topology.",
         )
     return _coordinates_quantity(item, retained, "all")
