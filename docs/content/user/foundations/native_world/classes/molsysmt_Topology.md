@@ -238,6 +238,12 @@ Identity is normalized by the number of query letters; empty sequence selections
 raise explicitly. See {ref}`the sequence identity tutorial <Tutorial_Get_sequence_identity>`
 and {ref}`the source-group comparison recipe <Cookbook_Sequence_source_groups>`.
 
+Use {func}`molsysmt.topology.get_sequence_alignment` with `return_report=True`
+to map every alignment column to each source. The map also covers substitutions
+and records gaps as `None`. Coverage divides the number of paired positions by
+each source's projected sequence length, so a short exact fragment can have
+full query coverage and much lower reference coverage.
+
 
 ## Group-free molecules
 

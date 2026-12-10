@@ -134,6 +134,32 @@ terms matched the archived CUDA values exactly. The separate shared Python
   cell. The implemented reader covers the original PDB and its parsed handler.
   [Mapped crystal contacts #706](https://git.uibcdf.org/MolI/molsysmt/issues/706)
 
+### Sabueso sequence coverage
+
+`topology.get_sequence_alignment(return_report=True)` returns counts, coverage
+fractions and the original source positions from one selected alignment. The
+mapping includes substitution columns and uses `None` for gaps. With
+`alignment_index=None`, several optimal alignments raise an argument error.
+The existing alignment and identity calls retain their default return values.
+Sequence-based Card acceptance remains a Sabueso decision.
+
+The `ACD`/`MACDE` control reports three identical pairs with query coverage
+3/3 and reference coverage 3/5. Reversing the inputs swaps the coverage
+denominators. With Linux, Python 3.14 and Biopython 1.88, both protein copies of
+1SUX reported 250/250 identical query positions and 250/251 reference coverage.
+The copies of 1TCD reported 248/248 and 249/249 identical query positions with
+reference coverage 248/251 and 249/251. Their source group maps matched the
+original molecular inventories and the existing identity correspondence. All
+four alignments were unique under the selected scoring.
+
+The receiving check used the manifest-verified `structures/1SUX.pdb` and
+`structures/1TCD.pdb` under AlloMT's shared `local_data` and the canonical
+[UniProt P52270 FASTA](https://rest.uniprot.org/uniprotkb/P52270.fasta) with
+SHA-256 `d883d8c67ad650ede5aad820296383d7847b1ee16d893ce54de52723f945cafd`.
+[MolSysMT #720](https://git.uibcdf.org/MolI/molsysmt/issues/720) ·
+[Sabueso #161](https://git.uibcdf.org/MolI/sabueso/issues/161) ·
+[Alignment regression tests](../tests/topology/get_sequence_alignment/test_get_sequence_alignment.py)
+
 ### 2. Continue the loop recovery comparison
 
 Use the recorded Python 3.12 profiles for ProMod3 and the pinned PATCHR

@@ -255,6 +255,20 @@ def test_prettyprint_and_native_identity_digestion(peptide, capsys):
     )
 
 
+def test_alignment_report_preserves_native_source_columns_in_the_view(peptide):
+    pytest.importorskip("Bio")
+    arguments = dict(
+        selection=[1, 3, 5], reference_molecular_system="AAA", return_report=True
+    )
+    state = peptide.export_state()
+    expected = msm.topology.get_sequence_alignment(peptide.molsys, **arguments)
+    actual = peptide.addons.molsysmt.topology.get_sequence_alignment(**arguments)
+    assert actual == expected
+    assert actual["query_indices"] == (1, 3, 5)
+    assert actual["reference_indices"] == (0, 1, 2)
+    assert peptide.export_state() == state
+
+
 @pytest.mark.parametrize(
     "name, arguments",
     [

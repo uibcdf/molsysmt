@@ -111,6 +111,35 @@ def test_reordered_and_repeated_group_selections_are_not_renumbered():
     assert other == [1, 2, 1]
 
 
+def test_alignment_report_maps_noncontiguous_molecular_groups_on_both_sides():
+    query = molecular_groups(
+        ["HOH", "ALA", "NA", "GLY"], ["water", "amino acid", "ion", "amino acid"]
+    )
+    reference = molecular_groups(
+        ["SER", "GLY", "ALA", "HOH"],
+        ["amino acid", "amino acid", "amino acid", "water"],
+    )
+    kwargs = dict(
+        selection=[3, 0, 1, 3],
+        reference_molecular_system=reference,
+        reference_selection=[1, 3, 2, 1],
+    )
+    report = msm.topology.get_sequence_alignment(query, **kwargs, return_report=True)
+    assert (report["aligned_query"], report["aligned_reference"]) == ("GAG", "GAG")
+    assert msm.topology.get_sequence_alignment(query, **kwargs) == ("GAG", "GAG")
+    assert report["query_indices"] == (3, 1, 3)
+    assert report["reference_indices"] == (1, 2, 1)
+    assert report["query_length"] == report["reference_length"] == 3
+    assert report["identical_pairs"] == 3
+    with pytest.raises(msm.ArgumentError, match="nonempty, ungapped"):
+        msm.topology.get_sequence_alignment(
+            query,
+            selection=[0, 2],
+            reference_molecular_system=reference,
+            return_report=True,
+        )
+
+
 @pytest.mark.parametrize("kind", ["text", "seq", "record"])
 def test_sequence_only_inputs_preserve_selected_positions(kind):
     from Bio.Seq import Seq

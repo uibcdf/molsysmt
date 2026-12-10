@@ -30,7 +30,6 @@ The {ref}`identity tutorial <Tutorial_Get_sequence_identity>` executes this
 complete capped/extracted comparison. The {ref}`Topology foundation <user-foundations-native-world-classes-molsysmt-topology>`
 explains the distinction between molecular groups and sequence positions.
 
-
 For a single label, use
 {func}`molsysmt.element.group.get_1_letter_code_from_name` with the actual source
 `naming_scheme`. The former `element.group.amino_acid` entry is removed. The
@@ -46,6 +45,29 @@ alignment selection still rejects. Explicit prefixes are representation markers,
 not sequence characters. Native one/three-letter translation and extraction do
 not require Biopython; only the requested object output and alignment do.
 
+
+## Measuring reference coverage
+
+An exact fragment can match every query letter while representing only part of
+the reference. Request a report to measure coverage and keep the source maps
+from the same alignment.
+
+```python
+import molsysmt as msm
+
+report = msm.topology.get_sequence_alignment(
+    'ACD', reference_molecular_system='MACDE', return_report=True
+)
+assert report['identical_pairs'] == 3
+assert report['query_coverage'] == 1.0 and report['reference_coverage'] == 0.6
+assert report['query_indices'] == (None, 0, 1, 2, None)
+assert report['reference_indices'] == (0, 1, 2, 3, 4)
+```
+
+Coverage counts paired letters, including substitutions. The maps follow
+alignment-column order and use zero-based positions in the original inputs.
+Use `alignment_index=None` if your workflow requires a unique optimum. See
+{ref}`the alignment tutorial <Tutorial_Get_sequence_alignment>` for the fields.
 
 ## Inspecting FASTA sources
 

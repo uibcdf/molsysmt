@@ -136,6 +136,44 @@ def sequence_with_groups(source, selection, syntax, *, caller):
     return sequence, indices
 
 
+def alignment_report(aligned_query, aligned_reference, query_groups, reference_groups):
+    """Map the columns of one selected alignment back to both source inventories."""
+    query = iter(query_groups)
+    reference = iter(reference_groups)
+    query_indices = tuple(
+        None if letter == "-" else int(next(query)) for letter in aligned_query
+    )
+    reference_indices = tuple(
+        None if letter == "-" else int(next(reference)) for letter in aligned_reference
+    )
+    query_gaps = aligned_query.count("-")
+    reference_gaps = aligned_reference.count("-")
+    paired = len(aligned_query) - query_gaps - reference_gaps
+    identical = sum(
+        query_letter != "-" and query_letter == reference_letter
+        for query_letter, reference_letter in zip(
+            aligned_query, aligned_reference, strict=True
+        )
+    )
+    query_length = len(query_groups)
+    reference_length = len(reference_groups)
+    return {
+        "aligned_query": aligned_query,
+        "aligned_reference": aligned_reference,
+        "query_indices": query_indices,
+        "reference_indices": reference_indices,
+        "query_length": query_length,
+        "reference_length": reference_length,
+        "paired_positions": paired,
+        "identical_pairs": identical,
+        "substitutions": paired - identical,
+        "query_gaps": query_gaps,
+        "reference_gaps": reference_gaps,
+        "query_coverage": paired / query_length,
+        "reference_coverage": paired / reference_length,
+    }
+
+
 def identity_attribution(software_version):
     """Build detached offline declarations for the reached identity calculation."""
     return [

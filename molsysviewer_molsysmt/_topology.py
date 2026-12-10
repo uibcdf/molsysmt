@@ -37,6 +37,8 @@ class _TopologyTools:
         prettyprint=False,
         alignment_index=0,
         skip_digestion=False,
+        *,
+        return_report=False,
     ):
         return self._call(
             "get_sequence_alignment",
@@ -49,6 +51,7 @@ class _TopologyTools:
                 "prettyprint": prettyprint,
                 "alignment_index": alignment_index,
                 "skip_digestion": skip_digestion,
+                "return_report": return_report,
             },
         )
 

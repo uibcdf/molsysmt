@@ -19,6 +19,8 @@ def get_sequence_alignment(
     prettyprint=False,
     alignment_index=0,
     skip_digestion=False,
+    *,
+    return_report=False,
 ):
     """
     Aligning sequences between a query and reference molecular system.
@@ -30,26 +32,44 @@ def get_sequence_alignment(
         Molecular system in any supported MolSysMT format.
     selection : str, list, tuple, or numpy.ndarray, default='all'
         Selection string or boolean/integer array specifying elements.
-    reference_molecular_system : object, default=None
-        Argument reference_molecular_system.
-    reference_selection : object, default='all'
-        Argument reference_selection.
-    engine : object, default='Biopython'
-        Argument engine.
+    reference_molecular_system : molecular system, default=None
+        Reference system or sequence to align against the query. Supply it
+        explicitly.
+    reference_selection : str, list, tuple, or numpy.ndarray, default='all'
+        Independent selection in the reference system.
+    engine : str, default='Biopython'
+        Provider of global pairwise sequence alignment.
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
-    prettyprint : object, default=False
-        Argument prettyprint.
+    prettyprint : bool, default=False
+        Print the selected alignment with colored substitutions and gaps.
     alignment_index : int or None, default=0
         Index of the requested optimal alignment. Use None to require a
         unique optimal alignment.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    return_report : bool, default=False
+        Return the alignment, per-column source positions and coverage counts.
 
     Returns
     -------
-    tuple of str or None
-        `(seq, seq_ref)` aligned strings when `prettyprint=False`; otherwise prints and returns `None`.
+    tuple of str, dict, or None
+        By default, the aligned query and reference strings, or None when
+        printing. With ``return_report=True``, a dictionary with these fields.
+
+        - ``aligned_query`` and ``aligned_reference``, the selected gapped strings.
+        - ``query_indices`` and ``reference_indices``, tuples in alignment-column
+          order. An entry is a zero-based original molecular group index or
+          sequence position. A gap has entry None. Repeated positions are retained.
+        - ``query_length`` and ``reference_length``, the numbers of letters before
+          alignment, excluding molecular groups that contribute no letter.
+        - ``paired_positions``, the number of columns with a letter on both sides.
+        - ``identical_pairs`` and ``substitutions``, the numbers of equal and unequal
+          letters in paired columns.
+        - ``query_gaps`` and ``reference_gaps``, the numbers of gap characters on
+          each side, including terminal gaps.
+        - ``query_coverage`` and ``reference_coverage``, fractions from 0 to 1.
+          Each equals ``paired_positions`` divided by that side's sequence length.
 
 
     Raises
@@ -61,7 +81,8 @@ def get_sequence_alignment(
     ArgumentError
         If sequence conversion requires missing naming context or cannot project
         a declared component to an amino-acid sequence, or if a unique
-        alignment is required and several optimal alignments exist.
+        alignment is required and several optimal alignments exist. Report mode
+        also requires a nonempty, ungapped sequence from each selection.
 
     Notes
     -----
@@ -71,16 +92,32 @@ def get_sequence_alignment(
     another engine is not substituted when it is unavailable.
     Optional Ackredit records the actual Biopython version after a successful
     alignment, without changing scoring, rendering or the returned strings.
+    The report includes matches, substitutions and gaps from one alignment.
+    Sequence identity counts only identical pairs and uses the query length as
+    its denominator.
+
+    See Also
+    --------
+    get_sequence_identity
+        Calculating query-normalized identity and the source positions of matches.
 
     Examples
     --------
     >>> get_sequence_alignment('AG', reference_molecular_system='AG')
     ('AG', 'AG')
+    >>> report = get_sequence_alignment('ACD', reference_molecular_system='MACDE',
+    ...                                 return_report=True)
+    >>> report['aligned_query'], report['reference_coverage'], report['query_indices']
+    ('-ACD-', 0.6, (None, 0, 1, 2, None))
 
+    .. admonition:: User guide
+
+       See :ref:`Tutorial_Get_sequence_alignment`.
 
     .. versionadded:: 1.0.0
     """
 
+    caller = "molsysmt.topology.get_sequence_alignment"
     if engine == "Biopython":
         # from ensembler.modeling.align_target_template
         # (https://github.com/choderalab/ensembler/blob/master/ensembler/modeling.py)
@@ -90,18 +127,28 @@ def get_sequence_alignment(
         from Bio import Align
         from Bio import __version__ as biopython_version
 
-        tmp_ref_seq = convert(
-            reference_molecular_system,
-            to_form="biopython.Seq",
-            selection=reference_selection,
-            syntax=syntax,
-        )
-        tmp_seq = convert(
-            molecular_system,
-            to_form="biopython.Seq",
-            selection=selection,
-            syntax=syntax,
-        )
+        if return_report:
+            from ._sequence import sequence_with_groups
+
+            tmp_seq, query_groups = sequence_with_groups(
+                molecular_system, selection, syntax, caller=caller
+            )
+            tmp_ref_seq, reference_groups = sequence_with_groups(
+                reference_molecular_system, reference_selection, syntax, caller=caller
+            )
+        else:
+            tmp_ref_seq = convert(
+                reference_molecular_system,
+                to_form="biopython.Seq",
+                selection=reference_selection,
+                syntax=syntax,
+            )
+            tmp_seq = convert(
+                molecular_system,
+                to_form="biopython.Seq",
+                selection=selection,
+                syntax=syntax,
+            )
 
         aligner = Align.PairwiseAligner()
         aligner.mode = "global"
@@ -124,7 +171,7 @@ def get_sequence_alignment(
             if next(alignment, None) is not None:
                 raise ArgumentError(
                     "alignment_index",
-                    caller="molsysmt.topology.get_sequence_alignment",
+                    caller=caller,
                     message="Several optimal alignments exist. Supply an explicit alignment_index.",
                 )
         else:
@@ -132,15 +179,12 @@ def get_sequence_alignment(
         seq_ref, seq = chosen[0], chosen[1]
 
     else:
-        raise NotImplementedMethodError(
-            caller="molsysmt.topology.get_sequence_alignment"
-        )
+        raise NotImplementedMethodError(caller=caller)
 
     from molsysmt import _ackredit
 
     from ._sequence import biopython_reference
 
-    caller = "molsysmt.topology.get_sequence_alignment"
     with _ackredit.scope(caller) as provider:
         _ackredit.credit(
             provider, [biopython_reference(biopython_version)], caller, contextual=True
@@ -173,7 +217,9 @@ def get_sequence_alignment(
         print()
         print(pptxt_ref)
 
-        pass
+    if return_report:
+        from ._sequence import alignment_report
 
-    else:
+        return alignment_report(seq, seq_ref, query_groups, reference_groups)
+    if not prettyprint:
         return seq, seq_ref
