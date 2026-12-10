@@ -1280,11 +1280,21 @@ not element IDs. Selected atom/structure axes refuse with a catalogued error;
 there is no implicit molecular remapping of an arbitrary graph. Nested custom
 values retain the provider's shallow-copy semantics.
 
-Selected PDBFixer reconstruction obtains identities and coordinates using the
-same canonical source atom order and the PDBFixer-owned OpenMM topology bridge.
-It retains the existing single-pose capacity and PDB coordinate precision; it
-does not repair chemistry, solvate or minimize the system. Supported quantity
-policies still express the same physical positions.
+A same-form PDBFixer copy retains the single pose, OpenMM atom IDs, residue
+insertion codes, bond types and orders, and coordinate precision. An
+unrestricted copy retains the deposited declarations and repair decisions
+on the copied topology. A proper atom subset discards those declarations
+and decisions and keeps independent templates. Both use the source OpenMM
+platform handle. The separate OpenMM Topology export copies the retained
+inventory, declared bonds and box in source atom order.
+
+PDB file export writes selected atom records in source order, assigns new file
+serials and uses the emitted serials for CONECT, including across TER records.
+The file carries the periodic cell when supplied. Repeated zeros on the
+single-pose axis write separate PDB models. A destination is replaced only
+after the complete file is written. PDB fixed fields set the precision of
+coordinates and cells. CONECT records identify bond endpoints only.
+[PDB and inventory controls](../tests/form/pdbfixer_PDBFixer/test_pdb_and_inventory_exports.py)
 
 For native PDBFixer exports, `MolSys` and `Topology` require unique atoms in
 the selection and keep them in source order. `MolSys` remaps the source bonds

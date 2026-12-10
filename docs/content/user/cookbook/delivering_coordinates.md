@@ -15,7 +15,9 @@ A `molsysmt.MolSys` built from that same selection stores atoms 1 and 3
 in source order. The same source order applies to `mdtraj.Trajectory`. For
 example, with `selection=[3, 1, 3]`, its `xyz[:, 0, :]` contains the
 coordinates of source atom 1 in nanometers. Use the destination atom order
-when assigning coordinates back to either system.
+when assigning coordinates back to either system. Saving that subset as PDB
+generates new atom serials. Reopen the file and match the retained atom labels
+before using its coordinates with the original inventory.
 
 For an already parameterized AMBER model, use the returned
 `output_to_source_atom_indices` to gather coordinates in particle order.

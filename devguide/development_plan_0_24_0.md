@@ -118,6 +118,15 @@ structures, including a non-default application unit policy.
 [MDTraj conversion controls](../tests/form/pdbfixer_PDBFixer/test_mdtraj_conversion.py) ·
 [Forgejo #29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
 
+The final three PDBFixer destinations are PDB file, OpenMM Topology and
+PDBFixer itself. All 13 direct routes from this source now have executable
+controls in the inventory. The global profile reaches 290 of 590. File tests
+reopen individual and repeated poses and verify coordinates, labels, the cell
+and explicit bond endpoints. In-memory tests check source atom IDs, precision
+and whether repair decisions still address the copied inventory.
+[PDBFixer export controls](../tests/form/pdbfixer_PDBFixer/test_pdb_and_inventory_exports.py) ·
+[Conversion inventory #29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
+
 OpenMM Context conversion also accepts per-context platform properties.
 The Linux/Python 3.14 CPU checks verify the effective properties and
 unchanged platform defaults. The existing Conda Python 3.12 runtime with

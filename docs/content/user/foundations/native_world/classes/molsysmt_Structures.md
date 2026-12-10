@@ -52,7 +52,9 @@ is periodic, two matching boxes. Converting that source to `mdtraj.Trajectory`
 also repeats the periodic cell. Each copy carries MDTraj's default time for
 the sole source structure (0 ps). With native `Structures` and
 `structure_indices=[]`, the coordinates have shape `(0, n_atoms, 3)`. An absent
-source box stays `None` in both cases.
+source box stays `None` in both cases. A PDB file exported from the same
+PDBFixer pose stores each selected structure as a model when more than one
+is requested. Coordinates and cell dimensions then have PDB field precision.
 
 Coordinate replacement follows the same shared-axis rule. Supplying one
 coordinate structure cannot silently replace a three-structure coordinate
