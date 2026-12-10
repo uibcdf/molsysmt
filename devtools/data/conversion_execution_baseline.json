@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v23",
+  "profile": "resident-files-v24",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -589,14 +589,6 @@
         "parmed.GromacsTopologyFile"
       ]
     },
-    "pdbfixer.PDBFixer": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:pdb",
-        "openmm.Topology",
-        "pdbfixer.PDBFixer"
-      ]
-    },
     "pytraj.Topology": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -917,6 +909,10 @@
     ],
     [
       "pdbfixer.PDBFixer",
+      "file:pdb"
+    ],
+    [
+      "pdbfixer.PDBFixer",
       "mdtraj.Topology"
     ],
     [
@@ -938,6 +934,14 @@
     [
       "pdbfixer.PDBFixer",
       "openmm.Modeller"
+    ],
+    [
+      "pdbfixer.PDBFixer",
+      "openmm.Topology"
+    ],
+    [
+      "pdbfixer.PDBFixer",
+      "pdbfixer.PDBFixer"
     ],
     [
       "pdbfixer.PDBFixer",

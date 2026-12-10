@@ -16,20 +16,20 @@ def to_pdbfixer_PDBFixer(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Source PDBFixer object.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Source atom positions to retain once each in source order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
-    copy_if_all : object, default=True
-        Argument copy_if_all.
+        The single pose, selected with all or [0].
+    copy_if_all : bool, default=True
+        Whether to copy an unrestricted input. False permits reusing the source.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     pdbfixer.PDBFixer
-        Resulting object in pdbfixer.PDBFixer form.
+        Selected inventory and positions with their original OpenMM precision.
 
 
     .. versionadded:: 1.0.0

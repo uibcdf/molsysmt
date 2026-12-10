@@ -10,14 +10,14 @@ def copy(item, skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Source object, including any repair decisions and template registrations.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     pdbfixer.PDBFixer
-        Resulting object in pdbfixer.PDBFixer form.
+        Independent snapshot using the same OpenMM execution platform.
 
 
     .. versionadded:: 1.0.0
@@ -25,6 +25,5 @@ def copy(item, skip_digestion=False):
 
     from copy import deepcopy
 
-    tmp_item = deepcopy(item)
-
-    return tmp_item
+    # The OpenMM platform is a process-level runtime handle.
+    return deepcopy(item, {id(item.platform): item.platform})

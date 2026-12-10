@@ -1,0 +1,39 @@
+"""Select the same source atoms for PDBFixer inventory and geometry exports."""
+
+from molsysmt._private.smonitor import ArgumentError
+from molsysmt._private.variables import is_all
+
+
+def retained_atoms(item, indices, caller):
+    from molsysmt.basic._index_validation import validate_element_indices
+
+    if indices is None:
+        raise ArgumentError(
+            "atom_indices",
+            caller=caller,
+            message="Supply atom positions, an empty selection, or 'all'.",
+        )
+    indices = validate_element_indices(
+        item,
+        indices,
+        "atom",
+        "atom_indices",
+        caller,
+        count_getter=lambda _: item.topology.getNumAtoms(),
+    )
+    return indices if is_all(indices) else sorted(set(indices))
+
+
+def selected_coordinates(item, retained, caller):
+    """Return a single coordinate structure in the source length unit."""
+    from molsysmt.form.openmm_Modeller.get_structural_attributes import (
+        _coordinates_quantity,
+    )
+
+    if len(item.positions) != item.topology.getNumAtoms():
+        raise ArgumentError(
+            "positions",
+            caller=caller,
+            message="The number of PDBFixer positions must match the source topology.",
+        )
+    return _coordinates_quantity(item, retained, "all")

@@ -45,29 +45,13 @@ def to_mdtraj_Topology(item, atom_indices="all", skip_digestion=False):
 
 def _topology_and_atom_indices(item, atom_indices):
     """Return an MDTraj topology and its corresponding source coordinate rows."""
-    from molsysmt._private.smonitor import ArgumentError
-    from molsysmt._private.variables import is_all
-    from molsysmt.basic._index_validation import validate_element_indices
     from molsysmt.form.openmm_Topology.to_mdtraj_Topology import (
         to_mdtraj_Topology as from_openmm_topology,
     )
 
-    if atom_indices is None:
-        raise ArgumentError(
-            "atom_indices",
-            caller=to_mdtraj_Topology,
-            message="Supply atom positions, an empty selection, or 'all'.",
-        )
-    retained = validate_element_indices(
-        item,
-        atom_indices,
-        "atom",
-        "atom_indices",
-        to_mdtraj_Topology,
-        count_getter=lambda _: item.topology.getNumAtoms(),
-    )
-    if not is_all(retained):
-        retained = sorted(set(retained))
+    from ._selection import retained_atoms
+
+    retained = retained_atoms(item, atom_indices, to_mdtraj_Topology)
     topology = from_openmm_topology(
         item.topology, atom_indices=retained, skip_digestion=True
     )

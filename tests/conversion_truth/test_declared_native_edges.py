@@ -27,6 +27,9 @@ from tests.form.pdbfixer_PDBFixer.test_mdtraj_conversion import (
 from tests.form.pdbfixer_PDBFixer.test_native_conversion_axes import (
     EDGES as pdbfixer_native_edges,
 )
+from tests.form.pdbfixer_PDBFixer.test_pdb_and_inventory_exports import (
+    EDGES as pdbfixer_export_edges,
+)
 from tests.native.test_molsys import build_minimal_molsys
 
 CIF_FORMS = {"file:cif", "file:cif.gz", "file:bcif", "file:bcif.gz"}
@@ -36,6 +39,7 @@ SELECTED_ADAPTER_EDGES = (
     selected_adapter_edges
     | amber_reader_edges
     | amber_coordinate_edges
+    | pdbfixer_export_edges
     | pdbfixer_mdtraj_edges
     | pdbfixer_native_edges
 )

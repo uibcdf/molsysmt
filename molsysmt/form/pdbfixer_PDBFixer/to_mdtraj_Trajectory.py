@@ -45,13 +45,10 @@ def to_mdtraj_Trajectory(
     from mdtraj import Trajectory
 
     from molsysmt import pyunitwizard as puw
-    from molsysmt._private.smonitor import ArgumentError
     from molsysmt._private.variables import is_all
-    from molsysmt.form.openmm_Modeller.get_structural_attributes import (
-        _coordinates_quantity,
-    )
     from molsysmt.form.openmm_Topology.get_structural_attributes import _box_quantity
 
+    from ._selection import selected_coordinates
     from .get_structural_attributes import _selected_structure_indices
     from .to_mdtraj_Topology import _topology_and_atom_indices
 
@@ -62,13 +59,7 @@ def to_mdtraj_Trajectory(
             np.empty((0, topology.n_atoms, 3), dtype=np.float32), topology
         )
 
-    if len(item.positions) != item.topology.getNumAtoms():
-        raise ArgumentError(
-            "positions",
-            caller=to_mdtraj_Trajectory,
-            message="The number of PDBFixer positions must match the source topology.",
-        )
-    coordinates = _coordinates_quantity(item, retained, "all")
+    coordinates = selected_coordinates(item, retained, to_mdtraj_Trajectory)
     trajectory = Trajectory(puw.get_value(coordinates, to_unit="nm"), topology)
     box = _box_quantity(item.topology, "all")
     if box is not None:
