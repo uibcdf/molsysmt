@@ -48,3 +48,15 @@ def test_selected_pdbfixer_extraction_aligns_inventory_and_geometry(
         puw.get_value(msm.get(source, element="atom", coordinates=True), to_unit="nm"),
         before,
     )
+
+
+@pytest.mark.parametrize("structures", [[], [1], [0, 0]])
+def test_modeller_export_rejects_unrepresentable_structure_axes(
+    builder_pdb_molsys, structures
+):
+    from molsysmt._private.smonitor import ArgumentError, NotImplementedMethodError
+
+    source = msm.convert(builder_pdb_molsys, to_form="pdbfixer.PDBFixer")
+    expected = ArgumentError if structures == [1] else NotImplementedMethodError
+    with pytest.raises(expected):
+        msm.convert(source, to_form="openmm.Modeller", structure_indices=structures)
