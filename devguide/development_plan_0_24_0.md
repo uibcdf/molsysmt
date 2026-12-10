@@ -127,6 +127,14 @@ and whether repair decisions still address the copied inventory.
 [PDBFixer export controls](../tests/form/pdbfixer_PDBFixer/test_pdb_and_inventory_exports.py) ·
 [Conversion inventory #29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
 
+The two OpenMM imports into PDBFixer bring the executable profile to 292 of
+590 routes, with 298 still awaiting controls. Direct and public tests compare
+the source chemistry and full-precision pose with the imported object. A
+composed topology and coordinate source also has controls for reversed and
+repeated atom selections on a chosen structure.
+[OpenMM import controls](../tests/form/openmm_Topology/test_pdbfixer_conversion.py) ·
+[Conversion inventory #29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
+
 OpenMM Context conversion also accepts per-context platform properties.
 The Linux/Python 3.14 CPU checks verify the effective properties and
 unchanged platform defaults. The existing Conda Python 3.12 runtime with

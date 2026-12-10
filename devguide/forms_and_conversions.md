@@ -1280,6 +1280,18 @@ not element IDs. Selected atom/structure axes refuse with a catalogued error;
 there is no implicit molecular remapping of an arbitrary graph. Nested custom
 values retain the provider's shallow-copy semantics.
 
+Conversions from OpenMM Topology and Modeller to PDBFixer copy the selected
+OpenMM inventory, declared bonds, periodic box and one pose in memory. Atom
+IDs, formal charges, insertion codes, bond types and orders retain their
+source values. Both routes retain each selected atom once in source order.
+A standalone topology requires positions for the full source or for the
+retained atoms in that order. Supplying multiple coordinate structures
+selects the first and emits `MSM-WARN-STRUCT-002`. A companion coordinate
+object supplies the requested structure on the same atom axis. A Modeller
+already holds one pose. Each result starts with PDBFixer's standard repair
+templates and empty deposited sequence and modification records.
+[OpenMM import controls](../tests/form/openmm_Topology/test_pdbfixer_conversion.py)
+
 A same-form PDBFixer copy retains the single pose, OpenMM atom IDs, residue
 insertion codes, bond types and orders, and coordinate precision. An
 unrestricted copy retains the deposited declarations and repair decisions

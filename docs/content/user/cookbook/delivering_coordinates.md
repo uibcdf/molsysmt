@@ -19,6 +19,25 @@ when assigning coordinates back to either system. Saving that subset as PDB
 generates new atom serials. Reopen the file and match the retained atom labels
 before using its coordinates with the original inventory.
 
+To start a PDBFixer repair from an OpenMM topology, pass the source positions
+with their units. This call takes rows 1 and 3 from the full pose. If you
+already gathered just those two rows, supply them in that order.
+
+```python
+fixer = msm.convert(
+    topology, to_form="pdbfixer.PDBFixer", selection=[3, 1, 3], coordinates=positions
+)
+```
+
+With a separate coordinate system, choose the structure on that system.
+
+```python
+fixer = msm.convert(
+    [topology, structures], to_form="pdbfixer.PDBFixer",
+    selection=[3, 1, 3], structure_indices=[2],
+)
+```
+
 For an already parameterized AMBER model, use the returned
 `output_to_source_atom_indices` to gather coordinates in particle order.
 Read the structures in the same order supplied during import so each row

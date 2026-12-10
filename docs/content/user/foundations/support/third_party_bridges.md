@@ -29,6 +29,12 @@ Comprehensive matrix of third-party packages bridged by MolSysMT, their target o
 | **CuPy** | `cupy.ndarray` | GPU-accelerated 3D coordinate array extraction and spatial transformations. | Soft Dependency |
 | **NetworkX** | `networkx.Graph` | Covalent graph network analysis, component connectivity queries. | Hard Dependency |
 
+An {ref}`OpenMM Modeller <Tutorial_Form_openmm_Modeller>` can supply its
+topology and pose directly to {ref}`PDBFixer <Tutorial_Form_pdbfixer_PDBFixer>`.
+The in-memory conversion preserves atom IDs, declared chemistry and coordinate
+precision. With a standalone {ref}`OpenMM Topology <Tutorial_Form_openmm_Topology>`,
+supply the positions as a length quantity.
+
 The {ref}`optional PATCHR loop refinement <Tutorial_Model_missing_loop_PATCHR_refinement>`
 uses OpenMM for restrained minimization. Install both optional tools in the
 Conda environment where you run MolSysMT.
