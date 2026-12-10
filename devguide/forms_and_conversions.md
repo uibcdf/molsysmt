@@ -1294,6 +1294,16 @@ and any box share the selected structure axis, including repeated or zero
 structures. An explicitly empty coordinate series retains its atom dimension.
 [Native conversion controls](../tests/form/pdbfixer_PDBFixer/test_native_conversion_axes.py)
 
+For PDBFixer export to MDTraj, both targets gather unique atoms in source order
+and remap the bonds between them. `mdtraj.Trajectory` gathers positions on that
+same atom axis, stores float32 coordinates in nm and carries a periodic source
+cell. Selecting `[0, 0]` repeats the pose, cell and the single source index's
+implicit MDTraj time of 0 ps. An empty structure list retains zero rows of a
+periodic cell series. With `None`, only the topology is requested and the
+trajectory has zero structures and no cell. MDTraj's OpenMM importer omits
+source atom serials and residue insertion codes.
+[MDTraj conversion controls](../tests/form/pdbfixer_PDBFixer/test_mdtraj_conversion.py)
+
 Guards: `tests/form/networkx_Graph/test_unrestricted_extraction.py` and
 `tests/form/pdbfixer_PDBFixer/test_selected_extraction.py`. The historical
 source and HTML checks are recorded in the

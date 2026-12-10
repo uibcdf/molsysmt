@@ -12,7 +12,10 @@ atoms in the same order.
 If your coordinates come from {ref}`PDBFixer <Tutorial_Form_pdbfixer_PDBFixer>`,
 `selection=[3, 1]` delivers rows for atoms 3 and 1 to `molsysmt.Structures`.
 A `molsysmt.MolSys` built from that same selection stores atoms 1 and 3
-in source order. Use that order when assigning coordinates back to it.
+in source order. The same source order applies to `mdtraj.Trajectory`. For
+example, with `selection=[3, 1, 3]`, its `xyz[:, 0, :]` contains the
+coordinates of source atom 1 in nanometers. Use the destination atom order
+when assigning coordinates back to either system.
 
 For an already parameterized AMBER model, use the returned
 `output_to_source_atom_indices` to gather coordinates in particle order.

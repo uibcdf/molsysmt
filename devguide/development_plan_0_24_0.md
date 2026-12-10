@@ -110,6 +110,14 @@ periodic boxes, and an empty structure selection retains its atom dimension.
 [Native conversion controls](../tests/form/pdbfixer_PDBFixer/test_native_conversion_axes.py) ·
 [Forgejo #29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
 
+PDBFixer exports to MDTraj Topology and Trajectory bring the execution profile
+to 287 of 590 routes. Both public and direct conversions are checked against
+the OpenMM atom hierarchy and retained bonds. The trajectory tests compare
+coordinate rows, triclinic cells and times for reordered atoms and repeated
+structures, including a non-default application unit policy.
+[MDTraj conversion controls](../tests/form/pdbfixer_PDBFixer/test_mdtraj_conversion.py) ·
+[Forgejo #29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
+
 OpenMM Context conversion also accepts per-context platform properties.
 The Linux/Python 3.14 CPU checks verify the effective properties and
 unchanged platform defaults. The existing Conda Python 3.12 runtime with
