@@ -1,4 +1,4 @@
-"""Select the same source atoms for PDBFixer inventory and geometry exports."""
+"""Select the same source atoms for PDBFixer inventory and geometry conversions."""
 
 from molsysmt._private.smonitor import ArgumentError
 from molsysmt._private.variables import is_all
@@ -13,13 +13,14 @@ def retained_atoms(item, indices, caller):
             caller=caller,
             message="Supply atom positions, an empty selection, or 'all'.",
         )
+    topology = getattr(item, "topology", item)
     indices = validate_element_indices(
-        item,
+        topology,
         indices,
         "atom",
         "atom_indices",
         caller,
-        count_getter=lambda _: item.topology.getNumAtoms(),
+        count_getter=lambda _: topology.getNumAtoms(),
     )
     return indices if is_all(indices) else sorted(set(indices))
 
@@ -34,6 +35,6 @@ def selected_coordinates(item, retained, caller):
         raise ArgumentError(
             "positions",
             caller=caller,
-            message="The number of PDBFixer positions must match the source topology.",
+            message="The number of positions must match the source topology.",
         )
     return _coordinates_quantity(item, retained, "all")

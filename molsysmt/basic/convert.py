@@ -540,13 +540,28 @@ def _convert_multiple_to_one(
             if is_all(selection) or element == "system":
                 return "all"
             if element not in selected_indices:
-                selected_indices[element] = select(
+                indices = select(
                     molecular_system,
                     element=element,
                     selection=selection,
                     structure_indices=structure_indices,
                     syntax=syntax,
                 )
+                # The resident OpenMM-to-PDBFixer builder retains unique atoms
+                # in source order. Gather the companion geometry on that same axis.
+                if (
+                    element == "atom"
+                    and aux_dict["form"] == "openmm.Topology"
+                    and to_form == "pdbfixer.PDBFixer"
+                ):
+                    from molsysmt.form.pdbfixer_PDBFixer._selection import (
+                        retained_atoms,
+                    )
+
+                    indices = retained_atoms(
+                        aux_dict["item"], indices, "molsysmt.convert"
+                    )
+                selected_indices[element] = indices
             return selected_indices[element]
 
         def read_attribute(attribute, provider):

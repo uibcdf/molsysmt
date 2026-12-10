@@ -1,49 +1,68 @@
+from depdigest import dep_digest
+
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.smonitor import NotImplementedMethodError
+from molsysmt._private.variables import is_all
 
 
 @arg_digest(form="openmm.Modeller")
+@dep_digest("pdbfixer")
 def to_pdbfixer_PDBFixer(
     item, atom_indices="all", structure_indices="all", skip_digestion=False
 ):
-    """
-    Converting from openmm.Modeller to pdbfixer.PDBFixer.
-
+    """Building a PDBFixer object from an OpenMM Modeller's topology and pose.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+    item : openmm.Modeller
+        Source of the OpenMM inventory, declared chemistry, box and positions.
+    atom_indices : int or array_like or str, default='all'
+        Atoms to retain once each in source order.
+    structure_indices : int or array_like or str, default='all'
+        The single pose, selected with 'all' or [0].
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Whether to skip argument digestion for a trusted internal call.
 
     Returns
     -------
     pdbfixer.PDBFixer
-        Resulting object in pdbfixer.PDBFixer form.
+        Independent topology, selected positions in nanometers and fresh repair
+        templates. Source labels and declared bond types and orders are copied.
 
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from openmm import app, unit
+    >>> topology = app.Topology()
+    >>> group = topology.addResidue('GLY', topology.addChain('A'))
+    >>> atom = topology.addAtom('CA', app.element.carbon, group, id='site-42')
+    >>> modeller = app.Modeller(topology, np.zeros((1, 3)) * unit.nanometer)
+    >>> fixer = to_pdbfixer_PDBFixer(modeller)
+    >>> next(fixer.topology.atoms()).id
+    'site-42'
+
+    .. admonition:: User guide
+
+       See :ref:`Tutorial_Form_openmm_Modeller` and :ref:`Tutorial_Form_pdbfixer_PDBFixer`.
 
     .. versionadded:: 1.0.0
     """
+    from molsysmt.basic._index_validation import validate_structure_indices
+    from molsysmt.form.pdbfixer_PDBFixer._from_openmm import from_selected_openmm
+    from molsysmt.form.pdbfixer_PDBFixer._selection import (
+        retained_atoms,
+        selected_coordinates,
+    )
 
-    from ..openmm_Topology.to_pdbfixer_PDBFixer import (
-        to_pdbfixer_PDBFixer as from_topology,
+    caller = to_pdbfixer_PDBFixer
+    structures = validate_structure_indices(
+        item, structure_indices, caller, count_getter=lambda _: 1
     )
-    from .extract import extract
-    from .get_structural_attributes import get_coordinates_from_atom
-
-    selected = extract(
-        item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        copy_if_all=False,
-        skip_digestion=True,
-    )
-    return from_topology(
-        selected.topology,
-        coordinates=get_coordinates_from_atom(selected, skip_digestion=True),
-        skip_digestion=True,
-    )
+    if not is_all(structures) and structures != [0]:
+        raise NotImplementedMethodError(
+            method="representing zero or multiple structures in a PDBFixer object",
+            caller=caller,
+        )
+    retained = retained_atoms(item, atom_indices, caller)
+    coordinates = selected_coordinates(item, retained, caller)
+    return from_selected_openmm(item.topology, retained, coordinates[0], caller)

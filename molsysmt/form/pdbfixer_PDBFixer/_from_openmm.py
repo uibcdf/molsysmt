@@ -1,0 +1,34 @@
+"""Initialize a PDBFixer repair context with a selected in-memory OpenMM pose."""
+
+from io import StringIO
+
+import numpy as np
+
+from molsysmt import pyunitwizard as puw
+from molsysmt._private.smonitor import ArgumentError
+
+
+def from_selected_openmm(topology, retained, coordinates, caller):
+    from openmm import unit
+    from pdbfixer import PDBFixer
+
+    from ..openmm_Topology.extract import extract
+
+    positions = np.array(
+        puw.get_value(coordinates, to_unit="nm"), dtype=float, copy=True
+    )
+    if not np.isfinite(positions).all():
+        raise ArgumentError(
+            "coordinates", caller=caller, message="Positions must be finite."
+        )
+
+    selected = extract(topology, atom_indices=retained, skip_digestion=True)
+    # PDBFixer's public constructor loads its repair templates only from a
+    # nonempty file. This initializer carries no sequence or modification records.
+    with StringIO(
+        "ATOM      1  CA  GLY A   1       0.000   0.000   0.000  1.00  0.00           C\nEND\n"
+    ) as seed:
+        fixer = PDBFixer(pdbfile=seed)
+    fixer.topology = selected
+    fixer.positions = unit.Quantity(positions, unit.nanometer)
+    return fixer

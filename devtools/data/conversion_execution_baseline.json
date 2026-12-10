@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v24",
+  "profile": "resident-files-v25",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -509,8 +509,7 @@
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "openmm.Simulation",
-        "openmm.System",
-        "pdbfixer.PDBFixer"
+        "openmm.System"
       ]
     },
     "openmm.PDBFile": {
@@ -564,7 +563,6 @@
         "openmm.PDBFile",
         "openmm.Simulation",
         "openmm.System",
-        "pdbfixer.PDBFixer",
         "string:amino_acids_1",
         "string:amino_acids_3"
       ]
@@ -898,6 +896,14 @@
     [
       "openmm.GromacsTopFile",
       "molsysmt.MolSys"
+    ],
+    [
+      "openmm.Modeller",
+      "pdbfixer.PDBFixer"
+    ],
+    [
+      "openmm.Topology",
+      "pdbfixer.PDBFixer"
     ],
     [
       "pdbfixer.PDBFixer",

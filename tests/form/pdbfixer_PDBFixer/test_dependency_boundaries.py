@@ -114,3 +114,31 @@ def test_provider_import_failures_keep_their_original_error(
     assert caught.value is error
     assert not isinstance(caught.value, LibraryNotFoundError)
     assert attempts == ["pdbfixer.pdbfixer"]
+
+
+@pytest.mark.parametrize("source_form", ["openmm_Topology", "openmm_Modeller"])
+@pytest.mark.parametrize("boundary", ["public", "direct"])
+def test_openmm_pose_import_checks_optional_target(
+    source_form, boundary, provider_boundary
+):
+    pytest.importorskip("openmm")
+    import numpy as np
+    from openmm import app, unit
+
+    topology = app.Topology()
+    coords = np.empty((0, 3)) * unit.nanometer
+    if source_form == "openmm_Topology":
+        source, kwargs = topology, {"coordinates": coords}
+    else:
+        source, kwargs = app.Modeller(topology, coords), {}
+    attempts = provider_boundary(
+        available=False,
+        error=ModuleNotFoundError("provider unavailable", name="pdbfixer"),
+    )
+    with pytest.raises(LibraryNotFoundError, match="pdbfixer"):
+        if boundary == "public":
+            msm.convert(source, to_form="pdbfixer.PDBFixer", **kwargs)
+        else:
+            adapter = import_module(f"molsysmt.form.{source_form}.to_pdbfixer_PDBFixer")
+            adapter.to_pdbfixer_PDBFixer(source, **kwargs)
+    assert attempts == []

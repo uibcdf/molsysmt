@@ -43,7 +43,10 @@ def digest_atom_indices(atom_indices, caller=None, native_molecule_membership=Fa
 
     from ._correspondence_axes import SEQUENCE_CALLERS, flat_axis
 
-    if caller in SEQUENCE_CALLERS:
+    if caller in SEQUENCE_CALLERS or caller in {
+        "molsysmt.form.openmm_Topology.to_pdbfixer_PDBFixer.to_pdbfixer_PDBFixer",
+        "molsysmt.form.openmm_Modeller.to_pdbfixer_PDBFixer.to_pdbfixer_PDBFixer",
+    }:
         return flat_axis(atom_indices, "atom_indices", caller)
 
     if atom_indices is None:
