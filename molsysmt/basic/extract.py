@@ -2,9 +2,11 @@ from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
+from molsysmt._recorda import record_execution, record_selection, recorded_call
 
 
 @signal(tags=["api", "extract"])
+@recorded_call("molsysmt.extract", "molecular_extraction")
 @arg_digest()
 def extract(
     molecular_system,
@@ -17,6 +19,7 @@ def extract(
     skip_digestion=False,
     *,
     element=None,
+    return_recorda=False,
 ):
     """
     Extracting selected molecular elements and/or structures from a system.
@@ -51,6 +54,8 @@ def extract(
         for atom-free group inventories. Explicit group, chain, molecule and
         entity selections retain their represented hierarchy; atomistic systems
         project these selections to their atoms.
+    return_recorda : bool, default=False
+        Return the native result and a Recorda operation record as a pair.
 
     Returns
     -------
@@ -58,6 +63,7 @@ def extract(
         A new molecular system containing the selected inventory and structures,
         in `to_form` if provided. Otherwise, the result uses the singular input form or `molsysmt.MolSys`
         for a composite input.
+        With ``return_recorda=True``, return ``(native_result, operation_record)``.
 
 
     Raises
@@ -72,6 +78,8 @@ def extract(
     Notes
     -----
     - Supported molecular-system forms are summarized in :ref:`Introduction_Forms`.
+    - An active Recorda session can record the resolved source axes delivered
+      to the extractor. Any subsequent ordering follows the selected adapter.
     - Selection strings must follow one of the syntaxes described in
       :ref:`Introduction_Selection`.
     - Native topology extraction requires unique in-range atom indices and
@@ -163,8 +171,11 @@ def extract(
     )
 
     forms_in = get_form(molecular_system)
+    record_execution("source", forms=forms_in)
+    record_selection("structures", structure_indices=structure_indices)
 
     if isinstance(forms_in, (list, tuple)):
+        record_execution("extraction", method="compose_then_extract")
         native_system = convert(
             molecular_system,
             to_form="molsysmt.MolSys",
@@ -201,6 +212,7 @@ def extract(
         selected = select(
             molecular_system, selection=selection, element=element, syntax=syntax
         )
+        record_selection("parent_selection", **{f"{element}_indices": selected})
         parents = get(molecular_system, element="atom", **{element + "_index": True})
         selected = set(selected)
         selection = [
@@ -208,6 +220,7 @@ def extract(
         ]
 
     if to_form is not None:
+        record_execution("extraction", method="convert_subset")
         options = {}
         if forms_in == "file:h5msm" and (
             to_form == "file:h5msm" or str(to_form).endswith(".h5msm")
@@ -239,6 +252,9 @@ def extract(
         )
     else:
         atom_indices = "all"
+
+    record_execution("extraction", method="form_extractor")
+    record_selection("adapter_indices", atom_indices=atom_indices)
 
     if not isinstance(forms_in, (list, tuple)):
         forms_in = [forms_in]

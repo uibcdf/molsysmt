@@ -1631,6 +1631,7 @@ class _BasicTools:
         skip_digestion=False,
         *,
         element=None,
+        return_recorda=False,
     ):
         return self._call(
             "extract",
@@ -1643,6 +1644,7 @@ class _BasicTools:
                 "syntax": syntax,
                 "skip_digestion": skip_digestion,
                 "element": element,
+                "return_recorda": return_recorda,
             },
         )
 
@@ -1669,6 +1671,7 @@ class _BasicTools:
         skip_digestion=False,
         *,
         from_naming_scheme=None,
+        return_recorda=False,
         **kwargs,
     ):
         return self._call(
@@ -1682,6 +1685,7 @@ class _BasicTools:
                 "return_report": return_report,
                 "skip_digestion": skip_digestion,
                 "from_naming_scheme": from_naming_scheme,
+                "return_recorda": return_recorda,
             },
             kwargs,
         )

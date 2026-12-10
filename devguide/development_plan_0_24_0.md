@@ -160,6 +160,27 @@ SHA-256 `d883d8c67ad650ede5aad820296383d7847b1ee16d893ce54de52723f945cafd`.
 [Sabueso #161](https://git.uibcdf.org/MolI/sabueso/issues/161) ·
 [Alignment regression tests](../tests/topology/get_sequence_alignment/test_get_sequence_alignment.py)
 
+### Per-call provenance for target preparation
+
+MolSysMT exposes optional `return_recorda` on `convert`, `extract` and
+`topology.get_sequence_alignment`. Each public boundary uses `recorda.call`
+from the development source at `90017534c0d4019111f143f5b25c0301a901bb5a` in
+the same Python environment. The released Recorda 0.3.3 package lacks this
+API. Ordinary MolSysMT calls still work with no Recorda or with 0.3.3.
+Requesting a record requires a compatible provider.
+
+The resulting pair retains the native value and the scoped operation record.
+The conversion path records the chosen adapters and the axes passed to them.
+Extraction records its resolved source selections and delegates conversion
+when needed. Alignment records the executed Biopython provider and the
+per-column source axes when the scientific report is requested. Large axes
+can be omitted with a count, and native molecular results stay with the
+caller. The guard checks private and shared journals, nested scope, capture
+policy, error recovery and one scientific execution with both flags.
+[MolSysMT #721](https://git.uibcdf.org/MolI/molsysmt/issues/721) ·
+[MolI #99](https://git.uibcdf.org/MolI/MolI/issues/99) ·
+[Integration guard](../tests/basic/test_recorda_call_provenance.py)
+
 ### 2. Continue the loop recovery comparison
 
 Use the recorded Python 3.12 profiles for ProMod3 and the pinned PATCHR

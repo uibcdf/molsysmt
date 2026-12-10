@@ -1,6 +1,7 @@
 """Resolve a partial hierarchy at the public extraction boundary."""
 
 from molsysmt._private.variables import is_all
+from molsysmt._recorda import record_execution, record_selection
 
 
 def extract_inventory(
@@ -65,6 +66,8 @@ def extract_inventory(
         if is_all(selection)
         else select(native, selection=selection, element=element, syntax=syntax)
     )
+    record_execution("extraction", method="native_inventory", element=element)
+    record_selection("adapter_indices", **{f"{element}_indices": indices})
     subset = extract(topology, indices, element, copy_if_all=copy_if_all)
     if isinstance(native, MolSys):
         output = native.extract(

@@ -39,6 +39,7 @@ class _TopologyTools:
         skip_digestion=False,
         *,
         return_report=False,
+        return_recorda=False,
     ):
         return self._call(
             "get_sequence_alignment",
@@ -52,6 +53,7 @@ class _TopologyTools:
                 "alignment_index": alignment_index,
                 "skip_digestion": skip_digestion,
                 "return_report": return_report,
+                "return_recorda": return_recorda,
             },
         )
 

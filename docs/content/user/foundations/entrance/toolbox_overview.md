@@ -19,6 +19,10 @@ The **{doc}`Basic <../../tools/basic/index>`** module (`molsysmt.basic`) provide
 - **Key Operations**: `get`, `set`, `select`, `convert`, `extract`, `view`, `compare`, `add`, `contains`, `copy`, `remove`, `append_structures`.
 - **Philosophy**: A shared query and operation vocabulary for supported files, external objects and native systems. Each operation needs the relevant attributes and an implemented delivery route; a topology-only form cannot supply coordinates.
 
+Conversion, extraction and sequence alignment can return an optional
+execution record with `return_recorda=True`. See
+{ref}`Recording a molecular operation <Cookbook_Recording_Molecular_Operations>`.
+
 ---
 
 ## Form

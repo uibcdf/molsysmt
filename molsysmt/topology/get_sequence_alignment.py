@@ -3,10 +3,17 @@ from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import ArgumentError, NotImplementedMethodError
+from molsysmt._recorda import (
+    captures_outputs,
+    record_execution,
+    record_selection,
+    recorded_call,
+)
 from molsysmt.basic import convert
 
 
 @signal(tags=["api", "topology"])
+@recorded_call("molsysmt.topology.get_sequence_alignment", "sequence_alignment")
 @arg_digest()
 @dep_digest("Bio", when={"engine": "Biopython"})
 def get_sequence_alignment(
@@ -21,6 +28,7 @@ def get_sequence_alignment(
     skip_digestion=False,
     *,
     return_report=False,
+    return_recorda=False,
 ):
     """
     Aligning sequences between a query and reference molecular system.
@@ -50,6 +58,8 @@ def get_sequence_alignment(
         Whether to skip MolSysMT's internal argument digestion mechanism.
     return_report : bool, default=False
         Return the alignment, per-column source positions and coverage counts.
+    return_recorda : bool, default=False
+        Return the native result and a Recorda operation record as a pair.
 
     Returns
     -------
@@ -95,6 +105,9 @@ def get_sequence_alignment(
     The report includes matches, substitutions and gaps from one alignment.
     Sequence identity counts only identical pairs and uses the query length as
     its denominator.
+    An active Recorda session can record the executed alignment. With
+    ``return_recorda=True``, the complete native return is the first element of
+    the pair, including the dictionary when ``return_report=True``.
 
     See Also
     --------
@@ -164,6 +177,16 @@ def get_sequence_alignment(
             aligner.target_end_gap_score = 0.0
             aligner.query_end_gap_score = 0.0
         alignment = aligner.align(tmp_ref_seq, tmp_seq)
+        if captures_outputs():
+            record_execution(
+                "alignment",
+                engine=engine,
+                engine_version=biopython_version,
+                algorithm=aligner.algorithm,
+                alignment_index=0 if alignment_index is None else int(alignment_index),
+                query_length=len(tmp_seq),
+                reference_length=len(tmp_ref_seq),
+            )
         del (aligner, Align, tmp_ref_seq, tmp_seq)
 
         if alignment_index is None:
@@ -220,6 +243,12 @@ def get_sequence_alignment(
     if return_report:
         from ._sequence import alignment_report
 
-        return alignment_report(seq, seq_ref, query_groups, reference_groups)
+        report = alignment_report(seq, seq_ref, query_groups, reference_groups)
+        record_selection(
+            "alignment_columns",
+            query_indices=report["query_indices"],
+            reference_indices=report["reference_indices"],
+        )
+        return report
     if not prettyprint:
         return seq, seq_ref

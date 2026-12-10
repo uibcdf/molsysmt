@@ -143,6 +143,45 @@ converters. Converters retaining `output_name` accept it as a legacy alias;
 providing both spellings raises `ArgumentConflictError` before writing. Alias
 support does not add unavailable subset or format-writing capabilities.
 
+(Cookbook_Recording_Molecular_Operations)=
+## Recording a molecular operation
+
+Use `return_recorda=True` on `msm.convert`, `msm.extract` or
+`msm.topology.get_sequence_alignment` to return the native result and a Recorda
+operation record as a pair. With `return_report=True` as well, the native
+alignment dictionary or the conversion result and report stay together in the
+first element. The second element describes the execution.
+
+```{code-block} python
+:caption: Requires the Recorda development source
+
+import molsysmt as msm
+
+report, operation = msm.topology.get_sequence_alignment(
+    'ACDEFG', reference_molecular_system='ACDFG',
+    return_report=True, return_recorda=True,
+)
+assert report['reference_indices'] == (0, 1, 2, None, 3, 4)
+assert operation.status == 'succeeded'
+```
+
+Install the Recorda development source providing `recorda.call` in the same
+Python environment. The checked revision is `90017534c0d4019111f143f5b25c0301a901bb5a`.
+Ordinary calls join an active Recorda session when that API is available.
+An explicit request outside a session writes a private journal at
+`operation.journal_path`. Set `RECORDA_JOURNAL_DIR` to choose its location.
+You own the lifetime of the journal.
+
+Conversion records the adapter path and the index selections delivered to it.
+Extraction records the resolved indices in the source space. The adapter
+defines the order of the returned inventory. Alignment records the executed
+engine and, in scientific report mode, the source indices for each column.
+Long index lists may be recorded as a count and an omission. Capture policy
+can exclude an operation or its inputs and outputs. The profiles are
+`molecular_conversion`, `molecular_extraction` and `sequence_alignment`.
+The journal keeps local file references when input capture is enabled.
+Retain the source files and native results separately.
+
 ## Respecting each boundary
 
 Without `output_filename`, MolSysMT securely reserves a unique same-suffix path

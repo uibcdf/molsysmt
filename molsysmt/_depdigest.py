@@ -8,6 +8,7 @@ LIBRARIES = {
         "conda": "ackredit",
         "channel": "uibcdf",
     },
+    "recorda": {"type": "soft", "pypi": None, "conda": None},
     "numpy": {"type": "hard", "pypi": "numpy"},
     "pandas": {"type": "hard", "pypi": "pandas"},
     "jinja2": {"type": "hard", "pypi": "jinja2"},

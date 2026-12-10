@@ -1184,6 +1184,9 @@ with msv.demo['pentalanine'] as view:
 {doc}`topology/get_sequence_alignment` preserves the native strings, engine and
 alignment index. Pass `return_report=True` for the aligned strings, coverage and
 source-group maps from the same alignment. Printing alone returns None.
+The bound alignment, conversion and extraction methods also forward
+`return_recorda=True` and return the native value and operation record.
+See {ref}`Recording a molecular operation <Cookbook_Recording_Molecular_Operations>`.
 {doc}`topology/get_sequence_identity` returns the native percentage and matched
 source group lists. Current source resolves groups that actually contribute
 sequence letters, so capped pentalanine self-comparison is 100 percent and

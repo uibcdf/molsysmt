@@ -9,6 +9,7 @@ from molsysmt._private.smonitor import (
     warn,
 )
 from molsysmt._private.variables import is_all
+from molsysmt._recorda import record_conversion, record_execution, recorded_call
 from molsysmt.configure import default_attribute
 
 
@@ -150,6 +151,7 @@ def _convert_one_to_one(
                     from_form, to_form, missing_arguments
                 )
 
+        record_conversion(from_form, to_form, function, conversion_arguments, kwargs)
         output = function(molecular_system, **conversion_arguments, **kwargs)
 
     elif ("molsysmt.MolSys" in _dict_modules[from_form]._convert_to) and (
@@ -248,6 +250,7 @@ def _convert_multiple_to_one_with_shortcuts(
                     conversion_arguments[_element_indices[element]] = "all"
                 break
 
+        record_conversion(from_forms, to_form, function, conversion_arguments, kwargs)
         output = function(molecular_system, **conversion_arguments, **kwargs)
 
     elif ("molsysmt.MolSys" in _multiple_conversion_shortcuts[sorted_forms]) and (
@@ -361,6 +364,12 @@ def _convert_multiple_to_one(
         molecular_system, from_forms, structure_indices
     )
     if composed is not None:
+        record_conversion(
+            from_forms,
+            "molsysmt.MolSys",
+            compose_with_coordinate_source,
+            {"structure_indices": structure_indices},
+        )
         return _convert_one_to_one(
             composed,
             "molsysmt.MolSys",
@@ -603,6 +612,9 @@ def _convert_multiple_to_one(
             if _element_indices[element] in input_arguments:
                 conversion_arguments[_element_indices[element]] = indices_for(element)
                 break
+        record_conversion(
+            aux_dict["form"], to_form, conversion_function, conversion_arguments, kwargs
+        )
         output = conversion_function(aux_dict["item"], **conversion_arguments, **kwargs)
 
         if basic_index in off_axis_items:
@@ -904,6 +916,7 @@ from smonitor import signal  # noqa: E402
 
 
 @signal(tags=["api", "conversion"])
+@recorded_call("molsysmt.convert", "molecular_conversion")
 @arg_digest()
 def convert(
     molecular_system,
@@ -916,6 +929,7 @@ def convert(
     skip_digestion=False,
     *,
     from_naming_scheme=None,
+    return_recorda=False,
     **kwargs,
 ):
     """
@@ -955,6 +969,9 @@ def convert(
         context, not a chemical-state assignment or force-field validation.
         Semantic selections on these readers use that interpreted inventory;
         existing native types are not recomputed merely by adding metadata.
+    return_recorda : bool, default=False
+        Return ``(native_result, operation_record)``. The first element includes
+        the conversion report when ``return_report=True``.
 
     Returns
     -------
@@ -1249,6 +1266,10 @@ def convert(
             molecular_system = molecular_system[0]
             from_form = from_form[0]
 
+    record_execution("source", forms=from_form, materialized_h5msm=fresh_file_result)
+    if fresh_file_result:
+        record_conversion("file:h5msm", from_form, maybe_read_modular_h5msm, {})
+
     from ._index_validation import validate_structure_indices
 
     structure_indices = validate_structure_indices(
@@ -1351,6 +1372,12 @@ def convert(
             # inventory before they can choose the source atom population.
             kwargs = {**kwargs, "from_naming_scheme": from_naming_scheme}
         else:
+            record_conversion(
+                from_form,
+                to_form,
+                convert_with_source_scheme,
+                {"structure_indices": structure_indices},
+            )
             output = convert_with_source_scheme(
                 molecular_system,
                 from_form,
@@ -1370,6 +1397,12 @@ def convert(
         output_filename = options.pop("output_filename", None)
         if to_form != "file:h5msm":
             output_filename = to_form
+        record_conversion(
+            from_form,
+            "file:h5msm",
+            _convert_to_h5msm,
+            {"structure_indices": structure_indices},
+        )
         output = _convert_to_h5msm(
             molecular_system,
             from_form,

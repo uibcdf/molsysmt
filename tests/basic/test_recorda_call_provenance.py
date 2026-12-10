@@ -1,0 +1,216 @@
+"""Recording native operations through the shared per-call journal boundary."""
+
+import re
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+import molsysmt as msm
+from molsysmt.native import MolSys
+
+
+def test_cookbook_executes_its_optional_recorda_example(recorda):
+    page = (
+        Path(__file__).resolve().parents[2]
+        / "docs/content/user/cookbook/copying_disk_systems.md"
+    )
+    source = page.read_text().split("## Recording a molecular operation", 1)[1]
+    code = re.search(
+        r"```\{code-block\} python\n:caption:[^\n]+\n\n(.*?)\n```", source, re.S
+    )[1]
+    namespace = {}
+    exec(compile(code, str(page), "exec"), namespace)
+    view = namespace["operation"]
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+
+
+@pytest.fixture
+def recorda(tmp_path, monkeypatch):
+    provider = pytest.importorskip("recorda")
+    if not hasattr(provider, "call"):
+        pytest.skip("The Recorda development API is required.")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path / "private"))
+    return provider
+
+
+@pytest.fixture
+def coordinate_file(tmp_path):
+    path = tmp_path / "sample.pdb"
+    path.write_text(
+        "ATOM      1  N   ALA A   1       1.000   0.000   0.000  1.00  0.00           N\n"
+        "ATOM      2  CA  ALA A   1       2.000   0.000   0.000  1.00  0.00           C\n"
+        "ATOM      3  C   ALA A   1       3.000   0.000   0.000  1.00  0.00           C\n"
+        "ATOM      4  O   ALA A   1       4.000   0.000   0.000  1.00  0.00           O\n"
+        "END\n"
+    )
+    return path
+
+
+def test_conversion_record_retains_actual_reader_axes_and_native_report(
+    recorda, coordinate_file
+):
+    native = msm.convert(coordinate_file, selection=[0, 2], structure_indices=[0])
+    assert type(native) is MolSys
+    assert not (coordinate_file.parent / "private").exists()
+
+    (converted, scientific_report), view = msm.convert(
+        coordinate_file,
+        selection=[0, 2],
+        structure_indices=[0],
+        return_report=True,
+        return_recorda=True,
+    )
+    assert scientific_report.from_form == "file:pdb"
+    assert scientific_report.to_form == "molsysmt.MolSys"
+    assert msm.get(converted, element="atom", atom_name=True) == ["N", "C"]
+    xyz = msm.get(converted, element="atom", coordinates=True)
+    np.testing.assert_allclose(
+        msm.pyunitwizard.get_value(xyz, to_unit="nm")[0, :, 0], [0.1, 0.3]
+    )
+    assert view.status == "succeeded"
+    (operation,) = view.operations
+    assert operation["name"] == "molsysmt.convert"
+    source = operation["inputs"]["molecular_system"]
+    assert source["kind"] == "reference" and source["identifier"] == str(
+        coordinate_file
+    )
+    (leg,) = operation["outputs"]["conversion_path"]
+    assert leg["source_form"] == "file:pdb" and leg["target_form"] == "molsysmt.MolSys"
+    assert leg["adapter"].endswith("to_molsysmt_MolSys")
+    assert leg["adapter_indices"] == {"atom_indices": [0, 2], "structure_indices": [0]}
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+
+
+def test_nested_requests_keep_the_same_session_and_exclude_sibling_calls(
+    recorda, coordinate_file, tmp_path
+):
+    with recorda.session("notebook", path=tmp_path / "notebook.jsonl") as session:
+        molsys = msm.convert(coordinate_file)
+        with recorda.call("user.method", return_recorda=True) as parent:
+            unchanged, extraction = msm.extract(
+                molsys, copy_if_all=False, return_recorda=True
+            )
+            assert unchanged is molsys
+            subset = msm.extract(molsys, selection=[2, 0], to_form="molsysmt.MolSys")
+            assert msm.get(subset, element="atom", atom_name=True) == ["N", "C"]
+        msm.extract(molsys)
+    assert extraction.session_id == parent.record.session_id == session.id
+    operations = parent.record.operations
+    assert [event["name"] for event in operations] == [
+        "user.method",
+        "molsysmt.extract",
+        "molsysmt.extract",
+        "molsysmt.convert",
+    ]
+    assert (
+        operations[1]["parent_id"] == operations[2]["parent_id"] == parent.operation_id
+    )
+    assert operations[3]["parent_id"] == operations[2]["id"]
+    assert [event["id"] for event in extraction.operations] == [operations[1]["id"]]
+    assert extraction.operations[0]["outputs"]["adapter_indices"] == {
+        "atom_indices": "all"
+    }
+    assert operations[1]["inputs"]["molecular_system"]["reason"] == "unsupported_type"
+    assert len(session.record.operations) == 6
+    assert not (tmp_path / "private").exists()
+
+
+def test_alignment_both_flags_use_one_alignment_and_retain_its_source_maps(
+    recorda, monkeypatch
+):
+    align = pytest.importorskip("Bio.Align")
+    provider_version = pytest.importorskip("Bio").__version__
+    calls = []
+
+    class CountingAligner(align.PairwiseAligner):
+        def align(self, *args, **kwargs):
+            calls.append(args)
+            return super().align(*args, **kwargs)
+
+    monkeypatch.setattr(align, "PairwiseAligner", CountingAligner)
+    report, view = msm.topology.get_sequence_alignment(
+        "ACDEFG",
+        reference_molecular_system="ACDFG",
+        return_report=True,
+        return_recorda=True,
+    )
+    assert len(calls) == 1
+    assert report["aligned_reference"] == "ACD-FG"
+    assert report["reference_coverage"] == 1.0 and report["query_coverage"] == 5 / 6
+    (operation,) = view.operations
+    assert operation["outputs"]["alignment"]["engine_version"] == provider_version
+    assert operation["outputs"]["alignment"]["alignment_index"] == 0
+    assert operation["outputs"]["alignment_columns"]["reference_indices"] == [
+        0,
+        1,
+        2,
+        None,
+        3,
+        4,
+    ]
+    assert "ACDEFG" not in view.journal_path.read_text()
+    native, _ = msm.topology.get_sequence_alignment(
+        "ACDEFG", reference_molecular_system="ACDFG", return_recorda=True
+    )
+    assert native == ("ACDEFG", "ACD-FG")
+
+
+def test_policy_and_output_axis_limits_use_the_provider_record(
+    recorda, coordinate_file, tmp_path
+):
+    pytest.importorskip("Bio")
+    policy = recorda.CapturePolicy(
+        profiles=["sequence_alignment"], inputs=False, outputs=False
+    )
+    with recorda.session(
+        "limited", path=tmp_path / "policy.jsonl", capture_policy=policy
+    ):
+        molsys, excluded = msm.convert(coordinate_file, return_recorda=True)
+        assert molsys.get_n_atoms() == 4
+        value, retained = msm.topology.get_sequence_alignment(
+            "ACDEFG", reference_molecular_system="ACDFG", return_recorda=True
+        )
+    assert excluded.operation_id is None and excluded.operations == []
+    assert excluded.status == "excluded_by_policy"
+    assert value == ("ACDEFG", "ACD-FG")
+    (operation,) = retained.operations
+    assert operation["inputs"] == operation["outputs"] == {}
+    assert (
+        operation["capture"]["inputs"]
+        == operation["capture"]["outputs"]
+        == "omitted_by_policy"
+    )
+
+    seq = "amino_acids_1:" + "A" * 260
+    report, bounded = msm.topology.get_sequence_alignment(
+        seq, reference_molecular_system=seq, return_report=True, return_recorda=True
+    )
+    assert len(report["query_indices"]) == 260
+    counts = bounded.operations[0]["outputs"]["alignment_columns"]
+    assert (
+        counts["query_indices"]
+        == counts["reference_indices"]
+        == {"count": 260, "status": "omitted_by_size"}
+    )
+
+
+def test_validation_failure_has_a_recoverable_journal(
+    recorda, coordinate_file, tmp_path
+):
+    with pytest.raises(msm.ArgumentError) as caught:
+        msm.extract(coordinate_file, structure_indices=[999], return_recorda=True)
+    (journal,) = (tmp_path / "private").glob("*.jsonl")
+    note = next(note for note in caught.value.__notes__ if str(journal) in note)
+    operation_id = re.search(r"operation_id=([0-9a-f-]+)", note)[1]
+    view = recorda.inspect_operation(journal, operation_id)
+    assert view.status == "failed" and view.operations[0]["name"] == "molsysmt.extract"
+
+
+def test_previous_recorda_package_keeps_ordinary_calls_working(
+    recorda, coordinate_file, monkeypatch
+):
+    monkeypatch.delattr(recorda, "call")
+    assert msm.convert(coordinate_file).get_n_atoms() == 4
+    with pytest.raises(msm.LibraryNotFoundError, match=r"recorda\.call"):
+        msm.convert(coordinate_file, return_recorda=True)
