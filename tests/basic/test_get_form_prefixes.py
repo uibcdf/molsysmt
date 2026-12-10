@@ -78,3 +78,27 @@ def test_prefix_matching_does_not_slice_or_partition_the_payload():
     item = UnslicedString("pdbqt_text:" + "ATOM\n" * 100_000)
     assert catalogue._form_of_prefix(item) == "string:pdbqt_text"
     assert catalogue._form_of_prefix("unregistered_prefix:content") is None
+
+
+def test_propane_and_tricysteine_with_rdkit():
+    pytest.importorskip("rdkit.Chem")
+    assert catalogue.module_of("string:smiles").is_form("CCC")
+    assert catalogue.module_of("string:amino_acids_1").is_form("CCC")
+    assert msm.get_form("CCC") == "string:amino_acids_1"
+    assert msm.get_form("amino_acids_1:CCC") == "string:amino_acids_1"
+    assert msm.get_form("smiles:CCC") == "string:smiles"
+
+
+def test_propane_and_tricysteine_without_rdkit(monkeypatch):
+    import depdigest
+
+    installed = depdigest.is_installed
+    monkeypatch.setattr(
+        depdigest,
+        "is_installed",
+        lambda library: library != "rdkit" and installed(library),
+    )
+    assert msm.get_form("CCC") == "string:amino_acids_1"
+    assert msm.get_form("amino_acids_1:CCC") == "string:amino_acids_1"
+    with pytest.raises(msm.NotSupportedFormError):
+        msm.get_form("smiles:CCC")

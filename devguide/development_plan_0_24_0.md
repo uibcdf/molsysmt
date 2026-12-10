@@ -154,6 +154,16 @@ extracted scene can lack the original declaration.
 [Praxis request #722](https://git.uibcdf.org/MolI/molsysmt/issues/722) ·
 [Public reference controls](../tests/topology/test_get_deposited_sequence.py)
 
+### Ambiguous sequence and SMILES inputs
+
+The public form detector reads bare `CCC` as a one-letter peptide sequence.
+`amino_acids_1:CCC` selects that same form. With RDKit, `smiles:CCC` selects
+propane. If the SMILES detector is unavailable, the latter spelling raises
+`NotSupportedFormError`. This contract lets Sabueso ask for a prefix before
+looking up a property when the user's intended molecule is ambiguous.
+[Sabueso request #719](https://git.uibcdf.org/MolI/molsysmt/issues/719) ·
+[Detection controls](../tests/basic/test_get_form_prefixes.py)
+
 ### Sabueso sequence coverage
 
 `topology.get_sequence_alignment(return_report=True)` returns counts, coverage

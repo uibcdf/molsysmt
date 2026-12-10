@@ -30,3 +30,13 @@ remain meaningful. Explicit format prefixes are removed before constructing a
 Biopython sequence; empty string outputs retain their alphabet prefix. Empty
 Biopython objects are valid, while empty selections for sequence alignment or
 identity remain invalid. See {ref}`Cookbook_Sequence_source_groups`.
+
+## When a string has two readings
+
+Bare `CCC` resolves to the one-letter peptide sequence Cys–Cys–Cys, including
+on installations with RDKit. Use `amino_acids_1:CCC` for the peptide and
+`smiles:CCC` for propane. The latter requires the RDKit-backed SMILES form.
+Without RDKit, that explicit spelling raises `NotSupportedFormError`. For
+other overlapping strings, the first available matching detector in catalogue
+order determines the result. An application that needs a user's choice can ask
+for a prefix before querying molecular properties. See {ref}`Tutorial_Get_form`.

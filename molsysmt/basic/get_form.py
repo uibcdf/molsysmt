@@ -163,6 +163,11 @@ def get_form(molecular_system):
       recognition does not parse the payload or validate its chemistry. Existing
       file-extension matching keeps priority, and unprefixed strings retain the
       general detector fallback.
+    - Bare ``CCC`` resolves to the one-letter amino-acid sequence Cys-Cys-Cys,
+      including when RDKit is installed. Use ``amino_acids_1:CCC`` for the
+      peptide or ``smiles:CCC`` for propane. The SMILES form requires RDKit.
+      Detection returns one form. Applications that need the user to choose
+      can ask for a prefixed input.
     - Known adapter failures remain cached by the existing provider registry.
       Correct the runtime setup before using a fresh process. Detection does
       not retry another parser or silently treat an operational failure as an
@@ -196,6 +201,8 @@ def get_form(molecular_system):
     >>> molsys_C = msm.convert(molsys_B, to_form='openmm.Topology')
     >>> msm.get_form(molsys_C)
     'openmm.Topology'
+    >>> msm.get_form('CCC'), msm.get_form('amino_acids_1:CCC')
+    ('string:amino_acids_1', 'string:amino_acids_1')
     >>> msm.get_form('pdbqt_text:declared payload, not yet parsed')
     'string:pdbqt_text'
 
