@@ -693,14 +693,11 @@ def parse_format33(file):
                     seqres.numRes = int(line[13:17])
                     seqres.resName = []
 
-                position = 19
-                while not line[position : position + 3].isspace():
-                    seqres.resName.append(line[position : position + 3].strip())
-                    position += 4
-                    if position >= 70:
-                        break
+                seqres.resName.extend(line[19:70].split())
 
                 counter += 1
+                if counter == n_lines:
+                    break
                 line = lines[counter]
                 record = line[0:6]
 

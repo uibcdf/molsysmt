@@ -141,6 +141,19 @@ terms matched the archived CUDA values exactly. The separate shared Python
   cell. The implemented reader covers the original PDB and its parsed handler.
   [Mapped crystal contacts #706](https://git.uibcdf.org/MolI/molsysmt/issues/706)
 
+### Deposited construct sequences for Praxis
+
+The public `topology.get_deposited_sequence` reads PDB and PDBx declarations
+from the original file or a parsed document. The bundled 1TCD BinaryCIF
+declares 249 polymer positions in both A and B. A begins with SER at PDB
+number 3 and an unknown author number. B begins with SER at PDB and author
+number 3. Tests distinguish a missing reference, partial numbering, conflicting
+assignments and alternative monomers at a single position. The MolSysViewer
+add-on inventory lists this source-document query separately because an
+extracted scene can lack the original declaration.
+[Praxis request #722](https://git.uibcdf.org/MolI/molsysmt/issues/722) ·
+[Public reference controls](../tests/topology/test_get_deposited_sequence.py)
+
 ### Sabueso sequence coverage
 
 `topology.get_sequence_alignment(return_report=True)` returns counts, coverage

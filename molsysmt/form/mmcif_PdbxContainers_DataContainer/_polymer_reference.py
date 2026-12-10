@@ -25,55 +25,54 @@ def _label(value):
     return None if value.strip() in {"", ".", "?"} else value
 
 
-def _numbering(container, sequences):
-    numbering = {}
-    ambiguous = set()
+def read_polymer_reference(container):
+    """Read declared positions and distinct numbering rows, keyed by chain."""
+    by_entity = defaultdict(dict)
+    for entity, position, name in _rows(
+        container, "entity_poly_seq", ("entity_id", "num", "mon_id")
+    ):
+        by_entity[entity].setdefault(int(position), set()).add(name)
+
+    chain_entities = dict(_rows(container, "struct_asym", ("id", "entity_id")))
+    if not chain_entities:
+        chain_entities = dict(
+            _rows(container, "pdbx_poly_seq_scheme", ("asym_id", "entity_id"))
+        )
+    if not chain_entities:
+        for entity, strands in _rows(
+            container, "entity_poly", ("entity_id", "pdbx_strand_id")
+        ):
+            for chain in strands.split(","):
+                chain_id = _label(chain.strip())
+                if chain_id is not None:
+                    chain_entities[chain_id] = entity
+
+    scheme = defaultdict(set)
     for chain, position, name, pdb_id, author_id, code in _rows(
         container,
         "pdbx_poly_seq_scheme",
         ("asym_id", "seq_id", "mon_id"),
         optional=("pdb_seq_num", "auth_seq_num", "pdb_ins_code"),
     ):
-        key = (chain, position, name)
-        value = {
-            "pdb_sequence_id": _label(pdb_id),
-            "author_sequence_id": _label(author_id),
-            "insertion_code": _label(code),
-        }
-        if key in numbering and numbering[key] != value:
-            ambiguous.add(key)
-        numbering[key] = value
-    for key in ambiguous:
-        del numbering[key]
+        scheme[chain, position, name].add(
+            (_label(pdb_id), _label(author_id), _label(code))
+        )
+
     return {
-        chain: [numbering.get((chain, position, name)) for position, name in sequence]
-        for chain, sequence in sequences.items()
-    }
-
-
-def read_polymer_reference(container, *, include_numbering=False):
-    """Return chain-aligned monomer names and optional deposited numbering."""
-    by_entity = defaultdict(list)
-    for entity, position, name in _rows(
-        container, "entity_poly_seq", ("entity_id", "num", "mon_id")
-    ):
-        by_entity[entity].append((position, name))
-    for residues in by_entity.values():
-        residues.sort(key=lambda residue: int(residue[0]))
-
-    chain_entities = dict(_rows(container, "struct_asym", ("id", "entity_id")))
-    if not chain_entities:
-        for entity, strands in _rows(
-            container, "entity_poly", ("entity_id", "pdbx_strand_id")
-        ):
-            for chain in strands.split(","):
-                chain_entities[chain.strip()] = entity
-    sequences = {
-        chain: by_entity[entity]
+        chain: [
+            (
+                str(position),
+                sorted(names),
+                {
+                    row
+                    for name in names
+                    for row in scheme.get(
+                        (chain, str(position), name), ((None, None, None),)
+                    )
+                },
+            )
+            for position, names in sorted(by_entity[entity].items())
+        ]
         for chain, entity in chain_entities.items()
         if entity in by_entity
     }
-    names = {
-        chain: [name for _, name in residues] for chain, residues in sequences.items()
-    }
-    return names or None, _numbering(container, sequences) if include_numbering else {}

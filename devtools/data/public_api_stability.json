@@ -2747,6 +2747,14 @@
       "documentation": "docs/content/user/tools/physchem/chemical_templates.md",
       "contract_tests": "tests/physchem/test_get_chemical_template.py"
     },
+    "molsysmt.topology.get_deposited_sequence": {
+      "stability": "experimental",
+      "lifecycle": "active",
+      "introduced": "pre-1.0",
+      "owner": "topology",
+      "documentation": "docs/content/user/tools/topology/get_deposited_sequence.md",
+      "contract_tests": "tests/topology/test_get_deposited_sequence.py"
+    },
     "molsysmt.topology.get_atom_name_correspondence": {
       "stability": "experimental",
       "lifecycle": "active",

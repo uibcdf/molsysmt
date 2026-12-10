@@ -579,6 +579,12 @@ molsysmt.physchem.get_chemical_template:
   doc_ref: "{func}`molsysmt.physchem.get_chemical_template`"
   admonition_hint: ":::{hint}\n:class: dropdown\n**msm.physchem.get_chemical_template()**: Constructs a coordinate-free reference from an explicitly selected CCD definition.\n:::"
 
+molsysmt.topology.get_deposited_sequence:
+  name: "msm.topology.get_deposited_sequence"
+  first_introduced_in: "Common_Core/12_Building_Repairing_and_Auditing_Systems.ipynb"
+  summary: "Reads the full polymer sequence and numbering declared by a structure depositor."
+  doc_ref: "{func}`molsysmt.topology.get_deposited_sequence`"
+
 molsysmt.topology.get_atom_name_correspondence:
   name: "msm.topology.get_atom_name_correspondence"
   first_introduced_in: "Common_Core/12_Building_Repairing_and_Auditing_Systems.ipynb"

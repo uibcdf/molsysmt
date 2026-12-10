@@ -115,7 +115,10 @@ def test_inventory_records_real_complete_and_missing_public_routes():
     ]
     assert rows["build.assess_protonation"]["exposed"]
     assert rows["build.assess_protonation"]["input_kind"] == "primary"
-    assert inventory["modules"]["topology"]["missing"] == []
+    # The construct declaration belongs to the original document, which a scene can lack.
+    assert inventory["modules"]["topology"]["missing"] == [
+        "topology.get_deposited_sequence"
+    ]
     assert rows["topology.get_atom_name_correspondence"]["input_kind"] == "primary"
     assert inventory["modules"]["physchem"]["missing"] == []
     assert rows["physchem.get_chemical_template"]["exposed"]

@@ -99,49 +99,6 @@ def _get_missing_residues_from_sequence(
     return missing
 
 
-def _get_reference_sequence(molecular_system, *, include_numbering=False):
-    """Read deposited per-chain sequences and optional numbering."""
-    from molsysmt.basic import convert, get_form
-
-    form = get_form(molecular_system)
-    if form == "file:pdb":
-        handler = convert(
-            molecular_system, to_form="molsysmt.PDBFileHandler", skip_digestion=True
-        )
-        references = {
-            record.chainId: list(record.resName)
-            for record in (handler.entry.primary_structure.seqres or ())
-        }
-        return references or None, {}
-
-    if form == "string:pdb_id":
-        import tempfile
-        from pathlib import Path
-
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "source.bcif"
-            convert(molecular_system, to_form=path, skip_digestion=True)
-            return _get_reference_sequence(path, include_numbering=include_numbering)
-
-    if form in ("file:bcif", "file:bcif.gz", "mmcif.PdbxContainers.DataContainer"):
-        from molsysmt.form.mmcif_PdbxContainers_DataContainer._polymer_reference import (
-            read_polymer_reference,
-        )
-
-        container = (
-            molecular_system
-            if form == "mmcif.PdbxContainers.DataContainer"
-            else convert(
-                molecular_system,
-                to_form="mmcif.PdbxContainers.DataContainer",
-                skip_digestion=True,
-            )
-        )
-        return read_polymer_reference(container, include_numbering=include_numbering)
-
-    return None, {}
-
-
 def _compare_sequences(reference, observed):
     """Map an insertion position to the missing reference positions."""
     from difflib import SequenceMatcher
@@ -241,12 +198,14 @@ def get_missing_residues(
     The report uses the input hierarchy as its source axis. A previously
     extracted input has its own source axis. A chain with status 'evaluated'
     and an empty gap list completed the comparison. Status 'unevaluated'
-    carries a reason, such as 'missing_reference'. The
+    carries a reason, such as 'missing_reference' or 'ambiguous_reference'
+    for alternative monomers at one deposited position. The
     ``selection_covers_source_groups`` field identifies whether the selection
     retained every observed group in that input chain. Residues excluded
     by a partial selection can appear as gaps relative to that selection.
     Reference indices are 0-based positions in the selected reference sequence.
-    BinaryCIF numbering uses available labels from ``_pdbx_poly_seq_scheme``.
+    PDBx numbering uses available labels from ``_pdbx_poly_seq_scheme``.
+    See :func:`molsysmt.topology.get_deposited_sequence` for the entire construct.
     Author sequence IDs, PDB sequence IDs and insertion codes are distinct.
 
     **engine='MolSysMT' limitations:**
@@ -297,13 +256,18 @@ def get_missing_residues(
 
         from molsysmt.basic import convert, get
 
-        # Step 1: extract reference sequence from the *original* form (before conversion)
         ref_sequence = sequence
         numbering = {}
         if ref_sequence is None:
-            ref_sequence, numbering = _get_reference_sequence(
-                molecular_system, include_numbering=return_report
-            )
+            from molsysmt.topology import get_deposited_sequence
+
+            numbering = get_deposited_sequence(molecular_system, skip_digestion=True)[
+                "chains"
+            ]
+            ref_sequence = {
+                chain: [row["name"] for row in positions]
+                for chain, positions in numbering.items()
+            } or None
 
         if ref_sequence is None and report is None:
             warnings.warn(
@@ -336,6 +300,18 @@ def get_missing_residues(
 
         for chain_idx, chain_id in zip(chain_indices, chain_ids):
             ref_seq = None if ref_sequence is None else ref_sequence.get(chain_id)
+            ambiguous = chain_id in numbering and None in ref_seq
+            if ambiguous and report is None:
+                from molsysmt._private.smonitor import UserMolSysMTWarning, warn
+
+                warn(
+                    UserMolSysMTWarning(
+                        f"Chain {chain_id!r} has alternative deposited monomers. "
+                        "Gap detection skipped this chain. Supply an explicit sequence "
+                        "or request return_report=True to inspect its status."
+                    )
+                )
+                continue
             if ref_seq is None and report is None:
                 continue
 
@@ -350,7 +326,7 @@ def get_missing_residues(
             observed, struct_seq = (None, structural) if report is None else structural
             gaps = (
                 _compare_sequences(ref_seq, struct_seq)
-                if ref_seq is not None and struct_seq
+                if ref_seq is not None and not ambiguous and struct_seq
                 else {}
             )
             for position, indices in gaps.items():
@@ -359,7 +335,12 @@ def get_missing_residues(
                 ]
             if report is not None:
                 report.add_chain(
-                    chain_idx, observed, ref_seq, gaps, numbering.get(chain_id)
+                    chain_idx,
+                    observed,
+                    ref_seq,
+                    gaps,
+                    numbering.get(chain_id),
+                    ambiguous=ambiguous,
                 )
         if report is not None:
             reference_source = "explicit" if sequence is not None else "deposited"

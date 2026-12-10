@@ -13,6 +13,7 @@ for independent chemical storage.
 | Tool | Purpose |
 | :--- | :--- |
 | {ref}`Match atom names <Tutorial_Get_Atom_Name_Correspondence>` | Matching selected unique atom labels and elements while retaining source indices. |
+| {ref}`Read the deposited sequence <Tutorial_Get_Deposited_Sequence>` | Reading full construct sequences and numbering from the source document. |
 | [Get sequence alignment](get_sequence_alignment.ipynb) | Aligning represented amino-acid sequences while retaining source group indices. |
 | [Get sequence identity](get_sequence_identity.ipynb) | Computing identity between aligned sequences. |
 
@@ -20,6 +21,7 @@ for independent chemical storage.
 :maxdepth: 2
 :hidden:
 
+get_deposited_sequence
 get_sequence_alignment
 get_sequence_identity
 get_atom_name_correspondence

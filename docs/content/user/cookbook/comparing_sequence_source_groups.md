@@ -112,3 +112,15 @@ between multiple molecules. The
 {ref}`Topology foundation <user-foundations-native-world-classes-molsysmt-topology>`
 explains the partial inventory, and {ref}`FASTA adapter <Tutorial_Form_file_fasta>`
 documents its conversion contract.
+
+## Keeping the experimental construct during extraction
+
+Read `reference = msm.topology.get_deposited_sequence(source)` before extracting
+a chain. Keep the report with the extraction. For a chain with one declared
+name at every position, `[row["name"] for row in reference["chains"]["A"]]`
+gives the complete monomer list. You can pass that list keyed by the matching
+chain ID to `msm.build.get_missing_residues(..., sequence={"A": names})`.
+Keep the original report for its numbering. Check each unknown or ambiguous
+assignment before transferring labels. The {ref}`1TCD example
+<Tutorial_Get_Deposited_Sequence>` shows why an unobserved monomer can still
+have a deposited PDB number.

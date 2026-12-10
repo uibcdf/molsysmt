@@ -175,3 +175,9 @@ before writing; it does not silently overwrite the source or discard selection.
 The coordinate reader routes require optional MDTraj, preserve an existing reader's
 position and return unit-bearing data. Open-reader identity/cloning has a separate,
 unqualified ownership contract. See {ref}`Cookbook_Copying_Disk_Systems`.
+
+A deposited polymer sequence can include positions without coordinates. PDB
+SEQRES declares the monomer order. PDBx can also declare chain-specific PDB
+and author numbering for each position. Retain the source declaration alongside
+any extracted native inventory to preserve this distinction.
+See {ref}`Tutorial_Get_Deposited_Sequence`.

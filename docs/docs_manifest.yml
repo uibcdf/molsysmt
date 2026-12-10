@@ -348,6 +348,11 @@ sections:
         index_agents_file: docs/content/user/tools/topology/index.AGENTS.md
         status: in_progress
         pages:
+          - name: get_deposited_sequence
+            file: docs/content/user/tools/topology/get_deposited_sequence.md
+            agents_file: docs/content/user/tools/topology/get_deposited_sequence.md.AGENTS.md
+            description: Deposited polymer positions, chain identity and source numbering including unresolved positions.
+            status: reviewed
           - name: get_atom_name_correspondence
             file: docs/content/user/tools/topology/get_atom_name_correspondence.md
             agents_file: docs/content/user/tools/topology/get_atom_name_correspondence.md.AGENTS.md

@@ -57,7 +57,9 @@ class _MissingResidueReport:
             "group_id": None if pd.isna(label) else str(label),
         }
 
-    def add_chain(self, chain, observed, reference, gaps, numbering=None):
+    def add_chain(
+        self, chain, observed, reference, gaps, numbering=None, *, ambiguous=False
+    ):
         input_index = int(self._source_chains[chain])
         chain_id = self.topology.chains["chain_id"].iat[chain]
         selected = {
@@ -67,6 +69,8 @@ class _MissingResidueReport:
             reason = "missing_reference"
         elif not len(reference):
             reason = "empty_reference"
+        elif ambiguous:
+            reason = "ambiguous_reference"
         elif not len(observed):
             reason = "no_observed_groups"
         else:
