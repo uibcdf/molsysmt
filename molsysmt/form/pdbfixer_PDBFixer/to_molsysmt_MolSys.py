@@ -12,11 +12,12 @@ def to_molsysmt_MolSys(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        PDBFixer source with an OpenMM atom inventory.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Unique source atom positions. The native inventory retains source order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Positions on the single-structure axis. Use [0, 0] to repeat the pose
+        and its periodic box, or [] to keep the inventory with zero structures.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 

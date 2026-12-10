@@ -1286,6 +1286,14 @@ It retains the existing single-pose capacity and PDB coordinate precision; it
 does not repair chemistry, solvate or minimize the system. Supported quantity
 policies still express the same physical positions.
 
+For native PDBFixer exports, `MolSys` and `Topology` require unique atoms in
+the selection and keep them in source order. `MolSys` remaps the source bonds
+and aligns coordinates with the resulting inventory. Standalone `Structures`
+gathers atom rows in request order, including duplicates. Its coordinates
+and any box share the selected structure axis, including repeated or zero
+structures. An explicitly empty coordinate series retains its atom dimension.
+[Native conversion controls](../tests/form/pdbfixer_PDBFixer/test_native_conversion_axes.py)
+
 Guards: `tests/form/networkx_Graph/test_unrestricted_extraction.py` and
 `tests/form/pdbfixer_PDBFixer/test_selected_extraction.py`. The historical
 source and HTML checks are recorded in the

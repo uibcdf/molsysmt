@@ -46,6 +46,11 @@ time, labels and existing analysis coverage remain unchanged. Constructors
 assemble and validate a complete new payload rather than temporarily editing
 an existing structure axis. See {ref}`Tutorial_Set`.
 
+For a {ref}`PDBFixer source <Tutorial_Form_pdbfixer_PDBFixer>`, converting with
+`structure_indices=[0, 0]` gives two coordinate structures and, if the source
+is periodic, two matching boxes. With `structure_indices=[]` the coordinates
+have shape `(0, n_atoms, 3)`. An absent source box stays `None` in both cases.
+
 Coordinate replacement follows the same shared-axis rule. Supplying one
 coordinate structure cannot silently replace a three-structure coordinate
 series while leaving its time, boxes or labels at length three. Rejections

@@ -9,6 +9,11 @@ the destination structure explicitly. MolSysMT checks axis compatibility; you
 remain responsible for declaring that the atom positions refer to the same
 atoms in the same order.
 
+If your coordinates come from {ref}`PDBFixer <Tutorial_Form_pdbfixer_PDBFixer>`,
+`selection=[3, 1]` delivers rows for atoms 3 and 1 to `molsysmt.Structures`.
+A `molsysmt.MolSys` built from that same selection stores atoms 1 and 3
+in source order. Use that order when assigning coordinates back to it.
+
 For an already parameterized AMBER model, use the returned
 `output_to_source_atom_indices` to gather coordinates in particle order.
 Read the structures in the same order supplied during import so each row

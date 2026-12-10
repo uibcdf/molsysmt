@@ -21,13 +21,19 @@ from tests.form.file_inpcrd.test_getters import EDGES as amber_coordinate_edges
 from tests.form.file_prmtop.test_openmm_reader_selection import (
     EDGES as amber_reader_edges,
 )
+from tests.form.pdbfixer_PDBFixer.test_native_conversion_axes import (
+    EDGES as pdbfixer_native_edges,
+)
 from tests.native.test_molsys import build_minimal_molsys
 
 CIF_FORMS = {"file:cif", "file:cif.gz", "file:bcif", "file:bcif.gz"}
 MDTRAJ_HDF5_FORMS = {"file:h5", "mdtraj.HDF5TrajectoryFile"}
 PLAN = read_plan()
 SELECTED_ADAPTER_EDGES = (
-    selected_adapter_edges | amber_reader_edges | amber_coordinate_edges
+    selected_adapter_edges
+    | amber_reader_edges
+    | amber_coordinate_edges
+    | pdbfixer_native_edges
 )
 EXPLICIT_EDGES = {
     tuple(edge)

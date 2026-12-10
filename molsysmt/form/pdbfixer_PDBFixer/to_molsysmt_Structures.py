@@ -12,36 +12,42 @@ def to_molsysmt_Structures(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        PDBFixer source supplying one structure and an optional periodic box.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Source atoms to gather in the requested order, including repetitions.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Positions on the single-structure axis. Repeated zeros repeat the pose
+        and its box. An empty list retains the selected atom dimension.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     molsysmt.Structures
-        Resulting object in molsysmt.Structures form.
+        Independent coordinates and periodic box vectors in nanometers.
 
+
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> from pdbfixer import PDBFixer
+    >>> molsys = PDBFixer(filename=str(msm.systems["Trp-Cage"]["1l2y.pdb"]))
+    >>> result = msm.convert(molsys, to_form="molsysmt.Structures",
+    ...                      selection=[3, 1, 3], structure_indices=[0, 0])
+    >>> result.coordinates.shape
+    (2, 3, 3)
 
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt.form.openmm_Topology.get_structural_attributes import _box_quantity
     from molsysmt.native.structures import Structures
 
-    from . import get_box_from_system, get_coordinates_from_atom
+    from .get_structural_attributes import _coordinates, _selected_structure_indices
 
-    tmp_item = Structures()
-    coordinates = get_coordinates_from_atom(
-        item,
-        indices=atom_indices,
-        structure_indices=structure_indices,
+    structure_indices = _selected_structure_indices(item, structure_indices)
+    return Structures(
+        coordinates=_coordinates(item, atom_indices, structure_indices),
+        box=_box_quantity(item.topology, structure_indices),
         skip_digestion=True,
     )
-    box = get_box_from_system(item, skip_digestion=True)
-
-    tmp_item.append(coordinates=coordinates, box=box, skip_digestion=True)
-
-    return tmp_item

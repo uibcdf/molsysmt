@@ -10,9 +10,9 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        PDBFixer source with an OpenMM atom inventory.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Unique source atom positions. The native inventory retains source order.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 

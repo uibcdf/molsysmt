@@ -15,13 +15,26 @@ form = "openmm.Modeller"
 
 def _coordinates_quantity(item, indices, structure_indices):
     """Select the coordinate axes in the units provided by OpenMM."""
-    unit = puw.get_unit(item.positions)
-    coordinates = np.array(puw.get_value(item.positions))
-    coordinates = coordinates.reshape(1, coordinates.shape[0], coordinates.shape[1])
-    if not is_all(structure_indices):
-        coordinates = coordinates[structure_indices, :, :]
+    positions = item.positions
+    unit = puw.get_unit(positions)
+    coordinates = np.array(puw.get_value(positions))
+    if coordinates.shape == (0,):
+        # OpenMM represents a pose with no atoms as a unit-bearing empty list.
+        coordinates = coordinates.reshape(0, 3)
+    if coordinates.shape != (len(positions), 3):
+        from molsysmt._private.smonitor import ArgumentError
+
+        raise ArgumentError(
+            argument="positions",
+            value=coordinates.shape,
+            caller=_coordinates_quantity,
+            message="OpenMM positions must have shape (n_atoms, 3).",
+        )
+    coordinates = coordinates[None, :, :]
     if not is_all(indices):
         coordinates = coordinates[:, indices, :]
+    if not is_all(structure_indices):
+        coordinates = coordinates[structure_indices, :, :]
     return coordinates * unit
 
 

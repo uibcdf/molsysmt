@@ -102,6 +102,14 @@ conversion and PDBFixer subset extraction use the same OpenMM atom ordering.
 [Conversion controls](../tests/conversion_truth/test_selected_external_adapters.py) ·
 [Extraction controls](../tests/form/pdbfixer_PDBFixer/test_selected_extraction.py)
 
+Three further PDBFixer routes bring the executable profile to 285 of 590 edges.
+The direct adapters and public conversions to native `MolSys`, `Topology` and
+`Structures` have controls for atom identities, retained bonds and geometry
+on the selected axes. Repeating or omitting a structure now selects matching
+periodic boxes, and an empty structure selection retains its atom dimension.
+[Native conversion controls](../tests/form/pdbfixer_PDBFixer/test_native_conversion_axes.py) ·
+[Forgejo #29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
+
 OpenMM Context conversion also accepts per-context platform properties.
 The Linux/Python 3.14 CPU checks verify the effective properties and
 unchanged platform defaults. The existing Conda Python 3.12 runtime with

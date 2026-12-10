@@ -4,13 +4,40 @@
 
 import types
 
-import numpy as np
-
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
 
 form = "pdbfixer.PDBFixer"
+
+
+def _selected_structure_indices(item, structure_indices):
+    """Resolve positions on PDBFixer's single structure axis."""
+    from molsysmt.basic._index_validation import validate_structure_indices
+
+    return validate_structure_indices(
+        item, structure_indices, form, count_getter=lambda _: 1
+    )
+
+
+def _coordinates(item, indices, structure_indices):
+    """Gather selected OpenMM positions with their source unit."""
+    from molsysmt.basic._index_validation import validate_element_indices
+    from molsysmt.form.openmm_Modeller.get_structural_attributes import (
+        _coordinates_quantity,
+    )
+
+    atoms = validate_element_indices(
+        item,
+        indices,
+        "atom",
+        "indices",
+        form,
+        count_getter=lambda _: item.topology.getNumAtoms(),
+    )
+    if atoms is None or structure_indices is None:
+        return None
+    return _coordinates_quantity(item, atoms, structure_indices)
 
 
 ## From atom
@@ -27,36 +54,28 @@ def get_coordinates_from_atom(
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        PDBFixer source with one coordinate structure.
+    indices : int or array_like or str, default='all'
+        Source atom positions in request order, including repeated positions.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Positions on the single-structure axis. Repeated zeros repeat the source
+        structure, an empty list selects zero structures and None omits geometry.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    quantity or None
+        Selected coordinates of shape (n_structures, n_atoms, 3) in the
+        configured length unit.
 
 
     .. versionadded:: 1.0.0
     """
-    unit = puw.get_unit(item.positions)
-    coordinates = np.array(puw.get_value(item.positions))
-    coordinates = coordinates.reshape(1, coordinates.shape[0], coordinates.shape[1])
-
-    if not is_all(structure_indices):
-        coordinates = coordinates[structure_indices, :, :]
-
-    if not is_all(indices):
-        coordinates = coordinates[:, indices, :]
-
-    coordinates = coordinates * unit
-    coordinates = puw.standardize(coordinates)
-
-    return coordinates
+    coordinates = _coordinates(
+        item, indices, _selected_structure_indices(item, structure_indices)
+    )
+    return None if coordinates is None else puw.standardize(coordinates)
 
 
 ## From system
@@ -71,21 +90,26 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        PDBFixer source with one coordinate structure.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Positions on the single-structure axis. Repeated zeros repeat the source
+        structure, an empty list selects zero structures and None omits geometry.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    int
+        Number of selected entries on the structure axis.
 
 
     .. versionadded:: 1.0.0
     """
-    return 1
+    if structure_indices is None:
+        return 0
+    if is_all(structure_indices):
+        return 1
+    return len(_selected_structure_indices(item, structure_indices))
 
 
 @arg_digest(form=form)
@@ -97,29 +121,29 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        PDBFixer source with one coordinate structure.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Positions on the single-structure axis. Repeated zeros repeat the source
+        structure, an empty list selects zero structures and None omits geometry.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    quantity or None
+        Selected box vectors of shape (n_structures, 3, 3) in the configured
+        length unit, or None if the source has no box or geometry is omitted.
 
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.openmm_Topology import get_box_from_system as aux_get
-    from molsysmt.form.openmm_Topology.to_openmm_Topology import to_openmm_Topology
+    from molsysmt.form.openmm_Topology import get_box_from_system as get_topology_box
 
-    tmp_item = to_openmm_Topology(
-        item, structure_indices=structure_indices, skip_digestion=True
+    return get_topology_box(
+        item.topology,
+        structure_indices=_selected_structure_indices(item, structure_indices),
+        skip_digestion=True,
     )
-    output = aux_get(tmp_item, skip_digestion=True)
-
-    return output
 
 
 @arg_digest(form=form)
