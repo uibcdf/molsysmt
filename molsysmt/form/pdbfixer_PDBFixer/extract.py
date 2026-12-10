@@ -57,31 +57,15 @@ def extract(
         else:
             tmp_item = item
     else:
-        from molsysmt.form.openmm_Topology.to_pdbfixer_PDBFixer import (
-            to_pdbfixer_PDBFixer as openmm_Topology_to_pdbfixer_PDBFixer,
-        )
+        from openmm.app import Modeller
 
-        from . import get_coordinates_from_atom
-        from .to_openmm_Topology import to_openmm_Topology
+        from ..openmm_Modeller.to_pdbfixer_PDBFixer import to_pdbfixer_PDBFixer
 
-        # Topology extraction uses canonical source order; keep geometry aligned.
-        if not is_all(atom_indices):
-            atom_indices = sorted(atom_indices)
-
-        coordinates = get_coordinates_from_atom(
-            item,
-            indices=atom_indices,
-            structure_indices=structure_indices,
-            skip_digestion=True,
-        )
-        tmp_item = to_openmm_Topology(
-            item,
+        tmp_item = to_pdbfixer_PDBFixer(
+            Modeller(item.topology, item.positions),
             atom_indices=atom_indices,
             structure_indices=structure_indices,
             skip_digestion=True,
-        )
-        tmp_item = openmm_Topology_to_pdbfixer_PDBFixer(
-            tmp_item, coordinates=coordinates, skip_digestion=True
         )
 
     return tmp_item

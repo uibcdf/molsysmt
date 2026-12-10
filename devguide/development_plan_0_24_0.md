@@ -95,6 +95,13 @@ The focused runs passed 264 HDF5 and documentation checks, followed by
 [Conversion coverage #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) ·
 [AMBER parameter inheritance #711](https://git.uibcdf.org/MolI/molsysmt/issues/711)
 
+The PDBFixer to OpenMM Modeller route brings the executable profile to
+282 of 590 edges. Whole, empty, reversed and repeated selections are checked
+against independent atom names, bonds and positions in nanometers. The reverse
+conversion and PDBFixer subset extraction use the same OpenMM atom ordering.
+[Conversion controls](../tests/conversion_truth/test_selected_external_adapters.py) ·
+[Extraction controls](../tests/form/pdbfixer_PDBFixer/test_selected_extraction.py)
+
 OpenMM Context conversion also accepts per-context platform properties.
 The Linux/Python 3.14 CPU checks verify the effective properties and
 unchanged platform defaults. The existing Conda Python 3.12 runtime with

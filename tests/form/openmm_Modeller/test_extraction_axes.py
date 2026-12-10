@@ -71,3 +71,14 @@ def test_native_modeller_conversion_avoids_standard_unit_round_trip(
         )
         displayed = msm.get(source, element="atom", coordinates=True)
         assert puw.get_unit(displayed) == puw.get_unit("1 pm")
+
+
+@pytest.mark.parametrize("indices", [[-1], [4]])
+def test_modeller_rejects_atoms_outside_the_topology(openmm_pdb_ensemble, indices):
+    from openmm.app import Modeller
+
+    from molsysmt._private.smonitor import ArgumentError
+
+    source = Modeller(openmm_pdb_ensemble.topology, openmm_pdb_ensemble.positions)
+    with pytest.raises(ArgumentError):
+        msm.extract(source, selection=indices)

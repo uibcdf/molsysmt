@@ -29,27 +29,21 @@ def to_pdbfixer_PDBFixer(
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.openmm_Topology.to_openmm_Topology import to_openmm_Topology
-    from molsysmt.form.openmm_Topology.to_pdbfixer_PDBFixer import (
-        to_pdbfixer_PDBFixer as openmm_Topology_to_pdbfixer_PDBFixer,
+    from ..openmm_Topology.to_pdbfixer_PDBFixer import (
+        to_pdbfixer_PDBFixer as from_topology,
     )
+    from .extract import extract
+    from .get_structural_attributes import get_coordinates_from_atom
 
-    from . import get_coordinates_from_atom
-
-    tmp_item = to_openmm_Topology(
+    selected = extract(
         item,
         atom_indices=atom_indices,
         structure_indices=structure_indices,
+        copy_if_all=False,
         skip_digestion=True,
     )
-    coordinates = get_coordinates_from_atom(
-        item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
+    return from_topology(
+        selected.topology,
+        coordinates=get_coordinates_from_atom(selected, skip_digestion=True),
         skip_digestion=True,
     )
-    tmp_item = openmm_Topology_to_pdbfixer_PDBFixer(
-        tmp_item, coordinates=coordinates, skip_digestion=True
-    )
-
-    return tmp_item

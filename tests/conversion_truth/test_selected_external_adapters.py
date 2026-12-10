@@ -14,7 +14,11 @@ SEQUENCE_TARGETS = (
     "biopython.SeqRecord",
 )
 HDF5_EDGE = ("mdtraj.HDF5TrajectoryFile", "openmm.Topology")
-EDGES = {("pdbfixer.PDBFixer", target) for target in SEQUENCE_TARGETS} | {HDF5_EDGE}
+MODELLER_EDGE = ("pdbfixer.PDBFixer", "openmm.Modeller")
+EDGES = {("pdbfixer.PDBFixer", target) for target in SEQUENCE_TARGETS} | {
+    HDF5_EDGE,
+    MODELLER_EDGE,
+}
 
 
 def _direct_converter(source, target):
@@ -93,3 +97,48 @@ def test_hdf5_reader_to_openmm_preserves_selected_atom_and_group_identities(tmp_
             assert result.getNumAtoms() == expected_empty.getNumAtoms() == 0
             assert result.getNumResidues() == expected_empty.getNumResidues() == 0
         assert reader.tell() == 1
+
+
+@pytest.mark.parametrize(
+    "selection,retained",
+    [
+        ("all", [0, 1, 2, 3]),
+        ([3, 1], [1, 3]),
+        ([3, 1, 3], [1, 3]),
+        ([], []),
+    ],
+)
+def test_pdbfixer_to_modeller_positions_follow_topology(selection, retained):
+    PDBFixer = pytest.importorskip("pdbfixer").PDBFixer
+    from openmm import unit
+
+    names = ["N", "CA", "C", "O"]
+    pdb = """ATOM      1  N   GLY A   8       1.000   0.000   0.000  1.00  0.00           N
+ATOM      2  CA  GLY A   8       2.000   1.000   0.000  1.00  0.00           C
+ATOM      3  C   GLY A   8       3.000   0.000   1.000  1.00  0.00           C
+ATOM      4  O   GLY A   8       4.000   1.000   1.000  1.00  0.00           O
+END
+"""
+    fixer = PDBFixer(pdbfile=StringIO(pdb))
+    expected_nm = np.array([[1, 0, 0], [2, 1, 0], [3, 0, 1], [4, 1, 1]]) * 0.1
+    for result in (
+        _direct_converter(*MODELLER_EDGE)(fixer, atom_indices=selection),
+        msm.convert(
+            fixer, to_form=MODELLER_EDGE[1], selection=selection, structure_indices=[0]
+        ),
+    ):
+        assert msm.get_form(result) == MODELLER_EDGE[1]
+        assert result.topology is not fixer.topology
+        assert [a.name for a in result.topology.atoms()] == [names[i] for i in retained]
+        actual = np.asarray(result.positions.value_in_unit(unit.nanometer))
+        assert actual.shape == (len(retained), 3)
+        np.testing.assert_allclose(actual, expected_nm[retained])
+        assert {frozenset((a.name, b.name)) for a, b in result.topology.bonds()} == {
+            frozenset((names[i], names[i + 1]))
+            for i in range(3)
+            if i in retained and i + 1 in retained
+        }
+    assert [a.name for a in fixer.topology.atoms()] == names
+    np.testing.assert_allclose(
+        fixer.positions.value_in_unit(unit.nanometer), expected_nm
+    )

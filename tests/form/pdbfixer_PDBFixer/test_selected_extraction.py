@@ -7,7 +7,7 @@ import molsysmt as msm
 from molsysmt import pyunitwizard as puw
 
 
-@pytest.mark.parametrize("route", ["extract", "convert"])
+@pytest.mark.parametrize("route", ["extract", "convert", "from_modeller"])
 @pytest.mark.parametrize("length", ["nm", "pm"])
 def test_selected_pdbfixer_extraction_aligns_inventory_and_geometry(
     builder_pdb_molsys, route, length
@@ -21,10 +21,20 @@ def test_selected_pdbfixer_extraction_aligns_inventory_and_geometry(
         msm.get(source, element="atom", coordinates=True), to_unit="nm"
     ).copy()
     if route == "extract":
-        result = msm.extract(source, selection=[3, 1], structure_indices=[0])
+        result = msm.extract(source, selection=[3, 1, 3], structure_indices=[0])
+    elif route == "from_modeller":
+        from openmm.app import Modeller
+
+        source_modeller = Modeller(source.topology, source.positions)
+        result = msm.convert(
+            source_modeller, to_form="pdbfixer.PDBFixer", selection=[3, 1, 3]
+        )
     else:
         result = msm.convert(
-            source, to_form="pdbfixer.PDBFixer", selection=[3, 1], structure_indices=[0]
+            source,
+            to_form="pdbfixer.PDBFixer",
+            selection=[3, 1, 3],
+            structure_indices=[0],
         )
     assert result is not source
     assert [atom.name for atom in result.topology.atoms()] == [names[1], names[3]]

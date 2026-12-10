@@ -1,7 +1,7 @@
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import NotImplementedMethodError
+from molsysmt._private.smonitor import ArgumentError, NotImplementedMethodError
 from molsysmt._private.variables import is_all
 
 
@@ -60,6 +60,16 @@ def extract(
         return item
 
     retained = "all" if is_all(atom_indices) else sorted(set(atom_indices))
+    if (
+        not is_all(retained)
+        and retained
+        and (retained[0] < 0 or retained[-1] >= item.topology.getNumAtoms())
+    ):
+        raise ArgumentError(
+            "atom_indices",
+            caller="molsysmt.form.openmm_Modeller.extract",
+            message="Atom indices must address the source topology.",
+        )
     topology = extract_openmm_Topology(
         item.topology, atom_indices=retained, skip_digestion=True
     )

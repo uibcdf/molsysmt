@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v20",
+  "profile": "resident-files-v21",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -598,7 +598,6 @@
         "molsysmt.MolSys",
         "molsysmt.Structures",
         "molsysmt.Topology",
-        "openmm.Modeller",
         "openmm.Topology",
         "pdbfixer.PDBFixer"
       ]
@@ -920,6 +919,10 @@
     [
       "pdbfixer.PDBFixer",
       "biopython.SeqRecord"
+    ],
+    [
+      "pdbfixer.PDBFixer",
+      "openmm.Modeller"
     ],
     [
       "pdbfixer.PDBFixer",
