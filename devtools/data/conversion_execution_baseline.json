@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v22",
+  "profile": "resident-files-v23",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -593,8 +593,6 @@
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "file:pdb",
-        "mdtraj.Topology",
-        "mdtraj.Trajectory",
         "openmm.Topology",
         "pdbfixer.PDBFixer"
       ]
@@ -916,6 +914,14 @@
     [
       "pdbfixer.PDBFixer",
       "biopython.SeqRecord"
+    ],
+    [
+      "pdbfixer.PDBFixer",
+      "mdtraj.Topology"
+    ],
+    [
+      "pdbfixer.PDBFixer",
+      "mdtraj.Trajectory"
     ],
     [
       "pdbfixer.PDBFixer",

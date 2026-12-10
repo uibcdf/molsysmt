@@ -21,6 +21,9 @@ from tests.form.file_inpcrd.test_getters import EDGES as amber_coordinate_edges
 from tests.form.file_prmtop.test_openmm_reader_selection import (
     EDGES as amber_reader_edges,
 )
+from tests.form.pdbfixer_PDBFixer.test_mdtraj_conversion import (
+    EDGES as pdbfixer_mdtraj_edges,
+)
 from tests.form.pdbfixer_PDBFixer.test_native_conversion_axes import (
     EDGES as pdbfixer_native_edges,
 )
@@ -33,6 +36,7 @@ SELECTED_ADAPTER_EDGES = (
     selected_adapter_edges
     | amber_reader_edges
     | amber_coordinate_edges
+    | pdbfixer_mdtraj_edges
     | pdbfixer_native_edges
 )
 EXPLICIT_EDGES = {

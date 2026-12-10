@@ -1,7 +1,5 @@
 """Verify PDBFixer's native exports against the provider's inventory and geometry."""
 
-from io import StringIO
-
 import numpy as np
 import pytest
 
@@ -15,17 +13,6 @@ INVENTORIES = ("molsysmt.MolSys", "molsysmt.Topology")
 GEOMETRIES = ("molsysmt.MolSys", "molsysmt.Structures")
 EDGES = {(SOURCE, target) for target in (*INVENTORIES, *GEOMETRIES)}
 BOX_NM = np.array([[2.4, 0, 0], [0.3, 2.3, 0], [-0.1, 0.2, 2.2]])
-
-
-@pytest.fixture
-def fixer(builder_pdb_text):
-    pdbfixer = pytest.importorskip("pdbfixer")
-    source = pdbfixer.PDBFixer(pdbfile=StringIO(builder_pdb_text))
-    assert {tuple(sorted((a.index, b.index))) for a, b in source.topology.bonds()} == {
-        (0, 1),
-        (1, 2),
-    }
-    return source
 
 
 def _convert(fixer, target, atoms="all", *, direct, **kwargs):
