@@ -1,6 +1,10 @@
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._recorda import captures_outputs, record_execution, recorded_call
+
+_CALLER = "molsysmt.build.add_missing_hydrogens"
 
 
+@recorded_call(_CALLER, "molecular_preparation")
 @arg_digest()
 def add_missing_hydrogens(
     molecular_system,
@@ -13,6 +17,8 @@ def add_missing_hydrogens(
     structure_indices="all",
     return_report=False,
     attribute_policy="intersection",
+    random_seed=None,
+    return_recorda=False,
 ):
     """
     Adding missing hydrogen atoms to a molecular system.
@@ -50,10 +56,20 @@ def add_missing_hydrogens(
         output's preparation history. In pH mode, reporting requires OpenMM
         and a native MolSys containing one structure and one chemical state.
         The report records the retained atom map, added hydrogen indices and
-        bonded parents, selected group variants and the executed pH policy.
+        bonded parents, selected group variants, pH and the effective placement
+        policy.
     attribute_policy : {'intersection', 'strict'}, default='intersection'
         Fixed-state handling of attributes that cannot cover added atoms:
         intersection drops them with a diagnostic; strict rejects the input.
+    random_seed : int or None, default=None
+        Nonnegative seed for reproducible hydrogen placement with OpenMM in
+        pH mode. Uses a call-local random generator and an OpenMM CPU context
+        with one thread. None delegates placement and platform selection to
+        OpenMM as usual.
+    return_recorda : bool, default=False
+        Return the usual result together with its Recorda view. When output
+        capture is active, the OpenMM pH route records the effective placement
+        policy, pH, OpenMM version and the count of added atoms.
 
     Returns
     -------
@@ -62,6 +78,8 @@ def add_missing_hydrogens(
         native MolSys, or that system and hydrogen_addition@1 report when
         return_report=True. Existing atom indices and coordinate values are
         retained; appended H have deterministic string IDs and parent maps.
+        With return_recorda=True, return a pair containing the usual result
+        and its Recorda view.
 
 
     Raises
@@ -76,7 +94,10 @@ def add_missing_hydrogens(
         If fixed-state chemistry, geometry or atom-domain preservation is invalid.
 
     ImportError
-        If an explicitly requested optional engine is unavailable.
+        If an explicitly requested optional engine or Recorda is unavailable.
+
+    NotImplementedMethodError
+        If seeded placement is unavailable in the installed OpenMM build.
 
 
     Notes
@@ -127,6 +148,13 @@ def add_missing_hydrogens(
     In legacy pH mode, hydrogen atoms are added based on standard residue templates and general
     rules for protonation. Ionizable side chains (e.g., ASP, GLU, HIS) and both
     chain termini are adjusted according to the provided pH.
+
+    Seeded OpenMM placement is reproducible for the same ordered input, pH,
+    loaded hydrogen definitions and Python and OpenMM CPU builds on the same
+    hardware. It leaves the process random generator and OpenMM platform
+    defaults untouched. Variants still follow OpenMM's pH rules. Single-thread
+    placement can be slower and does not establish convergence of any later
+    relaxation step.
 
     .. warning::
 
@@ -188,12 +216,19 @@ def add_missing_hydrogens(
         )
 
         digest_skip_digestion(
-            skip_digestion, caller=__name__ + ".add_missing_hydrogens"
+            skip_digestion, caller=_CALLER
         )
     from molsysmt._private.smonitor import ArgumentError
     from molsysmt._private.variables import is_all
 
-    caller = "molsysmt.build.add_missing_hydrogens"
+    caller = _CALLER
+    if random_seed is not None and (engine != "OpenMM" or mode != "pH"):
+        raise ArgumentError(
+            "random_seed",
+            value=random_seed,
+            caller=caller,
+            message="A placement seed requires OpenMM in pH mode.",
+        )
     if mode == "fixed_chemical_state":
         if pH is not None:
             raise ArgumentError(
@@ -261,6 +296,7 @@ def add_missing_hydrogens(
 
     if engine == "OpenMM":
         from molsysmt.basic import set
+        from molsysmt.third_party.openmm._hydrogen_placement import add_hydrogens
 
         atts_from_components = get(
             molecular_system,
@@ -301,7 +337,10 @@ def add_missing_hydrogens(
             source_keys = _openmm_hydrogen_lineage.capture_source(
                 molecular_system, temp_molecular_system
             )
-        variants = temp_molecular_system.addHydrogens(pH=pH)
+        capture_placement = captures_outputs()
+        if capture_placement:
+            n_input_atoms = temp_molecular_system.topology.getNumAtoms()
+        variants, placement_policy = add_hydrogens(temp_molecular_system, pH, random_seed)
         output_molecular_system = convert(
             temp_molecular_system, to_form=form_out, skip_digestion=True
         )
@@ -390,6 +429,18 @@ def add_missing_hydrogens(
             atts_from_entities,
         )
 
+        if capture_placement:
+            from openmm import version
+
+            record_execution(
+                "hydrogen_placement",
+                engine=engine,
+                mode=mode,
+                pH=float(pH),
+                openmm_version=version.version,
+                placement_policy=placement_policy,
+                n_added_atoms=temp_molecular_system.topology.getNumAtoms() - n_input_atoms,
+            )
         if return_report:
             report = _openmm_hydrogen_lineage.report(
                 molecular_system,
@@ -398,6 +449,7 @@ def add_missing_hydrogens(
                 source_keys,
                 variants,
                 pH,
+                placement_policy,
             )
             return {"molecular_system": output_molecular_system, "report": report}
 

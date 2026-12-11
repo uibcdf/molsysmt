@@ -179,6 +179,53 @@ environment-dependent pKa calculation comparable to PROPKA. Cross-engine
 agreement must be demonstrated for each tested residue state rather than
 assumed globally.
 
+#### Reproducing OpenMM hydrogen placement
+
+```python
+result = msm.build.add_missing_hydrogens(
+    molsys, pH=7.4, engine="OpenMM", random_seed=732, return_report=True
+)
+policy = result["report"]["placement_policy"]
+```
+
+For a native `MolSys` with one structure and one chemical state, the report
+includes the chosen variants, retained atom map and bonded parents. The seed
+applies to OpenMM placement in pH mode and keeps the same variant selection
+rules. It binds a call-local generator and a single-threaded CPU context to
+the upstream Python Modeller method. The report records the seed and verified
+context properties. The adapter requires the OpenMM Python placement bindings
+and the CPU plugin with per-context thread control. An unsupported setup raises
+an error. Reuse the same ordered input, hydrogen definitions, pH, runtime builds
+and hardware. The `molecular_preparation` [Recorda profile](recorda_provenance.md)
+captures the effective policy when output capture is enabled. Subsequent
+relaxation has its own method and acceptance criteria.
+
+For [Forgejo #732](https://git.uibcdf.org/MolI/molsysmt/issues/732), the
+[NfTIM source CIF](https://alphafold.ebi.ac.uk/files/AF-0000000070460189-model_v1.cif)
+has SHA-256 `2f0ecbcb2c1b6b70be217fc8845413d951cdb940636191fd9ee8e3195e766410`.
+Load the original CIF with `molsys = msm.convert(path, to_form="molsysmt.MolSys")`
+and repeat the call above. Compute SHA-256 over the nanometer array indexed by
+`result["report"]["generated_output_atom_indices"]` in report order:
+
+```python
+from hashlib import sha256
+
+generated = result["report"]["generated_output_atom_indices"]
+coordinates = msm.get(result["molecular_system"], selection=generated, coordinates=True)
+coordinates_nm = msm.pyunitwizard.get_value(coordinates, to_unit="nm")
+coordinates_sha256 = sha256(coordinates_nm.tobytes()).hexdigest()
+```
+
+On Ixtlilton (Linux x86-64, Python 3.14.10, OpenMM `8.6.1.dev-b399af4`,
+2026-12-11), two calls with seed 732 both produced 3,944 added hydrogens with
+coordinate SHA-256 `256f1674030e740dcc9fc0fbe697de85651986f7282880099b55d385e4c72918`.
+Two fresh Python processes independently reproduced the same seeded hash.
+Two calls without a seed also added 3,944 hydrogens, with different coordinate
+hashes. All four agreed on the selected variants and atom maps and retained all
+3,898 input coordinates exactly. The seeded calls preserved the process RNG
+state. The Met-enkephalin regression checks overlapping calls with equal and
+different seeds, preservation of process defaults and Recorda output capture.
+
 **Note on capping groups:** ACE/NME are fully supported by `engine='MolSysMT'`:
 - Groups inserted by `add_missing_terminal_cappings(engine='MolSysMT')` (Case B)
   already carry all H atoms from the capping step.

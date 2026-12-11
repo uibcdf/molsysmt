@@ -59,6 +59,7 @@ capture policy for inputs, outputs and profiles.
 | `topology.get_sequence_alignment` | `sequence_alignment` | The executed Biopython route and the per-column source axes when requested in the scientific report. |
 | `build.make_bioassembly` | `molecular_preparation` | The assembly identifier, selected structures and chains, bounded transforms and source/output chain copies. The native report carries full atom maps. |
 | `build.add_missing_residues` | `molecular_preparation` | Source insertion sites, template references, atom counts, junction summary and measurement coverage. The native report carries maps and geometry. |
+| `build.add_missing_hydrogens` | `molecular_preparation` | OpenMM pH, version, number of added atoms and effective placement policy. The native report carries hydrogen indices, parent atom maps and selected variants. |
 
 The [preparation coverage assessment](development_plan_0_24_0.md#preparation-coverage)
 tracks the next proposed boundaries. The
@@ -84,6 +85,7 @@ insufficient evidence of the method or outcome.
 ```bash
 python -m pytest --receptor=llm -n0 \
     tests/basic/test_recorda_call_provenance.py \
+    tests/build/add_missing_hydrogens/test_openmm_lineage.py \
     tests/build/test_preparation_recorda.py \
     tests/form/mmcif_PdbxContainers_DataContainer/test_tpo_connectivity.py
 ```

@@ -46,7 +46,7 @@ def capture_source(molecular_system, modeller):
     return keys
 
 
-def report(molecular_system, output, modeller, source_keys, variants, pH):
+def report(molecular_system, output, modeller, source_keys, variants, pH, placement_policy):
     """Map fixed retained atoms and record each added hydrogen's bonded parent."""
     from openmm import version
     from openmm.app.element import hydrogen
@@ -125,6 +125,7 @@ def report(molecular_system, output, modeller, source_keys, variants, pH):
         source_structure_indices=np.array([0], dtype=np.int64),
         source_chemical_state_index=molecular_system.chemical_states.reference_chemical_state_index,
         selected_group_variants=tuple(variants),
+        placement_policy=placement_policy,
         method="OpenMM Modeller.addHydrogens",
         parameters={"pH": float(pH), "variants": "automatic"},
         software={"molsysmt": __version__, "openmm": version.version},
