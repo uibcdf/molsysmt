@@ -199,20 +199,34 @@ and how much overlap is acceptable.
 ## Inspect alternative side chains
 
 Supply a whole Cartesian structure with the interacting groups present.
-First inspect the baseline. Explicit permission generates separate copies.
+Here both serines are eligible for inspection. Intersect the complete
+overlap lists with the groups the protocol permits. Passing
+`move_existing=True` requests separate copies.
 
 ```python
 peptide = msm.build.build_peptide("AceSerSerNme")
-initial = msm.build.sample_side_chain_rotamers(peptide, [1, 2])
+interface = msm.structure.get_steric_overlaps(
+    peptide, "group_index == 1", "group_index == 2", include_hydrogens=False,
+    exclude_bonded_within=3, overlap_threshold="0.4 angstrom", max_witnesses=0,
+)
+by_side = interface["overlapping_group_indices"]
+permitted = {1, 2}
+targets = sorted(permitted.intersection(by_side["A"] + by_side["B"]))
+assert targets == [1, 2] and interface["witnesses"] == []
+initial = msm.build.sample_side_chain_rotamers(peptide, targets)
 assert initial["molecular_systems"] == []
 trial = msm.build.sample_side_chain_rotamers(
-    peptide, [1, 2], move_existing=True, max_attempts=5,
+    peptide, targets, move_existing=True, max_attempts=5,
 )
 assert trial["report"]["baseline"] == initial["report"]["baseline"]
 assert trial["report"]["budget_exhausted"]
+assert not trial["report"]["search_complete"]
 for pose, evidence in zip(trial["molecular_systems"], trial["report"]["candidates"]):
     assert evidence["changed_atom_indices"]
     assert evidence["chirality_preserved"]
+    for choice in evidence["rotamers"]:
+        assert choice["source_group_index"] in permitted
+        assert set(choice["changed_atom_indices"]) <= set(evidence["changed_atom_indices"])
 ```
 
 Review the original and each candidate with the same interface selections.

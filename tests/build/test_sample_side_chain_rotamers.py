@@ -50,6 +50,7 @@ def test_only_joint_motion_clears_both_obstacles(sites, groups):
     report = result["report"]
     json.dumps(report, allow_nan=False)
     assert report["status"] == "improved"
+    assert report["search_complete"] and report["improvement_found"] is True
     assert report["baseline"]["n_overlaps"] == len(groups)
     assert report["attempts"] == report["search_size"] == 4 ** len(groups) - 1
     assert report["atom_map"] == list(range(len(xyz)))
@@ -66,6 +67,18 @@ def test_only_joint_motion_clears_both_obstacles(sites, groups):
         changed = np.flatnonzero(np.any(after != xyz, axis=1)).tolist()
         assert changed == evidence["changed_atom_indices"]
         assert set(changed) <= set(report["mobile_atom_indices"])
+        mapped = []
+        for choice in evidence["rotamers"]:
+            group = choice["source_group_index"]
+            assert group in groups
+            assert report["group_map"][group] == choice["output_group_index"]
+            assert choice["group_name"] == source.topology.groups.iloc[group].group_name
+            assert choice["rotamer"] and choice["chi_degrees"]
+            assert choice["changed_atom_indices"] == [
+                i for i in changed if source.topology.atoms.iloc[i].group_index == group
+            ]
+            mapped.extend(report["atom_map"][i] for i in choice["changed_atom_indices"])
+        assert sorted(mapped) == changed
         for i in sites:
             if i in changed:
                 assert i + 1 in changed  # attached hydroxyl hydrogen
@@ -105,12 +118,17 @@ def test_explicit_motion_budget_and_unchanged_control():
     source = _fixture([13, 24])
     result = sample(source, [1, 2])
     assert result["report"]["status"] == "baseline_only"
+    assert result["report"]["move_existing"] is False
+    assert result["report"]["improvement_found"] is None
+    assert not result["report"]["search_complete"]
     assert result["molecular_systems"] == [] and result["report"]["attempts"] == 0
     options = dict(
         move_existing=True, max_attempts=2, max_candidates=1, overlap_threshold="1 nm"
     )
     bounded = sample(source, [1, 2], **options)
     assert bounded["report"]["status"] == "budget_exhausted"
+    assert not bounded["report"]["search_complete"]
+    assert bounded["report"]["improvement_found"] is None
     assert bounded["report"]["attempts"] == 2
     assert len(bounded["molecular_systems"]) == 1
     assert bounded["report"] == sample(source, [1, 2], **options)["report"]
@@ -118,7 +136,110 @@ def test_explicit_motion_budget_and_unchanged_control():
         "report"
     ]
     assert unchanged["status"] == "no_improvement" and not unchanged["budget_exhausted"]
+    assert unchanged["search_complete"] and unchanged["improvement_found"] is False
     assert not any(c["improved"] for c in unchanged["candidates"])
+    early = sample(
+        source,
+        [1, 2],
+        move_existing=True,
+        max_attempts=1,
+        overlap_threshold="1 angstrom",
+    )["report"]
+    assert early["improvement_found"] is True and not early["search_complete"]
+    assert early["budget_exhausted"] and early["attempts"] == 1
+
+
+def test_screen_to_sampler_without_witnesses_preserves_source_roles():
+    unit = msm.build.build_peptide("AceSerNme")
+    source = msm.merge([unit, unit])
+    before = _xyz(source).copy()
+    first, second = msm.select(source, 'atom_name == "OG"')
+    screen = msm.structure.get_steric_overlaps(
+        source, [second], [first], max_witnesses=0
+    )
+    assert screen["witnesses_truncated"] and not screen["witnesses"]
+    axes = screen["overlapping_group_indices"]
+    assert axes == {"A": [4], "B": [1]}
+    groups = axes["A"] + axes["B"]
+    control = sample(source, groups, max_witnesses=0)
+    result = sample(
+        source, groups, move_existing=True, max_attempts=32, max_witnesses=0
+    )
+    report = result["report"]
+    assert report["baseline"] == control["report"]["baseline"]
+    assert report["group_indices"] == [4, 1] and report["attempts"] == 15
+    assert report["search_complete"] and report["candidates"]
+    for pose, candidate in zip(
+        result["molecular_systems"], report["candidates"], strict=True
+    ):
+        assert not candidate["contacts"]["witnesses"]
+        indices = [i for r in candidate["rotamers"] for i in r["changed_atom_indices"]]
+        assert sorted(indices) == candidate["changed_atom_indices"]
+        fixed = np.setdiff1d(np.arange(len(before)), report["mobile_atom_indices"])
+        np.testing.assert_array_equal(_xyz(pose)[fixed], before[fixed])
+    np.testing.assert_array_equal(_xyz(source), before)
+
+
+def test_degenerate_geometry_cannot_establish_no_improvement():
+    source = msm.build.build_peptide("AceSerNme")
+    source.structures.set_coordinates(
+        indices=[13], value=puw.quantity(_xyz(source)[None, [10]], "nm")
+    )
+    result = sample(source, [1], move_existing=True, overlap_threshold="1 nm")
+    report = result["report"]
+    assert report["attempts"] == report["search_size"] == 3
+    assert report["rejected"] == {"degenerate_torsion": 3}
+    assert report["status"] == "unevaluated" and not result["molecular_systems"]
+    assert report["stop_reason"] == "incomplete_evaluation"
+    assert not report["search_complete"] and not report["budget_exhausted"]
+    assert report["improvement_found"] is None
+
+
+def test_incomplete_contact_screen_cannot_outrank_the_baseline(monkeypatch):
+    from molsysmt.structure import _steric
+
+    source = _fixture([13])
+    original = _steric.rust_backend.get_distances_single_structure
+    calls = 0
+
+    def fail_after_baseline(left, right):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return original(left, right)
+        return np.full((len(left), len(right)), np.inf)
+
+    monkeypatch.setattr(
+        _steric.rust_backend, "get_distances_single_structure", fail_after_baseline
+    )
+    result = sample(source, [1], move_existing=True, overlap_threshold=".1 nm")
+    report = result["report"]
+    assert report["baseline"]["n_overlaps"] == 1
+    assert report["rejected"] == {"incomplete_contacts": 3}
+    assert report["stop_reason"] == "incomplete_evaluation"
+    assert report["improvement_found"] is None and not report["search_complete"]
+    assert not result["molecular_systems"]
+
+
+def test_inactive_group_cannot_move_in_a_single_site_attempt(monkeypatch):
+    from molsysmt.build import _side_chain_rotamers as library
+
+    source = _fixture([13, 24])
+    before = _xyz(source).copy()
+    original = library.apply_centers
+
+    def move_inactive_group(xyz, active, rows):
+        pose, choices = original(xyz, active, rows)
+        assert [c["output_group_index"] for c in choices] == [2]
+        pose[13, 0] += 0.01
+        return pose, choices
+
+    monkeypatch.setattr(library, "apply_centers", move_inactive_group)
+    result = sample(source, [1, 2], move_existing=True, max_attempts=1)
+    assert 13 in result["report"]["mobile_atom_indices"]
+    assert result["report"]["rejected"] == {"fixed_atom_moved": 1}
+    assert not result["molecular_systems"]
+    np.testing.assert_array_equal(_xyz(source), before)
 
 
 def test_fixed_collision_remains_visible():
@@ -126,6 +247,16 @@ def test_fixed_collision_remains_visible():
     report = result["report"]
     assert report["status"] == "fixed_collision"
     assert report["fixed_collision"]
+    assert report["search_complete"] and report["improvement_found"] is False
+    early = sample(
+        _fixture([8]),
+        [1],
+        move_existing=True,
+        max_attempts=1,
+        overlap_threshold=".1 nm",
+    )["report"]
+    assert early["status"] == "fixed_collision" and early["budget_exhausted"]
+    assert not early["search_complete"] and early["improvement_found"] is None
     assert all(c["contacts"]["n_fixed_overlaps"] > 0 for c in report["candidates"])
     assert any(
         w["distance_nm"] == 0 and w["mobile"] == [False, False]
@@ -150,6 +281,9 @@ def test_disulfide_unsupported_incomplete_and_wrong_chirality():
         result = sample(source, [1], move_existing=True)
         assert result["report"]["status"] == "unsupported"
         assert result["report"]["stop_reason"] == reason
+        assert result["report"]["unavailable_groups"] == {"1": reason}
+        assert result["report"]["improvement_found"] is None
+        assert not result["report"]["search_complete"]
         assert not result["molecular_systems"]
 
 
@@ -163,12 +297,22 @@ def test_heavy_only_state_and_recorda(tmp_path, monkeypatch):
     report = result["report"]
     facts = view.operations[0]["outputs"]["side_chain_rotamers"]
     assert facts["status"] == "improved"
+    assert facts["search_complete"] and facts["improvement_found"] is True
     assert facts["attempts"] == 3
     assert facts["baseline"]["chemical_state_index"] == 0
     assert facts["candidate_0"]["n_overlaps"] == 0
     assert facts["rotamers"][0] == report["candidates"][0]["rotamers"]
     assert len(facts["rotamer_reference_sha256"]) == 64
     assert len(report["mobile_atom_indices"]) == 1
+    _, unsupported = sample(
+        msm.build.build_peptide("AceAlaNme"),
+        [1],
+        move_existing=True,
+        return_recorda=True,
+    )
+    trace = unsupported.operations[0]["outputs"]["side_chain_rotamers"]
+    assert trace["unavailable_groups"] == {"1": "unsupported_chemistry"}
+    assert trace["improvement_found"] is None and not trace["search_complete"]
 
 
 @pytest.mark.parametrize(
