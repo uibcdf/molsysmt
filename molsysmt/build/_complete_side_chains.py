@@ -84,18 +84,16 @@ def combinations(targets):
                     seen.add(child)
 
 
-def mobile_atoms(targets):
-    """Collect the distal atoms of each active site's first chi rotation."""
-    mobile = set()
-    for _, _, positions, rotations, _ in targets:
-        mobile.update(positions[rotations[0][1]].tolist())
-    return mobile
+def mobile_atoms(site):
+    """Return the distal atoms of a site's first chi rotation on the source axis."""
+    _, _, positions, rotations, _ = site
+    return positions[rotations[0][1]].tolist()
 
 
 def check_pose(initial, pose, targets, graph):
     if pose is None or not np.isfinite(pose).all():
         return "degenerate_torsion"
-    mobile = mobile_atoms(targets)
+    mobile = {i for site in targets for i in mobile_atoms(site)}
     changed = np.flatnonzero(np.any(initial != pose, axis=1))
     if not set(changed).issubset(mobile):
         return "fixed_atom_moved"

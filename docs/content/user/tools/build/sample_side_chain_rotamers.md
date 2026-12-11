@@ -33,6 +33,21 @@ The default threshold is 0.04 nm. It is a ranking setting.
 
 ## Trace each change
 
+The baseline reports the rotation axes even with `max_witnesses=0` and
+the default `move_existing=False`. These indices refer to the input.
+
+| Field | Meaning |
+| --- | --- |
+| `mobile_atom_indices_by_group` | Atoms eligible for rotation, keyed by the source group index as a string. A site without a supported rotation has an empty list. |
+| `mobile_atom_indices` | Sorted union across the supported sites. Pass this list as `mobile_selection` to assess fixed contacts on a separate interface. |
+| `fixed_atom_indices_in_groups` | All other atoms in the requested groups, including backbone atoms and beta carbons. |
+| `candidate["changed_atom_indices"]` | Atoms whose coordinates actually changed in that proposal. |
+
+The two sets of mobile and fixed atoms partition the selected groups before
+hydrogen filtering. If any site is unsupported, the tool reports the
+available axes and stops the joint search. The caller can inspect
+`unavailable_groups` before deciding whether to request a different set.
+
 The report's `atom_map`, `group_map` and `chain_map` apply to every proposal.
 Each rotamer links `source_group_index` to `output_group_index` and lists
 the original `changed_atom_indices` for that choice. Together those lists
@@ -79,7 +94,11 @@ unavailable group. `max_candidates` limits the number of copies returned.
 
 Candidates sort by overlap count, then largest overlap when there are hits,
 then attempt order. The local `improved` flag can be true even when the
-worst contact gets closer. Check `max_overlap_increased` and independently
+worst contact gets closer. A proposal sets `all_local_overlaps_cleared`
+to true only if the baseline had hits and the proposal has zero hits.
+For a partial improvement, `improved` is true and
+`contacts["n_overlaps"]` remains positive. An initially clear baseline
+cannot count as a removal. Check `max_overlap_increased` and independently
 measure the full interface on each retained copy. A fixed
 collision remains visible even if mobile contacts improve. The library
 covers a finite set of torsions. There is no energy model, relaxation, periodic

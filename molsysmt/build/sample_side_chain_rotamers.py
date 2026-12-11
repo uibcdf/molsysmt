@@ -42,6 +42,7 @@ def _finish(report, systems, status):
             "rotamer_axes",
             group_indices=report["group_indices"],
             mobile_atom_indices=report["mobile_atom_indices"],
+            fixed_atom_indices_in_groups=report["fixed_atom_indices_in_groups"],
         )
         facts = {
             key: report[key]
@@ -84,6 +85,16 @@ def _finish(report, systems, status):
                     )
                 }
                 facts[key]["witnesses"] = pose["witnesses"][:3]
+        for i, candidate in enumerate(candidates):
+            for key in (
+                "improved",
+                "all_local_overlaps_cleared",
+                "max_overlap_increased",
+            ):
+                facts[f"candidate_{i}"][key] = candidate[key]
+        mobility = report["mobile_atom_indices_by_group"]
+        facts["mobility_group_count"] = len(mobility)
+        facts["mobile_atom_indices_by_group"] = dict(islice(mobility.items(), 8))
         facts["n_candidates"] = len(systems)
         facts["changed_atom_indices"] = [
             c["changed_atom_indices"][:64] for c in candidates
@@ -173,6 +184,12 @@ def sample_side_chain_rotamers(
     a complete search without one, and None if the result is inconclusive.
     Unsupported groups appear in ``unavailable_groups`` with their reasons.
 
+    ``mobile_atom_indices_by_group`` gives the atoms eligible for rotation
+    by source group, including attached hydrogens. The remaining selected
+    atoms appear in ``fixed_atom_indices_in_groups``. A proposal sets
+    ``all_local_overlaps_cleared`` to True when a positive baseline count falls
+    to zero on the same local screen. Recheck the full interface separately.
+
     See Also
     --------
     molsysmt.structure.get_steric_overlaps
@@ -185,6 +202,8 @@ def sample_side_chain_rotamers(
     >>> result = msm.build.sample_side_chain_rotamers(system, [1])
     >>> result["report"]["status"], result["molecular_systems"]
     ('baseline_only', [])
+    >>> result["report"]["mobile_atom_indices_by_group"]["1"]
+    [11, 12, 13, 14]
     >>> run = msm.build.sample_side_chain_rotamers(system, [1], move_existing=True)
     >>> run["report"]["search_complete"]
     True
@@ -224,6 +243,8 @@ def sample_side_chain_rotamers(
         baseline=None,
         candidates=[],
         mobile_atom_indices=[],
+        mobile_atom_indices_by_group={},
+        fixed_atom_indices_in_groups=[],
         rejected={},
         rotamer_reference_sha256=None,
         atom_map=list(range(len(system.topology.atoms))),
@@ -248,16 +269,20 @@ def sample_side_chain_rotamers(
     )
     targets = []
     unavailable = report["unavailable_groups"]
+    mobility = report["mobile_atom_indices_by_group"]
     for group in group_indices:
         site, reason = sites.target(system, graph, group, xyz)
         if reason:
             unavailable[str(group)] = reason
+            mobility[str(group)] = []
         else:
             targets.append(site)
-    mobile = sites.mobile_atoms(targets)
-    report["mobile_atom_indices"] = sorted(mobile)
+            mobility[str(group)] = sorted(sites.mobile_atoms(site))
+    mobile = sorted(i for axis in mobility.values() for i in axis)
+    report["mobile_atom_indices"] = mobile
     atoms = system.topology.atoms
     selected = atoms.index[atoms.group_index.isin(group_indices)].to_numpy(dtype=int)
+    report["fixed_atom_indices_in_groups"] = np.setdiff1d(selected, mobile).tolist()
     screen = StericScreen(
         system,
         selected,
@@ -269,7 +294,7 @@ def sample_side_chain_rotamers(
         excluded_pairs=[],
         exception_pairs=[],
         include_hydrogens=include_hydrogens,
-        mobile_selection=sorted(mobile),
+        mobile_selection=mobile,
         pbc=False,
         max_witnesses=max_witnesses,
         syntax="MolSysMT",
@@ -323,6 +348,9 @@ def sample_side_chain_rotamers(
             changed_atom_indices=changed,
             contacts=contacts,
             improved=score < _score(baseline),
+            all_local_overlaps_cleared=(
+                baseline["n_overlaps"] > 0 and contacts["n_overlaps"] == 0
+            ),
             max_overlap_increased=(
                 contacts["max_overlap_nm"] is not None
                 and contacts["max_overlap_nm"] > baseline["max_overlap_nm"] + 1e-12

@@ -215,6 +215,17 @@ targets = sorted(permitted.intersection(by_side["A"] + by_side["B"]))
 assert targets == [1, 2] and interface["witnesses"] == []
 initial = msm.build.sample_side_chain_rotamers(peptide, targets)
 assert initial["molecular_systems"] == []
+mobile = initial["report"]["mobile_atom_indices"]
+fixed = initial["report"]["fixed_atom_indices_in_groups"]
+assert set(msm.select(peptide, 'atom_name == "CB"')) <= set(fixed)
+assert set(fixed).isdisjoint(mobile)
+checked = msm.structure.get_steric_overlaps(
+    peptide, "group_index == 1", "group_index == 2", include_hydrogens=False,
+    exclude_bonded_within=3, overlap_threshold="0.4 angstrom", max_witnesses=0,
+    mobile_selection=mobile,
+)
+assert checked["n_overlaps"] == interface["n_overlaps"]
+assert 0 <= checked["n_fixed_overlaps"] <= checked["n_overlaps"]
 trial = msm.build.sample_side_chain_rotamers(
     peptide, targets, move_existing=True, max_attempts=5,
 )
@@ -224,6 +235,8 @@ assert not trial["report"]["search_complete"]
 for pose, evidence in zip(trial["molecular_systems"], trial["report"]["candidates"]):
     assert evidence["changed_atom_indices"]
     assert evidence["chirality_preserved"]
+    if evidence["all_local_overlaps_cleared"]:
+        assert evidence["improved"] and evidence["contacts"]["n_overlaps"] == 0
     for choice in evidence["rotamers"]:
         assert choice["source_group_index"] in permitted
         assert set(choice["changed_atom_indices"]) <= set(evidence["changed_atom_indices"])

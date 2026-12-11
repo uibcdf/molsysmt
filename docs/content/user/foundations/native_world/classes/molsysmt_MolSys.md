@@ -766,6 +766,8 @@ before interpreting zero hits.
 {func}`molsysmt.build.sample_side_chain_rotamers` preserves the source atom,
 group and chain axes. The baseline and all proposals refer to the same stored
 chemistry. Each rotamer records its source and output group together with
-the changed atom indices on these shared axes. Proposals require
+the changed atom indices on these shared axes. The report separates atoms
+eligible for rotation by group from those that remain fixed within each
+selected group, including the beta carbon. Proposals require
 `move_existing=True` and leave every coordinate outside the active rotations
 unchanged.
