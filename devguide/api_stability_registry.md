@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 193 |
+| experimental | 194 |
 | outside-contract | 13 |
 | deprecated lifecycle | 0 |
 
@@ -284,6 +284,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 
 | Symbol | Stability | Lifecycle | Introduced |
 | --- | --- | --- | --- |
+| `molsysmt.topology.assess_sequence_alignment_region` | experimental | active | pre-1.0 |
 | `molsysmt.topology.get_atom_name_correspondence` | experimental | active | pre-1.0 |
 | `molsysmt.topology.get_deposited_sequence` | experimental | active | pre-1.0 |
 | `molsysmt.topology.get_sequence_alignment` | experimental | active | pre-1.0 |

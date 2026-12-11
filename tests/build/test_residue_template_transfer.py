@@ -146,6 +146,40 @@ def test_ambiguity_rejects_until_an_alignment_is_declared():
     assert result["report"]["unique_alignment_required"] is False
 
 
+def test_template_transfer_uses_regional_agreement_without_choosing_an_alignment():
+    complete = msm.build.build_peptide("AlaGlyValSerAlaAlaLeuLys")
+    receiver = msm.extract(complete, selection="group_index!=2")
+    donor = msm.build.build_peptide("AlaGlyValSerAlaAlaAlaLeuLys")
+    gap = {(0, 2): ["VAL"]}
+    with pytest.raises(ArgumentError, match="Several optimal alignments"):
+        transfer(receiver, gap, donor, flank_size=1)
+
+    unresolved = transfer(receiver, gap, donor, flank_size=1, max_alignments=2)
+    assert unresolved["residue_coordinates"] is None
+    assert unresolved["report"]["status"] == "alignment_unevaluated"
+    assert unresolved["report"]["geometry"] is None
+
+    result = transfer(receiver, gap, donor, flank_size=1, max_alignments=3)
+    report = result["report"]
+    assert report["alignment_index"] is None
+    assert report["alignment_region"]["reference_indices"] == (1, 2, 3)
+    assert report["alignment_region"]["examined_alignments"] == 3
+    assert report["template"]["group_indices"] == [2]
+    assert report["fit_group_pairs"].tolist() == [[1, 1], [2, 3]]
+    assert result["residue_coordinates"][(0, 2)]
+    assert report["geometry"]["cn_distance_within_bounds"].all()
+
+
+def test_template_transfer_reports_conflict_before_geometry():
+    donor = msm.build.build_peptide("AlaAlaAla")
+    receiver = msm.extract(donor, selection="group_index==0")
+    result = transfer(receiver, {(0, 1): ["ALA"]}, donor, max_alignments=10)
+    assert result["residue_coordinates"] is None
+    assert result["report"]["status"] == "alignment_conflicting"
+    assert result["report"]["geometry"] is None
+    assert len(result["report"]["alignment_region"]["witnesses"]) == 2
+
+
 def test_missing_side_chain_and_missing_backbone_are_distinct():
     donor = msm.build.build_peptide("AlaGluVal")
     receiver = msm.extract(donor, selection="group_index!=1")

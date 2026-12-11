@@ -3,6 +3,7 @@ from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.argdigest.residue_insertions import DIGEST_OPTIONS
+from molsysmt.topology._sequence import DEFAULT_ALIGNMENT_CELL_BUDGET
 
 
 @signal(tags=["api", "build", "template"])
@@ -21,6 +22,8 @@ def get_missing_residue_coordinates_from_template(
     template_source=None,
     template_confidence=None,
     skip_digestion=False,
+    max_alignments=None,
+    max_alignment_cells=DEFAULT_ALIGNMENT_CELL_BUDGET,
 ):
     """Transferring candidate coordinates for one missing segment from a template.
 
@@ -63,6 +66,14 @@ def get_missing_residue_coordinates_from_template(
         for the selected groups, in the supplied axis orientation.
     skip_digestion : bool, default=False
         Skip argument digestion for already validated inputs.
+    max_alignments : int or None, default=None
+        Opt into regional agreement across optimal alignments with this
+        maximum number of alignments to inspect. The region includes the gap
+        and up to flank_size query groups on each side. Requires
+        alignment_index=None. Without this option a unique global alignment
+        is required when alignment_index is None.
+    max_alignment_cells : int, default=1000000
+        Maximum scoring-grid size for the regional mode.
 
     Returns
     -------
@@ -75,6 +86,10 @@ def get_missing_residue_coordinates_from_template(
         distances within bounds, missing template atoms give
         ``incomplete_template``; otherwise the status is
         ``within_cn_distance_bounds``.
+        Regional mode adds ``alignment_region`` to the report. A conflicting
+        or unevaluated region gives ``residue_coordinates=None`` and status
+        ``alignment_conflicting`` or ``alignment_unevaluated``. These cases
+        retain the sequence evidence before any fit or junction check.
 
     Raises
     ------
@@ -92,6 +107,9 @@ def get_missing_residue_coordinates_from_template(
     Biopython aligns the sequence obtained by adding the requested names
     at the declared position. The existing MolSysMT least-RMSD fit uses the
     resulting atom pairs and moves only an independent coordinate copy.
+    The regional evidence uses positions in that completed query sequence
+    and in the donor sequence. The fit and template report retain the
+    original molecular group indices.
     The report measures both available junctions against the original receiver.
     C–N bounds characterize one aspect of candidate geometry. Donor
     confidence is reported as original model evidence. Periodic inputs must
@@ -103,6 +121,8 @@ def get_missing_residue_coordinates_from_template(
         Insert a candidate with an explicit correspondence report.
     assess_peptide_junctions
         Measure junctions and local nonbonded contacts in an assembled system.
+    molsysmt.topology.assess_sequence_alignment_region
+        Compare the correspondence of selected positions across optimal alignments.
 
     Examples
     --------
@@ -134,4 +154,6 @@ def get_missing_residue_coordinates_from_template(
         detection_report,
         template_source,
         template_confidence,
+        max_alignments,
+        max_alignment_cells,
     )

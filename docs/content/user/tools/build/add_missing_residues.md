@@ -69,6 +69,14 @@ When a donor structure covers a gap, use
 obtain a candidate. In this example the complete peptide is the donor.
 Pass one gap, one structure of each system and the index of the donor chain.
 
+By default, template transfer requires a unique global alignment. Supplying
+`max_alignments` opts into checking whether all optimal alignments agree
+on the segment and its flanks. If the report says `alignment_conflicting`
+or `alignment_unevaluated`, no candidate coordinates or peptide geometry
+were computed. An agreed map enables the fit and leaves junction measurements
+available for independent review.
+[Regional correspondence tutorial](../topology/assess_sequence_alignment_region.md)
+
 ```python
 gap = {(0, 1): ["GLY"]}
 candidate = msm.build.get_missing_residue_coordinates_from_template(

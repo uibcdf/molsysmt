@@ -231,3 +231,27 @@ of all 3,818 experimental atoms after reopening H5MSM. Each field recorded
 3,900 missing entries across the six modeled Ser3 atoms and 3,894 attached
 hydrogens. B-factor units were retained.
 [Attachment regression](../tests/build/add_terminal_atoms/test_add_terminal_atoms.py)
+
+### Regional correspondence for homologous donors
+
+The global scoring profile is shared by `topology.get_sequence_alignment`
+and `topology.assess_sequence_alignment_region`. The regional assessment
+bounds the scoring grid and the number of optimal alignments inspected.
+Agreement requires the complete set of optima. A pair of different regional
+maps is sufficient evidence of conflict. A truncated agreeing search retains
+its first witness and leaves the certified map absent. Gaps and substitutions
+remain explicit on an agreed map. Template transfer opts into this assessment
+with `max_alignments`, covering the added sequence and the flanks used for
+fitting. Global uniqueness remains the default.
+
+For [Forgejo #727](https://git.uibcdf.org/MolI/molsysmt/issues/727), the bundled
+1TCD A receiver and archived [1TRD](https://www.rcsb.org/structure/1TRD) A donor
+(`1TRD.cif.gz`, SHA-256 `212edb9b2d7731b785c0df5f0670dd264ce91aad20390f58748f01650d6296b9`)
+were aligned after removing receptor groups 110–111. A budget of 16 left the
+regional map unevaluated. A budget of 1,024 examined all 729 optimal global
+alignments and certified donor group indices 107–108 with receiver/donor
+flank pairs `(104, 105), (105, 106), (106, 109), (107, 110)`. Fitting N, CA,
+C and O gave 0.02453338 nm RMSD. The junction assessment independently returned
+`requires_adjustment`.
+[Regional guards](../tests/topology/get_sequence_alignment/test_assess_sequence_alignment_region.py) ·
+[Template transfer guards](../tests/build/test_residue_template_transfer.py)

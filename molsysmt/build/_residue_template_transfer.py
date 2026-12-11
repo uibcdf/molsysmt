@@ -5,7 +5,11 @@ import numpy as np
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.amino_acid_templates import family
 from molsysmt._private.residue_templates import load_residue_template
-from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
+from molsysmt._private.smonitor import (
+    ArgumentConflictError,
+    ArgumentError,
+    StructuralInconsistencyError,
+)
 
 from ._peptide_junctions import group_atom, measure_junctions, named_atoms
 from ._residue_insertion_plan import reported_sites, resolve_site
@@ -36,12 +40,9 @@ def _single_structure(system, argument):
     return native
 
 
-def _alignment_map(observed, insert_at, names, donor_sequence, alignment_index):
-    from molsysmt.element.group.amino_acid.codes import aa3_to_aa1
+def _alignment_map(completed, donor_sequence, alignment_index):
     from molsysmt.topology import get_sequence_alignment
 
-    inserted = "".join(aa3_to_aa1[name] for name in names)
-    completed = observed[:insert_at] + inserted + observed[insert_at:]
     try:
         aligned, aligned_donor = get_sequence_alignment(
             "amino_acids_1:" + completed,
@@ -215,9 +216,13 @@ def transfer(
     detection_report,
     template_source,
     template_confidence,
+    max_alignments,
+    max_alignment_cells,
 ):
     from molsysmt import __version__
     from molsysmt.basic import get_form
+    from molsysmt.element.group.amino_acid.codes import aa3_to_aa1
+    from molsysmt.topology import assess_sequence_alignment_region
     from molsysmt.topology._sequence import sequence_with_groups
 
     if len(missing_residues) != 1:
@@ -230,6 +235,13 @@ def transfer(
         isinstance(alignment_index, bool) or alignment_index < 0
     ):
         raise ArgumentError("alignment_index", caller=CALLER, value=alignment_index)
+    if alignment_index is not None and max_alignments is not None:
+        raise ArgumentConflictError(
+            "alignment_index",
+            "max_alignments",
+            caller=CALLER,
+            reason="Choose an explicit alignment or assess agreement across optimal alignments.",
+        )
     receiver = _single_structure(molecular_system, "molecular_system")
     donor = _single_structure(template, "template")
     key, names = next(iter(missing_residues.items()))
@@ -274,9 +286,44 @@ def transfer(
             caller=CALLER,
         )
     insert_at = sum(group in observed_set for group in members[:position])
-    matched = _alignment_map(
-        sequence, insert_at, names, donor_sequence, alignment_index
+    complete_sequence = (
+        sequence[:insert_at]
+        + "".join(aa3_to_aa1[name] for name in names)
+        + sequence[insert_at:]
     )
+    alignment_region = None
+    if max_alignments is None:
+        matched = _alignment_map(complete_sequence, donor_sequence, alignment_index)
+    else:
+        region = np.arange(
+            max(0, insert_at - flank_size),
+            min(len(complete_sequence), insert_at + len(names) + flank_size),
+        )
+        alignment_region = assess_sequence_alignment_region(
+            "amino_acids_1:" + complete_sequence,
+            region,
+            "amino_acids_1:" + donor_sequence,
+            max_alignments=max_alignments,
+            max_alignment_cells=max_alignment_cells,
+        )
+        if alignment_region["status"] != "agreed":
+            return {
+                "residue_coordinates": None,
+                "report": dict(
+                    schema="molsysmt.residue_template_transfer@1",
+                    method="sequence_alignment_rigid_fit",
+                    status="alignment_" + alignment_region["status"],
+                    source_chain_index=chain,
+                    source_insertion_position=position,
+                    alignment_region=alignment_region,
+                    geometry=None,
+                ),
+            }
+        matched = np.full(len(complete_sequence), -1, dtype=np.int64)
+        matched[region] = [
+            -1 if index is None else index
+            for index in alignment_region["reference_indices"]
+        ]
     segment = matched[insert_at : insert_at + len(names)]
     if np.any(segment < 0) or np.any(np.diff(segment) != 1):
         raise StructuralInconsistencyError(
@@ -356,6 +403,9 @@ def transfer(
     source_id = template if named_form and isinstance(template, str) else None
     from Bio import __version__ as biopython_version
 
+    selected_alignment = None
+    if alignment_region is None:
+        selected_alignment = 0 if alignment_index is None else int(alignment_index)
     return {
         "residue_coordinates": {key: payload},
         "report": {
@@ -379,8 +429,9 @@ def transfer(
                 ],
                 "confidence": confidence,
             },
-            "alignment_index": 0 if alignment_index is None else int(alignment_index),
-            "unique_alignment_required": alignment_index is None,
+            "alignment_index": selected_alignment,
+            "unique_alignment_required": alignment_index is None
+            and alignment_region is None,
             "flank_size": flank_size,
             "fit_atom_names": list(fit_atom_names),
             "fit_group_pairs": np.asarray(paired_groups, dtype=np.int64),
@@ -389,5 +440,10 @@ def transfer(
             "junctions": junctions,
             "geometry": geometry,
             "software": {"molsysmt": __version__, "biopython": biopython_version},
+            **(
+                {"alignment_region": alignment_region}
+                if alignment_region is not None
+                else {}
+            ),
         },
     }

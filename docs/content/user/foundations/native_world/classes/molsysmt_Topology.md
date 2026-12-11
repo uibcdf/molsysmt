@@ -244,6 +244,10 @@ and records gaps as `None`. Coverage divides the number of paired positions by
 each source's projected sequence length, so a short exact fragment can have
 full query coverage and much lower reference coverage.
 
+{func}`molsysmt.topology.assess_sequence_alignment_region` checks which of
+those original group positions keep the same correspondence across optimal
+alignments. A shared map can contain a gap or a substitution. Each is
+reported explicitly so the consuming workflow can apply its own criteria.
 
 ## Group-free molecules
 

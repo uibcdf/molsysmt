@@ -5,6 +5,29 @@ import numpy as np
 from molsysmt._private.smonitor import ArgumentError
 from molsysmt._private.variables import is_all
 
+DEFAULT_ALIGNMENT_BUDGET = 1024
+DEFAULT_ALIGNMENT_CELL_BUDGET = 1_000_000
+
+
+def global_sequence_aligner():
+    """Configure the global sequence scoring used by the public alignment tools."""
+    from Bio import Align
+
+    aligner = Align.PairwiseAligner()
+    aligner.mode = "global"
+    aligner.match_score = 1.0
+    aligner.mismatch_score = 0.0
+    aligner.open_gap_score = -0.5
+    aligner.extend_gap_score = -0.1
+    # Biopython renamed these attributes in recent releases.
+    try:
+        aligner.end_insertion_score = 0.0
+        aligner.end_deletion_score = 0.0
+    except AttributeError:
+        aligner.target_end_gap_score = 0.0
+        aligner.query_end_gap_score = 0.0
+    return aligner
+
 
 def amino_acid_groups(
     group_names, group_types, group_indices, schemes=None, *, caller="molsysmt.topology"

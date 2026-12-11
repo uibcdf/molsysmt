@@ -1,3 +1,9 @@
+molsysmt.topology.assess_sequence_alignment_region:
+  name: "msm.topology.assess_sequence_alignment_region"
+  first_introduced_in: "Common_Core/13_Topological_Analysis.ipynb"
+  summary: "Checks whether tied optimal alignments agree on selected query positions."
+  doc_ref: "{func}`molsysmt.topology.assess_sequence_alignment_region`"
+
 molsysmt.build.model_terminal_segment:
   name: "msm.build.model_terminal_segment"
   first_introduced_in: "Common_Core/12_Building_Repairing_and_Auditing_Systems.ipynb"

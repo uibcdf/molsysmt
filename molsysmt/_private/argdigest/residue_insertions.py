@@ -13,6 +13,8 @@ from .argument.alignment_index import digest_alignment_index
 from .argument.atom_names import _flat_atom_name_list
 from .argument.attribute_policy import digest_attribute_policy
 from .argument.engine import digest_engine
+from .argument.max_alignment_cells import digest_max_alignment_cells
+from .argument.max_alignments import digest_max_alignments
 from .argument.molecular_system import digest_molecular_system
 from .argument.pbc import digest_pbc
 from .argument.random_seed import digest_random_seed
@@ -145,6 +147,8 @@ ARGUMENT_DIGESTERS = {
     "flank_size": _flanks,
     "fit_atom_names": _fit_names,
     "alignment_index": digest_alignment_index,
+    "max_alignments": digest_max_alignments,
+    "max_alignment_cells": digest_max_alignment_cells,
     "template_source": _source,
     "anchor_source": _anchor_source,
     "template_confidence": _confidence,

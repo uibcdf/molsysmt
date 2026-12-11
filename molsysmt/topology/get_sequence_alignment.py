@@ -113,6 +113,8 @@ def get_sequence_alignment(
     --------
     get_sequence_identity
         Calculating query-normalized identity and the source positions of matches.
+    assess_sequence_alignment_region
+        Checking whether optimal alignments agree at selected query positions.
 
     Examples
     --------
@@ -135,10 +137,9 @@ def get_sequence_alignment(
         # from ensembler.modeling.align_target_template
         # (https://github.com/choderalab/ensembler/blob/master/ensembler/modeling.py)
 
-        # See: https://biopython.org/docs/1.75/api/Bio.Align.html#Bio.Align.PairwiseAligner
-
-        from Bio import Align
         from Bio import __version__ as biopython_version
+
+        from ._sequence import global_sequence_aligner
 
         if return_report:
             from ._sequence import sequence_with_groups
@@ -163,19 +164,7 @@ def get_sequence_alignment(
                 syntax=syntax,
             )
 
-        aligner = Align.PairwiseAligner()
-        aligner.mode = "global"
-        aligner.match_score = 1.0
-        aligner.mismatch_score = 0.0
-        aligner.open_gap_score = -0.5
-        aligner.extend_gap_score = -0.1
-        # Biopython renamed these attributes in recent releases.
-        try:
-            aligner.end_insertion_score = 0.0
-            aligner.end_deletion_score = 0.0
-        except Exception:
-            aligner.target_end_gap_score = 0.0
-            aligner.query_end_gap_score = 0.0
+        aligner = global_sequence_aligner()
         alignment = aligner.align(tmp_ref_seq, tmp_seq)
         if captures_outputs():
             record_execution(
@@ -187,7 +176,7 @@ def get_sequence_alignment(
                 query_length=len(tmp_seq),
                 reference_length=len(tmp_ref_seq),
             )
-        del (aligner, Align, tmp_ref_seq, tmp_seq)
+        del (aligner, tmp_ref_seq, tmp_seq)
 
         if alignment_index is None:
             chosen = next(alignment)

@@ -6,6 +6,11 @@ the insertion site on the input chain and record the source of the closest
 flank. Distinguish observed coordinates from a flank reconstructed by an
 earlier template transfer.
 
+If transferring from a homologous donor, pass `max_alignments` to
+{func}`molsysmt.build.get_missing_residue_coordinates_from_template` to check
+regional agreement across tied alignments. Check `alignment_region` before
+using the transfer. A conflict or an incomplete search requires review.
+
 1. Request a candidate from {func}`molsysmt.build.model_terminal_segment`.
    Inspect the report for internal and junction peptide geometry, Cα
    handedness and contacts with the fixed surroundings. Review contacts

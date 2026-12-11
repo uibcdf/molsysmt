@@ -549,6 +549,13 @@
       "documentation": "devguide/api_surface.md",
       "contract_tests": "tests"
     },
+    "molsysmt.topology.assess_sequence_alignment_region": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "topology",
+      "documentation": "docs/content/user/tools/topology/assess_sequence_alignment_region.md",
+      "contract_tests": "tests/topology/get_sequence_alignment/test_assess_sequence_alignment_region.py"
+    },
     "molsysmt.ArgumentConflictError": {
       "stability": "stable",
       "introduced": "pre-1.0",
