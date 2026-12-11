@@ -39,7 +39,9 @@ unrecognized chemistry, disulfides, other side-chain cross-links and
 unsupported rings prevent joint sampling. Inspect `unavailable_groups`.
 
 Candidates sort by overlap count, then largest overlap when there are hits,
-then attempt order. They can include poses with no improvement. A fixed
+then attempt order. The local `improved` flag can be true even when the
+worst contact gets closer. Check `max_overlap_increased` and independently
+measure the full interface on each retained copy. A fixed
 collision remains visible even if mobile contacts improve. Inspect
 `budget_exhausted` independently of `status`. A bounded search cannot
 exclude other solutions. There is no energy model, relaxation, periodic

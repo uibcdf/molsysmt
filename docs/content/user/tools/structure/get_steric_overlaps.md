@@ -24,6 +24,11 @@ If either ordering is possible, the lower index comes first. Group counts
 use distinct unordered pairs of known group indices, including same-group
 contacts. Protein roles use N, CA, C, O and OXT as backbone atoms.
 
+Use `report["overlapping_group_indices"]["A"]` and the corresponding
+`"B"` list to recover all known source groups involved on each oriented
+side. They remain available with `max_witnesses=0`. For overlapping
+selections take the union to recover all affected groups.
+
 The default considers all pairs, including bonded neighbors. A positive
 `exclude_bonded_within` follows stored bonds through the full assigned state,
 even through unselected intermediates. It assumes the supplied graph is

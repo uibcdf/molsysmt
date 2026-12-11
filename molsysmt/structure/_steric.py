@@ -280,6 +280,7 @@ class StericScreen:
         maximum = None
         n_eval = n_hits = fixed = 0
         groups = set()
+        affected = {"A": set(), "B": set()}
         top = []
         for a, b, keep, distances in self._tiles(xyz, left, right):
             overlap = self.radii[a, None] + self.radii[b] - distances
@@ -295,6 +296,8 @@ class StericScreen:
             if self.mobile is not None:
                 fixed += int(np.sum(~(self.mobile[i] | self.mobile[j])))
             g, h = self.groups[i], self.groups[j]
+            affected["A"].update(g[g >= 0].tolist())
+            affected["B"].update(h[h >= 0].tolist())
             known = (g >= 0) & (h >= 0)
             groups.update(
                 zip(np.minimum(g, h)[known], np.maximum(g, h)[known], strict=True)
@@ -328,6 +331,9 @@ class StericScreen:
             n_overlaps=n_hits,
             n_fixed_overlaps=None if self.mobile is None else fixed,
             n_overlapping_group_pairs=len(groups),
+            overlapping_group_indices={
+                side: sorted(ids) for side, ids in affected.items()
+            },
             max_overlap_nm=maximum,
             witnesses=[self._witness(i, j, d, -v) for v, i, j, d in top],
             witnesses_truncated=n_hits > self.cap,

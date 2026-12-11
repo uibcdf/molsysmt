@@ -22,6 +22,8 @@ def _record(report):
         selection=report["selection"],
         selection_2=report["selection_2"],
         mobile_selection=report["mobile_selection"] or [],
+        overlapping_group_indices_a=report["overlapping_group_indices"]["A"],
+        overlapping_group_indices_b=report["overlapping_group_indices"]["B"],
     )
     facts = {
         key: value
@@ -31,6 +33,7 @@ def _record(report):
             "selection",
             "selection_2",
             "mobile_selection",
+            "overlapping_group_indices",
             "unassessed_atom_indices",
             "unassessed_reasons",
             "excluded_pairs",
@@ -118,7 +121,9 @@ def get_steric_overlaps(
     -------
     dict or tuple
         JSON-compatible report in nm, or the report and its Recorda view.
-        Partial coverage lists unassessed atoms on each axis.
+        Partial coverage lists unassessed atoms on each axis. The report
+        includes all overlapping_group_indices by oriented side A and B
+        independently of the witness limit.
 
     Raises
     ------

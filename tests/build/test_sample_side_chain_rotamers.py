@@ -212,3 +212,25 @@ def test_multiple_torsions_and_explicit_hydrogen_scoring():
             assert np.linalg.norm(xyz[i] - xyz[j]) == pytest.approx(
                 np.linalg.norm(pose[i] - pose[j]), abs=1e-10
             )
+
+
+def test_fewer_hits_can_have_a_worse_peak():
+    source = _fixture([13, 13])
+    options = dict(move_existing=True, overlap_threshold="0.10 nm", max_candidates=3)
+    pose = sample(source, [1], **options)["molecular_systems"][0]
+    # A third obstacle is closer to a proposed oxygen than either initial one.
+    obstacle = msm.extract(source, selection=[1])
+    system = msm.merge([source, obstacle])
+    direction = _xyz(pose)[13] - _xyz(pose)[10]
+    point = _xyz(pose)[13] + 0.095 * direction / np.linalg.norm(direction)
+    system.structures.set_coordinates(
+        indices=[len(_xyz(source))], value=puw.quantity(point[None, None], "nm")
+    )
+    result = sample(system, [1], **options)["report"]
+    assert any(
+        row["improved"]
+        and row["max_overlap_increased"]
+        and row["contacts"]["n_overlaps"] < result["baseline"]["n_overlaps"]
+        and row["contacts"]["max_overlap_nm"] > result["baseline"]["max_overlap_nm"]
+        for row in result["candidates"]
+    )

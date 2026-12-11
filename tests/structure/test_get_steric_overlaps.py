@@ -41,6 +41,7 @@ def test_order_ties_exceptions_mobility_and_bounded_counts(peptide, monkeypatch)
     assert result["status"] == "evaluated"
     assert result["n_pairs_evaluated"] == result["n_overlaps"] == 5
     assert result["n_overlapping_group_pairs"] == 2
+    assert result["overlapping_group_indices"] == {"A": [0, 1], "B": [0, 1]}
     assert result["n_fixed_overlaps"] == 2
     assert result["n_pairs_excluded"] == 1
     assert result["n_pairs_unassessed"] == 0
@@ -62,6 +63,9 @@ def test_order_ties_exceptions_mobility_and_bounded_counts(peptide, monkeypatch)
     for cap in [0, 2]:
         limited = screen(peptide, **options, max_witnesses=cap)
         assert limited["witnesses"] == rows[:cap] and limited["witnesses_truncated"]
+        assert (
+            limited["overlapping_group_indices"] == result["overlapping_group_indices"]
+        )
         for key in (
             "n_overlaps",
             "n_overlapping_group_pairs",
@@ -144,6 +148,11 @@ def test_two_chains_and_independent_distances_on_trp_cage():
     assert result["n_overlaps"] == np.count_nonzero(overlaps >= -1e-12)
     assert result["n_pairs_evaluated"] == len(xyz) ** 2
     assert all(w["chain_indices"] == [1, 0] for w in result["witnesses"])
+    n_groups = len(unit.topology.groups)
+    assert result["overlapping_group_indices"] == {
+        "A": list(range(n_groups, 2 * n_groups)),
+        "B": list(range(n_groups)),
+    }
     assert result["max_overlap_nm"] == pytest.approx(overlaps.max())
     single = screen(
         source, [4, 7, 8, 10], structure_index=1, overlap_threshold="-10 nm"
@@ -196,6 +205,12 @@ def test_recorda_keeps_bounded_witnesses_settings_and_counts(
         return_recorda=True,
     )
     facts = view.operations[0]["outputs"]["steric_overlaps"]
+    axes = view.operations[0]["outputs"]["steric_axes"]
+    for side in ("A", "B"):
+        assert (
+            axes["overlapping_group_indices_" + side.lower()]
+            == result["overlapping_group_indices"][side]
+        )
     for key in (
         "chemical_state_index",
         "n_overlaps",

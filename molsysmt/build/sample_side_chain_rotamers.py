@@ -183,6 +183,7 @@ def sample_side_chain_rotamers(
         schema="molsysmt.side_chain_rotamers/1",
         group_indices=group_indices,
         method="top8000_fixed_backbone",
+        ranking=["n_overlaps", "peak_among_hits_nm", "attempt"],
         move_existing=move_existing,
         max_attempts=max_attempts,
         max_candidates=max_candidates,
@@ -281,6 +282,10 @@ def sample_side_chain_rotamers(
             changed_atom_indices=changed.tolist(),
             contacts=contacts,
             improved=score < _score(baseline),
+            max_overlap_increased=(
+                contacts["max_overlap_nm"] is not None
+                and contacts["max_overlap_nm"] > baseline["max_overlap_nm"] + 1e-12
+            ),
             chirality_preserved=True,
             bond_lengths_preserved=True,
         )
