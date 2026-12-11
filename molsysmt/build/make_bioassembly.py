@@ -3,10 +3,17 @@ import numpy as np
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all, is_iterable_of_iterables
+from molsysmt._recorda import (
+    captures_outputs,
+    record_execution,
+    record_selection,
+    recorded_call,
+)
 
 _CALLER = "molsysmt.build.make_bioassembly"
 
 
+@recorded_call(_CALLER, "molecular_preparation")
 @arg_digest()
 def make_bioassembly(
     molecular_system,
@@ -16,6 +23,7 @@ def make_bioassembly(
     skip_digestion=False,
     *,
     return_report=False,
+    return_recorda=False,
 ):
     """
     Constructing a biological assembly from its asymmetric unit.
@@ -54,6 +62,8 @@ def make_bioassembly(
         Return the assembly and its source correspondence. Reports support
         native MolSys inputs or file inputs loaded as MolSys, and native
         MolSys outputs.
+    return_recorda : bool, default=False
+        Return the ordinary result and a Recorda operation record as a pair.
 
     Returns
     -------
@@ -95,6 +105,9 @@ def make_bioassembly(
     the deposited operator identifiers. The report marks those identifiers
     unavailable. An explicit operation dictionary has no assembly ID.
     For a file input, source indices refer to its native MolSys representation.
+    An active Recorda session can record the applied operations, selected
+    structures and available chain correspondence. With both report flags
+    enabled, the complete native dictionary is the first element of the pair.
 
     Examples
     --------
@@ -198,22 +211,51 @@ def make_bioassembly(
 
     output = merge(units, to_form=to_form, skip_digestion=True)
 
-    if return_report:
+    recording = captures_outputs()
+    report = None
+    if return_report or (
+        recording
+        and all(
+            isinstance(item, MolSys)
+            and item.topology is not None
+            and item.structures is not None
+            for item in (molecular_system, subsystem, output)
+        )
+    ):
+        atoms = (
+            selection
+            if return_report
+            else np.flatnonzero(
+                molecular_system.topology.atoms["chain_index"].isin(chains)
+            )
+        )
         report = _assembly_report(
             molecular_system,
             subsystem,
             output,
             bioassembly,
             assembly_id,
-            selection,
+            atoms,
             structure_indices,
+            include_atom_correspondence=return_report,
         )
+    if recording:
+        _record_assembly(bioassembly, assembly_id, chains, structure_indices, report)
+    if return_report:
         return {"molecular_system": output, "report": report}
     return output
 
 
 def _assembly_report(
-    source, subsystem, output, assembly, assembly_id, atoms, structure_indices
+    source,
+    subsystem,
+    output,
+    assembly,
+    assembly_id,
+    atoms,
+    structure_indices,
+    *,
+    include_atom_correspondence,
 ):
     """Describe native extraction and merge axes used to construct the copies."""
     from molsysmt._private.smonitor import StructuralInconsistencyError
@@ -228,10 +270,6 @@ def _assembly_report(
     )
     # Native extraction takes atoms in source order and (for a subset) chains in
     # first-atom order. Native merge appends each complete subsystem in turn.
-    local_atoms = subsystem.topology.atoms.groupby("chain_index", sort=False).indices
-    output_atom_chains = output.topology.atoms["chain_index"].to_numpy(
-        dtype=np.int64, na_value=-1
-    )
     source_chain_ids = topology.chains["chain_id"].to_numpy(dtype=object, na_value=None)
     output_chain_ids = output.topology.chains["chain_id"].to_numpy(dtype=object)
     n_ops = len(assembly["rotations"])
@@ -247,53 +285,117 @@ def _assembly_report(
         or output.topology.n_atoms != n_ops * len(atoms)
         or output.structures.n_structures != len(frames)
     ):
+        if not include_atom_correspondence:
+            return None
         raise StructuralInconsistencyError(
             reason="The assembled axes do not match the source selection and operations.",
             caller=_CALLER,
         )
 
-    operations, copies = [], []
-    for operation_index, (rotation, translation) in enumerate(
-        zip(assembly["rotations"], assembly["translations"], strict=True)
-    ):
-        vector = np.asarray(puw.get_value(translation, to_unit="nm")).copy()
-        operations.append(
-            dict(
-                operation_index=operation_index,
-                operator_ids=None,
-                rotation=np.array(rotation, copy=True),
-                translation=puw.quantity(vector, "nm"),
-                is_identity=np.array_equal(rotation, np.eye(3)) and not vector.any(),
-            )
+    if include_atom_correspondence:
+        local_atoms = subsystem.topology.atoms.groupby(
+            "chain_index", sort=False
+        ).indices
+        output_atom_chains = output.topology.atoms["chain_index"].to_numpy(
+            dtype=np.int64, na_value=-1
         )
+
+    copies = []
+    for operation_index in range(n_ops):
         for local_chain, source_chain in enumerate(source_chains):
-            positions = local_atoms.get(local_chain, np.empty(0, dtype=np.int64))
             output_chain = operation_index * len(source_chains) + local_chain
-            output_atoms = positions + operation_index * len(atoms)
-            if not np.all(output_atom_chains[output_atoms] == output_chain):
-                raise StructuralInconsistencyError(
-                    reason="The assembled atom order does not match the output chain axis.",
-                    caller=_CALLER,
-                )
-            copies.append(
-                dict(
-                    source_chain_index=int(source_chain),
-                    source_chain_id=source_chain_ids[source_chain],
-                    output_chain_index=output_chain,
-                    output_chain_id=output_chain_ids[output_chain],
-                    operation_index=operation_index,
-                    atom_correspondence=np.column_stack(
-                        (atoms[positions], output_atoms)
-                    ),
-                )
+            chain_copy = dict(
+                source_chain_index=int(source_chain),
+                source_chain_id=source_chain_ids[source_chain],
+                output_chain_index=output_chain,
+                output_chain_id=output_chain_ids[output_chain],
+                operation_index=operation_index,
             )
+            if include_atom_correspondence:
+                positions = local_atoms.get(local_chain, np.empty(0, dtype=np.int64))
+                output_atoms = positions + operation_index * len(atoms)
+                if not np.all(output_atom_chains[output_atoms] == output_chain):
+                    raise StructuralInconsistencyError(
+                        reason="The assembled atom order does not match the output chain axis.",
+                        caller=_CALLER,
+                    )
+                chain_copy["atom_correspondence"] = np.column_stack(
+                    (atoms[positions], output_atoms)
+                )
+            copies.append(chain_copy)
     return dict(
         schema="molsysmt.bioassembly@1",
         assembly_id=assembly_id,
         source_structure_indices=frames,
         output_structure_indices=np.arange(len(frames), dtype=np.int64),
-        operations=operations,
+        operations=list(_assembly_operations(assembly))
+        if include_atom_correspondence
+        else [],
         chain_copies=copies,
+    )
+
+
+def _assembly_operations(assembly):
+    for index, (rotation, translation) in enumerate(
+        zip(assembly["rotations"], assembly["translations"], strict=True)
+    ):
+        vector = np.asarray(puw.get_value(translation, to_unit="nm")).copy()
+        yield dict(
+            operation_index=index,
+            operator_ids=None,
+            rotation=np.array(rotation, copy=True),
+            translation=puw.quantity(vector, "nm"),
+            is_identity=np.array_equal(rotation, np.eye(3)) and not vector.any(),
+        )
+
+
+def _record_assembly(assembly, assembly_id, chains, structure_indices, report):
+    from itertools import islice
+
+    operations = (
+        report["operations"]
+        if report is not None and report["operations"]
+        else _assembly_operations(assembly)
+    )
+    copies = [] if report is None else report["chain_copies"]
+    record_selection(
+        "assembly_selection",
+        chain_indices=chains,
+        structure_indices=structure_indices
+        if report is None
+        else report["source_structure_indices"],
+    )
+    record_execution(
+        "bioassembly",
+        schema="molsysmt.bioassembly@1",
+        engine="MolSysMT",
+        method="apply_assembly_operations",
+        status="constructed",
+        assembly_id=assembly_id,
+        definition_source="explicit_operations"
+        if assembly_id is None
+        else "stored_assembly",
+        n_operations=len(assembly["rotations"]),
+        operations=[
+            {
+                "operation_index": operation["operation_index"],
+                "operator_ids": operation["operator_ids"],
+                "rotation": operation["rotation"].tolist(),
+                "translation_nm": puw.get_value(
+                    operation["translation"], to_unit="nm"
+                ).tolist(),
+                "is_identity": operation["is_identity"],
+            }
+            for operation in islice(operations, 16)
+        ],
+        n_chain_copies=None if report is None else len(copies),
+        chain_copies=[
+            {key: value for key, value in chain.items() if key != "atom_correspondence"}
+            for chain in copies[:32]
+        ],
+        atom_correspondence="unavailable_native_axes"
+        if report is None
+        else "available_in_native_report",
     )
 
 

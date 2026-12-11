@@ -4,11 +4,13 @@ from smonitor import signal
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.argdigest.residue_insertions import DIGEST_OPTIONS
 from molsysmt._private.smonitor import StructuralInconsistencyError
+from molsysmt._recorda import captures_outputs, record_execution, recorded_call
 
 from ._residue_insertion_plan import CALLER, plan_insertions
 
 
 @signal(tags=["api", "build", "reconstruction"])
+@recorded_call(CALLER, "molecular_preparation")
 @arg_digest(**DIGEST_OPTIONS)
 def add_missing_residues(
     molecular_system,
@@ -19,6 +21,7 @@ def add_missing_residues(
     attribute_policy="intersection",
     return_report=False,
     skip_digestion=False,
+    return_recorda=False,
 ):
     """Inserting standard amino-acid residues with caller-supplied coordinates.
 
@@ -53,6 +56,8 @@ def add_missing_residues(
         Return the new system together with its insertion and geometry report.
     skip_digestion : bool, default=False
         Skip argument digestion for already validated inputs.
+    return_recorda : bool, default=False
+        Return the ordinary result and a Recorda operation record as a pair.
 
     Returns
     -------
@@ -85,6 +90,9 @@ def add_missing_residues(
     Preserved B factors retain squared-length units. Occupancies are
     dimensionless. The public query returns NaN for missing entries in a
     present array and None for an absent attribute.
+    An active Recorda session can capture the insertion sites, atom counts
+    and measurement coverage. With both report flags enabled, the native
+    dictionary remains the first element of the returned pair.
 
     See Also
     --------
@@ -146,21 +154,28 @@ def add_missing_residues(
     )
     if not plans:
         output = source.copy()
+        recording = captures_outputs()
+        if not return_report and not recording:
+            return output
+        report = dict(
+            schema="molsysmt.residue_insertion@1",
+            status="unchanged",
+            structural_attributes=measurement_coverage(output.structures),
+            geometry=None,
+            insertions=[],
+        )
+        if recording:
+            _record_insertion(source, output, report, attribute_policy)
         if not return_report:
             return output
         from molsysmt._private.reconstruction import expansion
 
         atoms = range(source.topology.n_atoms)
         groups = np.arange(source.topology.n_groups, dtype=np.int64)
-        report = dict(
-            schema="molsysmt.residue_insertion@1",
-            status="unchanged",
+        report.update(
             atom_map=expansion(source, output, atoms, []),
             source_to_output_group_indices=groups,
             output_to_source_group_indices=groups.copy(),
-            structural_attributes=measurement_coverage(output.structures),
-            geometry=None,
-            insertions=[],
         )
         return dict(molecular_system=output, report=report)
 
@@ -192,6 +207,58 @@ def add_missing_residues(
         software={"molsysmt": __version__},
     )
     append_report(output.chemical_states._states[0], report, 0)
+    if captures_outputs():
+        _record_insertion(source, output, report, attribute_policy)
     if return_report:
         return dict(molecular_system=output, report=report)
     return output
+
+
+def _record_insertion(source, output, report, attribute_policy):
+    geometry = report["geometry"]
+    junctions = None if geometry is None else geometry["cn_distance_within_bounds"]
+    templates = report.get("templates", [])
+    sites = report["insertions"]
+    record_execution(
+        "residue_insertion",
+        schema=report["schema"],
+        method=report.get("method", "copy_unchanged"),
+        engine="MolSysMT",
+        coordinate_evidence=report.get("coordinate_evidence"),
+        status=report["status"],
+        reason="no_insertions_requested" if report["status"] == "unchanged" else None,
+        attribute_policy=attribute_policy,
+        structural_attributes=report["structural_attributes"],
+        junction_geometry=None
+        if junctions is None
+        else {
+            "n_junctions": len(junctions),
+            "n_cn_distances_outside_bounds": len(junctions)
+            - int(np.count_nonzero(junctions)),
+        },
+        dropped_attributes=report.get("atom_map", {}).get("dropped_attributes", []),
+        n_source_atoms=source.topology.n_atoms,
+        n_output_atoms=output.topology.n_atoms,
+        n_generated_atoms=len(report.get("generated_atom_indices", ())),
+        n_removed_atoms=len(report.get("removed_atom_indices", ())),
+        n_templates=len(templates),
+        templates=[
+            {key: template[key] for key in ("name", "resource", "sha256")}
+            for template in templates[:16]
+        ],
+        n_sites=len(sites),
+        sites=[
+            {
+                "source_chain_index": site["source_chain_index"],
+                "insertion_position": site["insertion_position"],
+                "previous_source_group_index": site["previous_source_group_index"],
+                "next_source_group_index": site["next_source_group_index"],
+                "residue_count": len(site["names"]),
+                "names": site["names"][:16],
+                "group_ids": site["group_ids"][:16],
+                "output_group_indices": site["output_group_indices"][:16],
+            }
+            for site in sites[:16]
+        ],
+        atom_map="available_in_native_report",
+    )

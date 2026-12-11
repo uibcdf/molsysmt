@@ -225,8 +225,9 @@ SHA-256 `d883d8c67ad650ede5aad820296383d7847b1ee16d893ce54de52723f945cafd`.
 
 ### Per-call provenance for target preparation
 
-MolSysMT exposes optional `return_recorda` on `convert`, `extract` and
-`topology.get_sequence_alignment`. Each public boundary uses `recorda.call`
+MolSysMT exposes optional `return_recorda` on `convert`, `extract`,
+`topology.get_sequence_alignment`, `build.make_bioassembly` and
+`build.add_missing_residues`. Each public boundary uses `recorda.call`
 from the development source at `90017534c0d4019111f143f5b25c0301a901bb5a` in
 the same Python environment. The released Recorda 0.3.3 package lacks this
 API. Ordinary MolSysMT calls still work with no Recorda or with 0.3.3.
@@ -243,6 +244,27 @@ policy, error recovery and one scientific execution with both flags.
 [MolSysMT #721](https://git.uibcdf.org/MolI/molsysmt/issues/721) ·
 [MolI #99](https://git.uibcdf.org/MolI/MolI/issues/99) ·
 [Integration guard](../tests/basic/test_recorda_call_provenance.py)
+
+#### Preparation coverage
+
+| Public operation | Coverage and evidence owned by the operation |
+| --- | --- |
+| `convert`, `extract`, `get_sequence_alignment` | Recorded. They own adapter calls and effective axes, extraction selections, and the executed alignment. They can appear beneath a recorded preparation operation. |
+| `make_bioassembly` | Recorded as `molecular_preparation`. Its record owns the selected assembly, structure and chain scope, transforms in execution order, and bounded source/output chain correspondence. Use the native report for the complete atom maps. |
+| `add_missing_residues` | Recorded as `molecular_preparation`. Its record owns the original-chain insertion sites, inserted and removed atom counts, measurement preservation policy and resulting coverage. The native report retains geometry and maps, and native preparation history retains the applied insertion. |
+| `model_terminal_segment`, `get_missing_residue_coordinates_from_template` | Next proposal boundaries. Record the donor or anchor reference, resolved gap and flank, executed route, fit and junction summaries, and the native outcome and reasons. Cover unavailable candidates and exhausted alignment budgets as ordinary scientific outcomes. |
+| `model_missing_loop` | Proposal boundary. Record the actual provider and version, seed, attempt budget, attempted outcomes and available artifact hashes. Preserve provider failures, budget limits and geometry screening separately. Limit per-attempt evidence without serializing trial coordinate arrays. |
+| `add_terminal_atoms` | Preparation boundary. Reuse the step history for provider, effective source scope, atom counts, losses and measurement coverage. Capture the native decision before returning an external form. |
+| `potential_energy_minimization` | Mechanics boundary. Reuse execution metadata and the stopping summary for the actual OpenMM platform, mobile atom scope, budget and convergence. Keep the optional optimizer trace in the native report. Cover the empty selection and native in-place failure contracts. |
+
+Assembly and insertion record their own outcomes and join active sessions
+under the caller's capture policy. Public conversion and extraction calls made
+within them remain child operations. Their internal helpers contribute
+evidence to the owning operation. Both flags preserve the native report as
+part of the ordinary return. Praxis owns donor acceptance, fallback decisions
+and preparation protocol outcomes.
+[MolSysMT #729](https://git.uibcdf.org/MolI/molsysmt/issues/729) ·
+[Preparation integration guard](../tests/build/test_preparation_recorda.py)
 
 ### Terminal peptide reconstruction and local minimization
 

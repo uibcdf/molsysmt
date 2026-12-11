@@ -18,6 +18,7 @@ from .argument.max_alignments import digest_max_alignments
 from .argument.molecular_system import digest_molecular_system
 from .argument.pbc import digest_pbc
 from .argument.random_seed import digest_random_seed
+from .argument.return_recorda import digest_return_recorda
 from .argument.return_report import digest_return_report
 from .argument.selection import digest_selection
 from .argument.skip_digestion import digest_skip_digestion
@@ -165,6 +166,7 @@ ARGUMENT_DIGESTERS = {
     "pbc": digest_pbc,
     "syntax": digest_syntax,
     "attribute_policy": digest_attribute_policy,
+    "return_recorda": digest_return_recorda,
     "return_report": digest_return_report,
     "skip_digestion": digest_skip_digestion,
 }

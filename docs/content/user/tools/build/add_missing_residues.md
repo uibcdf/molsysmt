@@ -51,6 +51,11 @@ List the new residues and their coordinate mappings in the same order.
 Each mapping needs all standard heavy-atom names and accepts `OXT` on the
 last inserted residue when extending a C terminus.
 
+Add `return_recorda=True` to receive `(result, operation_record)` for the same
+insertion. Recorda records the source positions, new and removed atom counts
+and coverage of occupancy and B factors. The native report supplies full
+maps and geometry. See {ref}`Cookbook_Recording_Molecular_Operations`.
+
 ## Using a detection report
 
 Pass the gap dictionary from {func}`molsysmt.build.get_missing_residues`

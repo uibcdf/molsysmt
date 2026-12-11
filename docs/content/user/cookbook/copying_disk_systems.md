@@ -146,11 +146,12 @@ support does not add unavailable subset or format-writing capabilities.
 (Cookbook_Recording_Molecular_Operations)=
 ## Recording a molecular operation
 
-Use `return_recorda=True` on `msm.convert`, `msm.extract` or
-`msm.topology.get_sequence_alignment` to return the native result and a Recorda
-operation record as a pair. With `return_report=True` as well, the native
-alignment dictionary or the conversion result and report stay together in the
-first element. The second element describes the execution.
+Use `return_recorda=True` on `msm.convert`, `msm.extract`,
+`msm.topology.get_sequence_alignment`, `msm.build.make_bioassembly` or
+`msm.build.add_missing_residues` to return the native result and a Recorda
+operation record as a pair. With `return_report=True` as well, the ordinary
+result retains its existing structure in the first element. The second
+element describes the execution.
 
 ```{code-block} python
 :caption: Requires the Recorda development source
@@ -183,7 +184,14 @@ defines the order of the returned inventory. Alignment records the executed
 engine and, in scientific report mode, the source indices for each column.
 Long index lists may be recorded as a count and an omission. Capture policy
 can exclude an operation or its inputs and outputs. The profiles are
-`molecular_conversion`, `molecular_extraction` and `sequence_alignment`.
+`molecular_conversion`, `molecular_extraction`, `sequence_alignment` and
+`molecular_preparation`.
+
+Under `molecular_preparation`, the assembly operation records the selected
+assembly and a bounded list of transforms and chain copies. Residue insertion
+records the original chain positions, atom counts and coverage of measured
+attributes. Conversions and extractions executed by either operation appear as
+child entries. Use the native report for complete atom correspondence.
 The journal keeps local file references when input capture is enabled.
 Retain the source files and native results separately.
 
