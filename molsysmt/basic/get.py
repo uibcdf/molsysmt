@@ -97,6 +97,10 @@ def get(
     series or named interaction observations. Results follow the active
     PyUnitWizard unit policy. Full resident conversion is a separate operation.
 
+    B factors and occupancies on native systems and H5MSM use NaN to mark
+    unmeasured entries in a present array. An absent field returns None.
+    Occupancy is dimensionless and B factors have squared-length units.
+
     Scalar mechanics attributes also use Boolean request flags. For example,
     ``constraints=True`` reads the stored policy, while ``constraints=False``
     omits that attribute. A stored Boolean setting is returned as data when

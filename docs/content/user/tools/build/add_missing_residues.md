@@ -277,8 +277,20 @@ terminal atoms or clear affected chemical assignments. The state has
 partial connectivity coverage and can be prepared further. Under the
 default `attribute_policy="intersection"`, MolSysMT reports losses of
 attributes that cannot cover the new inventory, such as B factors or
-atom parameters. Use `"strict"` to reject such losses. Calculated
-interaction coverage for the edited structure is invalidated and
+atom parameters. Use `"strict"` to reject such losses.
+
+To keep measured occupancies and B factors on the retained atoms, pass
+`attribute_policy={"occupancy": "preserve", "b_factor": "preserve"}`. You
+can request either field independently. Use the output atom map to locate
+retained atoms. Generated atoms have NaN for each preserved field. Any
+existing missing entries and measured zeros are kept. Inspect
+`report["structural_attributes"]` for coverage and missing-entry counts.
+A query returns a dimensionless occupancy array or a squared-length B-factor
+quantity for a present field, and `None` for an absent field. H5MSM retains
+the arrays and their missing entries. PDB export rejects selected records
+with explicit missing measurements.
+
+Calculated interaction coverage for the edited structure is invalidated and
 geometry-dependent custom columns become historical. H5MSM preserves
 the insertion report in the chemical state's preparation history.
 

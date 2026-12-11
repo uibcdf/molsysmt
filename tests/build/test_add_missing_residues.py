@@ -8,6 +8,78 @@ from molsysmt import pyunitwizard as puw
 from molsysmt._private.smonitor import ArgumentError
 
 
+def test_1tcd_ser3_preserves_partial_measurements_and_h5msm_round_trip(tmp_path):
+    source = msm.convert(
+        msm.systems["TcTIM"]["1tcd.bcif.gz"], selection='group_type == "amino acid"'
+    )
+    gaps = {(0, 0): ["SER"]}
+    proposal = msm.build.get_missing_residue_coordinates_from_template(
+        source,
+        gaps,
+        source,
+        template_chain_index=1,
+    )
+    original_b_factor = puw.get_value(msm.get(source, b_factor=True), to_unit="nm**2")
+    original_occupancy = msm.get(source, occupancy=True)
+    original_b_factor[0, :2] = [0.0, np.nan]
+    original_occupancy[0, :2] = [0.0, np.nan]
+    source.structures.b_factor = puw.quantity(original_b_factor, "nm**2")
+    source.structures.occupancy = original_occupancy.copy()
+
+    result = msm.build.add_missing_residues(
+        source,
+        gaps,
+        proposal["residue_coordinates"],
+        attribute_policy={"b_factor": "preserve", "occupancy": "preserve"},
+        return_report=True,
+    )
+    inserted, report = result["molecular_system"], result["report"]
+    inverse = report["atom_map"]["output_to_source_atom_indices"]
+    retained = inverse >= 0
+    assert inverse.shape == (3824,)
+    assert retained.sum() == 3818
+    for name in ("b_factor", "occupancy"):
+        assert name not in report["atom_map"]["dropped_attributes"]
+        assert report["structural_attributes"][name] == {
+            "status": "partial",
+            "n_missing_entries": 7,
+        }
+
+    path = str(tmp_path / "ser3.h5msm")
+    msm.h5msm.write(inserted, path)
+    reordered = (
+        np.flatnonzero(~retained).tolist() + np.flatnonzero(retained)[:2].tolist()
+    )
+    selection = sorted(reordered)
+    extracted = msm.extract(inserted, selection=selection)
+    fields = {"b_factor": True, "occupancy": True}
+    for system in (inserted, msm.h5msm.read(path), path):
+        b_factor, occupancy = msm.get(system, **fields)
+        assert puw.check(b_factor, dimensionality={"[L]": 2})
+        arrays = (puw.get_value(b_factor, to_unit="nm**2"), occupancy)
+        for values, original in zip(
+            arrays, (original_b_factor, original_occupancy), strict=True
+        ):
+            assert values.shape == (1, 3824)
+            np.testing.assert_array_equal(
+                values[:, retained], original[:, inverse[retained]]
+            )
+            assert np.isnan(values[:, ~retained]).all()
+            assert values[:, inverse == 0].item() == 0.0
+            assert np.isnan(values[:, inverse == 1]).all()
+
+    b_factor, occupancy = msm.get(extracted, **fields)
+    np.testing.assert_array_equal(
+        puw.get_value(b_factor, to_unit="nm**2"),
+        puw.get_value(
+            msm.get(inserted, selection=selection, b_factor=True), to_unit="nm**2"
+        ),
+    )
+    np.testing.assert_array_equal(
+        occupancy, msm.get(inserted, selection=selection, occupancy=True)
+    )
+
+
 def coordinates(molsys):
     return puw.get_value(molsys.structures.coordinates, to_unit="nm")[0]
 

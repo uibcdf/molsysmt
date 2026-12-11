@@ -17,6 +17,7 @@ from molsysmt._private.smonitor import (
 )
 from molsysmt._private.variables import is_all
 
+from ._atom_attribute_projection import project_partial_atom_attribute
 from ._structure_array import _StructureArray
 from ._structure_columns import (
     append_columns,
@@ -1464,12 +1465,17 @@ class Structures(NativeQueries):
         attribute_policy="intersection",
         n_atoms_added=None,
         skip_digestion=False,
+        *,
+        n_atoms_target=None,
     ):
         """Concatenating atoms while keeping every atom-aligned series coherent.
 
         `n_atoms_added` lets a caller that also owns the topology — `MolSys.add` — say
         how many atoms the operation really adds. A topology-only source contributes no
         structural array, so the payload alone cannot tell that the system grew.
+        `n_atoms_target` supplies the target inventory size when its structural
+        series do not declare an atom axis. The attribute policy can preserve
+        B factors and occupancies with NaN for unmeasured sites.
         """
 
         from molsysmt._private.smonitor import (
@@ -1512,6 +1518,8 @@ class Structures(NativeQueries):
 
         if n_atoms_added is None:
             n_atoms_added = incoming_n_atoms
+        if n_atoms_target is None:
+            n_atoms_target = current_n_atoms
 
         candidate = dict(current)
         dropped = []
@@ -1523,15 +1531,28 @@ class Structures(NativeQueries):
                 )
             dropped.extend(f"column:{name}" for name in source.column_names)
         one_sided = []
+        preserve = attribute_policy if isinstance(attribute_policy, dict) else {}
         for name in _ATOM_ALIGNED_ATTRIBUTES:
             left = current.get(name)
             right = incoming.get(name)
-            if left is None or right is None:
+            if name in preserve and not n_atoms_added:
+                candidate[name] = left
+            elif left is not None and right is not None:
+                candidate[name] = np.concatenate((left, right), axis=1)
+            elif (left is None) == (right is None):
                 candidate[name] = None
-                if (left is None) != (right is None):
-                    one_sided.append(name)
-                continue
-            candidate[name] = np.concatenate((left, right), axis=1)
+            elif name in preserve:
+                values, positions = (
+                    (left, slice(0, n_atoms_target))
+                    if left is not None
+                    else (right, slice(n_atoms_target, None))
+                )
+                candidate[name] = project_partial_atom_attribute(
+                    values, n_atoms_target + n_atoms_added, positions
+                )
+            else:
+                candidate[name] = None
+                one_sided.append(name)
 
         if one_sided and attribute_policy == "strict":
             raise StructuralInconsistencyError(

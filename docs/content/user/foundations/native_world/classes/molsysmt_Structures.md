@@ -33,6 +33,11 @@ retain the shapes below; other series use numeric arrays or metadata lists:
 
 ---
 
+Occupancy and B-factor queries return `None` for an absent field. In a present
+array, NaN marks an unmeasured atom and a numeric zero remains a value. Both
+axes are preserved through H5MSM queries and round trips. B-factor values carry
+squared-length units.
+
 A missing periodic box series can be initialized with
 `msm.set(molsys, box=...)` or `molsys.structures.set_box(value=...)` using the full
 structure axis. Partial box updates require an existing series; they do not

@@ -1,11 +1,32 @@
 import numpy as np
 from smonitor import signal
 
+from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.argdigest.residue_insertions import DIGEST_OPTIONS
 from molsysmt._private.smonitor import StructuralInconsistencyError
 
 from ._residue_insertion_plan import CALLER, plan_insertions
+
+
+def _measurement_coverage(structures):
+    from molsysmt.native._atom_attribute_projection import PARTIAL_ATOM_ATTRIBUTES
+
+    coverage = {}
+    for name in PARTIAL_ATOM_ATTRIBUTES:
+        values = getattr(structures, name)
+        if values is None:
+            coverage[name] = {"status": "absent", "n_missing_entries": None}
+        else:
+            raw = (
+                puw.get_value(values, to_unit="nm**2") if name == "b_factor" else values
+            )
+            missing = int(np.count_nonzero(np.isnan(raw)))
+            coverage[name] = {
+                "status": "partial" if missing else "complete",
+                "n_missing_entries": missing,
+            }
+    return coverage
 
 
 @signal(tags=["api", "build", "reconstruction"])
@@ -43,8 +64,12 @@ def add_missing_residues(
         flanking groups. The selection must have retained every observed
         group of each edited chain. Declared reference labels supply group IDs
         when available. Otherwise the operation allocates unused numeric labels.
-    attribute_policy : {'intersection', 'strict'}, default='intersection'
-        Allow or refuse losses of attributes that cannot cover the edited atom axis.
+    attribute_policy : str or dict, default='intersection'
+        'intersection' drops attributes that cannot cover the edited atom axis.
+        'strict' rejects these losses. A dictionary such as
+        {'b_factor': 'preserve', 'occupancy': 'preserve'} keeps the named
+        measurements on retained atoms and gives generated atoms NaN. Other
+        attributes follow 'intersection'.
     return_report : bool, default=False
         Return the new system together with its insertion and geometry report.
     skip_digestion : bool, default=False
@@ -57,6 +82,9 @@ def add_missing_residues(
         ``molecular_system`` and ``report``. The report includes a composable
         ``atom_map``, group correspondence, new peptide bonds, removed terminal
         atoms and replaced bonds, and measurements of the supplied geometry.
+        The `structural_attributes` entry describes B-factor and occupancy
+        coverage as 'absent', 'partial' or 'complete', with the number of
+        missing entries for each present array.
 
     Raises
     ------
@@ -75,6 +103,9 @@ def add_missing_residues(
     Supplied coordinates are measured and retained as provided. Heavy-atom
     closeness and junction geometry are diagnostic observations. The
     insertion and its evidence are retained in native preparation history.
+    Preserved B factors retain squared-length units. Occupancies are
+    dimensionless. The public query returns NaN for missing entries in a
+    present array and None for an absent attribute.
 
     See Also
     --------
@@ -95,6 +126,14 @@ def add_missing_residues(
     >>> restored = msm.build.add_missing_residues(source, {(0, 1): ["GLY"]}, geometry)
     >>> restored.topology.groups["group_name"].tolist()
     ['ALA', 'GLY', 'VAL']
+    >>> import numpy as np
+    >>> source.structures.occupancy = np.ones((1, source.topology.n_atoms))
+    >>> preserved = msm.build.add_missing_residues(
+    ...     source, {(0, 1): ["GLY"]}, geometry,
+    ...     attribute_policy={"occupancy": "preserve"}, return_report=True,
+    ... )
+    >>> preserved["report"]["structural_attributes"]["occupancy"]["status"]
+    'partial'
 
     .. admonition:: User guide
 
@@ -139,6 +178,7 @@ def add_missing_residues(
             atom_map=expansion(source, output, atoms, []),
             source_to_output_group_indices=groups,
             output_to_source_group_indices=groups.copy(),
+            structural_attributes=_measurement_coverage(output.structures),
             geometry=None,
             insertions=[],
         )
@@ -167,6 +207,7 @@ def add_missing_residues(
         coordinate_evidence="supplied_by_caller",
         coordinate_unit="nm",
         geometry=geometry,
+        structural_attributes=_measurement_coverage(output.structures),
         templates=[template_evidence(name, value) for name, value in templates.items()],
         software={"molsysmt": __version__},
     )

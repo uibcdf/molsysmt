@@ -210,3 +210,15 @@ maintains the consuming changes in its own repository.
 - Keep the mobile force RMS, tolerance, units and convergence flag in the
   PATCHR refinement report alongside the stop reason and geometry assessment.
   [PATCHR worker and public report regressions](../tests/build/test_model_missing_loop.py)
+
+### Preserve occupancy and B factors during insertion
+
+`add_missing_residues` and native `add` accept
+`attribute_policy={"occupancy": "preserve", "b_factor": "preserve"}`.
+Either attribute can be requested independently. The shared projection copies
+retained values to their output positions and records unmeasured sites as NaN
+on the same atom and structure axes. H5MSM preserves the arrays and missing
+entries. The Ser3 regression checks every mapped 1TCD value, preserves an input
+zero and a missing value, and verifies direct and resident queries after writing.
+[Forgejo issue #633](https://git.uibcdf.org/MolI/molsysmt/issues/633#issuecomment-14180) ·
+[Insertion regression](../tests/build/test_add_missing_residues.py)

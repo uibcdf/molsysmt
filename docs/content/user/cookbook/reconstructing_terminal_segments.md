@@ -12,7 +12,10 @@ earlier template transfer.
    with atoms whose elements are missing.
 2. Insert the selected candidate using {func}`molsysmt.build.add_missing_residues`
    and keep its atom map. Compare retained coordinates through the map and
-   review any terminal atom removals or discarded attributes.
+   review any terminal atom removals or discarded attributes. To keep
+   measured occupancies and B factors, pass
+   `attribute_policy={"occupancy": "preserve", "b_factor": "preserve"}`.
+   Store the result in H5MSM to retain missing entries for modeled atoms.
 3. If the chemistry supports a parameterized model, optionally minimize
    only the selected generated atoms. Recheck peptide geometry and close
    contacts after relaxation and record the decision with the original

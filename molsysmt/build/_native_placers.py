@@ -163,16 +163,10 @@ def carry_structures_through_atom_change(
 ):
     """Return the structural block for a system whose atom axis has just changed.
 
-    `coordinates` is the one atom-aligned series the placers can rebuild, because they
-    computed the positions of the atoms they added. The rest cannot be rebuilt: a
-    constructed atom has no measured B-factor, no occupancy and no velocity. Carrying
-    them over unchanged leaves an array whose atom axis no longer matches the system,
-    which is what `uibcdf/molsysmt#175` reported.
-
-    The policy is the one `molsysmt.native.Structures.add` already applies when it grows
-    the atom axis: a series that cannot cover the whole axis is dropped rather than
-    filled, and the drop is reported. Filling would be worse than dropping, since a
-    fabricated B-factor is indistinguishable from a measured one once it is in the array.
+    The placers supply coordinates for the edited atom axis. By default,
+    incomplete atom-aligned series are dropped and reported. When requested,
+    measured B factors and occupancies follow the retained atom correspondence.
+    Generated positions receive NaN.
 
     `temperature` and the energies are dropped for the reason `Structures.add` gives:
     they describe the system, and the system just changed. They matter more than the
@@ -187,6 +181,9 @@ def carry_structures_through_atom_change(
         StructuralAttributeDropWarning,
         StructuralInconsistencyError,
     )
+    from molsysmt.native._atom_attribute_projection import (
+        project_partial_atom_attribute,
+    )
     from molsysmt.native.structures import (
         _ATOM_ALIGNED_ATTRIBUTES,
         _SYSTEM_LEVEL_OBSERVABLES,
@@ -195,10 +192,29 @@ def carry_structures_through_atom_change(
     new_structs = structs.copy()
 
     dropped = []
+    preserve = attribute_policy if isinstance(attribute_policy, dict) else {}
+    source_fields = structs._frame_payload()
+    if preserve:
+        source_atoms = list(old_to_new)
+        output_atoms = list(old_to_new.values())
     for name in _ATOM_ALIGNED_ATTRIBUTES:
         if name == "coordinates":
             continue
-        if getattr(new_structs, name) is not None:
+        values = source_fields[name]
+        if values is None:
+            continue
+        if name in preserve:
+            setattr(
+                new_structs,
+                name,
+                project_partial_atom_attribute(
+                    values,
+                    new_coordinates_nm.shape[1],
+                    output_atoms,
+                    source_indices=source_atoms,
+                ),
+            )
+        else:
             setattr(new_structs, name, None)
             dropped.append(name)
 

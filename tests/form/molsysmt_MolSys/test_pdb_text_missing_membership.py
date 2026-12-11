@@ -66,6 +66,25 @@ def test_unknown_membership_outside_selection_does_not_block_export(molsys, memb
     assert pd.isna(molsys.topology.atoms.loc[1, membership])
 
 
+@pytest.mark.parametrize("attribute", ["b_factor", "occupancy"])
+def test_partial_measurements_require_compatible_export(molsys, attribute):
+    values = np.array([[0.0, np.nan, 0.3]])
+    data = (
+        msm.pyunitwizard.quantity(values, "nm**2")
+        if attribute == "b_factor"
+        else values
+    )
+    setattr(molsys.structures, attribute, data)
+
+    with pytest.raises(NotCompatibleConversionError, match=attribute):
+        msm.convert(molsys, to_form="string:pdb_text")
+
+    text = msm.convert(molsys, selection=[0, 2], to_form="string:pdb_text")
+    record = next(line for line in text.splitlines() if line.startswith("ATOM"))
+    field = slice(60, 66) if attribute == "b_factor" else slice(54, 60)
+    assert float(record[field]) == 0.0
+
+
 def test_assigned_unnamed_chain_is_distinct_from_unknown_membership(molsys):
     molsys.topology.chains.loc[0, "chain_name"] = pd.NA
     text = msm.convert(molsys, to_form="string:pdb_text")

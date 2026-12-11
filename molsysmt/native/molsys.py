@@ -1196,6 +1196,8 @@ class MolSys(NativeQueries):
         native extraction order (ascending source indices) in every domain,
         including per-atom mechanical fields and assembly chain references.
         Structure selection retains its supplied order and repetitions.
+        A per-attribute policy can retain B factors and occupancies with NaN
+        at atom positions lacking a measurement.
         """
 
         if item.interactions:
@@ -1261,6 +1263,7 @@ class MolSys(NativeQueries):
                 structure_indices=structure_indices,
                 attribute_policy=attribute_policy,
                 n_atoms_added=n_atoms_added,
+                n_atoms_target=n_atoms_before,
                 skip_digestion=True,
             )
             source_bioassembly = item.structures.bioassembly

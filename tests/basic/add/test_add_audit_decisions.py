@@ -216,6 +216,57 @@ def test_strict_refuses_instead_of_discarding_the_targets_data(
     assert proline_molsys.structures.b_factor.shape == (1, n_atoms)
 
 
+@pytest.mark.parametrize("in_place", [False, True])
+@pytest.mark.parametrize("measured_side", ["target", "source"])
+def test_add_preserves_only_requested_partial_measurement(
+    proline_molsys, valine_molsys, in_place, measured_side
+):
+    from molsysmt._private.smonitor import StructuralAttributeDropWarning
+
+    target, source = proline_molsys, valine_molsys
+    measured = target if measured_side == "target" else source
+    n_target = target.topology.n_atoms
+    original = np.arange(measured.topology.n_atoms, dtype=float)[None, :] * 0.01
+    original[0, 1] = np.nan
+    measured.structures.b_factor = puw.quantity(original.copy(), "nm**2")
+    measured.structures.occupancy = np.ones_like(original)
+    with pytest.warns(StructuralAttributeDropWarning, match="occupancy"):
+        result = msm.add(
+            target,
+            source,
+            selection=[3, 0, 1],
+            in_place=in_place,
+            attribute_policy={"b_factor": "preserve"},
+        )
+    output = target if in_place else result
+    values = puw.get_value(msm.get(output, b_factor=True), to_unit="nm**2")
+    assert values.shape == (1, n_target + 3)
+    assert msm.get(output, occupancy=True) is None
+    if measured_side == "target":
+        np.testing.assert_array_equal(values[:, :n_target], original)
+        assert np.isnan(values[:, n_target:]).all()
+    else:
+        assert np.isnan(values[:, :n_target]).all()
+        np.testing.assert_array_equal(values[:, n_target:], original[:, [0, 1, 3]])
+    if not in_place:
+        assert target.topology.n_atoms == n_target
+        np.testing.assert_array_equal(
+            puw.get_value(msm.get(measured, b_factor=True), to_unit="nm**2"), original
+        )
+
+
+def test_empty_addition_keeps_an_absent_measurement_absent(
+    proline_molsys, valine_molsys
+):
+    source = valine_molsys
+    source.structures.occupancy = np.ones((1, source.topology.n_atoms))
+    output = msm.add(
+        proline_molsys, source, selection=[], attribute_policy={"occupancy": "preserve"}
+    )
+    assert output.topology.n_atoms == proline_molsys.topology.n_atoms
+    assert msm.get(output, occupancy=True) is None
+
+
 # =====================================================================================
 # D4 - state add() does not currently traverse
 # =====================================================================================

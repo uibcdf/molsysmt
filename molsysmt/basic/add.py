@@ -49,8 +49,12 @@ def add(
         independent of the target.
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
-    attribute_policy : {'intersection', 'strict'}, default='intersection'
-        Policy for attributes available in only one input system.
+    attribute_policy : str or dict, default='intersection'
+        'intersection' drops attributes available in one input and 'strict'
+        rejects such losses. Native MolSys and Structures accept a dictionary
+        such as {'b_factor': 'preserve', 'occupancy': 'preserve'}. The named
+        measurements retain their known values, with NaN for missing entries.
+        Other attributes follow 'intersection'.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -78,10 +82,9 @@ def add(
       split into complementary items, exactly as :func:`molsysmt.basic.convert` reads
       it, and is assembled before the addition; it is never a sequence of systems to
       add one after another.
-    - Atom-aligned structural attributes are kept only when they are available
-      in both systems. A one-sided coordinate, velocity, B-factor, or occupancy
-      series is dropped with a ``StructuralAttributeDropWarning`` so no partial
-      atom-axis series is created. See `attribute_policy` to reject instead.
+    - By default, a one-sided coordinate, velocity, B-factor or occupancy
+      series is dropped with a ``StructuralAttributeDropWarning``.
+      See `attribute_policy` for other behavior.
     - The target's periodic box, `time`, `structure_id` and `time_step` are preserved:
       adding atoms does not touch the structure axis and does not reinterpret the unit
       cell. A box disagreement is reported with an ``IncompatibleBoxWarning``.
@@ -157,6 +160,15 @@ def add(
         to_molecular_system = copy(to_molecular_system)
 
     to_form = get_form(to_molecular_system)
+    if isinstance(attribute_policy, dict) and to_form not in {
+        "molsysmt.MolSys",
+        "molsysmt.Structures",
+    }:
+        raise ArgumentError(
+            "attribute_policy",
+            caller="molsysmt.basic.add",
+            message="Per-attribute preservation requires a native MolSys or Structures target.",
+        )
 
     if is_all(selection):
         atom_indices = selection

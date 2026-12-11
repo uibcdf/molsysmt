@@ -149,8 +149,9 @@ def to_string_pdb_text(
     Raises
     ------
     NotCompatibleConversionError
-        If selected atoms have unknown group or chain membership, or values
-        exceed PDB field capacities.
+        If selected atoms have unknown group or chain membership, a present
+        occupancy or B-factor field has a nonfinite value, or values exceed
+        PDB field capacities.
 
     Notes
     -----
@@ -160,6 +161,7 @@ def to_string_pdb_text(
     memberships. Atoms outside the selection do not impose this requirement.
     An assigned chain with an unknown label retains the writer's ``'A'`` label
     fallback; this does not assign atoms to a previously unknown chain.
+    Export partial occupancies and B factors to H5MSM to retain missing values.
     Creator REMARK records use the imported package's cached version, including
     an explicit unknown version. Long versions are continued without truncation
     in records of at most 80 columns. A separate record retains creation time.
@@ -328,14 +330,26 @@ def to_string_pdb_text(
             for variant_index, coordinates_value in enumerate(coordinates):
                 x, y, z = coordinates_value
                 location = str(location_ids[variant_index])[:1]
+                occupancy = float(occupancies[variant_index])
+                b_factor = float(b_factors[variant_index])
+                if not np.isfinite(occupancy):
+                    _raise_conversion_error(
+                        "occupancy",
+                        "PDB occupancy must be finite. Use H5MSM to preserve missing values.",
+                    )
+                if not np.isfinite(b_factor):
+                    _raise_conversion_error(
+                        "b_factor",
+                        "PDB B factors must be finite. Use H5MSM to preserve missing values.",
+                    )
                 lines.append(
                     f"{'ATOM':<6}{serial:>5} "
                     f"{_atom_name_field(atom.atom_name, element_symbol)}{location:1}"
                     f"{str(group['group_name'])[:3]:>3} "
                     f"{chain_id[:1]:1}{str(group['group_id'])[:4]:>4}    "
                     f"{x:>8.3f}{y:>8.3f}{z:>8.3f}"
-                    f"{float(occupancies[variant_index]):>6.2f}"
-                    f"{float(b_factors[variant_index]):>6.2f}"
+                    f"{occupancy:>6.2f}"
+                    f"{b_factor:>6.2f}"
                     f"{'':10}{element_symbol[:2]:>2}"
                     f"{_charge_field(charge):>2}\n"
                 )
