@@ -67,6 +67,9 @@ def test_order_ties_exceptions_mobility_and_bounded_counts(peptide, monkeypatch)
             limited["overlapping_group_indices"] == result["overlapping_group_indices"]
         )
         for key in (
+            "n_pairs_evaluated",
+            "n_pairs_excluded_by_reason",
+            "n_pairs_unassessed_by_reason",
             "n_overlaps",
             "n_overlapping_group_pairs",
             "max_overlap_nm",
@@ -87,6 +90,9 @@ def test_inclusive_threshold_and_periodic_box(peptide):
     peptide.structures.box = puw.quantity(np.eye(3)[None], "nm")
     report = screen(peptide, [8], [10], pbc=True, overlap_threshold="0.4 angstrom")
     assert report["overlap_threshold_nm"] == pytest.approx(0.04)
+    assert report["length_unit"] == "nm" and report["comparison"] == ">="
+    assert report["comparison_tolerance_nm"] == 1e-12
+    assert report["n_overlaps"] == 1
     assert report["witnesses"][0]["distance_nm"] == pytest.approx(0.30)
     assert report["witnesses"][0]["radii_nm"] == [0.17, 0.17]
     assert (
@@ -95,7 +101,9 @@ def test_inclusive_threshold_and_periodic_box(peptide):
     )
     cartesian = screen(peptide, [8], [10])
     assert cartesian["max_overlap_nm"] == pytest.approx(-0.36)
-    assert cartesian["n_overlaps"] == 0
+    assert cartesian["n_pairs_evaluated"] == 1 and cartesian["n_overlaps"] == 0
+    assert not cartesian["witnesses_truncated"]
+    assert cartesian["overlapping_group_indices"] == {"A": [], "B": []}
 
 
 def test_bond_paths_through_unselected_atoms_and_hydrogen_filter(peptide):
@@ -105,10 +113,18 @@ def test_bond_paths_through_unselected_atoms_and_hydrogen_filter(peptide):
     assert report["selection_2"] == [8, 10, 13]
     assert report["chemical_state_index"] == 0 and report["structure_index"] == 0
     assert report["n_pairs_excluded"] == 3
+    assert report["n_pairs_excluded_by_reason"] == {
+        "explicit": 0,
+        "bond_distance_1": 1,
+        "bond_distance_2": 1,
+        "bond_distance_3": 1,
+    }
     assert [w["exclusion"] for w in report["excluded_witnesses"]] == [
         f"bond_distance_{i}" for i in (1, 2, 3)
     ]
     assert report["n_pairs_evaluated"] == 0 and report["max_overlap_nm"] is None
+    assert report["n_pairs_unassessed"] == report["n_overlaps"] == 0
+    assert not report["witnesses_truncated"]
     assert screen(peptide, [6], [13], exclude_bonded_within=2)["n_pairs_evaluated"] == 1
 
 
@@ -132,7 +148,76 @@ def test_unsupported_elements_and_invalid_coordinates_are_unassessed(peptide):
         result["n_pairs_evaluated"],
         result["n_pairs_unassessed"],
     ) == (1, 1, 4)
+    assert result["n_pairs_unassessed_by_reason"] == {
+        "unsupported_radius": 2,
+        "nonfinite_coordinates": 2,
+        "unsupported_radius_and_nonfinite_coordinates": 0,
+        "nonfinite_distance": 0,
+    }
     json.dumps(result, allow_nan=False)
+
+
+def test_no_pairs_measured_with_mixed_problems_and_exclusion_precedence(peptide):
+    peptide.topology.atoms.loc[6, "atom_type"] = "X"
+    peptide.structures.set_coordinates(
+        indices=[10], value=puw.quantity([[[np.nan, 0, 0]]], "nm")
+    )
+    report = screen(
+        peptide,
+        [6],
+        [1, 8, 10, 13],
+        exclude_bonded_within=1,
+        excluded_pairs=[[8, 6], [6, 1], [1, 6]],
+        max_witnesses=0,
+    )
+    assert report["status"] == "partial"
+    assert report["n_pairs_evaluated"] == report["n_overlaps"] == 0
+    assert report["max_overlap_nm"] is None
+    assert not report["witnesses_truncated"] and report["excluded_witnesses_truncated"]
+    assert report["n_pairs_excluded"] == report["n_pairs_unassessed"] == 2
+    assert report["n_pairs_excluded_by_reason"] == {
+        "explicit": 2,
+        "bond_distance_1": 0,
+        "bond_distance_2": 0,
+        "bond_distance_3": 0,
+    }
+    assert report["n_pairs_unassessed_by_reason"] == {
+        "unsupported_radius": 1,
+        "nonfinite_coordinates": 0,
+        "unsupported_radius_and_nonfinite_coordinates": 1,
+        "nonfinite_distance": 0,
+    }
+    json.dumps(report, allow_nan=False)
+
+
+@pytest.mark.parametrize("with_finite_pair", [True, False])
+def test_nonfinite_distances_do_not_enter_maximum_or_witnesses(
+    peptide, monkeypatch, with_finite_pair
+):
+    from molsysmt.structure import _steric
+
+    distances = np.array(
+        [[np.inf, np.nan, np.nan, 0.2 if with_finite_pair else np.inf]]
+    )
+    monkeypatch.setattr(
+        _steric.rust_backend, "get_distances_single_structure", lambda a, b: distances
+    )
+    report = screen(peptide, [8], [1, 4, 6, 10], excluded_pairs=[[8, 4]])
+    assert report["status"] == "partial"
+    assert report["n_pairs_evaluated"] == report["n_overlaps"] == int(with_finite_pair)
+    assert report["n_pairs_excluded"] == 1
+    assert report["n_pairs_unassessed"] == 3 - int(with_finite_pair)
+    assert (
+        report["n_pairs_unassessed_by_reason"]["nonfinite_distance"]
+        == report["n_pairs_unassessed"]
+    )
+    if with_finite_pair:
+        assert report["max_overlap_nm"] == pytest.approx(0.14)
+        assert [w["atom_indices"] for w in report["witnesses"]] == [[8, 10]]
+    else:
+        assert report["max_overlap_nm"] is None
+        assert report["witnesses"] == []
+    json.dumps(report, allow_nan=False)
 
 
 def test_two_chains_and_independent_distances_on_trp_cage():
@@ -213,7 +298,12 @@ def test_recorda_keeps_bounded_witnesses_settings_and_counts(
         )
     for key in (
         "chemical_state_index",
+        "n_pairs_evaluated",
+        "n_pairs_excluded_by_reason",
+        "n_pairs_unassessed_by_reason",
         "n_overlaps",
+        "length_unit",
+        "comparison_tolerance_nm",
         "hydrogen_model",
         "exception_pairs",
         "overlap_threshold_nm",

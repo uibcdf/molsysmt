@@ -181,12 +181,20 @@ screen = msm.structure.get_steric_overlaps(
     overlap_threshold="0.4 angstrom", max_witnesses=4,
 )
 assert screen["status"] == "evaluated"
+assert screen["n_pairs_evaluated"] > 0
+assert screen["n_pairs_unassessed"] == sum(screen["n_pairs_unassessed_by_reason"].values()) == 0
+assert screen["witnesses_truncated"]
 assert screen["n_overlaps"] > len(screen["witnesses"])
 assert screen["witnesses"][0]["distance_nm"] == 0
+groups = screen["overlapping_group_indices"]
+affected = sorted(set(groups["A"]).union(groups["B"]))
+assert len(affected) > 2 * len(screen["witnesses"])
 ```
 
-Keep the report with the placed geometry. A missing radius makes coverage
-partial. The calling protocol decides how much overlap is acceptable.
+Keep the report with the placed geometry. The full group lists can guide a
+subsequent selection even when the witness list is empty. A missing radius
+makes coverage partial. The calling protocol decides which groups to inspect
+and how much overlap is acceptable.
 
 ## Inspect alternative side chains
 

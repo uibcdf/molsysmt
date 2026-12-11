@@ -121,9 +121,11 @@ def get_steric_overlaps(
     -------
     dict or tuple
         JSON-compatible report in nm, or the report and its Recorda view.
-        Partial coverage lists unassessed atoms on each axis. The report
-        includes all overlapping_group_indices by oriented side A and B
-        independently of the witness limit.
+        The evaluated, excluded and unassessed counts partition the pair
+        domain. Each of ``n_pairs_excluded_by_reason`` and
+        ``n_pairs_unassessed_by_reason`` sums to its corresponding total.
+        ``overlapping_group_indices`` lists all known groups by oriented side
+        A and B even when ``witnesses_truncated`` is true.
 
     Raises
     ------
@@ -134,8 +136,15 @@ def get_steric_overlaps(
     -----
     Count each distinct unordered pair once. Orient A to B, preferring the
     lower atom index first when both orders qualify. Witnesses sort by
-    decreasing overlap then by the oriented indices. A tolerance of 1e-12 nm
-    applies at equality. This screen does not infer bonds or evaluate energy.
+    decreasing overlap then by the oriented indices. A pair qualifies if
+    its signed overlap reaches the threshold within 1e-12 nm, including
+    equality. ``max_overlap_nm`` covers all evaluated pairs before thresholding
+    and can be negative. It is None exactly when ``n_pairs_evaluated`` is zero.
+
+    Explicit exclusions take precedence over bond paths. Of the remaining
+    pairs, those lacking a radius, finite coordinates or both are counted
+    separately. A nonfinite distance also leaves a pair unassessed.
+    This screen does not infer bonds or evaluate energy.
 
     See Also
     --------
@@ -149,6 +158,9 @@ def get_steric_overlaps(
     >>> result = msm.structure.get_steric_overlaps(system, [0, 1], [1, 0])
     >>> result["n_pairs_evaluated"]
     1
+    >>> excluded = msm.structure.get_steric_overlaps(system, [0], [1], excluded_pairs=[[0, 1]])
+    >>> excluded["n_pairs_evaluated"], excluded["max_overlap_nm"]
+    (0, None)
 
     .. admonition:: User guide
 

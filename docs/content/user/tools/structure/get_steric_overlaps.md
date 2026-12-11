@@ -18,7 +18,8 @@ assert report["n_pairs_excluded"] > 0
 assert report["status"] == "evaluated"
 ```
 
-Each axis contains the unique source indices after hydrogen filtering.
+The report records the effective source indices in `selection` (A) and
+`selection_2` (B). Each axis contains unique indices after hydrogen filtering.
 The screen skips self-pairs. The first atom belongs to A and the second to B.
 If either ordering is possible, the lower index comes first. Group counts
 use distinct unordered pairs of known group indices, including same-group
@@ -29,6 +30,11 @@ Use `report["overlapping_group_indices"]["A"]` and the corresponding
 side. They remain available with `max_witnesses=0`. For overlapping
 selections take the union to recover all affected groups.
 
+```python
+groups = report["overlapping_group_indices"]
+affected = sorted(set(groups["A"]).union(groups["B"]))
+```
+
 The default considers all pairs, including bonded neighbors. A positive
 `exclude_bonded_within` follows stored bonds through the full assigned state,
 even through unselected intermediates. It assumes the supplied graph is
@@ -38,14 +44,42 @@ no evaluated distance. `mobile_selection` labels allowed motion and counts
 overlaps between two fixed atoms. It never moves an atom.
 
 Use `pbc=True` for minimum images with a valid box. The default compares
-Cartesian positions as supplied. `hydrogen_model` records whether supplied
-hydrogens were considered. Missing or nonpositive radii and nonfinite positions
-give `partial` coverage, with reasons by side and source atom index.
-The evaluated, excluded and unassessed counts partition the unique pairs.
+Cartesian positions as supplied. The report records `radius_definition`,
+`radii_nm_by_element` and `length_unit` (nm). The default `hydrogen_model`
+is `as_supplied`. Setting `include_hydrogens=False` removes H, D and T before
+forming pairs and records `heavy_atoms_only`.
 
-`max_overlap_nm` is the largest signed value over all evaluated pairs, or
-`None` for an empty evaluation. The inclusive threshold allows 1e-12 nm
-roundoff. The witness limit applies separately to hits and exclusions.
-Hits sort by decreasing overlap and then by atom indices. No total depends
-on this limit. This geometric screen supplies neither a force-field energy
-nor a MolProbity clashscore.
+## Read coverage before interpreting the witnesses
+
+Each unique pair belongs to exactly one of three counts.
+
+| Count | Meaning |
+| --- | --- |
+| `n_pairs_excluded` | The exclusion rules removed this many pairs before checking radii or geometry. |
+| `n_pairs_unassessed` | This many remaining pairs lacked a usable radius or finite geometry. |
+| `n_pairs_evaluated` | This many pairs supplied a finite signed overlap, including values below the threshold. |
+
+Each breakdown includes zeros and sums to its corresponding count.
+`n_pairs_excluded_by_reason` records `explicit` or the shortest path
+(`bond_distance_1`, `bond_distance_2`, `bond_distance_3`).
+`n_pairs_unassessed_by_reason` records `unsupported_radius`,
+`nonfinite_coordinates`, `unsupported_radius_and_nonfinite_coordinates`
+or `nonfinite_distance`. The combined category applies even when different
+atoms cause the two problems. A nonfinite distance can occur despite finite
+coordinates. A missing or nonpositive radius, nonfinite coordinates or a
+failed distance gives `status="partial"`. For input problems inspect
+`unassessed_atom_indices` and `unassessed_reasons` by side.
+
+| Observation | Interpretation |
+| --- | --- |
+| `n_pairs_evaluated == 0` | No measurement was possible. `max_overlap_nm` is Python `None` (JSON `null`). |
+| `n_pairs_evaluated > 0` and `n_overlaps == 0` | Every measured pair fell below the threshold. The signed maximum can be negative. |
+| `witnesses_truncated` | The list omits at least one qualifying pair. Counts, group lists and the maximum still cover the full evaluation. |
+
+`max_overlap_nm` is the largest signed value over **all evaluated pairs**.
+Equality counts as a hit. The comparison is
+`overlap_nm >= overlap_threshold_nm - comparison_tolerance_nm` with a
+tolerance of 1e-12 nm. Hits sort by decreasing overlap and then by atom
+indices. The witness limit applies independently to exclusions, with
+`excluded_witnesses_truncated` tracking that list. The caller decides how
+to use this geometric evidence.

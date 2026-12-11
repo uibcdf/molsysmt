@@ -758,7 +758,10 @@ See {ref}`Tutorial_Permute_Atoms` for supported domains and memory limits.
 {func}`molsysmt.structure.get_steric_overlaps` reads one structure and uses its
 assigned chemical state for stored bond exclusions. Pair indices always refer
 to the supplied MolSys. A change in atom order requires a corresponding map
-when reusing a selection or exception list.
+when reusing a selection or exception list. The report preserves the A and B
+roles in `overlapping_group_indices` for the full set of hits. Read
+`n_pairs_evaluated` alongside the excluded and unassessed counts by reason
+before interpreting zero hits.
 
 {func}`molsysmt.build.sample_side_chain_rotamers` preserves the source atom,
 group and chain axes. The baseline and all proposals refer to the same stored

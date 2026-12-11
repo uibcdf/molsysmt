@@ -164,6 +164,13 @@ class StericScreen:
         self.excluded = _exclusions(
             system, index, exclude_bonded_within, set(a), set(b), excluded_pairs
         )
+        self.exclusion_counts = dict(
+            explicit=0, bond_distance_1=0, bond_distance_2=0, bond_distance_3=0
+        )
+        for row in self.excluded.values():
+            for reason in row.values():
+                self.exclusion_counts[reason] += 1
+        self.n_eligible = _count(a, b) - sum(self.exclusion_counts.values())
         self.cap = max_witnesses
         self.radii = np.full(n, np.nan)
         known = [
@@ -183,10 +190,12 @@ class StericScreen:
             chemical_state_index=state,
             selection=a.tolist(),
             selection_2=b.tolist(),
+            length_unit="nm",
             radius_definition=radius_definition,
             radii_nm_by_element={self.elements[i]: float(self.radii[i]) for i in known},
             overlap_threshold_nm=float(puw.get_value(overlap_threshold, to_unit="nm")),
             comparison=">=",
+            comparison_tolerance_nm=1e-12,
             exclude_bonded_within=exclude_bonded_within,
             excluded_pairs=[list(p) for p in excluded_pairs],
             exception_pairs=[list(p) for p in exception_pairs],
@@ -197,6 +206,14 @@ class StericScreen:
             box_nm=None if self.box is None else self.box.tolist(),
             max_witnesses=max_witnesses,
         )
+
+    def _count_eligible(self, mask):
+        """Count nonexcluded pairs with both endpoints in a subpopulation."""
+        a, b = (axis[mask[axis]] for axis in self.axes)
+        excluded = sum(
+            1 for i, row in self.excluded.items() if mask[i] for j in row if mask[j]
+        )
+        return _count(a, b) - excluded
 
     def _role(self, i):
         if self.elements[i] in ("H", "D", "T"):
@@ -261,7 +278,9 @@ class StericScreen:
     def evaluate(self, xyz):
         from itertools import islice
 
-        valid = np.isfinite(self.radii) & np.isfinite(xyz).all(axis=1)
+        has_radius = np.isfinite(self.radii)
+        finite_xyz = np.isfinite(xyz).all(axis=1)
+        valid = has_radius & finite_xyz
         missing = {
             side: axis[~valid[axis]].tolist()
             for side, axis in zip(("A", "B"), self.axes, strict=True)
@@ -269,25 +288,35 @@ class StericScreen:
         reasons = {
             side: {
                 str(i): "unsupported_radius"
-                if not np.isfinite(self.radii[i])
+                if not has_radius[i]
                 else "nonfinite_coordinates"
                 for i in ids
             }
             for side, ids in missing.items()
         }
         left, right = (axis[valid[axis]] for axis in self.axes)
-        excluded = sum(map(len, self.excluded.values()))
+        excluded = sum(self.exclusion_counts.values())
+        cutoff = (
+            self.settings["overlap_threshold_nm"]
+            - self.settings["comparison_tolerance_nm"]
+        )
         maximum = None
-        n_eval = n_hits = fixed = 0
+        n_eval = n_hits = fixed = bad_distances = 0
         groups = set()
         affected = {"A": set(), "B": set()}
         top = []
         for a, b, keep, distances in self._tiles(xyz, left, right):
+            finite = np.isfinite(distances)
+            if not finite.all():
+                bad_distances += int(np.count_nonzero(keep & ~finite))
+                keep &= finite
+                if not keep.any():
+                    continue
             overlap = self.radii[a, None] + self.radii[b] - distances
             n_eval += int(keep.sum())
             peak = float(np.max(overlap, where=keep, initial=-np.inf))
             maximum = peak if maximum is None else max(peak, maximum)
-            mask = keep & (overlap >= self.settings["overlap_threshold_nm"] - 1e-12)
+            mask = keep & (overlap >= cutoff)
             rows, cols = np.nonzero(mask)
             if not len(rows):
                 continue
@@ -316,16 +345,33 @@ class StericScreen:
                 )
                 top = list(islice(merge(top, candidates), self.cap))
 
-        unassessed = _count(*self.axes) - excluded - n_eval
+        unassessed = self.n_eligible - n_eval
+        radius_only = coordinates_only = 0
+        if unassessed > bad_distances:
+            # Both input checks passed for every attempted distance. Subtract
+            # this intersection to isolate the pairs that fail just one check.
+            attempted = n_eval + bad_distances
+            radius_only = self._count_eligible(finite_xyz) - attempted
+            coordinates_only = self._count_eligible(has_radius) - attempted
+        unassessed_counts = dict(
+            unsupported_radius=radius_only,
+            nonfinite_coordinates=coordinates_only,
+            unsupported_radius_and_nonfinite_coordinates=(
+                unassessed - bad_distances - radius_only - coordinates_only
+            ),
+            nonfinite_distance=bad_distances,
+        )
         blocked = (
             (i, j) for i in sorted(self.excluded) for j in sorted(self.excluded[i])
         )
         return dict(
             **self.settings,
-            status="partial" if any(missing.values()) else "evaluated",
+            status="partial" if any(missing.values()) or bad_distances else "evaluated",
             n_pairs_evaluated=n_eval,
             n_pairs_excluded=excluded,
+            n_pairs_excluded_by_reason=self.exclusion_counts.copy(),
             n_pairs_unassessed=unassessed,
+            n_pairs_unassessed_by_reason=unassessed_counts,
             unassessed_atom_indices=missing,
             unassessed_reasons=reasons,
             n_overlaps=n_hits,
