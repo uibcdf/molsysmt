@@ -29,11 +29,13 @@ def add_terminal_atoms(
     coordinates : quantity
         Coordinates of the added atoms, shape (n_structures, n_new_atoms, 3),
         in units of length. Every source structure must be covered.
-    attribute_policy : {'intersection', 'strict'}, default='intersection'
-        Intersection drops unsupported velocities, occupancies, B-factors,
-        system observables and force-field parameters with a diagnostic.
-        Strict rejects those inputs. Sparse alternate locations remain attached
-        to the existing atom indices. No values are fabricated for new atoms.
+    attribute_policy : str or dict, default='intersection'
+        'intersection' drops unsupported structural and mechanical attributes
+        with a diagnostic. 'strict' rejects those losses. A dictionary such as
+        {'occupancy': 'preserve', 'b_factor': 'preserve'} keeps the named
+        measurements for existing atoms and gives added atoms NaN. Other
+        attributes follow 'intersection'. Sparse alternate locations keep their
+        existing indices.
     skip_digestion : bool, default=False
         Whether to skip argument digestion.
 
@@ -43,6 +45,9 @@ def add_terminal_atoms(
         New native molecular_system and detached terminal_attachment@1 report
         with int64 old/new atom_correspondence and parent_atom_pairs, generated
         string IDs, dropped attributes and invalidated named interactions.
+        `structural_attributes` gives B-factor and occupancy coverage as
+        'complete', 'partial' or 'absent' and counts missing entries in
+        each present array.
 
     Raises
     ------
@@ -59,6 +64,8 @@ def add_terminal_atoms(
     Named analyses retain provenance but become unevaluated on the returned copy;
     added atoms have no original source index. Failure leaves the source unchanged.
     Empty addition returns an independent unchanged copy with no invalidation.
+    Preserved B factors keep their squared-length units and occupancy is
+    dimensionless. H5MSM retains both measured and missing entries.
     Successful attachment, including empty addition, archives an independent
     report in output ChemicalStates preparation history. It declares all examined
     structure indices, original source counts, supplied-coordinate evidence,

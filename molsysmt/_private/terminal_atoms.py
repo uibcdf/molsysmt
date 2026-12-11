@@ -13,11 +13,13 @@ from molsysmt._private.smonitor import (
 
 
 def _report(
-    n_atoms, n_structures, attribute_policy, status, pairs, ids, dropped, analyses
+    n_atoms, structures, attribute_policy, status, pairs, ids, dropped, analyses
 ):
     """Declare the original domains and supplied-coordinate provenance once."""
     from molsysmt import __version__
+    from molsysmt.native._atom_attribute_projection import measurement_coverage
 
+    n_structures = structures.n_structures
     return dict(
         schema="molsysmt.terminal_attachment@1",
         status=status,
@@ -34,6 +36,7 @@ def _report(
         coordinate_unit="nm",
         coordinate_evidence="supplied_coordinates",
         dropped_attributes=dropped,
+        structural_attributes=measurement_coverage(structures),
         invalidated_interactions=analyses,
         software=dict(molsysmt=__version__),
     )
@@ -44,6 +47,9 @@ def attach(source, records, coordinates, attribute_policy, caller):
     from molsysmt._private.preparation_history import append_report
     from molsysmt.element.atom import is_atom_type
     from molsysmt.native import MolecularMechanics, MolSys
+    from molsysmt.native._atom_attribute_projection import (
+        project_partial_atom_attribute,
+    )
     from molsysmt.native.molsys import _extend_interaction_atoms
     from molsysmt.native.structures import (
         _ATOM_ALIGNED_ATTRIBUTES,
@@ -88,7 +94,7 @@ def attach(source, records, coordinates, attribute_policy, caller):
         output = source.copy()
         report = _report(
             n_atoms,
-            source.structures.n_structures,
+            output.structures,
             attribute_policy,
             "unchanged",
             [],
@@ -98,10 +104,14 @@ def attach(source, records, coordinates, attribute_policy, caller):
         )
         append_report(output.chemical_states._states[0], report, 0)
         return dict(molecular_system=output, report=report)
+    preserve = attribute_policy if isinstance(attribute_policy, dict) else {}
+    structural_fields = source.structures._frame_payload()
     dropped = [
         name
         for name in _ATOM_ALIGNED_ATTRIBUTES + _SYSTEM_LEVEL_OBSERVABLES
-        if name != "coordinates" and getattr(source.structures, name) is not None
+        if name != "coordinates"
+        and name not in preserve
+        and structural_fields[name] is not None
     ]
     mechanics = source.molecular_mechanics
     if mechanics is not None and mechanics.atoms_ff is not None:
@@ -187,6 +197,14 @@ def attach(source, records, coordinates, attribute_policy, caller):
     for name in dropped:
         if name != "atoms_ff":
             setattr(structures, name, None)
+    for name in preserve:
+        values = structural_fields[name]
+        if values is not None:
+            setattr(
+                structures,
+                name,
+                project_partial_atom_attribute(values, n_atoms + n_new, slice(n_atoms)),
+            )
     structures.coordinates = puw.quantity(
         np.concatenate((original_values, positions), axis=1), "nm"
     )
@@ -219,7 +237,7 @@ def attach(source, records, coordinates, attribute_policy, caller):
     )
     report = _report(
         n_atoms,
-        source.structures.n_structures,
+        structures,
         attribute_policy,
         "attached",
         parent_pairs,

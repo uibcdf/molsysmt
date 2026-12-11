@@ -12,6 +12,7 @@ def digest_attribute_policy(attribute_policy, caller=None):
     if isinstance(attribute_policy, dict) and caller in {
         "molsysmt.basic.add.add",
         "molsysmt.build.add_missing_residues.add_missing_residues",
+        "molsysmt.build.add_terminal_atoms.add_terminal_atoms",
         "molsysmt.form.molsysmt_MolSys.add.add",
         "molsysmt.form.molsysmt_Structures.add.add",
         "molsysmt.native.molsys.add",

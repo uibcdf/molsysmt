@@ -560,6 +560,10 @@ Map each generated H's parent through the retained source indices and copy its
 declared chemical fields from the producer result. Omit the isolated system's
 atom IDs: the attachment tool synthesizes unique string IDs in the destination.
 It appends atoms without moving or reordering the existing atom axis.
+To preserve measured occupancies and B factors on the destination, pass
+`attribute_policy={"occupancy": "preserve", "b_factor": "preserve"}` to
+`add_terminal_atoms`. The added H have NaN in both fields. H5MSM preserves
+these values and the attachment report when you reopen the result.
 
 ```python
 fields = {

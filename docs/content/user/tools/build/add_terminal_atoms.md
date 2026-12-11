@@ -33,10 +33,17 @@ Existing positions and indices are retained, and `atom_correspondence` and
 This boundary deliberately does not accept a multi-state source or bonds between
 new atoms; explicitly choose a different construction workflow for those cases.
 
-The `attribute_policy` and named-interaction rules are the same as
-{ref}`Tutorial_Fixed_State_Hydrogens`: strict rejects unsupported attributes,
-intersection reports their removal, and analyses become unevaluated after atom
-expansion. Sparse alternate locations retain their old indices. Empty records
+The default `attribute_policy="intersection"` reports removed attributes.
+Use `"strict"` to reject those losses. To keep measured occupancies and B
+factors when attaching atoms, pass
+`attribute_policy={"occupancy": "preserve", "b_factor": "preserve"}`.
+Request either field independently. Existing values and units follow the
+unchanged atom indices, and new atoms receive NaN. The report lists each
+field's coverage and missing-entry count in `structural_attributes`. H5MSM
+preserves the arrays and their missing values on reload.
+
+Named analyses become unevaluated after atom expansion. Sparse alternate
+locations retain their old indices. Empty records
 with coordinates of shape `(n_structures, 0, 3)` return an unchanged independent
 copy. Success and failure leave the source unchanged.
 

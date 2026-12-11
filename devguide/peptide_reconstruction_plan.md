@@ -222,3 +222,12 @@ entries. The Ser3 regression checks every mapped 1TCD value, preserves an input
 zero and a missing value, and verifies direct and resident queries after writing.
 [Forgejo issue #633](https://git.uibcdf.org/MolI/molsysmt/issues/633#issuecomment-14180) ·
 [Insertion regression](../tests/build/test_add_missing_residues.py)
+
+`add_terminal_atoms` accepts the same policy when attaching independently
+generated hydrogens. Its report and preparation history use the same
+`structural_attributes` coverage as residue insertion. An isolated Praxis
+rebuild of 1TCD with manual restoration disabled retained the measurements
+of all 3,818 experimental atoms after reopening H5MSM. Each field recorded
+3,900 missing entries across the six modeled Ser3 atoms and 3,894 attached
+hydrogens. B-factor units were retained.
+[Attachment regression](../tests/build/add_terminal_atoms/test_add_terminal_atoms.py)

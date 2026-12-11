@@ -1,32 +1,11 @@
 import numpy as np
 from smonitor import signal
 
-from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.argdigest.residue_insertions import DIGEST_OPTIONS
 from molsysmt._private.smonitor import StructuralInconsistencyError
 
 from ._residue_insertion_plan import CALLER, plan_insertions
-
-
-def _measurement_coverage(structures):
-    from molsysmt.native._atom_attribute_projection import PARTIAL_ATOM_ATTRIBUTES
-
-    coverage = {}
-    for name in PARTIAL_ATOM_ATTRIBUTES:
-        values = getattr(structures, name)
-        if values is None:
-            coverage[name] = {"status": "absent", "n_missing_entries": None}
-        else:
-            raw = (
-                puw.get_value(values, to_unit="nm**2") if name == "b_factor" else values
-            )
-            missing = int(np.count_nonzero(np.isnan(raw)))
-            coverage[name] = {
-                "status": "partial" if missing else "complete",
-                "n_missing_entries": missing,
-            }
-    return coverage
 
 
 @signal(tags=["api", "build", "reconstruction"])
@@ -143,6 +122,7 @@ def add_missing_residues(
     """
     from molsysmt.basic import convert
     from molsysmt.native import MolSys
+    from molsysmt.native._atom_attribute_projection import measurement_coverage
 
     source = (
         molecular_system
@@ -178,7 +158,7 @@ def add_missing_residues(
             atom_map=expansion(source, output, atoms, []),
             source_to_output_group_indices=groups,
             output_to_source_group_indices=groups.copy(),
-            structural_attributes=_measurement_coverage(output.structures),
+            structural_attributes=measurement_coverage(output.structures),
             geometry=None,
             insertions=[],
         )
@@ -207,7 +187,7 @@ def add_missing_residues(
         coordinate_evidence="supplied_by_caller",
         coordinate_unit="nm",
         geometry=geometry,
-        structural_attributes=_measurement_coverage(output.structures),
+        structural_attributes=measurement_coverage(output.structures),
         templates=[template_evidence(name, value) for name, value in templates.items()],
         software={"molsysmt": __version__},
     )
