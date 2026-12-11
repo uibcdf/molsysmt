@@ -1,7 +1,10 @@
+from depdigest import dep_digest
+
 from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="openmm.Modeller")
+@dep_digest("openmm")
 def to_openmm_System(
     item,
     atom_indices="all",
@@ -32,21 +35,21 @@ def to_openmm_System(
     forcefield : str, default=None
         Force field parameter identifier or name.
     non_bonded_method : object, default='no_cutoff'
-        Argument non_bonded_method.
+        OpenMM nonbonded method or its supported name.
     non_bonded_cutoff : object, default='1.0 nm'
-        Argument non_bonded_cutoff.
+        Positive distance used by cutoff-based methods.
     constraints : object, default=None
-        Argument constraints.
+        Bond constraint policy for the selected topology.
     rigid_water : object, default=True
-        Argument rigid_water.
+        Constrain water geometry during parameterization.
     remove_cm_motion : object, default=True
-        Argument remove_cm_motion.
+        Include a center-of-mass motion remover.
     hydrogen_mass : object, default=None
-        Argument hydrogen_mass.
+        Optional positive target mass for hydrogen mass repartitioning.
     switch_distance : object, default=None
-        Argument switch_distance.
+        Optional distance at which nonbonded switching starts.
     flexible_constraints : object, default=False
-        Argument flexible_constraints.
+        Retain force terms for constrained bonds and angles.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -59,29 +62,66 @@ def to_openmm_System(
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.openmm_Topology.to_openmm_System import (
-        to_openmm_System as openmm_Topology_to_openmm_System,
-    )
-    from molsysmt.form.openmm_Topology.to_openmm_Topology import to_openmm_Topology
+    import numpy as np
+    from openmm import app, unit
 
-    tmp_item = to_openmm_Topology(
+    from molsysmt import pyunitwizard as puw
+    from molsysmt._private.smonitor import ArgumentError
+    from molsysmt.form.openmm_Topology.to_openmm_System import _parameterize_topology
+
+    from .to_openmm_Topology import to_openmm_Topology
+
+    def positive_scalar(value, units, argument):
+        try:
+            if isinstance(value, str):
+                value = puw.parse.parse(value)
+            raw = np.asarray(puw.get_value(value, to_unit=units))
+            if (
+                raw.ndim == 0
+                and raw.dtype.kind in "iuf"
+                and np.isfinite(raw)
+                and raw > 0
+            ):
+                return float(raw)
+        except Exception as error:
+            raise ArgumentError(
+                argument, caller=to_openmm_System, cause=error
+            ) from error
+        raise ArgumentError(argument, caller=to_openmm_System)
+
+    for key, value in (
+        ("rigid_water", rigid_water),
+        ("remove_cm_motion", remove_cm_motion),
+        ("flexible_constraints", flexible_constraints),
+    ):
+        if not isinstance(value, bool):
+            raise ArgumentError(key, caller=to_openmm_System)
+    topology = to_openmm_Topology(
         item,
         atom_indices=atom_indices,
         structure_indices=structure_indices,
         skip_digestion=True,
     )
-    tmp_item = openmm_Topology_to_openmm_System(
-        tmp_item,
-        forcefield=forcefield,
+    if non_bonded_method in ("no cutoff", "no_cutoff", "NoCutoff"):
+        non_bonded_method = app.NoCutoff
+    cutoff = positive_scalar(non_bonded_cutoff, "nm", "non_bonded_cutoff")
+    if hydrogen_mass is not None:
+        hydrogen_mass = (
+            positive_scalar(hydrogen_mass, "Da", "hydrogen_mass") * unit.dalton
+        )
+    return _parameterize_topology(
+        topology,
+        forcefield="AMBER14" if forcefield is None else forcefield,
+        water_model=None,
+        implicit_solvent=None,
         non_bonded_method=non_bonded_method,
-        non_bonded_cutoff=non_bonded_cutoff,
+        cutoff_distance=None
+        if non_bonded_method == app.NoCutoff
+        else puw.quantity(cutoff, "nm"),
         constraints=constraints,
         rigid_water=rigid_water,
         remove_cm_motion=remove_cm_motion,
         hydrogen_mass=hydrogen_mass,
         switch_distance=switch_distance,
         flexible_constraints=flexible_constraints,
-        skip_digestion=True,
     )
-
-    return tmp_item

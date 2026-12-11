@@ -14,6 +14,9 @@ from devtools.scripts.audit_conversion_execution import (
     planned_edges,
     read_plan,
 )
+from tests.conversion_truth.test_resident_sequence_and_pose_exports import (
+    EDGES as resident_pose_edges,
+)
 from tests.conversion_truth.test_selected_external_adapters import (
     EDGES as selected_adapter_edges,
 )
@@ -44,6 +47,7 @@ MDTRAJ_HDF5_FORMS = {"file:h5", "mdtraj.HDF5TrajectoryFile"}
 PLAN = read_plan()
 SELECTED_ADAPTER_EDGES = (
     selected_adapter_edges
+    | resident_pose_edges
     | amber_reader_edges
     | openmm_pdb_edges
     | openmm_runtime_edges

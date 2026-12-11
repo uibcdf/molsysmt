@@ -558,19 +558,22 @@ def _convert_multiple_to_one(
                     structure_indices=structure_indices,
                     syntax=syntax,
                 )
-                # The resident OpenMM-to-PDBFixer builder retains unique atoms
-                # in source order. Gather the companion geometry on that same axis.
-                if (
-                    element == "atom"
-                    and aux_dict["form"] == "openmm.Topology"
-                    and to_form == "pdbfixer.PDBFixer"
-                ):
-                    from molsysmt.form.pdbfixer_PDBFixer._selection import (
-                        retained_atoms,
-                    )
+                # The resident builder defines the output atom axis. Every
+                # companion attribute must use that axis, including on routes
+                # that materialize a MolSys before reaching the final target.
+                if element == "atom" and aux_dict["form"] in {
+                    "openmm.Topology",
+                    "mdtraj.Topology",
+                    "openmm.Modeller",
+                    "mdtraj.Trajectory",
+                }:
+                    from molsysmt._private.resident_inventory import retained_atoms
 
                     indices = retained_atoms(
-                        aux_dict["item"], indices, "molsysmt.convert"
+                        aux_dict["item"],
+                        indices,
+                        "molsysmt.convert",
+                        provider=aux_dict["form"].split(".")[0],
                     )
                 selected_indices[element] = indices
             return selected_indices[element]
@@ -641,7 +644,24 @@ def _convert_multiple_to_one(
         record_conversion(
             aux_dict["form"], to_form, conversion_function, conversion_arguments, kwargs
         )
-        output = conversion_function(aux_dict["item"], **conversion_arguments, **kwargs)
+        source = aux_dict["item"]
+        if (
+            aux_dict["form"] == "mdtraj.Topology"
+            and to_form == "mdtraj.Trajectory"
+            and "coordinates" in conversion_arguments
+            and not is_all(indices_for("atom"))
+        ):
+            # The standalone MDTraj constructor expects a full source axis.
+            # Its companion has already gathered only the retained atoms.
+            from molsysmt.form.mdtraj_Topology.extract import (
+                extract as extract_topology,
+            )
+
+            source = extract_topology(
+                source, atom_indices=indices_for("atom"), skip_digestion=True
+            )
+            conversion_arguments["atom_indices"] = "all"
+        output = conversion_function(source, **conversion_arguments, **kwargs)
 
         if aux_dict["pose_box"] is not None:
             from molsysmt.form.pdbfixer_PDBFixer._from_openmm import apply_pose_box

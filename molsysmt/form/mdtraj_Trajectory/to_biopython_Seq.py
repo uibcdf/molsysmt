@@ -1,7 +1,11 @@
+from depdigest import dep_digest
+
 from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="mdtraj.Trajectory")
+@dep_digest("mdtraj")
+@dep_digest("Bio")
 def to_biopython_Seq(
     item, atom_indices="all", structure_indices="all", skip_digestion=False
 ):
@@ -32,14 +36,12 @@ def to_biopython_Seq(
     from molsysmt.form.string_amino_acids_1.to_biopython_Seq import (
         to_biopython_Seq as string_amino_acids_1_to_biopython_Seq,
     )
-    from molsysmt.form.string_amino_acids_1.to_string_amino_acids_1 import (
-        to_string_amino_acids_1,
-    )
+
+    from .to_string_amino_acids_1 import to_string_amino_acids_1
 
     tmp_item = to_string_amino_acids_1(
         item,
         atom_indices=atom_indices,
-        structure_indices=structure_indices,
         skip_digestion=True,
     )
     tmp_item = string_amino_acids_1_to_biopython_Seq(tmp_item, skip_digestion=True)

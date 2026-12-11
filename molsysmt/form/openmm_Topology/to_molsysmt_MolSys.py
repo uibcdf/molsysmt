@@ -69,7 +69,12 @@ def to_molsysmt_MolSys(
 
     from . import get_box_from_system
     from ._read_native import read_native
+    from ._selection import retained_atoms, retained_coordinates
 
+    atom_indices = retained_atoms(item, atom_indices, to_molsysmt_MolSys)
+    coordinates = retained_coordinates(
+        item, coordinates, atom_indices, to_molsysmt_MolSys
+    )
     tmp_item = read_native(
         item,
         atom_indices=atom_indices,

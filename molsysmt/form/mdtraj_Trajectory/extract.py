@@ -51,7 +51,9 @@ def extract(
         if not is_all(atom_indices):
             # MDTraj retains source-sorted inventory; submit that same order
             # to its topology subsetter as well as its coordinate slicer.
-            tmp_item = tmp_item.atom_slice(sorted(atom_indices))
+            from molsysmt.form.mdtraj_Topology._selection import retained_atoms
+
+            tmp_item = tmp_item.atom_slice(retained_atoms(item, atom_indices, extract))
         if not is_all(structure_indices):
             tmp_item = tmp_item.slice(structure_indices)
 

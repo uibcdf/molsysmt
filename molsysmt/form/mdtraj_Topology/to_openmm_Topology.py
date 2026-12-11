@@ -38,6 +38,14 @@ def to_openmm_Topology(item, atom_indices="all", skip_digestion=False):
             item = to_mdtraj_Topology(item, skip_digestion=True)
 
     tmp_item = item.to_openmm()
+    # The provider can number atoms and chains afresh. Keep available
+    # identifiers distinct from positions, also after extracting a subset.
+    for original, atom in zip(item.atoms, tmp_item.atoms(), strict=True):
+        if original.serial is not None:
+            atom.id = str(original.serial)
+    for original, chain in zip(item.chains, tmp_item.chains(), strict=True):
+        if original.chain_id is not None:
+            chain.id = str(original.chain_id)
     tmp_item = extract_openmm_Topology(
         tmp_item, atom_indices=atom_indices, copy_if_all=False, skip_digestion=True
     )

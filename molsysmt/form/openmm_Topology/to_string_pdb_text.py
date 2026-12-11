@@ -44,6 +44,12 @@ def to_string_pdb_text(
     from molsysmt import pyunitwizard as puw
     from molsysmt._private.smonitor import CATALOG
 
+    from ._selection import retained_atoms, retained_coordinates
+
+    atom_indices = retained_atoms(item, atom_indices, to_string_pdb_text)
+    coordinates = retained_coordinates(
+        item, coordinates, atom_indices, to_string_pdb_text
+    )
     if not is_all(atom_indices):
         from . import extract
 

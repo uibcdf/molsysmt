@@ -745,3 +745,82 @@ and empty-selection checks. These include a pre-existing destination that
 must survive a rejected write, the cookbook example and both conversion
 doctests. The runs used pytest-receptor with a single worker and no GPU.
 [Forgejo #29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
+
+## Resident atom axes and native routes
+
+On 11 December 2026, `resident-files-v28` adds seven direct and public
+cases to the profile. MDTraj Trajectory supplies both sequence strings,
+Biopython Seq and SeqRecord, and PDBFixer. OpenMM Modeller supplies System
+and Simulation. This brings the planned inventory to 322 of 590, with 268
+outside the profile. The existing MDTraj to Modeller edge needed a stronger
+test even though it was already counted.
+
+At `5e7703e57` a three-atom control with distinct positions showed eight
+mismatches in twelve permutations per external topology and destination.
+OpenMM and MDTraj projected their inventories in source order while the
+companion coordinates followed the requested order. The two orders can be
+different even when preflight reports chemical equivalence. The new
+[permutation controls](../../tests/conversion_truth/test_resident_inventory_coordinates.py)
+exercise three topology sources, three destinations and two time profiles.
+Each combination checks all twelve nonrepeating selections of size two or
+three against the input. Additional controls cover repeated atoms,
+explicit coordinates, PDBFixer and a selected periodic cell.
+
+The [resident export tests](../../tests/conversion_truth/test_resident_sequence_and_pose_exports.py)
+compare every selected position of reversed pentalanine with its source,
+check mixed sequence subsets and inspect engine parameters. OpenMM
+Modeller and MDTraj Trajectory previously produced coordinate errors up to
+1.5199 nm on routes to Simulation and Modeller respectively. Both now
+reproduce the source positions exactly in these controls.
+
+### Native route experiment
+
+Run `python devtools/scripts/audit_native_conversion_routes.py --pilot`
+from the repository root. The [inventory and decision criteria](../forms_and_conversions.md#choosing-a-native-route)
+distinguish declared graph paths from tested equivalence. The pilot uses the
+first pentalanine structure with synthetic, nonpositional serials and chain
+labels. It reverses the requested order of all 62 atoms. On Linux with
+Python 3.14.10 the following medians were measured in milliseconds over
+three warm calls. These observations describe a small resident workload.
+
+| MDTraj Trajectory destination | Direct | Through MolSys | Through Topology |
+| --- | ---: | ---: | ---: |
+| OpenMM Modeller | 2.54 | 123.46 | Requires coordinates |
+| PDBFixer | 12.63 | 158.54 | Requires coordinates |
+| One-letter sequence | 1.12 | 119.25 | 94.09 |
+| Three-letter sequence | 0.82 | 120.94 | 94.73 |
+| Biopython Seq | 1.10 | 122.91 | 97.52 |
+| Biopython SeqRecord | 1.02 | 119.46 | 95.39 |
+
+All sequence values agreed. For OpenMM Modeller, peak Python allocations
+were 126,279 bytes direct and 280,328 through MolSys. For PDBFixer they
+were 534,835 and 696,889. Both pose routes preserved labels, bond endpoints,
+atom IDs and coordinates in this pilot. Full chemistry was outside its scope.
+PDBFixer through MolSys uses the chain name by default. The direct route
+uses the chain ID. Passing `pdb_chain_id="chain_id"` on the second leg
+preserves the tested one-character IDs.
+
+Before the precision correction, PDBFixer through MolSys introduced up to
+0.00004986 nm of PDB rounding. The adapter now verifies parsed atom count,
+serials and rounding before restoring single-location coordinates and IDs.
+PDB connectivity interpretation remains active. Alternate locations retain
+the parser's choice and precision. Recorda identifies the position source
+and counts restored and parser-only bonds.
+
+Keep thin direct adapters for these measured routes. Reuse their inventory
+and sequence operations across destinations. The next replacement trials
+should prioritize duplicate file parsers and outputs that already materialize
+native data. Require separately measured large-system memory, capability
+and fidelity before changing dispatch. The experiment retires no routes.
+
+### Verification on Linux with Python 3.14.10
+
+The expanded conversion and neighboring checks passed 1,159 cases and
+skipped three PyTraj cases because that optional package was absent.
+A separate run of 2,396 checks loaded two revisions of an OpenMM helper
+during development. Four PDB exports failed to import the new symbol.
+The clean-process rerun covering those four cases passed 324 checks and
+skipped the same three PyTraj cases. The campaigns overlap. The inventory
+count above describes route coverage in the test plan, not a complete
+suite or a release qualification. Tier 1 still has 42 exhaustive preflight
+contracts among 468 direct routes.

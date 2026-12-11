@@ -37,18 +37,11 @@ def to_openmm_Modeller(
         to_openmm_Modeller as openmm_Topology_to_openmm_Modeller,
     )
 
-    from . import get_coordinates_from_atom
-    from .to_openmm_Topology import to_openmm_Topology
+    from ._openmm_pose import selected_pose
 
-    tmp_item = to_openmm_Topology(item, atom_indices=atom_indices, skip_digestion=True)
-    coordinates = get_coordinates_from_atom(
-        item,
-        indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
+    topology, coordinates = selected_pose(
+        item, atom_indices, structure_indices, to_openmm_Modeller
     )
-    tmp_item = openmm_Topology_to_openmm_Modeller(
-        tmp_item, coordinates=coordinates, skip_digestion=True
+    return openmm_Topology_to_openmm_Modeller(
+        topology, coordinates=coordinates, skip_digestion=True
     )
-
-    return tmp_item

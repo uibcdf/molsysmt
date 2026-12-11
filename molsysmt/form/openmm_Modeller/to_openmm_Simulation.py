@@ -78,6 +78,7 @@ def to_openmm_Simulation(
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt.form.openmm_Topology._selection import retained_atoms
     from molsysmt.form.openmm_Topology.to_openmm_Simulation import (
         to_openmm_Simulation as openmm_Topology_to_openmm_Simulation,
     )
@@ -85,6 +86,7 @@ def to_openmm_Simulation(
     from . import get_coordinates_from_atom
     from .to_openmm_Topology import to_openmm_Topology
 
+    atom_indices = retained_atoms(item, atom_indices, to_openmm_Simulation)
     topology = to_openmm_Topology(
         item,
         atom_indices=atom_indices,

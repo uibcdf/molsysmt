@@ -36,10 +36,22 @@ def to_openmm_Modeller(
     from molsysmt import pyunitwizard as puw
 
     from . import extract
+    from ._selection import retained_atoms, retained_coordinates
 
-    tmp_item = extract(
-        item, atom_indices=atom_indices, copy_if_all=False, skip_digestion=True
+    atom_indices = retained_atoms(item, atom_indices, to_openmm_Modeller)
+    coordinates = retained_coordinates(
+        item, coordinates, atom_indices, to_openmm_Modeller
     )
+    tmp_item = extract(
+        item,
+        atom_indices=atom_indices,
+        copy_if_all=box is not None,
+        skip_digestion=True,
+    )
+    if box is not None:
+        from .set import set_box_to_system
+
+        set_box_to_system(tmp_item, value=box[:1])
     positions = puw.convert(coordinates[0], "nm", to_form="openmm.unit")
     tmp_item = Modeller(tmp_item, positions)
 

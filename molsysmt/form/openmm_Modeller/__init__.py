@@ -43,5 +43,12 @@ _convert_to = {
 }
 
 _conversion_opt_kwargs = {
+    "openmm.System": [
+        "non_bonded_cutoff",
+        "rigid_water",
+        "remove_cm_motion",
+        "hydrogen_mass",
+        "flexible_constraints",
+    ],
     "openmm.Simulation": ["collisions_rate", "integration_timestep"],
 }

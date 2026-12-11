@@ -83,8 +83,13 @@ def to_openmm_Context(
         to_openmm_Context as openmm_System_to_openmm_Context,
     )
 
+    from ._selection import retained_atoms, retained_coordinates
     from .to_openmm_System import to_openmm_System
 
+    atom_indices = retained_atoms(item, atom_indices, to_openmm_Context)
+    coordinates = retained_coordinates(
+        item, coordinates, atom_indices, to_openmm_Context
+    )
     system = to_openmm_System(
         item,
         atom_indices=atom_indices,

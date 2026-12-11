@@ -7,6 +7,46 @@ and measurements after saving and reopening it. The second aim is to extend
 what can be measured or modelled with a known accuracy and resource cost.
 The Studio add-on and the coordinated 1.0 review are deferred.
 
+## Consolidation after the 11 December audit
+
+The audit of `5e7703e57` found a silent atom correspondence error on apparently
+successful conversions. These are priorities for development after the
+source tag. They do not schedule another release.
+
+1. **Atom identity and geometry.** The first corrections cover OpenMM and
+   MDTraj inventories, composed structures, selected poses and PDBFixer.
+   See the [permutation experiment](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-atom-axes-and-native-routes).
+   Next extend those checks to file handlers, off-axis references, explicit
+   boxes, velocities, state-specific chemistry and reopened outputs. Include
+   empty axes and a negative control with swapped positions under unchanged
+   atom labels. Track execution and semantic fidelity separately.
+2. **Conversion architecture.** Evaluate a native hub before writing a new
+   external converter. The [route pilot](forms_and_conversions.md#choosing-a-native-route)
+   compares six destinations. Continue with the external pairs that already
+   have two registered native legs. Audit streaming, exact external metadata
+   and engine state individually. Retain public adapters until a replacement
+   has equivalent behavior and documented cost.
+3. **Scientific evidence.** Keep the [generated matrix](scientific_evidence_matrix.md)
+   synchronized with the public inventory. Extend independent oracles beyond
+   construction success, starting with torsions, overlap exclusions,
+   stereochemistry and OpenMM construction defaults. Keep the Collantes ECI
+   and ISA discrepancies open until their numerical conventions and source
+   tables can be established.
+4. **Preservation and reproducibility.** Check edits for ownership,
+   observational columns and failure atomicity under
+   [#632](https://git.uibcdf.org/MolI/molsysmt/issues/632) and
+   [#633](https://git.uibcdf.org/MolI/molsysmt/issues/633). Extend
+   [Recorda coverage](recorda_provenance.md) to declined assignments, losses
+   and effective budgets. Measure memory on realistic trajectories alongside
+   small resident controls before recommending default paths.
+5. **Modeling and independent reception.** Keep hidden experimental segments,
+   negative controls and limitations in loop benchmarks. Validate side-chain
+   proposals independently of protocol admission. The steric screen landed
+   in [#737](https://git.uibcdf.org/MolI/molsysmt/issues/737) at `fd8c83ba5`
+   and complete rotamers in [#738](https://git.uibcdf.org/MolI/molsysmt/issues/738)
+   at `cafa97c5b`. Parameterized assessment remains separate under
+   [MolSysSuite #140](https://git.uibcdf.org/MolI/MolSysSuite/issues/140).
+
 ## Resume after the 5 December pause
 
 Use Forgejo `main` as the development baseline. At the pause, the verified

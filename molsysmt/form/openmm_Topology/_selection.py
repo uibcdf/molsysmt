@@ -1,38 +1,29 @@
-"""Select unique atoms in the order of a resident OpenMM topology."""
+"""Select unique atoms in source order for openmm inventories."""
 
-from molsysmt._private.smonitor import ArgumentError
-from molsysmt._private.variables import is_all
+from molsysmt._private.resident_inventory import retained_atoms as _retained_atoms
 
 
 def retained_atoms(item, indices, caller):
-    from molsysmt._recorda import (
-        _recorded_indices,
-        captures_outputs,
-        record_conversion_result,
-    )
-    from molsysmt.basic._index_validation import validate_element_indices
+    return _retained_atoms(item, indices, caller, provider="openmm")
 
-    if indices is None:
+
+def retained_coordinates(topology, coordinates, retained, caller):
+    """Match either full input coordinates or an already gathered companion."""
+    from molsysmt._private.smonitor import ArgumentError
+    from molsysmt._private.variables import is_all
+
+    if coordinates is None:
+        return None
+    if not len(coordinates):
         raise ArgumentError(
-            "atom_indices",
-            caller=caller,
-            message="Supply atom positions, an empty selection, or 'all'.",
+            "coordinates", caller=caller, message="Supply a coordinate structure."
         )
-    topology = getattr(item, "topology", item)
-    indices = validate_element_indices(
-        topology,
-        indices,
-        "atom",
-        "atom_indices",
-        caller,
-        count_getter=lambda _: topology.getNumAtoms(),
+    if coordinates.shape[1] == topology.getNumAtoms():
+        return coordinates if is_all(retained) else coordinates[:, retained, :]
+    if not is_all(retained) and coordinates.shape[1] == len(retained):
+        return coordinates
+    raise ArgumentError(
+        "coordinates",
+        caller=caller,
+        message="Supply one position per source atom or per retained atom in source order.",
     )
-    atoms = indices if is_all(indices) else sorted(set(indices))
-    if captures_outputs():
-        record_conversion_result(
-            "openmm_inventory",
-            source_atom_indices=_recorded_indices(atoms),
-            n_atoms=topology.getNumAtoms() if is_all(atoms) else len(atoms),
-            order="unique_in_topology_order",
-        )
-    return atoms

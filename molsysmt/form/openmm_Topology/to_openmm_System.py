@@ -85,6 +85,11 @@ def to_openmm_System(
     .. versionadded:: 1.0.0
     """
 
+    from .extract import extract
+
+    item = extract(
+        item, atom_indices=atom_indices, copy_if_all=False, skip_digestion=True
+    )
     return _parameterize_topology(
         item,
         forcefield=forcefield,
@@ -114,6 +119,8 @@ def _parameterize_topology(
     cutoff_distance=None,
     rigid_water=None,
     remove_cm_motion=True,
+    hydrogen_mass=None,
+    flexible_constraints=False,
 ):
     import openmm
     from openmm import app
@@ -204,6 +211,10 @@ def _parameterize_topology(
                 f"Explicit OpenMM templates do not match group indices {unmatched}."
             )
     options = {"residueTemplates": residue_templates} if residue_templates else {}
+    if hydrogen_mass is not None:
+        options["hydrogenMass"] = hydrogen_mass
+    if flexible_constraints:
+        options["flexibleConstraints"] = True
     if cutoff_distance is not None:
         import numpy as np
 
@@ -214,7 +225,9 @@ def _parameterize_topology(
             raise ArgumentError("cutoff_distance", caller=caller)
         if non_bonded_method == app.NoCutoff:
             raise ArgumentConflictError(
-                "cutoff_distance", "non_bonded_method", caller=caller,
+                "cutoff_distance",
+                "non_bonded_method",
+                caller=caller,
                 reason="A nonbonded cutoff requires a cutoff-based method.",
             )
         options["nonbondedCutoff"] = float(cutoff) * openmm.unit.nanometer

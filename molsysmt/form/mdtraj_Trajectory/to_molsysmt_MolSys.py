@@ -29,12 +29,9 @@ def to_molsysmt_MolSys(
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt._private.variables import is_all
+    from molsysmt.form.mdtraj_Topology._selection import retained_atoms
 
-    # Match the canonical native topology order across every source domain.
-    if not is_all(atom_indices):
-        atom_indices = sorted(atom_indices)
-
+    atom_indices = retained_atoms(item, atom_indices, to_molsysmt_MolSys)
     from molsysmt.form.mdtraj_Topology._read_native import read_native
     from molsysmt.form.mdtraj_Trajectory.to_molsysmt_Structures import (
         to_molsysmt_Structures,

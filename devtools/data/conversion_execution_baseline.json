@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v27",
+  "profile": "resident-files-v28",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -339,13 +339,8 @@
     "mdtraj.Trajectory": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "biopython.Seq",
-        "biopython.SeqRecord",
-        "pdbfixer.PDBFixer",
         "pytraj.Topology",
-        "pytraj.Trajectory",
-        "string:amino_acids_1",
-        "string:amino_acids_3"
+        "pytraj.Trajectory"
       ]
     },
     "mdtraj.XTCTrajectoryFile": {
@@ -495,13 +490,6 @@
         "molsysmt.Topology",
         "openmm.GromacsTopFile",
         "openmm.Topology"
-      ]
-    },
-    "openmm.Modeller": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "openmm.Simulation",
-        "openmm.System"
       ]
     },
     "openmm.System": {
@@ -819,6 +807,26 @@
       "openmm.Topology"
     ],
     [
+      "mdtraj.Trajectory",
+      "biopython.Seq"
+    ],
+    [
+      "mdtraj.Trajectory",
+      "biopython.SeqRecord"
+    ],
+    [
+      "mdtraj.Trajectory",
+      "pdbfixer.PDBFixer"
+    ],
+    [
+      "mdtraj.Trajectory",
+      "string:amino_acids_1"
+    ],
+    [
+      "mdtraj.Trajectory",
+      "string:amino_acids_3"
+    ],
+    [
       "openmm.AmberInpcrdFile",
       "molsysmt.Structures"
     ],
@@ -865,6 +873,14 @@
     [
       "openmm.GromacsTopFile",
       "molsysmt.MolSys"
+    ],
+    [
+      "openmm.Modeller",
+      "openmm.Simulation"
+    ],
+    [
+      "openmm.Modeller",
+      "openmm.System"
     ],
     [
       "openmm.Modeller",

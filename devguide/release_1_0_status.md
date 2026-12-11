@@ -9,8 +9,12 @@ verified fixes for MDTraj topology dispatch, empty native structure axes
 and periodic pose selection during composed PDBFixer import. The
 [runtime controls](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#openmm-runtime-exports)
 also verified preservation of velocities and particle correspondence in
-Simulation, Context and State exports. The conversion inventory still has
-275 routes outside the execution profile. Independent runtime copies remain
+Simulation, Context and State exports. The
+[resident correspondence audit](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-atom-axes-and-native-routes)
+found that a nonmonotonic selection could misassign coordinates even when
+chemical preflight reported equivalence. The new controls compare each
+selected atom with its source coordinates. The inventory still has
+268 routes outside the execution profile. Independent runtime copies remain
 open under [#71](https://git.uibcdf.org/MolI/molsysmt/issues/71).
 
 On 2 December 2026 the maintainer chose **MolSysMT 0.24.0** as the next

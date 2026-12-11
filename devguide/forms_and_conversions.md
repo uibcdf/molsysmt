@@ -3,6 +3,45 @@
 This document defines the current adapter and conversion contract. Historical
 adapter implementation notes are archived under `archive/assessments/`.
 
+## Choosing a native route
+
+Check the smallest compatible native domain before adding a new converter.
+Use Topology for stable inventory, Structures for coordinate series,
+ChemicalStates for chemical assignments with sufficient context and MolSys
+for joined domains. Supply additional context explicitly.
+
+Run `python devtools/scripts/audit_native_conversion_routes.py --routes`
+for the graph. It counts nonidentity pairs with neither endpoint in the
+`molsysmt.` namespace. On 11 December, 162 of 230 such edges had at least one
+two-step path through the four domains. MolSys accounted for 159, Topology for
+94, Structures for 11 and ChemicalStates for zero. Paths can overlap.
+Reachability leaves required arguments, dependencies, loss and runtime
+behavior untested.
+
+Use `--pilot --repetitions 3` to compare public routes from MDTraj. Each
+variant starts from the same original trajectory. Apply the selection on the
+first leg only. The second receives the retained axes. The script measures
+median elapsed time after warmup and a separate Python allocation peak.
+Backend allocations and process RSS need separate measurements.
+See the [execution report](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-atom-axes-and-native-routes).
+
+Prefer a shared native implementation when both legs preserve the contract
+and resource costs are acceptable. Direct adapters can delegate to an
+existing inventory or engine operation. Keep them for measured cost,
+streaming, or information that a native projection cannot retain. Before
+retiring a route, compare each path with its source independently. Check
+labels and IDs, bond endpoints and metadata, chemical-state assignments,
+structure order, time, boxes, precision, units, ownership, inference and
+diagnostics. Include serialization, Recorda and dependencies where applicable.
+
+OpenMM and MDTraj resident inventories retain each selected atom once in
+source order. A companion array follows that order. Independent structure
+indices can still repeat. OpenMM coordinate arguments can describe the full
+source or an already gathered population in source order. The MDTraj topology
+constructor requires a full input axis, so composition projects its topology
+to the already gathered population before construction. Coordinate-only
+queries retain their own order and multiplicity contracts.
+
 ## Form adapter contract
 
 Form adapters live under `molsysmt/form/`. Each adapter module defines:

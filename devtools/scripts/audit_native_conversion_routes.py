@@ -1,0 +1,232 @@
+"""Inventory native two-step paths and compare selected routes on a common source.
+
+The inventory identifies graph paths only. The optional pilot runs specific
+conversions through the public API and checks the results against the source.
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from statistics import median
+from time import perf_counter_ns
+
+HUBS = (
+    "molsysmt.MolSys",
+    "molsysmt.Topology",
+    "molsysmt.ChemicalStates",
+    "molsysmt.Structures",
+)
+
+
+def possible_hubs(graph):
+    """Return only non-native, non-identity edges, including those without a path."""
+    return {
+        (source, target): [
+            hub for hub in HUBS if (source, hub) in graph and (hub, target) in graph
+        ]
+        for source, target in sorted(graph)
+        if source != target
+        and not source.startswith("molsysmt.")
+        and not target.startswith("molsysmt.")
+    }
+
+
+def inventory(graph):
+    paths = possible_hubs(graph)
+    return dict(
+        declared=len(graph),
+        external=len(paths),
+        with_native_path=sum(bool(v) for v in paths.values()),
+        by_hub={hub: sum(hub in v for v in paths.values()) for hub in HUBS},
+        routes=[
+            dict(source=s, target=t, possible_hubs=h) for (s, t), h in paths.items()
+        ],
+    )
+
+
+def _measure(function, repetitions):
+    import tracemalloc
+
+    function()
+    times = []
+    for _ in range(repetitions):
+        start = perf_counter_ns()
+        result = function()
+        times.append((perf_counter_ns() - start) / 1e6)
+        del result
+    tracemalloc.start()
+    try:
+        result = function()
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    return result, dict(median_ms=round(median(times), 3), python_peak_bytes=peak)
+
+
+def _pose_facts(item, source, indices):
+    import numpy as np
+    from openmm import unit
+
+    positions = np.array(item.positions.value_in_unit(unit.nanometer))
+    labels = [(atom.name, atom.residue.name) for atom in item.topology.atoms()]
+    expected = [
+        (source.topology.atom(i).name, source.topology.atom(i).residue.name)
+        for i in indices
+    ]
+    selected = {index: i for i, index in enumerate(indices)}
+    expected_bonds = {
+        tuple(sorted((selected[a.index], selected[b.index])))
+        for a, b in source.topology.bonds
+        if a.index in selected and b.index in selected
+    }
+    actual_bonds = {tuple(sorted((a.index, b.index))) for a, b in item.topology.bonds()}
+    reference = source.xyz[0, indices]
+    box = item.topology.getPeriodicBoxVectors()
+    basis = source.unitcell_vectors
+    cell_matches = (box is None and basis is None) or (
+        box is not None
+        and basis is not None
+        and np.allclose(box.value_in_unit(unit.nanometer), basis[0], rtol=0, atol=1e-6)
+    )
+    atoms = list(item.topology.atoms())
+    atom_ids = [str(a.id) for a in atoms]
+    source_ids = [str(source.topology.atom(i).serial) for i in indices]
+    return dict(
+        atom_ids_match=atom_ids == source_ids
+        if all(source.topology.atom(i).serial is not None for i in indices)
+        else None,
+        chain_ids_match=[a.residue.chain.id for a in atoms]
+        == [source.topology.atom(i).residue.chain.chain_id for i in indices],
+        labels_match=labels == expected,
+        bonds_match=expected_bonds == actual_bonds,
+        box_matches=bool(cell_matches),
+        coordinates_exact=np.array_equal(reference, positions),
+        max_coordinate_error_nm=float(np.max(np.abs(reference - positions)))
+        if reference.shape == positions.shape
+        else None,
+    )
+
+
+def pilot(repetitions):
+    import platform
+
+    import mdtraj
+    import openmm
+
+    import molsysmt as msm
+
+    source = msm.convert(
+        msm.systems["pentalanine"]["traj_pentalanine.h5msm"],
+        to_form="mdtraj.Trajectory",
+        structure_indices=[0],
+    )
+    # Deliberately distinguish atom identifiers from positions. A missing or
+    # repeated serial cannot witness whether a route regenerated identifiers.
+    for atom in source.topology.atoms:
+        atom.serial = 901 + 3 * atom.index
+    for chain in source.topology.chains:
+        chain.chain_id = chr(ord("K") + chain.index)
+    expected = source.xyz.copy()
+    selection = list(reversed(range(source.n_atoms)))
+    targets = {
+        "openmm.Modeller": None,
+        "pdbfixer.PDBFixer": None,
+        "string:amino_acids_1": "AAAAA",
+        "string:amino_acids_3": "AceAlaAlaAlaAlaAlaNme",
+        "biopython.Seq": "AAAAA",
+        "biopython.SeqRecord": "AAAAA",
+    }
+    rows = []
+    for target, sequence in targets.items():
+        hubs = [None, "molsysmt.MolSys"]
+        if sequence is not None:
+            hubs.append("molsysmt.Topology")
+        for hub in hubs:
+
+            def run(hub=hub, target=target):
+                if hub is None:
+                    return msm.convert(source, to_form=target, selection=selection)
+                return msm.convert(
+                    msm.convert(source, to_form=hub, selection=selection),
+                    to_form=target,
+                )
+
+            try:
+                result, metrics = _measure(run, repetitions)
+                facts = (
+                    _pose_facts(result, source, sorted(selection))
+                    if sequence is None
+                    else dict(
+                        sequence_matches=str(getattr(result, "seq", result)) == sequence
+                    )
+                )
+                rows.append(dict(target=target, via=hub, **metrics, **facts))
+            except Exception as error:
+                rows.append(
+                    dict(
+                        target=target,
+                        via=hub,
+                        error=type(error).__name__,
+                        detail=str(error)[:300],
+                    )
+                )
+            if (
+                not (source.xyz == expected).all()
+                or any(
+                    atom.serial != 901 + 3 * atom.index
+                    for atom in source.topology.atoms
+                )
+                or any(
+                    chain.chain_id != chr(ord("K") + chain.index)
+                    for chain in source.topology.chains
+                )
+            ):
+                raise RuntimeError(
+                    "Conversion modified the trajectory used for subsequent routes."
+                )
+    return dict(
+        source="mdtraj.Trajectory",
+        fixture="traj_pentalanine.h5msm",
+        structure_index=0,
+        selection="all atoms reversed",
+        identifiers="synthetic atom serials 901 + 3*i and chain labels from K",
+        atoms=source.n_atoms,
+        repetitions=repetitions,
+        python=platform.python_version(),
+        mdtraj=mdtraj.__version__,
+        openmm=openmm.__version__,
+        rows=rows,
+    )
+
+
+def main():
+    if __package__ in (None, ""):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from devtools.scripts.audit_conversion_execution import declared_edges
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--routes",
+        action="store_true",
+        help="Include every external edge in the inventory.",
+    )
+    parser.add_argument(
+        "--pilot",
+        action="store_true",
+        help="Measure selected public routes on pentalanine.",
+    )
+    parser.add_argument("--repetitions", type=int, default=3)
+    args = parser.parse_args()
+    if args.repetitions < 1:
+        parser.error("Specify a positive number of repetitions.")
+    result = inventory(declared_edges())
+    if not args.routes:
+        result.pop("routes")
+    if args.pilot:
+        result["pilot"] = pilot(args.repetitions)
+    print(json.dumps(result, indent=2, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()

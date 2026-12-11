@@ -1,7 +1,12 @@
+from depdigest import dep_digest
+
 from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="mdtraj.Trajectory")
+@dep_digest("mdtraj")
+@dep_digest("openmm")
+@dep_digest("pdbfixer")
 def to_pdbfixer_PDBFixer(
     item, atom_indices="all", structure_indices="all", skip_digestion=False
 ):
@@ -29,22 +34,15 @@ def to_pdbfixer_PDBFixer(
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.openmm_Topology.to_openmm_Topology import to_openmm_Topology
     from molsysmt.form.openmm_Topology.to_pdbfixer_PDBFixer import (
         to_pdbfixer_PDBFixer as openmm_Topology_to_pdbfixer_PDBFixer,
     )
 
-    from . import get_coordinates_from_atom
+    from ._openmm_pose import selected_pose
 
-    tmp_item = to_openmm_Topology(item, atom_indices=atom_indices, skip_digestion=True)
-    coordinates = get_coordinates_from_atom(
-        item,
-        indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
+    topology, coordinates = selected_pose(
+        item, atom_indices, structure_indices, to_pdbfixer_PDBFixer
     )
-    tmp_item = openmm_Topology_to_pdbfixer_PDBFixer(
-        tmp_item, coordinates=coordinates, skip_digestion=True
+    return openmm_Topology_to_pdbfixer_PDBFixer(
+        topology, coordinates=coordinates, skip_digestion=True
     )
-
-    return tmp_item

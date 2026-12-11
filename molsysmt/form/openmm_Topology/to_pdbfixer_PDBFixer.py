@@ -2,7 +2,6 @@ from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import ArgumentError
-from molsysmt._private.variables import is_all
 
 
 @arg_digest(form="openmm.Topology")
@@ -75,14 +74,7 @@ def to_pdbfixer_PDBFixer(
             ),
         )
 
-    positions = coordinates[0]
-    if len(positions) == item.getNumAtoms():
-        if not is_all(retained):
-            positions = positions[retained]
-    elif is_all(retained) or len(positions) != len(retained):
-        raise ArgumentError(
-            "coordinates",
-            caller=caller,
-            message="Supply one position per source atom or per retained atom in source order.",
-        )
+    from ._selection import retained_coordinates
+
+    positions = retained_coordinates(item, coordinates, retained, caller)[0]
     return from_selected_openmm(item, retained, positions, caller)
