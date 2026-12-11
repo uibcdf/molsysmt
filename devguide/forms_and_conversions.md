@@ -163,6 +163,24 @@ H5MSM stores the primary array and sparse alternatives
 without inventing missing values. The owning regression is
 `tests/form/mmcif_PdbxContainers_DataContainer/test_primary_occupancy.py`.
 
+### CIF atom identifiers
+
+Native conversion uses each usable author atom or component name and falls back
+to the corresponding label in the same atom-site row. Undefined values include
+blank fields, `?`, and `.`. If both names are unavailable, `FormatError` names
+the source atom ID and the two fields. The native atom axis retains the spelling
+of `_atom_site.id` for each kept site, including leading zeros and text IDs.
+Residue IDs retain their author spelling with the existing insertion-code suffix.
+Chain IDs and names continue to use `label_asym_id` and `auth_asym_id`, respectively.
+
+Polymer classification uses the declared polymer type and sequence rows.
+For a non-polymer entity, `pdbx_entity_nonpoly.comp_id` takes precedence over
+`pdbx_nonpoly_scheme.mon_id`. The scheme can identify a component when the
+entity-level category omits it. An absent or ambiguous component declaration
+raises `FormatError`.
+
+Guard: `tests/form/mmcif_PdbxContainers_DataContainer/test_atom_site_identifiers.py`.
+
 ### Deposited CIF model labels
 
 The shared DataContainer reader and structural getter retain exact

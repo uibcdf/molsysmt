@@ -46,6 +46,7 @@ returns the source for a valid full set unless `copy_if_all=True`, whereas the
 form-agnostic `msm.extract()` defaults to copying. See {ref}`Tutorial_Extract`.
 
 - **String Identifier Invariant**: All element IDs (`atom_id`, `group_id`, `molecule_id`, `entity_id`, `chain_id`) are strictly normalized and stored as **string** representations.
+- **CIF Source Identifiers**: Each retained atom carries its source `_atom_site.id`, including leading zeros. This lets you join native atom observations to source tables keyed by that ID. See {ref}`the shared CIF reader <Tutorial_Form_mmcif_PdbxContainers_DataContainer>`.
 - **Hierarchical Index Links**: Structural parent-child relationships use integer 0-indexed vectors (`group_index`, `chain_index`, `molecule_index`, `entity_index`).
 - **Chain Labels During Addition**: With `keep_ids=True`, native addition preserves explicit chain IDs and names, even when two chains share a label. Incoming positional chain indices are offset independently. `keep_ids=False` regenerates local IDs.
 - **Fast Selections**: Optimized for zero-overhead Boolean evaluation by MolSysMT's internal selection parser.

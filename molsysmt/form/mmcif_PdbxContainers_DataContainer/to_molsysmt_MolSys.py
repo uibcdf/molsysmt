@@ -13,6 +13,22 @@ from molsysmt._private.smonitor import (
 
 # https://mmcif.wwpdb.org/dictionaries/mmcif_pdbx_v50.dic/Index/
 
+_CALLER = "molsysmt.form.mmcif_PdbxContainers_DataContainer.to_molsysmt_MolSys"
+
+
+def _atom_site_name(record, columns, field, atom_id):
+    author, label = f"auth_{field}", f"label_{field}"
+    for name in (author, label):
+        index = columns.get(name)
+        if index is not None:
+            value = record[index]
+            if value is not None and str(value).strip() not in {"", ".", "?"}:
+                return value
+    raise FormatError(
+        reason=f"_atom_site.id {atom_id!r} has neither a usable {author} nor {label}.",
+        caller=_CALLER,
+    )
+
 
 @arg_digest(form="mmcif.PdbxContainers.DataContainer")
 def to_molsysmt_MolSys(
@@ -54,7 +70,8 @@ def to_molsysmt_MolSys(
     FormatError
         If an assembly generator has an empty operation factor or more than
         two operation factors, which this reader cannot interpret, or source
-        model labels are partly missing, invalid or conflicting.
+        model labels are partly missing, invalid or conflicting. Also raised
+        for unusable atom or component names and for unidentified non-polymers.
 
     Notes
     -----
@@ -67,7 +84,10 @@ def to_molsysmt_MolSys(
     All variants and their original observations remain in ``alternate_location``.
     Deposited deuterium and tritium element symbols are represented as
     hydrogen with isotope mass number 2 or 3 on the native atom axis.
-    The deposited atom names, IDs and coordinates are retained.
+    Each atom and component name uses the author value when available and the
+    label value otherwise. Native atom IDs retain the source ``_atom_site.id``
+    spelling for each retained site. Non-polymer components can be read from
+    ``pdbx_nonpoly_scheme`` when absent from ``pdbx_entity_nonpoly``.
 
     Deposited atom_site.pdbx_PDB_model_num spelling is retained as string
     structure_id values on the existing ascending numeric model axis. Selected
@@ -148,7 +168,7 @@ def to_molsysmt_MolSys(
     n_atoms = len(item.getObj("atom_site").data)
 
     atom_name = np.empty(n_atoms, dtype=object)
-    atom_id = np.empty(n_atoms, dtype=int)
+    atom_id = np.empty(n_atoms, dtype=object)
     atom_type = np.empty(n_atoms, dtype=object)
     formal_charge = [pd.NA] * n_atoms
 
@@ -166,7 +186,7 @@ def to_molsysmt_MolSys(
     group_index_to_atom_indices = {}
 
     group_name = []
-    group_id = []
+    source_group_ids = []
 
     chain_name = []
     chain_id = []
@@ -188,9 +208,12 @@ def to_molsysmt_MolSys(
     chain_index_to_entity_index = []
 
     for atom_index, atom_record in enumerate(item.getObj("atom_site").data):
-        atom_id[atom_index] = atom_record[index_att["id"]]
+        source_atom_id = str(atom_record[index_att["id"]])
+        atom_id[atom_index] = source_atom_id
         atom_type[atom_index] = atom_record[index_att["type_symbol"]].upper()
-        atom_name[atom_index] = atom_record[index_att["auth_atom_id"]]
+        atom_name[atom_index] = _atom_site_name(
+            atom_record, index_att, "atom_id", source_atom_id
+        )
         if "pdbx_formal_charge" in index_att:
             charge = atom_record[index_att["pdbx_formal_charge"]]
             if str(charge).strip() not in {"", ".", "?"}:
@@ -208,7 +231,9 @@ def to_molsysmt_MolSys(
         b_factor[0, atom_index] = atom_record[index_att["B_iso_or_equiv"]]
 
         aux_group_id = atom_record[index_att["auth_seq_id"]]
-        aux_group_name = atom_record[index_att["auth_comp_id"]]
+        aux_group_name = _atom_site_name(
+            atom_record, index_att, "comp_id", source_atom_id
+        )
         aux_chain_id = atom_record[index_att["label_asym_id"]]
         aux_chain_name = atom_record[index_att["auth_asym_id"]]
         aux_entity_id = str(atom_record[index_att["label_entity_id"]])
@@ -245,7 +270,7 @@ def to_molsysmt_MolSys(
         ):
             group_index += 1
             group_name.append(aux_group_name)
-            group_id.append(aux_group_id)
+            source_group_ids.append(aux_group_id)
             chain_index_to_group_indices[chain_index].append(group_index)
             group_index_to_atom_indices[group_index] = []
             former_group_id = aux_group_id
@@ -258,10 +283,7 @@ def to_molsysmt_MolSys(
         group_index_to_atom_indices[group_index].append(atom_index)
 
     group_name = np.array(group_name, dtype="object")
-    if with_insertions:
-        group_id = np.array(group_id, dtype="object")
-    else:
-        group_id = np.array(group_id, dtype=int)
+    group_id = np.array(source_group_ids, dtype=object if with_insertions else int)
     chain_name = np.array(chain_name, dtype="object")
     chain_id = np.array(chain_id, dtype="object")
     entity_id = np.array(entity_id, dtype=object)
@@ -306,8 +328,6 @@ def to_molsysmt_MolSys(
 
             aux_dict = {}
             aux_dict["poly_type"] = record[index_att["type"]]
-            aux_dict["amino_acids_1"] = record[index_att["pdbx_seq_one_letter_code"]]
-            aux_dict["chain_name"] = record[index_att["pdbx_strand_id"]].split(",")
             aux_dict["seq"] = []
             aux_entity_polymer_type[entity_index] = aux_dict
 
@@ -342,25 +362,39 @@ def to_molsysmt_MolSys(
 
     ### entity_non_poly
 
-    if item.exists("pdbx_entity_nonpoly"):
-        index_att = {
-            jj: ii
-            for ii, jj in enumerate(
-                item.getObj("pdbx_entity_nonpoly").getAttributeList()
-            )
-        }
-
-        for record in item.getObj("pdbx_entity_nonpoly").data:
-            entity_id_value = str(record[index_att["entity_id"]])
-            if entity_id_value not in entity_id_to_entity_index:
-                continue
-            entity_index = entity_id_to_entity_index[entity_id_value]
-
-            aux_dict = {}
-            comp_id = record[index_att["comp_id"]]
-            aux_dict["comp_id"] = comp_id
-            aux_dict["comp_type"] = aux_chem_comp_dict[comp_id]
-            aux_entity_non_polymer_type[entity_index] = aux_dict
+    non_polymer_entities = {
+        entity_id[index]: index
+        for index, record in enumerate(represented_entity_records)
+        if record[entity_attributes["type"]] == "non-polymer"
+    }
+    for category_name, component_field in (
+        ("pdbx_entity_nonpoly", "comp_id"),
+        ("pdbx_nonpoly_scheme", "mon_id"),
+    ):
+        category = item.getObj(category_name)
+        if category is None:
+            continue
+        columns = {name: index for index, name in enumerate(category.getAttributeList())}
+        components = {}
+        for record in category.data:
+            source_id = str(record[columns["entity_id"]])
+            entity_index = non_polymer_entities.get(source_id)
+            if entity_index is not None and entity_index not in aux_entity_non_polymer_type:
+                components.setdefault(entity_index, set()).add(
+                    record[columns[component_field]]
+                )
+        for entity_index, component_ids in components.items():
+            if len(component_ids) != 1 or not component_ids <= aux_chem_comp_dict.keys():
+                raise FormatError(
+                    reason=f"{category_name} does not identify a single chem_comp entry "
+                    f"for non-polymer entity {entity_id[entity_index]!r}.",
+                    caller=_CALLER,
+                )
+            comp_id = component_ids.pop()
+            aux_entity_non_polymer_type[entity_index] = {
+                "comp_id": comp_id,
+                "comp_type": aux_chem_comp_dict[comp_id],
+            }
 
     ### entity_branched
 
@@ -415,6 +449,12 @@ def to_molsysmt_MolSys(
                     case _:
                         aux_entity_type = "unknown"
             case "non-polymer":
+                if entity_index not in aux_entity_non_polymer_type:
+                    raise FormatError(
+                        reason=f"Non-polymer entity {entity_id[entity_index]!r} has no "
+                        "component declaration in pdbx_entity_nonpoly or pdbx_nonpoly_scheme.",
+                        caller=_CALLER,
+                    )
                 match aux_entity_non_polymer_type[entity_index]["comp_type"]:
                     case "D-saccharide, beta linking":
                         aux_entity_type = "polysaccharide"
@@ -1015,7 +1055,7 @@ def to_molsysmt_MolSys(
         )
 
     tmp_item.topology.groups["group_name"] = group_name
-    tmp_item.topology.groups["group_id"] = group_id
+    tmp_item.topology.groups["group_id"] = pd.array(source_group_ids, dtype="string")
     tmp_item.topology.groups["molecule_index"] = molecule_index_from_group
 
     tmp_item.topology.molecules["molecule_name"] = molecule_name
