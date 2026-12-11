@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 196 |
+| experimental | 197 |
 | outside-contract | 13 |
 | deprecated lifecycle | 0 |
 
@@ -217,6 +217,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.build.project_atom_names` | experimental | active | 1.0.0 |
 | `molsysmt.build.reconcile_protonation` | experimental | active | 1.0.0 |
 | `molsysmt.build.remove_overlapping_molecules` | experimental | active | pre-1.0 |
+| `molsysmt.build.sample_side_chain_rotamers` | experimental | active | pre-1.0 |
 | `molsysmt.build.solvate` | experimental | active | pre-1.0 |
 | `molsysmt.build.solve_atoms_with_alternate_location` | experimental | active | pre-1.0 |
 

@@ -104,6 +104,12 @@ class StericScreen:
                 "molecular_system", caller=_CALLER, message="Supply a native MolSys."
             )
         index = structure_index
+        if system.structures is None or system.structures.coordinates is None:
+            raise ArgumentError(
+                "molecular_system",
+                caller=_CALLER,
+                message="Supply Cartesian coordinates.",
+            )
         if index < 0 or index >= system.structures.n_structures:
             raise ArgumentError("structure_index", value=index, caller=_CALLER)
         state = _nullable(system._get_structure_chemical_state_indices([index])[0], int)

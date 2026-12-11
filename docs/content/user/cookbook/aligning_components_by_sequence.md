@@ -188,6 +188,28 @@ assert screen["witnesses"][0]["distance_nm"] == 0
 Keep the report with the placed geometry. A missing radius makes coverage
 partial. The calling protocol decides how much overlap is acceptable.
 
+## Inspect alternative side chains
+
+Supply a whole Cartesian structure with the interacting groups present.
+First inspect the baseline. Explicit permission generates separate copies.
+
+```python
+peptide = msm.build.build_peptide("AceSerSerNme")
+initial = msm.build.sample_side_chain_rotamers(peptide, [1, 2])
+assert initial["molecular_systems"] == []
+trial = msm.build.sample_side_chain_rotamers(
+    peptide, [1, 2], move_existing=True, max_attempts=5,
+)
+assert trial["report"]["baseline"] == initial["report"]["baseline"]
+assert trial["report"]["budget_exhausted"]
+for pose, evidence in zip(trial["molecular_systems"], trial["report"]["candidates"]):
+    assert evidence["changed_atom_indices"]
+    assert evidence["chirality_preserved"]
+```
+
+Review the original and each candidate with the same interface selections.
+A change in local overlap count alone cannot establish binding quality.
+
 :::{seealso}
 :class: dropdown
 

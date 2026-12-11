@@ -83,7 +83,24 @@ def _boolean(value, name, caller):
     raise ArgumentError(name, value=value, caller=caller)
 
 
+def _groups(group_indices, caller=None):
+    axis = flat_axis(group_indices, "group_indices", caller)
+    if not isinstance(axis, np.ndarray) or not len(axis) or len(set(axis)) != len(axis):
+        raise ArgumentError("group_indices", value=group_indices, caller=caller)
+    return axis.tolist()
+
+
 ARGUMENT_DIGESTERS = {
+    "group_indices": _groups,
+    "move_existing": lambda move_existing, caller=None: _boolean(
+        move_existing, "move_existing", caller
+    ),
+    "max_attempts": lambda max_attempts, caller=None: _integer(
+        max_attempts, "max_attempts", caller, 1
+    ),
+    "max_candidates": lambda max_candidates, caller=None: _integer(
+        max_candidates, "max_candidates", caller, 1
+    ),
     "molecular_system": digest_molecular_system,
     "selection": lambda selection, caller=None: _axis(selection, "selection", caller),
     "selection_2": lambda selection_2, caller=None: _axis(

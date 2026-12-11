@@ -137,6 +137,7 @@ after reviewing each operation's claim and available evidence.
 - `molsysmt.build.project_atom_names`
 - `molsysmt.build.reconcile_protonation`
 - `molsysmt.build.remove_overlapping_molecules`
+- `molsysmt.build.sample_side_chain_rotamers`
 - `molsysmt.build.solvate`
 - `molsysmt.build.solve_atoms_with_alternate_location`
 - `molsysmt.chemical_states.get_atom_correspondences`

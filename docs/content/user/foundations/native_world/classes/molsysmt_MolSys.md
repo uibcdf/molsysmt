@@ -759,3 +759,8 @@ See {ref}`Tutorial_Permute_Atoms` for supported domains and memory limits.
 assigned chemical state for stored bond exclusions. Pair indices always refer
 to the supplied MolSys. A change in atom order requires a corresponding map
 when reusing a selection or exception list.
+
+{func}`molsysmt.build.sample_side_chain_rotamers` preserves the source atom,
+group and chain axes. The baseline and all proposals refer to the same stored
+chemistry. Only the explicitly requested alternative copies can differ in
+side-chain coordinates.

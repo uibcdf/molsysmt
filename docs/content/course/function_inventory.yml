@@ -4,6 +4,12 @@ molsysmt.structure.get_steric_overlaps:
   summary: "Measures signed radius overlaps on the original atom axes."
   doc_ref: "{func}`molsysmt.structure.get_steric_overlaps`"
 
+molsysmt.build.sample_side_chain_rotamers:
+  name: "msm.build.sample_side_chain_rotamers"
+  first_introduced_in: "Common_Core/12_Building_Repairing_and_Auditing_Systems.ipynb"
+  summary: "Proposes bounded side-chain rotamers in a fixed environment."
+  doc_ref: "{func}`molsysmt.build.sample_side_chain_rotamers`"
+
 molsysmt.topology.get_invariant_sequence_pairs:
   name: "msm.topology.get_invariant_sequence_pairs"
   first_introduced_in: "Common_Core/13_Topological_Analysis.ipynb"

@@ -43,3 +43,4 @@ from .model_missing_loop import model_missing_loop
 from .model_terminal_segment import model_terminal_segment
 from .project_atom_names import project_atom_names
 from .protonation_assessment import ProtonationAssessment
+from .sample_side_chain_rotamers import sample_side_chain_rotamers
