@@ -66,6 +66,15 @@ explicitly different, pair output retains all directed entries. Resolved atom
 indices are used even when selections are expressions. `get_contacts` has no
 second-system argument; do not treat another structure index as another system.
 
+Use `output_indices="group"` with `output_type="pairs"` or `"sorted pairs"`
+to project contacting atoms onto the input system's group indices. Each
+compared structure gets its own list of unique pairs. Explicit endpoints
+preserve their order. In an implicit self comparison the smaller group
+index comes first, and a group can contact itself through a retained atom pair.
+An unassigned atom contributes no group pair. `"pairs"` follows first-contact
+order, while `"sorted pairs"` sorts by group index. The projection requires atom
+endpoints and uses the atom cutoff directly.
+
 ## Units and periodicity
 
 Lengths use PyUnitWizard's active presentation policy; nm, angstrom and pm inputs

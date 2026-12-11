@@ -79,7 +79,8 @@ def get_contacts(
     output_type : str, default='numpy.ndarray'
         Representation used for the returned result.
     output_indices : {'selection', 'atom', 'group'} or None, default=None
-        Index convention included with the returned values.
+        Index convention for pair output. 'group' returns source
+        group-index pairs projected from contacting atom pairs.
     use_gpu : bool, default=None
         Whether to perform computation using GPU acceleration.
     gpu_backend : str or None, default=None
@@ -104,7 +105,8 @@ def get_contacts(
     Raises
     ------
     ArgumentError
-        If a threshold or endpoint population is invalid.
+        If a threshold or endpoint population is invalid, or if group labels
+        are requested for a dense map or center endpoints.
     MemoryBudgetExceededError
         If the resident Boolean map, native search or requested boxed-pair
         projection estimate exceeds the configured numerical allowance.
@@ -117,6 +119,13 @@ def get_contacts(
     implicit same-structure dense self map includes its diagonal; pair output
     retains only its strict upper triangle. Explicit endpoint structures retain
     all directed entries. Atom-index pair output uses resolved selections.
+    Group-index projection returns one pair per observed combination in each
+    structure. Explicit endpoint selections, structure pairs and paired atom
+    inputs preserve endpoint orientation. An implicit self comparison puts the
+    smaller group index first and can report an intra-group contact. Atom pairs
+    with an unassigned endpoint are skipped. Inputs without group membership
+    produce empty pair lists. 'pairs' preserves first-contact order and
+    'sorted pairs' uses lexicographic group-index order.
     The full boolean map remains resident, including when pairs are returned.
     Eligible native search reserves the Boolean map before negotiating its
     remaining allowance. Population-bounded grids preserve the exact cutoff;
@@ -167,11 +176,14 @@ def get_contacts(
             caller=caller,
             message="Cutoffs must be finite nonnegative scalar lengths.",
         )
-    if (
-        output_type not in {"numpy.ndarray", "pairs", "sorted pairs"}
-        or output_indices == "group"
-    ):
+    if output_type not in {"numpy.ndarray", "pairs", "sorted pairs"}:
         raise NotImplementedMethodError(caller=caller)
+    if output_indices == "group" and output_type == "numpy.ndarray":
+        raise ArgumentError(
+            "output_indices",
+            caller=caller,
+            message="Group indices require pair output.",
+        )
     if selection is None:
         selection = "all"
 
@@ -221,6 +233,12 @@ def get_contacts(
         )
     if output_indices == "atom" and (center_of_atoms or center_of_atoms_2):
         raise NotImplementedMethodError(caller=caller)
+    if output_indices == "group" and (center_of_atoms or center_of_atoms_2):
+        raise ArgumentError(
+            "output_indices",
+            caller=caller,
+            message="Group indices require atom endpoints.",
+        )
 
     # Check if GPU execution is requested and resolved
     import molsysmt.configure as config
@@ -542,6 +560,21 @@ def get_contacts(
 
     if output_type == "numpy.ndarray":
         output = contact_map
+
+    elif output_indices == "group":
+        from ._compatibility_output import group_contact_pairs
+
+        output = group_contact_pairs(
+            contact_map,
+            molecular_system,
+            paired=pairs,
+            strict_upper=not pairs and coordinates_2 is None,
+            atom_indices=atom_indices,
+            atom_indices_2=atom_indices_2,
+            sorted_pairs=output_type == "sorted pairs",
+            budget=int(config.max_ram_usage),
+            caller=caller,
+        )
 
     elif output_type in ["pairs", "sorted pairs"]:
         from ._compatibility_output import contact_pairs

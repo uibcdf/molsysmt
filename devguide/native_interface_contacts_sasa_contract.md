@@ -52,6 +52,16 @@ pair projection returns one list for the selected structure. Atom labels in
 pair output are indices in that input system's atom axis, not atom IDs or
 automatically original-source indices of a derived context.
 
+The generic contact operation also supports `output_indices="group"` for
+pair output. It projects atom contacts onto stable group membership on the
+same input axes and removes duplicates within each structure. A/B endpoints
+retain their orientation. An implicit self comparison canonicalizes the two
+group indices, with intra-group pairs allowed. Unassigned endpoints contribute
+no pair. The compatibility packing budget accounts for distinct group keys
+and the boxed output while the Boolean map is resident.
+[Projection regression](../tests/structure/get_contacts/test_group_pairs.py) ·
+[Pinned LmTIM ModelCIF control](https://git.uibcdf.org/MolI/molsysmt/issues/731)
+
 The predicate includes equality: `distance <= cutoff`. The tested source
 profile also distinguishes the immediately preceding representable cutoff.
 No additional geometric tolerance is silently added. The public distance

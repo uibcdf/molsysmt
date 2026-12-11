@@ -43,6 +43,11 @@ contacts = msm.structure.get_contacts(molsys, selection=[0], selection_2=[1, 2],
 np.testing.assert_array_equal(contacts, [[[True, False]], [[True, False]]])
 ```
 
+For a source with group membership, use `output_type="sorted pairs"` and
+`output_indices="group"` to compare the same contacts at group granularity.
+Each result is a list of unique source group-index pairs in the orientation
+of the explicit endpoints. Choose atom endpoints for this projection.
+
 With PBC, the primary source supplies the box. Compound centers use the supplied
 positions; reconstruct participants before taking a center when they span periodic
 images. For large distance outputs, consume disk-backed handles in blocks and

@@ -57,6 +57,10 @@ The **{doc}`Structure <../../tools/structure/index>`** module (`molsysmt.structu
 - **Key Operations**: `get_distances`, `get_vectors`, `get_contacts`, `get_rmsd`, `get_rmsf`, `least_rmsd_fit`, `least_rmsd_align`, `get_radius_of_gyration`, `get_principal_axes`, `get_dihedral_angles`, `center`, `translate`, `rotate`.
 - **Philosophy**: Geometric tools reuse the bundled Rust kernels. Coordinate arrays have shape `(n_structures, n_atoms, 3)`; kernel boundaries use explicit nm values, while public quantities follow your PyUnitWizard policy. Proper rotation matrices are 3×3, and fitting a unique three-dimensional rotation requires at least three non-collinear points. Other measurements have their own prerequisites.
 
+Contact pairs can be expressed on the atom or group axis of their source
+system. Group pairs use the membership of the atoms that meet the cutoff.
+See {ref}`Contact endpoint and index conventions <user-tools-distance-family>`.
+
 ---
 
 ## Topology

@@ -4,13 +4,18 @@ import sys
 
 import numpy as np
 
-from molsysmt._private.smonitor import MemoryBudgetExceededError
+from molsysmt._private.smonitor import (
+    MemoryBudgetExceededError,
+    StructuralInconsistencyError,
+)
 
 _POINTER_BYTES = np.dtype(object).itemsize
 _VIEW_BYTES = sys.getsizeof(np.empty(0, dtype=np.float64))
 _PY_INT_BYTES = sys.getsizeof(int(np.iinfo(np.int64).max))
 _PAIR_BYTES = sys.getsizeof([0, 0]) + 2 * _PY_INT_BYTES + 2 * _POINTER_BYTES
 _INDEX_BYTES = _PY_INT_BYTES + 2 * _POINTER_BYTES
+# Account for a tuple and two labels, plus hash-table space during growth.
+_GROUP_PAIR_KEY_BYTES = sys.getsizeof((0, 0)) + 2 * _PY_INT_BYTES + 128
 _BLOCK_ENTRIES = 16384
 
 
@@ -156,4 +161,95 @@ def contact_pairs(
         if sorted_pairs:
             entries.sort()
         output.append(entries)
+    return output
+
+
+def _contact_group_labels(molecular_system, atom_indices, caller):
+    from pandas import isna
+
+    from molsysmt.basic import get
+
+    labels = get(
+        molecular_system, element="atom", selection=atom_indices, group_index=True
+    )
+    if labels is None:
+        return None
+    if len(labels) != len(atom_indices):
+        raise StructuralInconsistencyError(
+            reason="Group membership does not match the contact endpoint axis.",
+            caller=caller,
+        )
+    return np.fromiter(
+        (-1 if isna(index) else index for index in labels),
+        dtype=np.int64,
+        count=len(labels),
+    )
+
+
+def group_contact_pairs(
+    contact_map,
+    molecular_system,
+    *,
+    paired,
+    strict_upper,
+    atom_indices,
+    atom_indices_2,
+    sorted_pairs,
+    budget,
+    caller,
+):
+    """Project bounded slabs directly onto unique pairs of source group labels."""
+    containers = 4096 + len(contact_map) * (sys.getsizeof([]) + 2 * _POINTER_BYTES)
+    if not contact_map.size:
+        require_output_budget(containers, budget, caller)
+        return [[] for _ in contact_map]
+
+    slab_size = min(_BLOCK_ENTRIES, contact_map[0].size)
+    scratch = 4096 + 128 * slab_size
+    n_labels = len(atom_indices)
+    if atom_indices_2 is not None:
+        n_labels += len(atom_indices_2)
+    # Include the membership query's boxed values and the packed labels.
+    label_bytes = n_labels * (_INDEX_BYTES + np.dtype(np.int64).itemsize)
+    fixed_bytes = contact_map.nbytes + containers + scratch + label_bytes
+    require_output_budget(fixed_bytes, budget, caller)
+
+    query = _contact_group_labels(molecular_system, atom_indices, caller)
+    target = (
+        query
+        if atom_indices_2 is None
+        else _contact_group_labels(molecular_system, atom_indices_2, caller)
+    )
+    if query is None or target is None:
+        return [[] for _ in contact_map]
+
+    output = []
+    packed_bytes = 0
+    for matrix in contact_map:
+        seen = {}
+        for block in _contact_blocks(matrix, paired=paired, strict_upper=strict_upper):
+            rows, columns = (block, block) if paired else block
+            for left, right in zip(
+                query[rows].tolist(), target[columns].tolist(), strict=True
+            ):
+                if left < 0 or right < 0:
+                    continue
+                if strict_upper and left > right:
+                    left, right = right, left
+                pair = (left, right)
+                if pair not in seen:
+                    require_output_budget(
+                        fixed_bytes
+                        + packed_bytes
+                        + (len(seen) + 1) * (_GROUP_PAIR_KEY_BYTES + _PAIR_BYTES),
+                        budget,
+                        caller,
+                    )
+                    seen[pair] = None
+        entries = [list(pair) for pair in seen]
+        del seen
+        if sorted_pairs:
+            entries.sort()
+        output.append(entries)
+        packed_bytes += len(entries) * _PAIR_BYTES
     return output
