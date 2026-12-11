@@ -709,9 +709,18 @@ class Topology(NativeQueries):
 
     def _extract_with_source_indices(self, atom_indices, *, copy_if_all=False):
         """Return the topology subset and its group and chain source axes."""
+        return self._project_inventory(atom_indices, copy_if_all=copy_if_all)[:3]
+
+    def _project_inventory(self, atom_indices, *, copy_if_all=False, ordered=False):
+        """Project stable rows and retain their actual source axes for composition."""
         if is_all(atom_indices):
             subset = self.copy() if copy_if_all else self
-            return subset, range(self.n_groups), range(self.n_chains)
+            return (
+                subset,
+                range(self.n_groups),
+                range(self.n_chains),
+                range(self.n_molecules),
+            )
 
         invalid_indices = (
             "atom_indices must contain flat unique valid source atom indices."
@@ -741,11 +750,19 @@ class Topology(NativeQueries):
                 caller="molsysmt.native.Topology.extract",
                 message=invalid_indices,
             )
-        atom_indices = atom_indices.astype(np.int64, copy=False)
+        full_axis = len(atom_indices) == self.n_atoms and (
+            not ordered or np.array_equal(atoms, atom_indices)
+        )
+        atom_indices = (atoms if ordered else atom_indices).astype(np.int64, copy=False)
 
-        if len(atom_indices) == self.atoms.shape[0]:
+        if full_axis:
             subset = self.copy() if copy_if_all else self
-            return subset, range(self.n_groups), range(self.n_chains)
+            return (
+                subset,
+                range(self.n_groups),
+                range(self.n_chains),
+                range(self.n_molecules),
+            )
 
         else:
             tmp_item = Topology(skip_digestion=True)
@@ -835,7 +852,7 @@ class Topology(NativeQueries):
                 "string"
             )
             tmp_item.chains["chain_id"] = tmp_item.chains["chain_id"].astype("string")
-            return tmp_item, old_group_indices, old_chain_indices
+            return tmp_item, old_group_indices, old_chain_indices, old_molecule_indices
 
     @signal(tags=["native"])
     @arg_digest()

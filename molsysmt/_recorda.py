@@ -51,7 +51,7 @@ def _source_reference(recorda, value):
 
 def _declared_inputs(recorda, arguments):
     fields = {}
-    for key in ("molecular_system", "reference_molecular_system"):
+    for key in ("molecular_system", "reference_molecular_system", "molecular_systems"):
         if key not in arguments:
             continue
         item = arguments[key]

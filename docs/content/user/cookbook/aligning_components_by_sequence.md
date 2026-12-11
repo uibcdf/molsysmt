@@ -11,8 +11,8 @@ on the bundled capped pentalanine system.
 :::{versionadded} 1.0.0
 :::
 
-The query must retain its `ChemicalStates` domain with component membership:
-those components determine which atoms move together. Pure `Topology` contains
+Default motion uses the query's `ChemicalStates` domain with component membership.
+Those components determine which atoms move together. Pure `Topology` contains
 no covalent graph. When combining inventory with a separate trajectory, supply
 `[topology, chemical_states, coordinate_file]` to `msm.convert`, or keep the
 complete molecular system. The coordinate-only route reads the requested
@@ -79,6 +79,58 @@ components and both requested anchor counts before confirming. The native tool
 owns sequence/name matching, including gaps and unequal populations. See
 {ref}`user-tools-molsysviewer-sequence-fit` for the reference snapshot, memory and
 validation limits.
+
+## Replaying a placement and tracking copies
+
+In report mode, alignment checks all selected query amino acids for agreement
+across optimal mappings. Only identical groups contribute anchors. Each pair
+must select the same unique atom names. Use `selection_move="all"` if one
+transform must place the whole query, including disconnected components.
+The two anchor selections can be restricted independently.
+
+```python
+placed = msm.structure.least_rmsd_align(
+    query, selection=query_atoms, reference_molecular_system=molsys,
+    reference_selection=reference_atoms, selection_move="all",
+    use_gpu=False, return_report=True,
+)
+report = placed["report"]
+assert report["status"] == "ok"
+transform = report["transforms"][0]
+rotation = np.asarray(transform["rotation"])
+center = np.asarray(transform["rotation_center"])
+replayed = (query_before[0] - center) @ rotation.T + center + transform["translation"]
+actual = puw.get_value(placed["molecular_system"].structures.coordinates, to_unit="nm")
+np.testing.assert_allclose(replayed, actual[0], rtol=0, atol=1e-11)
+assert np.isclose(np.linalg.det(rotation), 1.0)
+```
+
+For explicit ordered pairs, use `least_rmsd_fit` with `selection_fit`
+and `reference_selection_fit`. Its `selection` sets the moving population.
+Both reports use input indices and nm. A rejected report has no pose.
+Inspect `reason` for `alignment_conflicting`, `alignment_unevaluated`,
+`anchor_mismatch`, `insufficient_anchors` or `degenerate_anchors`.
+The alignment evidence includes the stop reason, budget and examined count.
+An application requiring a particular set of names should check those names
+even when both inputs lack the same site.
+
+When combining native systems, each list entry creates one occurrence.
+The following check deliberately repeats an object to verify the maps.
+Use independently placed inputs to construct an actual candidate.
+
+```python
+copy = placed["molecular_system"]
+combined = msm.merge([copy, copy], keep_ids=True, return_report=True)
+first, second = combined["report"]["occurrences"]
+assert first["input_index"] == 0 and second["input_index"] == 1
+source, destination = np.asarray(second["atom_correspondence"]).T
+merged_xyz = puw.get_value(combined["molecular_system"].structures.coordinates, to_unit="nm")
+np.testing.assert_array_equal(merged_xyz[:, destination], actual[:, source])
+```
+
+The same occurrence supplies group, chain, molecule and structure pairs.
+Use the positions in these pairs even when IDs repeat. Pass
+`return_recorda=True` to receive the result and the operation record together.
 
 :::{seealso}
 :class: dropdown

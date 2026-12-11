@@ -104,6 +104,10 @@
     }
   },
   "signature_waivers": {
+    "molsysmt/basic/merge.py:merge": "MolI/molsysmt#734 adds keyword-only return_report and return_recorda after the existing validation switch. Occurrence maps and defaults are checked by tests/basic/merge/test_occurrence_maps.py.",
+    "molsysmt/form/molsysmt_MolSys/merge.py:merge": "MolI/molsysmt#734 adds keyword-only return_report at the native projection boundary. All positional parameters are preserved.",
+    "molsysmt/structure/least_rmsd_fit.py:least_rmsd_fit": "MolI/molsysmt#733 adds keyword-only return_report and return_recorda for ordered pair and transform evidence. Existing fit defaults remain unchanged.",
+    "molsysmt/structure/least_rmsd_align.py:least_rmsd_align": "MolI/molsysmt#733 appends keyword-only selection_move, max_alignments, max_alignment_cells, return_report and return_recorda. Existing component motion and positional arguments remain covered in tests/structure/align/test_sequence_alignment_contract.py.",
     "molsysmt/form/pdbfixer_PDBFixer/to_openmm_Modeller.py:to_openmm_Modeller": "Forgejo #29: retain positional skip_digestion and accept structure_indices by keyword so the Modeller can reject requests outside its single structure. Guard: tests/form/pdbfixer_PDBFixer/test_selected_extraction.py.",
     "molsysmt/structure/set_dihedral_angles.py:set_dihedral_angles": "MolI/molsysmt#714 adds the keyword-only chemical_state='structure' for automatic block selection in 0.24.0. Existing positional arguments and the explicit block pool retain their call contract. Guard in tests/structure/test_dihedral_edit_contract.py.",
     "molsysmt/structure/shift_dihedral_angles.py:shift_dihedral_angles": "MolI/molsysmt#714 adds the keyword-only chemical_state='structure' after the published positional skip_digestion argument in 0.24.0. Guard in tests/structure/test_dihedral_edit_contract.py.",

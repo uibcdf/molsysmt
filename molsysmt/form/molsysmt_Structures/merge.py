@@ -98,6 +98,24 @@ def merge(items, atom_indices="all", structure_indices="all", skip_digestion=Fal
     for aux_item, aux_atom_indices, aux_structure_indices in zip(
         items, atom_indices, structure_indices
     ):
+        if aux_item.alternate_location is not None:
+            projected_atoms = (
+                None
+                if is_all(aux_atom_indices)
+                else {int(atom): new for new, atom in enumerate(aux_atom_indices)}
+            )
+            selected_models = (
+                range(aux_item.n_structures)
+                if is_all(aux_structure_indices)
+                else aux_structure_indices
+            )
+            for new, old in enumerate(selected_models):
+                for key, value in (aux_item.alternate_location[old] or {}).items():
+                    index = key if projected_atoms is None else projected_atoms.get(key)
+                    if index is not None and new < n_structures:
+                        output.alternate_location[new][index + count_n_atoms] = (
+                            deepcopy(value)
+                        )
         aux_n_atoms = 0
         if is_all(aux_structure_indices):
             aux_n_atoms = (
@@ -132,13 +150,6 @@ def merge(items, atom_indices="all", structure_indices="all", skip_digestion=Fal
                         else None
                     )
 
-                if aux_item.alternate_location is not None:
-                    for ii, alt_loc_dict in enumerate(aux_item.alternate_location):
-                        if alt_loc_dict is not None:
-                            for key, value in alt_loc_dict.items():
-                                output.alternate_location[ii][key + count_n_atoms] = (
-                                    value
-                                )
         else:
             aux_n_structure_indices = len(aux_structure_indices)
 
@@ -197,15 +208,6 @@ def merge(items, atom_indices="all", structure_indices="all", skip_digestion=Fal
                         list_b_factor.append(
                             tmp[:, aux_atom_indices] if tmp is not None else None
                         )
-
-                    if aux_item.alternate_location is not None:
-                        for ii, alt_loc_idx in enumerate(aux_structure_indices):
-                            alt_loc_dict = aux_item.alternate_location[alt_loc_idx]
-                            if alt_loc_dict is not None:
-                                for key, value in alt_loc_dict.items():
-                                    output.alternate_location[ii][
-                                        key + count_n_atoms
-                                    ] = value
 
         if aux_n_atoms > 0:
             occupancy = aux_item.occupancy

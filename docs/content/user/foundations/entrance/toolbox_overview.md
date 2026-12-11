@@ -75,6 +75,12 @@ Contact pairs can be expressed on the atom or group axis of their source
 system. Group pairs use the membership of the atoms that meet the cutoff.
 See {ref}`Contact endpoint and index conventions <user-tools-distance-family>`.
 
+For rigid placement, `least_rmsd_align` matches identical sequence groups
+and `least_rmsd_fit` uses explicit pairs. With `return_report=True`, inspect
+the moved atoms, original anchor indices and rigid transforms. Native
+`msm.merge` reports a separate map for each occurrence of a system.
+See {ref}`Replaying placements <Cookbook_Aligning_Components_By_Sequence>`.
+
 ---
 
 ## Topology

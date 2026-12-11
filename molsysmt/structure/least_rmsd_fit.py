@@ -9,10 +9,17 @@ from molsysmt._private.smonitor import (
     StructuralInconsistencyError,
     warn,
 )
+from molsysmt._recorda import (
+    captures_outputs,
+    record_execution,
+    record_selection,
+    recorded_call,
+)
 from molsysmt.configure import with_configure_overrides
 
 
 @signal(tags=["api", "structure"])
+@recorded_call("molsysmt.structure.least_rmsd_fit", "rigid_fit")
 @arg_digest()
 @with_configure_overrides
 def least_rmsd_fit(
@@ -33,6 +40,9 @@ def least_rmsd_fit(
     gpu_backend=None,
     precision=None,
     skip_digestion=False,
+    *,
+    return_report=False,
+    return_recorda=False,
 ):
     """
     Superposing a molecular system using the Kabsch least-RMSD algorithm.
@@ -83,12 +93,20 @@ def least_rmsd_fit(
         output form permits; native containers store those values as float64.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    return_report : bool, default=False
+        Return explicit input pairs, moved atoms and replayable CPU transforms.
+        Set use_gpu=False to request the native CPU implementation.
+    return_recorda : bool, default=False
+        Return the ordinary result together with the Recorda operation.
 
     Returns
     -------
-    molecular system or None
+    molecular system or None or dict or tuple
         A new molecular system with the fitted coordinates (optionally converted
         to ``to_form``) when ``in_place=False``; ``None`` when ``in_place=True``.
+        Report mode wraps this value as ``molecular_system`` with a JSON
+        ``report``. Anchor mismatch, insufficiency or degeneracy returns
+        status 'rejected', a reason and no coordinates or edits.
 
 
     Raises
@@ -111,6 +129,10 @@ def least_rmsd_fit(
     differences from a represented fit point after aligning the length units;
     it uses NumPy's default rank tolerance, not a physical collinearity cutoff.
     All requested structures are validated before any in-place transformation.
+    Replay row vectors in nm as ``(X - c) @ R.T + c + t`` using rotation_center,
+    rotation and translation for each structure. RMSD measures the fitted
+    anchors before any output precision cast. Structure and atom indices
+    refer to the inputs.
 
 
     See Also
@@ -134,6 +156,9 @@ def least_rmsd_fit(
     ... )
     >>> msm.get(fitted, element='system', n_structures=True)
     2
+    >>> result = msm.structure.least_rmsd_fit(molsys, use_gpu=False, return_report=True)
+    >>> result["report"]["structure_indices"]
+    [0, 1]
 
 
     .. admonition:: Tutorial with more examples
@@ -151,7 +176,53 @@ def least_rmsd_fit(
             align_coordinates_values_and_unit,
         )
 
+        from . import _fit_report as audit
         from . import rotate, translate
+
+        if reference_molecular_system is None:
+            reference_molecular_system = molecular_system
+        if reference_selection_fit is None:
+            reference_selection_fit = selection_fit
+
+        if return_report:
+            moving = audit.atom_axis(
+                molecular_system, selection, structure_indices, syntax
+            )
+            if not moving:
+                from molsysmt._private.smonitor import ArgumentError
+
+                raise ArgumentError(
+                    "selection",
+                    caller="molsysmt.structure.least_rmsd_fit",
+                    message="Select at least one atom to move.",
+                )
+            report = audit.start_report(
+                molecular_system, structure_indices, reference_structure_index, moving
+            )
+            selection_fit = audit.atom_axis(
+                molecular_system, selection_fit, structure_indices, syntax
+            )
+            reference_selection_fit = audit.atom_axis(
+                reference_molecular_system,
+                reference_selection_fit,
+                [reference_structure_index],
+                syntax,
+            )
+            selection, syntax = moving, "MolSysMT"
+            if len(selection_fit) != len(reference_selection_fit):
+                return audit.rejected(report, "anchor_mismatch")
+            report["atom_correspondence"] = [
+                list(pair)
+                for pair in zip(selection_fit, reference_selection_fit, strict=True)
+            ]
+            if len(selection_fit) < 3:
+                return audit.rejected(report, "insufficient_anchors")
+            report["group_correspondence"] = audit.pair_groups(
+                molecular_system,
+                reference_molecular_system,
+                selection_fit,
+                reference_selection_fit,
+            )
 
         # Obtain query fit coordinates
         coordinates = get(
@@ -162,12 +233,6 @@ def least_rmsd_fit(
             syntax=syntax,
             coordinates=True,
         )
-
-        if reference_molecular_system is None:
-            reference_molecular_system = molecular_system
-
-        if reference_selection_fit is None:
-            reference_selection_fit = selection_fit
 
         # Obtain reference fit coordinates
         reference_coordinates = get(
@@ -199,6 +264,8 @@ def least_rmsd_fit(
             return np.linalg.matrix_rank(relative) >= 2
 
         if not all(_has_unique_rotation(frame) for frame in fit_coords):
+            if return_report:
+                return audit.rejected(report, "degenerate_anchors")
             raise StructuralInconsistencyError(
                 reason=(
                     "selection_fit must contain at least three non-collinear "
@@ -207,6 +274,8 @@ def least_rmsd_fit(
                 caller="molsysmt.structure.least_rmsd_fit",
             )
         if not all(_has_unique_rotation(frame) for frame in ref_coords):
+            if return_report:
+                return audit.rejected(report, "degenerate_anchors")
             raise StructuralInconsistencyError(
                 reason=(
                     "reference_selection_fit must contain at least three "
@@ -218,6 +287,26 @@ def least_rmsd_fit(
         # Estimate payload size and resolve GPU execution
         payload = fit_coords.shape[0] * fit_coords.shape[1]
         _use_gpu = resolve_use_gpu(use_gpu, payload)
+        if return_report and _use_gpu:
+            raise NotImplementedMethodError(
+                method="GPU fit transform reports. Set use_gpu=False."
+            )
+        if captures_outputs():
+            record_selection(
+                "fit_selection",
+                atom_indices=selection_fit,
+                reference_atom_indices=reference_selection_fit,
+                moving_atom_indices=selection,
+                structure_indices=structure_indices,
+            )
+            record_execution(
+                "fit_method",
+                engine=engine,
+                device="gpu" if _use_gpu else "cpu",
+                in_place=in_place,
+                precision=config.precision,
+                reference_structure_index=int(reference_structure_index),
+            )
 
         fitted_coords = None
 
@@ -343,6 +432,18 @@ def least_rmsd_fit(
                     )
                 )
 
+            if return_report:
+                audit.transformations(
+                    report,
+                    fit_coords,
+                    ref_coords,
+                    length_unit,
+                    rotation_center,
+                    rotation,
+                    translation,
+                )
+                audit.record_fit(report)
+
             rotation_center = puw.quantity(
                 rotation_center, length_unit, standardized=True
             )
@@ -394,7 +495,11 @@ def least_rmsd_fit(
                     )
 
                 del (rotation, rotation_center, translation)
-                return None
+                return (
+                    {"molecular_system": None, "report": report}
+                    if return_report
+                    else None
+                )
 
             else:
                 tmp_molecular_system = copy(molecular_system)
@@ -449,13 +554,13 @@ def least_rmsd_fit(
 
                 del (rotation, rotation_center, translation)
 
-                if to_form is None:
-                    return tmp_molecular_system
-                else:
+                if to_form is not None:
                     tmp_molecular_system = convert(
                         tmp_molecular_system, to_form=to_form
                     )
-                    return tmp_molecular_system
+                if return_report:
+                    return {"molecular_system": tmp_molecular_system, "report": report}
+                return tmp_molecular_system
 
     else:
         raise NotImplementedMethodError()

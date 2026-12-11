@@ -56,6 +56,8 @@ capture policy for inputs, outputs and profiles.
 | --- | --- | --- |
 | `convert` | `molecular_conversion` | The adapter route and resolved axes, including the source form and selected structure of a companion cell imported into PDBFixer. OpenMM runtime exports record snapshot fields, retained inventory or object ownership as applicable. CIF evidence includes declared and inferred connectivity and the TPO reference and discrepancies when used. |
 | `extract` | `molecular_extraction` | The resolved source selections and any delegated conversion. |
+| `merge` | `molecular_merge` | Input occurrence order, ID policy and native atom, group, chain, molecule and structure mappings. The journal covers up to 32 occurrences, with counts for maps larger than 128 pairs and for unassigned memberships. Other form combinations mark maps unsupported. |
+| `structure.least_rmsd_align`, `structure.least_rmsd_fit` | `rigid_fit` | Executed selections and fit method. Report mode adds rejection reasons, alignment budgets and outcomes, input pairs and replayable transforms. Maps above 128 pairs, axes above 256 positions and transform lists longer than 16 entries are summarized by count. |
 | `topology.get_sequence_alignment` | `sequence_alignment` | The executed Biopython route and the per-column source axes when requested in the scientific report. |
 | `build.make_bioassembly` | `molecular_preparation` | The assembly identifier, selected structures and chains, bounded transforms and source/output chain copies. The native report carries full atom maps. |
 | `build.add_missing_residues` | `molecular_preparation` | Source insertion sites, template references, atom counts, junction summary and measurement coverage. The native report carries maps and geometry. |
@@ -90,6 +92,44 @@ can deliver positions from a State that also contains velocities.
 `openmm_access.ownership` distinguishes a borrowed Context or System from
 unrestricted reuse of the same object. The [journal test](../tests/form/openmm_Simulation/test_runtime_exports.py)
 checks these facts against the delivered objects and reopened operation.
+
+### Replaying rigid placement and merging copies
+
+The [executable example](../docs/content/user/cookbook/aligning_components_by_sequence.md)
+uses the public CPU route. The native result has `molecular_system` and a
+JSON-compatible `report`. With `return_recorda=True` the outer pair contains
+that result and the operation view. Preserve the full report when a downstream
+decision depends on every pair. The journal respects output capture policy.
+
+For [#733](https://git.uibcdf.org/MolI/molsysmt/issues/733), the sequence route
+checks agreement over the complete selected query amino-acid axis through
+`assess_sequence_alignment_region` before matching identical groups by unique
+atom names. Examine `alignment.stop_reason` when `status` is `rejected`.
+Default calls keep their previous sequence policy and exceptions. The
+explicit route accepts ordered atom pairs. Both use the actual native CPU
+rotation, center and translation and report RMSD on the fitted anchors in nm
+before publication rounding. Coordinates in the original reference and
+unmoved populations stay fixed. A successful in-place call has no system
+in its result. The [replay controls](../tests/structure/align/test_sequence_alignment_contract.py)
+check both branches, including non-consecutive and repeated structures.
+
+For [#734](https://git.uibcdf.org/MolI/molsysmt/issues/734), each native input
+position owns one projection. Use the source axes from the same topology
+projection that feeds the append and the destination rows created by that
+append. Never reconstruct origin from names or IDs. Preserve requested atom
+order across stable inventory, chemical states and all structural fields.
+The [occurrence controls](../tests/basic/merge/test_occurrence_maps.py) check
+overlapping IDs, repeated objects, skipped atoms, both label policies,
+alternate sites and missing memberships. Reports require native MolSys
+inputs with topology and native MolSys output.
+
+For an integration check, read the original [P60174 file](forms_and_conversions.md)
+from #735. Extract chains 0 and 1 independently, translate each by
+`[1, -0.5, 0.25] nm`, then align it to the same chain in the original with
+N, CA, C and O anchors and `selection_move="all"`. The two fits used 984 and
+988 pairs. Merging the results recovered the first 3,719 source coordinates
+within 3e-15 nm on Linux with Python 3.14. This checks index and transform
+replay only. BindingMT owns candidate composition and Praxis owns admission.
 
 ## Validation
 

@@ -4,9 +4,11 @@ from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
+from molsysmt._recorda import captures_outputs, record_execution, recorded_call
 
 
 @signal(tags=["api", "structure"])
+@recorded_call("molsysmt.merge", "molecular_merge")
 @arg_digest()
 def merge(
     molecular_systems,
@@ -16,6 +18,9 @@ def merge(
     syntax="MolSysMT",
     to_form=None,
     skip_digestion=False,
+    *,
+    return_report=False,
+    return_recorda=False,
 ):
     """
     Merging elements from multiple molecular systems into a new one.
@@ -43,16 +48,28 @@ def merge(
         Target molecular-system form; `None` preserves or infers the input form.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    return_report : bool, default=False
+        Include source-to-output index pairs per input occurrence. Requires
+        resident MolSys inputs with topology and a MolSys output.
+    return_recorda : bool, default=False
+        Return the ordinary result together with the Recorda operation.
 
     Returns
     -------
-    molecular system
+    molecular system or dict or tuple
         New molecular system composed of the selected elements from the inputs. Its form is
         controlled by `to_form` (or inherited from the first input when `None`).
+        With a report, the dictionary contains ``molecular_system`` and
+        ``report``. Each entry of ``report["occurrences"]`` identifies its
+        zero-based input position and lists source and destination indices for
+        atoms, groups, chains, molecules and structures. Pairs reference the
+        original inputs even when selections omit or reorder elements.
 
 
     Raises
     ------
+    NotImplementedError
+        If a report would require mapping through an unsupported conversion.
     NotSupportedFormError
         If any input molecular system has an unsupported form.
     ArgumentError
@@ -113,6 +130,9 @@ def merge(
     >>> molsys_merged = msm.basic.merge([molsys_A, molsys_B])
     >>> msm.basic.get(molsys_merged, n_peptides=True)
     2
+    >>> joined = msm.merge([molsys_A, molsys_A], return_report=True)
+    >>> [row["input_index"] for row in joined["report"]["occurrences"]]
+    [0, 1]
 
     >>> from molsysmt.native import Structures
     >>> points = msm.pyunitwizard.quantity([[[0., 0., 0.], [1., 0., 0.]]], 'nm')
@@ -162,6 +182,18 @@ def merge(
     aux_structure_indices = []
     if to_form is None:
         to_form = get_form(molecular_systems[0])
+    native = (
+        (return_report or captures_outputs())
+        and to_form == "molsysmt.MolSys"
+        and all(
+            get_form(item) == "molsysmt.MolSys" and item.topology is not None
+            for item in molecular_systems
+        )
+    )
+    if return_report and not native:
+        raise NotImplementedError(
+            "Occurrence maps require native MolSys inputs with topology and MolSys output."
+        )
     for tmp_molecular_system, tmp_selection, tmp_structure_indices in zip(
         molecular_systems, selections, structure_indices
     ):
@@ -206,6 +238,22 @@ def merge(
     if "keep_ids" in input_arguments:
         merge_arguments["keep_ids"] = keep_ids
 
+    if native:
+        merge_arguments["return_report"] = True
     output = merge_function(aux_molecular_systems, **merge_arguments)
+    if captures_outputs():
+        if native:
+            from molsysmt.form.molsysmt_MolSys._merge_report import record_merge
+
+            record_merge(output["report"])
+        else:
+            record_execution(
+                "merge",
+                n_inputs=n_molecular_systems,
+                keep_ids=keep_ids,
+                maps="unsupported",
+            )
+    if native and not return_report:
+        return output["molecular_system"]
 
     return output

@@ -440,3 +440,228 @@ def test_missing_chemical_domain_rejects_before_coordinate_publication(poses):
             in_place=True,
         )
     np.testing.assert_array_equal(xyz(query), before)
+
+
+@pytest.mark.parametrize("explicit", [False, True])
+@pytest.mark.parametrize("move_all", [True, False])
+@pytest.mark.parametrize("in_place", [False, True])
+def test_replay_reported_transform_on_moved_atoms(poses, explicit, move_all, in_place):
+    import json
+
+    query, reference, _, n = poses
+    original = xyz(query).copy()
+    target = xyz(reference).copy()
+    selection = 'atom_name in ["N", "CA", "C", "O"] and group_type=="amino acid"'
+    atoms = msm.select(query, selection=selection)
+    assert len(atoms) == 20
+    common = dict(
+        reference_molecular_system=reference,
+        structure_indices=[2, 0],
+        reference_structure_index=1,
+        use_gpu=False,
+        return_report=True,
+        in_place=in_place,
+    )
+    with puw.context(standard_units=["angstrom", "ps"]):
+        if explicit:
+            result = msm.structure.least_rmsd_fit(
+                query,
+                selection="all" if move_all else list(range(n)),
+                selection_fit=atoms[::-1],
+                reference_selection_fit=[a + 3 for a in atoms[::-1]],
+                **common,
+            )
+        else:
+            result = msm.structure.least_rmsd_align(
+                query,
+                selection=atoms,
+                reference_selection=[a + 3 for a in atoms[::-1]],
+                selection_move="all" if move_all else None,
+                **common,
+            )
+    assert (result["molecular_system"] is None) == in_place
+    fitted = xyz(query if in_place else result["molecular_system"])
+    report = json.loads(json.dumps(result["report"], allow_nan=False))
+    assert report["status"] == "ok" and report["reason"] is None
+    assert report["structure_indices"] == [2, 0]
+    assert report["moving_atom_indices"] == list(range(n + 3 if move_all else n))
+    assert report["atom_correspondence"] == [
+        [a, a + 3] for a in (atoms[::-1] if explicit else atoms)
+    ]
+    assert sorted(report["group_correspondence"]) == [[g, g + 1] for g in range(1, 6)]
+    if not explicit:
+        assert (
+            report["alignment"]["status"] == "agreed"
+            and report["identity_percent"] == 100.0
+        )
+    expected = original.copy()
+    for index, transform in zip([2, 0], report["transforms"], strict=True):
+        assert (
+            transform["structure_index"] == index
+            and transform["reference_structure_index"] == 1
+        )
+        assert transform["length_unit"] == "nm"
+        rot = np.array(transform["rotation"])
+        assert np.linalg.det(rot) == pytest.approx(1)
+        center = np.array(transform["rotation_center"])
+        moved = report["moving_atom_indices"]
+        expected[index, moved] = (
+            (original[index, moved] - center) @ rot.T
+            + center
+            + transform["translation"]
+        )
+        a, b = np.asarray(report["atom_correspondence"]).T
+        rmsd = np.sqrt(
+            np.mean(np.sum((expected[index, a] - target[1, b]) ** 2, axis=1))
+        )
+        assert rmsd == pytest.approx(transform["rmsd"], abs=1e-12)
+        assert rmsd < 1e-10
+    np.testing.assert_allclose(fitted, expected, atol=1e-11, rtol=0)
+    np.testing.assert_array_equal(xyz(reference), target)
+    if not in_place:
+        np.testing.assert_array_equal(xyz(query), original)
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "alignment_conflicting",
+        "alignment_unevaluated",
+        "insufficient_anchors",
+        "anchor_mismatch",
+        "degenerate_anchors",
+    ],
+)
+def test_rejected_report_never_publishes_a_pose(poses, reason):
+    query, ref, _, _ = poses
+    atoms = msm.select(query, selection='atom_name=="CA"')
+    others = [a + 3 for a in atoms]
+    kwargs = {}
+    if reason.startswith("alignment_"):
+        others = others[:-1]
+        if reason == "alignment_unevaluated":
+            kwargs["max_alignments"] = 1
+    elif reason == "insufficient_anchors":
+        atoms, others = atoms[:2], others[:2]
+    elif reason == "anchor_mismatch":
+        atoms = atoms + [
+            msm.select(query, selection='group_index==1 and atom_name=="N"')[0]
+        ]
+    else:
+        coords = xyz(query).copy()
+        coords[2, atoms, :] = [1.0, 0.0, 0.0]
+        msm.set(query, coordinates=puw.quantity(coords, "nm"))
+    before = xyz(query).copy()
+    result = msm.structure.least_rmsd_align(
+        query,
+        selection=atoms,
+        reference_selection=others,
+        reference_molecular_system=ref,
+        selection_move="all",
+        in_place=True,
+        use_gpu=False,
+        return_report=True,
+        **kwargs,
+    )
+    report = result["report"]
+    assert result["molecular_system"] is None and report["status"] == "rejected"
+    assert report["reason"] == reason and report["transforms"] == []
+    if reason.startswith("alignment_"):
+        assert report["alignment"]["examined_alignments"] == (1 if kwargs else 2)
+    np.testing.assert_array_equal(xyz(query), before)
+
+
+def test_alignment_report_journal(poses, tmp_path, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    if not hasattr(recorda, "call"):
+        pytest.skip("Requires per-call provenance.")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    query, ref, _, _ = poses
+    result, view = msm.structure.least_rmsd_align(
+        query,
+        reference_molecular_system=ref,
+        selection_move="all",
+        structure_indices=[1],
+        return_report=True,
+        return_recorda=True,
+        use_gpu=False,
+    )
+    row = view.operations[0]["outputs"]["rigid_fit"]
+    assert row["basis"] == "identical_groups_by_atom_name"
+    assert row["atom_correspondence"] == result["report"]["atom_correspondence"]
+    assert row["transforms"] == result["report"]["transforms"]
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+
+
+def test_explicit_fit_repeated_structure_nonzero_anchor_rmsd():
+    query = msm.convert(
+        msm.systems["pentalanine"]["traj_pentalanine.h5msm"],
+        structure_indices=[0, 1, 2],
+    )
+    before = xyz(query).copy()
+    anchors = [9, 17, 5, 40, 2, 32]
+    result = msm.structure.least_rmsd_fit(
+        query,
+        selection_fit=anchors,
+        structure_indices=[2, 0, 2],
+        reference_structure_index=1,
+        use_gpu=False,
+        return_report=True,
+    )
+    fitted = xyz(result["molecular_system"])
+    report = result["report"]
+    assert report["structure_indices"] == [2, 0, 2]
+    for t in report["transforms"]:
+        i = t["structure_index"]
+        c = np.array(t["rotation_center"])
+        reconstructed = (
+            (before[i] - c) @ np.array(t["rotation"]).T + c + t["translation"]
+        )
+        np.testing.assert_allclose(fitted[i], reconstructed, rtol=0, atol=1e-12)
+        expected = np.sqrt(
+            np.mean(np.sum((fitted[i, anchors] - before[1, anchors]) ** 2, axis=1))
+        )
+        assert expected > 0.001 and t["rmsd"] == pytest.approx(expected)
+    np.testing.assert_array_equal(before[1], fitted[1])
+
+
+def test_report_excludes_substituted_group_and_survives_json(poses):
+    import json
+
+    query, reference, _, _ = poses
+    msm.set(reference, element="group", selection=[4], group_name=["VAL"])
+    result = msm.structure.least_rmsd_align(
+        query, reference_molecular_system=reference, return_report=True, use_gpu=False
+    )
+    report = result["report"]
+    assert json.loads(json.dumps(report, allow_nan=False)) == report
+    assert report["identity_percent"] == 80.0
+    assert report["group_correspondence"] == [[1, 2], [2, 3], [4, 5], [5, 6]]
+    assert len(report["atom_correspondence"]) == 4
+    rejected = msm.structure.least_rmsd_align(
+        query,
+        reference_molecular_system=reference,
+        return_report=True,
+        use_gpu=False,
+        max_alignment_cells=1,
+    )
+    assert rejected["report"]["reason"] == "alignment_unevaluated"
+    assert rejected["report"]["alignment"]["stop_reason"] == "alignment_cell_budget"
+
+
+@pytest.mark.parametrize(
+    "reference,reason", [([0, 1], "anchor_mismatch"), ([0, 1, 2], "degenerate_anchors")]
+)
+def test_explicit_rejection_on_geometry_only(reference, reason):
+    points = puw.quantity(np.arange(15, dtype=float).reshape(1, 5, 3), "nm")
+    original = puw.get_value(points).copy()
+    result = msm.structure.least_rmsd_fit(
+        points,
+        selection_fit=[0, 1, 2],
+        reference_selection_fit=reference,
+        in_place=True,
+        return_report=True,
+        use_gpu=False,
+    )
+    assert result["report"]["reason"] == reason and result["molecular_system"] is None
+    np.testing.assert_array_equal(puw.get_value(points), original)
