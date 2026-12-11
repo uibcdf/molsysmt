@@ -3,8 +3,17 @@
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._recorda import (
+    captures_outputs,
+    record_execution,
+    record_selection,
+    recorded_call,
+)
+
+from ._particle_axis import CALLER, prepare_axis, verify_export
 
 
+@recorded_call(CALLER, "molecular_mechanics")
 @arg_digest()
 @dep_digest("openmm")
 def build_parameterized_system(
@@ -24,6 +33,7 @@ def build_parameterized_system(
     cutoff_distance=None,
     rigid_water=None,
     remove_cm_motion=True,
+    return_recorda=False,
 ):
     """Building an OpenMM model with declared group templates and particle mapping.
 
@@ -65,15 +75,25 @@ def build_parameterized_system(
         force-field defaults.
     remove_cm_motion : bool, default=True
         Include OpenMM's center-of-mass motion remover.
+    return_recorda : bool, default=False
+        Return the operation's Recorda view alongside the result.
 
     Returns
     -------
-    dict
+    dict or tuple
         OpenMM 'system', 'topology', unit-bearing 'coordinates' and a 'report'.
         The report gives an atom map between the prepared native axis and the
         OpenMM particle axis. If preparation maps were supplied, the
         'source_atom_map' also relates observed atoms and generated atoms to
-        the resulting particles.
+        the resulting particles. Coordinates use particle order and shape
+        (1, n_particles, 3). When requested, the Recorda view accompanies
+        the dictionary.
+
+    Raises
+    ------
+    StructuralInconsistencyError
+        If the prepared inventory, chain membership, selected coordinates
+        or mapped covalent graph cannot be represented faithfully.
 
     Notes
     -----
@@ -83,6 +103,30 @@ def build_parameterized_system(
     modifies the prepared input. The returned System can be converted to an
     OpenMM Context using the returned coordinates.
 
+    Atoms are grouped in declared group order, preserving their relative
+    order within each group. The prepared atom map is bijective. Its
+    ``source_to_output_atom_indices`` indexes particle coordinates to restore
+    the prepared order. Its inverse indexes prepared data in particle order.
+    An empty ``omitted_atom_indices`` refers to the prepared axis only.
+
+    See Also
+    --------
+    molsysmt.basic.permute_atoms
+    molsysmt.element.atom.compose_atom_maps
+    molsysmt.molecular_mechanics.potential_energy_minimization
+
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> peptide = msm.build.build_peptide("AceAlaNme")
+    >>> model = msm.third_party.openmm.build_parameterized_system(peptide, {})
+    >>> model["report"]["particle_order"]
+    'identity'
+
+    .. admonition:: User guide
+
+       See :ref:`Cookbook_Permuting_Export_Order` for mapped OpenMM coordinates.
+
     .. versionadded:: 1.0.0
     """
     from hashlib import sha256
@@ -91,7 +135,8 @@ def build_parameterized_system(
     import numpy as np
     from openmm import version
 
-    from molsysmt import __version__, get, get_form
+    from molsysmt import __version__, get_form
+    from molsysmt import pyunitwizard as puw
     from molsysmt._private.scientific_attribution import credit_executed_software
     from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
     from molsysmt.element.atom import compose_atom_maps
@@ -99,7 +144,7 @@ def build_parameterized_system(
     from molsysmt.form.openmm_Topology.to_openmm_System import _parameterize_topology
     from molsysmt.molecular_mechanics import get_engine_forcefield
 
-    caller = "molsysmt.third_party.openmm.build_parameterized_system"
+    caller = CALLER
     if get_form(molecular_system) != "molsysmt.MolSys":
         raise ArgumentError("molecular_system", value=molecular_system, caller=caller)
     indices = np.asarray(structure_indices)
@@ -111,50 +156,27 @@ def build_parameterized_system(
     ):
         raise ArgumentError("structure_indices", value=structure_indices, caller=caller)
     structure_index = int(indices.item())
-    coordinates = get(
-        molecular_system, structure_indices=structure_indices, coordinates=True
+    exported, particle_map, export_index = prepare_axis(
+        molecular_system, structure_index
     )
+    coordinates = exported.structures.get_coordinates(structure_indices=[export_index])
     topology = to_openmm_Topology(
-        molecular_system,
-        structure_indices=structure_indices,
+        exported,
+        structure_indices=[export_index],
         chemical_state=chemical_state,
         skip_digestion=True,
     )
     state_index = topology._molsysmt_chemical_state_index
-    if state_index is None or coordinates is None:
-        raise StructuralInconsistencyError(
-            reason="A prepared chemical state and structure are required.",
-            caller=caller,
-        )
+    n_bonds = verify_export(
+        molecular_system, topology, particle_map, structure_index, coordinates
+    )
+    particle_order = "identity" if exported is molecular_system else "group_index"
+    forward = particle_map["source_to_output_atom_indices"]
+    omitted = np.flatnonzero(forward < 0)
     groups = {group.index: group for group in topology.residues()}
     if group_templates.keys() - groups.keys():
         raise ArgumentError("group_templates", value=group_templates, caller=caller)
     templates = {groups[index]: name for index, name in group_templates.items()}
-    atoms = sorted(topology.atoms(), key=lambda atom: atom.index)
-    inventory = molecular_system.topology.atoms
-    if len(atoms) != len(inventory) or any(
-        (atom.name, atom.id, atom.residue.index, atom.residue.chain.index)
-        != (row.atom_name, row.atom_id, row.group_index, row.chain_index)
-        for atom, row in zip(atoms, inventory.itertuples(index=False))
-    ):
-        raise StructuralInconsistencyError(
-            reason="Cannot verify the native-to-OpenMM particle axis.",
-            caller=caller,
-        )
-    indices = np.arange(len(inventory), dtype=np.int64)
-    ids = inventory["atom_id"].to_numpy(copy=True)
-    names = inventory["atom_name"].to_numpy(copy=True)
-    particle_map = dict(
-        schema="molsysmt.atom_map@1",
-        n_source_atoms=len(inventory),
-        n_output_atoms=len(inventory),
-        source_to_output_atom_indices=indices,
-        output_to_source_atom_indices=indices.copy(),
-        source_atom_ids=ids,
-        output_atom_ids=ids.copy(),
-        source_atom_names=names,
-        output_atom_names=names.copy(),
-    )
     source_atom_map = (
         compose_atom_maps([*atom_maps, particle_map]) if atom_maps else None
     )
@@ -178,7 +200,7 @@ def build_parameterized_system(
             f"MolSysMT chemical state selected for the mixed model: {state_index}."
         )
         raise
-    if system.getNumParticles() != len(inventory):
+    if system.getNumParticles() != len(forward):
         raise StructuralInconsistencyError(
             reason="OpenMM particles do not match the prepared atom axis.",
             caller=caller,
@@ -198,14 +220,37 @@ def build_parameterized_system(
         forcefield=forcefield,
         recipe_files=recipe_files,
     )
+    if captures_outputs():
+        record_selection(
+            "particle_axes",
+            source_to_output_atom_indices=forward,
+            output_to_source_atom_indices=particle_map["output_to_source_atom_indices"],
+            omitted_atom_indices=omitted,
+        )
+        record_execution(
+            "openmm_parameterization",
+            method="ForceField.createSystem",
+            forcefield=forcefield,
+            recipe_files=list(recipe_files),
+            parameter_file_sha256=[sha256(data).hexdigest() for data in documents],
+            structure_index=structure_index,
+            chemical_state_index=state_index,
+            particle_order=particle_order,
+            n_particles=len(forward),
+            n_mapped_bonds=n_bonds,
+            n_omitted_atoms=len(omitted),
+        )
     return dict(
         system=system,
         topology=topology,
-        coordinates=coordinates,
+        coordinates=puw.standardize(coordinates),
         report=dict(
             schema="molsysmt.openmm_parameterization@1",
             atom_map=particle_map,
             source_atom_map=source_atom_map,
+            particle_order=particle_order,
+            omitted_atom_indices=omitted,
+            n_mapped_bonds=n_bonds,
             chemical_state_index=state_index,
             structure_index=structure_index,
             group_templates=dict(group_templates),

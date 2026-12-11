@@ -78,7 +78,8 @@ def potential_energy_minimization(
     mobile_selection : str, array-like or None, default=None
         Mobile source atoms for a single native MolSys structure. All remaining
         atoms retain their exact coordinates. Masked entries are rejected.
-        None selects whole-system mode.
+        Use 'all' to move every source atom with a mapped recipe or prepared
+        model. None selects the ordinary whole-system conversion route.
     recipe : dict or None, default=None
         Explicit OpenMM parameterization keywords, including forcefield, for
         local mode. Supported controls stored on the input apply unless the

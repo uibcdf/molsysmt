@@ -28,6 +28,37 @@ template names, force-field resources and OpenMM version. Its `atom_map`
 connects prepared atom indices to particles. Compose it with the maps from
 earlier preparation to locate observed atoms and identify additions.
 
+## Export prepared atoms in particle order
+
+Pass the complete native MolSys directly, even when hydrogens appear after
+the heavy atoms of every group. The builder exports one selected structure.
+It preserves the input, group indices, chain indices and the source order
+within each group. An already compatible atom axis uses `particle_order="identity"`.
+Otherwise `particle_order="group_index"` records a stable permutation into
+declared group order using {func}`molsysmt.basic.permute_atoms`.
+
+Use the returned coordinates with the returned OpenMM System. To process
+particle data, read `model["report"]["atom_map"]`.
+
+| Map key | Use |
+| --- | --- |
+| `source_to_output_atom_indices` | Look up the particle for a prepared atom. Index particle data by this vector to recover the prepared order. |
+| `output_to_source_atom_indices` | Look up the prepared atom for a particle. Index prepared data by this vector to obtain particle order. |
+
+The builder verifies the atom labels and membership, coordinates and mapped
+bond endpoints of the chosen chemical state. A successful direct export has
+one particle per prepared atom, an empty `omitted_atom_indices` and a verified
+`n_mapped_bonds`. With `atom_maps`, the separate composed `source_atom_map`
+can contain absent correspondences from earlier stages. Check for negative
+indices before using a composed map to index an array.
+
+Each prepared group must be nonempty and belong to one chain. Groups must
+follow the declared chain order to keep both axes intact. An incompatible
+inventory raises `StructuralInconsistencyError`. Repair the designated source
+membership before retrying. Matching parameters still requires a compatible
+force field. See {ref}`Cookbook_Permuting_Export_Order` for a worked example
+and {ref}`Tutorial_Local_energy_minimization` for mapped writeback.
+
 ## Using a configured integrator
 
 Pass an unbound OpenMM Integrator to `msm.convert(..., to_form="openmm.Context")`

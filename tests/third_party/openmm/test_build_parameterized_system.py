@@ -33,9 +33,19 @@ def test_181l_with_declared_benzene_template():
     ]
     selected = modeller.addHydrogens(pH=7.4, variants=variants)
     prepared = msm.convert(modeller)
-    hydrogen_map = report(source, prepared, modeller, source_keys, selected, 7.4)[
-        "atom_map"
-    ]
+    hydrogen_map = report(
+        source,
+        prepared,
+        modeller,
+        source_keys,
+        selected,
+        7.4,
+        placement_policy={
+            "method": "openmm_default",
+            "random_seed": None,
+            "platform_selection": "openmm_default",
+        },
+    )["atom_map"]
     ligand_atoms = msm.select(prepared, selection="group_name=='BNZ'")
     carbons = msm.select(prepared, selection="group_name=='BNZ' and atom_type=='C'")
     ring_edges = [

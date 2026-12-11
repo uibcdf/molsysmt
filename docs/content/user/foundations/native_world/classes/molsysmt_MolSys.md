@@ -753,6 +753,13 @@ unknown extensions without a remapping contract. Historical preparation axes
 remain historical; the returned atom map describes the new transformation.
 See {ref}`Tutorial_Permute_Atoms` for supported domains and memory limits.
 
+Atoms of one native group can occupy separated positions, for example after
+adding hydrogens at the end of the inventory.
+{func}`molsysmt.third_party.openmm.build_parameterized_system` keeps the
+prepared MolSys unchanged and gives OpenMM contiguous groups. Use its
+particle map to move data between the two axes. See
+{ref}`Cookbook_Permuting_Export_Order` for the two index directions.
+
 ## Steric evidence on original axes
 
 {func}`molsysmt.structure.get_steric_overlaps` reads one structure and uses its

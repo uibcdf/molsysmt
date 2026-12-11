@@ -26,7 +26,7 @@ def _mobile_atoms(source, selection):
 
     size = source.topology.n_atoms
     if isinstance(selection, str):
-        atoms = select(source, selection=selection)
+        atoms = np.asarray(select(source, selection=selection), dtype=np.int64)
     elif selection.dtype.kind == "b":
         if len(selection) != size:
             raise ArgumentError("mobile_selection", caller=_CALLER)
@@ -202,7 +202,12 @@ def local_minimize(
             raise ArgumentError(
                 "recipe", caller=_CALLER, message="Specify the force field explicitly."
             )
-        if {"skip_digestion", "structure_indices", "atom_maps"} & recipe.keys():
+        if {
+            "skip_digestion",
+            "structure_indices",
+            "atom_maps",
+            "return_recorda",
+        } & recipe.keys():
             raise ArgumentError(
                 "recipe",
                 caller=_CALLER,

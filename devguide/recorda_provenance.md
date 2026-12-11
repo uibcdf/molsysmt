@@ -81,6 +81,13 @@ The proposals for common contributor guidance and wider adoption are
 
 ### Inspecting OpenMM conversions
 
+For `third_party.openmm.build_parameterized_system`, `particle_axes` records
+both prepared/particle map directions and omitted prepared positions.
+Axes longer than 256 positions retain counts. Keep the full native report
+for projection. `openmm_parameterization` records the order rule, selected
+structure and chemical state, particle and mapped bond counts, force field,
+recipe files and supplied XML digests.
+
 For a single-leg conversion inspect
 `view.operations[0]["outputs"]["conversion_path"][0]` when the capture
 policy includes outputs. Compare `adapter_indices` with

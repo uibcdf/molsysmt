@@ -28,7 +28,12 @@ print(result["report"]["stop_reason"], result["report"]["force_rms"])
 
 With a recipe, supported controls on the input apply unless explicitly
 overridden. The minimizer raises an error for stored controls it cannot
-apply. Supply explicit mobile indices or a complete boolean selection.
+apply. Supply a selection expression, explicit source atom indices or a
+complete boolean selection. Pass `mobile_selection="all"` with
+`prepared_model=model` to minimize all prepared atoms using the mapped
+profile. The returned MolSys already uses the original atom order. Apply
+the forward map yourself only to data read directly in particle order.
+See {ref}`Cookbook_Permuting_Export_Order`.
 
 The local report measures force RMS over the mobile Cartesian components
 in kJ/(mol·nm). An iteration budget and the force acceptance threshold

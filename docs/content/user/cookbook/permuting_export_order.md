@@ -61,6 +61,47 @@ is a sidecar, not a new molecular-file domain. Reordering a complete result
 requires resident output memory even though coordinates are read in blocks.
 Unsupported native extensions fail before publication of an output.
 
+## Returning OpenMM coordinates to the prepared axis
+
+This example requires OpenMM. Put a peptide's hydrogens at the end to
+simulate a prepared inventory with interleaved groups. The builder handles
+the export order, so the caller can keep using the prepared atom indices.
+
+```python
+import numpy as np
+
+peptide = msm.build.build_peptide("AceAlaNme")
+heavy = msm.select(peptide, 'atom_type != "H"')
+hydrogens = msm.select(peptide, 'atom_type == "H"')
+prepared = msm.permute_atoms(peptide, [*heavy, *hydrogens])
+model = msm.third_party.openmm.build_parameterized_system(
+    prepared, group_templates={}, forcefield="AMBER14",
+    constraints=None, rigid_water=False, remove_cm_motion=False,
+)
+mapping = model["report"]["atom_map"]
+to_particle = mapping["source_to_output_atom_indices"]
+to_prepared = mapping["output_to_source_atom_indices"]
+assert model["report"]["particle_order"] == "group_index"
+assert np.array_equal(to_prepared[to_particle], np.arange(len(to_particle)))
+positions = msm.pyunitwizard.get_value(model["coordinates"], to_unit="nm")
+initial = msm.pyunitwizard.get_value(prepared.structures.coordinates, to_unit="nm")
+np.testing.assert_array_equal(positions[:, to_particle, :], initial)
+```
+
+For coordinates read from an OpenMM State with shape `(n_particles, 3)`,
+use `particle_positions[to_particle, :]`. The mapped minimizer performs
+this projection itself. A short optimization illustrates writeback without
+assuming convergence.
+
+```python
+result = msm.molecular_mechanics.potential_energy_minimization(
+    prepared, prepared_model=model, mobile_selection="all",
+    platform="Reference", max_iterations=3, return_report=True,
+)
+np.testing.assert_array_equal(result["report"]["mobile_particle_indices"], to_particle)
+assert result["molecular_system"] is not prepared
+```
+
 :::{admonition} Related Tools & References
 :class: dropdown seealso
 
