@@ -77,14 +77,19 @@ def potential_energy_minimization(
         None disables history.
     mobile_selection : str, array-like or None, default=None
         Mobile source atoms for a single native MolSys structure. All remaining
-        atoms retain their exact coordinates. None selects whole-system mode.
+        atoms retain their exact coordinates. Masked entries are rejected.
+        None selects whole-system mode.
     recipe : dict or None, default=None
         Explicit OpenMM parameterization keywords, including forcefield, for
-        local mode. Pass either a recipe or a prepared_model.
+        local mode. Supported controls stored on the input apply unless the
+        recipe overrides them. The builder rejects unsupported stored controls.
+        Pass either a recipe or a prepared_model.
     prepared_model : dict or None, default=None
         Local mode requires an OpenMM System, its coordinates and a report
         carrying a verified atom map. Use the output of build_parameterized_system
-        or an equivalent model with the same fields.
+        or an equivalent model with the same fields. When both a direct and a
+        preparation map are available, use the one verified against the input.
+        Conflicting matches are rejected.
     platform_properties : dict or None, default=None
         Explicit OpenMM context properties for local mode.
 
@@ -200,25 +205,50 @@ def potential_energy_minimization(
         if mobile_selection is not None:
             from ._local_minimization import local_minimize
 
-            if to_form not in (None, "molsysmt.MolSys") or (in_place and to_form is not None):
+            if to_form not in (None, "molsysmt.MolSys") or (
+                in_place and to_form is not None
+            ):
                 raise ArgumentConflictError(
-                    "to_form", "mobile_selection", caller=__name__,
+                    "to_form",
+                    "mobile_selection",
+                    caller=__name__,
                     reason="Local minimization writes to a native MolSys.",
                 )
             mobile, coordinates, report = local_minimize(
-                molecular_system, mobile_selection, recipe, prepared_model, platform,
-                platform_properties, force_tolerance, max_iterations, history_stride,
+                molecular_system,
+                mobile_selection,
+                recipe,
+                prepared_model,
+                platform,
+                platform_properties,
+                force_tolerance,
+                max_iterations,
+                history_stride,
             )
             target = molecular_system if in_place else molecular_system.copy()
-            target.structures.set_coordinates(indices=mobile, structure_indices=[0], value=coordinates)
+            target.structures.set_coordinates(
+                indices=mobile, structure_indices=[0], value=coordinates
+            )
             if verbose:
-                print(f"Potential Energy before minimization: {report['initial_energy']}")
+                print(
+                    f"Potential Energy before minimization: {report['initial_energy']}"
+                )
                 print(f"Potential Energy after minimization: {report['final_energy']}")
             output = None if in_place else target
-            return {"molecular_system": output, "report": report} if return_report else output
-        if recipe is not None or prepared_model is not None or platform_properties is not None:
+            return (
+                {"molecular_system": output, "report": report}
+                if return_report
+                else output
+            )
+        if (
+            recipe is not None
+            or prepared_model is not None
+            or platform_properties is not None
+        ):
             raise ArgumentConflictError(
-                "mobile_selection", "model options", caller=__name__,
+                "mobile_selection",
+                "model options",
+                caller=__name__,
                 reason="Specify mobile_selection to use a local model or its platform properties.",
             )
 

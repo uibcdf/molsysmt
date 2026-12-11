@@ -20,8 +20,9 @@ def _clashes(native, selection, index, cutoff, pbc):
             caller=_CALLER,
         )
     atoms = native.topology.atoms
-    elements = atoms["atom_type"].astype("string").str.upper()
-    heavy = np.flatnonzero(elements.notna() & elements.ne("H"))
+    elements = atoms["atom_type"].astype("string").fillna("").str.strip().str.upper()
+    heavy = np.flatnonzero(elements.ne("H"))
+    unknown = np.flatnonzero(elements.eq(""))
     selected = np.intersect1d(selection, heavy)
     contacts = {}
     if len(selected):
@@ -47,11 +48,13 @@ def _clashes(native, selection, index, cutoff, pbc):
             if first != second and pair not in bonded:
                 contacts[pair] = distance
     keys = sorted(contacts)
+    pairs = np.asarray(keys, dtype=np.int64).reshape(-1, 2)
     return {
         "selected_atom_indices": selected,
-        "clash_atom_pairs": np.asarray(keys, dtype=np.int64).reshape(-1, 2),
+        "clash_atom_pairs": pairs,
         "clash_distances": np.asarray([contacts[key] for key in keys], dtype=float),
         "clash_distance": cutoff,
+        "unknown_element_contact_atom_indices": np.intersect1d(pairs, unknown),
     }
 
 
@@ -78,8 +81,9 @@ def assess_peptide_junctions(
         Ordered pairs of input group indices. Each pair connects the carbonyl
         C of the first amino acid to the N of the second.
     selection : str, array-like or None, default=None
-        Atoms to check against all heavy atoms in the system. A stored
-        chemical state supplies bonded exclusions. None omits the clash check.
+        Atoms to check against all heavy atoms and atoms with missing elements.
+        A stored chemical state supplies bonded exclusions. None omits the
+        clash check.
     structure_index : int, default=0
         Input structure index to evaluate.
     clash_distance : quantity or str, default='0.18 nm'
@@ -109,7 +113,9 @@ def assess_peptide_junctions(
 
     Notes
     -----
-    A clash is a distance observation in this explicit scope. The calculation
+    The clash report identifies atoms with missing elements that participate
+    in a contact in `unknown_element_contact_atom_indices`. A clash is a
+    distance observation in this explicit scope. The calculation
     excludes self pairs and stored bonds. Angles and torsions are measurements.
     These checks describe the supplied coordinates without changing the system.
 

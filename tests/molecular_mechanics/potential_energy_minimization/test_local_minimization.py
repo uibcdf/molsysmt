@@ -127,3 +127,111 @@ def test_explicit_recipe_matches_parameterized_model(alanine_molsys):
     report = results[0]["report"]
     assert report["physical_model"]["nonbonded"][0]["method"] == "cutoff_nonperiodic"
     assert "CMMotionRemover" not in report["physical_model"]["provider_force_types"]
+
+
+def test_local_recipe_checks_stored_physical_controls(alanine_molsys):
+    minimize = msm.molecular_mechanics.potential_energy_minimization
+    source = alanine_molsys
+    source.molecular_mechanics.implicit_solvent = "OBC2"
+    source.molecular_mechanics.cutoff_distance = puw.quantity(0.8, "nm")
+    source.molecular_mechanics.non_bonded_method = "CutoffNonPeriodic"
+    source.molecular_mechanics.solute_dielectric = 2.0
+    opts = dict(
+        mobile_selection=[0], platform="Reference", max_iterations=1, return_report=True
+    )
+    recipe = {"forcefield": "AMBER14"}
+    with pytest.raises(
+        msm.UnsupportedMechanicalControlError, match="solute_dielectric"
+    ):
+        minimize(source, recipe=recipe, **opts)
+
+    source.molecular_mechanics.solute_dielectric = None
+    for override, expected in (({}, 0.8), ({"cutoff_distance": "0.9 nm"}, 0.9)):
+        rep = minimize(source, recipe={**recipe, **override}, **opts)["report"]
+        assert rep["parameterization"]["implicit_solvent"] == "OBC2"
+        nonbonded = rep["physical_model"]["nonbonded"][0]
+        assert nonbonded["method"] == "cutoff_nonperiodic"
+        assert puw.get_value(
+            nonbonded["cutoff_distance"], to_unit="nm"
+        ) == pytest.approx(expected)
+
+
+def test_local_selection_refuses_masked_entries_without_writeback(alanine_molsys):
+    source = alanine_molsys
+    before = puw.get_value(source.structures.get_coordinates(), to_unit="nm")
+    selection = np.ma.array(np.arange(source.topology.n_atoms) < 2, mask=False)
+    selection.mask[1] = True
+    with pytest.raises(msm.ArgumentError, match="mobile_selection"):
+        msm.molecular_mechanics.potential_energy_minimization(
+            source,
+            mobile_selection=selection,
+            recipe={"forcefield": "AMBER14"},
+            platform="Reference",
+            max_iterations=1,
+            in_place=True,
+        )
+    np.testing.assert_array_equal(
+        puw.get_value(source.structures.get_coordinates(), to_unit="nm"), before
+    )
+
+
+def test_local_model_matches_prepared_and_upstream_atoms_after_hydrogenation(
+    alanine_molsys,
+):
+    heavy = msm.remove(alanine_molsys, selection="atom_type == 'H'")
+    added = msm.build.add_missing_hydrogens(heavy, return_report=True)
+    prepared = added["molecular_system"]
+    hydrogen = int(added["report"]["generated_output_atom_indices"][0])
+    model = msm.third_party.openmm.build_parameterized_system(
+        prepared,
+        {},
+        atom_maps=[added["report"]["atom_map"]],
+        constraints=None,
+        rigid_water=False,
+    )
+    for source, atom, map_name in (
+        (prepared, hydrogen, "atom_map"),
+        (heavy, 0, "source_atom_map"),
+    ):
+        mapping = model["report"][map_name]["source_to_output_atom_indices"]
+        result = msm.molecular_mechanics.potential_energy_minimization(
+            source,
+            mobile_selection=[atom],
+            prepared_model=model,
+            platform="Reference",
+            max_iterations=1,
+            return_report=True,
+        )
+        assert result["report"]["mobile_particle_indices"].tolist() == [mapping[atom]]
+        before = puw.get_value(source.structures.get_coordinates(), to_unit="nm")
+        after = puw.get_value(
+            result["molecular_system"].structures.get_coordinates(), to_unit="nm"
+        )
+        fixed = np.arange(source.topology.n_atoms) != atom
+        np.testing.assert_array_equal(after[:, fixed], before[:, fixed])
+        assert not np.array_equal(after[:, atom], before[:, atom])
+
+
+def test_local_model_refuses_two_different_maps_for_the_same_input():
+    source = msm.extract(msm.build.build_peptide("Ala"), selection=[0, 1, 2, 3])
+    start = np.array([[2.0, 1.0, 0.2], [0, 3, 1], [2.0, 1.0, 0.2], [1, 2, 0]])
+    source.structures.set_coordinates(value=puw.quantity(start[None], "nm"))
+    model = _quartic_model(source, start)
+    model["report"]["source_atom_map"] = {
+        **model["report"]["atom_map"],
+        "source_to_output_atom_indices": np.arange(4),
+        "output_to_source_atom_indices": np.arange(4),
+    }
+
+    with pytest.raises(StructuralInconsistencyError, match="conflicting maps"):
+        msm.molecular_mechanics.potential_energy_minimization(
+            source,
+            mobile_selection=[0],
+            prepared_model=model,
+            in_place=True,
+            max_iterations=1,
+            platform="Reference",
+        )
+    np.testing.assert_array_equal(
+        puw.get_value(source.structures.get_coordinates(), to_unit="nm")[0], start
+    )

@@ -10,6 +10,15 @@ from molsysmt._private.smonitor import (
 )
 
 _CALLER = "molsysmt.molecular_mechanics.potential_energy_minimization"
+_RECIPE_CONTROLS = (
+    "forcefield",
+    "water_model",
+    "implicit_solvent",
+    "non_bonded_method",
+    "constraints",
+    "cutoff_distance",
+    "rigid_water",
+)
 
 
 def _mobile_atoms(source, selection):
@@ -39,10 +48,13 @@ def _mapped_positions(source, model, mobile, coordinates):
         metadata = model["report"]
         if not isinstance(system, System):
             raise TypeError("The prepared model requires an OpenMM System.")
-        raw_map = metadata.get("source_atom_map")
-        if raw_map is None:
-            raw_map = metadata["atom_map"]
-        atom_map = compose_atom_maps([raw_map])
+        maps = [
+            compose_atom_maps([metadata[name]])
+            for name in ("atom_map", "source_atom_map")
+            if metadata.get(name) is not None
+        ]
+        if not maps:
+            raise KeyError("atom_map")
         positions = np.asarray(puw.get_value(model["coordinates"], to_unit="nm"))
     except (KeyError, AttributeError, TypeError, ValueError) as error:
         raise ArgumentError("prepared_model", caller=_CALLER, cause=error) from error
@@ -50,39 +62,64 @@ def _mapped_positions(source, model, mobile, coordinates):
     particles = system.getNumParticles()
     if positions.shape == (1, particles, 3):
         positions = positions[0]
-    forward = atom_map["source_to_output_atom_indices"]
     topology = source.topology.atoms
-    declared_ids = atom_map.get("source_atom_ids")
-    declared_names = atom_map.get("source_atom_names")
-    if (
-        atom_map["n_source_atoms"] != len(topology)
-        or atom_map["n_output_atoms"] != particles
-        or declared_ids is None
-        or not np.array_equal(declared_ids, topology["atom_id"].to_numpy())
-        or (
-            declared_names is not None
-            and not np.array_equal(declared_names, topology["atom_name"].to_numpy())
+    ids = topology["atom_id"].to_numpy()
+    names = topology["atom_name"].to_numpy()
+    candidates = [
+        atom_map
+        for atom_map in maps
+        if atom_map["n_source_atoms"] == len(topology)
+        and atom_map["n_output_atoms"] == particles
+        and np.array_equal(atom_map.get("source_atom_ids"), ids)
+        and (
+            "source_atom_names" not in atom_map
+            or np.array_equal(atom_map["source_atom_names"], names)
         )
+        and not np.any(atom_map["source_atom_status"] == "merged")
+    ]
+    if (
+        not candidates
         or positions.shape != (particles, 3)
         or not np.isfinite(positions).all()
-        or np.any(forward[mobile] < 0)
-        or np.any(atom_map["source_atom_status"] == "merged")
     ):
         raise StructuralInconsistencyError(
             reason="The prepared particle model does not match the source atom axis.",
             caller=_CALLER,
         )
-    retained = forward >= 0
+
     # Accept equivalent unit encodings within floating point roundoff and send
     # the source values themselves to the context.
     epsilon = 8 * np.finfo(float).eps
-    if not np.allclose(
-        positions[forward[retained]], coordinates[retained], atol=epsilon, rtol=epsilon
-    ):
+    forward_key = "source_to_output_atom_indices"
+    matches = []
+    for candidate in candidates:
+        forward = candidate[forward_key]
+        retained = forward >= 0
+        if retained.any() and np.allclose(
+            positions[forward[retained]],
+            coordinates[retained],
+            atol=epsilon,
+            rtol=epsilon,
+        ):
+            matches.append(candidate)
+    if not matches:
         raise StructuralInconsistencyError(
             reason="The prepared particle positions do not match the source structure.",
             caller=_CALLER,
         )
+    atom_map = matches[0]
+    forward = atom_map[forward_key]
+    if any(not np.array_equal(forward, match[forward_key]) for match in matches[1:]):
+        raise StructuralInconsistencyError(
+            reason="The prepared model has conflicting maps for the source structure.",
+            caller=_CALLER,
+        )
+    if np.any(forward[mobile] < 0):
+        raise StructuralInconsistencyError(
+            reason="The prepared model does not represent every mobile atom.",
+            caller=_CALLER,
+        )
+    retained = forward >= 0
     if not retained.all():
         if (
             source.chemical_states is None
@@ -119,7 +156,8 @@ def local_minimize(
 ):
     from openmm import Context, VerletIntegrator, unit
 
-    from molsysmt._private.mechanical_model import inspect_system
+    from molsysmt._private.mechanical_model import inspect_system, reject_unsupported
+    from molsysmt.basic import get, has_attribute
     from molsysmt.native import MolSys
     from molsysmt.third_party.openmm import (
         build_parameterized_system,
@@ -164,18 +202,27 @@ def local_minimize(
             raise ArgumentError(
                 "recipe", caller=_CALLER, message="Specify the force field explicitly."
             )
-        options = {
-            "group_templates": {},
-            "constraints": None,
-            "rigid_water": False,
-            **recipe,
-        }
-        if {"skip_digestion", "structure_indices", "atom_maps"} & options.keys():
+        if {"skip_digestion", "structure_indices", "atom_maps"} & recipe.keys():
             raise ArgumentError(
                 "recipe",
                 caller=_CALLER,
                 message="The recipe must describe this source axis.",
             )
+        recorded = {
+            name: get(source, **{name: True})
+            for name in _RECIPE_CONTROLS
+            if name not in recipe and has_attribute(source, name)
+        }
+        options = {
+            "group_templates": {},
+            "constraints": None,
+            "rigid_water": False,
+            **recorded,
+            **recipe,
+        }
+        reject_unsupported(
+            source, caller=_CALLER, overrides=options, supported=_RECIPE_CONTROLS
+        )
         try:
             model = build_parameterized_system(source, **options)
         except (TypeError, ValueError) as error:

@@ -5,6 +5,8 @@ Use {func}`molsysmt.structure.get_alpha_carbon_chirality` to inspect the
 geometric handedness of standard amino acids and common Amber variants.
 A newly inserted group can be measured as soon as it has topology and
 coordinates. Work with whole peptide coordinates when using periodic boxes.
+For an H5MSM trajectory, pass the structures and groups you want to measure.
+The coordinate reader projects the resolved quartets in the selected structures.
 
 ```python
 import molsysmt as msm

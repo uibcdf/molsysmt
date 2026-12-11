@@ -617,6 +617,11 @@ def test_patchr_openmm_rescue_shares_the_deadline_and_keeps_raw_candidates(
             "coordinates_nm": np.asarray([points[name] for name in atoms.atom_name])
             / 10,
             "software": {"openmm": "8.6.1"},
+            "minimizer_stop_reason": "iteration_budget",
+            "minimizer_converged": False,
+            "minimizer_force_rms": 12.0,
+            "minimizer_force_tolerance": 10.0,
+            "minimizer_force_unit": "kJ/(mol*nm)",
         }
 
     monkeypatch.setattr(_loop_refinement, "run_refinement", refine)
@@ -657,6 +662,11 @@ def test_patchr_openmm_rescue_shares_the_deadline_and_keeps_raw_candidates(
         else:
             assert report["accepted_candidate_indices"] == [1]
             assert ledger["status"] == "accepted"
+            attempt = ledger["attempts"][0]
+            assert attempt["minimizer_stop_reason"] == "iteration_budget"
+            assert attempt["minimizer_converged"] is False
+            assert attempt["minimizer_force_rms"] > attempt["minimizer_force_tolerance"]
+            assert attempt["minimizer_force_unit"] == "kJ/(mol*nm)"
             role = result["candidates"][1]
             assert role["refinement_of_candidate_index"] == 0
             assert role["attempt_index"] == 0
@@ -698,6 +708,12 @@ def test_openmm_rescue_worker_does_not_use_the_ambient_platform(
     )
     assert result["status"] == "refined", result
     assert result["coordinates_nm"].shape == (len(points), 3)
+    assert result["minimizer_force_unit"] == "kJ/(mol*nm)"
+    assert result["minimizer_force_tolerance"] == 10.0
+    assert np.isfinite(result["minimizer_force_rms"])
+    assert result["minimizer_converged"] == (
+        result["minimizer_force_rms"] <= result["minimizer_force_tolerance"]
+    )
     assert os.environ["OPENMM_DEFAULT_PLATFORM"] == "UnknownAmbientPlatform"
 
 

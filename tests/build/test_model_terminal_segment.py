@@ -64,6 +64,34 @@ def test_reject_internal_site_and_report_incomplete_anchor():
     assert "unambiguous CA atom" in result["report"]["reasons"][0]
 
 
+def test_terminal_screen_keeps_contacts_with_untyped_environment_atoms():
+    source = msm.build.build_peptide("AlaSerLysPro")
+    key = (0, 0)
+    gaps = {key: ["MET"]}
+    candidate = msm.build.model_terminal_segment(source, gaps)
+    assert candidate["report"]["status"] == "passes_geometry_screen"
+    point = candidate["residue_coordinates"][key][0]["CB"]
+    (atom,) = msm.select(source, selection='group_name == "LYS" and atom_name == "NZ"')
+    source.structures.set_coordinates(
+        indices=[atom], structure_indices=[0], value=point[None, None]
+    )
+    known = msm.build.model_terminal_segment(source, gaps)["report"]
+    source.topology.atoms.loc[atom, "atom_type"] = None
+    unknown = msm.build.model_terminal_segment(source, gaps)["report"]
+
+    mapped = unknown["atom_map"]["source_to_output_atom_indices"][atom]
+    assert known["status"] == unknown["status"] == "requires_review"
+    assert "contacts_with_unknown_elements" in unknown["reasons"]
+    assert unknown["geometry"]["clashes"][
+        "unknown_element_contact_atom_indices"
+    ].tolist() == [mapped]
+    np.testing.assert_array_equal(
+        known["fixed_environment_contact_atom_pairs"],
+        unknown["fixed_environment_contact_atom_pairs"],
+    )
+    assert len(unknown["fixed_environment_contact_atom_pairs"]) > 0
+
+
 def test_c_terminal_candidate_on_an_ideal_flank():
     from Bio.PDB.PICIO import read_PIC_seq
     from Bio.Seq import Seq
@@ -108,6 +136,18 @@ def test_1tcd_dimer_recovers_the_canonical_sequence_and_experimental_coordinates
     )
     with pytest.warns(StructuralAttributeDropWarning, match="b_factor, occupancy"):
         receiver = insert(source, gap, candidate["residue_coordinates"])
+    donor_ser = int(source.topology.chain_groups[1][0])
+    original = msm.structure.get_alpha_carbon_chirality(
+        source, group_indices=[donor_ser]
+    )
+    transferred = msm.structure.get_alpha_carbon_chirality(receiver, group_indices=[0])
+    assert original["status"].item() == transferred["status"].item() == "l_like"
+    np.testing.assert_allclose(
+        puw.get_value(transferred["scalar_triple_product"], to_unit="nm**3"),
+        puw.get_value(original["scalar_triple_product"], to_unit="nm**3"),
+        atol=1e-15,
+        rtol=0,
+    )
     if use_1sux:
         donor = (
             Path(msm.systems["TcTIM"]["1tcd.bcif.gz"]).parents[1] / "pdb" / "1sux.pdb"

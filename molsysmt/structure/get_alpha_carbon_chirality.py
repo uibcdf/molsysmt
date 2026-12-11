@@ -2,7 +2,13 @@ import numpy as np
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
+from molsysmt._private.execution import Reducer
+from molsysmt._private.execution.projected_geometry import execute_projected_geometry
+from molsysmt._private.smonitor import (
+    ArgumentError,
+    MemoryBudgetExceededError,
+    StructuralInconsistencyError,
+)
 from molsysmt._private.variables import is_all
 
 from ._tetrahedral_geometry import signed_tetrahedral_volume_times_six
@@ -17,6 +23,55 @@ def _positions(indices, size, argument):
     if indices is None or np.any(indices >= size):
         raise ArgumentError(argument, value=indices, caller=_CALLER)
     return indices
+
+
+class _ChiralityReducer(Reducer):
+    """Measure projected coordinate blocks directly into the result axes."""
+
+    def __init__(self, positions, n_atoms, valid, statuses, products, signs):
+        self.positions = positions
+        self.n_atoms = n_atoms
+        self.valid = valid
+        self.statuses, self.products, self.signs = statuses, products, signs
+        self.metadata = {"execution": {}}
+
+    def initialize(self, metadata):
+        self.offset = 0
+
+    def consume(self, chunk):
+        coordinates = chunk["coordinates"]
+        if coordinates is None or coordinates.shape[1:] != (self.n_atoms, 3):
+            raise StructuralInconsistencyError(
+                reason="Chirality requires coordinates on the selected atom axis.",
+                caller=_CALLER,
+            )
+        xyz = coordinates[:, self.positions]
+        with np.errstate(invalid="ignore", over="ignore"):
+            product = signed_tetrahedral_volume_times_six(xyz)
+            scale = np.prod(
+                np.linalg.norm(xyz[..., 1:, :] - xyz[..., :1, :], axis=-1), axis=-1
+            )
+        finite = np.isfinite(product) & np.isfinite(scale)
+        bound = 32 * np.finfo(xyz.dtype).eps * scale
+        positive = finite & (product > bound)
+        negative = finite & (product < -bound)
+        stop = self.offset + len(xyz)
+        block = slice(self.offset, stop)
+        self.signs[block, self.valid] = positive.astype(np.int8) - negative
+        self.products[block, self.valid] = np.where(finite, product, np.nan)
+        self.statuses[block, self.valid] = np.select(
+            (positive, negative, finite),
+            ("l_like", "d_like", "coplanar"),
+            default="nonfinite_coordinates",
+        )
+        self.offset = stop
+
+    def finalize(self):
+        if self.offset != len(self.statuses):
+            raise StructuralInconsistencyError(
+                reason="Chirality requires coordinates for every requested structure.",
+                caller=_CALLER,
+            )
 
 
 @arg_digest()
@@ -63,6 +118,8 @@ def get_alpha_carbon_chirality(
     uses the supplied Cartesian coordinates. Make each quartet whole before
     measuring structures with periodic images. The orientation convention
     describes the standard amino acids and common Amber protonation variants.
+    Coordinate reads are restricted to the requested structures and resolved
+    quartets when the source form provides a projected reader.
 
     See Also
     --------
@@ -83,25 +140,28 @@ def get_alpha_carbon_chirality(
 
     .. versionadded:: Unreleased
     """
-    from molsysmt.basic import convert
+    from molsysmt import configure
+    from molsysmt.basic import convert, get, has_attribute
     from molsysmt.element.group.amino_acid.codes import aa3_to_aa1
     from molsysmt.native import MolSys
     from molsysmt.topology._named_atoms import named_atoms
 
-    native = (
-        molecular_system
-        if isinstance(molecular_system, MolSys)
-        else convert(molecular_system, to_form="molsysmt.MolSys")
-    )
-    topology, structures = native.topology, native.structures
-    if topology is None or structures is None or structures._coordinates is None:
+    if not all(
+        has_attribute(molecular_system, attribute)
+        for attribute in ("n_groups", "coordinates")
+    ):
         raise StructuralInconsistencyError(
             reason="Alpha-carbon chirality requires topology and coordinates.",
             caller=_CALLER,
         )
+    topology = (
+        molecular_system.topology
+        if isinstance(molecular_system, MolSys)
+        else convert(molecular_system, to_form="molsysmt.Topology")
+    )
     groups = _positions(group_indices, topology.n_groups, "group_indices")
     selected = _positions(
-        structure_indices, structures.n_structures, "structure_indices"
+        structure_indices, get(molecular_system, n_structures=True), "structure_indices"
     )
     names = topology.groups["group_name"].iloc[groups]
     types = topology.groups["group_type"].iloc[groups]
@@ -125,28 +185,42 @@ def get_alpha_carbon_chirality(
         else:
             group_status[row] = "coplanar"
 
+    output_bytes = (
+        len(selected)
+        * len(groups)
+        * (
+            group_status.dtype.itemsize
+            + np.dtype(float).itemsize
+            + np.dtype(np.int8).itemsize
+        )
+    )
+    budget = configure.max_ram_usage // 2
+    if output_bytes > budget:
+        raise MemoryBudgetExceededError(
+            reason="The chirality report exceeds the available output budget.",
+            predicted_bytes=output_bytes,
+            available_bytes=budget,
+            caller=_CALLER,
+        )
     statuses = np.repeat(group_status[None], len(selected), axis=0)
     products = np.full(statuses.shape, np.nan)
     signs = np.zeros(statuses.shape, dtype=np.int8)
     valid = group_status == "coplanar"
     if valid.any() and len(selected):
-        xyz = structures.get_coordinates(quartets[valid].ravel(), selected)
-        xyz = puw.get_value(xyz, to_unit="nm").reshape(len(selected), -1, 4, 3)
-        with np.errstate(invalid="ignore", over="ignore"):
-            product = signed_tetrahedral_volume_times_six(xyz)
-            scale = np.prod(
-                np.linalg.norm(xyz[..., 1:, :] - xyz[..., :1, :], axis=-1), axis=-1
-            )
-        finite = np.isfinite(product) & np.isfinite(scale)
-        bound = 32 * np.finfo(xyz.dtype).eps * scale
-        positive = finite & (product > bound)
-        negative = finite & (product < -bound)
-        signs[:, valid] = positive.astype(np.int8) - negative
-        products[:, valid] = np.where(finite, product, np.nan)
-        statuses[:, valid] = np.select(
-            (positive, negative, finite),
-            ("l_like", "d_like", "coplanar"),
-            default="nonfinite_coordinates",
+        atoms, positions = np.unique(quartets[valid], return_inverse=True)
+        positions = positions.reshape(-1, 4)
+        reducer = _ChiralityReducer(
+            positions, len(atoms), valid, statuses, products, signs
+        )
+        execute_projected_geometry(
+            molecular_system,
+            universe=atoms,
+            frames=selected,
+            reducer=reducer,
+            per_frame_bytes=4 * 24 * len(atoms) + 512 * len(positions),
+            pbc=False,
+            heavy_mode=configure.heavy_mode,
+            caller=_CALLER,
         )
     return dict(
         group_indices=groups,

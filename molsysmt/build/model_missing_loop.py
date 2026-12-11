@@ -131,10 +131,13 @@ def model_missing_loop(
     Unsupported disconnected groups remain
     fixed as obstacles and in the final geometry screen. The fallback stops at
     the first admissible refinement, leaving all raw candidates available.
+    Each completed minimization reports whether the mobile force RMS met the
+    tolerance and includes both force values in kJ/(mol*nm).
 
     The screen requires every new C–N link to lie within the MolSysMT
     distance interval, adjacent angles from 90 to 150 degrees and zero
-    close nonbonded heavy-atom pairs involving the inserted atoms.
+    close nonbonded pairs involving the inserted atoms. The contact screen
+    includes heavy atoms and atoms with missing elements.
     Omega must be within 30 degrees of either planar orientation, following
     the cis/trans windows described in `Williams et al. (2018)
     <https://doi.org/10.1002/pro.3330>`_. The broad angle range is a

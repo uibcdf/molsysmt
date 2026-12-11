@@ -28,4 +28,6 @@ trans geometry, chirality, contacts and preparation warnings before inserting.
 The fit RMSD describes the anchor fit. Positional uncertainty of the missing
 segment remains uncalibrated. A candidate with short contacts still exposes
 its coordinates and the atom pairs for inspection.
+Atoms with missing elements take part in the contact screen. A short contact
+involving one prompts review and reports the affected atom index.
 [Workflow for evaluating candidates](../../cookbook/reconstructing_terminal_segments.md)

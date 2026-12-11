@@ -45,6 +45,7 @@ def refine(directory):
         return {"status": "not_prepared", "message": str(error)}
 
     coordinates = puw.get_value(refined.structures.coordinates, to_unit="nm")
+    force_unit = "kJ/(mol*nm)"
     return {
         "status": "refined",
         "request_sha256": sha256(payload).hexdigest(),
@@ -53,6 +54,14 @@ def refine(directory):
         "forcefield_resources": resources,
         "iterations": minimization["iterations"],
         "minimizer_stop_reason": minimization["stop_reason"],
+        "minimizer_converged": minimization["converged"],
+        "minimizer_force_rms": float(
+            puw.get_value(minimization["force_rms"], to_unit=force_unit)
+        ),
+        "minimizer_force_tolerance": float(
+            puw.get_value(minimization["force_tolerance"], to_unit=force_unit)
+        ),
+        "minimizer_force_unit": force_unit,
     }
 
 

@@ -37,7 +37,7 @@ def forms(source):
     return [result] if isinstance(result, str) else list(result)
 
 
-def reject_unsupported(source, *, caller, overrides=None):
+def reject_unsupported(source, *, caller, overrides=None, supported=SUPPORTED):
     from molsysmt.basic import has_attribute
     from molsysmt.native import MolecularMechanics, MolSys
 
@@ -46,9 +46,12 @@ def reject_unsupported(source, *, caller, overrides=None):
     overrides = overrides or {}
     unsupported = [
         name
-        for name in UNSUPPORTED
-        if (name in overrides and overrides[name] is not None)
-        or has_attribute(source, name)
+        for name in (*UNSUPPORTED, *SUPPORTED)
+        if name not in supported
+        and (
+            (name in overrides and overrides[name] is not None)
+            or has_attribute(source, name)
+        )
     ]
     for part in source if isinstance(source, (list, tuple)) else [source]:
         mechanics = (

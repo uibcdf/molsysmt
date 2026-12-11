@@ -6,7 +6,9 @@ single prepared native structure and declare its mobile atoms. Use a physical
 recipe or pass a prepared OpenMM model with its coordinates and atom map.
 The first local profile supports unconstrained OpenMM systems without
 virtual sites. A known preparation map can connect the native source to a
-permuted particle axis. The context uses the supplied model's box.
+permuted particle axis. A model prepared after adding hydrogens can also
+retain the correspondence to the precursor. The minimizer verifies the
+matching map on the supplied source. The context uses the model's box.
 
 ```python
 import molsysmt as msm
@@ -23,6 +25,10 @@ result = msm.molecular_mechanics.potential_energy_minimization(
 )
 print(result["report"]["stop_reason"], result["report"]["force_rms"])
 ```
+
+With a recipe, supported controls on the input apply unless explicitly
+overridden. The minimizer raises an error for stored controls it cannot
+apply. Supply explicit mobile indices or a complete boolean selection.
 
 The local report measures force RMS over the mobile Cartesian components
 in kJ/(mol·nm). An iteration budget and the force acceptance threshold

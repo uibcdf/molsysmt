@@ -57,6 +57,8 @@ def _has_units(value):
 
 def flat_axis(value, argument, caller, *, allow_boolean=False):
     """Validate unit-free, flat positional integer axes before casting."""
+    if np.ma.is_masked(value):
+        raise ArgumentError(argument, value=value, caller=caller)
     if _has_units(value) or (
         isinstance(value, (list, tuple)) and any(_has_units(item) for item in value)
     ):

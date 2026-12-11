@@ -143,6 +143,7 @@ def build_parameterized_system(
         )
     indices = np.arange(len(inventory), dtype=np.int64)
     ids = inventory["atom_id"].to_numpy(copy=True)
+    names = inventory["atom_name"].to_numpy(copy=True)
     particle_map = dict(
         schema="molsysmt.atom_map@1",
         n_source_atoms=len(inventory),
@@ -151,6 +152,8 @@ def build_parameterized_system(
         output_to_source_atom_indices=indices.copy(),
         source_atom_ids=ids,
         output_atom_ids=ids.copy(),
+        source_atom_names=names,
+        output_atom_names=names.copy(),
     )
     source_atom_map = (
         compose_atom_maps([*atom_maps, particle_map]) if atom_maps else None

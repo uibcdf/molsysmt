@@ -59,3 +59,34 @@ def test_incomplete_ambiguous_and_invalid_axes():
     for invalid in ([True], [0.1], [1]):
         with pytest.raises(ArgumentError):
             measure(system, invalid)
+
+
+def test_h5msm_chirality_reads_only_selected_structures_and_quartets(monkeypatch):
+    h5py = pytest.importorskip("h5py")
+    path = msm.systems["pentalanine"]["traj_pentalanine.h5msm"]
+    read = h5py.Dataset.__getitem__
+    coordinate_reads = []
+
+    def record(dataset, key):
+        values = read(dataset, key)
+        if dataset.name.endswith("/coordinates"):
+            coordinate_reads.append((key, values.shape))
+        return values
+
+    monkeypatch.setattr(h5py.Dataset, "__getitem__", record)
+    result = msm.structure.get_alpha_carbon_chirality(
+        path, group_indices=[1, 2, 1], structure_indices=[19, 0, 19]
+    )
+    np.testing.assert_array_equal(result["structure_indices"], [19, 0, 19])
+    np.testing.assert_array_equal(result["group_indices"], [1, 2, 1])
+    np.testing.assert_array_equal(result["status"], np.full((3, 3), "l_like"))
+    products = puw.get_value(result["scalar_triple_product"], to_unit="nm**3")
+    np.testing.assert_array_equal(products[0], products[2])
+    np.testing.assert_array_equal(products[:, 0], products[:, 2])
+    assert not np.isclose(products[0, 0], products[1, 0])
+
+    atoms = np.unique(result["atom_indices"])
+    assert {key[0] for key, _ in coordinate_reads} == {0, 19}
+    for key, shape in coordinate_reads:
+        np.testing.assert_array_equal(key[1], atoms)
+        assert shape == (len(atoms), 3)

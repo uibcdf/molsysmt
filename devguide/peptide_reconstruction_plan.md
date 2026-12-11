@@ -190,3 +190,23 @@ maintains the consuming changes in its own repository.
 [Fixed-particle tests](../tests/third_party/openmm/test_build_system_with_fixed_particles.py) ·
 [Local minimization tests](../tests/molecular_mechanics/potential_energy_minimization/test_local_minimization.py) ·
 [PATCHR worker test](../tests/build/test_model_missing_loop.py)
+
+### Corrections after implementation review
+
+- Treat atoms with missing elements as possible obstacles and identify them
+  when they participate in short contacts. The terminal-screen regression
+  places a fixed lysine NZ at the proposed methionine CB and verifies that
+  removing only the element annotation preserves the contact and review outcome.
+  [Terminal contact regression](../tests/build/test_model_terminal_segment.py)
+- Read Cα geometry on the selected structure and atom axes. The H5MSM test
+  observes reads for two distinct structures and eight atoms while the report
+  preserves repetitions on both axes.
+  [Projected chirality regression](../tests/structure/test_get_alpha_carbon_chirality.py)
+- Apply supported stored controls during recipe-based minimization and reject
+  unsupported controls. Reject masked selection entries before writeback.
+  Verify both the precursor and prepared axes of a hydrogenation report and
+  check exact fixed coordinates on each.
+  [Local minimization regressions](../tests/molecular_mechanics/potential_energy_minimization/test_local_minimization.py)
+- Keep the mobile force RMS, tolerance, units and convergence flag in the
+  PATCHR refinement report alongside the stop reason and geometry assessment.
+  [PATCHR worker and public report regressions](../tests/build/test_model_missing_loop.py)

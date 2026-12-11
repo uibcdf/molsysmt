@@ -72,7 +72,9 @@ def model_terminal_segment(
     The fit uses N, CA and C from the immediate flank. The report marks the
     result as modeled with uncalibrated positional uncertainty. The initial
     screen expects trans peptide bonds, adjacent angles from 90 to 150 degrees,
-    L-like alpha carbons or glycine, and no short nonbonded heavy-atom contacts.
+    L-like alpha carbons or glycine, and no short nonbonded contacts between
+    heavy atoms or atoms with missing elements. Contacts involving an atom
+    with a missing element are flagged for review.
     Coordinates must already be whole. The caller decides whether to insert or
     refine a candidate. The receiver and its preparation history are untouched.
 
@@ -272,6 +274,9 @@ def model_terminal_segment(
         ).all(),
         "within_segment_contacts": not internal.any(),
         "fixed_environment_contacts": internal.all(),
+        "contacts_with_unknown_elements": not len(
+            geometry["clashes"]["unknown_element_contact_atom_indices"]
+        ),
     }
     reasons = [name for name, passed in checks.items() if not passed]
     report.update(
