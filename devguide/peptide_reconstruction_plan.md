@@ -255,3 +255,57 @@ C and O gave 0.02453338 nm RMSD. The junction assessment independently returned
 `requires_adjustment`.
 [Regional guards](../tests/topology/get_sequence_alignment/test_assess_sequence_alignment_region.py) ·
 [Template transfer guards](../tests/build/test_residue_template_transfer.py)
+
+### Fixed-backbone terminal alternatives
+
+For [Forgejo #730](https://git.uibcdf.org/MolI/molsysmt/issues/730),
+`model_terminal_segment` accepts a positive `max_attempts` budget. One
+preserves the initial fit alone. Higher budgets include that fit and reuse
+the native Top8000 side-chain library for modeled atoms in short contacts.
+The staged hierarchy stays fixed. Each proposal starts from the original
+fit and receives its own peptide geometry, chirality and contact screens.
+The caller owns acceptance. Recorda captures the flank and search evidence
+under [the preparation policy](recorda_provenance.md).
+
+The 2026-12-11 Linux/Python 3.14 control used Biopython 1.88 and the two
+observed protein chains from [2JK2](https://www.rcsb.org/structure/2JK2).
+With `path` pointing to the archived `2JK2.bcif.gz`, use the first insertion
+site of chain A for each step. Ser4 refers to the P60174 position supplied
+by the caller. This control uses the observed group order directly.
+
+```python
+from hashlib import sha256
+import molsysmt as msm
+
+assert sha256(path.read_bytes()).hexdigest() == (
+    "700d8b42e0ce855ffa02cdb9aa318eae0e5d6bf2bee0d7148865648a736bfa87"
+)
+source = msm.convert(path, selection='group_type == "amino acid"')
+ser = {(0, 0): ["SER"]}
+fit = msm.build.model_terminal_segment(source, ser)
+assert fit["report"]["status"] == "passes_geometry_screen"
+policy = {"occupancy": "preserve", "b_factor": "preserve"}
+first = msm.build.add_missing_residues(
+    source, ser, fit["residue_coordinates"], attribute_policy=policy, return_report=True,
+)
+receiver = first["molecular_system"]
+gap = {(0, 0): ["MET", "ALA", "PRO"]}
+result = msm.build.model_terminal_segment(
+    receiver, gap, max_attempts=6,
+    anchor_source={"status": "reconstructed", "group_id": "4", "structure_ref": "pdb:2JK2"},
+)
+assert result["report"]["fixed_environment_contact_atom_pairs"].tolist() == [[3, 278]]
+assert result["report"]["search"]["passing_candidate_indices"] == [5]
+final = msm.build.add_missing_residues(
+    receiver, gap, result["candidates"][5]["residue_coordinates"],
+    attribute_policy=policy, return_report=True,
+)
+```
+
+The original Met CG to OD2 distance was 0.15973431 nm against a 0.18 nm
+cutoff. Attempts 1–4 retained short contacts. Attempt 5 (Met `ttp`) had
+none. All three Cα sites were L-like, all three junctions trans and the
+C–N distances remained 0.13308555, 0.13309122 and 0.13321875 nm. The
+insertion maps preserved the 3,706 observed atoms and six reconstructed
+Ser4 atoms exactly. The full Praxis preparation decision remains independent.
+[Terminal regression tests](../tests/build/test_model_terminal_segment.py)

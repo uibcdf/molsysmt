@@ -30,4 +30,34 @@ segment remains uncalibrated. A candidate with short contacts still exposes
 its coordinates and the atom pairs for inspection.
 Atoms with missing elements take part in the contact screen. A short contact
 involving one prompts review and reports the affected atom index.
+
+## Inspect alternative side chains
+
+If a modeled side chain clashes with its surroundings, set `max_attempts`
+above one. The budget includes the original fit and unsuccessful proposals.
+
+```python
+result, record = msm.build.model_terminal_segment(
+    receiver, gap, max_attempts=6, return_recorda=True,
+    anchor_source={"origin": "synthetic"},
+)
+search = result["report"]["search"]
+for index in search["passing_candidate_indices"]:
+    proposal = result["candidates"][index]
+    print(index, proposal["report"].get("rotamers", []))
+```
+
+Candidate zero and the top-level coordinates and status describe the
+original fit, even if another candidate passes. Inspect each proposal's
+`report` before passing its `residue_coordinates` to the insertion tool.
+MolSysMT keeps the receiver and modeled backbone fixed. It samples Top8000
+rotamers of modeled side chains with movable atoms in the original contacts.
+Backbone clashes and proline ring adjustments lie outside this search.
+
+Check `search["stop_reason"]`. A single attempt can mean the fit had
+`no_contacts`, there was `no_rotatable_contact`, or the fit was
+`candidate_unavailable`. A search ends at `attempt_limit` or when all
+combinations have been tried (`rotamers_exhausted`). An empty list of
+passing indices means every attempted proposal needs review.
+
 [Workflow for evaluating candidates](../../cookbook/reconstructing_terminal_segments.md)

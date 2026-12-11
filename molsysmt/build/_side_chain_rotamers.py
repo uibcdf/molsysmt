@@ -279,6 +279,55 @@ def _rotate_to_centers(xyz, rotations, centers):
     return pose
 
 
+def _matches_template(geometry, residue_template):
+    names = list(geometry.indices)
+    return set(names) == set(residue_template["atoms"]) and {
+        frozenset((names[i], names[j])) for i, j in geometry.bonds
+    } == {frozenset(pair) for pair in residue_template["bonds"]}
+
+
+def contact_rotamers(residue_template, atom_indices, contacts):
+    """Resolve the axes and centers that can move a contacting side-chain atom."""
+    name = residue_template["name"]
+    geometry = _geometry(name)
+    if (
+        geometry is None
+        or not geometry.rotations
+        or not _matches_template(geometry, residue_template)
+    ):
+        return None
+    indices = np.array([atom_indices[atom] for atom in geometry.indices], dtype=int)
+    # Every distal chi axis moves a subset of the first chi's moving atoms.
+    moving = geometry.rotations[0][1]
+    if contacts.isdisjoint(indices[moving]):
+        return None
+    library, _ = _library()
+    return indices, geometry.rotations, library["residues"][name]["rotamers"]
+
+
+def apply_centers(initial, targets, combination):
+    """Apply one combination of chi centers to complete modeled side chains."""
+    xyz = initial.copy()
+    choices = []
+    for target, row in zip(targets, combination, strict=True):
+        group, name, positions, rotations, _ = target
+        rotamer, _, frequency, centers = row
+        choices.append(
+            dict(
+                output_group_index=group,
+                group_name=name,
+                rotamer=rotamer,
+                frequency_percent=frequency,
+                chi_degrees=list(centers),
+            )
+        )
+        pose = _rotate_to_centers(initial[positions], rotations, centers)
+        if pose is None:
+            return None, choices
+        xyz[positions] = pose
+    return xyz, choices
+
+
 def _clashes(pose, external, missing, bonded, box):
     from molsysmt._private.rust_backend import neighbor_list_csr_multi
 
@@ -483,9 +532,7 @@ def place(native, coordinates, group_index, residue_template, missing_names, sta
         return {}, {}, "no supported rotamer geometry for this group"
     indices = geometry.indices
     names = list(indices)
-    if set(names) != set(residue_template["atoms"]) or {
-        frozenset((names[i], names[j])) for i, j in geometry.bonds
-    } != {frozenset(pair) for pair in residue_template["bonds"]}:
+    if not _matches_template(geometry, residue_template):
         return (
             {},
             {},

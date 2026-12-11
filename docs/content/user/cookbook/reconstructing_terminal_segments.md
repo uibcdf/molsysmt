@@ -14,7 +14,13 @@ using the transfer. A conflict or an incomplete search requires review.
 1. Request a candidate from {func}`molsysmt.build.model_terminal_segment`.
    Inspect the report for internal and junction peptide geometry, Cα
    handedness and contacts with the fixed surroundings. Review contacts
-   with atoms whose elements are missing.
+   with atoms whose elements are missing. For a side-chain clash, try
+   `max_attempts=6` to assess up to five alternatives with the flank and
+   backbone fixed. Inspect `result["report"]["search"]["passing_candidate_indices"]`.
+   Keep the case under review if the list is empty. Otherwise evaluate
+   `result["candidates"][index]` for each listed index against your protocol
+   and record which proposal you choose. The top-level status always refers
+   to the initial fit.
 2. Insert the selected candidate using {func}`molsysmt.build.add_missing_residues`
    and keep its atom map. Compare retained coordinates through the map and
    review any terminal atom removals or discarded attributes. To keep

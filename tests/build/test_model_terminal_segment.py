@@ -108,6 +108,182 @@ def test_c_terminal_candidate_on_an_ideal_flank():
     assert result["report"]["anchor"]["group_index"] == 1
 
 
+def _crowded_methionine(n_terminal):
+    """Place a receiver atom just beyond the initially modeled CG."""
+    from Bio.PDB.PICIO import read_PIC_seq
+    from Bio.Seq import Seq
+    from Bio.SeqRecord import SeqRecord
+
+    sequence = "MASL" if n_terminal else "LSMA"
+    reference = read_PIC_seq(SeqRecord(Seq(sequence), id="MODEL:A"))
+    reference.internal_to_atom_coordinates()
+    selection = "group_index >= 2" if n_terminal else "group_index < 2"
+    source = msm.extract(msm.convert(reference), selection=selection)
+    key = (0, 0 if n_terminal else 2)
+    gap = {key: ["MET", "ALA"]}
+    clear = msm.build.model_terminal_segment(source, gap, max_attempts=6)
+    assert clear["report"]["search"]["stop_reason"] == "no_contacts"
+    assert clear["report"]["search"]["passing_candidate_indices"] == [0]
+    met = clear["residue_coordinates"][key][0]
+    point = met["CG"] + 0.7 * (met["CG"] - met["CB"])
+    (obstacle,) = msm.select(
+        source, selection='group_name == "LEU" and atom_name == "CD1"'
+    )
+    source.structures.set_coordinates(
+        indices=[obstacle], structure_indices=[0], value=point[None, None]
+    )
+    return source, gap
+
+
+@pytest.mark.parametrize("n_terminal", [True, False])
+def test_terminal_search_keeps_the_initial_fit_and_rechecks_each_pose(n_terminal):
+    source, gap = _crowded_methionine(n_terminal)
+    key = next(iter(gap))
+    before = puw.get_value(source.structures.coordinates, to_unit="nm").copy()
+    fitted = msm.build.model_terminal_segment(source, gap)
+    assert set(fitted) == {"residue_coordinates", "report"}
+    assert "search" not in fitted["report"]
+    assert fitted["report"]["reasons"] == ["fixed_environment_contacts"]
+    short = msm.build.model_terminal_segment(source, gap, max_attempts=5)
+    assert short["report"]["search"]["passing_candidate_indices"] == []
+    assert len(short["candidates"]) == 5
+    result = msm.build.model_terminal_segment(
+        source, gap, anchor_source={"status": "reconstructed"}, max_attempts=7
+    )
+    assert result["report"]["status"] == "requires_review"
+    search = result["report"]["search"]
+    assert search["n_attempts"] == search["max_attempts"] == 7
+    assert search["stop_reason"] == "attempt_limit"
+    assert search["passing_candidate_indices"] == [5, 6]
+    assert len(search["rotamer_reference_sha256"]) == 64
+    for index, item in enumerate(result["candidates"]):
+        info = item["report"]
+        assert item["candidate_index"] == index
+        assert info["anchor"]["source"] == {"status": "reconstructed"}
+        assert (
+            info["trans"].all() and info["geometry"]["cn_distance_within_bounds"].all()
+        )
+        assert (info["chirality"]["status"] == "l_like").all()
+        assert info["engine"] == ("MolSysMT" if index else "Biopython")
+        if index:
+            assert info["rotamers"][0]["output_group_index"] == key[1]
+            assert info["rotamers"][0]["group_name"] == "MET"
+        for group, original in zip(
+            item["residue_coordinates"][key],
+            fitted["residue_coordinates"][key],
+            strict=True,
+        ):
+            for atom in original:
+                if index and atom in ("CG", "SD", "CE"):
+                    continue
+                np.testing.assert_array_equal(
+                    puw.get_value(group[atom], to_unit="nm"),
+                    puw.get_value(original[atom], to_unit="nm"),
+                )
+        staged = msm.build.add_missing_residues(
+            source, gap, item["residue_coordinates"], return_report=True
+        )
+        actual = staged["report"]["geometry"]["clashes"]
+        np.testing.assert_array_equal(
+            actual["clash_atom_pairs"], info["geometry"]["clashes"]["clash_atom_pairs"]
+        )
+        np.testing.assert_allclose(
+            actual["clash_distances"], info["geometry"]["clashes"]["clash_distances"]
+        )
+        assert (len(actual["clash_atom_pairs"]) == 0) == (index in (5, 6))
+        mapping = info["atom_map"]["source_to_output_atom_indices"]
+        kept = mapping >= 0
+        np.testing.assert_array_equal(
+            puw.get_value(
+                staged["molecular_system"].structures.coordinates, to_unit="nm"
+            )[:, mapping[kept]],
+            before[:, kept],
+        )
+    np.testing.assert_array_equal(
+        puw.get_value(source.structures.coordinates, to_unit="nm"), before
+    )
+
+
+def test_terminal_search_records_limits_and_flank_without_repeating_the_fit(
+    tmp_path, monkeypatch
+):
+    recorda = pytest.importorskip("recorda")
+    if not hasattr(recorda, "call"):
+        pytest.skip("The Recorda development API is required.")
+    source, gap = _crowded_methionine(True)
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    result, view = msm.build.model_terminal_segment(
+        source,
+        gap,
+        anchor_source={"origin": "modeled"},
+        max_attempts=30,
+        return_recorda=True,
+    )
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    assert (
+        sum(
+            op["name"] == "molsysmt.build.add_missing_residues"
+            for op in view.operations
+        )
+        == 1
+    )
+    facts = view.operations[0]["outputs"]["terminal_segment"]
+    assert facts["anchor_source"] == {"origin": "modeled"}
+    assert facts["anchor_group_index"] == 0
+    assert facts["max_attempts"] == 30
+    assert facts["stop_reason"] == "rotamers_exhausted"
+    assert facts["n_attempts"] == len(result["candidates"]) == 24
+    assert len(facts["candidates"]) == 16
+    assert (
+        len(
+            {
+                item["report"]["rotamers"][0]["rotamer"]
+                for item in result["candidates"][1:]
+            }
+        )
+        == 23
+    )
+    assert (
+        facts["rotamer_reference_sha256"]
+        == result["report"]["search"]["rotamer_reference_sha256"]
+    )
+    assert facts["candidates"][0]["n_fixed_contacts"] > 0
+    last = facts["candidates"][5]
+    assert last["status"] == "passes_geometry_screen"
+    assert last["n_fixed_contacts"] == last["n_internal_contacts"] == 0
+    assert last["rotamers"][0]["rotamer"] == "ttp"
+    policy = recorda.CapturePolicy(profiles=["molecular_preparation"], outputs=False)
+    with recorda.session(
+        "limited", path=tmp_path / "limited.jsonl", capture_policy=policy
+    ):
+        single, limited = msm.build.model_terminal_segment(
+            source, gap, return_recorda=True
+        )
+    assert limited.operations[0]["outputs"] == {}
+    assert single["report"]["status"] == "requires_review"
+
+
+def test_terminal_search_reports_unavailable_and_immovable_cases():
+    source = msm.build.build_peptide("AlaSer")
+    gap = {(0, 0): ["ALA"]}
+    for invalid in (0, -1, True, 1.5):
+        with pytest.raises(ArgumentError, match="max_attempts"):
+            msm.build.model_terminal_segment(source, gap, max_attempts=invalid)
+    blocked = msm.build.model_terminal_segment(
+        source, gap, max_attempts=5, clash_distance="0.4 nm"
+    )
+    assert blocked["report"]["search"] == {
+        "max_attempts": 5,
+        "n_attempts": 1,
+        "stop_reason": "no_rotatable_contact",
+        "passing_candidate_indices": [],
+    }
+    source = msm.remove(source, selection='group_index == 0 and atom_name == "CA"')
+    missing = msm.build.model_terminal_segment(source, gap, max_attempts=5)
+    assert missing["report"]["search"]["stop_reason"] == "candidate_unavailable"
+    assert missing["candidates"][0]["residue_coordinates"] is None
+
+
 @pytest.mark.parametrize("use_1sux", [False, True])
 def test_1tcd_dimer_recovers_the_canonical_sequence_and_experimental_coordinates(
     use_1sux,

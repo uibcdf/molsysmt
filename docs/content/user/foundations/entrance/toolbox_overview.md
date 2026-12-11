@@ -49,6 +49,9 @@ charge and a tabulated pH reference are distinct sources of evidence.
 - **Key Operations**: `editable`, `get_missing_heavy_atoms`, `add_missing_heavy_atoms`, `get_missing_terminal_cappings`, `add_missing_terminal_cappings`, `add_missing_hydrogens`, `solvate`, `mutate`.
 - **Philosophy**: Modular construction and repair with explicit prerequisites. Operations combine native tools and lazily loaded optional engines according to their supported method; successful local repair does not certify complete chemical preparation.
 - **Internal peptide gaps**: Use {ref}`Tutorial_Model_missing_loop` to choose a candidate engine and screen proposed coordinates against the observed system. Install the selected optional engine in the active MolSysMT environment.
+- **Terminal peptide gaps** use one known flank. Follow
+  {ref}`Tutorial_Model_terminal_segment` to assess the fit and sample
+  alternative side chains while keeping the backbone fixed.
 - **Reproducible hydrogen placement** uses a per-call `random_seed` in OpenMM
   pH mode. Its report captures the effective placement policy.
   See {ref}`Tutorial_Add_missing_hydrogens`.
