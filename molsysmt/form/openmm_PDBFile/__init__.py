@@ -36,9 +36,8 @@ _convert_to = {
     "mdtraj.Trajectory": "to_mdtraj_Trajectory",
 }
 
+# Public conversion resolves selection syntax before dispatching atom indices.
+_conversion_opt_kwargs = {"mdtraj.Topology": ["syntax"]}
 
-piped_topological_attribute = "molsysmt.MolSys"
-piped_structural_attribute = None
-piped_any_attribute = None
 bonds_are_explicit = False
 bonds_can_be_computed = False

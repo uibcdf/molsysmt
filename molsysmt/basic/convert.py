@@ -493,6 +493,16 @@ def _convert_multiple_to_one(
                 for aux_attribute, aux_value in repeated_attributes.items():
                     set_attributes[aux_attribute] = aux_value
 
+                # A newly imported PDBFixer owns a separate OpenMM topology.
+                # Its selected box belongs to the same pose as the coordinates.
+                pose_box = None
+                if (
+                    from_form == "openmm.Topology"
+                    and to_form == "pdbfixer.PDBFixer"
+                    and "coordinates" in input_attributes
+                ):
+                    pose_box = set_attributes.pop("box", None)
+
                 status_set_attributes = True
 
                 for aux_attribute in set_attributes:
@@ -511,6 +521,7 @@ def _convert_multiple_to_one(
                     "attributes_in_other_forms": attributes_in_other_forms,
                     "repeated_attributes": repeated_attributes,
                     "input_attributes": input_attributes,
+                    "pose_box": pose_box,
                     "set_attributes": set_attributes,
                     "status_set_attributes": status_set_attributes,
                 }
@@ -631,6 +642,14 @@ def _convert_multiple_to_one(
             aux_dict["form"], to_form, conversion_function, conversion_arguments, kwargs
         )
         output = conversion_function(aux_dict["item"], **conversion_arguments, **kwargs)
+
+        if aux_dict["pose_box"] is not None:
+            from molsysmt.form.pdbfixer_PDBFixer._from_openmm import apply_pose_box
+
+            provider = aux_dict["pose_box"]
+            apply_pose_box(
+                output, read_attribute("box", provider), provider[1], structure_indices
+            )
 
         if basic_index in off_axis_items:
             from molsysmt.native import MolSys, Structures
@@ -1025,6 +1044,10 @@ def convert(
     - Selection strings must follow one of the syntaxes described in
       :ref:`Introduction_Selection`.
     - Explicit structure indices are validated before a conversion adapter is called.
+    - When importing an OpenMM Topology and a companion coordinate source
+      into PDBFixer, the first selected pose supplies the coordinates. A
+      periodic cell resolved from the companion follows that same selection.
+      The imported topology keeps unique atoms in source order.
     - A matching PDB and XTC may be supplied together. Static atom selections
       use the PDB inventory. Coordinates, simulation step IDs, times and boxes
       follow the selected XTC positions, including repetitions.

@@ -54,7 +54,7 @@ capture policy for inputs, outputs and profiles.
 
 | Boundary | Profile | What the record owns |
 | --- | --- | --- |
-| `convert` | `molecular_conversion` | The adapter route and resolved axes, including declared and inferred CIF connectivity and the TPO reference and discrepancies when used. |
+| `convert` | `molecular_conversion` | The adapter route and resolved axes, including the source form and selected structure of a companion cell imported into PDBFixer. CIF evidence includes declared and inferred connectivity and the TPO reference and discrepancies when used. |
 | `extract` | `molecular_extraction` | The resolved source selections and any delegated conversion. |
 | `topology.get_sequence_alignment` | `sequence_alignment` | The executed Biopython route and the per-column source axes when requested in the scientific report. |
 | `build.make_bioassembly` | `molecular_preparation` | The assembly identifier, selected structures and chains, bounded transforms and source/output chain copies. The native report carries full atom maps. |

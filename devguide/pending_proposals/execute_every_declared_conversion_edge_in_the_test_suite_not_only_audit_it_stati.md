@@ -678,3 +678,35 @@ before calling it. The empty-connectivity checks of the other
 adapters run independently. The PyTraj checks retain the same
 chemistry assertions when PyTraj is present.
 [Execution evidence](../../devtools/data/post_024_engine_and_conversion_20261205.json)
+
+## OpenMM PDBFile exports
+
+On 2026-12-11, `resident-files-v26` covers 300 of the 590 declared routes.
+The 290 other routes remain outside this execution profile. The added
+[eight direct and public conversions](../../tests/form/openmm_PDBFile/test_conversion_axes.py)
+cover all exports from `openmm.PDBFile`. The control uses a loaded
+three-model hierarchy with explicit bonds, with and without a cell.
+It checks retained labels, remapped bonds, coordinate rows and cell vectors
+against OpenMM. The MDTraj topology control checks names, groups and chain
+labels. It makes no claim of source serial number preservation.
+
+The first run on Linux/Python 3.14.10 with OpenMM 8.6.1 and MDTraj 1.11.2
+failed eight cases. Public conversion treated the optional `syntax` argument
+as missing for MDTraj Topology. Native MolSys and Structures also lost their
+atom dimensions when zero models were requested. The adapter now declares
+its optional argument and constructs the selected native coordinate domain
+directly. Recorda confirms the executed adapter and empty structure indices
+after reopening the journal. The [inventory audit](../../devtools/scripts/audit_conversion_execution.py)
+checks the partition separately from the execution tests.
+
+The [coordinate delivery recipe](../../docs/content/user/cookbook/delivering_coordinates.md)
+also exposed a separate composition failure. With a companion box, converting
+an OpenMM topology and selected coordinates to PDBFixer used an intermediate
+native extraction that rejected repeated atom indices. The direct import now
+applies the companion cell to the copied topology, keeping the first selected
+pose and cell together. [Import controls](../../tests/form/openmm_Topology/test_pdbfixer_conversion.py)
+check source preservation, labels and different cells per structure.
+The final targeted run passed 424 tests, including the conversion profile
+partition, coordinate delivery examples, composition and Recorda controls.
+The public `convert` doctest also passed separately.
+[Forgejo #29](https://git.uibcdf.org/MolI/molsysmt/issues/29)

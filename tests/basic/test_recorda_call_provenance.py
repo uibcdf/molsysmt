@@ -82,6 +82,28 @@ def test_conversion_record_retains_actual_reader_axes_and_native_report(
     assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
 
 
+def test_periodic_pdbfixer_import_records_selected_box(recorda, openmm_pdb_ensemble):
+    pytest.importorskip("pdbfixer")
+    structures = msm.convert(openmm_pdb_ensemble, to_form="molsysmt.Structures")
+    result, view = msm.convert(
+        [openmm_pdb_ensemble.topology, structures],
+        to_form="pdbfixer.PDBFixer",
+        selection=[3, 1, 3],
+        structure_indices=[2],
+        return_recorda=True,
+    )
+    assert result.topology.getNumAtoms() == 2
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    (leg,) = view.operations[0]["outputs"]["conversion_path"]
+    assert leg["source_form"] == "openmm.Topology"
+    assert leg["target_form"] == "pdbfixer.PDBFixer"
+    assert leg["adapter_indices"]["atom_indices"] == [1, 3]
+    assert leg["companion_box"] == {
+        "source_form": "molsysmt.Structures",
+        "structure_index": 2,
+    }
+
+
 def test_nested_requests_keep_the_same_session_and_exclude_sibling_calls(
     recorda, coordinate_file, tmp_path
 ):

@@ -1014,6 +1014,16 @@ coordinate representation. Native MolSys projections deduplicate inventory
 and coordinates together; native Structures-only queries retain positional
 request order. These projections do not establish heterogeneous-model identity.
 
+For PDBFile input, an empty structure list yields native coordinates shaped
+`(0, n_atoms, 3)` and, for periodic input, box vectors shaped `(0, 3, 3)`.
+Use the native `Structures` constructor to represent that selection. Appending
+zero structures to an empty object leaves it without the selected atom axis.
+The separate native `Topology` conversion follows the unique-index requirement
+of native extraction. MDTraj topology conversion uses the shared OpenMM
+hierarchy after public selection resolves the atom indices. Its legacy
+`syntax` argument is optional metadata at dispatch.
+[OpenMM PDBFile controls](../tests/form/openmm_PDBFile/test_conversion_axes.py)
+
 An OpenMM Context is live and mutable; public coordinate assignment accepts
 the shared single-structure selector and converts lengths explicitly to engine
 nm. A captured State has no coordinate mutator: both public and direct setter
@@ -1353,7 +1363,11 @@ source values. Both routes retain each selected atom once in source order.
 A standalone topology requires positions for the full source or for the
 retained atoms in that order. Supplying multiple coordinate structures
 selects the first and emits `MSM-WARN-STRUCT-002`. A companion coordinate
-object supplies the requested structure on the same atom axis. A Modeller
+object supplies the requested structure on the same atom axis. When the
+composition resolves a box from the companion, attach its first selected
+cell to the independent OpenMM topology. The original topology retains
+its box. Recorda captures the companion form and selected structure index
+as `companion_box` on the conversion leg. A Modeller
 already holds one pose. Each result starts with PDBFixer's standard repair
 templates and empty deposited sequence and modification records.
 [OpenMM import controls](../tests/form/openmm_Topology/test_pdbfixer_conversion.py)

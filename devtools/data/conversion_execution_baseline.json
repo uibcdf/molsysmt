@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v25",
+  "profile": "resident-files-v26",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -512,19 +512,6 @@
         "openmm.System"
       ]
     },
-    "openmm.PDBFile": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "mdtraj.Topology",
-        "mdtraj.Trajectory",
-        "molsysmt.MolSys",
-        "molsysmt.Structures",
-        "molsysmt.Topology",
-        "openmm.Modeller",
-        "openmm.PDBFile",
-        "openmm.Topology"
-      ]
-    },
     "openmm.Simulation": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -900,6 +887,38 @@
     [
       "openmm.Modeller",
       "pdbfixer.PDBFixer"
+    ],
+    [
+      "openmm.PDBFile",
+      "mdtraj.Topology"
+    ],
+    [
+      "openmm.PDBFile",
+      "mdtraj.Trajectory"
+    ],
+    [
+      "openmm.PDBFile",
+      "molsysmt.MolSys"
+    ],
+    [
+      "openmm.PDBFile",
+      "molsysmt.Structures"
+    ],
+    [
+      "openmm.PDBFile",
+      "molsysmt.Topology"
+    ],
+    [
+      "openmm.PDBFile",
+      "openmm.Modeller"
+    ],
+    [
+      "openmm.PDBFile",
+      "openmm.PDBFile"
+    ],
+    [
+      "openmm.PDBFile",
+      "openmm.Topology"
     ],
     [
       "openmm.Topology",

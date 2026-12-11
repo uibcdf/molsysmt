@@ -83,7 +83,8 @@ def test_coordinate_delivery_recipe_runs_with_literal_axes_and_units(units):
         Path(__file__).resolve().parents[3]
         / "docs/content/user/cookbook/delivering_coordinates.md"
     )
-    blocks = re.findall(r"```python\n(.*?)```", page.read_text(), re.S)
+    recipe = page.read_text().split("## Assigning a coordinate quantity", 1)[1]
+    blocks = re.findall(r"```python\n(.*?)```", recipe, re.S)
     assert len(blocks) == 2
     namespace = {}
     with puw.context(standard_units=units):

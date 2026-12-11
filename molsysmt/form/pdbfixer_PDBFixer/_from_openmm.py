@@ -6,6 +6,23 @@ import numpy as np
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.smonitor import ArgumentError
+from molsysmt._private.variables import is_all
+
+
+def apply_pose_box(fixer, box, source_form, structure_indices):
+    """Pair the first selected PDBFixer pose with its selected periodic cell."""
+    from molsysmt._recorda import record_conversion_result
+
+    from ..openmm_Topology.set import set_box_to_system
+
+    if box is None:
+        return
+    set_box_to_system(fixer.topology, value=box[:1])
+    record_conversion_result(
+        "companion_box",
+        source_form=source_form,
+        structure_index=0 if is_all(structure_indices) else int(structure_indices[0]),
+    )
 
 
 def from_selected_openmm(topology, retained, coordinates, caller):

@@ -21,6 +21,7 @@ from tests.form.file_inpcrd.test_getters import EDGES as amber_coordinate_edges
 from tests.form.file_prmtop.test_openmm_reader_selection import (
     EDGES as amber_reader_edges,
 )
+from tests.form.openmm_PDBFile.test_conversion_axes import EDGES as openmm_pdb_edges
 from tests.form.openmm_Topology.test_pdbfixer_conversion import (
     EDGES as openmm_fixer_edges,
 )
@@ -41,6 +42,7 @@ PLAN = read_plan()
 SELECTED_ADAPTER_EDGES = (
     selected_adapter_edges
     | amber_reader_edges
+    | openmm_pdb_edges
     | openmm_fixer_edges
     | amber_coordinate_edges
     | pdbfixer_export_edges

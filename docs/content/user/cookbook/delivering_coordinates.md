@@ -9,6 +9,8 @@ the destination structure explicitly. MolSysMT checks axis compatibility; you
 remain responsible for declaring that the atom positions refer to the same
 atoms in the same order.
 
+## Matching the destination inventory
+
 If your coordinates come from {ref}`PDBFixer <Tutorial_Form_pdbfixer_PDBFixer>`,
 `selection=[3, 1]` delivers rows for atoms 3 and 1 to `molsysmt.Structures`.
 A `molsysmt.MolSys` built from that same selection stores atoms 1 and 3
@@ -19,24 +21,61 @@ when assigning coordinates back to either system. Saving that subset as PDB
 generates new atom serials. Reopen the file and match the retained atom labels
 before using its coordinates with the original inventory.
 
-To start a PDBFixer repair from an OpenMM topology, pass the source positions
-with their units. This call takes rows 1 and 3 from the full pose. If you
-already gathered just those two rows, supply them in that order.
+## Selecting atoms from an OpenMM PDB file
+
+For an {ref}`OpenMM PDBFile <Tutorial_Form_openmm_PDBFile>`, choose
+`mdtraj.Topology` for the selected hierarchy and bonds. Use native
+`Structures` to gather coordinates in request order. An empty model list
+keeps the atom dimension, which lets you check the shape before assigning
+any coordinates.
 
 ```python
+import molsysmt as msm
+from openmm.app import PDBFile
+
+reader = PDBFile(str(msm.systems["Trp-Cage"]["1l2y.pdb"]))
+atoms = [2, 0, 2]
+inventory = msm.convert(reader, to_form="mdtraj.Topology", selection=atoms)
+empty = msm.convert(
+    reader, to_form="molsysmt.Structures", selection=atoms, structure_indices=[],
+)
+assert inventory.n_atoms == 2
+assert empty.coordinates.shape == (0, 3, 3)
+```
+
+The inventory contains atoms 0 and 2. To deliver coordinates for that
+inventory, request `selection=[0, 2]` in that order.
+
+## Supplying a pose to PDBFixer
+
+To start a PDBFixer repair from an OpenMM topology, pass the source positions
+with their units. Use the reader above to supply the first model. This call
+takes rows 1 and 3 from the full pose. If you already gathered just those
+two rows, supply them in that order.
+
+```python
+topology = reader.topology
+positions = reader.getPositions(frame=0)
 fixer = msm.convert(
     topology, to_form="pdbfixer.PDBFixer", selection=[3, 1, 3], coordinates=positions
 )
 ```
 
 With a separate coordinate system, choose the structure on that system.
+Here PDBFixer receives the coordinates and periodic cell of model index 2.
+If you request multiple structures, PDBFixer uses the first selected pose.
 
 ```python
+structures = msm.convert(
+    reader, to_form="molsysmt.Structures", structure_indices=[0, 1, 2],
+)
 fixer = msm.convert(
     [topology, structures], to_form="pdbfixer.PDBFixer",
     selection=[3, 1, 3], structure_indices=[2],
 )
 ```
+
+## Mapping AMBER particles
 
 For an already parameterized AMBER model, use the returned
 `output_to_source_atom_indices` to gather coordinates in particle order.
@@ -45,6 +84,8 @@ retains its original structure index.
 For a partner supplied as another AMBER file, check parameter inheritance
 against the imported reference model before computing energy differences.
 See {ref}`Mapped AMBER import <Tutorial_Import_Amber_Model>`.
+
+## Assigning a coordinate quantity
 
 ```python
 import numpy as np

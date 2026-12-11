@@ -135,6 +135,14 @@ repeated atom selections on a chosen structure.
 [OpenMM import controls](../tests/form/openmm_Topology/test_pdbfixer_conversion.py) ·
 [Conversion inventory #29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
 
+The eight registered exports from `openmm.PDBFile` bring the executable
+profile to 300 of 590 routes. Public conversion now reaches MDTraj Topology
+and empty native model selections retain their atom dimension. The
+[PDBFile controls](../tests/form/openmm_PDBFile/test_conversion_axes.py)
+compare source labels, bonds, model order and cells, and reopen the Recorda
+operation to check dispatch and selected axes.
+[Profile and remaining coverage](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#openmm-pdbfile-exports)
+
 OpenMM Context conversion also accepts per-context platform properties.
 The Linux/Python 3.14 CPU checks verify the effective properties and
 unchanged platform defaults. The existing Conda Python 3.12 runtime with

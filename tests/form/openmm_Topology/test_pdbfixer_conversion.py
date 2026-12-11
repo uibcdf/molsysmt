@@ -158,6 +158,58 @@ def test_composed_coordinate_source_follows_topology_selection(pose, selection):
     )
 
 
+@pytest.mark.parametrize("topology_has_cell", [False, True])
+@pytest.mark.parametrize("models,first", [("all", 0), ([1], 1), ([1, 0], 1)])
+def test_composed_box_tracks_imported_pose(pose, topology_has_cell, models, first):
+    from openmm import unit
+
+    from molsysmt.native import Structures
+
+    topology, positions = pose
+    if not topology_has_cell:
+        topology.setPeriodicBoxVectors(None)
+    original = topology.getPeriodicBoxVectors()
+    xyz = positions.value_in_unit(unit.nanometer)
+    cells = np.array(
+        [np.diag([3.0, 4.0, 5.0]), [[5.0, 0.0, 0.0], [0.1, 4.0, 0.0], [0.0, 0.2, 3.0]]]
+    )
+    structures = Structures(
+        coordinates=msm.pyunitwizard.quantity(np.stack([xyz, xyz + 1]), "nm"),
+        box=msm.pyunitwizard.quantity(cells, "nm"),
+    )
+    with msm.pyunitwizard.context(standard_units=["pm", "fs"]):
+        result = msm.convert(
+            [topology, structures],
+            to_form=TARGET,
+            selection=[3, 2, 0, 3],
+            structure_indices=models,
+        )
+    assert result.topology is not topology
+    atoms = list(topology.atoms())
+    assert [identity(a) for a in result.topology.atoms()] == [
+        identity(atoms[i]) for i in [0, 2, 3]
+    ]
+    np.testing.assert_allclose(
+        result.positions.value_in_unit(unit.nanometer),
+        (xyz + first)[[0, 2, 3]],
+        rtol=0,
+        atol=1e-14,
+    )
+    np.testing.assert_allclose(
+        result.topology.getPeriodicBoxVectors().value_in_unit(unit.nanometer),
+        cells[first],
+        rtol=0,
+        atol=1e-14,
+    )
+    if topology_has_cell:
+        np.testing.assert_array_equal(
+            topology.getPeriodicBoxVectors().value_in_unit(unit.nanometer),
+            original.value_in_unit(unit.nanometer),
+        )
+    else:
+        assert topology.getPeriodicBoxVectors() is None
+
+
 def test_topology_multiple_poses_uses_first_and_emits_count(pose, convert):
     import smonitor
     from openmm import unit

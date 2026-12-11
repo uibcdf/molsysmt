@@ -28,6 +28,10 @@ insertion can return an execution record with `return_recorda=True`. See
 ## Form
 The **{doc}`Form <../../tools/form/index>`** module (`molsysmt.form`) hosts the format adapters used by discovery, conversion and attribute delivery.
 - **Key Operations**: Public queries use `msm.get_form()`, `msm.get_attributes()` and `msm.has_attribute()` through the Basic API; individual adapters supply their delivery routes.
+- **Coordinate order** depends on the target. For an
+  {ref}`OpenMM PDBFile <Tutorial_Form_openmm_PDBFile>`, native `Structures`
+  preserves requested atom order and repetitions. A `MolSys` aligns the
+  coordinates with unique atoms in source order.
 - **Philosophy**: Dynamic introspection layer that determines how attributes and structural features are extracted or converted across supported data forms.
 
 ---

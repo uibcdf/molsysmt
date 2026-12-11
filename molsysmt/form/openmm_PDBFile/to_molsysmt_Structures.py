@@ -11,20 +11,30 @@ def to_molsysmt_Structures(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : openmm.app.PDBFile
+        Loaded coordinate models and an optional shared periodic cell.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atom positions in the requested order, including repetitions.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Model positions in the requested order, including repetitions. An
+        empty list preserves the selected atom dimension.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     molsysmt.Structures
-        Resulting object in molsysmt.Structures form.
+        Selected coordinates and the shared box repeated for each model.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> from openmm.app import PDBFile
+    >>> source = PDBFile(str(msm.systems["Trp-Cage"]["1l2y.pdb"]))
+    >>> result = msm.convert(source, to_form="molsysmt.Structures",
+    ...                      selection=[2, 0, 2], structure_indices=[])
+    >>> result.coordinates.shape
+    (0, 3, 3)
 
     .. versionadded:: 1.0.0
     """
@@ -54,13 +64,10 @@ def to_molsysmt_Structures(
         item, structure_indices=structure_indices, skip_digestion=True
     )
 
-    tmp_item = Structures()
-    tmp_item.append(
+    return Structures(
         coordinates=coordinates,
         structure_id=structure_id,
         time=time,
         box=box,
         skip_digestion=True,
     )
-
-    return tmp_item
