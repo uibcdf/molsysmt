@@ -171,6 +171,12 @@ adoption are tracked by `uibcdf/molsyssuite#61`; the central rollout is pending.
 
 ## Local reporting tools
 
+When an operation infers or changes scientific data, review what its optional
+Recorda trace must keep. Use the owning public operation's capture boundary to
+record the executed method, source evidence, affected indices or IDs, and any
+declined assignments or discrepancies. Honor the session capture policy and
+bound large outputs with counts and explicit scope.
+
 When adding or removing source modules in `molsysviewer_molsysmt`, update the
 explicit reviewed `TOOLS_FILES` inventory in
 `devtools/scripts/viewer_tools_contract.py`. Before publishing, run the hosted

@@ -181,6 +181,29 @@ raises `FormatError`.
 
 Guard: `tests/form/mmcif_PdbxContainers_DataContainer/test_atom_site_identifiers.py`.
 
+### CIF connectivity
+
+CIF and BinaryCIF adapters preserve mapped `chem_comp_bond` and supported
+`struct_conn` declarations. Native conversion with `get_missing_bonds=True`
+also runs optional bond inference. For phosphothreonine (TPO), the adapter
+delegates intra-group heavy-atom evidence to
+`build.get_covalent_bond_candidates` after alternate-site reduction. It adds
+only missing admitted pairs, keeps their evidence inferred and leaves their
+bond orders unknown. Source declarations keep their evidence and orders.
+Unresolved atom identity or conflicting declarations block template assignment.
+The adapter warns about observed distances that differ from the ideal TPO
+reference by more than 0.02 nm. The estimate uses the retained Cartesian
+coordinates and leaves the template graph and the observations intact.
+
+An active Recorda capture records `cif_connectivity` on the conversion leg.
+The declared and inferred bond counts refer to retained source sites, before
+output atom/model selection. For TPO, it records the exact reference, group
+assessment, inferred source atom-ID pairs and discrepancies. Lists retain
+bounded samples with counts for the full input. For an explicit-only
+conversion, the record identifies the disabled inference policy.
+
+Guard: `tests/form/mmcif_PdbxContainers_DataContainer/test_tpo_connectivity.py`.
+
 ### Deposited CIF model labels
 
 The shared DataContainer reader and structural getter retain exact

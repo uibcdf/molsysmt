@@ -28,9 +28,9 @@ The returned state is partial: an explicit edge list is not certification that
 all chemical connectivity was declared. Unknown orders remain unknown. Original
 observations and stable inventory are separate from these chemical claims.
 
-With the default `True`, the reader keeps its existing inferred additions and
-explicit/inferred evidence distinction. A partial reference match must not erase
-a deposited edge or its known order. See
+With the default `True`, the reader can add inferred edges. For TPO, it uses the
+exact heavy-atom template on the observed atoms. Deposited edges keep their
+evidence and known orders. See
 {ref}`Tutorial_Form_mmcif_PdbxContainers_DataContainer` for the reader contract.
 
 PDB reading also retains a typed, per-declaration audit in the chemical-state

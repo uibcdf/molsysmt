@@ -44,6 +44,7 @@ from .exceptions import (
 )
 from .warnings import (
     BioassemblyIdentifierCollisionWarning,
+    CIFTemplateConnectivityWarning,
     CrossChainCovalentBondsWarning,
     DownloadWarning,
     GpuNotAvailableWarning,
@@ -97,5 +98,6 @@ __all__ = [
     "IncompatibleBoxWarning",
     "LegacyH5MSMWarning",
     "PDBBondInferenceWarning",
+    "CIFTemplateConnectivityWarning",
     "BioassemblyIdentifierCollisionWarning",
 ]

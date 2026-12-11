@@ -71,6 +71,12 @@ class PDBBondInferenceWarning(UserMolSysMTWarning):
     catalog_key = "PDBBondInferenceWarning"
 
 
+class CIFTemplateConnectivityWarning(UserMolSysMTWarning):
+    """Report a discrepancy during CIF template-based bond inference."""
+
+    catalog_key = "CIFTemplateConnectivityWarning"
+
+
 class CrossChainCovalentBondsWarning(MolSysMTCatalogWarning):
     catalog_key = "CrossChainCovalentBondsWarning"
 
@@ -430,6 +436,7 @@ __all__ = [
     "MolSysMTDeprecationWarning",
     "LegacyH5MSMWarning",
     "PDBBondInferenceWarning",
+    "CIFTemplateConnectivityWarning",
     "CrossChainCovalentBondsWarning",
     "DownloadWarning",
     "NotDigestedArgumentWarning",

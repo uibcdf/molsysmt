@@ -55,7 +55,8 @@ def to_molsysmt_MolSys(
         Whether to skip MolSysMT's internal argument digestion mechanism.
     get_missing_bonds : bool, default=True
         Whether to use the existing template, terminal-H, peptide-link and
-        distance candidate rules for missing connectivity. False preserves only
+        distance candidate rules for missing connectivity. TPO intra-group
+        heavy bonds use the exact CCD-derived reference. False preserves only
         mapped chem_comp_bond and supported struct_conn declarations. It neither
         removes declared bonds nor certifies a complete graph.
 
@@ -136,6 +137,7 @@ def to_molsysmt_MolSys(
         classify_group_name as get_group_type_from_group_name,
     )
     from molsysmt._private.name_resolution import requires_naming_context
+    from molsysmt._recorda import captures_outputs, record_conversion_result
     from molsysmt.build import get_missing_bonds as _get_missing_bonds
     from molsysmt.configure import min_length_protein
     from molsysmt.element.group import (
@@ -146,6 +148,7 @@ def to_molsysmt_MolSys(
     from ._bond_state import (
         BondAccumulator,
         covalent_pairs_from_struct_conn,
+        infer_tpo_bonds,
         metadata_from_chem_comp_bond,
     )
     from ._model_axis import model_axis
@@ -621,7 +624,7 @@ def to_molsysmt_MolSys(
                 # irrespective of whether optional inference can supply more.
                 for pair, metadata in aux_bond_records:
                     bond_accumulator.add(pair, **metadata)
-                if not get_missing_bonds:
+                if not get_missing_bonds or aux_group_name == "TPO":
                     continue
                 remains = [ii for ii, jj in dict_mask.items() if not jj]
 
@@ -658,6 +661,8 @@ def to_molsysmt_MolSys(
         for aux_group_index, aux_atom_indices in group_index_to_atom_indices.items():
             aux_atom_names = atom_name[aux_atom_indices].tolist()
             aux_group_name = group_name[aux_group_index]
+            if aux_group_name == "TPO":
+                continue
             aux_atom_pairs_bonded = (
                 None
                 if requires_naming_context(aux_group_name)
@@ -1107,6 +1112,9 @@ def to_molsysmt_MolSys(
             )
 
     tmp_item.chemical_states._set_chemical_state_bonds(bond_accumulator.to_dataframe())
+    unassessed_tpo, tpo_record = (
+        infer_tpo_bonds(tmp_item, bond_accumulator) if get_missing_bonds else (False, None)
+    )
     reference_state = tmp_item.chemical_states._resolve_chemical_state()
     reference_state.connectivity_completeness = (
         "partial"
@@ -1114,8 +1122,20 @@ def to_molsysmt_MolSys(
         or bond_accumulator.has_inference
         or bond_accumulator.has_conflict
         or unresolved_naming_context
+        or unassessed_tpo
         else "complete"
     )
+    if captures_outputs():
+        counts = reference_state.bonds["evidence"].value_counts()
+        record_conversion_result(
+            "cif_connectivity",
+            inference_enabled=get_missing_bonds,
+            atom_axis="retained_source_sites_before_output_selection",
+            declared_bond_count=int(counts.get("explicit", 0)),
+            inferred_bond_count=int(counts.get("inferred", 0)),
+            completeness=reference_state.connectivity_completeness,
+            tpo_template=tpo_record,
+        )
 
     # Rebuild components
 

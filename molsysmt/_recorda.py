@@ -201,3 +201,12 @@ def record_conversion(source, target, adapter, arguments, options=None):
             },
         }
     )
+
+
+def record_conversion_result(name, **facts):
+    """Record a native decision on the conversion leg that produced it."""
+    details = _DETAILS.get()
+    if details and "conversion_path_status" not in details:
+        path = details.get("conversion_path")
+        if path:
+            path[-1][name] = facts

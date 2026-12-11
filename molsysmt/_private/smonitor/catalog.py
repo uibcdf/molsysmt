@@ -60,6 +60,12 @@ CATALOG = {
             "category": "connectivity",
             "level": "WARNING",
         },
+        "CIFTemplateConnectivityWarning": {
+            "code": "MSM-WARN-CIF-001",
+            "source": "molsysmt.form.mmcif_PdbxContainers_DataContainer",
+            "category": "connectivity",
+            "level": "WARNING",
+        },
         "AckreditTrackingWarning": {
             "code": "MSM-WARN-ATTR-001",
             "source": "molsysmt._ackredit",
@@ -491,6 +497,14 @@ CODES = {
         "qa_hint": "Check explicit-edge preservation, the historical cause and explicit-engine failure propagation.",
         "agent_message": "Legacy PDB inference is {status}; declared edges remain. Cause: {error_type}: {error_message}.",
         "agent_hint": "Choose an explicit supported engine or disabled inference. Inspect ChemicalStates preparation history.",
+    },
+    "MSM-WARN-CIF-001": {
+        "title": "CIF template connectivity discrepancies",
+        "user_message": "Review the partial CIF connectivity: {details}.",
+        "user_hint": "Check the component names, elements, declared edges and observed coordinates.",
+        "dev_message": "CIF template connectivity discrepancies: {details}.",
+        "qa_message": "CIF template connectivity discrepancies: {details}.",
+        "agent_message": "CIF template connectivity discrepancies: {details}.",
     },
     "MSM-WARN-H5MSM-001": {
         "title": "Legacy H5MSM version",

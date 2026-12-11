@@ -166,6 +166,92 @@ def has_unknown_chem_comp_bond_orders(container):
     return False
 
 
+def infer_tpo_bonds(molsys, bonds):
+    """Apply exact heavy-atom candidates on the retained mmCIF atom axis."""
+    topology = molsys.topology
+    tpo_groups = topology.groups.index[topology.groups["group_name"] == "TPO"]
+    if tpo_groups.empty:
+        return False, None
+
+    import numpy as np
+
+    from molsysmt import pyunitwizard as puw
+    from molsysmt._private.residue_templates import load_residue_template
+    from molsysmt._private.smonitor import CIFTemplateConnectivityWarning, warn
+    from molsysmt._recorda import captures_outputs
+    from molsysmt.build import get_covalent_bond_candidates
+    from molsysmt.element.bond import bond_length_tolerance
+
+    atom_indices = np.flatnonzero(topology.atoms["group_index"].isin(tpo_groups))
+    report = get_covalent_bond_candidates(
+        molsys, selection=atom_indices, structure_indices=[0], skip_digestion=True
+    )
+    issues = [
+        f"group {group['group_index']} (TPO {group['group_id']}): "
+        f"{', '.join(group['reason_codes'])}"
+        for group in report["groups"]
+        if group["reason_codes"]
+    ]
+
+    pairs = report["bonded_atom_pairs"]
+    template = load_residue_template("TPO")
+    if len(pairs):
+        reference = dict(
+            zip(template["atoms"], np.asarray(template["coords_nm"]), strict=True)
+        )
+        atom_names = topology.atoms["atom_name"].to_numpy()
+        coordinates = puw.get_value(molsys.structures.coordinates, to_unit="nm")[0]
+        observed = np.linalg.norm(
+            coordinates[pairs[:, 0]] - coordinates[pairs[:, 1]], axis=1
+        )
+        tolerance = puw.get_value(bond_length_tolerance, to_unit="nm")
+        for (left, right), length in zip(pairs, observed, strict=True):
+            name_left, name_right = atom_names[[left, right]]
+            ideal = np.linalg.norm(reference[name_left] - reference[name_right])
+            if not np.isfinite(length) or abs(length - ideal) > tolerance:
+                issues.append(
+                    f"atom indices {left}–{right} ({name_left}–{name_right}): "
+                    f"{length:.3f} nm observed, {ideal:.3f} nm in the TPO template"
+                )
+
+    new_pairs = pairs[report["missing_mask"]]
+    if len(new_pairs):
+        bonds.extend(new_pairs, evidence="inferred")
+        molsys.chemical_states._set_chemical_state_bonds(bonds.to_dataframe())
+    if issues:
+        details = ". ".join(issues[:8])
+        if len(issues) > 8:
+            details += f". {len(issues) - 8} additional discrepancies"
+        warn(CIFTemplateConnectivityWarning(extra={"details": details}))
+
+    summary = None
+    if captures_outputs():
+        from molsysmt._private.reconstruction import template_evidence
+
+        atom_ids = topology.atoms["atom_id"].to_numpy()
+        summary = {
+            "method": report["method"],
+            "component": "TPO",
+            "reference": template_evidence("TPO", template),
+            "group_count": len(tpo_groups),
+            "group_statuses": [
+                {
+                    "group_index": group["group_index"],
+                    "group_id": group["group_id"],
+                    "status": group["status"],
+                    "reason_codes": group["reason_codes"],
+                }
+                for group in report["groups"][:16]
+            ],
+            "added_bond_count": len(new_pairs),
+            "added_atom_site_id_pairs": atom_ids[new_pairs[:32]].tolist(),
+            "discrepancy_count": len(issues),
+            "discrepancies": issues[:8],
+        }
+    incomplete = any(group["status"] != "assessed" for group in report["groups"])
+    return bool(issues) or incomplete, summary
+
+
 class BondAccumulator:
     """Keep endpoints and metadata aligned while merging duplicate sources."""
 
