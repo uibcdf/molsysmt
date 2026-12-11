@@ -16,6 +16,7 @@ for independent chemical storage.
 | {ref}`Read the deposited sequence <Tutorial_Get_Deposited_Sequence>` | Reading full construct sequences and numbering from the source document. |
 | [Get sequence alignment](get_sequence_alignment.ipynb) | Aligning represented amino-acid sequences while retaining source group indices. |
 | [Assess a region of an alignment](assess_sequence_alignment_region.md) | Comparing a region across tied optimal alignments under a work budget. |
+| [Find invariant sequence pairs](get_invariant_sequence_pairs.md) | Finding every source pair shared by all optimal alignments. |
 | [Get sequence identity](get_sequence_identity.ipynb) | Computing identity between aligned sequences. |
 
 ```{toctree}
@@ -25,6 +26,7 @@ for independent chemical storage.
 get_deposited_sequence
 get_sequence_alignment
 assess_sequence_alignment_region
+get_invariant_sequence_pairs
 get_sequence_identity
 get_atom_name_correspondence
 ```

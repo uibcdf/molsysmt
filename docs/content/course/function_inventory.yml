@@ -1,3 +1,9 @@
+molsysmt.topology.get_invariant_sequence_pairs:
+  name: "msm.topology.get_invariant_sequence_pairs"
+  first_introduced_in: "Common_Core/13_Topological_Analysis.ipynb"
+  summary: "Finds source group pairs shared by every optimal alignment."
+  doc_ref: "{func}`molsysmt.topology.get_invariant_sequence_pairs`"
+
 molsysmt.topology.assess_sequence_alignment_region:
   name: "msm.topology.assess_sequence_alignment_region"
   first_introduced_in: "Common_Core/13_Topological_Analysis.ipynb"

@@ -554,6 +554,13 @@
       "documentation": "devguide/api_surface.md",
       "contract_tests": "tests"
     },
+    "molsysmt.topology.get_invariant_sequence_pairs": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "topology",
+      "documentation": "docs/content/user/tools/topology/get_invariant_sequence_pairs.md",
+      "contract_tests": "tests/topology/get_sequence_alignment/test_get_invariant_sequence_pairs.py"
+    },
     "molsysmt.topology.assess_sequence_alignment_region": {
       "stability": "experimental",
       "introduced": "pre-1.0",

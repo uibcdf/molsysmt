@@ -34,3 +34,6 @@ For template transfer, pass `max_alignments` to
 {func}`molsysmt.build.get_missing_residue_coordinates_from_template` to assess
 the requested segment and the flanks used by the fit. Peptide junctions still
 need their own geometry checks.
+
+To retain every individually invariant pair even when the regional maps
+conflict, use {ref}`Tutorial_Get_invariant_sequence_pairs` on the same axes.

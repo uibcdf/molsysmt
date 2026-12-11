@@ -132,6 +132,41 @@ The same occurrence supplies group, chain, molecule and structure pairs.
 Use the positions in these pairs even when IDs repeat. Pass
 `return_recorda=True` to receive the result and the operation record together.
 
+## Fitting only invariant pairs
+
+A conflict in a loop can leave many other positions invariant. If the
+application permits partial coverage, compute the pairs on the full selected
+sequences. Keep the original group indices and check the atom inventory
+within each pair. This example uses one alpha carbon per identical pair.
+
+```python
+mapping = msm.topology.get_invariant_sequence_pairs(query, molsys)
+assert mapping["status"] == "evaluated"
+groups = mapping["identical_group_pairs"]
+assert len(groups) >= 3
+
+def alpha_carbon(system, group):
+    atom, = msm.select(system, selection=f'group_index == {group} and atom_name == "CA"')
+    return int(atom)
+
+anchors = [[alpha_carbon(query, i), alpha_carbon(molsys, j)] for i, j in groups]
+fit = msm.structure.least_rmsd_fit(
+    query, selection="all", selection_fit=[i for i, j in anchors],
+    reference_molecular_system=molsys, reference_selection_fit=[j for i, j in anchors],
+    use_gpu=False, return_report=True,
+)
+assert fit["report"]["status"] == "ok"
+assert fit["report"]["atom_correspondence"] == anchors
+np.testing.assert_allclose(
+    puw.get_value(fit["molecular_system"].structures.coordinates, to_unit="nm"),
+    actual, rtol=0, atol=1e-11,
+)
+```
+
+Measure coverage against both `query_indices` and `selected_reference_indices`.
+The consumer decides whether those fractions and the fit quality suffice.
+Realigning just the retained groups would change the alignment problem.
+
 :::{seealso}
 :class: dropdown
 

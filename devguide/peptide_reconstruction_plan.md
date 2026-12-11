@@ -256,6 +256,69 @@ C and O gave 0.02453338 nm RMSD. The junction assessment independently returned
 [Regional guards](../tests/topology/get_sequence_alignment/test_assess_sequence_alignment_region.py) ·
 [Template transfer guards](../tests/build/test_residue_template_transfer.py)
 
+### Individual source pairs across all optimal alignments
+
+[Forgejo #736](https://git.uibcdf.org/MolI/molsysmt/issues/736) adds
+`topology.get_invariant_sequence_pairs` for consumers that can use partial
+correspondence. The whole-region test in #727 and the strict placement
+contract in #733 remain unchanged. A consumer that accepts partial mappings
+can project the ordered identical group pairs onto unique atom names and
+call `structure.least_rmsd_fit` with explicit atom pairs. It must separately
+assess inventory, coverage and geometry.
+
+Method `global_affine_optimal_path_support@1` uses the same complete axes
+as `aligner.align(reference, query)`. Each grid cell stores a predecessor
+mask for each of three final steps (pair, reference only, query only).
+Opening an internal gap costs 5 integer units and extending it costs 1.
+Matches score 10, substitutions and terminal gaps score 0. Opposite gap
+transitions are allowed. The scoring unit is 0.1. The implementation checks
+the effective Biopython profile, requires a tolerance that covers floating
+roundoff while distinguishing adjacent score levels, and checks the final
+score against the provider.
+
+Every prefix of an optimal path maximizes its score at its ending state.
+Conversely, any maximizing predecessor of a state on an optimal path can
+use the same suffix. Starting from **all** optimal terminal states and
+following all tied predecessors therefore marks exactly the states on
+optimal paths. Each path consumes each query letter once. A single
+reachable paired state for that letter, with no reachable query-only
+step, proves its partner. A gap alone is obligatory. All other combinations
+are ambiguous. A provider count overflow leaves the proof intact.
+
+Time and storage scale with `(n_query + 1) * (n_reference + 1)`. The cell
+limit is checked before allocating the provider grid. After releasing it,
+the proof uses three trace bytes and one reachability byte per cell, plus
+rolling score rows and linear output. An exhausted budget leaves all
+positions unresolved. [Contract tests](../tests/topology/get_sequence_alignment/test_get_invariant_sequence_pairs.py)
+compare the graph against exhaustive tracebacks for all 900 ordered pairs
+of nonempty binary sequences up to length four.
+
+#### Offline reception controls
+
+Run [the replay](../devtools/scripts/check_invariant_sequence_pairs.py) with
+one original model v6 CIF and the prepared TIMs panel archive. Both inputs
+and the extracted H5MSM members are pinned by SHA-256. The additional
+E0SA87 and A0A1I7VC25 CIFs are also available in the TIMs pilot retrieval
+archive. The replay converts to native MolSys, drops hydrogens, selects A
+and B independently on each whole template and checks reciprocal pairs.
+For P52270 against 1TPD it also enumerates all 729 provider alignments per
+chain and compares every position. Counts below apply to each chain.
+
+```bash
+python devtools/scripts/check_invariant_sequence_pairs.py AF-P52270-F1-model_v6.cif modelos_TIMs_2026-12-11.tar.gz
+```
+
+| Query | Template | Optima | Identical | Substituted | Obligatory gap | Ambiguous |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| P52270 | 1TPD | 729 | 182 | 49 | 1 | 19 |
+| P52270 | 2JK2 | 21,415,919,616 | 134 | 45 | 1 | 71 |
+| E0SA87 | 1TPD | 7,219,445,760 | 97 | 69 | 11 | 65 |
+| E0SA87 | 1TCD | 82,915,522,560 | 93 | 62 | 4 | 83 |
+| E0SA87 | 2JK2 | 16,957,440 | 109 | 63 | 12 | 58 |
+| A0A1I7VC25 | 1TPD | 233,280 | 130 | 76 | 29 | 36 |
+| A0A1I7VC25 | 1TCD | 1,714,176 | 124 | 68 | 27 | 52 |
+| A0A1I7VC25 | 2JK2 | 13,608 | 155 | 65 | 24 | 27 |
+
 ### Fixed-backbone terminal alternatives
 
 For [Forgejo #730](https://git.uibcdf.org/MolI/molsysmt/issues/730),

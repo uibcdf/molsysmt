@@ -250,6 +250,13 @@ those original group positions keep the same correspondence across optimal
 alignments. A shared map can contain a gap or a substitution. Each is
 reported explicitly so the consuming workflow can apply its own criteria.
 
+When a region has conflicting maps, individual positions can still be
+invariant. {func}`molsysmt.topology.get_invariant_sequence_pairs` checks each
+position on the complete alignment graph. The report retains the original
+group indices on both axes and separates identical pairs, substitutions,
+obligatory gaps and ambiguities. Positions remain unresolved when the proof
+exceeds the grid budget or the scoring profile is unsupported.
+
 ## Group-free molecules
 
 A complete atom inventory may have no group hierarchy, as with an RDKit graph.
