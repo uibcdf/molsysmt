@@ -353,3 +353,65 @@ def test_nondefault_units_keep_observations_and_geometry_aligned(tmp_path):
         )[:, 0],
         [20, 21],
     )
+
+
+@pytest.mark.parametrize("form", ["container", "cif", "bcif"])
+def test_missing_b_factors_keep_sites_zero_and_units(tmp_path, form):
+    source = _container([[1, 1], [1, 1]])
+    sites = source.getObj("atom_site")
+    for i, value in enumerate(["0", ".", "?", "12.5"]):
+        sites.setValue(value, "B_iso_or_equiv", i)
+    item = source if form == "container" else _as_file(source, tmp_path, form)
+    result = msm.convert(item, to_form="molsysmt.MolSys", structure_indices=[1, 0, 1])
+    assert result.topology.atoms.atom_name.tolist() == ["C1", "O1"]
+    path = tmp_path / "observations.h5msm"
+    msm.h5msm.write(result, path)
+    for system in (result, msm.h5msm.read(path)):
+        np.testing.assert_allclose(
+            puw.get_value(system.structures.b_factor, to_unit="nm**2"),
+            [[np.nan, 0.125], [0, np.nan], [np.nan, 0.125]],
+        )
+        np.testing.assert_allclose(
+            puw.get_value(system.structures.coordinates, to_unit="angstrom")[:, :, 0],
+            [[20, 21], [10, 11], [20, 21]],
+        )
+    selected = msm.convert(item, selection=[1], structure_indices=[0, 1])
+    np.testing.assert_allclose(
+        puw.get_value(selected.structures.b_factor, to_unit="angstrom**2"),
+        [[np.nan], [12.5]],
+    )
+
+
+@pytest.mark.parametrize("text", ["invalid", "inf", "nan"])
+def test_malformed_b_factor_identifies_site(text):
+    from molsysmt._private.smonitor import FormatError
+
+    source = _container([[1, 1]])
+    source.getObj("atom_site").setValue(text, "B_iso_or_equiv", 1)
+    with pytest.raises(FormatError, match="B_iso_or_equiv.*atom ID '2'"):
+        msm.convert(source, to_form="molsysmt.MolSys")
+
+
+def test_absent_b_factor_column_and_missing_observations_are_distinct():
+    source = _container([[1, 1]])
+    sites = source.getObj("atom_site")
+    for i in range(2):
+        sites.setValue("?", "B_iso_or_equiv", i)
+    assert np.isnan(puw.get_value(msm.convert(source).structures.b_factor)).all()
+    sites.removeAttribute("B_iso_or_equiv")
+    assert msm.convert(source).structures.b_factor is None
+
+
+def test_missing_b_factor_journal(tmp_path, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    if not hasattr(recorda, "call"):
+        pytest.skip("Requires per-call provenance.")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    source = _container([[1, 1]])
+    source.getObj("atom_site").setValue("?", "B_iso_or_equiv", 1)
+    result, view = msm.convert(source, selection=[0], return_recorda=True)
+    assert result.structures.b_factor.shape == (1, 1)
+    leg = view.operations[0]["outputs"]["conversion_path"][0]
+    assert leg["cif_b_factor"]["missing_indices"] == [1]
+    assert leg["cif_b_factor"]["missing_count"] == 1
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view

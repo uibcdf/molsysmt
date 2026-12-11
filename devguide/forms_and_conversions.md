@@ -133,6 +133,23 @@ queries through native Structures. Unknown `?`/`.` cells remain NaN; an entirely
 unavailable primary field remains None. Zero is a measured value, not missing.
 No occupancy is inferred from geometry or borrowed from another representation.
 
+The same reader converts `_atom_site.B_iso_or_equiv` from square angstroms
+to the configured area unit. A present column retains a NaN for each
+`.` or `?` cell, including an entirely missing column of observations.
+An omitted column yields None. Invalid or nonfinite numeric text raises
+`FormatError` with the original site ID. Recorda's `cif_b_factor` entry
+counts missing sites after alternate reduction and before output selection.
+The [offline checks](../tests/form/mmcif_PdbxContainers_DataContainer/test_primary_occupancy.py)
+exercise zero, both missing tokens, selected models and H5MSM reopening.
+
+For [#735](https://git.uibcdf.org/MolI/molsysmt/issues/735), the original
+P60174 ModelCIF with SHA-256
+`9ea41e0ff7221ad77ce8e743e8498edc3e7cbe7e01cc010f4824fa00a4192231`
+retained 3,722 atom IDs, names and positions on import and after H5MSM
+reopening. The only missing B factors were at indices 3719, 3720 and 3721
+(K, K and BR). Reading indices `[0, 3718, 3719, 3720, 3721]` directly
+also retained the source values. No source edits were needed.
+
 Alternate-site reduction is model-local. The import policy chooses maximum
 known occupancy, then A among tied maxima, then source order. If all values
 are unknown, it retains the first variant with unknown occupancy. All raw

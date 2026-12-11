@@ -16,6 +16,21 @@ from molsysmt._private.smonitor import (
 _CALLER = "molsysmt.form.mmcif_PdbxContainers_DataContainer.to_molsysmt_MolSys"
 
 
+def _site_b_factor(value, atom_id):
+    if value is None or str(value).strip() in {".", "?"}:
+        return np.nan
+    try:
+        number = float(value)
+    except (ValueError, TypeError):
+        number = np.nan
+    if not np.isfinite(number):
+        raise FormatError(
+            reason=f"Invalid _atom_site.B_iso_or_equiv {value!r} for atom ID {atom_id!r}.",
+            caller=_CALLER,
+        )
+    return number
+
+
 def _atom_site_name(record, columns, field, atom_id):
     author, label = f"auth_{field}", f"label_{field}"
     for name in (author, label):
@@ -83,6 +98,9 @@ def to_molsysmt_MolSys(
     known occupancy and preferring label A on a tie, then source order. If
     every alternate occupancy is unknown, the first source variant is retained.
     All variants and their original observations remain in ``alternate_location``.
+    B factors are read in square angstroms and standardized to square
+    nanometers by default. Both CIF missing tokens remain NaN on the site
+    axis. An absent column yields None. Numeric zero is a measured value.
     Deposited deuterium and tritium element symbols are represented as
     hydrogen with isotope mass number 2 or 3 on the native atom axis.
     Each atom and component name uses the author value when available and the
@@ -184,7 +202,8 @@ def to_molsysmt_MolSys(
     coordinates = np.empty([1, n_atoms, 3], dtype=float)
     occupancy = np.full(n_atoms, np.nan, dtype=float)
     alternate_location = np.empty(n_atoms, dtype=object)
-    b_factor = np.empty([1, n_atoms], dtype=float)
+    b_factor = np.full((1, n_atoms), np.nan)
+    b_column = index_att.get("B_iso_or_equiv")
 
     group_index_to_atom_indices = {}
 
@@ -231,7 +250,10 @@ def to_molsysmt_MolSys(
             if value is not None and str(value).strip() not in {"", ".", "?"}:
                 occupancy[atom_index] = float(value)
         alternate_location[atom_index] = atom_record[index_att["label_alt_id"]]
-        b_factor[0, atom_index] = atom_record[index_att["B_iso_or_equiv"]]
+        if b_column is not None:
+            b_factor[0, atom_index] = _site_b_factor(
+                atom_record[b_column], source_atom_id
+            )
 
         aux_group_id = atom_record[index_att["auth_seq_id"]]
         aux_group_name = _atom_site_name(
@@ -377,17 +399,25 @@ def to_molsysmt_MolSys(
         category = item.getObj(category_name)
         if category is None:
             continue
-        columns = {name: index for index, name in enumerate(category.getAttributeList())}
+        columns = {
+            name: index for index, name in enumerate(category.getAttributeList())
+        }
         components = {}
         for record in category.data:
             source_id = str(record[columns["entity_id"]])
             entity_index = non_polymer_entities.get(source_id)
-            if entity_index is not None and entity_index not in aux_entity_non_polymer_type:
+            if (
+                entity_index is not None
+                and entity_index not in aux_entity_non_polymer_type
+            ):
                 components.setdefault(entity_index, set()).add(
                     record[columns[component_field]]
                 )
         for entity_index, component_ids in components.items():
-            if len(component_ids) != 1 or not component_ids <= aux_chem_comp_dict.keys():
+            if (
+                len(component_ids) != 1
+                or not component_ids <= aux_chem_comp_dict.keys()
+            ):
                 raise FormatError(
                     reason=f"{category_name} does not identify a single chem_comp entry "
                     f"for non-polymer entity {entity_id[entity_index]!r}.",
@@ -1027,7 +1057,22 @@ def to_molsysmt_MolSys(
                 previous["rotations"].extend(aux["rotations"])
                 previous["translations"].extend(aux["translations"])
 
-    b_factor = puw.quantity(np.array(b_factor), unit="angstroms**2", standardized=True)
+    if captures_outputs() and b_column is not None:
+        from molsysmt._recorda import _recorded_indices
+
+        missing = np.flatnonzero(np.isnan(b_factor[0]))
+        record_conversion_result(
+            "cif_b_factor",
+            atom_axis="retained_source_sites_before_output_selection",
+            missing_count=int(missing.size),
+            missing_indices=_recorded_indices(missing),
+            source_unit="angstrom**2",
+        )
+    b_factor = (
+        None
+        if b_column is None
+        else puw.quantity(b_factor, unit="angstroms**2", standardized=True)
+    )
 
     n_atoms = atom_name.shape[0]
     n_groups = group_name.shape[0]
@@ -1113,7 +1158,9 @@ def to_molsysmt_MolSys(
 
     tmp_item.chemical_states._set_chemical_state_bonds(bond_accumulator.to_dataframe())
     unassessed_tpo, tpo_record = (
-        infer_tpo_bonds(tmp_item, bond_accumulator) if get_missing_bonds else (False, None)
+        infer_tpo_bonds(tmp_item, bond_accumulator)
+        if get_missing_bonds
+        else (False, None)
     )
     reference_state = tmp_item.chemical_states._resolve_chemical_state()
     reference_state.connectivity_completeness = (
@@ -1126,7 +1173,11 @@ def to_molsysmt_MolSys(
         else "complete"
     )
     if captures_outputs():
-        counts = reference_state.bonds["evidence"].value_counts()
+        counts = (
+            {}
+            if reference_state.bonds.empty
+            else reference_state.bonds["evidence"].value_counts()
+        )
         record_conversion_result(
             "cif_connectivity",
             inference_enabled=get_missing_bonds,

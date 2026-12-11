@@ -274,7 +274,13 @@ np.testing.assert_allclose(
 )
 ```
 
-For a different source with unknown cells, the array contains `NaN`; if the
+For imported B factors, inspect `molsys.structures.b_factor` before and
+after reopening. A present CIF column keeps `.` and `?` as `NaN`, with
+numeric zero preserved. Compare the arrays in the same area unit using
+`msm.pyunitwizard.get_value(molsys.structures.b_factor, to_unit="nm**2")`.
+If the source omits the entire column, the field is `None`.
+
+For a different source with unknown occupancy cells, the array contains `NaN`; if the
 whole primary field is unavailable, it is `None`. Neither means occupancy one.
 The CIF import choice uses maximum known occupancy, A among tied maxima, then
 source order; all-unknown sites keep their first source variant. This initial
