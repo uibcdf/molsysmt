@@ -143,6 +143,14 @@ compare source labels, bonds, model order and cells, and reopen the Recorda
 operation to check dispatch and selected axes.
 [Profile and remaining coverage](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#openmm-pdbfile-exports)
 
+The [OpenMM runtime controls](../tests/form/openmm_Simulation/test_runtime_exports.py)
+bring the profile to 315 of 590 routes. Simulation, Context and State
+contribute twelve conversions to other forms and three explicit same-object
+routes. They check particle correspondence, captured fields, time, box,
+ownership and Recorda evidence. [Independent copies](https://git.uibcdf.org/MolI/molsysmt/issues/71)
+remain open. The [execution report](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#openmm-runtime-exports)
+separates the selected regressions from the inventory count.
+
 OpenMM Context conversion also accepts per-context platform properties.
 The Linux/Python 3.14 CPU checks verify the effective properties and
 unchanged platform defaults. The existing Conda Python 3.12 runtime with

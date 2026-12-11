@@ -21,6 +21,42 @@ when assigning coordinates back to either system. Saving that subset as PDB
 generates new atom serials. Reopen the file and match the retained atom labels
 before using its coordinates with the original inventory.
 
+## Capturing an OpenMM state
+
+Convert a live {ref}`Context <Tutorial_Form_openmm_Context>` or
+{ref}`Simulation <Tutorial_Form_openmm_Simulation>` to `molsysmt.Structures`
+to capture positions, velocities, time and box together. To choose which
+vectors to store, capture a {ref}`State <Tutorial_Form_openmm_State>`
+explicitly. This example requests only positions and repeats the same
+structure twice. The simulation clock stays at the same time.
+
+```python
+import molsysmt as msm
+import openmm as mm
+from openmm import unit
+
+system = mm.System()
+_ = system.addParticle(12.0)
+integrator = mm.VerletIntegrator(0.001)
+platform = mm.Platform.getPlatformByName("Reference")
+context = mm.Context(system, integrator, platform)
+context.setPositions([[0.1, 0.2, 0.3]] * unit.nanometer)
+state = context.getState(getPositions=True)
+series = msm.convert(state, to_form="molsysmt.Structures", structure_indices=[0, 0])
+assert series.coordinates.shape == (2, 1, 3)
+assert series.velocities is None
+del context
+```
+
+Use `context.getState(getPositions=True, getVelocities=True)` for both
+vectors. A conversion to `XYZ` requires positions. A `State` with only
+forces can supply the particle count, but native `Structures` carries only
+the time and box in that case.
+
+For a Simulation, `selection=[3, 1, 3]` delivers exactly those rows to
+`Structures`. Choosing `molsysmt.MolSys` instead yields atoms 1 and 3
+in topology order, with the corresponding positions and velocities.
+
 ## Selecting atoms from an OpenMM PDB file
 
 For an {ref}`OpenMM PDBFile <Tutorial_Form_openmm_PDBFile>`, choose

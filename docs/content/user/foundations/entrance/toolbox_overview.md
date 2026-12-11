@@ -32,6 +32,10 @@ The **{doc}`Form <../../tools/form/index>`** module (`molsysmt.form`) hosts the 
   {ref}`OpenMM PDBFile <Tutorial_Form_openmm_PDBFile>`, native `Structures`
   preserves requested atom order and repetitions. A `MolSys` aligns the
   coordinates with unique atoms in source order.
+- **OpenMM snapshots** carry one structure. A live
+  {ref}`Simulation <Tutorial_Form_openmm_Simulation>` can deliver positions,
+  velocities, time and box together. A stored {ref}`State <Tutorial_Form_openmm_State>`
+  only provides the fields captured by OpenMM.
 - **Philosophy**: Dynamic introspection layer that determines how attributes and structural features are extracted or converted across supported data forms.
 
 ---

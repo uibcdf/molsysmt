@@ -1,28 +1,8 @@
 """Select the same source atoms for PDBFixer inventory and geometry conversions."""
 
 from molsysmt._private.smonitor import ArgumentError
-from molsysmt._private.variables import is_all
 
-
-def retained_atoms(item, indices, caller):
-    from molsysmt.basic._index_validation import validate_element_indices
-
-    if indices is None:
-        raise ArgumentError(
-            "atom_indices",
-            caller=caller,
-            message="Supply atom positions, an empty selection, or 'all'.",
-        )
-    topology = getattr(item, "topology", item)
-    indices = validate_element_indices(
-        topology,
-        indices,
-        "atom",
-        "atom_indices",
-        caller,
-        count_getter=lambda _: topology.getNumAtoms(),
-    )
-    return indices if is_all(indices) else sorted(set(indices))
+from ..openmm_Topology._selection import retained_atoms as retained_atoms
 
 
 def selected_coordinates(item, retained, caller):

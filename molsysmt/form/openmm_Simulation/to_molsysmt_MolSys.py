@@ -6,43 +6,47 @@ def to_molsysmt_MolSys(
     item, atom_indices="all", structure_indices="all", skip_digestion=False
 ):
     """
-    Converting from openmm.Simulation to molsysmt.MolSys.
-
+    Reading a Simulation and its current state into a native system.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenMM Simulation with a topology and a live Context.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Retain each selected atom once in topology order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Select structure zero, repeat it or supply an empty sequence.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     molsysmt.MolSys
-        Resulting object in molsysmt.MolSys form.
+        Selected topology, bonds, coordinates, velocities, box and time.
 
+    Notes
+    -----
+    Topology and Context particle counts must agree. The selected inventory
+    defines the order of both coordinates and velocities.
+
+    .. admonition:: User guide
+
+        See :ref:`Tutorial_Form_openmm_Simulation`.
 
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt._private.variables import is_all
-
-    # Match the canonical native topology order across every source domain.
-    if not is_all(atom_indices):
-        atom_indices = sorted(atom_indices)
-
-    from molsysmt.form.openmm_Topology._read_native import read_native
-
+    from ..openmm_Topology._read_native import read_native
+    from ..openmm_Topology._selection import retained_atoms
+    from ._pose import check_particle_count
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    output = read_native(item.topology, atom_indices=atom_indices, skip_digestion=True)
+    check_particle_count(item, to_molsysmt_MolSys)
+    atoms = retained_atoms(item.topology, atom_indices, to_molsysmt_MolSys)
+    output = read_native(item.topology, atom_indices=atoms, skip_digestion=True)
     output.structures = to_molsysmt_Structures(
         item,
-        atom_indices=atom_indices,
+        atom_indices=atoms,
         structure_indices=structure_indices,
         skip_digestion=True,
     )

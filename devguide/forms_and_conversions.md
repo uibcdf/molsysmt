@@ -1033,6 +1033,32 @@ captured iterator supplies independent live-runtime copying; #592 retains that
 separate contract. Source topology/chemistry transport still follows the native
 domain rules above, without preparation, minimization or force-field inference.
 
+### OpenMM snapshots and runtime ownership
+
+A Simulation or Context supplies native Structures from one call to
+`getState(getPositions=True, getVelocities=True)`. The arrays own their data.
+A previously captured State supplies its time and box and only the vectors
+present in `getDataTypes()`. Inspect these flags before asking OpenMM for
+NumPy buffers. Positions, velocities or forces can establish particle count.
+Force values have no Structures field. XYZ requires positions.
+
+Structures and XYZ keep the requested particle order and repetitions.
+Structure zero can be repeated or omitted. A Simulation converted to MolSys
+keeps each atom once in topology order and uses those indices for both
+vectors. A topology-only projection uses the declared inventory and leaves
+the Context alone. Modeller, PDBFixer and PDB receive a single pose with the
+current Context box on the selected topology. Check particle counts before
+pairing topology and coordinates. Only the explicit PDB writer serializes
+the pose at PDB precision.
+
+Simulation to Context and Context to System expose borrowed objects.
+They reject atom subsets. The three same-form conversions return the
+original object only with both axes unrestricted and `copy_if_all=False`.
+Independent copies remain tracked by
+[Forgejo #71](https://git.uibcdf.org/MolI/molsysmt/issues/71).
+The [runtime controls](../tests/form/openmm_Simulation/test_runtime_exports.py)
+exercise the direct adapters and public dispatch.
+
 ## Validation obligations
 
 For every supported conversion edge, tests should cover:

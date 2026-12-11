@@ -6,12 +6,14 @@ from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
 
+from ._snapshot import has_vectors
+
 form = "openmm.State"
 
 
 def _as_rank_three(quantity):
     unit = puw.get_unit(quantity)
-    values = np.asarray(puw.get_value(quantity))
+    values = np.array(puw.get_value(quantity), copy=True)
     return puw.standardize(values[np.newaxis, :, :] * unit)
 
 
@@ -20,31 +22,32 @@ def get_coordinates_from_atom(
     item, indices="all", structure_indices="all", skip_digestion=False
 ):
     """
-    Getting coordinates from atom in form openmm.State.
-
+    Reading particle positions from an OpenMM State.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        OpenMM State with the fields requested at capture time.
+    indices : int, list, tuple, or numpy.ndarray, default='all'
+        Keep selected particles in the requested order, including repeats.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Select structure zero, repeat it or supply an empty sequence.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    quantity or None
+        Positions of shape (n_structures, n_atoms, 3) in standard length units.
+        Missing particle data leaves the field unavailable.
 
     .. versionadded:: 1.0.0
     """
     if indices is None or structure_indices is None:
         return None
 
+    if not has_vectors(item, "coordinates"):
+        return None
     output = _as_rank_three(item.getPositions(asNumpy=True))
     if not is_all(structure_indices):
         output = output[structure_indices, :, :]
@@ -58,31 +61,32 @@ def get_velocities_from_atom(
     item, indices="all", structure_indices="all", skip_digestion=False
 ):
     """
-    Getting velocities from atom in form openmm.State.
-
+    Reading particle velocities from an OpenMM State.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        OpenMM State with the fields requested at capture time.
+    indices : int, list, tuple, or numpy.ndarray, default='all'
+        Keep selected particles in the requested order, including repeats.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Select structure zero, repeat it or supply an empty sequence.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    quantity or None
+        Velocities of shape (n_structures, n_atoms, 3) in standard units (default nm/ps).
+        Missing particle data leaves the field unavailable.
 
     .. versionadded:: 1.0.0
     """
     if indices is None or structure_indices is None:
         return None
 
+    if not has_vectors(item, "velocities"):
+        return None
     output = _as_rank_three(item.getVelocities(asNumpy=True))
     if not is_all(structure_indices):
         output = output[structure_indices, :, :]
@@ -94,23 +98,22 @@ def get_velocities_from_atom(
 @arg_digest(form=form)
 def get_coordinates_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting coordinates from system in form openmm.State.
-
+    Reading particle positions from an OpenMM State.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenMM State with the fields requested at capture time.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Select structure zero, repeat it or supply an empty sequence.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    quantity or None
+        Positions of shape (n_structures, n_atoms, 3) in standard length units.
+        Missing particle data leaves the field unavailable.
 
     .. versionadded:: 1.0.0
     """
@@ -124,23 +127,22 @@ def get_coordinates_from_system(item, structure_indices="all", skip_digestion=Fa
 @arg_digest(form=form)
 def get_velocities_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting velocities from system in form openmm.State.
-
+    Reading particle velocities from an OpenMM State.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenMM State with the fields requested at capture time.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Select structure zero, repeat it or supply an empty sequence.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    quantity or None
+        Velocities of shape (n_structures, n_atoms, 3) in standard units (default nm/ps).
+        Missing particle data leaves the field unavailable.
 
     .. versionadded:: 1.0.0
     """
@@ -154,23 +156,21 @@ def get_velocities_from_system(item, structure_indices="all", skip_digestion=Fal
 @arg_digest(form=form)
 def get_box_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting box from system in form openmm.State.
-
+    Reading box vectors from an OpenMM State.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenMM State with the fields requested at capture time.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Select structure zero, repeat it or supply an empty sequence.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    quantity
+        Box vectors of shape (n_structures, 3, 3) in standard length units.
 
     .. versionadded:: 1.0.0
     """
@@ -186,23 +186,21 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
 @arg_digest(form=form)
 def get_time_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting time from system in form openmm.State.
-
+    Reading simulation time from an OpenMM State.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenMM State with the fields requested at capture time.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Select structure zero, repeat it or supply an empty sequence.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    quantity
+        Time per selected structure in standard time units (default ps).
 
     .. versionadded:: 1.0.0
     """
@@ -245,23 +243,21 @@ def get_structure_id_from_system(item, structure_indices="all", skip_digestion=F
 @arg_digest(form=form)
 def get_n_structures_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting n structures from system in form openmm.State.
-
+    Reading the number of selected structures from an OpenMM State.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenMM State with the fields requested at capture time.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Select structure zero, repeat it or supply an empty sequence.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int
+        Number of occurrences of structure zero, including repetitions.
 
     .. versionadded:: 1.0.0
     """

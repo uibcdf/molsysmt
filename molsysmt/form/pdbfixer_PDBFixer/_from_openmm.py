@@ -26,10 +26,16 @@ def apply_pose_box(fixer, box, source_form, structure_indices):
 
 
 def from_selected_openmm(topology, retained, coordinates, caller):
+    from ..openmm_Topology.extract import extract
+
+    selected = extract(topology, atom_indices=retained, skip_digestion=True)
+    return from_owned_openmm(selected, coordinates, caller)
+
+
+def from_owned_openmm(selected, coordinates, caller):
+    """Initialize repair templates for an already detached, selected topology."""
     from openmm import unit
     from pdbfixer import PDBFixer
-
-    from ..openmm_Topology.extract import extract
 
     positions = np.array(
         puw.get_value(coordinates, to_unit="nm"), dtype=float, copy=True
@@ -39,7 +45,6 @@ def from_selected_openmm(topology, retained, coordinates, caller):
             "coordinates", caller=caller, message="Positions must be finite."
         )
 
-    selected = extract(topology, atom_indices=retained, skip_digestion=True)
     # PDBFixer's public constructor loads its repair templates only from a
     # nonempty file. This initializer carries no sequence or modification records.
     with StringIO(

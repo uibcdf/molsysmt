@@ -20,42 +20,73 @@ def get_coordinates_from_atom(
     item, indices="all", structure_indices="all", skip_digestion=False
 ):
     """
-    Getting coordinates from atom in form openmm.Simulation.
-
+    Reading particle positions from an OpenMM Simulation.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        OpenMM Simulation with a topology and a live Context.
+    indices : int, list, tuple, or numpy.ndarray, default='all'
+        Keep selected particles in the requested order, including repeats.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Select structure zero, repeat it or supply an empty sequence.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    quantity
+        Positions of shape (n_structures, n_atoms, 3) in standard length units.
 
     .. versionadded:: 1.0.0
     """
-    state = item.context.getState(getPositions=True)
-    coordinates = state.getPositions(asNumpy=True)
-    coordinates = puw.standardize(coordinates)
-    unit = puw.get_unit(coordinates)
-    value = puw.get_value(coordinates).reshape(1, -1, 3)
-    coordinates = puw.standardize(value * unit)
+    from ..openmm_Context.get_structural_attributes import (
+        get_coordinates_from_atom as query,
+    )
 
-    if not is_all(structure_indices):
-        coordinates = coordinates[structure_indices, :, :]
+    return query(
+        item.context,
+        indices=indices,
+        structure_indices=structure_indices,
+        skip_digestion=True,
+    )
 
-    if not is_all(indices):
-        coordinates = coordinates[:, indices, :]
 
-    return coordinates
+@arg_digest(form=form)
+def get_velocities_from_atom(
+    item, indices="all", structure_indices="all", skip_digestion=False
+):
+    """
+    Reading particle velocities from an OpenMM Simulation.
+
+    Parameters
+    ----------
+    item : molecular system
+        OpenMM Simulation with a topology and a live Context.
+    indices : int, list, tuple, or numpy.ndarray, default='all'
+        Keep selected particles in the requested order, including repeats.
+    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
+        Select structure zero, repeat it or supply an empty sequence.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    quantity
+        Velocities of shape (n_structures, n_atoms, 3) in standard units (default nm/ps).
+
+    .. versionadded:: 1.0.0
+    """
+    from ..openmm_Context.get_structural_attributes import (
+        get_velocities_from_atom as query,
+    )
+
+    return query(
+        item.context,
+        indices=indices,
+        structure_indices=structure_indices,
+        skip_digestion=True,
+    )
 
 
 ## From system
@@ -64,133 +95,131 @@ def get_coordinates_from_atom(
 @arg_digest(form=form)
 def get_n_structures_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting n structures from system in form openmm.Simulation.
-
+    Reading the number of selected structures from an OpenMM Simulation.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenMM Simulation with a topology and a live Context.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Select structure zero, repeat it or supply an empty sequence.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int
+        Number of occurrences of structure zero, including repetitions.
 
     .. versionadded:: 1.0.0
     """
-    return 1
+    if structure_indices is None:
+        return 0
+    return 1 if is_all(structure_indices) else len(structure_indices)
 
 
 @arg_digest(form=form)
 def get_coordinates_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting coordinates from system in form openmm.Simulation.
-
+    Reading particle positions from an OpenMM Simulation.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenMM Simulation with a topology and a live Context.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Select structure zero, repeat it or supply an empty sequence.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    quantity
+        Positions of shape (n_structures, n_atoms, 3) in standard length units.
 
     .. versionadded:: 1.0.0
     """
-    coordinates = item.context.getState(getPositions=True).getPositions(asNumpy=True)
-    unit = puw.get_unit(coordinates)
-    coordinates = puw.get_value(coordinates)
-    coordinates = coordinates.reshape(1, coordinates.shape[0], coordinates.shape[1])
+    return get_coordinates_from_atom(
+        item, structure_indices=structure_indices, skip_digestion=True
+    )
 
-    if not is_all(structure_indices):
-        coordinates = coordinates[structure_indices, :, :]
 
-    coordinates = coordinates * unit
-    coordinates = puw.standardize(coordinates)
+@arg_digest(form=form)
+def get_velocities_from_system(item, structure_indices="all", skip_digestion=False):
+    """
+    Reading particle velocities from an OpenMM Simulation.
 
-    return coordinates
+    Parameters
+    ----------
+    item : molecular system
+        OpenMM Simulation with a topology and a live Context.
+    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
+        Select structure zero, repeat it or supply an empty sequence.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    quantity
+        Velocities of shape (n_structures, n_atoms, 3) in standard units (default nm/ps).
+
+    .. versionadded:: 1.0.0
+    """
+    return get_velocities_from_atom(
+        item, structure_indices=structure_indices, skip_digestion=True
+    )
 
 
 @arg_digest(form=form)
 def get_box_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting box from system in form openmm.Simulation.
-
+    Reading box vectors from an OpenMM Simulation.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenMM Simulation with a topology and a live Context.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Select structure zero, repeat it or supply an empty sequence.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    quantity
+        Box vectors of shape (n_structures, 3, 3) in standard length units.
 
     .. versionadded:: 1.0.0
     """
-    state = item.context.getState()
-    box = state.getPeriodicBoxVectors(asNumpy=True)
+    from ..openmm_Context.get_structural_attributes import get_box_from_system as query
 
-    if box is not None:
-        box = puw.standardize(box)
-        unit = puw.get_unit(box)
-        value = puw.get_value(box).reshape(1, 3, 3)
-        box = puw.standardize(value * unit)
-        if not is_all(structure_indices):
-            box = box[structure_indices, :, :]
-
-    return box
+    return query(item.context, structure_indices=structure_indices, skip_digestion=True)
 
 
 @arg_digest(form=form)
 def get_time_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting time from system in form openmm.Simulation.
-
+    Reading simulation time from an OpenMM Simulation.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenMM Simulation with a topology and a live Context.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Select structure zero, repeat it or supply an empty sequence.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    quantity
+        Time per selected structure in standard time units (default ps).
 
     .. versionadded:: 1.0.0
     """
-    output = item.context.getState().getTime()
-    value = puw.get_value(output)
-    unit = puw.get_unit(output)
-    output = np.array([value]) * unit
-    output = puw.standardize(output)
+    from ..openmm_Context.get_structural_attributes import get_time_from_system as query
 
-    return output
+    return query(item.context, structure_indices=structure_indices, skip_digestion=True)
 
 
 @arg_digest(form=form)

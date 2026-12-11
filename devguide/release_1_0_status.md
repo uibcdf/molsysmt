@@ -6,8 +6,12 @@ The [post-0.24.0 work plan](development_plan_0_24_0.md) tracks current
 development separately from the deferred 1.0 review. On 11 December 2026
 the [OpenMM PDBFile controls](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#openmm-pdbfile-exports)
 verified fixes for MDTraj topology dispatch, empty native structure axes
-and periodic pose selection during composed PDBFixer import. The conversion
-inventory still has 290 routes outside the execution profile.
+and periodic pose selection during composed PDBFixer import. The
+[runtime controls](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#openmm-runtime-exports)
+also verified preservation of velocities and particle correspondence in
+Simulation, Context and State exports. The conversion inventory still has
+275 routes outside the execution profile. Independent runtime copies remain
+open under [#71](https://git.uibcdf.org/MolI/molsysmt/issues/71).
 
 On 2 December 2026 the maintainer chose **MolSysMT 0.24.0** as the next
 development milestone. The AMBER, trajectory, chain-reference and selected

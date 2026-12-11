@@ -58,14 +58,14 @@ attributes["n_inner_bonds"] = True
 
 attributes["structure_index"] = True
 attributes["structure_id"] = True
-attributes["time"] = False
+attributes["time"] = True
 attributes["box"] = True
 attributes["box_shape"] = True
 attributes["box_angles"] = True
 attributes["box_lengths"] = True
 attributes["box_volume"] = True
 attributes["coordinates"] = True
-attributes["velocities"] = False
+attributes["velocities"] = True
 attributes["n_structures"] = True
 
 

@@ -15,33 +15,31 @@ form = "openmm.Context"
 @arg_digest(form=form)
 def get_atom_index_from_atom(item, indices="all", skip_digestion=False):
     """
-    Getting atom index from atom in form openmm.Context.
-
+    Reading particle indices from an OpenMM Context.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Live OpenMM Context with a single current structure.
+    indices : int, list, tuple, or numpy.ndarray, default='all'
+        Keep selected particles in the requested order, including repeats.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of int
+        Zero-based particle positions in the selected order.
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.openmm_System import get_atom_index_from_atom as aux_get
-    from molsysmt.form.openmm_System.to_openmm_System import to_openmm_System
+    from molsysmt._private.variables import is_all
 
-    tmp_item = to_openmm_System(item, skip_digestion=True)
-    output = aux_get(tmp_item, indices=indices, skip_digestion=True)
-
-    return output
+    if indices is None:
+        return None
+    if is_all(indices):
+        return list(range(item.getSystem().getNumParticles()))
+    return list(indices)
 
 
 ## From group
@@ -60,21 +58,19 @@ def get_atom_index_from_atom(item, indices="all", skip_digestion=False):
 @arg_digest(form=form)
 def get_n_atoms_from_system(item, skip_digestion=False):
     """
-    Getting n atoms from system in form openmm.Context.
-
+    Reading the particle count from an OpenMM Context.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Live OpenMM Context with a single current structure.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int
+        Number of particles in the System.
 
     .. versionadded:: 1.0.0
     """

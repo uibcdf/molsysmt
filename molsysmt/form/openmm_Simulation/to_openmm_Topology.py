@@ -4,32 +4,31 @@ from molsysmt._private.argdigest import arg_digest
 @arg_digest(form="openmm.Simulation")
 def to_openmm_Topology(item, atom_indices="all", skip_digestion=False):
     """
-    Converting from openmm.Simulation to openmm.Topology.
-
+    Copying the declared OpenMM topology of a Simulation.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenMM Simulation with a topology and a live Context.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Retain each selected atom once in topology order.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     openmm.Topology
-        Resulting object in openmm.Topology form.
+        Selected inventory with its declared topology box vectors.
 
+    .. admonition:: User guide
+
+        See :ref:`Tutorial_Form_openmm_Simulation`.
 
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.openmm_Topology import extract as extract_openmm_Topology
+    from ..openmm_Topology._selection import retained_atoms
+    from ..openmm_Topology.to_openmm_Topology import to_openmm_Topology as project
 
-    tmp_item = item.topology
-    tmp_item = extract_openmm_Topology(
-        tmp_item, atom_indices=atom_indices, skip_digestion=True
-    )
-
-    return tmp_item
+    atoms = retained_atoms(item.topology, atom_indices, to_openmm_Topology)
+    return project(item.topology, atom_indices=atoms, skip_digestion=True)

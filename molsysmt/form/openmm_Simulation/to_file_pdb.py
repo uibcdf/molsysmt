@@ -10,73 +10,72 @@ def to_file_pdb(
     skip_digestion=False,
 ):
     """
-    Converting from openmm.Simulation to file:pdb.
-
+    Writing the current Simulation pose to a PDB file.
 
     Parameters
     ----------
     item : molecular system
-        OpenMM Simulation supplying topology and the current context pose.
+        OpenMM Simulation with a topology and a live Context.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Retain each selected atom once in topology order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Use 'all' or select structure zero once.
     output_filename : str or pathlib.Path, default=None
-        Output file path for serialization.
+        Required path for the selected pose in PDB format.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     file:pdb
-        Requested PDB output path. The returned file belongs to the caller.
+        Path of the caller-owned PDB file.
+
+    Raises
+    ------
+    ArgumentError
+        If the destination path is missing.
+    NotCompatibleConversionError
+        If the selection contains no atoms.
 
     Notes
     -----
-    The single current context structure supplies coordinates and periodic box.
-    MolSysMT box getters retain shape (1, 3, 3); this adapter selects that one box
-    and converts it to nanometers in OpenMM units before updating a copied
-    topology for writing. The source topology is unchanged. PDB coordinates and
-    box lengths are serialized in angstroms by OpenMM, independently of session
-    length units.
+    One snapshot supplies the coordinates and box of the selected atoms.
+    The original topology stays unchanged. Time and velocities are omitted.
+    The selection must retain at least one atom. OpenMM writes positions and
+    box lengths in angstroms with the precision of the PDB format.
 
+    .. admonition:: User guide
+
+        See :ref:`Tutorial_Form_openmm_Simulation`.
 
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt import pyunitwizard as puw
-    from molsysmt.form.openmm_Topology.to_file_pdb import (
-        to_file_pdb as openmm_Topology_to_file_pdb,
-    )
-    from molsysmt.form.openmm_Topology.to_openmm_Topology import (
-        to_openmm_Topology as openmm_Simulation_to_openmm_Topology,
-    )
+    from molsysmt._private.smonitor import ArgumentError, NotCompatibleConversionError
 
-    from . import get_box_from_system, get_coordinates_from_atom
+    from ..openmm_Topology.to_file_pdb import to_file_pdb as write
+    from ._pose import selected_pose
 
-    topology = openmm_Simulation_to_openmm_Topology(
-        item,
-        atom_indices=atom_indices,
-        skip_digestion=True,
+    if output_filename is None:
+        raise ArgumentError(
+            "output_filename",
+            caller=to_file_pdb,
+            message="Supply a destination PDB path.",
+        )
+    topology, positions = selected_pose(
+        item, atom_indices, structure_indices, to_file_pdb
     )
-    coordinates = get_coordinates_from_atom(
-        item,
-        indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
-    )
-    box = get_box_from_system(
-        item, structure_indices=structure_indices, skip_digestion=True
-    )
-    topology.setPeriodicBoxVectors(
-        None if box is None else puw.convert(box[0], "nm", to_form="openmm.unit")
-    )
-
-    tmp_item = openmm_Topology_to_file_pdb(
+    if not topology.getNumAtoms():
+        raise NotCompatibleConversionError(
+            "openmm.Simulation",
+            "file:pdb",
+            {"coordinates"},
+            caller=to_file_pdb,
+            message="PDB export requires at least one atom.",
+        )
+    return write(
         topology,
-        coordinates=coordinates,
+        coordinates=positions[None],
         output_filename=output_filename,
         skip_digestion=True,
     )
-
-    return tmp_item

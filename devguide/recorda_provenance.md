@@ -54,7 +54,7 @@ capture policy for inputs, outputs and profiles.
 
 | Boundary | Profile | What the record owns |
 | --- | --- | --- |
-| `convert` | `molecular_conversion` | The adapter route and resolved axes, including the source form and selected structure of a companion cell imported into PDBFixer. CIF evidence includes declared and inferred connectivity and the TPO reference and discrepancies when used. |
+| `convert` | `molecular_conversion` | The adapter route and resolved axes, including the source form and selected structure of a companion cell imported into PDBFixer. OpenMM runtime exports record snapshot fields, retained inventory or object ownership as applicable. CIF evidence includes declared and inferred connectivity and the TPO reference and discrepancies when used. |
 | `extract` | `molecular_extraction` | The resolved source selections and any delegated conversion. |
 | `topology.get_sequence_alignment` | `sequence_alignment` | The executed Biopython route and the per-column source axes when requested in the scientific report. |
 | `build.make_bioassembly` | `molecular_preparation` | The assembly identifier, selected structures and chains, bounded transforms and source/output chain copies. The native report carries full atom maps. |
@@ -73,6 +73,23 @@ the MolSysMT provider work are tracked in
 The proposals for common contributor guidance and wider adoption are
 [MolI #101](https://git.uibcdf.org/MolI/MolI/issues/101) and
 [MolSysSuite #139](https://git.uibcdf.org/MolI/MolSysSuite/issues/139).
+
+### Inspecting OpenMM conversions
+
+For a single-leg conversion inspect
+`view.operations[0]["outputs"]["conversion_path"][0]` when the capture
+policy includes outputs. Compare `adapter_indices` with
+`openmm_inventory.source_atom_indices` on a selected Simulation to MolSys
+conversion. A request for `[3, 1, 3]` yields the inventory `[1, 3]`.
+The usual size limit applies to both axes. The inventory also records the
+retained count and ordering rule.
+
+`openmm_snapshot` records the simulation step, the position and velocity
+flags of the State and the fields carried by the target. For example, XYZ
+can deliver positions from a State that also contains velocities.
+`openmm_access.ownership` distinguishes a borrowed Context or System from
+unrestricted reuse of the same object. The [journal test](../tests/form/openmm_Simulation/test_runtime_exports.py)
+checks these facts against the delivered objects and reopened operation.
 
 ## Validation
 

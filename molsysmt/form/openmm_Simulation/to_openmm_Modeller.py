@@ -1,47 +1,49 @@
+from depdigest import dep_digest
+
 from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="openmm.Simulation")
+@dep_digest("openmm")
 def to_openmm_Modeller(
     item, atom_indices="all", structure_indices="all", skip_digestion=False
 ):
     """
-    Converting from openmm.Simulation to openmm.Modeller.
-
+    Building a Modeller from the current Simulation pose.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenMM Simulation with a topology and a live Context.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Retain each selected atom once in topology order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Use 'all' or select structure zero once.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     openmm.Modeller
-        Resulting object in openmm.Modeller form.
+        Detached topology, current box vectors and selected positions.
 
+    Notes
+    -----
+    One snapshot supplies the coordinates and box of the selected atoms.
+    The original topology stays unchanged. Time and velocities are omitted.
+
+    .. admonition:: User guide
+
+        See :ref:`Tutorial_Form_openmm_Simulation`.
 
     .. versionadded:: 1.0.0
     """
 
     from openmm.app import Modeller
 
-    from molsysmt.form.openmm_Topology.to_openmm_Topology import to_openmm_Topology
+    from ._pose import selected_pose
 
-    from .get_structural_attributes import get_coordinates_from_atom
-
-    topology = to_openmm_Topology(item, atom_indices=atom_indices, skip_digestion=True)
-    positions = get_coordinates_from_atom(
-        item,
-        indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
+    topology, positions = selected_pose(
+        item, atom_indices, structure_indices, to_openmm_Modeller
     )
-    tmp_item = Modeller(topology, positions)
-
-    return tmp_item
+    return Modeller(topology, positions)

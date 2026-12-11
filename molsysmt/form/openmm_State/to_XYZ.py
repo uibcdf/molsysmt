@@ -8,34 +8,47 @@ from .get_structural_attributes import (
 @arg_digest(form="openmm.State")
 def to_XYZ(item, atom_indices="all", structure_indices="all", skip_digestion=False):
     """
-    Converting from openmm.State to XYZ.
-
+    Extracting captured positions from an OpenMM State.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenMM State with the fields requested at capture time.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Keep selected particles in the requested order, including repeats.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Select structure zero, repeat it or supply an empty sequence.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    XYZ
-        Resulting object in XYZ form.
+    quantity
+        Coordinates with shape (n_structures, n_atoms, 3) in standard length units.
 
+    Raises
+    ------
+    NotCompatibleConversionError
+        If the State was captured without positions.
+
+    .. admonition:: User guide
+
+        See :ref:`Tutorial_Form_openmm_State`.
 
     .. versionadded:: 1.0.0
     """
 
-    coordinates = get_coordinates_from_atom(
-        item,
-        indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
-    )
+    from molsysmt._private.smonitor import NotCompatibleConversionError
 
+    from ._snapshot import record_snapshot, selected_axes
+
+    atoms, models = selected_axes(item, atom_indices, structure_indices, to_XYZ)
+    coordinates = get_coordinates_from_atom(
+        item, indices=atoms, structure_indices=models, skip_digestion=True
+    )
+    if coordinates is None:
+        raise NotCompatibleConversionError(
+            "openmm.State", "XYZ", {"coordinates"}, caller=to_XYZ
+        )
+    record_snapshot(item, coordinates=True, velocities=False, cell=False)
     return coordinates

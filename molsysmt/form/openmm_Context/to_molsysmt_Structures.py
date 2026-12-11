@@ -6,61 +6,44 @@ def to_molsysmt_Structures(
     item, atom_indices="all", structure_indices="all", skip_digestion=False
 ):
     """
-    Converting from openmm.Context to molsysmt.Structures.
-
+    Reading a single OpenMM Context snapshot into native structures.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Live OpenMM Context with a single current structure.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Keep selected particles in the requested order, including repeats.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Select structure zero, repeat it or supply an empty sequence.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     molsysmt.Structures
-        Resulting object in molsysmt.Structures form.
+        Selected vectors, time and box in the configured standard units.
 
+    Notes
+    -----
+    One call to getState supplies positions, velocities, time and box vectors.
+    The arrays are independent of subsequent changes to the Context.
+
+    .. admonition:: User guide
+
+        See :ref:`Tutorial_Form_openmm_Context`.
 
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.native.structures import Structures
-
-    from .get_structural_attributes import (
-        get_box_from_system,
-        get_coordinates_from_atom,
-        get_structure_id_from_system,
-        get_time_from_system,
+    from ..openmm_State.to_molsysmt_Structures import (
+        to_molsysmt_Structures as from_state,
     )
 
-    coordinates = get_coordinates_from_atom(
-        item,
-        indices=atom_indices,
+    state = item.getState(getPositions=True, getVelocities=True)
+    return from_state(
+        state,
+        atom_indices=atom_indices,
         structure_indices=structure_indices,
         skip_digestion=True,
     )
-    box = get_box_from_system(
-        item, structure_indices=structure_indices, skip_digestion=True
-    )
-    structure_id = get_structure_id_from_system(
-        item, structure_indices=structure_indices, skip_digestion=True
-    )
-    time = get_time_from_system(
-        item, structure_indices=structure_indices, skip_digestion=True
-    )
-
-    tmp_item = Structures()
-    tmp_item.append(
-        coordinates=coordinates,
-        structure_id=structure_id,
-        time=time,
-        box=box,
-        skip_digestion=True,
-    )
-
-    return tmp_item

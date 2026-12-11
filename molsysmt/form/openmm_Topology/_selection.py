@@ -1,0 +1,38 @@
+"""Select unique atoms in the order of a resident OpenMM topology."""
+
+from molsysmt._private.smonitor import ArgumentError
+from molsysmt._private.variables import is_all
+
+
+def retained_atoms(item, indices, caller):
+    from molsysmt._recorda import (
+        _recorded_indices,
+        captures_outputs,
+        record_conversion_result,
+    )
+    from molsysmt.basic._index_validation import validate_element_indices
+
+    if indices is None:
+        raise ArgumentError(
+            "atom_indices",
+            caller=caller,
+            message="Supply atom positions, an empty selection, or 'all'.",
+        )
+    topology = getattr(item, "topology", item)
+    indices = validate_element_indices(
+        topology,
+        indices,
+        "atom",
+        "atom_indices",
+        caller,
+        count_getter=lambda _: topology.getNumAtoms(),
+    )
+    atoms = indices if is_all(indices) else sorted(set(indices))
+    if captures_outputs():
+        record_conversion_result(
+            "openmm_inventory",
+            source_atom_indices=_recorded_indices(atoms),
+            n_atoms=topology.getNumAtoms() if is_all(atoms) else len(atoms),
+            order="unique_in_topology_order",
+        )
+    return atoms

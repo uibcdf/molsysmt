@@ -1,39 +1,38 @@
 from molsysmt._private.argdigest import arg_digest
 
 
-@arg_digest(form="openmm.Context")
+@arg_digest(form="openmm.State")
 def has_attribute(
     molecular_system, attribute, include_none=False, skip_digestion=False
 ):
     """
-    Checking if form openmm.State supports a specific attribute.
-
+    Checking which fields an OpenMM State captured.
 
     Parameters
     ----------
     molecular_system : molecular system
-        Molecular system in any supported MolSysMT format.
-    attribute : object
-        Argument attribute.
-    include_none : object, default=False
-        Argument include_none.
+        OpenMM State to inspect without reading missing vector buffers.
+    attribute : str
+        MolSysMT attribute to check against the captured fields.
+    include_none : bool, default=False
+        Include fields supported by the form even when absent in this State.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     bool
-        True if condition is satisfied, False otherwise.
-
+        Whether the requested field is available under the chosen policy.
 
     .. versionadded:: 1.0.0
     """
 
     from . import attributes
-
-    output = attributes[attribute]
+    from ._snapshot import has_vectors
 
     if not include_none:
-        pass
-
-    return output
+        if attribute in ("coordinates", "velocities", "n_atoms", "atom_index"):
+            return has_vectors(molecular_system, attribute)
+        if attribute == "structure_id":
+            return False
+    return attributes[attribute]

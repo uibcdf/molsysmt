@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v26",
+  "profile": "resident-files-v27",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -489,14 +489,6 @@
         "openmm.Topology"
       ]
     },
-    "openmm.Context": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "molsysmt.Structures",
-        "openmm.Context",
-        "openmm.System"
-      ]
-    },
     "openmm.GromacsTopFile": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -510,28 +502,6 @@
       "targets": [
         "openmm.Simulation",
         "openmm.System"
-      ]
-    },
-    "openmm.Simulation": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:pdb",
-        "molsysmt.MolSys",
-        "molsysmt.Structures",
-        "molsysmt.Topology",
-        "openmm.Context",
-        "openmm.Modeller",
-        "openmm.Simulation",
-        "openmm.Topology",
-        "pdbfixer.PDBFixer"
-      ]
-    },
-    "openmm.State": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "XYZ",
-        "molsysmt.Structures",
-        "openmm.State"
       ]
     },
     "openmm.System": {
@@ -881,6 +851,18 @@
       "molsysmt.MolSys"
     ],
     [
+      "openmm.Context",
+      "molsysmt.Structures"
+    ],
+    [
+      "openmm.Context",
+      "openmm.Context"
+    ],
+    [
+      "openmm.Context",
+      "openmm.System"
+    ],
+    [
       "openmm.GromacsTopFile",
       "molsysmt.MolSys"
     ],
@@ -919,6 +901,54 @@
     [
       "openmm.PDBFile",
       "openmm.Topology"
+    ],
+    [
+      "openmm.Simulation",
+      "file:pdb"
+    ],
+    [
+      "openmm.Simulation",
+      "molsysmt.MolSys"
+    ],
+    [
+      "openmm.Simulation",
+      "molsysmt.Structures"
+    ],
+    [
+      "openmm.Simulation",
+      "molsysmt.Topology"
+    ],
+    [
+      "openmm.Simulation",
+      "openmm.Context"
+    ],
+    [
+      "openmm.Simulation",
+      "openmm.Modeller"
+    ],
+    [
+      "openmm.Simulation",
+      "openmm.Simulation"
+    ],
+    [
+      "openmm.Simulation",
+      "openmm.Topology"
+    ],
+    [
+      "openmm.Simulation",
+      "pdbfixer.PDBFixer"
+    ],
+    [
+      "openmm.State",
+      "XYZ"
+    ],
+    [
+      "openmm.State",
+      "molsysmt.Structures"
+    ],
+    [
+      "openmm.State",
+      "openmm.State"
     ],
     [
       "openmm.Topology",

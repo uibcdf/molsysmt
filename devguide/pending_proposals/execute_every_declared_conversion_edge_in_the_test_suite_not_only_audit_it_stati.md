@@ -710,3 +710,38 @@ The final targeted run passed 424 tests, including the conversion profile
 partition, coordinate delivery examples, composition and Recorda controls.
 The public `convert` doctest also passed separately.
 [Forgejo #29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
+
+## OpenMM runtime exports
+
+On 2026-12-11, `resident-files-v27` covers 315 of 590 routes. The other
+275 remain outside the profile. The [runtime tests](../../tests/form/openmm_Simulation/test_runtime_exports.py)
+exercise nine Simulation, three Context and three State routes directly
+and through public dispatch. Twelve reach another form. The three
+same-form routes require unrestricted axes and `copy_if_all=False`.
+[Independent runtime copies](https://git.uibcdf.org/MolI/molsysmt/issues/71)
+remain a separate requirement.
+
+The original Simulation and Context exports dropped velocities. An
+out-of-order atom selection could also pair a PDB atom with another
+particle's position. The Reference fixture uses four distinguishable
+particles, different topology and Context boxes, a nonzero time and a
+known step. The tests compare coordinates and velocities by source index,
+reopen PDB output at file precision, and check a detached PDBFixer pose
+at OpenMM precision. [Resource checks](../../tests/form/openmm_Simulation/test_bridge_resource_lifecycle.py)
+cover capture failure, constructor failure and success without PDB scratch.
+
+The controls also check a single state capture, missing positions or
+velocities, forces alone, empty and repeated axes, changed standard units
+and rejection of mismatched particle counts. Reopening Recorda verifies
+the requested and retained axes, captured fields and object ownership.
+The [conversion audit](../../devtools/scripts/audit_conversion_execution.py)
+checks the inventory partition separately from these scientific assertions.
+
+On Linux with Python 3.14.10 and OpenMM 8.6.1, the targeted run passed
+1,421 tests across the runtime forms, related OpenMM and PDBFixer routes,
+attribute dispatch, Recorda, documentation and profile partition. A final
+overlapping run of 152 tests passed after adding explicit PDB destination
+and empty-selection checks. These include a pre-existing destination that
+must survive a rejected write, the cookbook example and both conversion
+doctests. The runs used pytest-receptor with a single worker and no GPU.
+[Forgejo #29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
