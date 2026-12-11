@@ -149,3 +149,44 @@ chirality rejection and the deposited 1TCD Ser3 transfer.
 [Force tests](../tests/third_party/openmm/forces/) ·
 [Minimization budget tests](../tests/molecular_mechanics/potential_energy_minimization/test_potential_energy_minimization.py) ·
 [Loop rejection test](../tests/build/test_model_missing_loop.py)
+
+## Implementation checkpoint on 2026-12-10
+
+The directed Linux/Python 3.14.10 suite passed 127 cases. The final
+targeted rerun passed 56 cases, including the public doctests and the
+OpenMM worker control. The API, course and dependency validators passed.
+
+The public Cα measurement now drives both the loop geometry screen and the
+reference quartets for its chirality force. The terminal proposal uses a
+single, explicitly paired Biopython flank and reports the geometry of
+every new junction. Both 1TCD reconstruction routes preserved the 3,818
+input protein coordinates and recovered the exact UniProt P52270 sequence
+in each chain. An isolated Praxis trial at `34f6c23ef4`, with its private
+deposited-sequence import migrated to the public API and the terminal call
+adapted locally, passed both routes and checked modeled or observed anchor
+provenance in Recorda for the route without 1SUX.
+[Chirality tests](../tests/structure/test_get_alpha_carbon_chirality.py) ·
+[Terminal tests](../tests/build/test_model_terminal_segment.py) ·
+[Canonical sequence](https://www.uniprot.org/uniprotkb/P52270/entry)
+
+In a separate withheld-coordinate control on 1TCD chain A, the one- and
+two-residue N-terminal candidates passed the geometry screen and had
+backbone RMSD of 0.1416 and 0.1084 nm in the receiver coordinate system.
+The corresponding C-terminal candidates had RMSD of 0.1467 and 0.1450 nm
+and reported short contacts with the surroundings. These four placements
+describe the behavior of the deterministic proposal for this structure.
+
+Local minimization supports the unconstrained OpenMM profile with an
+explicit native recipe or a mapped parameterized model. The PATCHR
+refinement worker uses this route. Controls reproduce the 20 kJ/mol
+centroid energy and mobile forces with the original weights, reject
+stale correspondence before writeback and measure convergence on the
+mobile components. The first profile requires unconstrained models
+without virtual sites. A second isolated Praxis trial at `34f6c23ef4`
+used the CPU AMBER14/TIP3P recipe with a 1 nm nonperiodic cutoff. The
+1TCD hydrogen-rebuild control converged and its fixed coordinates
+matched exactly. These trials verify the proposed calls. Praxis
+maintains the consuming changes in its own repository.
+[Fixed-particle tests](../tests/third_party/openmm/test_build_system_with_fixed_particles.py) ·
+[Local minimization tests](../tests/molecular_mechanics/potential_energy_minimization/test_local_minimization.py) ·
+[PATCHR worker test](../tests/build/test_model_missing_loop.py)

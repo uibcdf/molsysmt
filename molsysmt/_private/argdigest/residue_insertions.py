@@ -108,17 +108,23 @@ def _fit_names(fit_atom_names, caller=None):
     return names
 
 
-def _source(template_source, caller=None):
-    if template_source is None:
+def _provenance(value, argument, caller):
+    if value is None:
         return {}
-    if isinstance(template_source, dict):
+    if isinstance(value, dict):
         try:
-            return json.loads(json.dumps(template_source, allow_nan=False))
+            return json.loads(json.dumps(value, allow_nan=False))
         except (TypeError, ValueError) as error:
-            raise ArgumentError(
-                "template_source", caller=caller, cause=error
-            ) from error
-    raise ArgumentError("template_source", caller=caller)
+            raise ArgumentError(argument, caller=caller, cause=error) from error
+    raise ArgumentError(argument, caller=caller)
+
+
+def _source(template_source, caller=None):
+    return _provenance(template_source, "template_source", caller)
+
+
+def _anchor_source(anchor_source, caller=None):
+    return _provenance(anchor_source, "anchor_source", caller)
 
 
 def _confidence(template_confidence, caller=None):
@@ -140,6 +146,7 @@ ARGUMENT_DIGESTERS = {
     "fit_atom_names": _fit_names,
     "alignment_index": digest_alignment_index,
     "template_source": _source,
+    "anchor_source": _anchor_source,
     "template_confidence": _confidence,
     "detection_report": _report,
     "engine": digest_engine,

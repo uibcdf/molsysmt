@@ -15,6 +15,7 @@ Unlike other areas of MolSysMT where native algorithms are implemented (such as 
 | [Get non-bonded potential energy](get_non_bonded_potential_energy.ipynb) | Calculating non-bonded interaction energies across selections or group sets |
 | [Get potential energy](get_potential_energy.ipynb) | Evaluating total potential energy and force field energy components |
 | [Potential energy minimization](potential_energy_minimization.ipynb) | Relaxing molecular structures to local potential energy minima |
+| [Minimize a selection with fixed surroundings](local_energy_minimization.md) | Updating only declared mobile atoms with an explicit physical model |
 | [Run dynamics steps](run_steps.md) | Advancing a live OpenMM simulation and capturing its final structure |
 
 ```{eval-rst}
@@ -29,5 +30,6 @@ Unlike other areas of MolSysMT where native algorithms are implemented (such as 
    get_non_bonded_potential_energy.ipynb
    get_potential_energy.ipynb
    potential_energy_minimization.ipynb
+   local_energy_minimization.md
    run_steps.md
 ```

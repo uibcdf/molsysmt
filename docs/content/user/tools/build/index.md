@@ -11,6 +11,7 @@
 | [Add missing heavy atoms](add_missing_heavy_atoms.ipynb) | Adding the missing heavy atoms in a molecular system |
 | [Add missing hydrogens](add_missing_hydrogens.ipynb) | Adding the missing hydrogen atoms in a molecular system |
 | [Add missing residues](add_missing_residues.md) | Inserting declared residues with supplied coordinates and source correspondence |
+| [Model a terminal peptide segment](model_terminal_segment.md) | Proposing and measuring a missing segment from a single flank |
 | {ref}`Assess peptide junctions <Tutorial_Assess_peptide_junctions>` | Measuring bond lengths, angles, torsions and close nonbonded pairs |
 | [Add missing virtual sites](add_missing_virtual_sites.md) | Preparing existing waters for a four- or five-site template |
 | [Assess protonation removal](assess_protonation.ipynb) | Inspecting positional removal maps and applying the same reference-rule decision |
@@ -49,6 +50,7 @@
    add_missing_heavy_atoms.ipynb
    add_missing_hydrogens.ipynb
    add_missing_residues.md
+   model_terminal_segment.md
    add_missing_virtual_sites.md
    assess_protonation.ipynb
    fixed_state_hydrogens.md

@@ -12,8 +12,6 @@ import numpy as np
 from molsysmt import pyunitwizard as puw
 from molsysmt.structure._tetrahedral_geometry import signed_tetrahedral_volume_times_six
 
-from ._peptide_junctions import alpha_carbon_handedness, group_atom, named_atoms
-
 CALLER = "molsysmt.build.model_missing_loop"
 BACKBONE = frozenset(("N", "CA", "C", "O"))
 
@@ -108,6 +106,7 @@ def prepare(assembled, generated, *, complete_fixed_termini=False):
     omitted = np.unique(atoms.group_index.iloc[np.flatnonzero(~supported)])
     return dict(
         topology=topology,
+        carrier=hydrated,
         coordinates_nm=hydrated_xyz,
         atom_to_particle=atom_to_particle,
         added_hydrogens=report["generated_output_atom_indices"],
@@ -115,6 +114,9 @@ def prepare(assembled, generated, *, complete_fixed_termini=False):
         hydrogen_variants=report["selected_group_variants"],
         obstacle_coordinates_nm=original[obstacle_indices],
         obstacle_groups=groups.group_name.iloc[omitted].tolist(),
+        omitted_groups=groups.group_name.iloc[
+            np.setdiff1d(omitted, atoms.group_index.iloc[obstacle_indices])
+        ].tolist(),
         completed_fixed_atoms=completed_fixed_atoms,
     )
 
@@ -161,20 +163,17 @@ def add_ca_volume_restraints(system, assembled, generated, atom_to_particle, xyz
     """Restrain each generated non-glycine C-alpha to its initial signed volume."""
     from openmm import CustomCompoundBondForce
 
+    from molsysmt.structure import get_alpha_carbon_chirality
+
     groups = np.unique(assembled.topology.atoms.group_index.iloc[generated])
-    groups, signs = alpha_carbon_handedness(assembled, groups, CALLER)
-    if not groups.size:
+    chirality = get_alpha_carbon_chirality(assembled, groups, structure_indices=0)
+    selected = chirality["status"][0] != "achiral_glycine"
+    if not selected.any():
         return
-    if np.any(signs != 1):
+    if np.any(chirality["sign"][0, selected] != 1):
         raise ValueError("Chirality restraints require an initial L C-alpha geometry.")
 
-    atoms = named_atoms(assembled.topology)
-    quartets = atom_to_particle[
-        [
-            [group_atom(atoms, group, name, CALLER) for name in ("CA", "N", "C", "CB")]
-            for group in groups
-        ]
-    ]
+    quartets = atom_to_particle[chirality["atom_indices"][selected]]
     if (quartets < 0).any():
         raise ValueError(
             "A chirality restraint references an atom outside the force field."
@@ -197,7 +196,7 @@ def add_ca_volume_restraints(system, assembled, generated, atom_to_particle, xyz
 
 
 def relax(assembled, report, prepared, mode, iterations):
-    from openmm import Context, Platform, VerletIntegrator, app, unit
+    from openmm import app
 
     import molsysmt as msm
 
@@ -225,8 +224,6 @@ def relax(assembled, report, prepared, mode, iterations):
     ]
     mobile = np.concatenate([moving_heavy, attached_hydrogens])
     fixed = np.setdiff1d(np.arange(len(positions_before)), mobile)
-    for index in fixed:
-        system.setParticleMass(int(index), 0.0)
     add_fixed_obstacles(system, moving_heavy, prepared["obstacle_coordinates_nm"])
     if mode == "omega_restraints":
         add_omega_restraints(system, atom_map, report["geometry"])
@@ -241,25 +238,39 @@ def relax(assembled, report, prepared, mode, iterations):
             system, assembled, generated, atom_map, positions_before
         )
 
-    integrator = VerletIntegrator(0.001)
-    context = Context(
-        system,
-        integrator,
-        Platform.getPlatformByName("CPU"),
-        {"Threads": "1", "DeterministicForces": "true"},
+    if not len(mobile):
+        raise ValueError("The loop refinement profile has no mobile particles.")
+    carrier = prepared["carrier"]
+    axis = np.arange(len(positions_before), dtype=np.int64)
+    atoms = carrier.topology.atoms
+    particle_map = dict(
+        schema="molsysmt.atom_map@1", n_source_atoms=len(axis), n_output_atoms=len(axis),
+        source_to_output_atom_indices=axis, output_to_source_atom_indices=axis,
+        source_atom_ids=atoms.atom_id.to_numpy(), source_atom_names=atoms.atom_name.to_numpy(),
     )
-    context.setPositions(positions_before * unit.nanometer)
+    model = {
+        "system": system,
+        "coordinates": puw.quantity(positions_before, "nm"),
+        "report": {
+            "atom_map": particle_map,
+            "forcefield": "AMBER14", "water_model": "TIP3P", "recipe_files": resources,
+            "physical_group_types": ["amino acid", "water"],
+            "obstacle_only_group_names": prepared["obstacle_groups"],
+            "omitted_group_names": prepared["omitted_groups"],
+        },
+    }
     result = msm.molecular_mechanics.potential_energy_minimization(
-        context, in_place=True, max_iterations=iterations, return_report=True
-    )["report"]
-    changed = context.getState(getPositions=True).getPositions(asNumpy=True)
-    changed = changed.value_in_unit(unit.nanometer)
+        carrier, mobile_selection=mobile, prepared_model=model, platform="CPU",
+        platform_properties={"Threads": "1", "DeterministicForces": "true"},
+        max_iterations=iterations, return_report=True,
+    )
+    changed = puw.get_value(result["molecular_system"].structures.get_coordinates(), to_unit="nm")[0]
     _verify_coordinates(changed[fixed], positions_before[fixed])
     coordinates = puw.get_value(assembled.structures.coordinates, to_unit="nm").copy()
     coordinates[0, generated] = changed[heavy]
     relaxed = assembled.copy()
     msm.set(relaxed, coordinates=puw.quantity(coordinates, "nm"))
-    return relaxed, result, resources, len(mobile), len(fixed)
+    return relaxed, result["report"], resources, len(mobile), len(fixed)
 
 
 def run_refinement(assembled, correspondence, geometry, directory, deadline):

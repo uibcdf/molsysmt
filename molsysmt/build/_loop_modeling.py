@@ -12,7 +12,7 @@ from molsysmt._private.amino_acid_templates import family
 from molsysmt._private.residue_templates import load_residue_template
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 
-from ._peptide_junctions import alpha_carbon_handedness, group_atom, named_atoms
+from ._peptide_junctions import group_atom, named_atoms
 from ._residue_insertion_plan import plan_insertions, reported_sites, resolve_site
 
 CALLER = "molsysmt.build.model_missing_loop"
@@ -164,6 +164,8 @@ def _assess(source, gaps, report, payload, cutoff):
 
 def _screen_geometry(system, geometry, generated):
     """Applying the same acceptance profile to native and external candidates."""
+    from molsysmt.structure import get_alpha_carbon_chirality
+
     clashes = geometry["clashes"]["clash_atom_pairs"]
     environment = np.count_nonzero(~np.isin(clashes, generated).all(axis=1))
     angles = geometry["adjacent_angles"]
@@ -172,9 +174,10 @@ def _screen_geometry(system, geometry, generated):
     angle_ok = (lower <= angles) & (angles <= upper)
     omega_ok = np.minimum(omega, np.abs(np.pi - omega)) <= _OMEGA_MAX_DEVIATION
     generated_groups = np.unique(system.topology.atoms.group_index.iloc[generated])
-    groups, handedness = alpha_carbon_handedness(system, generated_groups, CALLER)
-    # Positive volume in the (CA, N, C, CB) convention denotes an L center.
-    non_l_centers = groups[handedness != 1]
+    chirality = get_alpha_carbon_chirality(system, generated_groups, structure_indices=0)
+    non_l_centers = generated_groups[
+        ~np.isin(chirality["status"][0], ("l_like", "achiral_glycine"))
+    ]
     passes = bool(
         geometry["cn_distance_within_bounds"].all()
         and angle_ok.all()

@@ -6,7 +6,10 @@ from molsysmt._private.smonitor import ArgumentError
 def digest_group_templates(group_templates, caller=None):
     if (
         isinstance(group_templates, dict)
-        and group_templates
+        and (
+            group_templates
+            or caller == "molsysmt.third_party.openmm.build_parameterized_system.build_parameterized_system"
+        )
         and all(
             isinstance(index, Integral)
             and not isinstance(index, bool)

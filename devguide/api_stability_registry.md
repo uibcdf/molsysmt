@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 191 |
+| experimental | 193 |
 | outside-contract | 13 |
 | deprecated lifecycle | 0 |
 
@@ -145,6 +145,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.structure.align_principal_axes` | stable | active | pre-1.0 |
 | `molsysmt.structure.center` | stable | active | pre-1.0 |
 | `molsysmt.structure.flip` | stable | active | pre-1.0 |
+| `molsysmt.structure.get_alpha_carbon_chirality` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_angles` | stable | active | pre-1.0 |
 | `molsysmt.structure.get_center` | stable | active | pre-1.0 |
 | `molsysmt.structure.get_contacts` | stable | active | pre-1.0 |
@@ -210,6 +211,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.build.make_water_box` | experimental | active | pre-1.0 |
 | `molsysmt.build.merge_nonpolar_hydrogens` | experimental | active | 1.0.0 |
 | `molsysmt.build.model_missing_loop` | experimental | active | 1.0.0 |
+| `molsysmt.build.model_terminal_segment` | experimental | active | pre-1.0 |
 | `molsysmt.build.mutate` | experimental | active | pre-1.0 |
 | `molsysmt.build.project_atom_names` | experimental | active | 1.0.0 |
 | `molsysmt.build.reconcile_protonation` | experimental | active | 1.0.0 |

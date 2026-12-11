@@ -1,0 +1,22 @@
+(cookbook-reconstructing-terminal-segments)=
+# Reconstruct missing terminal segments
+
+When a reference sequence specifies missing residues at one terminus, resolve
+the insertion site on the input chain and record the source of the closest
+flank. Distinguish observed coordinates from a flank reconstructed by an
+earlier template transfer.
+
+1. Request a candidate from {func}`molsysmt.build.model_terminal_segment`.
+   Inspect the report for internal and junction peptide geometry, Cα
+   handedness and contacts with the fixed surroundings.
+2. Insert the selected candidate using {func}`molsysmt.build.add_missing_residues`
+   and keep its atom map. Compare retained coordinates through the map and
+   review any terminal atom removals or discarded attributes.
+3. If the chemistry supports a parameterized model, optionally minimize
+   only the selected generated atoms. Recheck peptide geometry and close
+   contacts after relaxation and record the decision with the original
+   coordinate and anchor provenance.
+
+[Candidate construction](../tools/build/model_terminal_segment.md) ·
+[Alpha-carbon measurement](../tools/structure/get_alpha_carbon_chirality.md) ·
+[Fixed-environment minimization](../tools/molecular_mechanics/local_energy_minimization.md)

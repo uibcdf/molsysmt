@@ -40,5 +40,6 @@ from .get_missing_residue_coordinates_from_template import (
 )
 from .merge_nonpolar_hydrogens import merge_nonpolar_hydrogens
 from .model_missing_loop import model_missing_loop
+from .model_terminal_segment import model_terminal_segment
 from .project_atom_names import project_atom_names
 from .protonation_assessment import ProtonationAssessment

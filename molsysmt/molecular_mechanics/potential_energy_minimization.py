@@ -19,6 +19,10 @@ def potential_energy_minimization(
     max_iterations=0,
     return_report=False,
     history_stride=None,
+    mobile_selection=None,
+    recipe=None,
+    prepared_model=None,
+    platform_properties=None,
 ):
     """
     Minimizing potential energy with the selected engine's local optimizer.
@@ -51,7 +55,7 @@ def potential_energy_minimization(
         Engine performing the minimization. Only 'OpenMM' is implemented.
     to_form : str, default=None
         Form of the returned molecular system when ``in_place=False``. With None the
-        input form is preserved.
+        input form is preserved. Local mode returns a native MolSys.
     in_place : bool, default=False
         Whether the minimized coordinates are written into ``molecular_system``
         instead of being returned in a new molecular system.
@@ -71,6 +75,18 @@ def potential_energy_minimization(
         the first callback in each constraint-penalty phase and the final
         callback. At most 256 rows are retained. Requires return_report=True.
         None disables history.
+    mobile_selection : str, array-like or None, default=None
+        Mobile source atoms for a single native MolSys structure. All remaining
+        atoms retain their exact coordinates. None selects whole-system mode.
+    recipe : dict or None, default=None
+        Explicit OpenMM parameterization keywords, including forcefield, for
+        local mode. Pass either a recipe or a prepared_model.
+    prepared_model : dict or None, default=None
+        Local mode requires an OpenMM System, its coordinates and a report
+        carrying a verified atom map. Use the output of build_parameterized_system
+        or an equivalent model with the same fields.
+    platform_properties : dict or None, default=None
+        Explicit OpenMM context properties for local mode.
 
     Returns
     -------
@@ -124,6 +140,10 @@ def potential_energy_minimization(
     discards older regular samples first and reports omitted callbacks.
     The final convergence report describes the published structure and its
     post-projection distance error separately.
+    In local mode the force tolerance applies to the RMS of the mobile
+    Cartesian components. The report identifies the active force groups,
+    actual model and optimizer stop. The local profile accepts unconstrained
+    models without virtual sites. Only validated mobile positions are written.
     Local optimization does not guarantee the nearest or global
     minimum, thermodynamic stability, equilibrium or a stable bound complex.
     Chemistry, spatial assembly and force-field parameters must already be
@@ -159,6 +179,7 @@ def potential_energy_minimization(
 
        See :ref:`Tutorial_Potential_energy_minimization` for independent and
        in-place native workflows, units and interpretation limits.
+       See :ref:`Tutorial_Local_energy_minimization` for fixed surroundings.
 
 
     .. versionadded:: 1.0.0
@@ -176,6 +197,31 @@ def potential_energy_minimization(
         )
 
     if engine == "OpenMM":
+        if mobile_selection is not None:
+            from ._local_minimization import local_minimize
+
+            if to_form not in (None, "molsysmt.MolSys") or (in_place and to_form is not None):
+                raise ArgumentConflictError(
+                    "to_form", "mobile_selection", caller=__name__,
+                    reason="Local minimization writes to a native MolSys.",
+                )
+            mobile, coordinates, report = local_minimize(
+                molecular_system, mobile_selection, recipe, prepared_model, platform,
+                platform_properties, force_tolerance, max_iterations, history_stride,
+            )
+            target = molecular_system if in_place else molecular_system.copy()
+            target.structures.set_coordinates(indices=mobile, structure_indices=[0], value=coordinates)
+            if verbose:
+                print(f"Potential Energy before minimization: {report['initial_energy']}")
+                print(f"Potential Energy after minimization: {report['final_energy']}")
+            output = None if in_place else target
+            return {"molecular_system": output, "report": report} if return_report else output
+        if recipe is not None or prepared_model is not None or platform_properties is not None:
+            raise ArgumentConflictError(
+                "mobile_selection", "model options", caller=__name__,
+                reason="Specify mobile_selection to use a local model or its platform properties.",
+            )
+
         from ._openmm_minimization import minimize
 
         form_in = get_form(molecular_system)

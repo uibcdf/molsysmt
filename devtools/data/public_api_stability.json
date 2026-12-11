@@ -122,7 +122,8 @@
     "molsysmt/form/molsysmt_MolSys/to_openmm_Modeller.py:to_openmm_Modeller": "Forgejo MolSysMT #81: add keyword-only box_basis with the preserve default.",
     "molsysmt/form/molsysmt_Topology/to_openmm_Topology.py:to_openmm_Topology": "Forgejo MolSysMT #81: add keyword-only box_basis with the preserve default.",
     "molsysmt/third_party/openmm/forces/pin_atoms.py:pin_atoms": "Forgejo MolSysMT #668: add optional keyword-only force_group for isolated restraint-energy queries. Preserve prior positional arguments and return modes.",
-    "molsysmt/molecular_mechanics/potential_energy_minimization.py:potential_energy_minimization": "Forgejo MolSysMT #669 and #708 add keyword-only force_tolerance, max_iterations, return_report and history_stride. Ordinary calls and the report without history preserve their prior outputs.",
+    "molsysmt/molecular_mechanics/potential_energy_minimization.py:potential_energy_minimization": "Forgejo MolSysMT #669 and #708 add keyword-only force_tolerance, max_iterations, return_report and history_stride. #725 adds keyword-only mobile_selection, recipe, prepared_model and platform_properties for a mapped local profile. The original whole-system call and report retain their contract. Guard: tests/molecular_mechanics/potential_energy_minimization/test_local_minimization.py.",
+    "molsysmt/third_party/openmm/build_parameterized_system.py:build_parameterized_system": "Forgejo MolSysMT #725 adds keyword-only cutoff_distance, rigid_water and remove_cm_motion to qualify explicit local recipes. The original defaults retain OpenMM's behavior. Guard: tests/molecular_mechanics/potential_energy_minimization/test_local_minimization.py.",
     "molsysmt/molecular_mechanics/get_potential_energy.py:get_potential_energy": "Forgejo MolSysMT #692 adds keyword-only force_groups=None for combined live OpenMM group queries. Guard: tests/molecular_mechanics/get_potential_energy/test_get_potential_energy.py.",
     "molsysmt/basic/add.py:add": "Maintainer-approved pre-1.0 change under MolI/molsysmt#632: in_place defaults to False. Mutating callers pass True explicitly. Guard: tests/basic/test_in_place_contract.py::test_edit_modes_select_the_destination_and_own_the_result.",
     "molsysmt/basic/append_structures.py:append_structures": "Maintainer-approved pre-1.0 change under MolI/molsysmt#632: in_place defaults to False. Mutating callers pass True explicitly. Guard: tests/basic/test_in_place_contract.py::test_edit_modes_select_the_destination_and_own_the_result.",
@@ -1137,6 +1138,13 @@
       "documentation": "docs/content/user/tools/build/add_missing_residues.md",
       "contract_tests": "tests/build/test_model_missing_loop.py"
     },
+    "molsysmt.build.model_terminal_segment": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "build",
+      "documentation": "docs/content/user/tools/build/model_terminal_segment.md",
+      "contract_tests": "tests/build/test_model_terminal_segment.py"
+    },
     "molsysmt.build.mutate": {
       "stability": "experimental",
       "introduced": "pre-1.0",
@@ -1861,6 +1869,13 @@
       "owner": "structure",
       "documentation": "docs/content/user/tools/structure",
       "contract_tests": "tests/structure"
+    },
+    "molsysmt.structure.get_alpha_carbon_chirality": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "structure",
+      "documentation": "docs/content/user/tools/structure/get_alpha_carbon_chirality.md",
+      "contract_tests": "tests/structure/test_get_alpha_carbon_chirality.py"
     },
     "molsysmt.structure.get_angles": {
       "stability": "stable",

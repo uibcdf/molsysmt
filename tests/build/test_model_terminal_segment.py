@@ -1,0 +1,160 @@
+from hashlib import sha256
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+import molsysmt as msm
+from molsysmt import pyunitwizard as puw
+from molsysmt._private.smonitor import ArgumentError, StructuralAttributeDropWarning
+
+pytest.importorskip("Bio")
+
+
+@pytest.mark.parametrize(
+    "sequence,gap,status",
+    [
+        ("AlaSerLysPro", {(0, 0): ["MET"]}, "passes_geometry_screen"),
+        ("SerLysPro", {(0, 0): ["MET", "ALA"]}, "passes_geometry_screen"),
+        ("AlaSer", {(0, 2): ["MET", "ALA"]}, "requires_review"),
+        ("AlaAla", {(0, 0): ["ALA", "ALA"]}, None),
+    ],
+)
+def test_terminal_candidates_use_explicit_anchors_and_keep_fixed_atoms(
+    sequence, gap, status
+):
+    source = msm.build.build_peptide(sequence)
+    xyz = source.structures.get_coordinates()
+    result = msm.build.model_terminal_segment(
+        source, gap, anchor_source={"origin": "modeled"}
+    )
+    report = result["report"]
+    if status is not None:
+        assert report["status"] == status
+    assert report["anchor"]["source"] == {"origin": "modeled"}
+    assert report["coordinate_evidence"] == "modeled"
+    assert report["trans"].all()
+    assert report["geometry"]["cn_distance_within_bounds"].all()
+    assert report["chirality"]["sign"].min() == 1
+    if status == "requires_review":
+        assert "fixed_environment_contacts" in report["reasons"]
+    with pytest.warns(StructuralAttributeDropWarning, match="atoms_ff"):
+        inserted = msm.build.add_missing_residues(
+            source, gap, result["residue_coordinates"]
+        )
+    mapping = report["atom_map"]["source_to_output_atom_indices"]
+    kept = mapping >= 0
+    np.testing.assert_array_equal(
+        puw.get_value(inserted.structures.get_coordinates(mapping[kept]), to_unit="nm"),
+        puw.get_value(xyz, to_unit="nm")[:, kept],
+    )
+    np.testing.assert_array_equal(
+        puw.get_value(source.structures.get_coordinates(), to_unit="nm"),
+        puw.get_value(xyz, to_unit="nm"),
+    )
+
+
+def test_reject_internal_site_and_report_incomplete_anchor():
+    source = msm.build.build_peptide("AlaSer")
+    with pytest.raises(ArgumentError, match="terminal gap"):
+        msm.build.model_terminal_segment(source, {(0, 1): ["MET"]})
+    source = msm.remove(source, selection='group_index == 0 and atom_name == "CA"')
+    result = msm.build.model_terminal_segment(source, {(0, 0): ["MET"]})
+    assert result["residue_coordinates"] is None
+    assert "unambiguous CA atom" in result["report"]["reasons"][0]
+
+
+def test_c_terminal_candidate_on_an_ideal_flank():
+    from Bio.PDB.PICIO import read_PIC_seq
+    from Bio.Seq import Seq
+    from Bio.SeqRecord import SeqRecord
+
+    reference = read_PIC_seq(SeqRecord(Seq("ASMA"), id="MODEL:A"))
+    reference.internal_to_atom_coordinates()
+    source = msm.extract(msm.convert(reference), selection="group_index < 2")
+    result = msm.build.model_terminal_segment(source, {(0, 2): ["MET", "ALA"]})
+    assert result["report"]["status"] == "passes_geometry_screen", result["report"][
+        "reasons"
+    ]
+    assert result["report"]["terminus"] == "C"
+    assert result["report"]["anchor"]["group_index"] == 1
+
+
+@pytest.mark.parametrize("use_1sux", [False, True])
+def test_1tcd_dimer_recovers_the_canonical_sequence_and_experimental_coordinates(
+    use_1sux,
+):
+    build = msm.build
+    function = build.model_terminal_segment
+    raw = msm.convert(msm.systems["TcTIM"]["1tcd.bcif.gz"])
+    source = msm.extract(raw, selection='group_type == "amino acid"')
+    assert source.topology.n_atoms == 3818
+    before = source.structures.get_coordinates()
+
+    def insert(system, gaps, coordinates):
+        result = build.add_missing_residues(
+            system, gaps, coordinates, return_report=True
+        )
+        maps.append(result["report"]["atom_map"])
+        return result["molecular_system"]
+
+    maps = []
+    gap = {(0, 0): ["SER"]}
+    candidate = build.get_missing_residue_coordinates_from_template(
+        source,
+        gap,
+        source,
+        template_chain_index=1,
+    )
+    with pytest.warns(StructuralAttributeDropWarning, match="b_factor, occupancy"):
+        receiver = insert(source, gap, candidate["residue_coordinates"])
+    if use_1sux:
+        donor = (
+            Path(msm.systems["TcTIM"]["1tcd.bcif.gz"]).parents[1] / "pdb" / "1sux.pdb"
+        )
+        for chain in (0, 1):
+            gap = {(chain, 0): ["ALA"]}
+            candidate = build.get_missing_residue_coordinates_from_template(
+                receiver,
+                gap,
+                donor,
+                template_chain_index=1,
+                flank_size=1,
+            )
+            receiver = insert(receiver, gap, candidate["residue_coordinates"])
+    names = ["MET"] if use_1sux else ["MET", "ALA"]
+    gaps = {(index, 0): names for index in (0, 1)}
+    payload = {}
+    for key, residues in gaps.items():
+        provenance = (
+            {"source": "1SUX:B", "status": "modeled"}
+            if use_1sux
+            else {
+                "source": "1TCD:B",
+                "status": "observed" if key[0] == 1 else "modeled",
+            }
+        )
+        result = function(receiver, {key: residues}, anchor_source=provenance)
+        assert result["report"]["status"] == "passes_geometry_screen", result["report"][
+            "reasons"
+        ]
+        assert result["report"]["anchor"]["source"] == provenance
+        payload.update(result["residue_coordinates"])
+    final = insert(receiver, gaps, payload)
+    for chain in (0, 1):
+        sequence = msm.convert(
+            final,
+            selection=f"chain_index == {chain}",
+            to_form="string:amino_acids_1",
+        )
+        assert len(sequence) == 251
+        # Digest of the canonical UniProt P52270 sequence without FASTA headers or newlines.
+        assert sha256(sequence.encode()).hexdigest() == (
+            "2e5af1eb3fc46a4ac6e87af773efae26439c3bd03d196bb2e997f50f31d9b7ce"
+        )
+    mapped = msm.element.atom.compose_atom_maps(maps)["source_to_output_atom_indices"]
+    assert (mapped >= 0).all()
+    np.testing.assert_array_equal(
+        puw.get_value(final.structures.get_coordinates(mapped), to_unit="nm"),
+        puw.get_value(before, to_unit="nm"),
+    )

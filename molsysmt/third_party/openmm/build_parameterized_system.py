@@ -21,6 +21,9 @@ def build_parameterized_system(
     non_bonded_method="no cutoff",
     constraints="hbonds",
     skip_digestion=False,
+    cutoff_distance=None,
+    rigid_water=None,
+    remove_cm_motion=True,
 ):
     """Building an OpenMM model with declared group templates and particle mapping.
 
@@ -31,6 +34,7 @@ def build_parameterized_system(
         atom and bond inventory of the selected chemical state, including H.
     group_templates : dict of int to str
         Source group indices and their required OpenMM template names.
+        Pass an empty dictionary to use automatic matching for all groups.
     forcefield : str, default='AMBER14'
         Registered base force-field recipe.
     parameter_files : list or tuple of path-like, default=()
@@ -53,6 +57,14 @@ def build_parameterized_system(
         Constraint policy supported by the OpenMM conversion.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    cutoff_distance : quantity or str or None, default=None
+        Positive nonbonded cutoff for a cutoff-based method. None uses the
+        OpenMM default.
+    rigid_water : bool or None, default=None
+        Apply rigid-water constraints explicitly. None uses the OpenMM and
+        force-field defaults.
+    remove_cm_motion : bool, default=True
+        Include OpenMM's center-of-mass motion remover.
 
     Returns
     -------
@@ -154,6 +166,9 @@ def build_parameterized_system(
             constraints=constraints,
             extra_resources=tuple(BytesIO(data) for data in documents),
             residue_templates=templates,
+            cutoff_distance=cutoff_distance,
+            rigid_water=rigid_water,
+            remove_cm_motion=remove_cm_motion,
         )
     except ValueError as error:
         error.add_note(
@@ -196,6 +211,9 @@ def build_parameterized_system(
             implicit_solvent=implicit_solvent,
             non_bonded_method=non_bonded_method,
             constraints=constraints,
+            cutoff_distance=cutoff_distance,
+            rigid_water=rigid_water,
+            remove_cm_motion=remove_cm_motion,
             recipe_files=recipe_files,
             parameter_files=tuple(
                 {"filename": path.name, "sha256": sha256(data).hexdigest()}

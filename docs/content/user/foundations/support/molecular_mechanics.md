@@ -3,6 +3,12 @@
 
 MolSysMT standardizes molecular mechanics forcefields, implicit solvent models, non-bonded interaction parameters, and constraint options across simulation engines.
 
+Fixed-environment minimization uses a verified physical model and an explicit
+mobile atom selection. A harmonic restraint contributes a potential energy
+term and permits displacement. Zero mass holds a particle fixed for the
+supported unconstrained OpenMM minimization profile.
+[Fixed-environment minimization](../../tools/molecular_mechanics/local_energy_minimization.md)
+
 ---
 
 ## Forcefields and Water Models

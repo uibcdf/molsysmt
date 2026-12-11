@@ -2,6 +2,7 @@
 
 |      |      |
 | :--- | :--- |
+| [Measure alpha-carbon chirality](get_alpha_carbon_chirality.md) | Inspecting the geometry of peptide stereocenters on the input axes |
 | [Get pairwise RMSD](get_pairwise_rmsd.ipynb) | Comparing a bounded structure population with retained original indices |
 | [Get distance clusters](get_distance_clusters.ipynb) | Grouping physical dissimilarities with explicit linkage and cutoff |
 | [Get symmetry corrected rmsd](get_symmetry_corrected_rmsd.ipynb) | Comparing declared chemical correspondence and original Cartesian geometry |
@@ -40,6 +41,7 @@
    :maxdepth: 2
    :hidden:
 
+   get_alpha_carbon_chirality.md
    get_pairwise_rmsd.ipynb
    get_distance_clusters.ipynb
    get_symmetry_corrected_rmsd.ipynb

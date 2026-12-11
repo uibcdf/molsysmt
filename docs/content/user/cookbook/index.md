@@ -19,6 +19,7 @@ Each recipe combines multiple MolSysMT tools and demonstrates how to interface w
 | **{doc}`weighting_pca`** | Checking weighted covariance, squared-length units and principal-component projections. |
 | **{doc}`comparing_sequence_source_groups`** | Comparing sequence letters with their original molecular group indices. |
 | **{doc}`symmetry_pose_rmsd`** | Comparing ligand poses with declared chemical symmetry and a preserved positional baseline. |
+| **{doc}`reconstructing_terminal_segments`** | Restoring a known sequence from one peptide flank and retaining coordinate lineage. |
 | **{doc}`editing_labels_and_structure_metadata`** | Editing string atom labels and querying selected B factors with H5MSM 0.5 persistence. |
 | **{doc}`assigning_partial_charges`** | Calculating ligand or conventional protein charges with explicit model and coverage. |
 | **{doc}`applying_chemical_templates`** | Filling declared chemical assignments while preserving a ligand pose. |
@@ -67,6 +68,7 @@ Each recipe combines multiple MolSysMT tools and demonstrates how to interface w
    aligning_components_by_sequence.md
    clustering_poses.ipynb
    symmetry_pose_rmsd.ipynb
+   reconstructing_terminal_segments.md
 
    saving_mediated_interactions
    applying_chemical_templates.md

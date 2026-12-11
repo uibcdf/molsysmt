@@ -111,6 +111,9 @@ def _parameterize_topology(
     ewald_error_tolerance=None,
     extra_resources=(),
     residue_templates=None,
+    cutoff_distance=None,
+    rigid_water=None,
+    remove_cm_motion=True,
 ):
     import openmm
     from openmm import app
@@ -122,6 +125,8 @@ def _parameterize_topology(
         NotImplementedMethodError,
     )
     from molsysmt.molecular_mechanics import get_engine_forcefield
+
+    caller = "molsysmt.form.openmm_Topology.to_openmm_System"
 
     resources = get_engine_forcefield(
         forcefield,
@@ -167,6 +172,12 @@ def _parameterize_topology(
         non_bonded_method = app.NoCutoff
     elif non_bonded_method == "PME":
         non_bonded_method = app.PME
+    elif isinstance(non_bonded_method, str):
+        non_bonded_method = {
+            "NoCutoff": app.NoCutoff,
+            "CutoffNonPeriodic": app.CutoffNonPeriodic,
+            "CutoffPeriodic": app.CutoffPeriodic,
+        }.get(non_bonded_method, non_bonded_method)
 
     from molsysmt._private.engine_constraints import openmm_constraints
 
@@ -193,11 +204,27 @@ def _parameterize_topology(
                 f"Explicit OpenMM templates do not match group indices {unmatched}."
             )
     options = {"residueTemplates": residue_templates} if residue_templates else {}
+    if cutoff_distance is not None:
+        import numpy as np
+
+        from molsysmt import pyunitwizard as puw
+
+        cutoff = np.asarray(puw.get_value(cutoff_distance, to_unit="nm"))
+        if cutoff.ndim or not np.isfinite(cutoff) or cutoff <= 0:
+            raise ArgumentError("cutoff_distance", caller=caller)
+        if non_bonded_method == app.NoCutoff:
+            raise ArgumentConflictError(
+                "cutoff_distance", "non_bonded_method", caller=caller,
+                reason="A nonbonded cutoff requires a cutoff-based method.",
+            )
+        options["nonbondedCutoff"] = float(cutoff) * openmm.unit.nanometer
     try:
         system = engine_forcefield.createSystem(
             item,
             nonbondedMethod=non_bonded_method,
             constraints=constraints,
+            rigidWater=rigid_water,
+            removeCMMotion=remove_cm_motion,
             **options,
         )
     except ValueError as error:

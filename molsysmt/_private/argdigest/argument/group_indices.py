@@ -30,7 +30,9 @@ def digest_group_indices(group_indices, caller):
 
     from ._correspondence_axes import SEQUENCE_CALLERS, flat_axis
 
-    if caller in SEQUENCE_CALLERS:
+    if caller in SEQUENCE_CALLERS or caller == (
+        "molsysmt.structure.get_alpha_carbon_chirality.get_alpha_carbon_chirality"
+    ):
         if np.ma.isMaskedArray(group_indices):
             raise ArgumentError("group_indices", value=group_indices, caller=caller)
         return flat_axis(group_indices, "group_indices", caller)

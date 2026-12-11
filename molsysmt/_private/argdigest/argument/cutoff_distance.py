@@ -15,6 +15,10 @@ def digest_cutoff_distance(cutoff_distance, caller=None):
             "cutoff_distance", cutoff_distance, caller=caller
         )
 
+    if cutoff_distance is None and caller == (
+        "molsysmt.third_party.openmm.build_parameterized_system.build_parameterized_system"
+    ):
+        return None
     if (
         caller is not None
         and caller.startswith("molsysmt.form.")

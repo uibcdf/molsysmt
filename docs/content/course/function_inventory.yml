@@ -1,3 +1,15 @@
+molsysmt.build.model_terminal_segment:
+  name: "msm.build.model_terminal_segment"
+  first_introduced_in: "Common_Core/12_Building_Repairing_and_Auditing_Systems.ipynb"
+  summary: "Proposes and assesses a missing peptide segment fitted to one terminal flank."
+  doc_ref: "{func}`molsysmt.build.model_terminal_segment`"
+
+molsysmt.structure.get_alpha_carbon_chirality:
+  name: "msm.structure.get_alpha_carbon_chirality"
+  first_introduced_in: "Common_Core/12_Building_Repairing_and_Auditing_Systems.ipynb"
+  summary: "Measures the orientation of peptide alpha carbons through ordered coordinate quartets."
+  doc_ref: "{func}`molsysmt.structure.get_alpha_carbon_chirality`"
+
 molsysmt.chemical_states.normalize_indexed_hydrogen_policy:
   name: "msm.chemical_states.normalize_indexed_hydrogen_policy"
   first_introduced_in: "Common_Core/12_Building_Repairing_and_Auditing_Systems.ipynb"
