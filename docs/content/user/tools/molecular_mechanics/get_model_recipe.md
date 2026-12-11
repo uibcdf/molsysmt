@@ -137,6 +137,27 @@ structure, gather the coordinates in
 in a Context for that model. Each result describes its own imported
 parameters.
 
+### Checking a stored map without OpenMM
+
+In `molsysmt.amber_obc2_ace_model@1`, `atom_map_sha256` is the lowercase
+SHA-256 hex digest of the UTF-8 JSON array containing the source atom count
+and the ordered output-to-source index list. Use integer values and the
+default Python JSON separators, including the space after each comma.
+
+```python
+import hashlib
+import json
+
+payload = json.dumps([5, [3, 0, 2]]).encode("utf-8")
+assert hashlib.sha256(payload).hexdigest() == (
+    "105aa25aa040ede286aec31c687f543a139622bed8694016d476f8bd49c106a6"
+)
+```
+
+Check the map's index bounds, uniqueness and inverse independently. The
+digest links the ordered map to the report. Verifying the model against
+its source parameters still requires the original import.
+
 ### Checking inherited parameters
 
 Pass the imported complex and each partner to

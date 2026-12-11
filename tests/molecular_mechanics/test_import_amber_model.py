@@ -6,6 +6,17 @@ import pytest
 import molsysmt as msm
 
 
+def test_v1_map_digest_uses_source_size_and_ordered_integer_indices():
+    from molsysmt.molecular_mechanics._amber_parameter_identity import map_sha256
+
+    mapping = dict(n_source_atoms=5, output_to_source_atom_indices=np.array([3, 0, 2]))
+    expected = "105aa25aa040ede286aec31c687f543a139622bed8694016d476f8bd49c106a6"
+    assert map_sha256(mapping) == expected
+    assert map_sha256(dict(mapping, n_source_atoms=6)) != expected
+    mapping["output_to_source_atom_indices"] = np.array([0, 3, 2])
+    assert map_sha256(mapping) != expected
+
+
 @pytest.fixture
 def dry_amber(tmp_path):
     pytest.importorskip("openmm")
@@ -35,6 +46,7 @@ def dry_amber(tmp_path):
 
 
 def test_received_parameters_and_file_backed_structure_order(dry_amber, tmp_path):
+    import json
     from hashlib import sha256
 
     import openmm
@@ -51,6 +63,8 @@ def test_received_parameters_and_file_backed_structure_order(dry_amber, tmp_path
     assert report["structure_indices"] == [2, 0, 2]
     assert report["chemical_state_index"] == 0
     assert report["topology_sha256"] == sha256(path.read_bytes()).hexdigest()
+    payload = [len(source.atoms), list(range(len(source.atoms)))]
+    assert report["atom_map_sha256"] == sha256(json.dumps(payload).encode()).hexdigest()
     assert model.getNumParticles() == len(source.atoms) == effective["n_particles"]
     assert model.getNumConstraints() == 0
     assert not model.usesPeriodicBoundaryConditions()
