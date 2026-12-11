@@ -343,6 +343,14 @@ loads a native in-memory system and leaves the source file unchanged. Its defaul
 result for a file input is a `MolSys`. This resident load may materialize the
 file before selecting structures; it is not a bounded disk-query interface.
 
+Pass `return_report=True` to relate the native assembly to its source before
+writing out the result. The report links source and output structure positions
+and gives an atom correspondence and operation index for each output chain.
+Each operation records its rotation and translation, including whether the
+transform is the identity. The current H5MSM assembly catalogue stores
+transforms and chain scopes. Keep the optional build report separately when
+the receiving workflow needs copy correspondence.
+
 ## Keeping analyses without coordinates
 
 Named analyses can declare a structure-index domain even when coordinates are

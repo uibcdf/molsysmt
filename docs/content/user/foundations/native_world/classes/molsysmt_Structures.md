@@ -188,6 +188,12 @@ order and repetitions. Structure IDs and times follow that selected structure
 axis; IDs remain labels rather than positional selectors. See
 {ref}`Make bioassembly <Tutorial_Make_bioassembly>`.
 
+For a native assembly, `return_report=True` records how each output chain
+was constructed. A chain copy references a positional operation with its
+rotation and translation. The catalogue has no field for deposited operator
+IDs. The report also maps the selected source structures and atoms to the
+assembled axes.
+
 CIF/BinaryCIF imports preserve deposited model labels as strings, including
 leading zeros. The reader keeps its ascending numeric model order; selecting
 structure indices reorders labels and coordinates together, including repeats.

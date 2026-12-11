@@ -202,6 +202,31 @@ silently produce an empty or partial assembly. This correction changes no public
 signature or native schema. The regression module is
 `tests/form/mmcif_PdbxContainers_DataContainer/test_bioassembly_generators.py`.
 
+#### Assembly construction correspondence
+
+`build.make_bioassembly(..., return_report=True)` reports the exact native
+construction axes for the selected structures and each output chain. The
+two columns of `atom_correspondence` hold source and assembled atom indices.
+Each chain copy references an operation by position in the source catalogue.
+Its rotation, translation in nm and identity flag identify the transform.
+The catalogue stores expanded operations without deposited operator IDs, so
+`operator_ids` is None. Reporting requires a native MolSys output and a
+native or file input. Heterogeneous chain scopes still fail explicitly.
+
+The [Forgejo #726](https://git.uibcdf.org/MolI/molsysmt/issues/726) controls
+verified the coordinates of every mapped output atom from the reported
+transform. In assembly 1 of archived [3QST](https://www.rcsb.org/structure/3QST)
+(`3QST.cif.gz`, SHA-256 `f9b85f4dbcf0437853cc6c49ba8216864cae9bd2c291cca708145bb2a3c58f9a`),
+protein chain A maps to assembled A with operation 0 (identity) and D with
+operation 1 (symmetry transform). All 4,306 output atoms are covered. The
+bundled 1TCD assembly 1 has a single identity operation and covers all 3,983
+output atoms, including the proteins in deposited chains A and B. Both
+controls matched the coordinate expression `source @ rotation.T + translation`
+exactly in nm. The offline guards exercise 1TCD and a synthetic
+non-identity transform with reordered, repeated structures.
+[Identity control](../tests/build/make_bioassembly/test_make_bioassembly.py) ·
+[Transformed control](../tests/build/make_bioassembly/test_structure_selection.py)
+
 The current one-to-one resolver in `molsysmt/basic/convert.py` supports:
 
 1. a direct edge from the source adapter to the target adapter; or
