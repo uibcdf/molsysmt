@@ -17,6 +17,11 @@ code, tests, or documentation. Record or explain that reason before treating arc
 material as relevant. Archived documents are historical evidence and do not define
 current behavior.
 
+When documenting a public scientific operation or preparation workflow, check
+its actual [Recorda coverage](recorda_provenance.md). Show how to inspect the
+operation when supported. Describe planned capture as pending and retain the
+distinct roles of the scientific report, preparation history, and journal.
+
 ## Before you write anything here
 
 Two documents govern this directory, and they answer different questions:

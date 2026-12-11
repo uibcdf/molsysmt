@@ -169,13 +169,20 @@ adoption are tracked by `uibcdf/molsyssuite#61`; the central rollout is pending.
   disposable environments and caches. Record the owner, purpose and removal
   condition of anything held for a later run.
 
-## Local reporting tools
+## Recorda execution provenance
 
-When an operation infers or changes scientific data, review what its optional
-Recorda trace must keep. Use the owning public operation's capture boundary to
-record the executed method, source evidence, affected indices or IDs, and any
-declined assignments or discrepancies. Honor the session capture policy and
-bound large outputs with counts and explicit scope.
+- When adding or changing a public operation that makes a scientific decision,
+  reconstructs or modifies molecular data, or delegates to an engine, assess
+  its Recorda boundary as part of the change. Record the actual method, source
+  evidence, effective scope, outcome and meaningful exclusions or discrepancies.
+- Reuse the owning public operation's optional capture boundary. Preserve the
+  native result and scientific report, obey the caller's capture policy and
+  keep bounded summaries or artifact references for large data. Internal
+  helpers contribute facts to their owning operation.
+- Follow the [Recorda developer contract](devguide/recorda_provenance.md) for
+  deciding coverage, implementing capture and validating the recorded outcome.
+
+## Local reporting tools
 
 When adding or removing source modules in `molsysviewer_molsysmt`, update the
 explicit reviewed `TOOLS_FILES` inventory in

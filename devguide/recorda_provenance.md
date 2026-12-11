@@ -1,0 +1,89 @@
+# Recorda execution provenance
+
+MolSysMT uses Recorda for optional provenance of public molecular operations.
+Review the operation's coverage when it reconstructs or modifies a molecular
+system, chooses a scientific method or engine, or returns a result that a
+downstream analysis needs to explain or reproduce.
+
+## Choosing a boundary
+
+Place capture on the public operation that owns the scientific decision.
+Internal helpers and kernels contribute facts to that operation. A separately
+recorded public call, such as conversion or extraction, can appear below the
+calling operation. Ordinary getters and low-level helpers use their owning
+operation's context when they supply inputs to its decision.
+
+MolSysMT owns the effective selections and source axes, the method or engine
+that ran, the evidence it used, the result and the reasons for skipped,
+rejected or incomplete work. The caller owns protocol-level decisions such as
+accepting a donor, choosing another route or releasing a result. The native
+scientific report remains the detailed scientific contract. Native preparation
+history describes edits retained with a molecular system. Recorda describes the
+execution and its relationship to other calls. SMonitor delivers diagnostics
+and Ackredit records attribution.
+
+## Public contract
+
+| Call | Native result | Capture behavior |
+| --- | --- | --- |
+| Ordinary call outside a session | Existing native return | No journal is created. |
+| Ordinary call in an active session | Existing native return | Participating operations join the session under its capture policy. |
+| `return_recorda=True` | `(ordinary_result, operation_record)` | Reuses the active session or creates a private journal for an independent call. |
+
+When combined with `return_report=True`, the first element contains the complete
+ordinary result, including the native report. Capture uses the same execution.
+The caller owns the session and journal lifetime. A filtered call returns the
+provider's policy-exclusion receipt when explicitly requested. Exceptions
+propagate in their native type with a Recorda journal reference when available.
+
+Use the [local Recorda bridge](../molsysmt/_recorda.py) at an adopted public
+boundary and add `return_recorda=False` as a validated keyword-only argument.
+Derive projections from executed steps and existing reports. Guard optional
+projection work with `captures_outputs()`. The provider remains an optional
+dependency, loaded through the existing bridge. The tested development source
+for `recorda.call` is `90017534c0d4019111f143f5b25c0301a901bb5a`.
+
+Record the actual method, engine and version when relevant, inputs by safe
+reference, the resolved scope and index domain, and the outcome with its
+reason. Use bounded summaries, counts and explicit omission reasons or
+versioned artifact references for large maps and arrays. Molecular objects,
+coordinates and full atom maps stay with the caller. Preserve the session's
+capture policy for inputs, outputs and profiles.
+
+## Implemented coverage
+
+| Boundary | Profile | What the record owns |
+| --- | --- | --- |
+| `convert` | `molecular_conversion` | The adapter route and resolved axes, including declared and inferred CIF connectivity and the TPO reference and discrepancies when used. |
+| `extract` | `molecular_extraction` | The resolved source selections and any delegated conversion. |
+| `topology.get_sequence_alignment` | `sequence_alignment` | The executed Biopython route and the per-column source axes when requested in the scientific report. |
+| `build.make_bioassembly` | `molecular_preparation` | The assembly identifier, selected structures and chains, bounded transforms and source/output chain copies. The native report carries full atom maps. |
+| `build.add_missing_residues` | `molecular_preparation` | Source insertion sites, template references, atom counts, junction summary and measurement coverage. The native report carries maps and geometry. |
+
+The [preparation coverage assessment](development_plan_0_24_0.md#preparation-coverage)
+tracks the next proposed boundaries. The
+[user recipe](../docs/content/user/cookbook/copying_disk_systems.md#recording-a-molecular-operation)
+shows how to request an operation record. The platform calling convention and
+the MolSysMT provider work are tracked in
+[MolI #99](https://git.uibcdf.org/MolI/MolI/issues/99),
+[MolSysMT #721](https://git.uibcdf.org/MolI/molsysmt/issues/721) and
+[MolSysMT #729](https://git.uibcdf.org/MolI/molsysmt/issues/729).
+The proposals for common contributor guidance and wider adoption are
+[MolI #101](https://git.uibcdf.org/MolI/MolI/issues/101) and
+[MolSysSuite #139](https://git.uibcdf.org/MolI/MolSysSuite/issues/139).
+
+## Validation
+
+Exercise the ordinary call and the recorded call through the same public API.
+Check a private and a shared session, the native result with both report
+flags, the actual parent-child relationship, a filtered capture, and a failed
+or unavailable outcome when relevant. Reopen the operation and check the
+scientific facts and their axes. A record with only an operation name is
+insufficient evidence of the method or outcome.
+
+```bash
+python -m pytest --receptor=llm -n0 \
+    tests/basic/test_recorda_call_provenance.py \
+    tests/build/test_preparation_recorda.py \
+    tests/form/mmcif_PdbxContainers_DataContainer/test_tpo_connectivity.py
+```

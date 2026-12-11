@@ -126,6 +126,8 @@ Read these documents in order when first working on MolSysMT:
 - [devtools_and_ci.md](devtools_and_ci.md)
 - [DIAGNOSTICS.md](DIAGNOSTICS.md)
 - [error_policy.md](error_policy.md)
+- [Recorda execution provenance](recorda_provenance.md) — capture boundaries,
+  scientific evidence, optional operation records and validation.
 - [deprecation_policy.md](deprecation_policy.md)
 - [digestion_and_dependencies.md](digestion_and_dependencies.md)
 - [dependency_contract_audit.md](dependency_contract_audit.md) — authoritative
