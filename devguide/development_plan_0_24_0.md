@@ -244,6 +244,14 @@ policy, error recovery and one scientific execution with both flags.
 [MolI #99](https://git.uibcdf.org/MolI/MolI/issues/99) ·
 [Integration guard](../tests/basic/test_recorda_call_provenance.py)
 
+### Terminal peptide reconstruction and local minimization
+
+Start with the public Cα measurement in #724. Use it to evaluate the terminal
+candidates in #723. The fixed-environment minimization in #725 can proceed
+independently. The implementation plan records the 1TCD pilot, the existing
+OpenMM restraint tools and the controls for preserving the physical model.
+[Implementation plan for Forgejo #723–725](peptide_reconstruction_plan.md)
+
 ### 2. Continue the loop recovery comparison
 
 Use the recorded Python 3.12 profiles for ProMod3 and the pinned PATCHR
