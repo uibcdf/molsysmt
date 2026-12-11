@@ -1,0 +1,333 @@
+"""Evaluate a fixed pair domain in bounded Cartesian distance tiles."""
+
+from collections import defaultdict
+from heapq import merge
+
+import numpy as np
+import pandas as pd
+
+from molsysmt import pyunitwizard as puw
+from molsysmt._private import rust_backend
+from molsysmt._private.smonitor import ArgumentError
+
+_CALLER = "molsysmt.structure.get_steric_overlaps"
+_TILE = 384
+
+
+def _axis(system, value, name, index, syntax):
+    from molsysmt import select
+
+    size = len(system.topology.atoms)
+    if isinstance(value, str):
+        value = select(
+            system, selection=value, structure_indices=[index], syntax=syntax
+        )
+    elif value is None:
+        raise ArgumentError(name, caller=_CALLER)
+    indices = np.asarray(value)
+    if indices.dtype.kind == "b":
+        if indices.size != size:
+            raise ArgumentError(name, caller=_CALLER)
+        indices = np.flatnonzero(indices)
+    if np.any(indices < 0) or np.any(indices >= size):
+        raise ArgumentError(name, caller=_CALLER)
+    return np.unique(indices.astype(np.int64))
+
+
+def _exclusions(system, index, depth, left, right, pairs):
+    result = defaultdict(dict)
+
+    def add(i, j, reason):
+        if i in left and j in right:
+            if i > j and j in left and i in right:
+                i, j = j, i
+            result[int(i)][int(j)] = reason
+        elif j in left and i in right:
+            result[int(j)][int(i)] = reason
+
+    if depth:
+        from molsysmt.chemical_states import get_bondgraph
+
+        graph = get_bondgraph(
+            system, chemical_state="structure", structure_indices=[index]
+        )
+        for source in sorted(left):
+            seen = frontier = {source}
+            for hops in range(1, depth + 1):
+                frontier = {j for i in frontier for j in graph[i]} - seen
+                if not frontier:
+                    break
+                seen = seen | frontier
+                for j in frontier & right:
+                    add(source, j, f"bond_distance_{hops}")
+    for i, j in pairs:
+        add(i, j, "explicit")
+    return result
+
+
+def _nullable(value, cast=str):
+    return None if pd.isna(value) else cast(value)
+
+
+def _count(a, b):
+    common = np.intersect1d(a, b, assume_unique=True).size
+    return a.size * b.size - common * (common + 1) // 2
+
+
+class StericScreen:
+    """Share the same radii, fixed selections and exclusions across trial poses."""
+
+    def __init__(
+        self,
+        system,
+        selection,
+        selection_2,
+        *,
+        structure_index,
+        radius_definition,
+        overlap_threshold,
+        exclude_bonded_within,
+        excluded_pairs,
+        exception_pairs,
+        include_hydrogens,
+        mobile_selection,
+        pbc,
+        max_witnesses,
+        syntax,
+    ):
+        from molsysmt.native import MolSys
+        from molsysmt.physchem import get_atomic_radius
+        from molsysmt.physchem.atoms.radius import vdw
+
+        if not isinstance(system, MolSys):
+            raise ArgumentError(
+                "molecular_system", caller=_CALLER, message="Supply a native MolSys."
+            )
+        index = structure_index
+        if index < 0 or index >= system.structures.n_structures:
+            raise ArgumentError("structure_index", value=index, caller=_CALLER)
+        state = _nullable(system._get_structure_chemical_state_indices([index])[0], int)
+        self.topology = system.topology
+        atoms = self.topology.atoms
+        n = len(atoms)
+        self.groups = atoms["group_index"].to_numpy(dtype=int, na_value=-1)
+        self.elements = [str(x).capitalize() for x in atoms["atom_type"]]
+        self.xyz = np.asarray(
+            puw.get_value(
+                system.structures.get_coordinates(structure_indices=[index]),
+                to_unit="nm",
+            )[0],
+            dtype=float,
+        )
+        self.box = None
+        if pbc:
+            from molsysmt.pbc._whole_participants import validate_periodic_boxes
+
+            boxes = system.structures.get_box(structure_indices=[index])
+            if boxes is None:
+                raise ArgumentError(
+                    "pbc", caller=_CALLER, message="Periodic distances require a box."
+                )
+            boxes = np.asarray(puw.get_value(boxes, to_unit="nm"), dtype=float)
+            validate_periodic_boxes(boxes, 1, caller=_CALLER)
+            self.box = np.ascontiguousarray(boxes[0])
+        a = _axis(system, selection, "selection", index, syntax)
+        b = (
+            a
+            if selection_2 is None
+            else _axis(system, selection_2, "selection_2", index, syntax)
+        )
+        if not include_hydrogens:
+            hydrogen = np.isin(self.elements, ["H", "D", "T"])
+            a, b = a[~hydrogen[a]], b[~hydrogen[b]]
+        self.axes = (a, b)
+        self.mobile = None
+        if mobile_selection is not None:
+            mobile_selection = _axis(
+                system, mobile_selection, "mobile_selection", index, syntax
+            ).tolist()
+            self.mobile = np.zeros(n, dtype=bool)
+            self.mobile[mobile_selection] = True
+        for name, pairs in (
+            ("excluded_pairs", excluded_pairs),
+            ("exception_pairs", exception_pairs),
+        ):
+            if any(i < 0 or j >= n for i, j in pairs):
+                raise ArgumentError(name, caller=_CALLER)
+        self.exceptions = set(exception_pairs)
+        self.excluded = _exclusions(
+            system, index, exclude_bonded_within, set(a), set(b), excluded_pairs
+        )
+        self.cap = max_witnesses
+        self.radii = np.full(n, np.nan)
+        known = [
+            int(i) for i in np.union1d(a, b) if (vdw.get(self.elements[i]) or 0) > 0
+        ]
+        if known:
+            self.radii[known] = puw.get_value(
+                get_atomic_radius(
+                    system, selection=known, definition=radius_definition
+                ),
+                to_unit="nm",
+            )
+        self.settings = dict(
+            schema="molsysmt.steric_overlaps/1",
+            method="sum_radii_minus_distance",
+            structure_index=index,
+            chemical_state_index=state,
+            selection=a.tolist(),
+            selection_2=b.tolist(),
+            radius_definition=radius_definition,
+            radii_nm_by_element={self.elements[i]: float(self.radii[i]) for i in known},
+            overlap_threshold_nm=float(puw.get_value(overlap_threshold, to_unit="nm")),
+            comparison=">=",
+            exclude_bonded_within=exclude_bonded_within,
+            excluded_pairs=[list(p) for p in excluded_pairs],
+            exception_pairs=[list(p) for p in exception_pairs],
+            include_hydrogens=include_hydrogens,
+            hydrogen_model="as_supplied" if include_hydrogens else "heavy_atoms_only",
+            mobile_selection=mobile_selection,
+            pbc=pbc,
+            box_nm=None if self.box is None else self.box.tolist(),
+            max_witnesses=max_witnesses,
+        )
+
+    def _role(self, i):
+        if self.elements[i] in ("H", "D", "T"):
+            return "hydrogen"
+        g = self.groups[i]
+        if g < 0 or str(self.topology.groups.iloc[g].group_type) != "amino acid":
+            return "other"
+        name = self.topology.atoms.iloc[i].atom_name
+        return "backbone" if str(name) in {"N", "CA", "C", "O", "OXT"} else "side_chain"
+
+    def _witness(self, i, j, distance, overlap, exclusion=None):
+        ids = [i, j]
+        atoms = [self.topology.atoms.iloc[k] for k in ids]
+        groups = [int(self.groups[k]) if self.groups[k] >= 0 else None for k in ids]
+        return dict(
+            atom_indices=ids,
+            atom_ids=[_nullable(atom.atom_id) for atom in atoms],
+            atom_names=[_nullable(atom.atom_name) for atom in atoms],
+            group_indices=groups,
+            group_ids=[
+                None if g is None else _nullable(self.topology.groups.iloc[g].group_id)
+                for g in groups
+            ],
+            chain_indices=[_nullable(atom.chain_index, int) for atom in atoms],
+            roles=[self._role(k) for k in ids],
+            radii_nm=[_nullable(self.radii[k], float) for k in ids],
+            distance_nm=distance,
+            overlap_nm=overlap,
+            mobile=None if self.mobile is None else self.mobile[ids].tolist(),
+            exception=tuple(sorted(ids)) in self.exceptions,
+            exclusion=exclusion,
+        )
+
+    def _tiles(self, xyz, left, right):
+        shared = np.zeros(len(xyz), dtype=bool)
+        shared[np.intersect1d(left, right, assume_unique=True)] = True
+        for x in range(0, len(left), _TILE):
+            a = left[x : x + _TILE]
+            for y in range(0, len(right), _TILE):
+                b = right[y : y + _TILE]
+                keep = (a[:, None] != b) & ~(
+                    (a[:, None] > b) & shared[a, None] & shared[b]
+                )
+                if self.excluded:
+                    columns = {int(j): col for col, j in enumerate(b)}
+                    for row, i in enumerate(a):
+                        for j in self.excluded.get(i, ()):
+                            if j in columns:
+                                keep[row, columns[j]] = False
+                if not keep.any():
+                    continue
+                if self.box is None:
+                    distances = rust_backend.get_distances_single_structure(
+                        xyz[a], xyz[b]
+                    )
+                else:
+                    distances = rust_backend.get_mic_distances_single_structure(
+                        xyz[a], xyz[b], self.box
+                    )
+                yield a, b, keep, distances
+
+    def evaluate(self, xyz):
+        from itertools import islice
+
+        valid = np.isfinite(self.radii) & np.isfinite(xyz).all(axis=1)
+        missing = {
+            side: axis[~valid[axis]].tolist()
+            for side, axis in zip(("A", "B"), self.axes, strict=True)
+        }
+        reasons = {
+            side: {
+                str(i): "unsupported_radius"
+                if not np.isfinite(self.radii[i])
+                else "nonfinite_coordinates"
+                for i in ids
+            }
+            for side, ids in missing.items()
+        }
+        left, right = (axis[valid[axis]] for axis in self.axes)
+        excluded = sum(map(len, self.excluded.values()))
+        maximum = None
+        n_eval = n_hits = fixed = 0
+        groups = set()
+        top = []
+        for a, b, keep, distances in self._tiles(xyz, left, right):
+            overlap = self.radii[a, None] + self.radii[b] - distances
+            n_eval += int(keep.sum())
+            peak = float(np.max(overlap, where=keep, initial=-np.inf))
+            maximum = peak if maximum is None else max(peak, maximum)
+            mask = keep & (overlap >= self.settings["overlap_threshold_nm"] - 1e-12)
+            rows, cols = np.nonzero(mask)
+            if not len(rows):
+                continue
+            i, j = a[rows], b[cols]
+            n_hits += len(i)
+            if self.mobile is not None:
+                fixed += int(np.sum(~(self.mobile[i] | self.mobile[j])))
+            g, h = self.groups[i], self.groups[j]
+            known = (g >= 0) & (h >= 0)
+            groups.update(
+                zip(np.minimum(g, h)[known], np.maximum(g, h)[known], strict=True)
+            )
+            if self.cap:
+                values = overlap[rows, cols]
+                best = np.lexsort((j, i, -values))[: self.cap]
+                candidates = (
+                    (
+                        -float(values[k]),
+                        int(i[k]),
+                        int(j[k]),
+                        float(distances[rows[k], cols[k]]),
+                    )
+                    for k in best
+                )
+                top = list(islice(merge(top, candidates), self.cap))
+
+        unassessed = _count(*self.axes) - excluded - n_eval
+        blocked = (
+            (i, j) for i in sorted(self.excluded) for j in sorted(self.excluded[i])
+        )
+        return dict(
+            **self.settings,
+            status="partial" if any(missing.values()) else "evaluated",
+            n_pairs_evaluated=n_eval,
+            n_pairs_excluded=excluded,
+            n_pairs_unassessed=unassessed,
+            unassessed_atom_indices=missing,
+            unassessed_reasons=reasons,
+            n_overlaps=n_hits,
+            n_fixed_overlaps=None if self.mobile is None else fixed,
+            n_overlapping_group_pairs=len(groups),
+            max_overlap_nm=maximum,
+            witnesses=[self._witness(i, j, d, -v) for v, i, j, d in top],
+            witnesses_truncated=n_hits > self.cap,
+            excluded_witnesses=[
+                self._witness(i, j, None, None, self.excluded[i][j])
+                for i, j in islice(blocked, self.cap)
+            ],
+            excluded_witnesses_truncated=excluded > self.cap,
+        )

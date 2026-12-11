@@ -554,6 +554,13 @@
       "documentation": "devguide/api_surface.md",
       "contract_tests": "tests"
     },
+    "molsysmt.structure.get_steric_overlaps": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "structure",
+      "documentation": "docs/content/user/tools/structure/get_steric_overlaps.md",
+      "contract_tests": "tests/structure/test_get_steric_overlaps.py"
+    },
     "molsysmt.topology.get_invariant_sequence_pairs": {
       "stability": "experimental",
       "introduced": "pre-1.0",

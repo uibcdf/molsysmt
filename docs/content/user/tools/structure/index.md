@@ -12,6 +12,7 @@
 | [Get angles](get_angles.ipynb) | Getting the angles between specific triplets of atoms of a molecular system |
 | [Get center](get_center.ipynb) | Getting the center of a molecular system |
 | [Get contacts](get_contacts.ipynb) | Getting the contact matrix of specific elements of a molecular system or two different molecular systems |
+| [Measure steric overlaps](get_steric_overlaps.md) | Measuring radius overlaps with explicit exclusions and bounded witnesses |
 | [Get dihedral angles](get_dihedral_angles.ipynb) | Getting the dihedral angles of a molecular system |
 | [Distance-family contracts](distance_family.md) | Keeping endpoints, weights, indices and result storage aligned |
 | [Get distances](get_distances.ipynb) | Getting the distance between specific elements of a molecular system or two different molecular systems |
@@ -52,6 +53,7 @@
    get_angles.ipynb
    get_center.ipynb
    get_contacts.ipynb
+   get_steric_overlaps.md
    get_dihedral_angles.ipynb
    distance_family.md
    get_distances.ipynb

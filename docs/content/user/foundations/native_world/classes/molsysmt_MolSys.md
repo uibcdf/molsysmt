@@ -752,3 +752,10 @@ The initial experimental operation supports built-in domains and rejects
 unknown extensions without a remapping contract. Historical preparation axes
 remain historical; the returned atom map describes the new transformation.
 See {ref}`Tutorial_Permute_Atoms` for supported domains and memory limits.
+
+## Steric evidence on original axes
+
+{func}`molsysmt.structure.get_steric_overlaps` reads one structure and uses its
+assigned chemical state for stored bond exclusions. Pair indices always refer
+to the supplied MolSys. A change in atom order requires a corresponding map
+when reusing a selection or exception list.

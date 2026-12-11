@@ -1,3 +1,9 @@
+molsysmt.structure.get_steric_overlaps:
+  name: "msm.structure.get_steric_overlaps"
+  first_introduced_in: "Common_Core/16_Structural_Operations.ipynb"
+  summary: "Measures signed radius overlaps on the original atom axes."
+  doc_ref: "{func}`molsysmt.structure.get_steric_overlaps`"
+
 molsysmt.topology.get_invariant_sequence_pairs:
   name: "msm.topology.get_invariant_sequence_pairs"
   first_introduced_in: "Common_Core/13_Topological_Analysis.ipynb"

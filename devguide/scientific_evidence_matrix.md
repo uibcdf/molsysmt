@@ -132,6 +132,7 @@ after reviewing each operation's claim and available evidence.
 - `molsysmt.build.make_water_box`
 - `molsysmt.build.merge_nonpolar_hydrogens`
 - `molsysmt.build.model_missing_loop`
+- `molsysmt.build.model_terminal_segment`
 - `molsysmt.build.mutate`
 - `molsysmt.build.project_atom_names`
 - `molsysmt.build.reconcile_protonation`
@@ -192,11 +193,16 @@ after reviewing each operation's claim and available evidence.
 - `molsysmt.physchem.get_volume`
 - `molsysmt.physchem.get_water_sites`
 - `molsysmt.physchem.normalize_aromatic_bond_orders`
+- `molsysmt.structure.get_alpha_carbon_chirality`
 - `molsysmt.structure.get_distance_clusters`
 - `molsysmt.structure.get_least_squares_plane`
 - `molsysmt.structure.get_pairwise_rmsd`
+- `molsysmt.structure.get_steric_overlaps`
 - `molsysmt.structure.get_symmetry_corrected_rmsd`
 - `molsysmt.structure.get_vectors`
+- `molsysmt.topology.assess_sequence_alignment_region`
 - `molsysmt.topology.get_atom_name_correspondence`
+- `molsysmt.topology.get_deposited_sequence`
+- `molsysmt.topology.get_invariant_sequence_pairs`
 - `molsysmt.topology.get_sequence_alignment`
 - `molsysmt.topology.get_sequence_identity`

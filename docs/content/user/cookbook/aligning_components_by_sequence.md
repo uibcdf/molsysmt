@@ -167,6 +167,27 @@ Measure coverage against both `query_indices` and `selected_reference_indices`.
 The consumer decides whether those fractions and the fit quality suffice.
 Realigning just the retained groups would change the alignment problem.
 
+## Check steric geometry after placement
+
+A small anchor RMSD says little about contacts outside the fit. For example,
+two copies of the same geometry occupy exactly the same space.
+
+```python
+unit = msm.extract(molsys, structure_indices=[0])
+pair = msm.merge([unit, unit])
+n = len(unit.topology.atoms)
+screen = msm.structure.get_steric_overlaps(
+    pair, list(range(n)), list(range(n, 2*n)), include_hydrogens=False,
+    overlap_threshold="0.4 angstrom", max_witnesses=4,
+)
+assert screen["status"] == "evaluated"
+assert screen["n_overlaps"] > len(screen["witnesses"])
+assert screen["witnesses"][0]["distance_nm"] == 0
+```
+
+Keep the report with the placed geometry. A missing radius makes coverage
+partial. The calling protocol decides how much overlap is acceptable.
+
 :::{seealso}
 :class: dropdown
 

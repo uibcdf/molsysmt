@@ -33,4 +33,5 @@ from .align_principal_axes import align_principal_axes
 from .get_alpha_carbon_chirality import get_alpha_carbon_chirality
 from .get_distance_clusters import get_distance_clusters
 from .get_pairwise_rmsd import get_pairwise_rmsd
+from .get_steric_overlaps import get_steric_overlaps
 from .get_symmetry_corrected_rmsd import get_symmetry_corrected_rmsd
