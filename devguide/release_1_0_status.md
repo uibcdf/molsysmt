@@ -15,8 +15,11 @@ found that a nonmonotonic selection could misassign coordinates even when
 chemical preflight reported equivalence. The new controls compare each
 selected atom with its source coordinates. The [MDTraj reader audit](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-readers-and-compressed-pdb)
 also covers PDB atom correspondence, AMBER restart cells and explicit
-reader ownership. The execution profile covers 339 of 590 declared routes,
-leaving 251 outside it. Independent runtime copies remain
+reader ownership. On 12 December the [OpenMM and PDBFixer audit](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#pdb-paths-to-openmm-and-pdbfixer)
+reproduced an atom mismatch when PDB models had different record orders.
+The direct path now checks correspondence and the native reader can
+match reordered sites. The execution profile includes 343 of 590 declared
+routes, leaving 247 outside it. Independent runtime copies remain
 open under [#71](https://git.uibcdf.org/MolI/molsysmt/issues/71).
 
 The [MDTraj HDF5 audit](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-hdf5-route-comparison)

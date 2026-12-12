@@ -57,6 +57,27 @@ For a Simulation, `selection=[3, 1, 3]` delivers exactly those rows to
 `Structures`. Choosing `molsysmt.MolSys` instead yields atoms 1 and 3
 in topology order, with the corresponding positions and velocities.
 
+## Selecting a deposited PDB model before repair
+
+For a PDB path, load one model directly into PDBFixer to keep the
+deposited sequences with the complete inventory. The following call
+selects the third model by position, independent of its MODEL number.
+
+```python
+import molsysmt as msm
+
+source = msm.systems["Trp-Cage"]["1l2y.pdb"]
+fixer = msm.convert(source, to_form="pdbfixer.PDBFixer", structure_indices=[2])
+assert fixer.topology.getNumAtoms() == 304
+assert len(fixer.sequences[0].residues) == 20
+```
+
+PDBFixer defaults to model zero and requires one position when specified.
+The direct import checks the requested model against the first. If atom
+records have been reordered, read the native MolSys and verify how the
+sites correspond before export. An atom subset or a new PDB generated
+from native coordinates can lose deposited sequence records.
+
 ## Selecting atoms from an OpenMM PDB file
 
 For an {ref}`OpenMM PDBFile <Tutorial_Form_openmm_PDBFile>`, choose

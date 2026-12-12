@@ -18,11 +18,13 @@ source tag. They do not schedule another release.
    See the [permutation experiment](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-atom-axes-and-native-routes).
    The [reader comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-readers-and-compressed-pdb)
    covers PDB, AMBER restart, DCD and XTC selections, cell vectors and
-   the limits of velocity retrieval. Next check PDB exports to OpenMM and
-   PDBFixer against the native route, including off-axis references,
-   state-specific chemistry and reopened outputs. Include
-   empty axes and a negative control with swapped positions under unchanged
-   atom labels. Track execution and semantic fidelity separately.
+   the limits of velocity retrieval. [PDB paths to OpenMM and PDBFixer](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#pdb-paths-to-openmm-and-pdbfixer)
+   now include reordered records, empty axes, retained labels, compiled
+   parameters and reopened H5MSM data. Next compare the PDB parser in
+   MDAnalysis and MOL2 exports with their native alternatives. Continue
+   with off-axis references, state-specific chemistry and independent
+   checks for coordinates exchanged under unchanged labels. Track execution
+   and semantic fidelity separately.
 2. **Conversion architecture.** Evaluate a native hub before writing a new
    external converter. The [route pilot](forms_and_conversions.md#choosing-a-native-route)
    compares six destinations. Continue with the external pairs that already

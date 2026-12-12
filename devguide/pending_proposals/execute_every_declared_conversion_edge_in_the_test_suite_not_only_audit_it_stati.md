@@ -910,3 +910,51 @@ velocities, omitted time and chose an equivalent periodic cell with second
 vector `b - a`. The reader cannot infer which omitted fields the original
 file contains. Recorda captures the provider limits without reopening a
 hidden source path.
+
+### PDB paths to OpenMM and PDBFixer
+
+On 12 December 2026, `bbd747de4` rejected a default PDB to System request
+because five optional controls were treated as required. A direct call
+rejected its own force field default. PDBFixer tried to select model index
+2 after loading only the first model. A separate negative control swapped
+the oxygen and first hydrogen records of the second water in the last
+model. OpenMM retained labels 20, 21, 22 and assigned x positions 0.995,
+0.900, 0.876 nm. The correct positions were 0.900, 0.995, 0.876 nm.
+The direct readers now refuse this inconsistent order. The native reader
+matches the sites and delivers those three values in source inventory order.
+
+Profile `resident-files-v30` at `58cc67107` adds four explicit edges from `file:pdb`
+to OpenMM PDBFile, System, Simulation and PDBFixer. There are 343 planned
+edges out of 590 and 247 outside the profile. The [path controls](../../tests/form/file_pdb/test_openmm_exports.py)
+exercise both the registered adapter and public dispatch. They also verify
+Modeller and Topology, atom IDs, bonds, the periodic box, initial positions,
+TIP3P masses and charges, selected force settings, reopened H5MSM and
+Recorda outputs. Empty model selections and an empty simulation particle
+inventory have separate diagnostics. The System controls inspect compiled
+parameters without running a trajectory. The focused run of the path
+controls and graph partition passed all 41 cases. The larger offline
+regression run passed 1,207 tests and skipped one for absent PyTraj.
+
+The following warm medians used three public calls after one warmup,
+Linux and Python 3.14.10. The native route includes the first conversion
+to MolSys. Both routes request model index 2 on the first leg only.
+The two-water query selects atoms `[5, 3, 4]`. The bundled 1L2Y control
+uses all atoms. Simulation uses the Reference platform.
+
+| Input | Destination | Direct (ms) | Via MolSys (ms) |
+| --- | --- | ---: | ---: |
+| Two waters | Modeller | 2.70 | 171.48 |
+| Two waters | PDBFixer | 20.03 | 199.71 |
+| Two waters | System | 103.81 | 273.33 |
+| Two waters | Simulation | 107.90 | 270.63 |
+| 1L2Y | Modeller | 369.70 | 667.82 |
+| 1L2Y | PDBFixer | 157.85 | 994.56 |
+
+For Modeller and PDBFixer both routes agreed on atom IDs and bond endpoints
+and differed by at most 1.12e-16 nm in positions. The full 1L2Y result had
+304 atoms and 310 bonds. Only the direct PDBFixer result retained the
+deposited sequence and file reference. Keep the direct adapters and the
+shared OpenMM construction path. A native intermediate remains useful for
+matching sites before projection. Reassess a replacement with deposited
+annotations, provider-specific connectivity and larger inputs. The timings
+describe these fixtures only.

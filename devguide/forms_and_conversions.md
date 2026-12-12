@@ -1090,6 +1090,33 @@ contains validation for both the lattice and atom correspondences. [Forgejo
 #81](https://git.uibcdf.org/MolI/molsysmt/issues/81) and
 [#680](https://git.uibcdf.org/MolI/molsysmt/issues/680).
 
+When reading a `file:pdb` path, OpenMM associates later model coordinates
+with its first topology by position. For explicit MODEL blocks, the path
+adapters compare ordered ATOM/HETATM identity columns, including serials,
+alternate location markers, chain breaks, element and formal charge. The
+OpenMM PDB reader checks the ensemble during loading. PDBFixer receives
+only the requested model and checks its records against the first model.
+These checks cannot detect two coordinate triples exchanged under unchanged
+labels. For reordered sites, use the native reader with the complete source
+and verify site identity before exporting. An existing OpenMM PDBFile has
+already discarded the later atom labels.
+
+A PDB path to PDBFixer accepts one explicit zero-based model position or
+defaults to model zero. Retain the original header and trailing CONECT data
+without serializing the selected coordinates. The complete result keeps
+deposited sequence and modification records. An atom subset clears the source
+reference and records tied to the old inventory. The native PDBFixer export
+cannot reconstruct all deposited records.
+
+PDB and OpenMM Modeller conversions to System share a parameterization
+path. Public dispatch resolves the configured water model or implicit
+solvent and the nonbonded settings. The low-level adapters take the solvent
+model explicitly. Their `non_bonded_cutoff` is a positive length for methods
+using a cutoff. The additional options `rigid_water`, `hydrogen_mass` and
+`flexible_constraints` apply to these two System routes. A System stores
+no coordinates. A Simulation takes the first selected pose and requires
+at least one particle. See the [path controls](../tests/form/file_pdb/test_openmm_exports.py).
+
 `openmm.PDBFile` exposes all loaded coordinate models on the structure axis.
 Direct coordinate queries retain requested atom/model order and repetitions;
 the count query counts those selected entries. Its one topology box is repeated

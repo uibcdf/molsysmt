@@ -83,6 +83,23 @@ The proposals for common contributor guidance and wider adoption are
 
 ### Inspecting OpenMM conversions
 
+For a PDB path, compare the requested `adapter_indices` with
+`pdb_projection.source_structure_indices` and
+`openmm_inventory.source_atom_indices` on the recorded conversion leg.
+The latter positions refer to the original inventory even if a downstream
+builder consumes every atom of the subset. For PDBFixer, the projection
+also counts surviving sequences and modified groups.
+
+The shared OpenMM topology constructor records `openmm_parameterization`
+when a conversion captures outputs. Compare its engine version, force
+field, solvent, standard resources, count of additional resources,
+particle and constraint counts and periodicity with the result. Each
+nonbonded entry comes from the compiled force. Cutoff and switch distances
+use nm and are null when inactive. The record summarizes the construction.
+Exact numerical replay still needs the source, any additional resources
+and the engine environment. The [PDB controls](../tests/form/file_pdb/test_openmm_exports.py)
+reopen the journal and compare its settings with the force itself.
+
 For `third_party.openmm.build_parameterized_system`, `particle_axes` records
 both prepared/particle map directions and omitted prepared positions.
 Axes longer than 256 positions retain counts. Keep the full native report
