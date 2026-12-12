@@ -21,18 +21,24 @@ def to_mdtraj_DCDTrajectoryFile(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Use 'all' to retain the complete atom axis.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
-    copy_if_all : object, default=True
-        Argument copy_if_all.
+        Use 'all' to retain every source structure.
+    copy_if_all : bool, default=True
+        Pass False to share the caller's reader. Independent copies require
+        opening the original file again.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     mdtraj.DCDTrajectoryFile
-        Resulting object in mdtraj.DCDTrajectoryFile form.
+        The same reader with its original owner and position.
+
+    Raises
+    ------
+    NotImplementedMethodError
+        If a subset or an independent copy of the open reader is requested.
 
 
     .. versionadded:: 1.0.0
@@ -40,24 +46,23 @@ def to_mdtraj_DCDTrajectoryFile(
 
     import os
 
-    from molsysmt._private.variables import is_all
+    from .extract import extract
 
     if isinstance(item, (str, os.PathLike)):
-        from mdtraj.formats import DCDTrajectoryFile
-
-        tmp_item = DCDTrajectoryFile(str(item))
-    else:
-        tmp_item = item
-
-    if not (is_all(atom_indices) and is_all(structure_indices)):
-        from .extract import extract
-
-        tmp_item = extract(
-            tmp_item,
-            atom_indices=atom_indices,
-            structure_indices=structure_indices,
-            copy_if_all=copy_if_all,
-            skip_digestion=True,
+        from molsysmt.form.file_dcd.to_mdtraj_DCDTrajectoryFile import (
+            to_mdtraj_DCDTrajectoryFile as open_reader,
         )
 
-    return tmp_item
+        return open_reader(
+            item,
+            atom_indices=atom_indices,
+            structure_indices=structure_indices,
+            skip_digestion=True,
+        )
+    return extract(
+        item,
+        atom_indices=atom_indices,
+        structure_indices=structure_indices,
+        copy_if_all=copy_if_all,
+        skip_digestion=True,
+    )

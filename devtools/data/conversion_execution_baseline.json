@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v28",
+  "profile": "resident-files-v29",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -43,7 +43,10 @@
     "file:cif",
     "file:cif.gz",
     "file:bcif",
-    "file:bcif.gz"
+    "file:bcif.gz",
+    "file:pdb.gz",
+    "mdtraj.PDBTrajectoryFile",
+    "mdtraj.AmberRestartFile"
   ],
   "target_forms": [
     "molsysmt.MolSys",
@@ -81,7 +84,11 @@
     "openmm.GromacsGroFile",
     "mdtraj.GroTrajectoryFile",
     "file:dcd",
-    "file:xtc"
+    "file:xtc",
+    "mdtraj.PDBTrajectoryFile",
+    "mdtraj.AmberRestartFile",
+    "mdtraj.DCDTrajectoryFile",
+    "mdtraj.XTCTrajectoryFile"
   ],
   "accepted_unexecuted_edges": {
     "MDAnalysis.topology.PDBParser": {
@@ -147,12 +154,6 @@
         "openmm.CharmmCrdFile"
       ]
     },
-    "file:dcd": {
-      "reason": "Open-reader construction/identity needs separate ownership and copy-policy qualification; this profile executes coordinate readers and file outputs, not reader cloning.",
-      "targets": [
-        "mdtraj.DCDTrajectoryFile"
-      ]
-    },
     "file:fasta": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -204,23 +205,12 @@
       "targets": [
         "MDAnalysis.topology.PDBParser",
         "file:mol2",
-        "mdtraj.PDBTrajectoryFile",
         "openmm.PDBFile",
         "openmm.Simulation",
         "openmm.System",
         "pdbfixer.PDBFixer",
         "pytraj.Topology",
         "pytraj.Trajectory"
-      ]
-    },
-    "file:pdb.gz": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "molsysmt.MolSys",
-        "molsysmt.PDBFileHandler",
-        "molsysmt.Structures",
-        "molsysmt.Topology",
-        "string:pdb_text"
       ]
     },
     "file:pir": {
@@ -284,12 +274,6 @@
         "molsysmt.StructuresDict"
       ]
     },
-    "file:xtc": {
-      "reason": "Open-reader construction/identity needs separate ownership and copy-policy qualification; this profile executes coordinate readers and file outputs, not reader cloning.",
-      "targets": [
-        "mdtraj.XTCTrajectoryFile"
-      ]
-    },
     "file:xyz": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -302,29 +286,6 @@
       "targets": [
         "XYZ",
         "file:xyznpy"
-      ]
-    },
-    "mdtraj.AmberRestartFile": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "mdtraj.AmberRestartFile",
-        "molsysmt.MolSys",
-        "molsysmt.Structures"
-      ]
-    },
-    "mdtraj.DCDTrajectoryFile": {
-      "reason": "Open-reader construction/identity needs separate ownership and copy-policy qualification; this profile executes coordinate readers and file outputs, not reader cloning.",
-      "targets": [
-        "mdtraj.DCDTrajectoryFile"
-      ]
-    },
-    "mdtraj.PDBTrajectoryFile": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "mdtraj.PDBTrajectoryFile",
-        "mdtraj.Topology",
-        "molsysmt.MolSys",
-        "molsysmt.Structures"
       ]
     },
     "mdtraj.Topology": {
@@ -341,12 +302,6 @@
       "targets": [
         "pytraj.Topology",
         "pytraj.Trajectory"
-      ]
-    },
-    "mdtraj.XTCTrajectoryFile": {
-      "reason": "Open-reader construction/identity needs separate ownership and copy-policy qualification; this profile executes coordinate readers and file outputs, not reader cloning.",
-      "targets": [
-        "mdtraj.XTCTrajectoryFile"
       ]
     },
     "mmcif.PdbxContainers.DataContainer": {

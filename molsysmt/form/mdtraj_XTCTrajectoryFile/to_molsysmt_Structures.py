@@ -38,7 +38,7 @@ def to_molsysmt_Structures(
     from .get_topological_attributes import get_n_atoms_from_system
     from .iterators import StructuresIterator
 
-    if is_all(structure_indices):
+    if is_all(structure_indices) and (is_all(atom_indices) or len(atom_indices)):
         # A complete output can use the provider's vectorized bulk reader.
         position = item.tell()
         try:

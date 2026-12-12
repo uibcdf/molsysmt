@@ -63,9 +63,11 @@ class StructuresIterator:
             chunk=self.chunk,
         )
 
-        self._mdtraj_atom_indices = self.atom_indices
-        if is_all(self.atom_indices):
-            self._mdtraj_atom_indices = None
+        # MDTraj rejects an empty atom list. Read a single placeholder
+        # for cell and time data, then discard it before exposing the block.
+        atoms = None if is_all(self.atom_indices) else self.atom_indices
+        self._empty_atoms = atoms is not None and len(atoms) == 0
+        self._mdtraj_atom_indices = [0] if self._empty_atoms else atoms
 
     def __iter__(self):
 
@@ -112,8 +114,11 @@ class StructuresIterator:
 
             for argument in self.arguments:
                 if argument == "coordinates":
+                    positions = np.asarray(coordinates)
+                    if self._empty_atoms:
+                        positions = positions[:, :0, :]
                     self._output_dictionary["coordinates"] = puw.quantity(
-                        np.array(coordinates), "angstroms", standardized=True
+                        positions, "angstroms", standardized=True
                     )
                     del coordinates
                 elif argument == "structure_id":

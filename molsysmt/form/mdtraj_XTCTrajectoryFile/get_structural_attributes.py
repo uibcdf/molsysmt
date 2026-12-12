@@ -45,15 +45,42 @@ def get_coordinates_from_atom(
 
     .. versionadded:: 1.0.0
     """
-    atom_indices = indices if not is_all(indices) else None
-    tmp_item = _read_from_start(item, atom_indices=atom_indices)
-    if is_all(structure_indices):
-        output = tmp_item[0]  # coordinates
-    else:
-        output = tmp_item[0][structure_indices, :, :]
+    if not is_all(structure_indices) or (not is_all(indices) and not len(indices)):
+        from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    output = output * puw.unit("nanometer")
-    return output
+        return to_molsysmt_Structures(
+            item,
+            atom_indices=indices,
+            structure_indices=structure_indices,
+            skip_digestion=True,
+        ).coordinates
+    atoms = None if is_all(indices) else indices
+    return puw.quantity(_read_from_start(item, atoms)[0], "nm", standardized=True)
+
+
+@arg_digest(form=form)
+def get_coordinates_from_system(item, structure_indices="all", skip_digestion=False):
+    """Getting all atom coordinates for selected structures.
+
+    Parameters
+    ----------
+    item : molecular system
+        Open MDTraj reader.
+    structure_indices : int or array-like, default='all'
+        Source positions in the requested order.
+    skip_digestion : bool, default=False
+        Skip argument digestion for already validated inputs.
+
+    Returns
+    -------
+    quantity
+        Coordinates with shape (n_structures, n_atoms, 3) in standard length units.
+    """
+    return get_coordinates_from_atom(
+        item,
+        structure_indices=structure_indices,
+        skip_digestion=True,
+    )
 
 
 @arg_digest(form=form)

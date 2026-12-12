@@ -1,5 +1,6 @@
 """Execute declared PDB edges with literal local input and owned resources."""
 
+import gzip
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -11,6 +12,10 @@ from devtools.scripts.audit_conversion_execution import (
     declared_edges,
     planned_edges,
     read_plan,
+)
+from molsysmt._private.smonitor import (
+    NotCompatibleConversionError,
+    NotImplementedMethodError,
 )
 from tests.conversion_truth.test_declared_native_edges import (
     DOCKING_FORMS,
@@ -62,6 +67,21 @@ def _source(form, directory, native):
         filename = directory / "source.pdb"
         filename.write_text(_pdb_text())
         yield str(filename)
+    elif form == "file:pdb.gz":
+        filename = directory / "source.pdb.gz"
+        original = gzip.compress(_pdb_text().encode(), mtime=0)
+        filename.write_bytes(original)
+        yield str(filename)
+        assert filename.read_bytes() == original
+    elif form == "mdtraj.PDBTrajectoryFile":
+        md = pytest.importorskip("mdtraj")
+        filename = directory / "source.pdb"
+        filename.write_text(_pdb_text())
+        with md.formats.PDBTrajectoryFile(str(filename)) as reader:
+            positions = reader.positions.copy()
+            yield reader
+            np.testing.assert_array_equal(reader.positions, positions)
+        assert filename.read_text() == _pdb_text()
     elif form == "string:pdb_text":
         yield _pdb_text()
     elif form == "molsysmt.PDBFileHandler":
@@ -82,6 +102,8 @@ def _source(form, directory, native):
 
 
 def _arguments(source, target, output, native):
+    if source == target == "mdtraj.PDBTrajectoryFile":
+        return {"copy_if_all": False}
     kwargs = {"output_filename": str(output)} if target == "file:pdb" else {}
     if source == "molsysmt.Topology":
         kwargs.update(
@@ -121,18 +143,53 @@ def test_declared_pdb_edge_executes_directly_and_publicly(
             )
             try:
                 assert msm.get_form(result) == target
-                if target == "file:pdb":
+                if target == "mdtraj.PDBTrajectoryFile":
+                    assert (result is item) == (source == target)
+                    np.testing.assert_allclose(
+                        result.positions / 10, _water_coordinates(), atol=1e-7
+                    )
+                    assert result.topology.n_atoms == 3
+                elif source == "file:pdb.gz" and target == "string:pdb_text":
+                    assert result == _pdb_text()
+                elif target == "file:pdb":
                     assert Path(result).is_file()
                     assert any(
                         line.startswith(("ATOM  ", "HETATM"))
                         for line in Path(result).read_text().splitlines()
                     )
             finally:
+                if target == "mdtraj.PDBTrajectoryFile" and result is not item:
+                    result.close()
                 if target == "molsysmt.PDBFileHandler" and result is not item:
                     result.close()
                     assert result.file.closed
             if source == "molsysmt.PDBFileHandler":
                 assert not item.file.closed
+
+
+@pytest.mark.parametrize("form", ["file:pdb", "file:pdb.gz", "string:pdb_text"])
+def test_pdb_reader_rejects_subsets_and_text_requires_records(form, tmp_path):
+    with _source(form, tmp_path / "input", None) as item:
+        for option in (dict(selection=[1]), dict(structure_indices=[1])):
+            with pytest.raises(NotImplementedMethodError, match="complete source"):
+                msm.convert(item, to_form="molsysmt.PDBFileHandler", **option)
+        for option in (dict(selection=[]), dict(structure_indices=[])):
+            with pytest.raises(NotCompatibleConversionError, match="at least one atom"):
+                msm.convert(item, to_form="string:pdb_text", **option)
+        text = msm.convert(
+            item,
+            to_form="string:pdb_text",
+            selection=[2, 0],
+            structure_indices=[1, 0, 1],
+        )
+        reopened = msm.convert(text, to_form="molsysmt.MolSys", get_missing_bonds=False)
+        assert reopened.topology.atoms.atom_name.tolist() == ["O", "H2"]
+        np.testing.assert_allclose(
+            msm.pyunitwizard.get_value(reopened.structures.coordinates, to_unit="nm"),
+            _water_coordinates()[[1, 0, 1]][:, [0, 2]],
+            atol=1e-6,
+        )
+        assert msm.get(reopened, n_bonds=True) == 1
 
 
 @pytest.mark.parametrize("route", ["direct", "public"])

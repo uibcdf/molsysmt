@@ -31,9 +31,13 @@ def has_attribute(
 
     from . import attributes
 
-    output = attributes[attribute]
-
-    if not include_none:
-        pass
-
-    return output
+    if not include_none and attribute in {
+        "box",
+        "box_lengths",
+        "box_angles",
+        "box_shape",
+        "box_volume",
+    }:
+        _, _, lengths, angles = molecular_system.read()
+        return lengths is not None and angles is not None
+    return attributes[attribute]

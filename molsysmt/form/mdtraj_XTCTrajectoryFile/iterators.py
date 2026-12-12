@@ -60,9 +60,11 @@ class StructuresIterator:
             chunk=self.chunk,
         )
 
-        self._mdtraj_atom_indices = (
-            None if is_all(self.atom_indices) else self.atom_indices
-        )
+        # MDTraj rejects an empty atom list. Read a single placeholder
+        # for cell and time data, then discard it before exposing the block.
+        atoms = None if is_all(self.atom_indices) else self.atom_indices
+        self._empty_atoms = atoms is not None and len(atoms) == 0
+        self._mdtraj_atom_indices = [0] if self._empty_atoms else atoms
 
     def __iter__(self):
 
@@ -87,7 +89,9 @@ class StructuresIterator:
                 xyz, time, step, box = self.molecular_system.read(
                     1, atom_indices=self._mdtraj_atom_indices
                 )
-                coords_list.append(np.float64(xyz[0]))
+                coords_list.append(
+                    np.float64(xyz[0, :0] if self._empty_atoms else xyz[0])
+                )
                 if box is None:
                     box_is_available = False
                 elif box_is_available:

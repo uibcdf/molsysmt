@@ -13,6 +13,7 @@ from devtools.scripts.audit_conversion_execution import (
     planned_edges,
     read_plan,
 )
+from molsysmt._private.smonitor import NotImplementedMethodError
 from tests.conversion_truth.test_declared_native_edges import (
     TRAJECTORY_FORMS,
     _execute_direct,
@@ -102,19 +103,105 @@ def test_declared_trajectory_edge_executes_directly_and_publicly(
                 if target.startswith("file:")
                 else {}
             )
+            if source_form == target and target.startswith("mdtraj."):
+                kwargs["copy_if_all"] = False
             result = (
                 _execute_direct(source_form, target, item, **kwargs)
                 if route == "direct"
                 else msm.convert(item, to_form=target, **kwargs)
             )
             assert msm.get_form(result) == target
-            if target == "file:h5msm":
+            if target in {"mdtraj.DCDTrajectoryFile", "mdtraj.XTCTrajectoryFile"}:
+                borrowed = source_form == target
+                try:
+                    assert (result is item) == borrowed
+                    start = 1 if borrowed else 0
+                    assert result.tell() == start
+                    xyz = result.read(n_frames=1)[0]
+                    scale = 10 if "DCD" in target else 1
+                    np.testing.assert_allclose(
+                        xyz[0] / scale, payload()[0][start], atol=1e-6
+                    )
+                    if borrowed:
+                        result.seek(start)
+                        with pytest.raises(
+                            NotImplementedMethodError, match="cannot be cloned"
+                        ):
+                            msm.convert(item, to_form=target)
+                        with pytest.raises(
+                            NotImplementedMethodError, match="complete source"
+                        ):
+                            msm.convert(
+                                item,
+                                to_form=target,
+                                structure_indices=[1],
+                                copy_if_all=False,
+                            )
+                finally:
+                    if not borrowed:
+                        result.close()
+            elif target == "file:h5msm":
                 with h5py.File(result, "r") as file:
                     assert file.attrs["version"] == (
                         "1.0" if route == "public" else "0.4"
                     )
             elif target in {"file:dcd", "file:xtc"} and source_form.startswith("file:"):
                 assert Path(result).read_bytes() == Path(item).read_bytes()
+
+
+@pytest.mark.parametrize("kind", ["DCD", "XTC", "PDB"])
+def test_reader_subset_refuses_before_open(kind, monkeypatch, tmp_path):
+    md = pytest.importorskip("mdtraj")
+    from molsysmt.form import _dict_modules, load_converter
+
+    module = _dict_modules["file:" + kind.lower()]
+    name = kind + "TrajectoryFile"
+    converter = load_converter(module, module._convert_to["mdtraj." + name])
+    exports = md.formats.pdb if kind == "PDB" else md.formats
+
+    def unexpected_open(*args, **kwargs):
+        pytest.fail("An unsupported subset opened a file")
+
+    monkeypatch.setattr(exports, name, unexpected_open)
+    path = str(tmp_path / ("unused." + kind.lower()))
+    for options in ({"atom_indices": [0]}, {"structure_indices": [0]}):
+        with pytest.raises(NotImplementedMethodError, match="complete source"):
+            converter(path, **options)
+
+
+@pytest.mark.parametrize("source_form", sorted(TRAJECTORY_FORMS))
+@pytest.mark.parametrize("rows", ["all", [2, 0, 2]])
+def test_coordinates_and_empty_inventory_keep_structure_metadata(
+    source_form, rows, tmp_path
+):
+    puw = msm.pyunitwizard
+    xyz, box, time = payload()
+    selected = [0, 1, 2] if isinstance(rows, str) else rows
+    with source(source_form, tmp_path / "source") as item:
+        actual = msm.get(item, structure_indices=rows, coordinates=True)
+        np.testing.assert_allclose(
+            puw.get_value(actual, to_unit="nm"), xyz[selected], atol=1e-6
+        )
+        empty = msm.convert(
+            item, to_form="molsysmt.Structures", selection=[], structure_indices=rows
+        )
+        queried = msm.get(
+            item, element="atom", selection=[], structure_indices=rows, coordinates=True
+        )
+        assert empty.coordinates.shape == queried.shape == (len(selected), 0, 3)
+        np.testing.assert_allclose(
+            puw.get_value(empty.box, to_unit="nm"), box[selected], atol=3e-6
+        )
+        if "xtc" in source_form.lower():
+            np.testing.assert_allclose(
+                puw.get_value(empty.time, to_unit="ps"), time[selected]
+            )
+            assert (
+                empty.structure_id.tolist() == np.array([11, 27, 55])[selected].tolist()
+            )
+        else:
+            assert empty.time is None
+            assert empty.structure_id.tolist() == selected
 
 
 @pytest.mark.parametrize("source_form", sorted(TRAJECTORY_FORMS))

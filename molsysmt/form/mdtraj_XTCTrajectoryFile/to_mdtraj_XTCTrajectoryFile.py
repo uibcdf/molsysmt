@@ -21,18 +21,24 @@ def to_mdtraj_XTCTrajectoryFile(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Use 'all' to retain the complete atom axis.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
-    copy_if_all : object, default=True
-        Argument copy_if_all.
+        Use 'all' to retain every source structure.
+    copy_if_all : bool, default=True
+        Pass False to share the caller's reader. Independent copies require
+        opening the original file again.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     mdtraj.XTCTrajectoryFile
-        Resulting object in mdtraj.XTCTrajectoryFile form.
+        The same reader with its original owner and position.
+
+    Raises
+    ------
+    NotImplementedMethodError
+        If a subset or an independent copy of the open reader is requested.
 
 
     .. versionadded:: 1.0.0

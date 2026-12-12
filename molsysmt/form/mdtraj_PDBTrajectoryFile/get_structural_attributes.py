@@ -1,10 +1,9 @@
 import types
 
-import numpy as np
-
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
+from molsysmt.form._mdtraj_file import selected_structures, shared_cell
 
 form = "mdtraj.PDBTrajectoryFile"
 
@@ -36,15 +35,50 @@ def get_coordinates_from_atom(
 
     .. versionadded:: 1.0.0
     """
-    output = item.positions  # shape (n_frames, n_atoms, 3), angstroms
+    from molsysmt.basic._index_validation import validate_element_indices
 
-    if not is_all(indices):
-        output = output[:, indices, :]
-    if not is_all(structure_indices):
-        output = output[structure_indices, :, :]
+    positions = item.positions
+    rows, _ = selected_structures(
+        structure_indices, len(positions), get_coordinates_from_atom
+    )
+    atoms = validate_element_indices(
+        item,
+        indices,
+        "atom",
+        "indices",
+        get_coordinates_from_atom,
+        count_getter=lambda _: positions.shape[1],
+    )
+    if is_all(atoms):
+        output = positions[rows].copy()
+    else:
+        output = positions[:, atoms, :][rows]
+    return puw.quantity(output, "angstrom", standardized=True)
 
-    output = puw.quantity(output, "angstrom", standardized=True)
-    return output
+
+@arg_digest(form=form)
+def get_coordinates_from_system(item, structure_indices="all", skip_digestion=False):
+    """Getting all atom coordinates for selected structures.
+
+    Parameters
+    ----------
+    item : molecular system
+        Open MDTraj reader.
+    structure_indices : int or array-like, default='all'
+        Source positions in the requested order.
+    skip_digestion : bool, default=False
+        Skip argument digestion for already validated inputs.
+
+    Returns
+    -------
+    quantity
+        Coordinates with shape (n_structures, n_atoms, 3) in standard length units.
+    """
+    return get_coordinates_from_atom(
+        item,
+        structure_indices=structure_indices,
+        skip_digestion=True,
+    )
 
 
 @arg_digest(form=form)
@@ -70,22 +104,12 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    cell_lengths = item.unitcell_lengths  # shape (3,) angstroms or None
-    cell_angles = item.unitcell_angles  # shape (3,) degrees or None
-
-    if cell_lengths is not None:
-        from molsysmt.pbc import get_box_from_lengths_and_angles
-
-        n_structures = len(item.positions)
-        lengths = np.tile(cell_lengths, (n_structures, 1))
-        lengths = puw.quantity(lengths, "angstrom", standardized=True)
-        angles = np.tile(cell_angles, (n_structures, 1))
-        angles = puw.quantity(angles, "degree", standardized=True)
-        output = get_box_from_lengths_and_angles(lengths, angles)
-        if not is_all(structure_indices):
-            output = output[structure_indices, :, :]
-        return output
-    return None
+    _, count = selected_structures(
+        structure_indices, len(item.positions), get_box_from_system
+    )
+    return shared_cell(
+        item.unitcell_lengths, item.unitcell_angles, count, get_box_from_system
+    )
 
 
 @arg_digest(form=form)
@@ -111,10 +135,10 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
 
     .. versionadded:: 1.0.0
     """
-    if is_all(structure_indices):
-        return len(item)
-    else:
-        return len(structure_indices)
+    _, count = selected_structures(
+        structure_indices, len(item.positions), get_n_structures_from_system
+    )
+    return count
 
 
 @arg_digest(form=form)

@@ -38,19 +38,14 @@ def get_coordinates_from_atom(
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Structures.get_structural_attributes import (
-        get_coordinates_from_atom as aux_get,
-    )
-
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    tmp_item = to_molsysmt_Structures(item, skip_digestion=True)
-    return aux_get(
-        tmp_item,
-        indices=indices,
+    return to_molsysmt_Structures(
+        item,
+        atom_indices=indices,
         structure_indices=structure_indices,
         skip_digestion=True,
-    )
+    ).coordinates
 
 
 @arg_digest(form=form)
@@ -185,14 +180,13 @@ def get_coordinates_from_system(item, structure_indices="all", skip_digestion=Fa
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Structures.get_structural_attributes import (
-        get_coordinates_from_system as aux_get,
-    )
-
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    tmp_item = to_molsysmt_Structures(item, skip_digestion=True)
-    return aux_get(tmp_item, structure_indices=structure_indices, skip_digestion=True)
+    return to_molsysmt_Structures(
+        item,
+        structure_indices=structure_indices,
+        skip_digestion=True,
+    ).coordinates
 
 
 @arg_digest(form=form)

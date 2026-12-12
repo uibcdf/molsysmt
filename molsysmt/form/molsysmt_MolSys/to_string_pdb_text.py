@@ -149,7 +149,7 @@ def to_string_pdb_text(
     Raises
     ------
     NotCompatibleConversionError
-        If selected atoms have unknown group or chain membership, a present
+        If either selected axis is empty, atoms have unknown group or chain membership, a present
         occupancy or B-factor field has a nonfinite value, or values exceed
         PDB field capacities.
 
@@ -188,6 +188,10 @@ def to_string_pdb_text(
     else:
         selected_structures = np.asarray(structure_indices, dtype=int)
 
+    if not len(source_atom_indices) or not len(selected_structures):
+        _raise_conversion_error(
+            "coordinates", "PDB text requires at least one atom and one structure."
+        )
     atoms = item.topology.atoms.iloc[source_atom_indices]
     for membership in ("group_index", "chain_index"):
         if atoms[membership].isna().any():

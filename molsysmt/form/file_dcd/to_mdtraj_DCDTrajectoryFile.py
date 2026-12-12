@@ -18,16 +18,21 @@ def to_mdtraj_DCDTrajectoryFile(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Use 'all' to open the complete atom axis.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Use 'all' to open the complete structure axis.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     mdtraj.DCDTrajectoryFile
-        Resulting object in mdtraj.DCDTrajectoryFile form.
+        Open reader owned by the caller. Close it after use.
+
+    Raises
+    ------
+    NotImplementedMethodError
+        If a subset is requested. Convert to molsysmt.Structures to select data.
 
 
     .. versionadded:: 1.0.0
@@ -36,20 +41,11 @@ def to_mdtraj_DCDTrajectoryFile(
     from mdtraj.formats import DCDTrajectoryFile
 
     from molsysmt._private.backend_output import silence_backend_stdout
+    from molsysmt.form._whole_reader import require_whole_reader
 
-    from ..mdtraj_DCDTrajectoryFile.extract import (
-        extract as extract_mdtraj_DCDTrajectoryFile,
+    require_whole_reader(
+        atom_indices, structure_indices, method="file:dcd to mdtraj.DCDTrajectoryFile"
     )
-
-    # MDTraj announces the detected DCD variant on stdout with no way to turn it off.
+    # MDTraj announces the detected DCD variant on stdout.
     with silence_backend_stdout():
-        tmp_item = DCDTrajectoryFile(str_filename(item))
-    tmp_item = extract_mdtraj_DCDTrajectoryFile(
-        tmp_item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        copy_if_all=False,
-        skip_digestion=True,
-    )
-
-    return tmp_item
+        return DCDTrajectoryFile(str_filename(item), mode="r")

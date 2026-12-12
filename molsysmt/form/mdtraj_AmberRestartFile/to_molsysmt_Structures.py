@@ -14,7 +14,7 @@ def to_molsysmt_Structures(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Source positions (0-based), preserving repetitions and order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -23,41 +23,27 @@ def to_molsysmt_Structures(
     Returns
     -------
     molsysmt.Structures
-        Resulting object in molsysmt.Structures form.
+        Coordinates, provider time and optional cell. The MDTraj reader
+        supplies zero time when the header has no time and omits velocities.
+        Use the file:inpcrd path with OpenMM to recover stored velocities.
 
 
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt._recorda import captures_outputs, record_conversion_result
     from molsysmt.native import Structures
 
-    from . import (
-        get_box_from_system,
-        get_coordinates_from_atom,
-        get_structure_id_from_system,
-        get_time_from_system,
-    )
+    from ._read import read_fields
 
-    tmp_item = Structures()
-
-    coordinates = get_coordinates_from_atom(
-        item,
-        indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=False,
-    )
-    structure_id = get_structure_id_from_system(
-        item, structure_indices=structure_indices, skip_digestion=False
-    )
-    time = get_time_from_system(
-        item, structure_indices=structure_indices, skip_digestion=False
-    )
-    box = get_box_from_system(
-        item, structure_indices=structure_indices, skip_digestion=False
-    )
-
-    tmp_item.append(
-        structure_id=structure_id, time=time, box=box, coordinates=coordinates
-    )
-
-    return tmp_item
+    fields = read_fields(item, atom_indices, structure_indices)
+    if captures_outputs():
+        record_conversion_result(
+            "mdtraj_restart",
+            velocities="unavailable_from_reader",
+            time="provider_value_or_implicit_zero"
+            if fields["time"] is not None
+            else "absent",
+            has_box=fields["box"] is not None,
+        )
+    return Structures(**fields)

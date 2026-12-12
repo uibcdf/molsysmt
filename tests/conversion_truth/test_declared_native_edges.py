@@ -24,6 +24,9 @@ from tests.form.file_inpcrd.test_getters import EDGES as amber_coordinate_edges
 from tests.form.file_prmtop.test_openmm_reader_selection import (
     EDGES as amber_reader_edges,
 )
+from tests.form.mdtraj_AmberRestartFile.test_conversion import (
+    EDGES as mdtraj_restart_edges,
+)
 from tests.form.openmm_PDBFile.test_conversion_axes import EDGES as openmm_pdb_edges
 from tests.form.openmm_Simulation.test_runtime_exports import (
     EDGES as openmm_runtime_edges,
@@ -53,6 +56,7 @@ SELECTED_ADAPTER_EDGES = (
     | openmm_runtime_edges
     | openmm_fixer_edges
     | amber_coordinate_edges
+    | mdtraj_restart_edges
     | pdbfixer_export_edges
     | pdbfixer_mdtraj_edges
     | pdbfixer_native_edges
@@ -64,7 +68,13 @@ EXPLICIT_EDGES = {
 } - SELECTED_ADAPTER_EDGES
 # Disk/handler routes have explicit resource and schema fixtures in their own module.
 H5MSM_FORMS = {"file:h5msm", "molsysmt.H5MSMFileHandler"}
-PDB_FORMS = {"file:pdb", "string:pdb_text", "molsysmt.PDBFileHandler"}
+PDB_FORMS = {
+    "file:pdb",
+    "file:pdb.gz",
+    "string:pdb_text",
+    "molsysmt.PDBFileHandler",
+    "mdtraj.PDBTrajectoryFile",
+}
 GRO_FORMS = {
     "file:gro",
     "molsysmt.GROFileHandler",
