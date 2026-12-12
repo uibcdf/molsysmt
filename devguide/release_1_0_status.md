@@ -13,8 +13,10 @@ Simulation, Context and State exports. The
 [resident correspondence audit](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-atom-axes-and-native-routes)
 found that a nonmonotonic selection could misassign coordinates even when
 chemical preflight reported equivalence. The new controls compare each
-selected atom with its source coordinates. The inventory still has
-268 routes outside the execution profile. Independent runtime copies remain
+selected atom with its source coordinates. The [MDTraj reader audit](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-readers-and-compressed-pdb)
+also covers PDB atom correspondence, AMBER restart cells and explicit
+reader ownership. The execution profile covers 339 of 590 declared routes,
+leaving 251 outside it. Independent runtime copies remain
 open under [#71](https://git.uibcdf.org/MolI/molsysmt/issues/71).
 
 The [MDTraj HDF5 audit](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-hdf5-route-comparison)

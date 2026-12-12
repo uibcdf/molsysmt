@@ -80,6 +80,38 @@ def test_pdb_reader_selected_outputs(literal, direct, target, atoms, rows):
         assert reader.topology.n_atoms == 4 and reader.topology.n_bonds == 1
 
 
+def test_repeat_query_through_native_inventory(literal):
+    """Keep both ways of composing the PDB query against independent positions."""
+    md = pytest.importorskip("mdtraj")
+    query = dict(selection=[3, 1, 3], structure_indices=[2, 0, 2])
+    target = "molsysmt.Structures"
+    with md.formats.PDBTrajectoryFile(str(literal)) as reader:
+        direct = msm.convert(reader, to_form=target, **query)
+        full = msm.convert(reader, to_form="molsysmt.MolSys")
+        selected = msm.convert(reader, to_form="molsysmt.MolSys", **query)
+
+    # The reduced inventory [1, 3] carries the structure query already.
+    retained = msm.convert(selected, to_form=target)
+    np.testing.assert_allclose(
+        puw.get_value(retained.coordinates, to_unit="nm"),
+        XYZ[[2, 0, 2]][:, [1, 3]],
+        atol=1e-7,
+    )
+    late = msm.convert(full, to_form=target, **query)
+    remapped = msm.convert(selected, to_form=target, selection=[1, 0, 1])
+    for result in (direct, late, remapped):
+        np.testing.assert_allclose(
+            puw.get_value(result.coordinates, to_unit="nm"),
+            XYZ[[2, 0, 2]][:, [3, 1, 3]],
+            atol=1e-7,
+        )
+        np.testing.assert_allclose(
+            puw.get_value(result.box, to_unit="nm"),
+            np.repeat(BOX[None, :, :], 3, axis=0),
+            atol=1e-6,
+        )
+
+
 def test_pdb_getters_and_whole_reader_ownership(literal):
     md = pytest.importorskip("mdtraj")
     with md.formats.PDBTrajectoryFile(str(literal)) as reader:

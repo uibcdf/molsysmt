@@ -60,6 +60,16 @@ with tempfile.TemporaryDirectory() as directory:
 assert Path(automatic).is_file()
 ```
 
+## Sharing an open reader
+
+For an open MDTraj DCD reader, calling
+`msm.convert(reader, to_form="mdtraj.DCDTrajectoryFile", copy_if_all=False)`
+returns the same object. Both references share a cursor and closing either
+closes the reader. Open the path again for an independent cursor. MDTraj
+XTC, PDB and AMBER restart readers follow the same ownership rule.
+To work on a subset, request `to_form="molsysmt.Structures"` with your
+atom and structure selections.
+
 ## Copying a coordinate file and saving a selection
 
 DCD/XTC byte copies have the same lifetime rules. Selected coordinate conversion

@@ -852,3 +852,61 @@ Retain these direct adapters. The graph path through Topology alone loses
 the selected bond. MolSys supplies the complete trajectory in this example
 at higher cost. The timing sample covers a tiny resident result. It does
 not establish a memory bound for large files or general metadata fidelity.
+
+### MDTraj readers and compressed PDB
+
+On 11 December 2026, at `25ba83573`, a selected MDTraj PDB topology
+still contained all four atoms and the corresponding MolSys could have
+fewer coordinate columns than atoms. A periodic AMBER restart added an
+extra cell axis. DCD and XTC failed on an empty atom list. Some requests
+for selected readers silently opened the whole source.
+
+Profile `resident-files-v29` at `584306d22` exercises 339 of 590 declared routes through
+the registered adapters and public dispatch. The 17 additions cover five
+[gzip PDB outputs and one PDB reader opener](../../tests/conversion_truth/test_declared_pdb_edges.py),
+four [PDB reader outputs](../../tests/form/mdtraj_PDBTrajectoryFile/test_axes.py),
+three [AMBER restart outputs](../../tests/form/mdtraj_AmberRestartFile/test_conversion.py)
+and four [DCD and XTC reader routes](../../tests/conversion_truth/test_declared_trajectory_edges.py).
+The controls check the retained source positions, unit conversion, cell
+shape, missing fields, reader identity and rejection of unsupported subsets.
+The 17 additions were isolated by comparing the deferred edges at
+`25ba83573` and `584306d22`. All 20 cases passed on Linux with Python
+3.14.10. The three restart routes use separate direct and public cases,
+while the other 14 test both paths within each case. The remaining 251
+declarations still require execution profiles.
+
+For the four-atom PDB control, keep the reader open, request atoms
+`[3, 1, 3]` on the first leg only and compare public conversions.
+The direct MDTraj topology retained C2 and C4, their bond, chain A and
+integer serials and residue numbers. The route through MolSys retained
+those labels as strings. Warm medians of five calls after one warmup on
+Linux with Python 3.14.10 were 0.65 ms direct and 113.16 ms via MolSys.
+These timings describe only this fixture. For structures `[2, 0, 2]`,
+direct conversion to Structures produced shape `(3, 3, 3)` with first
+x values `[0.33, 0.27, 0.33]` nm. The route through MolSys retained atoms
+`[1, 3]` and produced shape `(3, 2, 3)`. Keep both direct adapters.
+A future shared implementation must preserve query multiplicity and
+provider identifier types where required.
+
+The [composition control](../../tests/form/mdtraj_PDBTrajectoryFile/test_axes.py)
+also tests two ways to reproduce the direct Structures result. On the same
+fixture, warm medians of five calls after one warmup were as follows.
+
+| Route | Atom query on the second leg | Matches positions and cells | Time (ms) |
+| --- | --- | --- | ---: |
+| Direct Structures | No second leg | Yes | 2.18 |
+| Selected MolSys | All retained atoms | No, two positions | 106.58 |
+| Complete MolSys | Original atoms and structures | Yes | 101.93 |
+| Selected MolSys | `[1, 0, 1]` on the retained inventory | Yes | 101.50 |
+
+Late selection materializes the full system. Remapping requires the retained
+source axis, but avoids reading the full system into the intermediate object.
+Only the latter carries the selected structure order through the first leg.
+The test checks values against the fixture without imposing a timing threshold.
+
+The same restart file supplied matching coordinates through MDTraj and
+OpenMM. MDTraj exposed time and omitted velocities. OpenMM recovered the
+velocities, omitted time and chose an equivalent periodic cell with second
+vector `b - a`. The reader cannot infer which omitted fields the original
+file contains. Recorda captures the provider limits without reopening a
+hidden source path.

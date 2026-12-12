@@ -16,8 +16,11 @@ source tag. They do not schedule another release.
 1. **Atom identity and geometry.** The first corrections cover OpenMM and
    MDTraj inventories, composed structures, selected poses and PDBFixer.
    See the [permutation experiment](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-atom-axes-and-native-routes).
-   Next extend those checks to file handlers, off-axis references, explicit
-   boxes, velocities, state-specific chemistry and reopened outputs. Include
+   The [reader comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-readers-and-compressed-pdb)
+   covers PDB, AMBER restart, DCD and XTC selections, cell vectors and
+   the limits of velocity retrieval. Next check PDB exports to OpenMM and
+   PDBFixer against the native route, including off-axis references,
+   state-specific chemistry and reopened outputs. Include
    empty axes and a negative control with swapped positions under unchanged
    atom labels. Track execution and semantic fidelity separately.
 2. **Conversion architecture.** Evaluate a native hub before writing a new

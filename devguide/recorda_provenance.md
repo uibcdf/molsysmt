@@ -105,6 +105,15 @@ Independent Structures queries can repeat atoms and use their requested
 order. The [HDF5 tests](../tests/form/mdtraj_HDF5TrajectoryFile/test_selected_fields.py)
 check the recorded axes and the actual values.
 
+The [MDTraj PDB reader](../tests/form/mdtraj_PDBTrajectoryFile/test_axes.py)
+uses the same `mdtraj_inventory` evidence when constructing a selected
+topology. The [restart control](../tests/form/mdtraj_AmberRestartFile/test_conversion.py)
+checks the `mdtraj_restart` facts on the conversion leg. The field
+`has_box` reports cell availability. A time labelled
+`provider_value_or_implicit_zero` cannot distinguish an absent header
+time from a stored zero. Velocities labelled `unavailable_from_reader`
+may still be present in the original restart file.
+
 `openmm_snapshot` records the simulation step, the position and velocity
 flags of the State and the fields carried by the target. For example, XYZ
 can deliver positions from a State that also contains velocities.

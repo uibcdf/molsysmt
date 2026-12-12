@@ -25,6 +25,12 @@ median elapsed time after warmup and a separate Python allocation peak.
 Backend allocations and process RSS need separate measurements.
 See the [execution report](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-atom-axes-and-native-routes).
 
+When a query repeats atoms and the intermediate inventory keeps each
+atom once, also try selecting on the final leg or projecting the original
+query into the retained positions. The [PDB comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-readers-and-compressed-pdb)
+checks both alternatives. Apply each structure selection exactly once.
+Check the cost of materializing unselected data before adopting late selection.
+
 Prefer a shared native implementation when both legs preserve the contract
 and resource costs are acceptable. Direct adapters can delegate to an
 existing inventory or engine operation. Keep them for measured cost,
@@ -662,6 +668,31 @@ This reduced contract does not claim that conversion back to an open reader
 object can materialize arbitrary subsets without creating a new file. Writing,
 append behavior, and reader-object subset materialization require separate
 conversion edges and tests before they become contractual.
+
+### Whole readers and selected coordinates
+
+Open an MDTraj PDB, DCD or XTC reader from a path only for the complete
+source. Native PDB handlers opened from paths, gzip files or PDB text also
+require both axes to be complete. A selection belongs on the conversion to
+a data object. PDB text serialization needs at least one atom and one
+structure. A same-form conversion of an open MDTraj PDB, AMBER restart,
+DCD or XTC reader can share the reader with `copy_if_all=False`. Reopen
+the source for independent ownership. The caller closes each reader once.
+
+The MDTraj PDB reader uses the same source positions for the selected
+topology and its coordinates in MolSys. It retains each atom once in source
+order. Direct conversion to Structures retains the requested positions in
+query order, including repeats. DCD and XTC coordinate queries with an empty
+atom list retain the selected structure count and available per-structure
+series. The provider needs a nonempty atom list to decode those structures,
+so the iterator reads a single atom and returns a zero-width slice.
+
+The MDTraj AMBER restart reader supplies one structure with an optional
+cell. Normalize the cell once and align it with the requested structure
+positions. Its time can be an implicit zero and it does not expose stored
+velocities. The OpenMM-backed `file:inpcrd` path can recover velocities
+but omits time. See the [reader comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-readers-and-compressed-pdb)
+before substituting one route for another.
 
 ### Group-name and analysis fidelity
 
