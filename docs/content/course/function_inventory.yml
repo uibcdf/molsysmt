@@ -1,3 +1,9 @@
+molsysmt.structure.get_circular_statistics:
+  name: "msm.structure.get_circular_statistics"
+  first_introduced_in: "Common_Core/16_Structural_Operations.ipynb"
+  summary: "Summarizes one periodic angle series with its effective denominator."
+  doc_ref: "{func}`molsysmt.structure.get_circular_statistics`"
+
 molsysmt.structure.get_steric_overlaps:
   name: "msm.structure.get_steric_overlaps"
   first_introduced_in: "Common_Core/16_Structural_Operations.ipynb"

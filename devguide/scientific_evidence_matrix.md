@@ -195,6 +195,7 @@ after reviewing each operation's claim and available evidence.
 - `molsysmt.physchem.get_water_sites`
 - `molsysmt.physchem.normalize_aromatic_bond_orders`
 - `molsysmt.structure.get_alpha_carbon_chirality`
+- `molsysmt.structure.get_circular_statistics`
 - `molsysmt.structure.get_distance_clusters`
 - `molsysmt.structure.get_least_squares_plane`
 - `molsysmt.structure.get_pairwise_rmsd`

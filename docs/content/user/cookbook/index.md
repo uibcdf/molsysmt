@@ -17,6 +17,7 @@ Each recipe combines multiple MolSysMT tools and demonstrates how to interface w
 | **{doc}`tpsa_descriptors`** | Exporting unit-aware molecular TPSA with source indices and provenance. |
 | **{doc}`exporting_bulkiness`** | Exporting selected reference bulkiness with explicit area units. |
 | **{doc}`weighting_pca`** | Checking weighted covariance, squared-length units and principal-component projections. |
+| **{doc}`summarizing_torsions`** | Summarizing each backbone torsion with weights on the structure axis. |
 | **{doc}`comparing_sequence_source_groups`** | Comparing sequence letters with their original molecular group indices. |
 | **{doc}`symmetry_pose_rmsd`** | Comparing ligand poses with declared chemical symmetry and a preserved positional baseline. |
 | **{doc}`reconstructing_terminal_segments`** | Restoring a known sequence from one peptide flank and retaining coordinate lineage. |
@@ -58,6 +59,7 @@ Each recipe combines multiple MolSysMT tools and demonstrates how to interface w
    comparing_sequence_source_groups.md
    delivering_coordinates.md
    weighting_pca.md
+   summarizing_torsions.md
    exporting_bulkiness.md
    tpsa_descriptors.md
    molecular_descriptors.md

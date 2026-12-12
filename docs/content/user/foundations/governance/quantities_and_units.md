@@ -76,6 +76,14 @@ For a numerical calculation requiring radians, use
 degrees, use `puw.convert(angles, to_unit='degrees')`. See
 {ref}`Tutorial_Get_dihedral_angles` for examples with molecular structures.
 
+Periodicity matters when you combine angles. A torsion at +179° is only
+2° from one at −179°. Their circular mean is half a turn.
+{func}`molsysmt.structure.get_circular_statistics` accepts explicit degrees
+or radians and returns the direction in the active angular unit. Its mean
+resultant length is dimensionless and stays the same under unit conversion.
+See {ref}`Tutorial_Get_circular_statistics` for missing measurements and
+directions that cancel.
+
 {func}`molsysmt.pbc.get_lengths_and_angles_from_box` standardizes both returned
 quantities: edge lengths follow the standard-length unit, and angles follow
 the standard-angle unit. Input box units do not fix the output length unit.

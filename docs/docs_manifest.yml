@@ -419,6 +419,10 @@ sections:
         index_agents_file: docs/content/user/tools/structure/index.AGENTS.md
         status: in_progress
         pages:
+          - name: get_circular_statistics
+            file: docs/content/user/tools/structure/get_circular_statistics.md
+            agents_file: docs/content/user/tools/structure/get_circular_statistics.md.AGENTS.md
+            description: Circular mean direction, concentration and effective coverage for one torsion.
           - name: get_secondary_structure
             file: docs/content/user/tools/structure/get_secondary_structure.ipynb
             agents_file: docs/content/user/tools/structure/get_secondary_structure.ipynb.AGENTS.md
@@ -1193,6 +1197,11 @@ sections:
         file: docs/content/user/cookbook/copying_disk_systems.md
         agents_file: docs/content/user/cookbook/copying_disk_systems.md.AGENTS.md
         description: Independent automatic/persistent snapshots, default H5MSM 1.0 versus byte-preserving copying, source-safe coordinate extraction, native edits and explicit form/lifetime limits.
+        status: reviewed
+      - name: summarizing_torsions
+        file: docs/content/user/cookbook/summarizing_torsions.md
+        agents_file: docs/content/user/cookbook/summarizing_torsions.md.AGENTS.md
+        description: Applying weights on the structure axis independently for each backbone torsion.
         status: reviewed
       - name: weighting_pca
         file: docs/content/user/cookbook/weighting_pca.md

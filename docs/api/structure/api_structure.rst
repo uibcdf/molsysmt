@@ -13,6 +13,7 @@ API Structure
    flip
    get_angles
    get_center
+   get_circular_statistics
    get_contacts
    get_dihedral_angles
    get_distances

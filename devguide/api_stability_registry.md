@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 197 |
+| experimental | 198 |
 | outside-contract | 13 |
 | deprecated lifecycle | 0 |
 
@@ -148,6 +148,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.structure.get_alpha_carbon_chirality` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_angles` | stable | active | pre-1.0 |
 | `molsysmt.structure.get_center` | stable | active | pre-1.0 |
+| `molsysmt.structure.get_circular_statistics` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_contacts` | stable | active | pre-1.0 |
 | `molsysmt.structure.get_dihedral_angles` | stable | active | pre-1.0 |
 | `molsysmt.structure.get_distance_clusters` | experimental | active | pre-1.0 |

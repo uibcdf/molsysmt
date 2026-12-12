@@ -1,6 +1,34 @@
 """Check real public declarations, unreceived routes and compatibility aliases."""
 
+import json
+from pathlib import Path
+
 from devtools.scripts.audit_molsysviewer_tools_api import collect_inventory
+
+# Reviewed native additions awaiting independent facade receiving. Keep the
+# original #695 scope separate and require review for any change in either set.
+_NATIVE_EXPERIMENTS = {
+    "build.model_terminal_segment": "primary",
+    "build.sample_side_chain_rotamers": "primary",
+    "molecular_mechanics.compare_amber_parameter_inheritance": "explicit_inputs",
+    "molecular_mechanics.import_amber_model": "primary",
+    "structure.get_alpha_carbon_chirality": "primary",
+    "structure.get_circular_statistics": "explicit_inputs",
+    "structure.get_steric_overlaps": "primary",
+    "topology.assess_sequence_alignment_region": "primary",
+    "topology.get_invariant_sequence_pairs": "primary",
+}
+
+
+def test_pending_native_experiments_keep_their_reviewed_input_and_stability_contracts():
+    registry = Path(__file__).resolve().parents[1] / "data/public_api_stability.json"
+    symbols = json.loads(registry.read_text(encoding="utf-8"))["symbols"]
+    rows = {row["path"]: row for row in collect_inventory()["functions"]}
+    for path, kind in _NATIVE_EXPERIMENTS.items():
+        assert symbols[f"molsysmt.{path}"]["stability"] == "experimental"
+        assert rows[path]["declaration_status"] == "callable_unqualified"
+        assert rows[path]["input_kind"] == kind
+        assert not rows[path]["exposed"]
 
 
 def test_pbc_inventory_exposes_native_triclinic_box_reduction():
@@ -107,18 +135,24 @@ def test_inventory_records_real_complete_and_missing_public_routes():
     assert rows["build.make_water_box"]["input_kind"] == "explicit_inputs"
     assert rows["build.add_ions"]["exposed"]
     assert rows["build.add_ions"]["input_kind"] == "primary"
-    # MolSysMT 0.24.0 defers these Build routes under Forgejo issue #695.
-    assert inventory["modules"]["build"]["missing"] == [
-        "build.add_missing_residues",
-        "build.get_missing_residue_coordinates_from_template",
-        "build.model_missing_loop",
-    ]
+    # Check each full list, including gaps predating the native additions.
+    for scope, existing in {
+        "build": [
+            "build.add_missing_residues",
+            "build.get_missing_residue_coordinates_from_template",
+            "build.model_missing_loop",
+        ],
+        # The original document can declare a construct absent from the scene.
+        "topology": ["topology.get_deposited_sequence"],
+        "structure": [],
+        "molecular_mechanics": [],
+    }.items():
+        additions = [
+            path for path in _NATIVE_EXPERIMENTS if path.startswith(scope + ".")
+        ]
+        assert inventory["modules"][scope]["missing"] == sorted(existing + additions)
     assert rows["build.assess_protonation"]["exposed"]
     assert rows["build.assess_protonation"]["input_kind"] == "primary"
-    # The construct declaration belongs to the original document, which a scene can lack.
-    assert inventory["modules"]["topology"]["missing"] == [
-        "topology.get_deposited_sequence"
-    ]
     assert rows["topology.get_atom_name_correspondence"]["input_kind"] == "primary"
     assert inventory["modules"]["physchem"]["missing"] == []
     assert rows["physchem.get_chemical_template"]["exposed"]
@@ -295,7 +329,6 @@ def test_inventory_records_real_complete_and_missing_public_routes():
     }.items():
         assert rows[path]["exposed"]
         assert rows[path]["input_kind"] == kind
-    assert inventory["modules"]["structure"]["missing"] == []
     assert inventory["modules"]["chemical_states"]["missing"] == []
     assert (
         rows["hbonds.get_buch_hbonds"]["implementation"]

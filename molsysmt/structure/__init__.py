@@ -15,6 +15,7 @@ from .rotate import rotate
 from .get_rotation_matrix_from_axis_angle import get_rotation_matrix_from_axis_angle
 from .flip import flip
 from .get_angles import get_angles
+from .get_circular_statistics import get_circular_statistics
 from .get_dihedral_angles import get_dihedral_angles
 from .set_dihedral_angles import set_dihedral_angles
 from .shift_dihedral_angles import shift_dihedral_angles

@@ -54,6 +54,7 @@ capture policy for inputs, outputs and profiles.
 
 | Boundary | Profile | What the record owns |
 | --- | --- | --- |
+| `structure.get_circular_statistics` | `circular_statistics` | Mean unit vector method, input angle unit, weighting flag, sample counts, effective weight sum, cancellation tolerance, status and resultant length. The mean direction is a PyUnitWizard quantity record when defined. Keep source observations and weights for replay. |
 | `convert` | `molecular_conversion` | The adapter route and resolved axes, including the source form and selected structure of a companion cell imported into PDBFixer. Resident OpenMM and MDTraj inventories record the retained axis when selected. Native PDBFixer export records the position source and counts of restored and parser-only bonds. OpenMM runtime exports record snapshot fields and object ownership. CIF evidence includes declared and inferred connectivity and the TPO reference and discrepancies when used. |
 | `extract` | `molecular_extraction` | The resolved source selections and any delegated conversion. |
 | `merge` | `molecular_merge` | Input occurrence order, ID policy and native atom, group, chain, molecule and structure mappings. The journal covers up to 32 occurrences, with counts for maps larger than 128 pairs and for unassigned memberships. Other form combinations mark maps unsupported. |

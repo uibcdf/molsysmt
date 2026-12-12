@@ -14,6 +14,7 @@
 | [Get contacts](get_contacts.ipynb) | Getting the contact matrix of specific elements of a molecular system or two different molecular systems |
 | [Measure steric overlaps](get_steric_overlaps.md) | Measuring radius overlaps with explicit exclusions and bounded witnesses |
 | [Get dihedral angles](get_dihedral_angles.ipynb) | Getting the dihedral angles of a molecular system |
+| [Summarize periodic angles](get_circular_statistics.md) | Measuring the mean direction and concentration of one torsion series |
 | [Distance-family contracts](distance_family.md) | Keeping endpoints, weights, indices and result storage aligned |
 | [Get distances](get_distances.ipynb) | Getting the distance between specific elements of a molecular system or two different molecular systems |
 | [Get vectors](get_vectors.ipynb) | Computing directed vectors between atoms or centers across aligned structure selections |
@@ -55,6 +56,7 @@
    get_contacts.ipynb
    get_steric_overlaps.md
    get_dihedral_angles.ipynb
+   get_circular_statistics.md
    distance_family.md
    get_distances.ipynb
    get_vectors.ipynb

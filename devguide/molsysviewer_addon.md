@@ -68,6 +68,23 @@ This is not a promise that Studio mirrors every public MolSysMT function.
 Viewer owns its GUI, sessions, selections, scene state and reconciliation API;
 MolSysMT owns the scientific operation and molecular data fidelity.
 
+## Native operations awaiting add-on review
+
+The [inventory test](../devtools/tests/test_molsysviewer_tools_api_inventory.py)
+checks the exact unexposed paths against the real provider and add-on. The
+three outstanding Build calls in [#695](https://git.uibcdf.org/MolI/molsysmt/issues/695)
+remain under that review. The following experimental additions are available
+through MolSysMT directly. Each row identifies what a future add-on review
+needs to check before moving a path into the exposed inventory.
+
+| Native paths | Evidence needed for delegation |
+| --- | --- |
+| `build.model_terminal_segment`, `build.sample_side_chain_rotamers` | Preserve reference coordinates, movement permissions, independent candidates, maps and rejection diagnostics. |
+| `topology.assess_sequence_alignment_region`, `topology.get_invariant_sequence_pairs` | Preserve both original group axes, the alignment budget and inconclusive outcomes. |
+| `structure.get_alpha_carbon_chirality`, `structure.get_steric_overlaps` | Check selected structures, group identity, effective chemical state where applicable, missing evidence and bounded witnesses. |
+| `structure.get_circular_statistics` | Accept explicit measurements and weights without injecting a scene. Test the wrap boundary, missing values, cancellation and output units. MolSysViewer chooses the displayed observations. |
+| `molecular_mechanics.import_amber_model`, `molecular_mechanics.compare_amber_parameter_inheritance` | Check the source carrier on import, explicit models on comparison, map identity, parameter mismatches and optional engines. |
+
 ## Studio module navigation
 
 The `molsysmt` workspace appears as **MolSysMT** in **Studio → Add-ons**
