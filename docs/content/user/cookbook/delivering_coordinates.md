@@ -132,6 +132,17 @@ fixer = msm.convert(
 )
 ```
 
+## Keeping one PDB pose in MOL2
+
+Select a single structure and write a new file. For a source inventory
+selection such as `[5, 3, 4, 5]`, emitted atoms 1, 2 and 3 refer to source
+positions 3, 4 and 5. Use `return_recorda=True` to inspect the retained
+positions. An MDAnalysis PDB parser itself always opens the whole file.
+
+MOL2 export through ParmEd can include inferred connectivity. Inspect the
+resulting labels, bond orders and charges before using it as chemical input.
+To retain the original MOL2 bytes use a whole-file copy.
+
 ## Mapping AMBER particles
 
 For an already parameterized AMBER model, use the returned
@@ -141,6 +152,42 @@ retains its original structure index.
 For a partner supplied as another AMBER file, check parameter inheritance
 against the imported reference model before computing energy differences.
 See {ref}`Mapped AMBER import <Tutorial_Import_Amber_Model>`.
+
+## Testing a mapped torsion
+
+In this small example an atom permutation puts hydrogens last. The peptide
+junction supplies the atom quartet and the parameterized model supplies the
+forward map. The example chooses a target of 180°. Its suitability for any
+particular peptide requires an independent assessment.
+
+```python
+import openmm
+import molsysmt as msm
+
+molsys = msm.build.build_peptide("AceAlaGlyNme")
+heavy = msm.select(molsys, 'atom_type != "H"')
+hydrogens = msm.select(molsys, 'atom_type == "H"')
+molsys = msm.permute_atoms(molsys, [*heavy, *hydrogens])
+junction = msm.build.assess_peptide_junctions(molsys, [(1, 2)])
+model = msm.third_party.openmm.build_parameterized_system(
+    molsys, {1: "ALA", 2: "GLY"}, constraints=None
+)
+system = model["system"]
+result = msm.third_party.openmm.forces.build_dihedral_restraint(
+    molsys, system.getNumParticles(), junction["atom_quartets"],
+    "180 degrees", "5 kJ/mol", force_group=30, return_report=True,
+    atom_to_particle=model["report"]["atom_map"]["source_to_output_atom_indices"],
+)
+trial = openmm.XmlSerializer.deserialize(openmm.XmlSerializer.serialize(system))
+assert all(force.getForceGroup() != 30 for force in trial.getForces())
+trial.addForce(result["force"])
+assert trial.getNumForces() == system.getNumForces() + 1
+```
+
+Use the model coordinates in particle order for both systems. Query
+`groups={30}` in the trial Context to isolate the added energy. A separate
+Context built from `system` measures the physical energy at the same
+coordinates. Save `result["report"]` alongside the chosen targets.
 
 ## Assigning a coordinate quantity
 

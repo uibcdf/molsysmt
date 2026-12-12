@@ -18,9 +18,17 @@ also covers PDB atom correspondence, AMBER restart cells and explicit
 reader ownership. On 12 December the [OpenMM and PDBFixer audit](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#pdb-paths-to-openmm-and-pdbfixer)
 reproduced an atom mismatch when PDB models had different record orders.
 The direct path now checks correspondence and the native reader can
-match reordered sites. The execution profile includes 343 of 590 declared
-routes, leaving 247 outside it. Independent runtime copies remain
+match reordered sites. The [MDAnalysis and MOL2 checks](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdanalysis-pdb-parser-and-mol2-exports)
+extend correspondence checks to two more readers and verify periodic MOL2
+reopening. The execution profile includes 355 of 590 declared routes,
+leaving 235 outside it. Independent runtime copies remain
 open under [#71](https://git.uibcdf.org/MolI/molsysmt/issues/71).
+
+[Mapped periodic torsions](https://git.uibcdf.org/MolI/molsysmt/issues/742)
+landed in `48a62d644`. [Reference tests](../tests/third_party/openmm/forces/test_build_dihedral_restraint.py)
+check sign, analytical forces, the parameterized particle map, spatial
+periodicity and the independent physical system. Praxis owns the restraint release
+schedule and comparison after removing the temporary restraint.
 
 The [MDTraj HDF5 audit](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-hdf5-route-comparison)
 also found failures on repeated and empty atom axes and cell drift during

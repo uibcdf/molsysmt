@@ -751,6 +751,15 @@ and the public conversion/preflight documentation for boundaries and evidence.
 `MDAnalysis.Universe`, `MDAnalysis.AtomGroup`, and `MDAnalysis.Topology` are
 Tier 1 interoperability forms within an explicit, target-aware scope:
 
+- `MDAnalysis.topology.PDBParser` refers to a complete filename. Copying
+  the parser retains the filename. Both topology projections parse only the
+  inventory and reject structure requests. MolSys projection closes its
+  temporary Universe after gathering the requested models. MDAnalysis and
+  ParmEd PDB coordinate routes check ordered model records before reading
+  local files. Repeated atom indices collapse in source order for these
+  inventory projections. The raw MDAnalysis topology subset requires at
+  least one atom.
+
 - `MDAnalysis.Topology` represents topology only. Atom subsets are
   materialized without structures; a structure request is rejected.
 - `MDAnalysis.Universe` delivers its available topology together with
@@ -967,6 +976,15 @@ chemical contracts:
   coordinates, optional box, partial charges, bond IDs, aromatic `ar`, and
   fractional amide `am` order. Unsupported bond tokens and multi-record files
   fail explicitly.
+- A whole-file MOL2 copy preserves source bytes. Selected MOL2 output
+  through ParmEd writes one pose to a new path. The default selects pose
+  zero. Explicit multi-pose exports fail. Atoms and groups are numbered
+  from one. Untyped atoms use element labels and all-zero charges yield
+  `NO_CHARGES`. Bond orders come from ParmEd, including possible inference
+  for PDB inputs. A numeric order outside 1–4, 1.25 and 1.5 is rejected.
+  On read, the periodic cell has an explicit structure axis. Coordinate
+  projections preserve repeated positions, inventories use file order.
+
 - PSF uses OpenMM as its parser and preserves source string IDs, chemical atom
   types inferred by the parser, CHARMM force-field atom types, partial charges,
   hierarchy, and complete explicit covalent connectivity. Ordinary PSF

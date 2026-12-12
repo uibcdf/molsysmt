@@ -20,8 +20,10 @@ source tag. They do not schedule another release.
    covers PDB, AMBER restart, DCD and XTC selections, cell vectors and
    the limits of velocity retrieval. [PDB paths to OpenMM and PDBFixer](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#pdb-paths-to-openmm-and-pdbfixer)
    now include reordered records, empty axes, retained labels, compiled
-   parameters and reopened H5MSM data. Next compare the PDB parser in
-   MDAnalysis and MOL2 exports with their native alternatives. Continue
+   parameters and reopened H5MSM data. The [MDAnalysis and MOL2 comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdanalysis-pdb-parser-and-mol2-exports)
+   covers the whole parser, selected inventories and a single periodic pose.
+   Next compare the five remaining MOL2 targets (PDB, MDTraj and OpenMM)
+   with the native route, checking atom types and fractional orders. Continue
    with off-axis references, state-specific chemistry and independent
    checks for coordinates exchanged under unchanged labels. Track execution
    and semantic fidelity separately.

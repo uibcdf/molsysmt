@@ -958,3 +958,44 @@ shared OpenMM construction path. A native intermediate remains useful for
 matching sites before projection. Reassess a replacement with deposited
 annotations, provider-specific connectivity and larger inputs. The timings
 describe these fixtures only.
+
+### MDAnalysis PDB parser and MOL2 exports
+
+Profile `resident-files-v31` at `df66c25eb` adds 12 direct and public
+controls. They cover the PDB parser and its four destinations, PDB and
+ParmEd exports to MOL2, and MOL2 to itself, ParmEd and three native forms.
+355 of 590 declared edges are in the executable profile. 235 remain outside.
+The focused run passed 417 tests with one optional PyTraj skip on Linux
+and Python 3.14. These counts measure different populations.
+
+- [Parser checks](../../tests/form/MDAnalysis_topology_PDBParser/test_pdbparser_conversion.py)
+  exercise parser borrowing boundaries, source IDs, two induced bonds and
+  coordinate rows 2 and 0. A changed serial in model 2 invalidates positional
+  projection. Recorda retains the actual atom positions. A failed selection
+  closes the temporary reader.
+- [MOL2 checks](../../tests/form/file_mol2/test_mol2_conversion.py) verify
+  a 2 × 3 × 4 nm cell, one selected pose, repeated coordinate columns,
+  caffeine types, charges and amide orders. A failed writer leaves no
+  incomplete file. An unsupported fractional order fails before publication.
+
+The two-water fixture uses serials 10–12 and 20–22. The selected inventory
+`[5, 3, 4, 5]` previously gave four MDAnalysis atoms with a disconnected
+duplicate. The parser now returns three atoms with serials 20–22. The
+native PDB reader requires unique inventory positions, so the timing
+comparison used `[3, 4, 5]` and requested structures `[2, 0]` for MolSys.
+Values below are medians of 11 local calls after one warm-up per route
+on 12 December 2026. The parser was constructed before timing. File
+publication is included and cleanup excluded.
+
+| Output | First route, ms | Second route, ms | Observed agreement |
+| --- | ---: | ---: | --- |
+| Native Topology from parser | parse directly 96.76 | via MolSys 101.88 | Atom IDs and types |
+| Native MolSys | native PDB path 150.12 | MDAnalysis parser 99.28 | Selected IDs, two bonds and oxygen x coordinates 0.9 and 0.5 nm |
+| MOL2 from PDB model 2 | direct 140.77 | explicit ParmEd intermediate 136.10 | Identical bytes |
+
+Keep the parser for filename ownership and topology-only use. The two
+MOL2 routes already use one writer. A detour through native MolSys and
+ParmEd rejected the same PDB with unknown bond orders. The direct ParmEd
+reader supplies its own numeric orders. Substituting either chemistry
+policy for the other would change the result. These small timings do
+not establish throughput or justify an automatic routing change.

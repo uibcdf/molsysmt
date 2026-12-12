@@ -81,6 +81,26 @@ The proposals for common contributor guidance and wider adoption are
 [MolI #101](https://git.uibcdf.org/MolI/MolI/issues/101) and
 [MolSysSuite #139](https://git.uibcdf.org/MolI/MolSysSuite/issues/139).
 
+### Reading PDB and MOL2 projections
+
+For MDAnalysis, compare `mdanalysis_inventory.source_atom_indices` with
+`pdb_projection.source_structure_indices`. MOL2 exports record the retained
+`parmed_inventory` and `mol2_projection` with the selected pose, numbering,
+number of element fallbacks, charge convention, bond provider and cell
+presence. PDB inputs also identify ParmEd as the connectivity provider.
+
+### Checking detached torsions
+
+`third_party.openmm.forces.build_dihedral_restraint` uses the
+`molecular_mechanics` profile. The `dihedral_restraint` output records
+the method, signed angle convention, amplitude, mapping mode, counts, spatial
+periodicity, force group and software. Up to 32 terms include the ordered
+axes and targets. For all sizes `terms_sha256` hashes the source quartets,
+particle quartets and target radians, in that order, as C-order little-endian
+int64, int64 and float64 arrays. Keep the complete `return_report=True` result
+under `report` for replay. Construction does not establish that a caller
+attached the force or used it during minimization.
+
 ### Inspecting OpenMM conversions
 
 For a PDB path, compare the requested `adapter_indices` with
