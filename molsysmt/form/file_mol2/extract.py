@@ -1,12 +1,9 @@
-from depdigest import dep_digest
-
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import NotImplementedMethodError
 from molsysmt._private.variables import is_all
 
 
 @arg_digest(form="file:mol2")
-@dep_digest("parmed")
 def extract(
     item,
     atom_indices="all",
@@ -16,7 +13,7 @@ def extract(
     skip_digestion=False,
 ):
     """
-    Extracting a subset of elements or structures from form file:mol2.
+    Copying or borrowing an entire MOL2 file without parsing it.
 
 
     Parameters
@@ -24,13 +21,14 @@ def extract(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Only 'all' is supported for a byte-preserving file copy.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Only 'all' is supported for a byte-preserving file copy.
     output_filename : str or pathlib.Path, default=None
         Output file path for serialization.
-    copy_if_all : object, default=True
-        Argument copy_if_all.
+    copy_if_all : bool, default=True
+        Create an independent session file when no destination is supplied.
+        False without a destination returns the source path.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -43,15 +41,13 @@ def extract(
     .. versionadded:: 1.0.0
     """
 
-    if output_filename is None:
-        output_filename = item
+    if not (is_all(atom_indices) and is_all(structure_indices)):
+        raise NotImplementedMethodError(
+            method="serializing a MOL2 subset",
+            message="Convert to parmed.Structure and export one selected structure to a new MOL2 file.",
+        )
+    if output_filename is None and not copy_if_all:
+        return item
+    from .copy import copy
 
-    if is_all(atom_indices) and is_all(structure_indices):
-        if copy_if_all or (output_filename != item):
-            raise NotImplementedMethodError()
-
-        else:
-            raise NotImplementedMethodError()
-
-    else:
-        raise NotImplementedMethodError()
+    return copy(item, output_filename=output_filename, skip_digestion=True)

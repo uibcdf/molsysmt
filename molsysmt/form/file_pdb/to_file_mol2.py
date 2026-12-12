@@ -1,7 +1,10 @@
+from depdigest import dep_digest
+
 from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="file:pdb")
+@dep_digest("parmed")
 def to_file_mol2(
     item,
     atom_indices="all",
@@ -18,11 +21,11 @@ def to_file_mol2(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Retain unique atoms in source topology order. MOL2 numbers them from one.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Supply one structure index. The default 'all' exports the first structure.
     output_filename : str or pathlib.Path, default=None
-        Output file path for serialization.
+        New .mol2 file to publish after writing the complete record.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -31,6 +34,13 @@ def to_file_mol2(
     file:mol2
         Resulting object in file:mol2 form.
 
+
+    Notes
+    -----
+    The file represents one ParmEd structure. Missing atom types fall back
+    to element labels. Bond orders describe the ParmEd model, including any
+    inferred connectivity. All-zero charges become NO_CHARGES. This export
+    does not assign Tripos hybridization or parameterize a molecule.
 
     .. versionadded:: 1.0.0
     """
@@ -42,6 +52,15 @@ def to_file_mol2(
     from .to_parmed_Structure import to_parmed_Structure
 
     tmp_item = to_parmed_Structure(item, skip_digestion=True)
+    from molsysmt._private.variables import is_all
+
+    from ._model_records import record_projection
+
+    record_projection(
+        "parmed.Structure",
+        [0] if is_all(structure_indices) else structure_indices,
+        connectivity="parmed_pdb_reader",
+    )
     tmp_item = parmed_Structure_to_file_mol2(
         tmp_item,
         atom_indices=atom_indices,

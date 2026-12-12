@@ -14,7 +14,7 @@ def to_molsysmt_Structures(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Coordinate columns in request order, including repeated positions.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -35,13 +35,10 @@ def to_molsysmt_Structures(
 
     from .to_molsysmt_MolSys import to_molsysmt_MolSys
 
-    tmp_item = to_molsysmt_MolSys(
-        item,
+    native = to_molsysmt_MolSys(item, skip_digestion=True)
+    return molsysmt_MolSys_to_molsysmt_Structures(
+        native,
         atom_indices=atom_indices,
         structure_indices=structure_indices,
-        skip_digestion=True,
+        skip_digestion=False,
     )
-
-    tmp_item = molsysmt_MolSys_to_molsysmt_Structures(tmp_item, skip_digestion=True)
-
-    return tmp_item

@@ -69,7 +69,7 @@ def to_pdbfixer_PDBFixer(
     from molsysmt._private.variables import is_all
 
     from ..pdbfixer_PDBFixer.extract import extract as extract_pdbfixer_PDBFixer
-    from ._openmm_models import checked_records, record_projection
+    from ._model_records import checked_records, record_projection
 
     if is_all(structure_indices):
         model = 0

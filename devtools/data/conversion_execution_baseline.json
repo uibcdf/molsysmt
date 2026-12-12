@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v30",
+  "profile": "resident-files-v31",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -91,15 +91,6 @@
     "mdtraj.XTCTrajectoryFile"
   ],
   "accepted_unexecuted_edges": {
-    "MDAnalysis.topology.PDBParser": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "MDAnalysis.Topology",
-        "MDAnalysis.topology.PDBParser",
-        "molsysmt.MolSys",
-        "molsysmt.Topology"
-      ]
-    },
     "XYZ": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -180,16 +171,11 @@
     "file:mol2": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "file:mol2",
         "file:pdb",
         "mdtraj.Topology",
         "mdtraj.Trajectory",
-        "molsysmt.MolSys",
-        "molsysmt.Structures",
-        "molsysmt.Topology",
         "openmm.Modeller",
-        "openmm.Topology",
-        "parmed.Structure"
+        "openmm.Topology"
       ]
     },
     "file:molsys_yaml": {
@@ -203,8 +189,6 @@
     "file:pdb": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "MDAnalysis.topology.PDBParser",
-        "file:mol2",
         "pytraj.Topology",
         "pytraj.Trajectory"
       ]
@@ -478,7 +462,6 @@
     "parmed.Structure": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "file:mol2",
         "file:psf",
         "parmed.GromacsTopologyFile"
       ]
@@ -606,6 +589,22 @@
   },
   "explicit_edges": [
     [
+      "MDAnalysis.topology.PDBParser",
+      "MDAnalysis.Topology"
+    ],
+    [
+      "MDAnalysis.topology.PDBParser",
+      "MDAnalysis.topology.PDBParser"
+    ],
+    [
+      "MDAnalysis.topology.PDBParser",
+      "molsysmt.MolSys"
+    ],
+    [
+      "MDAnalysis.topology.PDBParser",
+      "molsysmt.Topology"
+    ],
+    [
       "file:bcif",
       "file:bcif"
     ],
@@ -692,6 +691,34 @@
     [
       "file:inpcrd",
       "openmm.AmberInpcrdFile"
+    ],
+    [
+      "file:mol2",
+      "file:mol2"
+    ],
+    [
+      "file:mol2",
+      "molsysmt.MolSys"
+    ],
+    [
+      "file:mol2",
+      "molsysmt.Structures"
+    ],
+    [
+      "file:mol2",
+      "molsysmt.Topology"
+    ],
+    [
+      "file:mol2",
+      "parmed.Structure"
+    ],
+    [
+      "file:pdb",
+      "MDAnalysis.topology.PDBParser"
+    ],
+    [
+      "file:pdb",
+      "file:mol2"
     ],
     [
       "file:pdb",
@@ -936,6 +963,10 @@
     [
       "openmm.Topology",
       "pdbfixer.PDBFixer"
+    ],
+    [
+      "parmed.Structure",
+      "file:mol2"
     ],
     [
       "pdbfixer.PDBFixer",

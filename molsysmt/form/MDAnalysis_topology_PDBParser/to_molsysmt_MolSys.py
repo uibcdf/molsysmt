@@ -17,7 +17,7 @@ def to_molsysmt_MolSys(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Retain unique atoms in source topology order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -34,15 +34,27 @@ def to_molsysmt_MolSys(
 
     from MDAnalysis import Universe
 
+    from molsysmt._private.resident_inventory import retained_atoms
+    from molsysmt.form.file_pdb._model_records import (
+        check_model_order,
+        record_projection,
+    )
     from molsysmt.form.MDAnalysis_Universe.to_molsysmt_MolSys import (
         to_molsysmt_MolSys as MDAnalysis_Universe_to_molsysmt_MolSys,
     )
 
-    tmp_item = Universe(item.filename)
-
-    return MDAnalysis_Universe_to_molsysmt_MolSys(
-        tmp_item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
-    )
+    check_model_order(item.filename)
+    source = Universe(item.filename)
+    try:
+        atoms = retained_atoms(
+            source._topology, atom_indices, to_molsysmt_MolSys, provider="mdanalysis"
+        )
+        record_projection("MDAnalysis.Universe", structure_indices)
+        return MDAnalysis_Universe_to_molsysmt_MolSys(
+            source,
+            atom_indices=atoms,
+            structure_indices=structure_indices,
+            skip_digestion=True,
+        )
+    finally:
+        source.trajectory.close()

@@ -36,7 +36,11 @@ def to_parmed_Structure(
 
     from molsysmt.form.parmed_Structure import extract
 
-    tmp_item = load_file(item)
+    from ._model_records import check_model_order, record_projection
+
+    check_model_order(item)
+    tmp_item = load_file(str(item))
+    record_projection("parmed.Structure", structure_indices)
     tmp_item = extract(
         tmp_item,
         atom_indices=atom_indices,

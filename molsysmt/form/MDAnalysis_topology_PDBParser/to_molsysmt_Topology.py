@@ -5,7 +5,9 @@ from molsysmt._private.argdigest import arg_digest
 
 @arg_digest(form="MDAnalysis.topology.PDBParser")
 @dep_digest("MDAnalysis")
-def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
+def to_molsysmt_Topology(
+    item, atom_indices="all", skip_digestion=False, *, structure_indices="all"
+):
     """
     Converting from MDAnalysis.topology.PDBParser to molsysmt.Topology.
 
@@ -15,7 +17,9 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Retain unique atoms in source topology order.
+    structure_indices : str, default='all'
+        Only 'all' is supported. The result has no selectable structure axis.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -28,14 +32,15 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
-    from MDAnalysis import Universe
-
-    from molsysmt.form.MDAnalysis_Universe.to_molsysmt_Topology import (
-        to_molsysmt_Topology as MDAnalysis_Universe_to_molsysmt_Topology,
+    from molsysmt._private.resident_inventory import retained_atoms
+    from molsysmt.form._whole_reader import require_topology_only
+    from molsysmt.form.MDAnalysis_Topology.to_molsysmt_Topology import (
+        to_molsysmt_Topology as convert_topology,
     )
 
-    tmp_item = Universe(item.filename)
-
-    return MDAnalysis_Universe_to_molsysmt_Topology(
-        tmp_item, atom_indices=atom_indices, skip_digestion=True
+    require_topology_only(structure_indices, method="parsing a native topology")
+    topology = item.parse()
+    atoms = retained_atoms(
+        topology, atom_indices, to_molsysmt_Topology, provider="mdanalysis"
     )
+    return convert_topology(topology, atom_indices=atoms, skip_digestion=True)

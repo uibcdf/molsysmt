@@ -18,9 +18,9 @@ def to_MDAnalysis_topology_PDBParser(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Only 'all' is supported by a whole-file parser.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Only 'all' is supported. The parser holds no structure selection.
     copy_if_all : object, default=True
         Argument copy_if_all.
     skip_digestion : bool, default=False

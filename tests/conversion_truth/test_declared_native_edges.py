@@ -21,9 +21,13 @@ from tests.conversion_truth.test_selected_external_adapters import (
     EDGES as selected_adapter_edges,
 )
 from tests.form.file_inpcrd.test_getters import EDGES as amber_coordinate_edges
+from tests.form.file_mol2.test_mol2_conversion import EDGES as mol2_edges
 from tests.form.file_pdb.test_openmm_exports import EDGES as pdb_path_edges
 from tests.form.file_prmtop.test_openmm_reader_selection import (
     EDGES as amber_reader_edges,
+)
+from tests.form.MDAnalysis_topology_PDBParser.test_pdbparser_conversion import (
+    EDGES as parser_edges,
 )
 from tests.form.mdtraj_AmberRestartFile.test_conversion import (
     EDGES as mdtraj_restart_edges,
@@ -54,6 +58,8 @@ SELECTED_ADAPTER_EDGES = (
     | resident_pose_edges
     | amber_reader_edges
     | openmm_pdb_edges
+    | parser_edges
+    | mol2_edges
     | pdb_path_edges
     | openmm_runtime_edges
     | openmm_fixer_edges

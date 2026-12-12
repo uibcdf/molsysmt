@@ -121,7 +121,7 @@ def read_mol2(path):
 
     metadata = _source_metadata(path)
     try:
-        structure = Mol2File.parse(path, structure=True)
+        structure = Mol2File.parse(str(path), structure=True)
     except Exception as error:
         _format_error(path, f"ParmEd could not parse it: {error}")
     return structure, metadata

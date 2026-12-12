@@ -1,5 +1,4 @@
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import NotImplementedMethodError
 
 
 @arg_digest(form="file:mol2")
@@ -26,7 +25,6 @@ def copy(item, output_filename=None, skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
-    if output_filename is None:
-        output_filename = item
+    from molsysmt._private.files_and_directories import copy_file
 
-    raise NotImplementedMethodError()
+    return copy_file(item, output_filename, caller="molsysmt.form.file_mol2.copy")

@@ -17,7 +17,7 @@ def to_MDAnalysis_Universe(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Retain unique atoms in source topology order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -34,15 +34,30 @@ def to_MDAnalysis_Universe(
 
     from MDAnalysis import Universe
 
+    from molsysmt._private.resident_inventory import retained_atoms
+
     from ..MDAnalysis_Universe.extract import extract
+    from ._model_records import check_model_order, record_projection
 
-    tmp_item = Universe(item)
-    tmp_item = extract(
-        tmp_item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        copy_if_all=False,
-        skip_digestion=True,
-    )
-
-    return tmp_item
+    check_model_order(item)
+    source = Universe(item)
+    result = None
+    try:
+        atoms = retained_atoms(
+            source._topology,
+            atom_indices,
+            to_MDAnalysis_Universe,
+            provider="mdanalysis",
+        )
+        record_projection("MDAnalysis.Universe", structure_indices)
+        result = extract(
+            source,
+            atom_indices=atoms,
+            structure_indices=structure_indices,
+            copy_if_all=False,
+            skip_digestion=True,
+        )
+        return result
+    finally:
+        if result is not source:
+            source.trajectory.close()

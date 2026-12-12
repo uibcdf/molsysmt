@@ -17,9 +17,9 @@ def to_MDAnalysis_Topology(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Retain unique atoms in source topology order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Only 'all' is supported. A topology contains no coordinate axis.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -32,15 +32,24 @@ def to_MDAnalysis_Topology(
     .. versionadded:: 1.0.0
     """
 
-    tmp_item = item.parse()
+    from molsysmt._private.resident_inventory import retained_atoms
+    from molsysmt._private.smonitor import NotImplementedMethodError
+    from molsysmt._private.variables import is_all
+    from molsysmt.form._whole_reader import require_topology_only
 
-    if atom_indices != "all":
-        from molsysmt.form.MDAnalysis_Topology.extract import (
-            extract as extract_MDAnalysis_Topology,
-        )
+    require_topology_only(structure_indices, method="parsing an MDAnalysis topology")
+    topology = item.parse()
+    atoms = retained_atoms(
+        topology, atom_indices, to_MDAnalysis_Topology, provider="mdanalysis"
+    )
+    if is_all(atoms):
+        return topology
+    if not atoms:
+        raise NotImplementedMethodError(method="merging an empty MDAnalysis AtomGroup")
+    from MDAnalysis import Universe
 
-        tmp_item = extract_MDAnalysis_Topology(
-            tmp_item, atom_indices=atom_indices, skip_digestion=True
-        )
+    from molsysmt.form.MDAnalysis_Universe._subset import subset_universe
 
-    return tmp_item
+    return subset_universe(
+        Universe(topology, to_guess=()), atom_indices=atoms
+    )._topology

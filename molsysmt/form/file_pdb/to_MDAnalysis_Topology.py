@@ -2,7 +2,9 @@ from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="file:pdb")
-def to_MDAnalysis_Topology(item, atom_indices="all", skip_digestion=False):
+def to_MDAnalysis_Topology(
+    item, atom_indices="all", skip_digestion=False, *, structure_indices="all"
+):
     """
     Converting from file:pdb to MDAnalysis.Topology.
 
@@ -12,7 +14,9 @@ def to_MDAnalysis_Topology(item, atom_indices="all", skip_digestion=False):
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Retain unique atoms in source topology order.
+    structure_indices : str, default='all'
+        Only 'all' is supported. The result has no selectable structure axis.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -33,7 +37,10 @@ def to_MDAnalysis_Topology(item, atom_indices="all", skip_digestion=False):
 
     tmp_item = to_MDAnalysis_topology_PDBParser(item, skip_digestion=True)
     tmp_item = MDAnalysis_topology_PDBParser_to_MDAnalysis_Topology(
-        tmp_item, atom_indices=atom_indices, skip_digestion=True
+        tmp_item,
+        atom_indices=atom_indices,
+        structure_indices=structure_indices,
+        skip_digestion=True,
     )
 
     return tmp_item

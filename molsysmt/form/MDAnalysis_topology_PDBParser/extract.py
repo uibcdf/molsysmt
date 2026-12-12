@@ -1,8 +1,6 @@
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import NotImplementedMethodError
-from molsysmt._private.variables import is_all
 
 
 @arg_digest(form="MDAnalysis.topology.PDBParser")
@@ -23,9 +21,9 @@ def extract(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Only 'all' is supported by a whole-file parser.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Only 'all' is supported. The parser holds no structure selection.
     copy_if_all : object, default=True
         Argument copy_if_all.
     skip_digestion : bool, default=False
@@ -40,14 +38,16 @@ def extract(
     .. versionadded:: 1.0.0
     """
 
-    if is_all(atom_indices) and is_all(structure_indices):
-        if copy_if_all:
-            from MDAnalysis.topology.PDBParser import PDBParser
+    from molsysmt.form._whole_reader import require_whole_reader
 
-            tmp_item = PDBParser(item.filename)
-        else:
-            tmp_item = item
-    else:
-        raise NotImplementedMethodError()
+    require_whole_reader(
+        atom_indices,
+        structure_indices,
+        method="copying a PDBParser",
+        target="molsysmt.MolSys",
+    )
+    if not copy_if_all:
+        return item
+    from MDAnalysis.topology.PDBParser import PDBParser
 
-    return tmp_item
+    return PDBParser(item.filename)

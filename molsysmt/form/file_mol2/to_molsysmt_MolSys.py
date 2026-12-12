@@ -17,7 +17,7 @@ def to_molsysmt_MolSys(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Retain unique atoms in source topology order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -43,6 +43,15 @@ def to_molsysmt_MolSys(
     from ._reader import _format_error, read_mol2
 
     structure, metadata = read_mol2(item)
+    from molsysmt._private.resident_inventory import retained_atoms
+    from molsysmt.basic._index_validation import validate_structure_indices
+
+    atom_indices = retained_atoms(
+        structure, atom_indices, to_molsysmt_MolSys, provider="parmed"
+    )
+    structure_indices = validate_structure_indices(
+        structure, structure_indices, to_molsysmt_MolSys, count_getter=lambda _: 1
+    )
     output = read_native(structure, skip_digestion=True)
     topology = output.topology
     topology.atoms["atom_type"] = [str(atom.type) for atom in structure.atoms]
@@ -113,9 +122,8 @@ def to_molsysmt_MolSys(
 
             box_values = np.asarray(structure.box, dtype=np.float64)
             box = get_box_from_lengths_and_angles(
-                puw.quantity(box_values[:3], "angstrom"),
-                puw.quantity(box_values[3:], "degree"),
-                skip_digestion=True,
+                puw.quantity(box_values[None, :3], "angstrom"),
+                puw.quantity(box_values[None, 3:], "degree"),
             )
         structures.append(
             structure_id=np.asarray([0], dtype=np.int64),

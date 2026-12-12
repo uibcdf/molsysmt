@@ -4,13 +4,15 @@ from molsysmt._private.smonitor import NotImplementedMethodError
 from molsysmt._private.variables import is_all
 
 
-def require_whole_reader(atom_indices, structure_indices, *, method):
+def require_whole_reader(
+    atom_indices, structure_indices, *, method, target="molsysmt.Structures"
+):
     if not (is_all(atom_indices) and is_all(structure_indices)):
         raise NotImplementedMethodError(
             method=method,
             message=(
                 "The reader opens the complete source. "
-                "Convert to molsysmt.Structures for a selection."
+                f"Convert to {target} for a selection."
             ),
         )
 
@@ -27,3 +29,12 @@ def borrow_reader(item, atom_indices, structure_indices, copy_if_all, *, method)
             ),
         )
     return item
+
+
+def require_topology_only(structure_indices, *, method):
+    """Reject structural selection for a topology-only result."""
+    if not is_all(structure_indices):
+        raise NotImplementedMethodError(
+            method=method,
+            message="A topology has no structure axis. Convert to molsysmt.MolSys to select structures.",
+        )

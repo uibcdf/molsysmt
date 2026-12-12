@@ -21,16 +21,17 @@ def to_file_mol2(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Only 'all' is supported for a byte-preserving file copy.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Only 'all' is supported for a byte-preserving file copy.
     output_name : str or pathlib.Path, default=None
         Legacy destination alias. Prefer output_filename; do not provide both.
     output_filename : str or pathlib.Path, default=None
         Canonical destination forwarded to the registered extraction route,
         with its documented copy, selection and availability limits.
-    copy_if_all : object, default=True
-        Argument copy_if_all.
+    copy_if_all : bool, default=True
+        Create an independent session file when no destination is supplied.
+        False without a destination returns the source path.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 

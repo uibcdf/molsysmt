@@ -18,8 +18,13 @@ def retained_atoms(item, indices, caller, *, provider):
             caller=caller,
             message="Supply atom positions, an empty selection, or 'all'.",
         )
-    topology = getattr(item, "topology", item)
-    n_atoms = topology.getNumAtoms() if provider == "openmm" else topology.n_atoms
+    topology = item if provider == "parmed" else getattr(item, "topology", item)
+    if provider == "parmed":
+        n_atoms = len(item.atoms)
+    elif provider == "openmm":
+        n_atoms = topology.getNumAtoms()
+    else:
+        n_atoms = topology.n_atoms
     indices = validate_element_indices(
         topology,
         indices,
