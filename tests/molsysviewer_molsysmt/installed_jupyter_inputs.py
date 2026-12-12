@@ -10,6 +10,7 @@ import re
 import runpy
 import sys
 import sysconfig
+from copy import deepcopy
 from email.parser import BytesParser
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
@@ -17,6 +18,8 @@ from zipfile import ZipFile
 _ARTIFACT_FIELDS = ("channel", "url", "fn", "sha256")
 _CONDA_SCHEMA = "molsysmt.installed-conda-pair@1"
 _WHEEL_SCHEMA = "molsysmt.installed-wheel-pair@1"
+_FULL_SCHEMA = "molsysmt.installed-jupyter-inputs@2"
+_LOADED_SCHEMA = "molsysmt.installed-jupyter-loaded@1"
 _DISTRIBUTIONS = ("molsysmt", "molsysviewer")
 _MODULE_OWNERS = {
     "molsysmt": "molsysmt",
@@ -201,14 +204,32 @@ def _record_prefixed_file(path, name, owned_files, prefix, sites, source):
     return {"origin": str(path), "sha256": observed}
 
 
-def verify_installed_recovery(baseline, observation):
-    """Require the same kernel and inputs while permitting newly loaded modules."""
+def verify_installed_recovery(baseline, observation, *, loaded_only=False):
+    """Check continuity within one evidence scope, allowing additional imports."""
+    schema = _LOADED_SCHEMA if loaded_only else _FULL_SCHEMA
+    for snapshot in (baseline, observation):
+        if snapshot.get("schema") != schema:
+            raise RuntimeError(f"Expected {schema} evidence for installed recovery.")
+        loaded = snapshot["loaded_modules"]
+        required = snapshot["modules"]
+        if not loaded_only and set(required) != set(_MODULE_OWNERS):
+            raise RuntimeError("Incomplete installed add-on evidence.")
+        if any(
+            not entry or loaded.get(name) != entry for name, entry in required.items()
+        ):
+            raise RuntimeError("Missing evidence for a required installed module.")
+        if ("molsysviewer.widget" in loaded) != bool(snapshot["runtime"]):
+            raise RuntimeError("Inconsistent widget runtime evidence.")
     previous = baseline["loaded_modules"]
     current = observation["loaded_modules"]
+    # A passive snapshot can precede the host's first widget import.
+    evolving = {"loaded_modules"}
+    if loaded_only and baseline["runtime"] is None:
+        evolving.add("runtime")
     if any(current.get(name) != entry for name, entry in previous.items()) or any(
         observation.get(key) != value
         for key, value in baseline.items()
-        if key != "loaded_modules"
+        if key not in evolving
     ):
         raise RuntimeError(
             "Installed inputs or kernel identity changed after session recovery."
@@ -223,7 +244,7 @@ class InstalledPair:
             raise RuntimeError(
                 "Installed receiving requires an isolated Python kernel."
             )
-        self.receipt = receipt
+        self.receipt = deepcopy(receipt)
         self.prefix = Path(sys.prefix).resolve()
         self.sites = {
             key: Path(sysconfig.get_path(key)).resolve()
@@ -258,6 +279,7 @@ class InstalledPair:
         )
 
     def record(self, output, *, baseline=None):
+        """Import and verify the complete installed scientific add-on pair."""
         for name in _MODULE_OWNERS:
             spec = importlib.util.find_spec(name)
             if spec is None or not spec.origin:
@@ -268,30 +290,56 @@ class InstalledPair:
                 raise RuntimeError(
                     f"The loaded origin for {name} changed during import."
                 )
+        return self._observe(output, baseline, _MODULE_OWNERS, loaded_only=False)
 
-        loaded = {
-            name: self._record_file(module.__file__, name)
-            for name, module in tuple(sys.modules.items())
-            if name.partition(".")[0] in _PACKAGE_OWNERS
-            and getattr(module, "__file__", None)
-        }
-        widget = sys.modules["molsysviewer.widget"]
-        runtime = self._record_file(widget._VIEWER_JS_PATH, "molsysviewer")
-        if widget.MolSysViewerWidget._viewer_js_digest != runtime["sha256"]:
-            raise RuntimeError(
-                "The runtime served by the widget differs from the packaged bundle."
-            )
+    def record_loaded(self, output, *, baseline=None, required_modules=()):
+        """Verify already loaded files without importing the add-on or its providers.
+
+        Pass the same required module names at each checkpoint. Missing required
+        imports fail the observation. A passive receipt cannot qualify the full
+        installed add-on, even when every module happened to be loaded.
+        """
+        return self._observe(output, baseline, required_modules, loaded_only=True)
+
+    def _observe(self, output, baseline, required_modules, *, loaded_only):
+        loaded = {}
+        runtime = None
+        for name, module in tuple(sys.modules.items()):
+            if module is None or name.partition(".")[0] not in _PACKAGE_OWNERS:
+                continue
+            # Access through vars(module) or getattr(module, ...) can execute a deferred loader.
+            metadata = object.__getattribute__(module, "__dict__")
+            path = metadata.get("__file__")
+            if path:
+                loaded[name] = self._record_file(path, name)
+            if name == "molsysviewer.widget":
+                if not path or not metadata.get("_VIEWER_JS_PATH"):
+                    raise RuntimeError("Cannot verify the loaded widget and runtime.")
+                runtime = self._record_file(metadata["_VIEWER_JS_PATH"], "molsysviewer")
+                widget = metadata.get("MolSysViewerWidget")
+                if (
+                    widget is None
+                    or vars(widget).get("_viewer_js_digest") != runtime["sha256"]
+                ):
+                    raise RuntimeError(
+                        "The runtime served by the widget differs from the packaged bundle."
+                    )
+        required = {}
+        for name in required_modules:
+            if name not in loaded:
+                raise RuntimeError(f"Required installed module {name} is not loaded.")
+            required[name] = loaded[name]
         observation = {
-            "schema": "molsysmt.installed-jupyter-inputs@2",
-            "pair": self.receipt,
+            "schema": _LOADED_SCHEMA if loaded_only else _FULL_SCHEMA,
+            "pair": deepcopy(self.receipt),
             "kernel_pid": os.getpid(),
             "prefix": str(self.prefix),
             "executable": sys.executable,
-            "modules": {name: loaded[name] for name in _MODULE_OWNERS},
+            "modules": required,
             "loaded_modules": loaded,
             "runtime": runtime,
         }
         if baseline is not None:
-            verify_installed_recovery(baseline, observation)
+            verify_installed_recovery(baseline, observation, loaded_only=loaded_only)
         output.write_text(json.dumps(observation, indent=2) + "\n", encoding="utf-8")
         return observation

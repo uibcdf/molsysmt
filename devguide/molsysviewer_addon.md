@@ -125,6 +125,8 @@ JupyterLab, ipykernel, anywidget, ipywidgets, pytest, pytest-receptor and the
 workload dependencies. The MolSysViewer checkout supplies Playwright and the
 browser tooling. Use the same Chromium and resource limits as for the source
 runs. Leave `MOLSYSVIEWER_PROVIDER_ROOT` unset for installed receiving.
+Make sure JupyterLab can discover the `anywidget` and
+`@jupyter-widgets/jupyterlab-manager` web extensions in the server prefix.
 
 For Conda, use the `molsysmt.installed-conda-pair@1` receipt from the matrix
 cell for the same platform and Python minor. For wheels on Linux, install both
@@ -156,6 +158,55 @@ every session recovery. Recovery can load additional modules, each checked
 against the same archives. The prolonged campaign retains its 30-cycle
 and same-kernel requirements. Each installed browser result applies to the
 artifact pair recorded by its kernel.
+
+Each cycle in `long-ledger.json` records `retained_views` after Python garbage
+collection. Weak references track the views closed before recovery
+(`created`) and at the end of a cycle (`recovered`). Each surviving entry
+identifies its original cycle, stage, runtime viewer ID and closed state.
+The independent witness stays open and is excluded from this list.
+These observations help distinguish a persistent instance from a different
+survivor on each cycle. They do not establish the cause of retention or
+change the acceptance checks.
+
+#### Observing an installed host without importing the add-on
+
+Movie and capture checks can inspect the files the host has already loaded.
+Inside the isolated kernel, use the receiver helper from the selected test
+checkout. In this example `helper`, `receipt` and `output` are paths to
+`tests/molsysviewer_molsysmt/installed_jupyter_inputs.py`, the installed pair
+receipt and a private output directory.
+
+```python
+import runpy
+
+tools = runpy.run_path(str(helper))
+InstalledPair = tools["InstalledPair"]
+read_pair_receipt = tools["read_pair_receipt"]
+checker = InstalledPair(read_pair_receipt(receipt))
+required = ("molsysmt", "molsysmt._rust", "molsysviewer", "molsysviewer.widget")
+start = checker.record_loaded(output / "host-start.json", required_modules=required)
+# Run the host workload in the same kernel.
+end = checker.record_loaded(
+    output / "host-end.json", required_modules=required, baseline=start
+)
+```
+
+`record_loaded` checks all file-backed modules of the pair already present in
+`sys.modules`. It never loads missing providers to satisfy a requirement.
+`required_modules` defaults to an empty tuple, so cold observations can have
+no loaded files. Use the same explicit requirements for both observations
+when testing a workload. A missing required file, a checkout origin, or
+bytes that disagree with the declared artifact fail the check.
+
+The passive schema is `molsysmt.installed-jupyter-loaded@1`. Its `modules`
+field covers the required subset and `loaded_modules` covers observed files.
+`runtime` is null until the widget loads. After that, its packaged JavaScript
+and the digest used by the widget must agree at every observation. Compare
+successive observations against the most recent one to retain checks on
+later imports. Offline comparison uses
+`verify_installed_recovery(start, end, loaded_only=True)`.
+The continuous and prolonged add-on receivers still call `record()` and
+require complete `molsysmt.installed-jupyter-inputs@2` evidence.
 
 ## Tools addon implementation in progress
 

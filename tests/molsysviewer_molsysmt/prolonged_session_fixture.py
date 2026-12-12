@@ -6,6 +6,23 @@ the launcher selects source or installed artifacts. It does not qualify
 hardware VRAM, macOS or human usage.
 """
 
+_VIEW_LIFETIMES = """
+import weakref
+_long_views = weakref.WeakValueDictionary()
+
+def long_close_view(view, stage):
+    key = (_long_cycle, stage, str(view.widget.runtime_viewer_id))
+    view.close()
+    assert view.closed
+    _long_views[key] = view
+
+def long_retained_views():
+    return [
+        {'cycle': cycle, 'stage': stage, 'viewer_id': viewer_id, 'closed': bool(view.closed)}
+        for (cycle, stage, viewer_id), view in _long_views.items()
+    ]
+"""
+
 
 def notebook_cells(prefix, output, *, after_recovery=""):
     setup = (
@@ -23,6 +40,7 @@ _long_identity=str(uuid.uuid4())
 _long_cycle=0
 _long_ledger=[]
 """
+        + _VIEW_LIFETIMES
         + f"_long_output=Path({str(output)!r})\n"
         + """
 def long_write():
@@ -101,8 +119,7 @@ _session_path=_long_output/f'cycle-{_long_cycle:02d}.msv'
 await v.save_session_async(_session_path)
 _expected_scene=copy.deepcopy(v.export_state())
 _session_sha=hashlib.sha256(_session_path.read_bytes()).hexdigest()
-v.close()
-assert v.closed
+long_close_view(v, 'created')
 v=msv.load_session(_session_path)
 assert v.export_state()==_expected_scene
 np.testing.assert_allclose(puw.get_value(v.molsys.structures.coordinates,to_unit='nm'),_expected_xyz,rtol=1e-12,atol=1e-12)
@@ -136,8 +153,7 @@ assert v.player.index==73 and not v.player.is_playing
 np.testing.assert_allclose(puw.get_value(v.molsys.structures.coordinates,to_unit='nm'),_expected_xyz,rtol=1e-12,atol=1e-12)
 assert v.interactions.query('long-hbonds',structure_indices=[4999,0,73]).n_interactions==int(np.count_nonzero(np.isin(_expected_analysis['occurrence_structures'],[4999,0,73])))
 _count=v.interactions.get_analysis('long-hbonds').n_interactions
-v.close()
-assert v.closed
+long_close_view(v, 'recovered')
 v=None
 _analysis=None
 _dist=None
@@ -152,6 +168,7 @@ _open=sum(1 for value in gc.get_objects() if isinstance(value,msv.MolSysView) an
 _total=sum(1 for value in gc.get_objects() if isinstance(value,msv.MolSysView))
 assert _open==1, (_open,_total)
 _long_ledger.append({'cycle':_long_cycle,'cgroup_before':_long_cgroup_before,'cgroup_after':long_cgroup(),'kernel_identity':_long_identity,'kernel_pid':_long_pid,'kernel_birth':_long_birth,'seconds':time.perf_counter()-_long_started,'native_rss_mib':psutil.Process().memory_info().rss/2**20,'open_views':_open,'all_view_instances':_total,'interaction_occurrences':_count,'session_sha256':_session_sha,'session_bytes':_session_path.stat().st_size})
+_long_ledger[-1]['retained_views']=long_retained_views()
 long_write()
 print(f'LONG_CLOSED_{_long_cycle}')
 """

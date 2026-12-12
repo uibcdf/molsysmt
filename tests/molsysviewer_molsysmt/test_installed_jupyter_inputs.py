@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from textwrap import dedent
 from venv import EnvBuilder
 from zipfile import ZipFile
 
@@ -136,17 +137,12 @@ def installed_pair(installed_prefix, request):
     return executable, site, receipt
 
 
-def _probe(executable, receipt, *, followup="", pythonpath=None):
+def _kernel(executable, receipt, commands, *, pythonpath=None):
     body = (
-        "import runpy\nfrom pathlib import Path\n"
+        "import runpy, sys\nfrom pathlib import Path\n"
         f"tools = runpy.run_path({str(Path(inputs.__file__).resolve())!r})\n"
         f"pair = tools['read_pair_receipt'](Path({str(receipt)!r}))\n"
-        "record = tools['InstalledPair'](pair).record\n"
-        "startup = record(Path('startup.json'))\n"
-        "paths_before = list(__import__('sys').path)\n"
-        "tools['expose_test_fixtures']()\n"
-        "import tests.molsysviewer_molsysmt\n"
-        "assert paths_before == __import__('sys').path\n" + followup
+        "checker = tools['InstalledPair'](pair)\n" + dedent(commands)
     )
     env = os.environ.copy()
     if pythonpath is not None:
@@ -159,6 +155,160 @@ def _probe(executable, receipt, *, followup="", pythonpath=None):
         text=True,
         timeout=30,
     )
+
+
+def _probe(executable, receipt, *, followup="", pythonpath=None):
+    return _kernel(
+        executable,
+        receipt,
+        "record = checker.record\n"
+        "startup = record(Path('startup.json'))\n"
+        "paths_before = list(sys.path)\n"
+        "tools['expose_test_fixtures']()\n"
+        "import tests.molsysviewer_molsysmt\n"
+        "assert paths_before == sys.path\n" + followup,
+        pythonpath=pythonpath,
+    )
+
+
+def test_passive_host_checks_required_files_without_loading_addon_or_lazy_helper(
+    installed_pair,
+):
+    executable, site, receipt = installed_pair
+    run = _kernel(
+        executable,
+        receipt,
+        """
+        import importlib.util
+        required = ("molsysmt", "molsysmt._rust", "molsysviewer", "molsysviewer.widget")
+        import molsysmt._rust, molsysviewer.widget
+        spec = importlib.util.find_spec("molsysmt._optional")
+        spec.loader = importlib.util.LazyLoader(spec.loader)
+        lazy = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = lazy
+        spec.loader.exec_module(lazy)
+        before = set(sys.modules)
+        assert "molsysviewer_molsysmt" not in before
+        checker.record_loaded(Path("host.json"), required_modules=required)
+        assert "OPTIONAL" not in object.__getattribute__(lazy, "__dict__")
+        assert not any(name.startswith(("molsysmt", "molsysviewer")) for name in set(sys.modules) - before)
+    """,
+    )
+    assert run.returncode == 0, run.stderr
+    data = json.loads((receipt.parent / "host.json").read_text())
+    assert data["schema"] == "molsysmt.installed-jupyter-loaded@1"
+    assert set(data["modules"]) == {
+        "molsysmt",
+        "molsysmt._rust",
+        "molsysviewer",
+        "molsysviewer.widget",
+    }
+    assert "molsysviewer_molsysmt" not in data["loaded_modules"]
+    assert data["loaded_modules"]["molsysmt._optional"]["origin"] == str(
+        site / "molsysmt/_optional.py"
+    )
+    assert data["runtime"]["origin"] == str(site / "molsysviewer/viewer.js")
+
+
+def test_passive_recovery_allows_new_imports_but_cannot_qualify_addon(installed_pair):
+    executable, _, receipt = installed_pair
+    run = _kernel(
+        executable,
+        receipt,
+        """
+        cold = checker.record_loaded(Path("cold.json"))
+        assert not cold["loaded_modules"] and cold["runtime"] is None
+        import molsysmt
+        start = checker.record_loaded(Path("start.json"), baseline=cold)
+        assert start["runtime"] is None and "molsysviewer" not in sys.modules
+        import molsysmt._rust, molsysviewer.widget, molsysviewer_molsysmt.tools
+        checker.record_loaded(Path("end.json"), baseline=start)
+        checker.record(Path("full.json"))
+    """,
+    )
+    assert run.returncode == 0, run.stderr
+    start, end, full = (
+        json.loads((receipt.parent / f"{name}.json").read_text())
+        for name in ("start", "end", "full")
+    )
+    assert end["loaded_modules"] == full["loaded_modules"]
+    assert end["runtime"] == full["runtime"]
+    assert start["loaded_modules"].keys() < end["loaded_modules"].keys()
+    inputs.verify_installed_recovery(start, end, loaded_only=True)
+    with pytest.raises(RuntimeError, match="Expected .*inputs@2"):
+        inputs.verify_installed_recovery(end, end)
+    with pytest.raises(RuntimeError, match="Expected .*loaded@1"):
+        inputs.verify_installed_recovery(start, full, loaded_only=True)
+    with pytest.raises(RuntimeError, match="Incomplete installed add-on"):
+        inputs.verify_installed_recovery(full, dict(full, modules={}))
+    with pytest.raises(RuntimeError, match="Inconsistent widget runtime"):
+        inputs.verify_installed_recovery(
+            start, dict(end, runtime=None), loaded_only=True
+        )
+
+
+@pytest.mark.parametrize(
+    ("action", "error"),
+    [
+        ("del sys.modules['molsysmt._helper']", "identity changed"),
+        (
+            "molsysmt._helper.__file__ = 'checkout.py'",
+            "resolves outside the installed package",
+        ),
+        (
+            "Path(molsysmt._helper.__file__).write_text('changed')",
+            "molsysmt._helper does not match",
+        ),
+        (
+            "molsysviewer.widget._VIEWER_JS_PATH.write_text('changed')",
+            "molsysviewer does not match",
+        ),
+        (
+            "molsysviewer.widget.MolSysViewerWidget._viewer_js_digest = 'bad'",
+            "runtime served by the widget differs",
+        ),
+        ("start['kernel_pid'] += 1", "identity changed"),
+        (
+            "start['pair']['packages']['molsysmt']['sha256'] = '0' * 64",
+            "identity changed",
+        ),
+    ],
+)
+def test_passive_recovery_rejects_changed_evidence(installed_pair, action, error):
+    executable, _, receipt = installed_pair
+    run = _kernel(
+        executable,
+        receipt,
+        f"""
+        import molsysmt, molsysviewer.widget
+        start = checker.record_loaded(Path("start.json"))
+        {action}
+        checker.record_loaded(Path("end.json"), baseline=start)
+    """,
+    )
+    assert run.returncode != 0 and error in run.stderr
+    assert (receipt.parent / "start.json").is_file()
+    assert not (receipt.parent / "end.json").exists()
+
+
+def test_passive_observer_refuses_unloaded_requirement_without_importing_it(
+    installed_pair,
+):
+    executable, _, receipt = installed_pair
+    run = _kernel(
+        executable,
+        receipt,
+        """
+        import molsysmt
+        try:
+            checker.record_loaded(Path("host.json"), required_modules=("molsysviewer_molsysmt.tools",))
+        finally:
+            assert "molsysviewer_molsysmt" not in sys.modules
+    """,
+    )
+    assert run.returncode != 0
+    assert "molsysviewer_molsysmt.tools is not loaded" in run.stderr
+    assert not (receipt.parent / "host.json").exists()
 
 
 def test_isolated_installed_receiving_records_start_and_recovery(installed_pair):

@@ -1,12 +1,52 @@
 """Reject false retirement and mixed-kernel evidence in the fixed workload."""
 
+import gc
 import json
+from types import SimpleNamespace
 
 import pytest
 
+from tests.molsysviewer_molsysmt import prolonged_session_fixture
 from tests.molsysviewer_molsysmt.jupyter_receiving_guard import (
     _assert_prolonged_memory_result,
 )
+
+
+def test_retained_views_identify_cycle_and_stage_without_keeping_objects_alive():
+    class View:
+        def __init__(self):
+            self.widget = SimpleNamespace(runtime_viewer_id="same-id")
+            self.closed = False
+            self.cycle = self
+
+        def close(self):
+            self.closed = True
+            del self.widget
+
+    kernel = {"_long_cycle": 20}
+    exec(prolonged_session_fixture._VIEW_LIFETIMES, kernel)
+    created, recovered = View(), View()
+    kernel["long_close_view"](created, "created")
+    kernel["long_close_view"](recovered, "recovered")
+    assert created.closed and recovered.closed
+    assert [row["stage"] for row in kernel["long_retained_views"]()] == [
+        "created",
+        "recovered",
+    ]
+    kernel["_long_cycle"] = 21
+    later = View()
+    kernel["long_close_view"](later, "created")
+    del recovered
+    gc.collect()
+    prior = kernel["long_retained_views"]()
+    assert json.loads(json.dumps(prior)) == [
+        {"cycle": cycle, "stage": "created", "viewer_id": "same-id", "closed": True}
+        for cycle in (20, 21)
+    ]
+    del created, later
+    gc.collect()
+    assert kernel["long_retained_views"]() == []
+    assert len(prior) == 2
 
 
 @pytest.fixture
