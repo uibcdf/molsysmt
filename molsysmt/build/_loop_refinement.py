@@ -141,21 +141,20 @@ def add_fixed_obstacles(system, movable_heavy_particles, centers):
 
 
 def add_omega_restraints(
-    system, atom_to_particle, geometry, *, stiffness=OMEGA_STIFFNESS
+    system, assembled, atom_to_particle, geometry, *, stiffness=OMEGA_STIFFNESS
 ):
-    from openmm import PeriodicTorsionForce
+    from molsysmt.third_party.openmm.forces import build_dihedral_restraint
 
-    quartets = atom_to_particle[geometry["atom_quartets"]]
-    if (quartets < 0).any():
-        raise ValueError(
-            "A peptide restraint references an atom outside the force field."
-        )
-    force = PeriodicTorsionForce()
-    for quartet, omega in zip(quartets, geometry["omega"], strict=True):
-        nearest_planar = 0.0 if abs(omega) < np.pi / 2 else np.pi
-        # OpenMM's 1+cos(theta-phase) reaches its minimum at phase+pi.
-        force.addTorsion(*map(int, quartet), 1, nearest_planar - np.pi, stiffness)
-    force.setForceGroup(30)
+    targets = np.where(np.abs(geometry["omega"]) < np.pi / 2, 0.0, np.pi)
+    force = build_dihedral_restraint(
+        assembled,
+        system.getNumParticles(),
+        geometry["atom_quartets"],
+        puw.quantity(targets, "radians"),
+        puw.quantity(stiffness, "kJ/mol"),
+        atom_to_particle=atom_to_particle,
+        force_group=30,
+    )
     system.addForce(force)
 
 
@@ -226,10 +225,11 @@ def relax(assembled, report, prepared, mode, iterations):
     fixed = np.setdiff1d(np.arange(len(positions_before)), mobile)
     add_fixed_obstacles(system, moving_heavy, prepared["obstacle_coordinates_nm"])
     if mode == "omega_restraints":
-        add_omega_restraints(system, atom_map, report["geometry"])
+        add_omega_restraints(system, assembled, atom_map, report["geometry"])
     elif mode == STEREOCHEMISTRY_MODE:
         add_omega_restraints(
             system,
+            assembled,
             atom_map,
             report["geometry"],
             stiffness=STEREOCHEMISTRY_OMEGA_STIFFNESS,
@@ -244,27 +244,39 @@ def relax(assembled, report, prepared, mode, iterations):
     axis = np.arange(len(positions_before), dtype=np.int64)
     atoms = carrier.topology.atoms
     particle_map = dict(
-        schema="molsysmt.atom_map@1", n_source_atoms=len(axis), n_output_atoms=len(axis),
-        source_to_output_atom_indices=axis, output_to_source_atom_indices=axis,
-        source_atom_ids=atoms.atom_id.to_numpy(), source_atom_names=atoms.atom_name.to_numpy(),
+        schema="molsysmt.atom_map@1",
+        n_source_atoms=len(axis),
+        n_output_atoms=len(axis),
+        source_to_output_atom_indices=axis,
+        output_to_source_atom_indices=axis,
+        source_atom_ids=atoms.atom_id.to_numpy(),
+        source_atom_names=atoms.atom_name.to_numpy(),
     )
     model = {
         "system": system,
         "coordinates": puw.quantity(positions_before, "nm"),
         "report": {
             "atom_map": particle_map,
-            "forcefield": "AMBER14", "water_model": "TIP3P", "recipe_files": resources,
+            "forcefield": "AMBER14",
+            "water_model": "TIP3P",
+            "recipe_files": resources,
             "physical_group_types": ["amino acid", "water"],
             "obstacle_only_group_names": prepared["obstacle_groups"],
             "omitted_group_names": prepared["omitted_groups"],
         },
     }
     result = msm.molecular_mechanics.potential_energy_minimization(
-        carrier, mobile_selection=mobile, prepared_model=model, platform="CPU",
+        carrier,
+        mobile_selection=mobile,
+        prepared_model=model,
+        platform="CPU",
         platform_properties={"Threads": "1", "DeterministicForces": "true"},
-        max_iterations=iterations, return_report=True,
+        max_iterations=iterations,
+        return_report=True,
     )
-    changed = puw.get_value(result["molecular_system"].structures.get_coordinates(), to_unit="nm")[0]
+    changed = puw.get_value(
+        result["molecular_system"].structures.get_coordinates(), to_unit="nm"
+    )[0]
     _verify_coordinates(changed[fixed], positions_before[fixed])
     coordinates = puw.get_value(assembled.structures.coordinates, to_unit="nm").copy()
     coordinates[0, generated] = changed[heavy]

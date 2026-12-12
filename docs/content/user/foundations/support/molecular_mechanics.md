@@ -9,6 +9,12 @@ term and permits displacement. Zero mass holds a particle fixed for the
 supported unconstrained OpenMM minimization profile.
 [Fixed-environment minimization](../../tools/molecular_mechanics/local_energy_minimization.md)
 
+A periodic torsion restraint adds a bounded energy term for each ordered
+quartet. Its amplitude has units of kJ/mol and its signed target is an angle.
+Periodic spatial images are a separate choice. A temporary restraint changes
+the energy being minimized. Evaluate the final geometry in a clean physical
+model to measure the original potential.
+
 ---
 
 ## Forcefields and Water Models

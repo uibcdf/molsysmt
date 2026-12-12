@@ -55,7 +55,7 @@ def _has_units(value):
     return hasattr(value, "unit") or hasattr(value, "units")
 
 
-def flat_axis(value, argument, caller, *, allow_boolean=False):
+def flat_axis(value, argument, caller, *, allow_boolean=False, minimum=0):
     """Validate unit-free, flat positional integer axes before casting."""
     if np.ma.is_masked(value):
         raise ArgumentError(argument, value=value, caller=caller)
@@ -87,7 +87,7 @@ def flat_axis(value, argument, caller, *, allow_boolean=False):
         if (
             array.ndim == 1
             and array.dtype.kind in "iu"
-            and np.all(array >= 0)
+            and np.all(array >= minimum)
             and np.all(array <= np.iinfo(np.int64).max)
         ):
             return array.astype(np.int64)

@@ -54,6 +54,41 @@ restraint energy.
 The flat-bottom potential follows the [OpenMMTools reference](https://openmmtools.readthedocs.io/en/stable/api/generated/openmmtools.forces.FlatBottomRestraintForce.html).
 OpenMM computes energies and forces through `CustomCentroidBondForce`.
 
+(Tutorial_OpenMM_Dihedral_restraints)=
+## Restraining signed dihedrals
+
+Use {func}`molsysmt.third_party.openmm.forces.build_dihedral_restraint` for
+any ordered atom quartets. Supply the target vector in the same order.
+Each term contributes $k[1-\cos(\theta-\theta_0)]$ with positive molar
+energy $k$. The sign follows {func}`molsysmt.structure.get_dihedral_angles`.
+At +179° relative to a target of −179° the shorter angular separation is
+2°, even when `pbc=False`. The `pbc` option controls the use of periodic
+images for spatial displacements.
+
+Use the **forward** map from the parameterized model. A value of −1
+marks an omitted atom and is allowed outside the restrained quartets.
+Mapped particles must be unique. Without a map you declare identical
+atom and particle positions. Equal counts alone cannot verify that claim.
+
+```python
+result = msm.third_party.openmm.forces.build_dihedral_restraint(
+    molsys, model["system"].getNumParticles(),
+    quartets=[[0, 1, 2, 3], [1, 2, 3, 4]],
+    target_angles=msm.pyunitwizard.quantity([60, -120], "degrees"),
+    amplitude="5 kJ/mol",
+    atom_to_particle=model["report"]["atom_map"]["source_to_output_atom_indices"],
+    pbc=False, force_group=30, return_report=True,
+)
+```
+
+Replace these illustrative indices with quartets from your source. A scalar
+angle applies to a single quartet. Each row must have four distinct atoms.
+Rows can share atoms. A repeated row or its reversal would count the same
+torsion twice and is rejected. The returned `force` is detached. Its
+`report` retains both ordered axes, radians and kJ/mol in JSON-compatible
+values. Attach the force to a separate System before creating a Context.
+See {ref}`cookbook-delivering-coordinates` for a complete mapped example.
+
 ## Force and restraint tools
 
 | Force / Restraint | Description |
@@ -67,6 +102,7 @@ OpenMM computes energies and forces through `CustomCentroidBondForce`.
 | [add_plane_harmonic_restraint](add_plane_harmonic_restraint.ipynb) | Restraining atoms to lie on a 2D plane with harmonic potential wells in OpenMM |
 | [add_point_harmonic_restraint](add_point_harmonic_restraint.ipynb) | Tethering atoms to target 3D Cartesian coordinates with harmonic positional restraints |
 | {ref}`build_distance_restraint <Tutorial_OpenMM_Distance_restraints>` | Restraining the distance between two weighted centers with an OpenMM force |
+| {ref}`build_dihedral_restraint <Tutorial_OpenMM_Dihedral_restraints>` | Restraining ordered atom quartets to explicit signed angles |
 | [pin_atoms](pin_atoms.ipynb) | Freezing atom positions by setting their masses to zero in OpenMM simulation systems |
 
 ```{eval-rst}
