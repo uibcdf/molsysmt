@@ -38,6 +38,8 @@ class _TopologyTools:
         alignment_index=0,
         skip_digestion=False,
         *,
+        scoring_profile="default",
+        end_gap_policy=None,
         return_report=False,
         return_recorda=False,
     ):
@@ -51,6 +53,8 @@ class _TopologyTools:
                 "syntax": syntax,
                 "prettyprint": prettyprint,
                 "alignment_index": alignment_index,
+                "scoring_profile": scoring_profile,
+                "end_gap_policy": end_gap_policy,
                 "skip_digestion": skip_digestion,
                 "return_report": return_report,
                 "return_recorda": return_recorda,
@@ -68,6 +72,8 @@ class _TopologyTools:
         syntax="MolSysMT",
         engine="Biopython",
         *,
+        scoring_profile="default",
+        end_gap_policy=None,
         skip_digestion=False,
     ):
         return self._call(
@@ -78,6 +84,8 @@ class _TopologyTools:
                 "reference_selection": reference_selection,
                 "syntax": syntax,
                 "engine": engine,
+                "scoring_profile": scoring_profile,
+                "end_gap_policy": end_gap_policy,
                 "skip_digestion": skip_digestion,
             },
         )

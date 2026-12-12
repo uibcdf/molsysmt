@@ -16,6 +16,8 @@ def get_sequence_identity(
     syntax="MolSysMT",
     engine="Biopython",
     *,
+    scoring_profile="default",
+    end_gap_policy=None,
     skip_digestion=False,
 ):
     """
@@ -36,6 +38,13 @@ def get_sequence_identity(
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     engine : str, default='Biopython'
         Global alignment provider with the scoring of get_sequence_alignment.
+    scoring_profile : {'default', 'BLOSUM62'}, default='default'
+        Global alignment with match 1, mismatch 0 and gaps opening at -0.5
+        and extending at -0.1, or BLOSUM62 with gaps opening at -10 and
+        extending at -0.5. Each extension starts at the second gap letter.
+    end_gap_policy : {'free', 'penalized'} or None, default=None
+        Apply zero or internal gap scores at both ends of both sequences.
+        None selects free ends for 'default' and penalized ends for 'BLOSUM62'.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -135,6 +144,8 @@ def get_sequence_identity(
         Seq(sequence),
         reference_molecular_system=Seq(reference_sequence),
         engine=engine,
+        scoring_profile=scoring_profile,
+        end_gap_policy=end_gap_policy,
         skip_digestion=True,
     )
     intersect, intersect_ref = [], []

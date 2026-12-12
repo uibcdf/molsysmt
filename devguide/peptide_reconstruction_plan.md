@@ -269,7 +269,7 @@ assess inventory, coverage and geometry.
 Method `global_affine_optimal_path_support@1` uses the same complete axes
 as `aligner.align(reference, query)`. Each grid cell stores a predecessor
 mask for each of three final steps (pair, reference only, query only).
-Opening an internal gap costs 5 integer units and extending it costs 1.
+By default opening an internal gap costs 5 integer units and extending it costs 1.
 Matches score 10, substitutions and terminal gaps score 0. Opposite gap
 transitions are allowed. The scoring unit is 0.1. The implementation checks
 the effective Biopython profile, requires a tolerance that covers floating
@@ -292,6 +292,45 @@ rolling score rows and linear output. An exhausted budget leaves all
 positions unresolved. [Contract tests](../tests/topology/get_sequence_alignment/test_get_invariant_sequence_pairs.py)
 compare the graph against exhaustive tracebacks for all 900 ordered pairs
 of nonempty binary sequences up to length four.
+
+#### Protein scoring and sensitivity
+
+[Forgejo #741](https://git.uibcdf.org/MolI/molsysmt/issues/741) adds the same
+keyword-only `scoring_profile` and `end_gap_policy` to alignment, identity,
+regional correspondence and invariant pairs. The default retains the
+original free ends. BLOSUM62 uses the Biopython substitution table with
+gap scores −10 and −0.5, including terminal gaps. Explicit `free` and
+`penalized` policies apply to both axes. The first row and column charge
+leading gaps. Steps along the last row and column charge trailing gaps.
+The graph scales every term by ten and compares integer scores exactly.
+The provider's matrix, alphabet, gap terms and tolerance are checked
+before certifying a pair. Matrix entries and half-unit gaps are exactly
+representable in binary. The report and Recorda identify the table by
+SHA-256 of compact JSON containing the ordered alphabet and integer rows.
+
+[Protein controls](../tests/topology/get_sequence_alignment/test_protein_scoring.py)
+compare all 900 ordered pairs over A and W at lengths one through four
+under each end policy with independent exhaustive tracebacks. They also
+check substitutions with positive scores, disjoint source positions,
+overflow without traceback, bounded regional witnesses and a modified
+provider matrix.
+
+On 11 December 2026 the offline TIMs replay used the canonical queries
+in `preparacion_panel_2026-12-11.tar.gz` and both observed protein chains
+of 1YPI assembly 1 from `orientacion_2026-12-11.tar.gz`. Follow
+`identities` in the TIMs evidence script `verificar_orientacion_2026_12_11.py`.
+Each reference had 247 letters with SHA-256
+`c79163f1d8be1936b97a4fa08ca64cd918c6819516a2c24eecbfc0f78d63a0bb`.
+With Biopython 1.88 all partner sets, potential gaps and certified pairs
+agreed with enumeration on both original chain axes. Counts are per chain.
+
+| Query | Default identities / ambiguous | BLOSUM62 score | Optima | Identities | Substitutions | Gaps | Ambiguous |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| L8GKW8 | 72 / 89 | 45.5 | 24 | 52 | 139 | 30 | 23 |
+| L8GE90 | 99 / 52 | 353.5 | 2 | 94 | 91 | 24 | 2 |
+
+Each model certifies its own map. Consumers decide whether the coverage
+and independent structural evidence support a transfer.
 
 #### Offline reception controls
 

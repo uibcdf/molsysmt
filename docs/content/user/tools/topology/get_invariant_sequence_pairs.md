@@ -20,6 +20,42 @@ The extra alanine allows three placements of a gap. The last lysine has
 one partner in all three. Choosing an alignment would also assign the two
 alanines, each of which has more than one possible partner.
 
+## Comparing scoring profiles
+
+The default gives a match 1, a mismatch 0 and terminal gaps zero cost.
+An internal gap of length $k$ scores $-0.5 - 0.1(k-1)$. For a protein
+comparison, choose `scoring_profile="BLOSUM62"`. Its gaps score
+$-10 - 0.5(k-1)$, including terminal gaps. To isolate the effect of the
+ends, set `end_gap_policy="free"` or `"penalized"` with either profile.
+The choice applies to both ends of both sequences.
+
+```python
+protein = msm.topology.get_invariant_sequence_pairs(
+    "AI", "AV", scoring_profile="BLOSUM62", end_gap_policy="penalized",
+)
+assert protein["status"] == "evaluated"
+assert protein["identical_group_pairs"] == [[0, 0]]
+assert protein["substitution_group_pairs"] == [[1, 1]]
+assert protein["scoring"]["end_open"] == -10
+assert protein["alignment_score"] == 7
+```
+
+Isoleucine paired with valine contributes +3 and remains a substitution.
+Compare maps and coverage across scoring models. Each score belongs to
+its own model. BLOSUM62 accepts the 20 standard letters and the matrix
+symbols B, Z and X. Use an explicit sequence form such as
+`"amino_acids_1:ABX"` for ambiguous letters. The matrix supplies their
+scores and identity compares the literal letters. Stop symbols and letters
+outside this alphabet raise an argument error.
+
+For the protein profile, `scoring` includes the matrix source, SHA-256,
+gap costs and tie rules. The fingerprint covers compact UTF-8 JSON
+`[alphabet, rows]` with the table in alphabet order, integer entries and
+no whitespace. The graph retains every exact maximum in tenths of a
+score unit. The provider tolerance must separate distinct scores.
+`software` identifies the Biopython version. A grid rejected before
+alignment has no provider tolerance or measured score.
+
 ## Reading source indices
 
 Pass the whole query and reference as the first two arguments. Use

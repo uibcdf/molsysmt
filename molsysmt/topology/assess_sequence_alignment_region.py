@@ -7,7 +7,14 @@ from smonitor import signal
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import ArgumentError
 from molsysmt._private.variables import is_all
+from molsysmt._recorda import (
+    captures_outputs,
+    record_execution,
+    record_selection,
+    recorded_call,
+)
 
+from ._alignment_scoring import DEFAULT, resolve_scoring
 from ._sequence import (
     DEFAULT_ALIGNMENT_BUDGET,
     DEFAULT_ALIGNMENT_CELL_BUDGET,
@@ -16,6 +23,41 @@ from ._sequence import (
 )
 
 _CALLER = "molsysmt.topology.assess_sequence_alignment_region"
+
+
+def _finish(report, query_groups, reference_groups):
+    if captures_outputs():
+        record_selection(
+            "sequence_axes",
+            query_indices=query_groups,
+            reference_indices=reference_groups,
+            requested_indices=report["query_indices"],
+        )
+        facts = {
+            key: report[key]
+            for key in (
+                "schema",
+                "status",
+                "stop_reason",
+                "examined_alignments",
+                "optimal_alignment_count",
+                "alignment_score",
+                "alignment_cells",
+                "max_alignment_cells",
+                "max_alignments",
+                "software",
+                "scoring",
+            )
+            if key in report
+        }
+        facts["witness_count"] = len(report["witnesses"])
+        facts["witnesses_omitted"] = (
+            bool(report["witnesses"]) and len(report["query_indices"]) > 128
+        )
+        if not facts["witnesses_omitted"]:
+            facts["witnesses"] = report["witnesses"]
+        record_execution("sequence_alignment_region", **facts)
+    return report
 
 
 def _region_projection(alignment, region, query, reference, reference_groups):
@@ -37,6 +79,7 @@ def _region_projection(alignment, region, query, reference, reference_groups):
 
 
 @signal(tags=["api", "topology"])
+@recorded_call(_CALLER, "sequence_alignment")
 @arg_digest()
 @dep_digest("Bio")
 def assess_sequence_alignment_region(
@@ -49,7 +92,10 @@ def assess_sequence_alignment_region(
     syntax="MolSysMT",
     max_alignments=DEFAULT_ALIGNMENT_BUDGET,
     max_alignment_cells=DEFAULT_ALIGNMENT_CELL_BUDGET,
+    scoring_profile="default",
+    end_gap_policy=None,
     skip_digestion=False,
+    return_recorda=False,
 ):
     """Assessing whether optimal alignments agree on a region of the query.
 
@@ -75,12 +121,21 @@ def assess_sequence_alignment_region(
     max_alignment_cells : int, default=1000000
         Maximum size of the scoring grid, including its boundary rows and
         columns. A larger grid is reported as unevaluated before alignment.
+    scoring_profile : {'default', 'BLOSUM62'}, default='default'
+        Global alignment with match 1, mismatch 0 and gaps opening at -0.5
+        and extending at -0.1, or BLOSUM62 with gaps opening at -10 and
+        extending at -0.5. Each extension starts at the second gap letter.
+    end_gap_policy : {'free', 'penalized'} or None, default=None
+        Apply zero or internal gap scores at both ends of both sequences.
+        None selects free ends for 'default' and penalized ends for 'BLOSUM62'.
     skip_digestion : bool, default=False
         Skip argument digestion for already validated inputs.
+    return_recorda : bool, default=False
+        Return the regional report together with the Recorda operation.
 
     Returns
     -------
-    dict
+    dict or tuple
         Status 'agreed', 'conflicting' or 'unevaluated', with the stop reason,
         budgets, examined alignment count and optimal count when representable.
         An agreement includes ``reference_indices`` in the requested order and
@@ -89,6 +144,8 @@ def assess_sequence_alignment_region(
         Conflict retains two distinct witness maps with their optimal alignment
         indices. A search limited by the budget can retain its first witness
         without certifying it as the regional map.
+        Non-default scoring includes the resolved profile in ``scoring``.
+        With Recorda requested, return the report and its operation view.
 
     Raises
     ------
@@ -165,16 +222,26 @@ def assess_sequence_alignment_region(
         max_alignments=max_alignments,
         software={},
     )
-    if n_cells > max_alignment_cells:
-        return report
-
     from Bio import __version__ as biopython_version
+
+    profile = resolve_scoring(
+        scoring_profile, end_gap_policy, query, reference, caller=_CALLER
+    )
+    if n_cells > max_alignment_cells:
+        if profile != DEFAULT:
+            report.update(
+                scoring=profile.describe(), software={"biopython": biopython_version}
+            )
+        return _finish(report, query_groups, reference_groups)
 
     from molsysmt import _ackredit
 
     from ._sequence import biopython_reference
 
-    alignments = global_sequence_aligner().align(reference, query)
+    aligner = global_sequence_aligner(profile)
+    if profile != DEFAULT:
+        report["scoring"] = profile.describe(aligner)
+    alignments = aligner.align(reference, query)
     try:
         count = len(alignments)
     except OverflowError:
@@ -217,4 +284,4 @@ def assess_sequence_alignment_region(
         _ackredit.credit(
             provider, [biopython_reference(biopython_version)], _CALLER, contextual=True
         )
-    return report
+    return _finish(report, query_groups, reference_groups)

@@ -255,10 +255,16 @@ def test_prettyprint_and_native_identity_digestion(peptide, capsys):
     )
 
 
-def test_alignment_report_preserves_native_source_columns_in_the_view(peptide):
+@pytest.mark.parametrize(
+    "profile", [{}, {"scoring_profile": "BLOSUM62", "end_gap_policy": "free"}]
+)
+def test_alignment_report_preserves_native_source_columns_in_the_view(peptide, profile):
     pytest.importorskip("Bio")
     arguments = dict(
-        selection=[1, 3, 5], reference_molecular_system="AAA", return_report=True
+        selection=[1, 3, 5],
+        reference_molecular_system="AAA",
+        return_report=True,
+        **profile,
     )
     state = peptide.export_state()
     expected = msm.topology.get_sequence_alignment(peptide.molsys, **arguments)
@@ -266,6 +272,9 @@ def test_alignment_report_preserves_native_source_columns_in_the_view(peptide):
     assert actual == expected
     assert actual["query_indices"] == (1, 3, 5)
     assert actual["reference_indices"] == (0, 1, 2)
+    if profile:
+        assert actual["scoring"]["matrix"] == "BLOSUM62"
+        assert actual["scoring"]["end_gap_policy"] == "free"
     assert peptide.export_state() == state
 
 

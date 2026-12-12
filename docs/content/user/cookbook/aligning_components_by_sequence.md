@@ -134,6 +134,13 @@ Use the positions in these pairs even when IDs repeat. Pass
 
 ## Fitting only invariant pairs
 
+To compare protein scoring models, keep the selected axes fixed. For
+example, compare the original certificate below with one computed using
+`msm.topology.get_invariant_sequence_pairs(query, molsys, scoring_profile="BLOSUM62", end_gap_policy="penalized")`.
+Inspect the number and positions of invariant identities, substitutions,
+gaps and ambiguities in each evaluated report. A smaller ambiguous region
+can coexist with fewer identical anchors.
+
 A conflict in a loop can leave many other positions invariant. If the
 application permits partial coverage, compute the pairs on the full selected
 sequences. Keep the original group indices and check the atom inventory

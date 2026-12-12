@@ -27,6 +27,8 @@ def get_sequence_alignment(
     alignment_index=0,
     skip_digestion=False,
     *,
+    scoring_profile="default",
+    end_gap_policy=None,
     return_report=False,
     return_recorda=False,
 ):
@@ -56,6 +58,13 @@ def get_sequence_alignment(
         unique optimal alignment.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    scoring_profile : {'default', 'BLOSUM62'}, default='default'
+        Global alignment with match 1, mismatch 0 and gaps opening at -0.5
+        and extending at -0.1, or BLOSUM62 with gaps opening at -10 and
+        extending at -0.5. Each extension starts at the second gap letter.
+    end_gap_policy : {'free', 'penalized'} or None, default=None
+        Apply zero or internal gap scores at both ends of both sequences.
+        None selects free ends for 'default' and penalized ends for 'BLOSUM62'.
     return_report : bool, default=False
         Return the alignment, per-column source positions and coverage counts.
     return_recorda : bool, default=False
@@ -80,6 +89,8 @@ def get_sequence_alignment(
           each side, including terminal gaps.
         - ``query_coverage`` and ``reference_coverage``, fractions from 0 to 1.
           Each equals ``paired_positions`` divided by that side's sequence length.
+        - For non-default scoring, ``scoring``, ``alignment_score`` and ``software``
+          describe the resolved profile, optimum and provider.
 
 
     Raises
@@ -139,6 +150,7 @@ def get_sequence_alignment(
 
         from Bio import __version__ as biopython_version
 
+        from ._alignment_scoring import DEFAULT, resolve_scoring
         from ._sequence import global_sequence_aligner
 
         if return_report:
@@ -164,8 +176,18 @@ def get_sequence_alignment(
                 syntax=syntax,
             )
 
-        aligner = global_sequence_aligner()
+        profile = resolve_scoring(
+            scoring_profile, end_gap_policy, tmp_seq, tmp_ref_seq, caller=caller
+        )
+        aligner = global_sequence_aligner(profile)
         alignment = aligner.align(tmp_ref_seq, tmp_seq)
+        scoring_facts = {}
+        if profile != DEFAULT:
+            scoring_facts = dict(
+                scoring=profile.describe(aligner),
+                alignment_score=float(alignment.score),
+                software={"biopython": biopython_version},
+            )
         if captures_outputs():
             record_execution(
                 "alignment",
@@ -175,6 +197,7 @@ def get_sequence_alignment(
                 alignment_index=0 if alignment_index is None else int(alignment_index),
                 query_length=len(tmp_seq),
                 reference_length=len(tmp_ref_seq),
+                **scoring_facts,
             )
         del (aligner, tmp_ref_seq, tmp_seq)
 
@@ -233,6 +256,7 @@ def get_sequence_alignment(
         from ._sequence import alignment_report
 
         report = alignment_report(seq, seq_ref, query_groups, reference_groups)
+        report.update(scoring_facts)
         record_selection(
             "alignment_columns",
             query_indices=report["query_indices"],

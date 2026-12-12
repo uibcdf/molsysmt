@@ -1184,6 +1184,8 @@ with msv.demo['pentalanine'] as view:
 {doc}`topology/get_sequence_alignment` preserves the native strings, engine and
 alignment index. Pass `return_report=True` for the aligned strings, coverage and
 source-group maps from the same alignment. Printing alone returns None.
+The bound alignment and identity methods also accept `scoring_profile` and
+`end_gap_policy`. They use the native scoring model for the selected axes.
 The bound alignment, conversion and extraction methods also forward
 `return_recorda=True` and return the native value and operation record.
 See {ref}`Recording a molecular operation <Cookbook_Recording_Molecular_Operations>`.

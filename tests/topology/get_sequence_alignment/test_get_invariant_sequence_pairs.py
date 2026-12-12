@@ -173,7 +173,7 @@ def test_changed_scoring_or_unsafe_tolerance_cannot_certify_pairs(
     module = importlib.import_module(find.__module__)
     aligner = global_sequence_aligner()
     setattr(aligner, field, value)
-    monkeypatch.setattr(module, "global_sequence_aligner", lambda: aligner)
+    monkeypatch.setattr(module, "global_sequence_aligner", lambda profile: aligner)
     report = find("ACD", "ACD")
     assert (
         report["status"] == "unsupported"
@@ -184,7 +184,9 @@ def test_changed_scoring_or_unsafe_tolerance_cannot_certify_pairs(
 
 def test_disagreement_with_provider_score_fails_closed(monkeypatch):
     module = importlib.import_module(find.__module__)
-    monkeypatch.setattr(module, "optimal_support", lambda q, r: (2.0, [], [], []))
+    monkeypatch.setattr(
+        module, "optimal_support", lambda q, r, profile: (2.0, [], [], [])
+    )
     report = find("ACD", "ACD")
     assert (
         report["status"] == "unsupported"

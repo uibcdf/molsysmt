@@ -12,6 +12,7 @@ from molsysmt._recorda import (
     recorded_call,
 )
 
+from ._alignment_scoring import DEFAULT, SCALE, resolve_scoring
 from ._optimal_sequence_paths import compatible_profile, optimal_support
 from ._sequence import (
     DEFAULT_ALIGNMENT_CELL_BUDGET,
@@ -96,6 +97,8 @@ def get_invariant_sequence_pairs(
     reference_selection="all",
     syntax="MolSysMT",
     max_alignment_cells=DEFAULT_ALIGNMENT_CELL_BUDGET,
+    scoring_profile="default",
+    end_gap_policy=None,
     skip_digestion=False,
     return_recorda=False,
 ):
@@ -116,6 +119,13 @@ def get_invariant_sequence_pairs(
     max_alignment_cells : int, default=1000000
         Maximum number of grid cells including the initial row and column.
         Larger grids return unresolved positions before scoring.
+    scoring_profile : {'default', 'BLOSUM62'}, default='default'
+        Global alignment with match 1, mismatch 0 and gaps opening at -0.5
+        and extending at -0.1, or BLOSUM62 with gaps opening at -10 and
+        extending at -0.5. Each extension starts at the second gap letter.
+    end_gap_policy : {'free', 'penalized'} or None, default=None
+        Apply zero or internal gap scores at both ends of both sequences.
+        None selects free ends for 'default' and penalized ends for 'BLOSUM62'.
     skip_digestion : bool, default=False
         Skip argument digestion for already validated inputs.
     return_recorda : bool, default=False
@@ -138,7 +148,7 @@ def get_invariant_sequence_pairs(
     ------
     ArgumentError
         If either sequence is empty, gapped or repeats a source position,
-        or the budget is invalid.
+        if the budget is invalid, or if a profile, policy or symbol is unsupported.
 
     Notes
     -----
@@ -147,6 +157,10 @@ def get_invariant_sequence_pairs(
     without enumerating alignments. Work and memory scale with the grid size.
     The optimal count can overflow independently of the proof. An invariant
     letter match alone does not establish structural equivalence.
+    A favorable substitution remains a substitution. For a non-default
+    profile, ``scoring`` describes terminal costs, provider ties and the
+    exact integer comparison in the graph. The BLOSUM62 fingerprint covers
+    the alphabet and the complete ordered matrix of integer scores.
 
     See Also
     --------
@@ -162,6 +176,9 @@ def get_invariant_sequence_pairs(
     [[0, 0], [1, 1], [2, 2], [3, 3], [6, 7]]
     >>> report["pair_status"][4:6]
     ['ambiguous', 'ambiguous']
+    >>> protein = get_invariant_sequence_pairs("AI", "AV", scoring_profile="BLOSUM62")
+    >>> protein["substitution_group_pairs"], protein["scoring"]["end_open"]
+    ([[1, 1]], -10.0)
 
     .. admonition:: User guide
 
@@ -209,27 +226,27 @@ def get_invariant_sequence_pairs(
         software={},
         scoring=None,
     )
+    from Bio import __version__ as biopython_version
+
+    profile = resolve_scoring(
+        scoring_profile, end_gap_policy, query, reference, caller=_CALLER
+    )
+    if profile != DEFAULT:
+        report["software"] = {"biopython": biopython_version}
+        report["scoring"] = profile.describe()
     if cells > max_alignment_cells:
         return _finish(report)
 
-    from Bio import __version__ as biopython_version
-
     from molsysmt import _ackredit
 
-    aligner = global_sequence_aligner()
+    aligner = global_sequence_aligner(profile)
     report["software"] = {"biopython": biopython_version}
-    if not compatible_profile(aligner, len(query), len(reference)):
+    if not compatible_profile(aligner, len(query), len(reference), profile):
         report.update(status="unsupported", stop_reason="unsupported_scoring_profile")
         return _finish(report)
-    report["scoring"] = dict(
-        mode=aligner.mode,
-        match=aligner.match_score,
-        mismatch=aligner.mismatch_score,
-        internal_open=-0.5,
-        internal_extend=-0.1,
-        end_gap=0.0,
-        epsilon=aligner.epsilon,
-    )
+    report["scoring"] = profile.describe(aligner)
+    if profile != DEFAULT:
+        report["scoring"].update(graph_ties="all exact maxima", integer_scale=SCALE)
     alignments = aligner.align(reference, query)
     report["alignment_score"] = float(alignments.score)
     try:
@@ -243,7 +260,7 @@ def get_invariant_sequence_pairs(
             provider, [biopython_reference(biopython_version)], _CALLER, contextual=True
         )
 
-    score, partners, counts, gaps = optimal_support(query, reference)
+    score, partners, counts, gaps = optimal_support(query, reference, profile)
     if abs(score - report["alignment_score"]) < aligner.epsilon:
         _classify(report, query, reference, partners, counts, gaps)
     else:

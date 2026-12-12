@@ -7,6 +7,12 @@ Biopython scoring as {func}`molsysmt.topology.get_sequence_alignment`.
 For a molecular system, pass its original group indices. For an ungapped
 sequence, pass its zero-based sequence positions.
 
+Use the same `scoring_profile` and `end_gap_policy` for the regional
+witnesses and the {ref}`invariant pairs <Tutorial_Get_invariant_sequence_pairs>`.
+For example, `scoring_profile="BLOSUM62"` charges terminal gaps at the
+internal rate unless you set `end_gap_policy="free"`. Pass
+`return_recorda=True` to receive the report and its operation record.
+
 ```python
 import molsysmt as msm
 

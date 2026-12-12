@@ -5,20 +5,27 @@ import numpy as np
 from molsysmt._private.smonitor import ArgumentError
 from molsysmt._private.variables import is_all
 
+from ._alignment_scoring import DEFAULT, SCALE
+
 DEFAULT_ALIGNMENT_BUDGET = 1024
 DEFAULT_ALIGNMENT_CELL_BUDGET = 1_000_000
 
 
-def global_sequence_aligner():
+def global_sequence_aligner(profile=DEFAULT):
     """Configure the global sequence scoring used by the public alignment tools."""
     from Bio import Align
 
     aligner = Align.PairwiseAligner()
     aligner.mode = "global"
-    aligner.match_score = 1.0
-    aligner.mismatch_score = 0.0
-    aligner.open_gap_score = -0.5
-    aligner.extend_gap_score = -0.1
+    if profile.matrix is None:
+        aligner.match_score = 1.0
+        aligner.mismatch_score = 0.0
+    else:
+        aligner.substitution_matrix = profile.matrix.copy()
+    aligner.open_gap_score = profile.internal[0] / SCALE
+    aligner.extend_gap_score = profile.internal[1] / SCALE
+    if profile.end_gap_policy == "penalized":
+        return aligner
     # Biopython renamed these attributes in recent releases.
     try:
         aligner.end_insertion_score = 0.0

@@ -257,6 +257,12 @@ group indices on both axes and separates identical pairs, substitutions,
 obligatory gaps and ambiguities. Positions remain unresolved when the proof
 exceeds the grid budget or the scoring profile is unsupported.
 
+An invariant pair depends on the scoring model and both selected axes.
+The default comparison uses free ends. The optional BLOSUM62 profile
+penalizes terminal gaps at the internal rate. Choose the same
+`scoring_profile` and `end_gap_policy` when inspecting a single alignment,
+regional agreement, invariant pairs or query-normalized identity.
+
 ## Group-free molecules
 
 A complete atom inventory may have no group hierarchy, as with an RDKit graph.
