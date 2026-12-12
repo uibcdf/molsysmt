@@ -1,7 +1,10 @@
+from depdigest import dep_digest
+
 from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="file:pdb")
+@dep_digest("openmm")
 def to_openmm_System(
     item,
     atom_indices="all",
@@ -16,6 +19,11 @@ def to_openmm_System(
     switch_distance=None,
     flexible_constraints=False,
     skip_digestion=False,
+    *,
+    water_model=None,
+    implicit_solvent=None,
+    dispersion_correction=None,
+    ewald_error_tolerance=None,
 ):
     """
     Converting from file:pdb to openmm.System.
@@ -24,31 +32,42 @@ def to_openmm_System(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        PDB path. The OpenMM reader supplies bonds and the periodic cell.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atoms to retain once in source order. The selected groups must
+        match the force field templates.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        The first requested model supplies the Modeller pose. The System
+        itself contains no positions.
     forcefield : str, default=None
-        Force field parameter identifier or name.
+        Force field identifier. None selects AMBER14.
     non_bonded_method : object, default='no_cutoff'
-        Argument non_bonded_method.
+        OpenMM nonbonded treatment. The default uses no cutoff.
     non_bonded_cutoff : object, default='1.0 nm'
-        Argument non_bonded_cutoff.
+        Positive length for a cutoff method. Ignored for NoCutoff.
     constraints : object, default=None
-        Argument constraints.
+        Bond constraint policy. None applies no additional bond constraints.
     rigid_water : object, default=True
-        Argument rigid_water.
+        Whether to constrain the water geometry.
     remove_cm_motion : object, default=True
-        Argument remove_cm_motion.
+        Whether to add an OpenMM center-of-mass motion remover.
     hydrogen_mass : object, default=None
-        Argument hydrogen_mass.
+        Positive mass for hydrogen mass repartitioning, or None to retain
+        force field masses.
     switch_distance : object, default=None
-        Argument switch_distance.
+        Optional length at which the switching function starts.
     flexible_constraints : object, default=False
-        Argument flexible_constraints.
+        Whether to retain force terms for constrained degrees of freedom.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    water_model : str or None, default=None
+        Explicit water model for the force field, for example 'TIP3P'.
+    implicit_solvent : str or None, default=None
+        Implicit solvent model. Supply one solvent family at a time.
+    dispersion_correction : bool or None, default=None
+        Whether to apply the long-range dispersion correction.
+    ewald_error_tolerance : float or None, default=None
+        Requested relative tolerance for Ewald-based methods.
 
     Returns
     -------
@@ -74,6 +93,10 @@ def to_openmm_System(
     tmp_item = openmm_Modeller_to_openmm_System(
         tmp_item,
         forcefield=forcefield,
+        water_model=water_model,
+        implicit_solvent=implicit_solvent,
+        dispersion_correction=dispersion_correction,
+        ewald_error_tolerance=ewald_error_tolerance,
         non_bonded_method=non_bonded_method,
         non_bonded_cutoff=non_bonded_cutoff,
         constraints=constraints,

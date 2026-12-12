@@ -6,6 +6,7 @@ from ._attribute_query import digest_query_flag
 def digest_forcefield(forcefield, caller=None):
 
     if forcefield is None and caller in {
+        "molsysmt.form.file_pdb.to_openmm_System.to_openmm_System",
         "molsysmt.form.openmm_Modeller.to_openmm_System.to_openmm_System",
         "molsysmt.physchem.get_partial_charges.get_partial_charges",
         "molsysmt.build.assign_partial_charges.assign_partial_charges",

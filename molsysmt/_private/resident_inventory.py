@@ -32,6 +32,9 @@ def retained_atoms(item, indices, caller, *, provider):
     if captures_outputs():
         record_conversion_result(
             f"{provider}_inventory",
+            # A delegated builder may request all atoms of a projected topology.
+            # Keep the source positions from the outer conversion.
+            overwrite=not is_all(atoms),
             source_atom_indices=_recorded_indices(atoms),
             n_atoms=n_atoms if is_all(atoms) else len(atoms),
             order="unique_in_topology_order",

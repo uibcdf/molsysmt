@@ -312,6 +312,34 @@ def _parameterize_topology(
                 force.setEwaldErrorTolerance(float(tolerance))
 
     from molsysmt._private.scientific_attribution import credit_implicit_solvent
+    from molsysmt._recorda import captures_outputs, record_conversion_result
+
+    if captures_outputs():
+        from molsysmt import pyunitwizard as puw
+        from molsysmt._private.mechanical_model import inspect_system
+
+        effective = inspect_system(system)
+        # Keep the compiled settings portable across unit providers and
+        # never include per-particle tables or caller-supplied XML contents.
+        for settings in effective["nonbonded"]:
+            for name in ("cutoff_distance", "switch_distance"):
+                value = settings.pop(name)
+                settings[name + "_nm"] = (
+                    None if value is None else float(puw.get_value(value, to_unit="nm"))
+                )
+        record_conversion_result(
+            "openmm_parameterization",
+            openmm_version=openmm.__version__,
+            forcefield=forcefield,
+            water_model=water_model if implicit_solvent is None else None,
+            implicit_solvent=implicit_solvent,
+            resources=resources,
+            n_extra_resources=len(extra_resources),
+            n_particles=effective["n_particles"],
+            n_constraints=effective["n_constraints"],
+            periodic=effective["periodic"],
+            nonbonded=effective["nonbonded"],
+        )
 
     credit_implicit_solvent(
         implicit_solvent,

@@ -19,6 +19,11 @@ def to_openmm_System(
     switch_distance=None,
     flexible_constraints=False,
     skip_digestion=False,
+    *,
+    water_model=None,
+    implicit_solvent=None,
+    dispersion_correction=None,
+    ewald_error_tolerance=None,
 ):
     """
     Converting from openmm.Modeller to openmm.System.
@@ -52,6 +57,14 @@ def to_openmm_System(
         Retain force terms for constrained bonds and angles.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    water_model : str or None, default=None
+        Explicit water model for the force field, for example 'TIP3P'.
+    implicit_solvent : str or None, default=None
+        Implicit solvent model. Supply one solvent family at a time.
+    dispersion_correction : bool or None, default=None
+        Whether to apply the long-range dispersion correction.
+    ewald_error_tolerance : float or None, default=None
+        Requested relative tolerance for Ewald-based methods.
 
     Returns
     -------
@@ -112,8 +125,10 @@ def to_openmm_System(
     return _parameterize_topology(
         topology,
         forcefield="AMBER14" if forcefield is None else forcefield,
-        water_model=None,
-        implicit_solvent=None,
+        water_model=water_model,
+        implicit_solvent=implicit_solvent,
+        dispersion_correction=dispersion_correction,
+        ewald_error_tolerance=ewald_error_tolerance,
         non_bonded_method=non_bonded_method,
         cutoff_distance=None
         if non_bonded_method == app.NoCutoff

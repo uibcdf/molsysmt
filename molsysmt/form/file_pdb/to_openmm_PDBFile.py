@@ -1,7 +1,10 @@
+from depdigest import dep_digest
+
 from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="file:pdb")
+@dep_digest("openmm")
 def to_openmm_PDBFile(
     item, atom_indices="all", structure_indices="all", skip_digestion=False
 ):
@@ -12,11 +15,11 @@ def to_openmm_PDBFile(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Source PDB path. OpenMM reads a common topology for all models.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Source positions to retain once each in topology order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Model positions to retain in query order, including repetitions.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -26,20 +29,24 @@ def to_openmm_PDBFile(
         Resulting object in openmm.PDBFile form.
 
 
+    Raises
+    ------
+    StructuralInconsistencyError
+        If the PDB models differ in atom record identity or order.
+
     .. versionadded:: 1.0.0
     """
+    from molsysmt.form.openmm_PDBFile.extract import extract
 
-    from openmm.app.pdbfile import PDBFile
+    from ._openmm_models import read_openmm
 
-    from ..openmm_PDBFile.extract import extract as extract_openmm_PDBFile
-
-    tmp_item = PDBFile(item)
-    tmp_item = extract_openmm_PDBFile(
-        tmp_item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
+    reader, atoms, rows = read_openmm(
+        item, atom_indices, structure_indices, to_openmm_PDBFile
+    )
+    return extract(
+        reader,
+        atom_indices=atoms,
+        structure_indices=rows,
         copy_if_all=False,
         skip_digestion=True,
     )
-
-    return tmp_item

@@ -10,6 +10,7 @@ def digest_hydrogen_mass(hydrogen_mass, caller=None):
 
     if caller in {
         "molsysmt.basic.convert.convert",
+        "molsysmt.form.file_pdb.to_openmm_System.to_openmm_System",
         "molsysmt.form.openmm_Modeller.to_openmm_System.to_openmm_System",
     }:
         from molsysmt import pyunitwizard as puw

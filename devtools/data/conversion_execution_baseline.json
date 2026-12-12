@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v29",
+  "profile": "resident-files-v30",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -205,10 +205,6 @@
       "targets": [
         "MDAnalysis.topology.PDBParser",
         "file:mol2",
-        "openmm.PDBFile",
-        "openmm.Simulation",
-        "openmm.System",
-        "pdbfixer.PDBFixer",
         "pytraj.Topology",
         "pytraj.Trajectory"
       ]
@@ -696,6 +692,22 @@
     [
       "file:inpcrd",
       "openmm.AmberInpcrdFile"
+    ],
+    [
+      "file:pdb",
+      "openmm.PDBFile"
+    ],
+    [
+      "file:pdb",
+      "openmm.Simulation"
+    ],
+    [
+      "file:pdb",
+      "openmm.System"
+    ],
+    [
+      "file:pdb",
+      "pdbfixer.PDBFixer"
     ],
     [
       "file:prmtop",

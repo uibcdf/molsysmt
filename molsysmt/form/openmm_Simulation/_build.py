@@ -64,10 +64,16 @@ def build_simulation(
     from openmm.app import Simulation
 
     from molsysmt import pyunitwizard as puw
+    from molsysmt._private.smonitor import ArgumentError
+
+    if system.getNumParticles() == 0:
+        raise ArgumentError(
+            "system",
+            caller=build_simulation,
+            message="An OpenMM Simulation requires at least one particle.",
+        )
 
     if integrator != "Langevin":
-        from molsysmt._private.smonitor import ArgumentError
-
         raise ArgumentError(
             "integrator",
             value=integrator,

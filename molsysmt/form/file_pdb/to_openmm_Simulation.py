@@ -31,11 +31,11 @@ def to_openmm_Simulation(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Source PDB path with positions and a shared atom inventory.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atoms to retain once in source order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Use the first requested model for the initial pose, by default model zero.
     forcefield : str, default='AMBER14'
         Force field parameter identifier or name.
     water_model : str, default=None

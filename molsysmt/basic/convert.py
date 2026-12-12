@@ -1064,6 +1064,14 @@ def convert(
     - Selection strings must follow one of the syntaxes described in
       :ref:`Introduction_Selection`.
     - Explicit structure indices are validated before a conversion adapter is called.
+    - For a PDB path, OpenMM PDBFile preserves model order and repetitions.
+      Modeller and Simulation use the first selected model. PDBFixer reads
+      model zero by default or a single explicit position. The direct readers
+      require ordered atom records across models. A native MolSys can instead
+      match reordered records by site when the site identities are consistent.
+    - PDB and OpenMM Modeller inputs to OpenMM System accept the configured
+      solvent model and nonbonded options. Only these two System adapters
+      expose rigid_water, flexible_constraints and hydrogen_mass together.
     - When importing an OpenMM Topology and a companion coordinate source
       into PDBFixer, the first selected pose supplies the coordinates. A
       periodic cell resolved from the companion follows that same selection.
@@ -1362,6 +1370,7 @@ def convert(
 
     from molsysmt._private.mechanical_model import (
         CONSTRUCTION_TARGETS,
+        SUPPORTED,
         reject_unsupported,
     )
 
@@ -1385,8 +1394,15 @@ def convert(
                 )
 
     if to_form in CONSTRUCTION_TARGETS:
+        supported = SUPPORTED
+        if to_form == "openmm.System" and from_form in ("file:pdb", "openmm.Modeller"):
+            # These two adapters explicitly forward the legacy createSystem controls.
+            supported += ("rigid_water", "hydrogen_mass", "flexible_constraints")
         reject_unsupported(
-            molecular_system, caller="molsysmt.basic.convert", overrides=kwargs
+            molecular_system,
+            caller="molsysmt.basic.convert",
+            overrides=kwargs,
+            supported=supported,
         )
 
     report = None

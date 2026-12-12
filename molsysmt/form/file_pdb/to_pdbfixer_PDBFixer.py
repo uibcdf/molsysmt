@@ -11,17 +11,18 @@ def to_pdbfixer_PDBFixer(
     """
     Converting a PDB file to a PDBFixer object.
 
-    PDBFixer is imported only when this conversion is requested. Its constructor
-    reads the PDB file before the requested atom and structure subset is extracted.
+    Select one coordinate model before PDBFixer reads the stream. Preserve
+    deposited sequence and modification records for a complete inventory.
 
     Parameters
     ----------
     item : str
         Path to the PDB file to read.
     atom_indices : str, int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include. Use 'all' to retain every atom.
+        Positions to retain once in source order. A subset clears sequence
+        and modification records tied to the full source inventory.
     structure_indices : str, int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        One zero-based model position. The default selects model zero.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion and validation mechanism.
 
@@ -32,6 +33,11 @@ def to_pdbfixer_PDBFixer(
 
     Raises
     ------
+    NotImplementedMethodError
+        If the request selects zero or multiple models explicitly.
+    StructuralInconsistencyError
+        If the chosen model differs in atom record identity or order from
+        the first model.
     LibraryNotFoundError
         If the optional PDBFixer package is unavailable.
     ImportError
@@ -59,15 +65,42 @@ def to_pdbfixer_PDBFixer(
 
     from pdbfixer.pdbfixer import PDBFixer
 
-    from ..pdbfixer_PDBFixer.extract import extract as extract_pdbfixer_PDBFixer
+    from molsysmt._private.smonitor import ArgumentError, NotImplementedMethodError
+    from molsysmt._private.variables import is_all
 
-    tmp_item = PDBFixer(item)
-    tmp_item = extract_pdbfixer_PDBFixer(
-        tmp_item,
+    from ..pdbfixer_PDBFixer.extract import extract as extract_pdbfixer_PDBFixer
+    from ._openmm_models import checked_records, record_projection
+
+    if is_all(structure_indices):
+        model = 0
+    elif structure_indices is not None and len(structure_indices) == 1:
+        from numbers import Integral
+
+        if not isinstance(structure_indices[0], Integral) or structure_indices[0] < 0:
+            raise ArgumentError(
+                "structure_indices",
+                value=structure_indices,
+                caller=to_pdbfixer_PDBFixer,
+            )
+        model = int(structure_indices[0])
+    else:
+        raise NotImplementedMethodError(
+            method="representing zero or multiple structures in a PDBFixer object",
+            caller=to_pdbfixer_PDBFixer,
+        )
+    with open(item) as handle:
+        fixer = PDBFixer(pdbfile=checked_records(handle, only_model=model))
+    fixer.source = item
+    result = extract_pdbfixer_PDBFixer(
+        fixer,
         atom_indices=atom_indices,
-        structure_indices=structure_indices,
         copy_if_all=False,
         skip_digestion=True,
     )
-
-    return tmp_item
+    record_projection(
+        "pdbfixer.PDBFixer",
+        [model],
+        n_sequences=len(result.sequences),
+        n_modified_residues=len(result.modifiedResidues),
+    )
+    return result
