@@ -14,9 +14,9 @@ def to_molsysmt_Structures(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atom positions (0-based) in query order, including repeats.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Source structure positions (0-based), preserving order and repetitions.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -31,55 +31,7 @@ def to_molsysmt_Structures(
 
     from molsysmt.native import Structures
 
-    from . import (
-        get_box_from_system,
-        get_coordinates_from_atom,
-        get_kinetic_energy_from_system,
-        get_potential_energy_from_system,
-        get_temperature_from_system,
-        get_time_from_system,
-        get_velocities_from_atom,
-    )
+    from ._selection import read_fields
 
-    tmp_item = Structures()
-
-    coordinates = get_coordinates_from_atom(
-        item,
-        indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
-    )
-    time = get_time_from_system(
-        item, structure_indices=structure_indices, skip_digestion=True
-    )
-    box = get_box_from_system(
-        item, structure_indices=structure_indices, skip_digestion=True
-    )
-    velocities = get_velocities_from_atom(
-        item,
-        indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
-    )
-    temperature = get_temperature_from_system(
-        item, structure_indices=structure_indices, skip_digestion=True
-    )
-    potential_energy = get_potential_energy_from_system(
-        item, structure_indices=structure_indices, skip_digestion=True
-    )
-    kinetic_energy = get_kinetic_energy_from_system(
-        item, structure_indices=structure_indices, skip_digestion=True
-    )
-
-    tmp_item.append(
-        time=time,
-        box=box,
-        coordinates=coordinates,
-        velocities=velocities,
-        temperature=temperature,
-        potential_energy=potential_energy,
-        kinetic_energy=kinetic_energy,
-        skip_digestion=True,
-    )
-
-    return tmp_item
+    fields = read_fields(item, atom_indices, structure_indices)
+    return Structures(**fields, skip_digestion=True)

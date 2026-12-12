@@ -97,6 +97,13 @@ conversion. A request for `[3, 1, 3]` yields the inventory `[1, 3]`.
 The usual size limit applies to both axes. The inventory also records the
 retained count and ordering rule.
 
+For an MDTraj HDF5 path or open reader, compare the atom positions under
+`adapter_indices` with `mdtraj_inventory.source_atom_indices` on the
+conversion leg into MolSys. The latter keeps each stored atom once.
+Independent Structures queries can repeat atoms and use their requested
+order. The [HDF5 tests](../tests/form/mdtraj_HDF5TrajectoryFile/test_selected_fields.py)
+check the recorded axes and the actual values.
+
 `openmm_snapshot` records the simulation step, the position and velocity
 flags of the State and the fields carried by the target. For example, XYZ
 can deliver positions from a State that also contains velocities.

@@ -40,52 +40,32 @@ def to_mdtraj_Trajectory(
     import numpy as np
     from mdtraj import join
 
-    from molsysmt._private.smonitor import ArgumentError
+    from ._selection import atom_query, inventory, structure_runs
 
-    mdtraj_atom_indices = None if is_all(atom_indices) else sorted(set(atom_indices))
-
+    # MDTraj also supports whole-axis reads of coordinate-only HDF5 files.
+    atoms, read_atoms = atom_indices, None
+    if not is_all(atom_indices):
+        topology, atoms = inventory(item, atom_indices, to_mdtraj_Trajectory)
+        read_atoms, _ = atom_query(atoms, topology.n_atoms)
+    runs, unique_indices, output_order = structure_runs(
+        item, structure_indices, to_mdtraj_Trajectory
+    )
     position = item.tell()
     try:
-        if is_all(structure_indices):
-            item.seek(0)
-            return item.read_as_traj(atom_indices=mdtraj_atom_indices)
-
-        total = len(item)
-        requested = np.asarray(structure_indices)
-        if requested.ndim != 1 or (requested.size and requested.dtype.kind not in "iu"):
-            raise ArgumentError(
-                "structure_indices",
-                value=structure_indices,
-                caller="molsysmt.form.mdtraj_HDF5TrajectoryFile.to_mdtraj_Trajectory",
-            )
-        if not requested.size:
-            item.seek(0)
-            return item.read_as_traj(n_frames=0, atom_indices=mdtraj_atom_indices)
-        indices = np.where(requested < 0, requested + total, requested)
-        if np.any((indices < 0) | (indices >= total)):
-            raise ArgumentError(
-                "structure_indices",
-                value=structure_indices,
-                caller="molsysmt.form.mdtraj_HDF5TrajectoryFile.to_mdtraj_Trajectory",
-            )
-        unique_indices, output_order = np.unique(indices, return_inverse=True)
-        gaps = np.flatnonzero(np.diff(unique_indices) != 1) + 1
         batches = []
-        for contiguous in np.split(unique_indices, gaps):
-            item.seek(int(contiguous[0]))
-            batches.append(
-                item.read_as_traj(
-                    n_frames=len(contiguous), atom_indices=mdtraj_atom_indices
-                )
-            )
+        for start, count in runs or [(0, 0)]:
+            item.seek(start)
+            batches.append(item.read_as_traj(n_frames=count, atom_indices=read_atoms))
         trajectory = (
             batches[0] if len(batches) == 1 else join(batches, check_topology=False)
         )
-        if not hasattr(item.root, "time"):
-            # A full MDTraj read synthesizes times from positions in the source trajectory.
+        if unique_indices is not None and not hasattr(item.root, "time"):
+            # A full MDTraj read synthesizes times from source positions.
             trajectory.time = unique_indices
-        if not np.array_equal(indices, unique_indices):
+        if output_order is not None:
             trajectory = trajectory.slice(output_order, copy=False)
+        if not is_all(atoms) and len(atoms) == 0:
+            trajectory = trajectory.atom_slice(np.empty(0, dtype=np.intp))
         return trajectory
     finally:
         item.seek(position)

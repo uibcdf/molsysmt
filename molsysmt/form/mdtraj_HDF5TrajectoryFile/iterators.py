@@ -7,14 +7,7 @@ from molsysmt._private.smonitor import ArgumentError, NotImplementedIteratorErro
 from molsysmt._private.variables import is_all
 from molsysmt.pbc import get_box_from_lengths_and_angles
 
-_FIELDS = {
-    "coordinates": ("coordinates", "nm"),
-    "velocities": ("velocities", "nm/ps"),
-    "time": ("time", "ps"),
-    "temperature": ("temperature", "K"),
-    "kinetic_energy": ("kineticEnergy", "kJ/mol"),
-    "potential_energy": ("potentialEnergy", "kJ/mol"),
-}
+from ._selection import _FIELDS, atom_query
 
 
 class StructuresIterator:
@@ -113,14 +106,9 @@ class StructuresIterator:
             step=self.step,
             chunk=self.chunk,
         )
-        self._read_atom_indices = None
-        self._atom_inverse = None
-        if not is_all(atom_indices):
-            # PyTables indexing needs sorted unique positions; restore the query
-            # axis after the provider read, without changing stored topology.
-            self._read_atom_indices, self._atom_inverse = np.unique(
-                atom_indices, return_inverse=True
-            )
+        self._read_atom_indices, self._atom_inverse = atom_query(
+            atom_indices, molecular_system.root.coordinates.shape[1]
+        )
 
     def __iter__(self):
         return self

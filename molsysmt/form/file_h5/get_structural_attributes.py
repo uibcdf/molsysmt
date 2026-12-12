@@ -2,32 +2,22 @@ import types
 
 from depdigest import dep_digest
 
-from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.variables import is_all
 from molsysmt.form._mdtraj_file import count_structures
 
 form = "file:h5"
 
 
 @dep_digest("mdtraj")
-def _read_frames(item):
-    """Reading all frame fields from an MDTraj HDF5 file."""
-
+def _field(item, name, structure_indices, indices="all"):
     import mdtraj as md
 
-    with md.open(item) as tmp_item:
-        return tmp_item.read()
+    from molsysmt.form.mdtraj_HDF5TrajectoryFile.get_structural_attributes import (
+        _field as read_field,
+    )
 
-
-def _slice_structures(value, structure_indices):
-    """Selecting structures from an optional frame field."""
-
-    if value is None:
-        return None
-    if is_all(structure_indices):
-        return value
-    return value[structure_indices]
+    with md.open(str(item)) as reader:
+        return read_field(reader, name, structure_indices, indices)
 
 
 @arg_digest(form=form)
@@ -57,11 +47,7 @@ def get_coordinates_from_atom(
 
     .. versionadded:: 1.0.0
     """
-    frames = _read_frames(item)
-    output = _slice_structures(frames.coordinates, structure_indices)
-    if not is_all(indices):
-        output = output[:, indices, :]
-    return output * puw.unit("nanometer")
+    return _field(item, "coordinates", structure_indices, indices)
 
 
 @arg_digest(form=form)
@@ -91,13 +77,7 @@ def get_velocities_from_atom(
 
     .. versionadded:: 1.0.0
     """
-    frames = _read_frames(item)
-    output = _slice_structures(frames.velocities, structure_indices)
-    if output is not None and not is_all(indices):
-        output = output[:, indices, :]
-    if output is None:
-        return None
-    return output * puw.unit("nanometer/picosecond")
+    return _field(item, "velocities", structure_indices, indices)
 
 
 @arg_digest(form=form)
@@ -123,19 +103,7 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    frames = _read_frames(item)
-    lengths = _slice_structures(frames.cell_lengths, structure_indices)
-    angles = _slice_structures(frames.cell_angles, structure_indices)
-    if lengths is None or angles is None:
-        return None
-
-    from molsysmt.pbc import get_box_from_lengths_and_angles
-
-    return get_box_from_lengths_and_angles(
-        lengths * puw.unit("nanometer"),
-        angles * puw.unit("degree"),
-        skip_digestion=True,
-    )
+    return _field(item, "box", structure_indices)
 
 
 @arg_digest(form=form)
@@ -161,10 +129,7 @@ def get_time_from_system(item, structure_indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = _slice_structures(_read_frames(item).time, structure_indices)
-    if output is None:
-        return None
-    return output * puw.unit("picosecond")
+    return _field(item, "time", structure_indices)
 
 
 @arg_digest(form=form)
@@ -190,10 +155,7 @@ def get_temperature_from_system(item, structure_indices="all", skip_digestion=Fa
 
     .. versionadded:: 1.0.0
     """
-    output = _slice_structures(_read_frames(item).temperature, structure_indices)
-    if output is None:
-        return None
-    return output * puw.unit("kelvin")
+    return _field(item, "temperature", structure_indices)
 
 
 @arg_digest(form=form)
@@ -221,10 +183,7 @@ def get_potential_energy_from_system(
 
     .. versionadded:: 1.0.0
     """
-    output = _slice_structures(_read_frames(item).potentialEnergy, structure_indices)
-    if output is None:
-        return None
-    return output * puw.unit("kilojoule/mole")
+    return _field(item, "potential_energy", structure_indices)
 
 
 @arg_digest(form=form)
@@ -250,10 +209,7 @@ def get_kinetic_energy_from_system(item, structure_indices="all", skip_digestion
 
     .. versionadded:: 1.0.0
     """
-    output = _slice_structures(_read_frames(item).kineticEnergy, structure_indices)
-    if output is None:
-        return None
-    return output * puw.unit("kilojoule/mole")
+    return _field(item, "kinetic_energy", structure_indices)
 
 
 @arg_digest(form=form)
@@ -279,19 +235,7 @@ def get_total_energy_from_system(item, structure_indices="all", skip_digestion=F
 
     .. versionadded:: 1.0.0
     """
-    potential = get_potential_energy_from_system(
-        item,
-        structure_indices=structure_indices,
-        skip_digestion=True,
-    )
-    kinetic = get_kinetic_energy_from_system(
-        item,
-        structure_indices=structure_indices,
-        skip_digestion=True,
-    )
-    if potential is None or kinetic is None:
-        return None
-    return potential + kinetic
+    return _field(item, "total_energy", structure_indices)
 
 
 @arg_digest(form=form)

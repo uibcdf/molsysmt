@@ -824,3 +824,31 @@ skipped the same three PyTraj cases. The campaigns overlap. The inventory
 count above describes route coverage in the test plan, not a complete
 suite or a release qualification. Tier 1 still has 42 exhaustive preflight
 contracts among 468 direct routes.
+
+### MDTraj HDF5 route comparison
+
+On 11 December 2026 the [four-atom fixture](../../tests/conversion_truth/test_declared_mdtraj_hdf5_edges.py)
+at `0a6915c2f` reproduced PyTables errors for repeated and empty atom
+queries. The trajectory path accepted `[3, 1, 3]`, while MolSys and H5MSM
+failed. The [reader guards](../../tests/form/mdtraj_HDF5TrajectoryFile/test_selected_fields.py)
+now check independent inventory and data axes, original field values,
+failure cleanup and the Recorda projection. With structures `[2, 0, 2]`
+the direct and MolSys trajectory paths both retain `[1, 3]`, their bond,
+the times and exact coordinates. Reopened H5MSM also retains velocities.
+Exporting cell vectors directly avoids an angular rounding error that
+displaced an orthogonal cell component by up to 0.0000022 nm.
+
+Warm medians on Linux and Python 3.14.10 used three public conversions
+per path with the same source and selections. Apply selections only on
+the first leg. Times in milliseconds include opening the source.
+
+| Destination | Direct | Via MolSys | Via Topology |
+| --- | ---: | ---: | ---: |
+| MDTraj trajectory | 18.41 | 129.55 | Requires coordinates |
+| MDTraj topology | 10.29 | 129.49 | 122.52, bond absent |
+| OpenMM topology | 11.47 | Multiple boxes refused | 126.53, bond absent |
+
+Retain these direct adapters. The graph path through Topology alone loses
+the selected bond. MolSys supplies the complete trajectory in this example
+at higher cost. The timing sample covers a tiny resident result. It does
+not establish a memory bound for large files or general metadata fidelity.

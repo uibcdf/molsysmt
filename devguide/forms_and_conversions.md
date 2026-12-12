@@ -42,6 +42,20 @@ constructor requires a full input axis, so composition projects its topology
 to the already gathered population before construction. Coordinate-only
 queries retain their own order and multiplicity contracts.
 
+MDTraj HDF5 paths and readers use the same two contracts. For resident
+conversions, read each distinct contiguous run of structures once per
+projection, then restore the requested structure order. Query-only
+coordinates and velocities also restore the requested atom axis after a
+sorted unique provider read. Empty atom selections keep the system fields.
+Borrowed handles retain their cursor on success and failure. These eager
+projections materialize their result. Use the
+[iterator](SCALABILITY.md#mdtraj-hdf5-structure-iteration) for streaming.
+
+Keep the direct trajectory and topology adapters. Topology alone lacks
+state-owned bonds. A joined MolSys can supply these bonds, but a series
+of boxes cannot be assigned to one OpenMM topology without choosing a
+structure. See the [HDF5 comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-hdf5-route-comparison).
+
 ## Form adapter contract
 
 Form adapters live under `molsysmt/form/`. Each adapter module defines:

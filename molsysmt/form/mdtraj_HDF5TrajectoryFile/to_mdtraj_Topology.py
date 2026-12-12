@@ -25,11 +25,9 @@ def to_mdtraj_Topology(item, atom_indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
-    from ..mdtraj_Topology.extract import extract as extract_mdtraj_Topology
+    from molsysmt.form.mdtraj_Topology.extract import extract
 
-    tmp_item = item.topology
-    tmp_item = extract_mdtraj_Topology(
-        tmp_item, atom_indices=atom_indices, copy_if_all=False, skip_digestion=True
-    )
+    from ._selection import inventory
 
-    return tmp_item
+    topology, atoms = inventory(item, atom_indices, to_mdtraj_Topology)
+    return extract(topology, atom_indices=atoms, copy_if_all=False, skip_digestion=True)

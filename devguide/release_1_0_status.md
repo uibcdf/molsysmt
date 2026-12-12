@@ -17,6 +17,11 @@ selected atom with its source coordinates. The inventory still has
 268 routes outside the execution profile. Independent runtime copies remain
 open under [#71](https://git.uibcdf.org/MolI/molsysmt/issues/71).
 
+The [MDTraj HDF5 audit](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-hdf5-route-comparison)
+also found failures on repeated and empty atom axes and cell drift during
+MDTraj export. The selected path and reader share a projection now. The
+controls check source fields, cursor ownership and reopened H5MSM results.
+
 On 2 December 2026 the maintainer chose **MolSysMT 0.24.0** as the next
 development milestone. The AMBER, trajectory, chain-reference and selected
 external adapter corrections reached main at `11a230e97`. Explicit angular

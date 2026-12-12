@@ -211,6 +211,41 @@ def test_mdtraj_hdf5_exports_keep_selected_atom_identity_and_structure_order(
         np.testing.assert_allclose(result.unitcell_vectors, box[structures], atol=1e-6)
 
 
+@pytest.mark.parametrize("requested", [[3, 1, 3], []])
+def test_trajectory_and_reopened_h5msm_against_the_same_source(
+    hdf5_source, tmp_path, requested
+):
+    path, xyz, time, box = hdf5_source
+    structures, atoms = [2, 0, 2], sorted(set(requested))
+    kwargs = dict(selection=requested, structure_indices=structures)
+    native = msm.convert(path, to_form="molsysmt.MolSys", **kwargs)
+    direct = msm.convert(path, to_form="mdtraj.Trajectory", **kwargs)
+    through_native = msm.convert(native, to_form="mdtraj.Trajectory")
+    expected = xyz[structures][:, atoms]
+    for traj in (direct, through_native):
+        assert [
+            (a.name, int(a.residue.resSeq), a.residue.chain.chain_id)
+            for a in traj.topology.atoms
+        ] == ([("CA", 17, "A"), ("C", 42, "A")] if atoms else [])
+        assert [(a.index, b.index) for a, b in traj.topology.bonds] == (
+            [(0, 1)] if atoms else []
+        )
+        np.testing.assert_array_equal(traj.xyz, expected)
+        np.testing.assert_array_equal(traj.time, time[structures])
+        np.testing.assert_allclose(traj.unitcell_vectors, box[structures], atol=1e-6)
+    output = msm.convert(path, to_form=str(tmp_path / "reopen.h5msm"), **kwargs)
+    reopened = msm.convert(output, to_form="molsysmt.MolSys")
+    assert reopened.topology.n_atoms == len(atoms)
+    np.testing.assert_array_equal(
+        msm.pyunitwizard.get_value(reopened.structures.coordinates, to_unit="nm"),
+        expected,
+    )
+    np.testing.assert_array_equal(
+        msm.pyunitwizard.get_value(reopened.structures.velocities, to_unit="nm/ps"),
+        expected * 2,
+    )
+
+
 @pytest.mark.parametrize("structures", ["all", 1, [], [2, 0, 2]])
 def test_file_hdf5_trajectory_accepts_each_structure_selection(hdf5_source, structures):
     path, xyz, time, _ = hdf5_source
@@ -348,6 +383,10 @@ def test_file_hdf5_subset_with_coordinates_without_embedded_topology(
     path = tmp_path / "coordinates.h5"
     with mdtraj.formats.HDF5TrajectoryFile(str(path), "w") as writer:
         writer.write(xyz, time=time)
+    trajectory = msm.convert(path, to_form="mdtraj.Trajectory")
+    assert trajectory.topology is None
+    np.testing.assert_array_equal(trajectory.xyz, xyz)
+    np.testing.assert_array_equal(trajectory.time, time)
     result = msm.convert(
         path,
         to_form="file:h5",

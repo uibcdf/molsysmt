@@ -14,9 +14,9 @@ def to_molsysmt_MolSys(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Stored atom positions (0-based), retained once in topology order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Source structure positions (0-based), preserving order and repetitions.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -29,22 +29,20 @@ def to_molsysmt_MolSys(
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt._private.variables import is_all
-
-    # Match the canonical native topology order across every source domain.
-    if not is_all(atom_indices):
-        atom_indices = sorted(atom_indices)
-
     from molsysmt.form.mdtraj_Topology._read_native import read_native
+    from molsysmt.form.mdtraj_Topology.extract import extract
 
-    from .to_mdtraj_Topology import to_mdtraj_Topology
+    from ._selection import inventory
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    topology = to_mdtraj_Topology(item, atom_indices=atom_indices, skip_digestion=True)
-    output = read_native(topology, skip_digestion=True)
+    topology, atoms = inventory(item, atom_indices, to_molsysmt_MolSys)
+    selected = extract(
+        topology, atom_indices=atoms, copy_if_all=False, skip_digestion=True
+    )
+    output = read_native(selected, skip_digestion=True)
     output.structures = to_molsysmt_Structures(
         item,
-        atom_indices=atom_indices,
+        atom_indices=atoms,
         structure_indices=structure_indices,
         skip_digestion=True,
     )
