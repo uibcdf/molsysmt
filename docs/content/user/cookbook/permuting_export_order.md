@@ -86,6 +86,9 @@ assert np.array_equal(to_prepared[to_particle], np.arange(len(to_particle)))
 positions = msm.pyunitwizard.get_value(model["coordinates"], to_unit="nm")
 initial = msm.pyunitwizard.get_value(prepared.structures.coordinates, to_unit="nm")
 np.testing.assert_array_equal(positions[:, to_particle, :], initial)
+pairs = msm.molecular_mechanics.get_non_bonded_pair_parameters(model, [[1, 0]])
+assert pairs["status"] == "evaluated"
+assert pairs["pairs"][0]["particle_indices"] == to_particle[[1, 0]].tolist()
 ```
 
 For coordinates read from an OpenMM State with shape `(n_particles, 3)`,

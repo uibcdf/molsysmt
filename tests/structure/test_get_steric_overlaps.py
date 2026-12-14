@@ -81,6 +81,30 @@ def test_order_ties_exceptions_mobility_and_bounded_counts(peptide, monkeypatch)
     )
 
 
+def test_equal_distance_contacts_can_have_different_steric_outcomes(peptide):
+    for element, overlap_nm, count in (("C", 0.040, 1), ("O", 0.004, 0)):
+        atoms = msm.select(peptide, f'atom_type == "{element}"')
+        i, j = int(atoms[0]), int(atoms[-1])
+        peptide.structures.set_coordinates(
+            indices=[i, j], value=puw.quantity([[[0, 0, 0], [0.3, 0, 0]]], "nm")
+        )
+        contacts = msm.structure.get_contacts(
+            peptide,
+            selection=[i],
+            selection_2=[j],
+            pbc=False,
+            threshold="5 angstrom",
+            use_gpu=False,
+        )
+        assert contacts.item()
+        report = screen(
+            peptide, [i], [j], overlap_threshold="0.4 angstrom", exclude_bonded_within=3
+        )
+        assert report["n_pairs_evaluated"] == 1
+        assert report["max_overlap_nm"] == pytest.approx(overlap_nm)
+        assert report["n_overlaps"] == count
+
+
 def test_inclusive_threshold_and_periodic_box(peptide):
     peptide.structures.set_coordinates(
         indices=[8, 10], value=puw.quantity([[[0, 0, 0], [0.7, 0, 0]]], "nm")

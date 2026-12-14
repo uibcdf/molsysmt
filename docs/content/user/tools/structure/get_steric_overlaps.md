@@ -5,6 +5,19 @@
 elemental van der Waals radii minus the distance, in nm. Positive values
 mean that the spheres intersect. Choose a threshold for your own question.
 
+At the same 3.00 Å separation, {func}`molsysmt.structure.get_contacts`
+with a 5 Å cutoff returns both of the following pairs. Their overlap
+differs because {func}`molsysmt.physchem.get_atomic_radius` supplies
+1.70 Å for carbon and 1.52 Å for oxygen.
+
+| Pair | Sum of radii | Signed overlap | Meets a 0.40 Å threshold |
+| --- | ---: | ---: | --- |
+| C–C | 3.40 Å | 0.40 Å | Yes, equality counts |
+| O–O | 3.04 Å | 0.04 Å | No |
+
+Use the same periodic convention for both calls. The contact search enables
+periodicity by default and the overlap screen defaults to Cartesian distances.
+
 ```python
 import molsysmt as msm
 
@@ -42,6 +55,11 @@ appropriate. Explicit `excluded_pairs` take precedence. An `exception_pairs`
 entry labels a witness without rescaling the score. Excluded examples carry
 no evaluated distance. `mobile_selection` labels allowed motion and counts
 overlaps between two fixed atoms. It never moves an atom.
+
+For a parameterized system, {func}`molsysmt.molecular_mechanics.get_non_bonded_pair_parameters`
+provides both lists on the prepared atom axis. Check its status, structure
+and chemical state before comparing exclusion policies. A scaled 1–4
+interaction may still contribute even if a three-bond rule omits it.
 
 Use `pbc=True` for minimum images with a valid box. The default compares
 Cartesian positions as supplied. The report records `radius_definition`,

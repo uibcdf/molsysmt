@@ -176,6 +176,17 @@ provider choice unchanged. A null effective value means this control does
 not apply to the recipe, even if the raw force has a stored dielectric.
 See the [mapped reaction-field controls](../tests/third_party/openmm/test_reaction_field_dielectric.py).
 
+For `molecular_mechanics.get_non_bonded_pair_parameters`, `requested_pairs`
+keeps both ordered columns on the immediate prepared axis, subject to the
+same size limit. `non_bonded_pairs` records the system XML digest, the
+validated atom map digest when available, force settings, status, reason
+and counts. The exception counts are null when the operation cannot
+evaluate the model. Retain the returned report for the inventories and
+the effective terms. Verify `report_sha256` with the UTF-8 bytes of
+`json.dumps(report, sort_keys=True, allow_nan=False)`. The [pair controls](../tests/molecular_mechanics/test_non_bonded_pair_parameters.py)
+check the prepared axis after reordering, OpenMM Reference differences
+for isolated Lennard-Jones terms and incomplete evidence.
+
 For a single-leg conversion inspect
 `view.operations[0]["outputs"]["conversion_path"][0]` when the capture
 policy includes outputs. Compare `adapter_indices` with
