@@ -19,7 +19,7 @@ def extract(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Unique atom positions in the requested output order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     copy_if_all : object, default=True
@@ -47,15 +47,32 @@ def extract(
 
     output = Chem.Mol(item)
     if not is_all(atom_indices):
-        selected = [int(index) for index in atom_indices]
+        from molsysmt._private.smonitor import ArgumentError
+        from molsysmt.basic._index_validation import validate_element_indices
+
+        selected = validate_element_indices(
+            item,
+            atom_indices,
+            "atom",
+            "atom_indices",
+            extract,
+            count_getter=lambda _: item.GetNumAtoms(),
+        )
+        retained = set(selected)
+        if len(retained) != len(selected):
+            raise ArgumentError(
+                "atom_indices",
+                caller=extract,
+                message="RDKit atom selections require unique positions.",
+            )
         remaining = [
-            index for index in range(item.GetNumAtoms()) if index not in selected
+            index for index in range(item.GetNumAtoms()) if index not in retained
         ]
         try:
             Chem.Kekulize(output, clearAromaticFlags=True)
         except Chem.KekulizeException:
             pass
-        output = Chem.RenumberAtoms(output, selected + remaining)
+        output = Chem.RenumberAtoms(output, list(selected) + remaining)
         editable = Chem.RWMol(output)
         for index in range(editable.GetNumAtoms() - 1, len(selected) - 1, -1):
             editable.RemoveAtom(index)

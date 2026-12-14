@@ -146,9 +146,9 @@ def export_native(
         if chemical_states is None
         else chemical_states._resolve_chemical_state(chemical_state_index).bonds
     )
-    from molsysmt.form._engine_bonds import engine_bond
+    from molsysmt.form._engine_bonds import engine_bond, projected_bonds
 
-    for bond in bonds.itertuples(index=False):
+    for bond in projected_bonds(bonds):
         bond_type, order = engine_bond(bond, app, target="openmm.Topology")
         tmp_item.addBond(
             list_new_atoms[int(bond.atom1_index)],

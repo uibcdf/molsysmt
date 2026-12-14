@@ -559,6 +559,164 @@ def resident_bridges(repetitions):
     )
 
 
+def chemical_bridges(repetitions):
+    """Compare registered and native routes with explicit chemistry and selected rows."""
+    import mdtraj
+    import numpy as np
+    import openff.toolkit
+    import openmm
+    import parmed as pmd
+    import rdkit
+    from openff.toolkit import Molecule
+    from openff.units import unit
+    from rdkit import Chem
+
+    import molsysmt as msm
+
+    structure = pmd.Structure()
+    for i, (symbol, number, charge) in enumerate(
+        zip("OCNS", [8, 6, 7, 16], [-1, 0, 1, None], strict=True)
+    ):
+        structure.add_atom(
+            pmd.Atom(
+                name=symbol,
+                type=symbol,
+                atomic_number=number,
+                mass=2 * number,
+                number=(17, 3, 45, 90)[i],
+                formal_charge=charge,
+                charge=(i - 1) * 0.1,
+            ),
+            "LIG",
+            7 + i // 2,
+            chain="Z",
+            inscode="A" if i // 2 == 0 else "",
+        )
+    for i, order in enumerate([1, 2, 1]):
+        structure.bonds.append(
+            pmd.Bond(structure.atoms[i], structure.atoms[i + 1], order=order)
+        )
+    structure.coordinates = np.arange(36, dtype=float).reshape(3, 4, 3) * 0.1
+    structure.box = np.array(
+        [[20.0 + i, 31.0 + i, 42.0 + i, 88.0, 94.0, 100.0] for i in range(3)]
+    )
+    molecule = Molecule.from_smiles("F/C=C/[C@H](Cl)[NH3+]")
+    molecule.partial_charges = (
+        np.linspace(-0.1, 0.2, molecule.n_atoms) * unit.elementary_charge
+    )
+    for i, atom in enumerate(molecule.atoms):
+        atom.name = "E" + str(i)
+    for i in range(3):
+        molecule.add_conformer(
+            (
+                np.arange(molecule.n_atoms * 3, dtype=np.float64).reshape(-1, 3) * 0.1
+                + 5 * i
+            )
+            * unit.angstrom
+        )
+    targets = {
+        "openmm.Topology": [0],
+        "mdtraj.Topology": [0],
+        "openmm.Modeller": [2],
+        "mdtraj.Trajectory": [2, 0, 2],
+    }
+    routes = []
+
+    def compare(source, target, options):
+        for via in (None, "molsysmt.MolSys"):
+
+            def run(via=via):
+                item = msm.convert(source, to_form=via or target, **options)
+                return msm.convert(item, to_form=target) if via else item
+
+            item, metrics = _measure(run, repetitions)
+            record = dict(
+                source=msm.get_form(source), target=target, via=via, **metrics
+            )
+            routes.append(record)
+            yield item, record
+
+    for target, rows in targets.items():
+        # Isolate one cell for a single-topology target on the native leg.
+        options = dict(selection=[3, 0, 1, 0], structure_indices=rows)
+        for item, record in compare(structure, target, options):
+            topology = getattr(item, "topology", item)
+            if target.startswith("openmm"):
+                atoms = [(a.id, a.name, a.formalCharge) for a in topology.atoms()]
+                bonds = list(topology.bonds())
+                record["insertion_code"] = next(topology.residues()).insertionCode
+                cell = topology.getPeriodicBoxVectors()
+                vectors = (
+                    None
+                    if cell is None
+                    else msm.pyunitwizard.get_value(cell, to_unit="nm")
+                )
+                record["cell_present"] = vectors is not None
+            else:
+                atoms = [
+                    (str(a.serial), a.name, a.formal_charge) for a in topology.atoms
+                ]
+                bonds = list(topology.bonds)
+            record["atoms_match"] = atoms == [
+                ("17", "O", -1),
+                ("3", "C", 0),
+                ("90", "S", None),
+            ]
+            record["bonds_match"] = [
+                (b[0].index, b[1].index, b.order) for b in bonds
+            ] == [(0, 1, 1)]
+            if target.endswith(".Topology"):
+                continue
+            if target == "openmm.Modeller":
+                xyz = np.array(
+                    [msm.pyunitwizard.get_value(item.positions, to_unit="nm")]
+                )
+                lengths = np.linalg.norm(vectors, axis=-1)[None]
+            else:
+                xyz = item.xyz
+                lengths = item.unitcell_lengths
+            np.testing.assert_allclose(
+                xyz,
+                structure.get_coordinates("all")[rows][:, [0, 1, 3]] / 10,
+                atol=1e-6,
+                rtol=0,
+            )
+            np.testing.assert_allclose(
+                lengths, structure.get_box("all")[rows, :3] / 10, atol=1e-6, rtol=0
+            )
+    rows = [2, 0, 2]
+    for item, record in compare(molecule, "rdkit.Mol", dict(structure_indices=rows)):
+        record["isomeric_graph_matches"] = Chem.MolToSmiles(item) == Chem.MolToSmiles(
+            molecule.to_rdkit()
+        )
+        for conf, index in zip(item.GetConformers(), rows, strict=True):
+            np.testing.assert_allclose(
+                conf.GetPositions(),
+                molecule.conformers[index].m_as("angstrom"),
+                atol=1e-12,
+            )
+        roundtrip = msm.convert(item, to_form="openff.Molecule")
+        record["openff_graph_matches"] = roundtrip.to_smiles() == molecule.to_smiles()
+        np.testing.assert_allclose(
+            roundtrip.partial_charges.m_as("elementary_charge"),
+            molecule.partial_charges.m_as("elementary_charge"),
+        )
+    smiles = "[13CH3][C@H](F)Cl"
+    for item, record in compare("smiles:" + smiles, "rdkit.Mol", {}):
+        record["isomeric_graph_matches"] = Chem.MolToSmiles(item) == Chem.MolToSmiles(
+            Chem.MolFromSmiles(smiles)
+        )
+    return dict(
+        routes=routes,
+        repetitions=repetitions,
+        parmed=pmd.__version__,
+        mdtraj=mdtraj.__version__,
+        openmm=openmm.__version__,
+        rdkit=rdkit.__version__,
+        openff=openff.toolkit.__version__,
+    )
+
+
 def main():
     if __package__ in (None, ""):
         sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -590,6 +748,11 @@ def main():
         action="store_true",
         help="Measure OpenMM, MDTraj and MDAnalysis routes with selected atoms and structures.",
     )
+    parser.add_argument(
+        "--chemical-bridges",
+        action="store_true",
+        help="Check ParmEd, OpenFF and RDKit routes with charges, stereo and conformers.",
+    )
     parser.add_argument("--repetitions", type=int, default=3)
     args = parser.parse_args()
     if args.repetitions < 1:
@@ -603,6 +766,8 @@ def main():
         result["pdb_xtc"] = pdb_xtc_pilot(args.repetitions)
     if args.resident_bridges:
         result["resident_bridges"] = resident_bridges(args.repetitions)
+    if args.chemical_bridges:
+        result["chemical_bridges"] = chemical_bridges(args.repetitions)
     if args.trajectory_metadata:
         result["trajectory_metadata"] = trajectory_metadata_pilot(args.repetitions)
     print(json.dumps(result, indent=2, allow_nan=False))

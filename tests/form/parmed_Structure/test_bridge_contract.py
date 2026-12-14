@@ -254,3 +254,86 @@ def test_parmed_cell_without_coordinates_remains_queryable(route):
         puw.get_value(box, to_unit="nm"), np.diag(_lengths()[0])[None]
     )
     assert source.coordinates is None
+
+
+@pytest.mark.parametrize(
+    "target",
+    ["openmm.Topology", "openmm.Modeller", "mdtraj.Topology", "mdtraj.Trajectory"],
+)
+def test_selected_engine_inventory_has_source_labels_and_formal_charges(target):
+    pytest.importorskip("openmm")
+    if target.startswith("mdtraj"):
+        pytest.importorskip("mdtraj")
+    source = _source("parmed.Structure")
+    for atom, charge in zip(source.atoms, [-1, 0, 1, None], strict=True):
+        atom.formal_charge = charge
+    source.residues[0].insertion_code = "C"
+    source.bonds[0].order = 2
+    selected = [3, 0, 1, 0]
+    output, report = msm.convert(
+        source, to_form=target, selection=selected, return_report=True
+    )
+    attributes = {issue.attribute for issue in report.issues}
+    assert "partial_charge" in attributes
+    assert "formal_charge" not in attributes
+    topology = getattr(output, "topology", output)
+    if target.startswith("mdtraj"):
+        assert [(a.serial, a.formal_charge) for a in topology.atoms] == [
+            (17, -1),
+            (3, 0),
+            (90, None),
+        ]
+        bonds = list(topology.bonds)
+    else:
+        assert [(a.id, a.formalCharge) for a in topology.atoms()] == [
+            ("17", -1),
+            ("3", 0),
+            ("90", None),
+        ]
+        assert next(topology.residues()).insertionCode == "C"
+        bonds = list(topology.bonds())
+    assert [(b[0].index, b[1].index, b.order, str(b.type)) for b in bonds] == [
+        (0, 1, 2, "Double")
+    ]
+    native = msm.convert(
+        source, to_form="molsysmt.MolSys", selection=selected, structure_indices=[1]
+    )
+    assert native.topology.atoms.atom_id.tolist() == ["17", "3", "90"]
+    np.testing.assert_allclose(
+        np.asarray(native.molecular_mechanics.partial_charge, dtype=float),
+        [-0.4, 0.1, 0.2],
+    )
+
+
+def test_openmm_export_never_mutates_or_reuses_provider_cache():
+    pytest.importorskip("openmm")
+    source = _source("parmed.Structure")
+    cached = source.topology
+    initial = np.array(puw.get_value(cached.getPeriodicBoxVectors(), to_unit="nm"))
+    identity = next(cached.atoms()).id
+    result = msm.convert(source, to_form="openmm.Modeller", structure_indices=[2, 0])
+    assert result.topology is not cached
+    np.testing.assert_allclose(
+        puw.get_value(result.topology.getPeriodicBoxVectors(), to_unit="nm"),
+        np.diag(_lengths()[2]),
+    )
+    np.testing.assert_array_equal(
+        puw.get_value(cached.getPeriodicBoxVectors(), to_unit="nm"), initial
+    )
+    standalone = msm.convert(source, to_form="openmm.Topology")
+    next(standalone.atoms()).id = "modified"
+    assert next(cached.atoms()).id == identity
+    assert source.atoms[0].number == 17
+    np.testing.assert_allclose(
+        puw.get_value(standalone.getPeriodicBoxVectors(), to_unit="nm"), initial
+    )
+
+
+def test_modeller_requires_a_pose():
+    pytest.importorskip("openmm")
+    source = _source("parmed.Structure")
+    with pytest.raises(msm.ArgumentError, match="at least one"):
+        msm.convert(source, to_form="openmm.Modeller", structure_indices=[])
+    source.coordinates = None
+    with pytest.raises(msm.ArgumentError, match="at least one"):
+        msm.convert(source, to_form="openmm.Modeller")

@@ -28,26 +28,26 @@ def to_molsysmt_MolSys(
         and partial charges in MolecularMechanics. Unassigned provider charge
         defaults do not create known zero charges. Mixed assignments retain
         None in the existing nullable mechanics column. Box-only objects retain
-        their structure axis without invented coordinates.
+        their structure axis without invented coordinates. Repeated atom
+        positions retain each selected atom once in source order.
 
 
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt._private.variables import is_all
-
-    # Match the canonical native topology order across every source domain.
-    if not is_all(atom_indices):
-        atom_indices = sorted(atom_indices)
-
     import numpy as np
 
+    from molsysmt._private.resident_inventory import retained_atoms
+    from molsysmt._private.variables import is_all
     from molsysmt.native import MolecularMechanics
 
     from ._mechanical import assigned_partial_charges
     from ._read_native import read_native
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
+    atom_indices = retained_atoms(
+        item, atom_indices, to_molsysmt_MolSys, provider="parmed"
+    )
     tmp_item = read_native(item, skip_digestion=True)
     tmp_item.structures = to_molsysmt_Structures(item, skip_digestion=True)
     partial_charge = assigned_partial_charges(item)

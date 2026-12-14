@@ -1238,6 +1238,92 @@ def _instance_has(module, item, attribute, source_form, state_index=None):
     )
 
 
+def _engine_topology_issues(item, source, selection, syntax, state_index):
+    """Report selected mechanics and relationships omitted from engine topologies."""
+    from molsysmt._private.variables import is_all
+    from molsysmt.basic import select
+
+    retained = (
+        None
+        if is_all(selection)
+        else set(select(item, selection=selection, syntax=syntax, skip_digestion=True))
+    )
+    if source == "molsysmt.MolSys":
+        from molsysmt.form._engine_bonds import _dative_mask
+
+        if item.chemical_states is not None and state_index is not None:
+            bonds = item.chemical_states._get_chemical_state_bonds(state_index)
+            mask = _dative_mask(bonds)
+            if mask is not None and retained is not None:
+                mask &= bonds["atom1_index"].isin(retained) & bonds["atom2_index"].isin(
+                    retained
+                )
+            if mask is not None and mask.any():
+                yield ConversionIssue(
+                    attribute="bond_type",
+                    kind="adapter_limitation",
+                    reason="The destination covalent graph omits dative bonds.",
+                )
+        mechanics = item.molecular_mechanics
+        if mechanics is not None and mechanics.partial_charge is not None:
+            import pandas as pd
+
+            if any(
+                pd.notna(q) and (retained is None or i in retained)
+                for i, q in enumerate(mechanics.partial_charge)
+            ):
+                yield ConversionIssue(
+                    attribute="partial_charge",
+                    reason="The destination topology has no mechanical partial charge field.",
+                )
+    elif source == "parmed.Structure":
+        from molsysmt.form.parmed_Structure._chemical_state import _engine_omission
+        from molsysmt.form.parmed_Structure._mechanical import assigned_partial_charges
+
+        charges = assigned_partial_charges(item)
+        if any(
+            value is not None and (retained is None or i in retained)
+            for i, value in enumerate(charges)
+        ):
+            yield ConversionIssue(
+                attribute="partial_charge",
+                reason="The destination topology has no mechanical partial charge field.",
+            )
+        omitted = set()
+        mechanical_terms = False
+        for bond in item.bonds:
+            if retained is not None and (
+                bond.atom1.idx not in retained or bond.atom2.idx not in retained
+            ):
+                continue
+            label = _engine_omission(bond)
+            if label is not None:
+                omitted.add(label)
+            mechanical_terms |= bond.type is not None
+        if omitted:
+            yield ConversionIssue(
+                attribute="bond_type",
+                kind="adapter_limitation",
+                reason=f"The covalent graph omits ParmEd relationships {', '.join(sorted(omitted))}.",
+            )
+        if mechanical_terms:
+            yield ConversionIssue(
+                attribute="bond_mechanical_parameters",
+                kind="adapter_limitation",
+                reason="ParmEd bond parameter objects cannot enter the destination topology.",
+            )
+    elif source == "openff.Topology":
+        if any(
+            (retained is None or index in retained)
+            and atom.molecule.partial_charges is not None
+            for index, atom in enumerate(item.atoms)
+        ):
+            yield ConversionIssue(
+                attribute="partial_charge",
+                reason="The OpenMM topology has no mechanical partial charge field.",
+            )
+
+
 def build_conversion_report(
     molecular_system,
     from_form,
@@ -1469,7 +1555,7 @@ def build_conversion_report(
             # A native single-topology export places its chemical fields on
             # the embedded topology, independently of the container getters.
             chemical_target = target_form
-            if source_form == "molsysmt.MolSys":
+            if source_form in {"molsysmt.MolSys", "parmed.Structure"}:
                 chemical_target = {
                     "openmm.Modeller": "openmm.Topology",
                     "mdtraj.Trajectory": "mdtraj.Topology",
@@ -1573,6 +1659,22 @@ def build_conversion_report(
                         kind="adapter_limitation",
                     )
                 )
+
+        if (
+            source_form in {"molsysmt.MolSys", "parmed.Structure"}
+            and target_form
+            in {
+                "openmm.Topology",
+                "openmm.Modeller",
+                "mdtraj.Topology",
+                "mdtraj.Trajectory",
+            }
+        ) or (source_form == "openff.Topology" and target_form == "openmm.Topology"):
+            issues.extend(
+                _engine_topology_issues(
+                    source_item, source_form, selection, syntax, chemical_state_index
+                )
+            )
 
         if source_form == "parmed.Structure" and target_form in {
             "molsysmt.Topology",

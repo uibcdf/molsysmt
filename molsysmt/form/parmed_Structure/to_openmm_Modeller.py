@@ -1,4 +1,3 @@
-import numpy as np
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
@@ -30,7 +29,8 @@ def to_openmm_Modeller(
     -------
     openmm.Modeller
         Selected topology and one set of positions, expressed in OpenMM units.
-        The input structure is not modified.
+        The source and its cached topology stay unchanged. The conversion
+        report identifies omitted relationships and mechanical partial charges.
 
     Examples
     --------
@@ -44,30 +44,37 @@ def to_openmm_Modeller(
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt._private.resident_inventory import retained_atoms
     from molsysmt._private.variables import is_all
-    from molsysmt.form.openmm_Topology.set import set_box_to_system
     from molsysmt.form.openmm_Topology.to_openmm_Modeller import (
         to_openmm_Modeller as openmm_Topology_to_openmm_Modeller,
     )
 
     from . import get_box_from_system, get_coordinates_from_atom
-    from .to_openmm_Topology import to_openmm_Topology
+    from .to_openmm_Topology import _selected_topology
 
-    if not is_all(atom_indices):
-        atom_indices = np.unique(np.asarray(atom_indices, dtype=np.int64))
-
-    tmp_item = to_openmm_Topology(item, atom_indices=atom_indices, skip_digestion=True)
+    atom_indices = retained_atoms(
+        item, atom_indices, to_openmm_Modeller, provider="parmed"
+    )
+    structure_indices = [0] if is_all(structure_indices) else structure_indices[:1]
+    tmp_item = _selected_topology(item, atom_indices)
     coordinates = get_coordinates_from_atom(
         item,
         indices=atom_indices,
         structure_indices=structure_indices,
         skip_digestion=True,
     )
+    if coordinates is None or not len(coordinates):
+        from molsysmt._private.smonitor import ArgumentError
+
+        raise ArgumentError(
+            "structure_indices",
+            caller=to_openmm_Modeller,
+            message="Select at least one ParmEd structure with coordinates for Modeller.",
+        )
     box = get_box_from_system(
         item, structure_indices=structure_indices, skip_digestion=True
     )
-    if box is not None:
-        set_box_to_system(tmp_item, value=box[:1], skip_digestion=True)
     tmp_item = openmm_Topology_to_openmm_Modeller(
         tmp_item, coordinates=coordinates, box=box, skip_digestion=True
     )

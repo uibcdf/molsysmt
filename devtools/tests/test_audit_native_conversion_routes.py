@@ -114,3 +114,26 @@ def test_resident_bridges_check_the_selected_atoms_chemistry_and_cells():
             assert row["cursor_restored"] and row["time_matches"], row
         if row["source"] == "openmm.Modeller":
             assert row["output_time"] == ([0, 1] if row["via"] else [0, 0])
+
+
+def test_chemical_bridges_check_charges_graph_and_parent_labels():
+    import pytest
+
+    for name in ("rdkit", "openff.toolkit", "openmm", "parmed", "mdtraj"):
+        pytest.importorskip(name)
+    from devtools.scripts.audit_native_conversion_routes import chemical_bridges
+
+    routes = chemical_bridges(1)["routes"]
+    assert len(routes) == 12
+    assert {r["via"] for r in routes} == {None, "molsysmt.MolSys"}
+    for row in routes:
+        if row["source"] == "parmed.Structure":
+            assert row["atoms_match"] and row["bonds_match"], row
+            if row["target"].startswith("openmm."):
+                assert row["cell_present"], row
+                if row["via"] is None:
+                    assert row["insertion_code"] == "A"
+        else:
+            assert row["isomeric_graph_matches"], row
+            if row["source"] == "openff.Molecule":
+                assert row["openff_graph_matches"], row

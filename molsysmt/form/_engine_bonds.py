@@ -5,6 +5,28 @@ import pandas as pd
 from molsysmt._private.smonitor import NotCompatibleConversionError
 
 
+def _dative_mask(bonds):
+    """Identify declared dative bonds without interpreting an unknown type."""
+    if "bond_type" not in bonds:
+        return None
+    mask = bonds["bond_type"].eq("dative").fillna(False)
+    return mask if mask.any() else None
+
+
+def projected_bonds(bonds):
+    """Keep only representable edges of an already selected native state."""
+    from molsysmt._recorda import captures_outputs, record_conversion_result
+
+    mask = _dative_mask(bonds)
+    if mask is not None:
+        if captures_outputs():
+            record_conversion_result(
+                "engine_bond_projection", n_omitted_dative=int(mask.sum())
+            )
+        bonds = bonds.loc[~mask]
+    return bonds.itertuples(index=False)
+
+
 def engine_bond(bond, provider, *, target):
     """Translate categorical bonds without rounding fractional values to integers."""
     raw_order = getattr(bond, "bond_order", None)

@@ -65,3 +65,60 @@ def test_openff_topology_does_not_invent_a_synchronized_trajectory():
     assert not msm.has_attribute(topology, "coordinates")
     structures = msm.convert(topology, to_form="molsysmt.Structures")
     assert structures.coordinates is None
+
+
+def test_selected_openmm_topology_retains_global_indices_charge_and_box(
+    tmp_path, monkeypatch
+):
+    pytest.importorskip("openmm")
+    recorda = pytest.importorskip("recorda")
+    if not hasattr(recorda, "call"):
+        pytest.skip("The Recorda development API is required.")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    first = openff_topology.Molecule.from_smiles("O")
+    second = openff_topology.Molecule.from_smiles("[NH4+]")
+    second.partial_charges = (
+        np.linspace(0, 0.4, second.n_atoms) * unit.elementary_charge
+    )
+    source = openff_topology.Topology.from_molecules([first, second])
+    source.box_vectors = np.eye(3) * 2 * unit.nanometer
+    (result, report), view = msm.convert(
+        source,
+        to_form="openmm.Topology",
+        selection=[4, 0, 3, 4],
+        return_report=True,
+        return_recorda=True,
+    )
+    assert [(atom.id, atom.formalCharge) for atom in result.atoms()] == [
+        ("1", 0),
+        ("4", 1),
+        ("5", 0),
+    ]
+    assert [(b[0].index, b[1].index) for b in result.bonds()] == [(1, 2)]
+    np.testing.assert_allclose(
+        puw.get_value(result.getPeriodicBoxVectors(), to_unit="nm"), np.eye(3) * 2
+    )
+    assert "partial_charge" in {issue.attribute for issue in report.issues}
+    leg = view.operations[0]["outputs"]["conversion_path"][-1]
+    assert leg["openff_inventory"]["source_atom_indices"] == [0, 3, 4]
+    assert leg["openff_topology"]["n_known_formal_charges"] == 3
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    _, other = msm.convert(
+        source, to_form="openmm.Topology", selection=[0, 1], return_report=True
+    )
+    assert "partial_charge" not in {issue.attribute for issue in other.issues}
+    assert source.n_atoms == first.n_atoms + second.n_atoms
+    assert (
+        msm.convert(source, to_form="openmm.Topology", selection=[]).getNumAtoms() == 0
+    )
+
+
+def test_legacy_positional_skip_preserves_full_openmm_inventory():
+    pytest.importorskip("openmm")
+    from molsysmt.form.openff_Topology.to_openmm_Topology import to_openmm_Topology
+
+    molecule = openff_topology.Molecule.from_smiles("[NH4+]")
+    source = openff_topology.Topology.from_molecules([molecule])
+    result = to_openmm_Topology(source, True)
+    assert [atom.formalCharge for atom in result.atoms()] == [1, 0, 0, 0, 0]
+    assert result.getNumBonds() == 4

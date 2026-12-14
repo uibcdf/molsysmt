@@ -118,6 +118,8 @@ def read_native(item, atom_indices="all", skip_digestion=False):
         else (
             atom.GetPDBResidueInfo().GetName().strip()
             if atom.GetPDBResidueInfo() is not None
+            else atom.GetProp("_Name")
+            if atom.HasProp("_Name") and atom.GetProp("_Name")
             else f"{atom.GetSymbol()}{atom.GetIdx()}"
         )
         for atom in atoms

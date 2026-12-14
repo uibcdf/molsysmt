@@ -17,6 +17,11 @@ _PARTIAL_CHARGE_PROPERTIES = (
 def _get_partial_charges(item):
     """Return the first complete supported partial-charge property series."""
 
+    return _partial_charge_series(item)[1]
+
+
+def _partial_charge_series(item):
+    """Return the effective property and its full finite array."""
     atoms = list(item.GetAtoms())
     for property_name in _PARTIAL_CHARGE_PROPERTIES:
         if atoms and all(atom.HasProp(property_name) for atom in atoms):
@@ -34,8 +39,8 @@ def _get_partial_charges(item):
                 except (TypeError, ValueError):
                     continue
             if np.all(np.isfinite(values)):
-                return values
-    return None
+                return property_name, values
+    return None, None
 
 
 @arg_digest(form="rdkit.Mol")

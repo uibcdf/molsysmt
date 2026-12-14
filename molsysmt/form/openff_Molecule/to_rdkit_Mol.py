@@ -26,18 +26,29 @@ def to_rdkit_Mol(
     Returns
     -------
     rdkit.Mol
-        Resulting object in rdkit.Mol form.
+        Independent molecule in the requested atom and conformer order.
+        Complete partial charges use the RDKit atom property ``PartialCharge``.
 
 
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt._recorda import captures_outputs, record_conversion_result
     from molsysmt.form.rdkit_Mol.extract import extract
 
     molecule = item.to_rdkit()
-    return extract(
+    result = extract(
         molecule,
         atom_indices=atom_indices,
         structure_indices=structure_indices,
         skip_digestion=True,
     )
+    if captures_outputs():
+        record_conversion_result(
+            "rdkit_molecule",
+            engine="openff.Molecule.to_rdkit",
+            n_atoms=result.GetNumAtoms(),
+            n_conformers=result.GetNumConformers(),
+            partial_charges=item.partial_charges is not None,
+        )
+    return result

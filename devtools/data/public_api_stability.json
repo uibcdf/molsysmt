@@ -104,6 +104,8 @@
     }
   },
   "signature_waivers": {
+    "molsysmt/form/openff_Topology/to_openmm_Topology.py:to_openmm_Topology": "MolI/molsysmt#29 adds keyword-only atom_indices='all' so convert forwards the atom selection. Preserve the positional skip_digestion slot and full inventory by default. Guarded by tests/form/openff_Topology/test_chemical_contract.py.",
+    "molsysmt/form/rdkit_Mol/to_openff_Molecule.py:to_openff_Molecule": "MolI/molsysmt#29 adds keyword-only atom_indices='all' and structure_indices='all' so convert forwards the atom and conformer selections. Preserve the positional skip_digestion slot and full inventory by default. Guarded by tests/form/rdkit_Mol/test_openff_bridge.py.",
     "molsysmt/physchem/atoms/protor.py:get_protor_vdw_radius": "MolI/molsysmt#77 adds keyword-only chemical_state, return_report and return_recorda. Ordinary calls still return radii in nm. See tests/physchem/get_atomic_radius/test_protor_report.py.",
     "molsysmt/physchem/atoms/protor.py:get_protor_atom_type": "MolI/molsysmt#77 adds keyword-only chemical_state and return_recorda while preserving both ordered arrays. See tests/physchem/get_atomic_radius/test_protor_report.py.",
     "molsysmt/physchem/get_atomic_radius.py:get_atomic_radius": "MolI/molsysmt#77 adds keyword-only return_recorda for both definitions. Existing positional arguments and ordinary return values are unchanged. See tests/physchem/get_atomic_radius/test_protor_report.py.",

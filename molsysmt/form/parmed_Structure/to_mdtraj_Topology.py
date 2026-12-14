@@ -5,6 +5,7 @@ from molsysmt._private.argdigest import arg_digest
 
 @arg_digest(form="parmed.Structure")
 @dep_digest("mdtraj")
+@dep_digest("openmm")
 def to_mdtraj_Topology(item, atom_indices="all", skip_digestion=False):
     """
     Converting from parmed.Structure to mdtraj.Topology.
@@ -22,25 +23,21 @@ def to_mdtraj_Topology(item, atom_indices="all", skip_digestion=False):
     Returns
     -------
     mdtraj.Topology
-        Resulting object in mdtraj.Topology form.
+        Selected hierarchy, serials, formal charges and covalent bonds.
+        Use the conversion report to check omitted relationships.
 
 
     .. versionadded:: 1.0.0
     """
 
-    from ..openmm_Topology.to_mdtraj_Topology import (
-        to_mdtraj_Topology as openmm_Topology_to_mdtraj_Topology,
-    )
-    from .to_openmm_Topology import to_openmm_Topology
+    from molsysmt._private.resident_inventory import retained_atoms
 
-    tmp_item = to_openmm_Topology(
-        item,
-        atom_indices=atom_indices,
-        skip_digestion=True,
-    )
-    tmp_item = openmm_Topology_to_mdtraj_Topology(
-        tmp_item,
-        skip_digestion=True,
-    )
+    atoms = retained_atoms(item, atom_indices, to_mdtraj_Topology, provider="parmed")
+    return _selected_mdtraj(item, atoms)
 
-    return tmp_item
+
+def _selected_mdtraj(item, atoms):
+    from ..openmm_Topology.to_mdtraj_Topology import _selected_topology as export
+    from .to_openmm_Topology import _selected_topology
+
+    return export(_selected_topology(item, atoms, target="mdtraj.Topology"), "all")

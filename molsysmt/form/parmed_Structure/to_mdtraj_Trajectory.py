@@ -1,8 +1,6 @@
-import numpy as np
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.variables import is_all
 
 
 @arg_digest(form="parmed.Structure")
@@ -32,10 +30,13 @@ def to_mdtraj_Trajectory(
     -------
     mdtraj.Trajectory
         Selected topology and coordinates in nanometers, with corresponding unit
-        cells when available. The source object is not modified.
+        cells when available. Atom serials and formal charges follow the
+        selected atoms. The conversion report identifies omitted relationships
+        and mechanical partial charges.
 
     Examples
     --------
+    >>> import numpy as np
     >>> import molsysmt as msm
     >>> source = msm.convert(msm.systems['caffeine']['caffeine.mol2'],
     ...                      to_form='parmed.Structure')
@@ -49,18 +50,15 @@ def to_mdtraj_Trajectory(
     from mdtraj import Trajectory
 
     from molsysmt import pyunitwizard as puw
+    from molsysmt._private.resident_inventory import retained_atoms
 
     from . import get_box_from_system, get_coordinates_from_atom
-    from .to_mdtraj_Topology import to_mdtraj_Topology
+    from .to_mdtraj_Topology import _selected_mdtraj
 
-    if not is_all(atom_indices):
-        atom_indices = np.unique(np.asarray(atom_indices, dtype=np.int64))
-
-    topology = to_mdtraj_Topology(
-        item,
-        atom_indices=atom_indices,
-        skip_digestion=True,
+    atom_indices = retained_atoms(
+        item, atom_indices, to_mdtraj_Trajectory, provider="parmed"
     )
+    topology = _selected_mdtraj(item, atom_indices)
     coordinates = get_coordinates_from_atom(
         item,
         indices=atom_indices,
