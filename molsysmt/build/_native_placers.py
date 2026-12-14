@@ -267,8 +267,9 @@ def append_atoms_to_molsys(
         Group index, atom name and coordinates in nm for each added row.
         An optional fourth field supplies the element. Explicit None
         represents an elementless particle without a covalent component.
-    new_bonds_info : object
-        Argument new_bonds_info.
+    new_bonds_info : sequence
+        Inferred covalent atom pairs on the expanded axis, optionally
+        followed by a known integer bond order.
 
     Returns
     -------
@@ -387,13 +388,15 @@ def append_atoms_to_molsys(
     bonds_copy = native_molsys.chemical_states._get_chemical_state_bonds().copy()
     if new_bonds_info:
         extra = Bonds_DataFrame(n_bonds=len(new_bonds_info))
+        # The placement identifies covalent partners even without a formal order.
+        extra["bond_type"] = "covalent"
+        extra["evidence"] = "inferred"
         for k, bond in enumerate(new_bonds_info):
             i1, i2 = bond[:2]
             extra.loc[k, "atom1_index"] = int(i1)
             extra.loc[k, "atom2_index"] = int(i2)
             if len(bond) > 2:
                 extra.loc[k, "bond_order"] = int(bond[2])
-                extra.loc[k, "bond_type"] = "covalent"
         new_bonds = _concatenate_bond_tables(bonds_copy, extra)
     else:
         new_bonds = bonds_copy
@@ -1068,6 +1071,10 @@ def rebuild_molsys_with_new_groups(
                         "atom2_index": cap_n2i["N"],
                     }
                 )
+
+    # Only cap-template and peptide links are newly inferred here.
+    for row in new_bonds_rows[n_old_bonds:]:
+        row.update(bond_type="covalent", evidence="inferred")
 
     # Build bonds DataFrame
     bonds_df = (

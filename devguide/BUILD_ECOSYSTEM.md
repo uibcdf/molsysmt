@@ -363,9 +363,12 @@ Key helpers in `build/_native_placers.py`:
   H, H1/H2/H3 for NME), so a separate `add_missing_hydrogens` call is not
   needed for the capping groups themselves.
 
-Before querying `component_type`, always calls
-`topology.rebuild_components(redefine_indices=True)` to ensure connectivity is
-up to date — do not rely on metadata alone.
+The native placer assigns `bond_type="covalent"` and `evidence="inferred"`
+only to new parent links, cap-template bonds and peptide links. ChemicalStates
+applies the covalent default `joins_components=True`. The shared hydrogen
+and heavy-atom paths follow this convention, retaining any supplied order.
+The output connectivity remains partial. Existing untyped relationships
+remain unknown. See the [terminal and hydrogen-bond controls](../tests/build/add_missing_terminal_cappings/test_covalent_placement.py).
 
 **PDBFixer engine**: delegates to `pdbfixer.missingTerminals` from
 `findMissingAtoms`.

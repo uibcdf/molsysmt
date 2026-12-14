@@ -131,6 +131,14 @@ generated = report["generated_atom_indices"]
 composed = msm.element.atom.compose_atom_maps([report])
 ```
 
+Use `molsys_completed.chemical_states.get_bonds()` to inspect the pairs in
+`report["introduced_bond_atom_pairs"]`. Native placement marks these links
+as covalent with inferred evidence. Their order can remain unknown.
+Check pre-existing relationships separately. Even with
+`assume_complete_connectivity=True`, hydrogen-bond analysis requires a known
+relationship type for every edge. For a Recorda receipt, also pass
+`return_recorda=True` and unpack `result, record`.
+
 The optional result always contains native MolSys, even with another supported
 input form. The default still returns the input form. Maps are int64 arrays;
 `new_to_old[generated]` is `-1`, meaning no original atom, not NumPy's last

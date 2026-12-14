@@ -2,6 +2,12 @@
 
 ## Resume from here
 
+[Terminal placement #744](https://git.uibcdf.org/MolI/molsysmt/issues/744)
+left known covalent relationships untyped, blocking hydrogen-bond analysis.
+The [native controls](../tests/build/add_missing_terminal_cappings/test_covalent_placement.py) check
+OXT, terminal hydrogen atoms, ACE/NME, H5MSM and unrelated unknown bonds.
+Previously saved graphs require separate review.
+
 The [post-0.24.0 work plan](development_plan_0_24_0.md) tracks current
 development separately from the deferred 1.0 review. On 11 December 2026
 the [OpenMM PDBFile controls](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#openmm-pdbfile-exports)

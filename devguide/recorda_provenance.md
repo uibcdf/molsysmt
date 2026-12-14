@@ -99,6 +99,17 @@ Use `return_report=True` for the omitted attributes of the selection.
 The [recorded example](../tests/form/file_mol2/test_external_exports.py)
 checks both results independently of the provider's inventory.
 
+### Checking terminal completion
+
+`build.add_missing_terminal_cappings` uses the `molecular_preparation` profile.
+For a native repair, inspect `terminal_selection`, `terminal_request` and
+`terminal_completion`. The last output includes the number and evidence of
+introduced bonds, coverage, dropped attributes and unassessed count when an
+exact reconstruction report exists. An empty selection may return a copy
+without running the engine. External completion has no exact atom map.
+The [reconstruction report](BUILD_ECOSYSTEM.md#buildadd_missing_terminal_cappings)
+and preparation history retain the detailed native evidence.
+
 ### Checking detached torsions
 
 `third_party.openmm.forces.build_dihedral_restraint` uses the

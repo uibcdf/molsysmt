@@ -1,6 +1,13 @@
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._recorda import (
+    captures_outputs,
+    record_execution,
+    record_selection,
+    recorded_call,
+)
 
 
+@recorded_call("molsysmt.build.add_missing_terminal_cappings", "molecular_preparation")
 @arg_digest()
 def add_missing_terminal_cappings(
     molecular_system,
@@ -15,6 +22,7 @@ def add_missing_terminal_cappings(
     *,
     attribute_policy="intersection",
     return_report=False,
+    return_recorda=False,
 ):
     """
     Adding terminal cappings to peptides and proteins.
@@ -66,13 +74,16 @@ def add_missing_terminal_cappings(
         Return a native molecular_system/report dictionary with exact int64
         source/output maps, generated atoms, introduced bonds, stage-local
         placement evidence and attribute losses. Available for MolSysMT only.
+    return_recorda : bool, default=False
+        Return the ordinary result together with its Recorda operation record.
 
     Returns
     -------
-    molecular system or dict
+    molecular system, dict or tuple
         By default, a new system in the input form. With return_report=True,
         a dictionary containing native MolSys and its detached
         molsysmt.terminal_completion@1 report, even for another input form.
+        With return_recorda=True the first tuple entry is that ordinary result.
 
 
     Raises
@@ -140,7 +151,10 @@ def add_missing_terminal_cappings(
     even an empty selection records its unchanged outcome. Exact source/output
     maps retain every original atom; inverse maps use -1 for generated atoms.
     Introduced bonds use the final output atom axis and include new-to-new
-    edges. Steps retain their own local axes and placement evidence. These
+    edges. Native placement marks these links as inferred covalent bonds.
+    A known link can lack a formal bond order. Completion leaves the edited
+    graph partial and preserves unknown relationships elsewhere.
+    Steps retain their own local axes and placement evidence. These
     historical indices do not change after extraction or reordering. Reports
     omit coordinate arrays and do not certify a complete chemical state,
     steric quality, a rotamer or an energy minimum. The optional result always
@@ -232,7 +246,20 @@ def add_missing_terminal_cappings(
         source_atoms = select(molecular_system, mask=selection)
     else:
         source_atoms = select(molecular_system, selection=selection)
+    if captures_outputs():
+        record_selection("terminal_selection", source_atom_indices=source_atoms)
+        record_execution(
+            "terminal_request",
+            engine=engine,
+            N_terminal=N_terminal,
+            C_terminal=C_terminal,
+            pH=pH,
+            attribute_policy=attribute_policy,
+        )
     if not source_atoms and not return_report:
+        record_execution(
+            "terminal_completion", status="unchanged", reason="empty_selection"
+        )
         return copy(molecular_system)
 
     output_molecular_system = None
@@ -421,6 +448,9 @@ def add_missing_terminal_cappings(
         if keep_ids:
             raise NotImplementedError
 
+        record_execution(
+            "terminal_completion", method="PDBFixer", status="returned", exact_map=False
+        )
         return output_molecular_system
 
     elif engine == "MolSysMT":
@@ -481,8 +511,29 @@ def add_missing_terminal_cappings(
                     source_atoms,
                     selected_groups,
                 )
+                if captures_outputs():
+                    report = result["report"]
+                    count = len(report["introduced_bond_atom_pairs"])
+                    record_execution(
+                        "terminal_completion",
+                        method=report["method"],
+                        status=report["status"],
+                        n_generated_atoms=len(report["generated_atom_indices"]),
+                        n_introduced_bonds=count,
+                        introduced_bond_type="covalent" if count else None,
+                        bond_evidence="inferred" if count else None,
+                        connectivity_completeness=output.chemical_states._states[
+                            0
+                        ].connectivity_completeness,
+                        n_unassessed=len(report["unassessed"]),
+                        dropped_attributes=report["dropped_attributes"],
+                    )
                 if return_report:
                     return result
+            elif captures_outputs():
+                record_execution(
+                    "terminal_completion", status="returned", exact_map=False
+                )
             return (
                 convert(output, to_form=form_in, skip_digestion=True)
                 if form_in != "molsysmt.MolSys"
