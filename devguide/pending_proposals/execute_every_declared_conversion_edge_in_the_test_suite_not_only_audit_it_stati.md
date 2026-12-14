@@ -1382,3 +1382,37 @@ PyTraj skips. These counts overlap the first run. The graph still has
 590 declared edges and 230 external pairs. A path through a native form exists for 162 pairs.
 Eligibility for substitution still depends on the requested fields,
 source semantics and measured cost.
+
+### Bounded Universe attribute reads
+
+On 14 December 2026 the [reader change](https://git.uibcdf.org/MolI/molsysmt/src/commit/0b4a3d0ef2ba81ea4e0e3ef9442db2a79facb142)
+addressed the initial allocation observed in the earlier
+[resident comparison](#resident-openmm-mdtraj-and-mdanalysis-routes).
+Use the same bundled villin DCD and Python 3.14.10 with MDAnalysis 2.11.0.
+Start with the borrowed reader at frame 5. Construct
+`msm.Iterator(universe, structure_indices=list(range(20))*repeats, chunk=2, coordinates=True, time=True, structure_id=True)`
+and consume one item. Use 1 and 4 for `repeats`. Check the reader cursor
+after the call. The input contains 20 distinct structures and 4,369 atoms.
+Measure from construction through the first result. Count calls to the
+reader's indexed access including restoration. Take the median time over
+three warm calls and the peak Python bytes from a separate traced call.
+
+| Requested rows | Revision | Visits at construction | Visits through first result | Peak Python bytes | ms |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 20 | d3d93e8b7 | 21 | 21 | 4,558,862 | 101.486 |
+| 20 | 0b4a3d0ef | 0 | 3 | 1,995,814 | 72.631 |
+| 80 | d3d93e8b7 | 81 | 81 | 17,153,175 | 124.410 |
+| 80 | 0b4a3d0ef | 0 | 3 | 1,995,885 | 66.352 |
+
+Each first result contained two position arrays, two times and IDs 0 and
+1. Restoring frame 5 accounts for the third visit. These figures describe
+initial delivery. A complete pass now pays a restore per data chunk.
+Python allocation traces exclude untracked native memory. Preserving a
+large list of requests or accumulating results still costs memory.
+
+The [iterator controls](../../tests/form/MDAnalysis_Universe/test_structural_contract.py)
+cover a borrowed DCD handle, repeated positions and atoms, partial final
+chunks, labels alone, empty selections, missing cells and failed reads.
+In a single-worker pytest-receptor run, 175 MDAnalysis, basic iteration
+and chunked executor tests passed. [The streaming contract](../SCALABILITY.md#mdanalysis-universe-attribute-iteration)
+defines the coverage and ownership boundaries.

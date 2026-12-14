@@ -21,6 +21,14 @@ when assigning coordinates back to either system. Saving that subset as PDB
 generates new atom serials. Reopen the file and match the retained atom labels
 before using its coordinates with the original inventory.
 
+## Reading a few MDAnalysis structures
+
+For an open {ref}`Universe <Tutorial_Form_MDAnalysis_Universe>`, request
+`msm.Iterator(universe, structure_indices=[2, 0, 2], chunk=2, coordinates=True, structure_id=True)`.
+The first result pairs the coordinates with IDs 2 and 0. The final result
+contains ID 2 again. Keep the reader open until you finish and release
+each block when you have processed it.
+
 ## Combining a reference with a trajectory
 
 Given a one-pose native `reference` and a longer `series` on the same atom axis,

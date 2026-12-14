@@ -814,7 +814,8 @@ Tier 1 interoperability forms within an explicit, target-aware scope:
 - `MDAnalysis.Universe` delivers its available topology together with
   coordinates, optional velocities, time, and orthogonal or triclinic box
   geometry. Random frame access and conversion restore the caller's active
-  frame.
+  frame. The [attribute iterator](SCALABILITY.md#mdanalysis-universe-attribute-iteration)
+  reads only the requested chunk and restores the reader after each read.
 - `MDAnalysis.AtomGroup` is treated as a real subset. Converting or extracting
   it must not silently reintroduce atoms from its parent Universe, and further
   atom selections are relative to the AtomGroup.

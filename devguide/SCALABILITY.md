@@ -164,6 +164,28 @@ their existing full-file behavior; this contract does not extend to them or
 to other MDTraj readers. Guard:
 `tests/form/mdtraj_HDF5TrajectoryFile/test_iterator_contract.py`.
 
+## MDAnalysis Universe attribute iteration
+
+`Iterator` borrows the caller's open reader. The whole structure axis uses
+a lazy range. Explicit positions take memory proportional to the list.
+Apply start, exclusive stop and step to the selected sequence. Within each
+chunk, `structure_index` counts positions in that sequence and `structure_id`
+identifies provider frames. Label-only requests avoid reading coordinates.
+
+Read coordinates, velocities, time and box together when requested. Each
+selected occurrence is a separate visit, including repeats. A missing
+optional value makes that field unavailable for its chunk. A conversion
+of the entire selection checks coverage over that whole projection.
+Restore the cursor that was active before each read, including failures.
+Restoring it can trigger a further provider transformation. Stateful reader
+transformations and edits between chunks may affect later observations.
+
+Coordinate buffers scale with the requested atom and chunk counts. Provider
+buffers, index lists, retained output and the public iterator's reused
+dictionary need separate accounting. This contract concerns attribute
+iteration. It does not extend the set of operations admitted by
+`ChunkedExecutor`. See the [file-backed and in-memory checks](../tests/form/MDAnalysis_Universe/test_structural_contract.py).
+
 ## Native inventory iteration
 
 The native Topology inventory iterator, also used by MolSys inventory queries,

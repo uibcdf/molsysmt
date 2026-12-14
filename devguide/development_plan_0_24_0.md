@@ -42,8 +42,9 @@ source tag. They do not schedule another release.
    Structures readers and a topology exporter. MDAnalysis now reads all
    requested fields together. The [chemical comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#chemical-bridges-through-molsys)
    covers six more pairs. Keep their direct adapters for parent identity,
-   chemical fidelity and measured cost. Next check engine state and iterator
-   memory costs on the remaining external routes. Retain
+   chemical fidelity and measured cost. The [Universe iterator control](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#bounded-universe-attribute-reads)
+   now measures visits and peak Python memory through first delivery.
+   Next check engine state and the remaining external readers. Retain
    public adapters until a replacement has equivalent behavior and documented cost.
 3. **Scientific evidence.** Keep the [generated matrix](scientific_evidence_matrix.md)
    synchronized with the public inventory. Extend independent oracles beyond
@@ -354,6 +355,7 @@ the nesting of their recorded public child operations.
 | `get_missing_residue_coordinates_from_template` | Next proposal boundary. Record the donor reference, resolved gap and flank, executed route, fit and junction summaries, and the native outcome and reasons. Cover unavailable candidates and exhausted alignment budgets as ordinary scientific outcomes. |
 | `model_missing_loop` | Proposal boundary. Record the actual provider and version, seed, attempt budget, attempted outcomes and available artifact hashes. Preserve provider failures, budget limits and geometry screening separately. Limit per-attempt evidence without serializing trial coordinate arrays. |
 | `add_missing_heavy_atoms`, `add_missing_terminal_cappings`, `add_missing_hydrogens` | Implemented for the corresponding reconstruction and observation scopes. [Recorda coverage](recorda_provenance.md#checking-preserved-observations) and [three original ModelCIF controls](BUILD_ECOSYSTEM.md#receiving-control-for-retained-observations). |
+| `apply_hydrogen_addition` | Implemented in [#747](https://git.uibcdf.org/MolI/molsysmt/issues/747). Check original parent positions and the complete addition axis before transferring H. Preserve both maps in [preparation history](../tests/build/test_apply_hydrogen_addition.py). |
 | `add_terminal_atoms` | Preparation boundary. Reuse the step history for provider, effective source scope, atom counts, losses and measurement coverage. Capture the native decision before returning an external form. |
 | `potential_energy_minimization` | Mechanics boundary. Reuse execution metadata and the stopping summary for the actual OpenMM platform, mobile atom scope, budget and convergence. Keep the optional optimizer trace in the native report. Cover the empty selection and native in-place failure contracts. |
 
@@ -367,6 +369,34 @@ candidates in #723. The fixed-environment minimization in #725 can proceed
 independently. The implementation plan records the 1TCD pilot, the existing
 OpenMM restraint tools and the controls for preserving the physical model.
 [Implementation plan for Forgejo #723–725](peptide_reconstruction_plan.md)
+
+#### TMol feasibility review, 14 December 2026
+
+Source review only. [TMol 1.1.0](https://pypi.org/project/tmol/1.1.0/) ships
+a Linux Python 3.14 wheel. The [reviewed checkout](https://github.com/RosettaCommons/tmol/tree/38ed9ebe86e9d275d945600170d0dc6181a1935a)
+uses BSD-3-Clause. The [installation guide](https://rosettacommons.github.io/tmol/latest/installation.html)
+requires PyTorch 2.11 or newer at runtime. TMol and PyTorch were absent
+from the shared development environment. No runtime qualification or
+dependency declaration follows from this review.
+
+A first pilot could use the [Cartesian minimizer](https://github.com/RosettaCommons/tmol/blob/38ed9ebe86e9d275d945600170d0dc6181a1935a/tmol/optimization/_minimizers.py#L452)
+with an explicit atom mask, a fully prepared peptide and one held-out
+loop. Map the native axis through the canonical representation into the
+PoseStack and back. Verify identities, bonds, chemical variants, coordinate
+units and atom counts before scoring. Inspect [preparation defaults](https://rosettacommons.github.io/tmol/latest/user_guide/optimization.html)
+and disable hydrogen optimization. Reject unaccounted completions,
+relabeling and ambiguous equivalent atoms. Keep fixed positions exact
+in the original precision and publish a new candidate only.
+
+Compare endpoints using independent junction geometry, chirality, clashes,
+retained coordinates and held-out RMSD. Keep beta2016 scores and gradients
+in the provider's convention. [Rosetta scores](https://docs.rosettacommons.org/docs/latest/rosetta_basics/Units-in-Rosetta)
+have no general conversion to kJ/mol. Independent OpenMM evaluation needs
+a fixed physical model. Record versions, device, precision, score weights,
+maps, movable positions, stopping evidence and any preparation changes in
+the scientific report and a bounded Recorda summary. Verify score decrease
+and convergence separately. Defer torsional movement, repacking and
+FastRelax until Cartesian scope and chemical fidelity are demonstrated.
 
 ### 2. Continue the loop recovery comparison
 

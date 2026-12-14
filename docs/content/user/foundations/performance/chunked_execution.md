@@ -13,6 +13,13 @@ MolSysMT's canonical coordinate buffers use float64, so the same array occupies 
 
 ---
 
+For direct attribute iteration over an
+{ref}`MDAnalysis Universe <Tutorial_Form_MDAnalysis_Universe>`, MolSysMT
+reads requested fields together for the current chunk. The caller owns
+the reader and any retained arrays. A list of structure positions also
+occupies memory. The whole-axis request uses a lazy range. Check each
+optional field for missing data in each chunk.
+
 ## Eager Path vs. Heavy Path
 
 MolSysMT manages execution through the `ChunkedExecutor` engine:
