@@ -19,6 +19,18 @@ The separate [#633 projection](https://git.uibcdf.org/MolI/molsysmt/issues/633)
 retains requested occupancies and B factors through native terminal repair
 and verified hydrogen addition. Check the [retained atom controls](../tests/build/add_missing_terminal_cappings/test_preserve_observations.py)
 before relying on any measurement after a change of atom inventory.
+The [addition control](../tests/basic/add/test_add_audit_decisions.py)
+checks both fields after adding AceAlaNme to lysozyme and reopening H5MSM.
+TIMs confirmed the four preparation operations in `d4ddfbb59` on three original
+ModelCIF systems, each processed twice. Praxis preserved the observations
+and the retained coordinates without restoring them manually.
+
+The [#730](https://git.uibcdf.org/MolI/molsysmt/issues/730) and
+[#732](https://git.uibcdf.org/MolI/molsysmt/issues/732) receipts cover
+the candidate search and seeded placement controls. TIMs observed
+peptide torsion deviations after minimization in 2JK2. Praxis owns the
+final preparation assessment. [#723](https://git.uibcdf.org/MolI/molsysmt/issues/723)
+still needs a published Praxis revision.
 
 The [post-0.24.0 work plan](development_plan_0_24_0.md) tracks current
 development separately from the deferred 1.0 review. On 11 December 2026

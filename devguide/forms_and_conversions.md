@@ -25,6 +25,12 @@ median elapsed time after warmup and a separate Python allocation peak.
 Backend allocations and process RSS need separate measurements.
 See the [execution report](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-atom-axes-and-native-routes).
 
+Use `--pdb-xtc --repetitions 3` for the [selected trajectory comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#reusing-the-pdb-reference-within-one-conversion).
+A private PDB reader can serve selection and materialization in the same
+conversion. Release it on both success and failure. A later conversion
+reads the current contents of the file. A caller who requests a PDB
+handler owns its lifetime.
+
 When a query repeats atoms and the intermediate inventory keeps each
 atom once, also try selecting on the final leg or projecting the original
 query into the retained positions. The [PDB comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-readers-and-compressed-pdb)

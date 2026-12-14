@@ -1102,3 +1102,32 @@ or test complete metadata equivalence. Keep the independent reader as a
 performance control. Profile parsing and streaming before changing other
 routes. These tests refine existing edges. The inventory remains 360 planned
 smoke edges and 230 accepted unexecuted edges out of 590 declared.
+
+### Reusing the PDB reference within one conversion
+
+On 14 December 2026 a profile of the rhodopsin comparison above showed eight
+native PDB parses per public conversion and per-bond normalization of the
+same legacy covalent label. In `e66f6fbc3`, private readers are scoped to one
+conversion and the reader supplies the canonical bond type directly.
+[Selection in both input orders](../../tests/conversion_truth/test_pdb_xtc_composition.py)
+requires one parse and a closed private handle. [File controls](../../tests/form/file_pdb/test_connectivity_policy.py)
+cover a changed file at the same path, exceptions, caller ownership, explicit
+evidence and missing orders.
+
+Run `python devtools/scripts/audit_native_conversion_routes.py --pdb-xtc --repetitions 3`
+with one native thread. The pilot checks every retained serial, coordinate,
+time and box against the PDB inventory and raw XTC samples. These results
+use Linux, Python 3.14.10 and MDTraj 1.11.2.
+
+| Route | Median ms | Separate peak bytes traced by Python |
+| --- | ---: | ---: |
+| Public PDB and XTC conversion | 758.838 | 25,263,262 |
+| Explicit native MolSys and export | 724.537 | 25,242,979 |
+| MDTraj load and slice | 135.308 | 9,920,107 |
+
+The public route took 45% less time than in the earlier measurement.
+Process load can vary between runs. Python allocation tracing excludes some
+native buffers. The control reads all 51 structures before slicing and has
+different chemical and metadata obligations. Check the number of structures
+actually read and peak resident memory for longer series before choosing
+a general route.

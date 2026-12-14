@@ -34,8 +34,8 @@ source tag. They do not schedule another release.
    external converter. The [route pilot](forms_and_conversions.md#choosing-a-native-route)
    compares six destinations. Of 230 external pairs, 162 have a registered
    path through a native form. The [rhodopsin comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#reference-trajectories-selected-states-and-stereo-neighbors)
-   measures a substantial gap against standalone MDTraj. Profile the
-   readers before generalizing the MOL2 decision. Audit
+   now has a [single-read control](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#reusing-the-pdb-reference-within-one-conversion).
+   Check long trajectories for actual read volume and peak resident memory. Audit
    streaming, exact external metadata and engine state individually. Retain
    public adapters until a replacement has equivalent behavior and documented cost.
 3. **Scientific evidence.** Keep the [generated matrix](scientific_evidence_matrix.md)
