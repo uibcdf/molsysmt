@@ -486,3 +486,16 @@ def test_cached_tools_rebind_and_reject_closed_empty_owners(case):
     with msv.new_view() as empty:
         with pytest.raises(ValueError, match="Load a molecular system"):
             getattr(empty.addons.molsysmt.build, name)(**parameters_for(name))
+
+
+def test_assembly_returns_each_copy_and_its_record(monkeypatch, tmp_path):
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    with msv.new_view(assembly_source()) as view:
+        before = snapshot(view)
+        result, record = view.addons.molsysmt.build.make_bioassembly(
+            bioassembly=operation([0, 1]), return_report=True, return_recorda=True
+        )
+        assert len(result["report"]["chain_copies"]) == 4
+        assert record.operations
+        unchanged(view, before)

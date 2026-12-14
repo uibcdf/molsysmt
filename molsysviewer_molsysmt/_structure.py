@@ -3,6 +3,11 @@
 from argdigest import arg_digest
 from smonitor import signal
 
+from molsysmt.topology._sequence import (
+    DEFAULT_ALIGNMENT_BUDGET,
+    DEFAULT_ALIGNMENT_CELL_BUDGET,
+)
+
 from ._basic import _native_documentation
 
 
@@ -929,6 +934,8 @@ class _StructureTools:
         precision=None,
         skip_digestion=False,
         *,
+        return_report=False,
+        return_recorda=False,
         update_view=True,
     ):
         from ._geometry import _run_geometry_transform
@@ -953,6 +960,8 @@ class _StructureTools:
                 "gpu_backend": gpu_backend,
                 "precision": precision,
                 "skip_digestion": skip_digestion,
+                "return_report": return_report,
+                "return_recorda": return_recorda,
             },
             update_view,
         )
@@ -976,6 +985,11 @@ class _StructureTools:
         precision=None,
         skip_digestion=False,
         *,
+        selection_move=None,
+        max_alignments=DEFAULT_ALIGNMENT_BUDGET,
+        max_alignment_cells=DEFAULT_ALIGNMENT_CELL_BUDGET,
+        return_report=False,
+        return_recorda=False,
         update_view=True,
     ):
         from ._geometry import _run_geometry_transform
@@ -997,6 +1011,11 @@ class _StructureTools:
                 "gpu_backend": gpu_backend,
                 "precision": precision,
                 "skip_digestion": skip_digestion,
+                "selection_move": selection_move,
+                "max_alignments": max_alignments,
+                "max_alignment_cells": max_alignment_cells,
+                "return_report": return_report,
+                "return_recorda": return_recorda,
             },
             update_view,
         )

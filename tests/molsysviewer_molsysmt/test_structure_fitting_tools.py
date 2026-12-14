@@ -586,3 +586,40 @@ def test_sequence_alignment_receives_native_self_reference_and_atom_axes(
         np.testing.assert_array_equal(xyz(target), before)
         assert view.export_state() == state
     assert view.addons.molsysmt.get_sync_status()["state"] == "synchronized"
+
+
+@pytest.mark.parametrize("name", TOOLS)
+def test_reported_fit_rejection_does_not_publish_a_scene_edit(
+    fitted_scene, name, monkeypatch, tmp_path
+):
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    view, reference, _ = fitted_scene
+    tools = view.addons.molsysmt
+    before = xyz(view.molsys).copy()
+    scene = view.export_state()
+    revision = tools.get_sync_status()["target_revision"]
+    parameters = (
+        {"selection_fit": [0, 1], "reference_selection_fit": [0, 1]}
+        if name == "least_rmsd_fit"
+        else {
+            "selection": msm.select(view.molsys, 'atom_name == "CA"')[:2],
+            "reference_selection": msm.select(reference, 'atom_name == "CA"')[:2],
+            "selection_move": "all",
+        }
+    )
+    result, record = getattr(tools.structure, name)(
+        reference_molecular_system=reference,
+        in_place=True,
+        update_view=False,
+        use_gpu=False,
+        return_report=True,
+        return_recorda=True,
+        **parameters,
+    )
+    assert result["report"]["status"] == "rejected"
+    assert result["molecular_system"] is None and record.operations
+    np.testing.assert_array_equal(xyz(view.molsys), before)
+    assert view.export_state() == scene
+    assert tools.get_sync_status()["target_revision"] == revision
+    assert tools.get_sync_status()["state"] == "synchronized"

@@ -451,3 +451,18 @@ def test_file_output_defaults_retain_native_not_implemented_rejection(view, tmp_
     msm.h5msm.write(view.molsys, filename)
     with pytest.raises(NotImplementedMethodError):
         view.addons.molsysmt.basic.merge([filename, filename])
+
+
+def test_merge_forwards_reports_for_repeated_explicit_inputs(
+    view, monkeypatch, tmp_path
+):
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    before = xyz(view.molsys).copy()
+    result, record = view.addons.molsysmt.basic.merge(
+        [view.molsys, view.molsys], return_report=True, return_recorda=True
+    )
+    assert [row["input_index"] for row in result["report"]["occurrences"]] == [0, 1]
+    assert record.operations
+    assert result["molecular_system"].get_n_atoms() == 2 * view.molsys.get_n_atoms()
+    np.testing.assert_array_equal(xyz(view.molsys), before)

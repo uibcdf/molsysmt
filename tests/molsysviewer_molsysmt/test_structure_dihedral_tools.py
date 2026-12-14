@@ -150,8 +150,16 @@ def test_structure_family_matches_reviewed_public_native_exports(view):
         for name, value in vars(msm.structure).items()
         if not name.startswith("_") and inspect.isfunction(value)
     }
-    assert set(dir(view.addons.molsysmt.structure)) == exports
-    assert len(exports) == 31
+    # Keep the explicit review boundary in devguide/molsysviewer_addon.md.
+    pending = {
+        "get_alpha_carbon_chirality",
+        "get_circular_statistics",
+        "get_steric_overlaps",
+    }
+    received = set(dir(view.addons.molsysmt.structure))
+    assert exports - received == pending
+    assert received == exports - pending
+    assert len(received) == 31
 
 
 @pytest.mark.parametrize("name", TOOLS)

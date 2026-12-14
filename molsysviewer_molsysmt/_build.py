@@ -814,6 +814,9 @@ class _BuildTools:
         structure_indices=0,
         to_form=None,
         skip_digestion=False,
+        *,
+        return_report=False,
+        return_recorda=False,
     ):
         return self._call(
             "make_bioassembly",
@@ -822,6 +825,8 @@ class _BuildTools:
                 "structure_indices": structure_indices,
                 "to_form": to_form,
                 "skip_digestion": skip_digestion,
+                "return_report": return_report,
+                "return_recorda": return_recorda,
             },
         )
 
@@ -884,6 +889,7 @@ class _BuildTools:
         attribute_policy="intersection",
         return_report=False,
         side_chain_method=None,
+        return_recorda=False,
     ):
         return self._call(
             "add_missing_heavy_atoms",
@@ -895,6 +901,7 @@ class _BuildTools:
                 "attribute_policy": attribute_policy,
                 "return_report": return_report,
                 "side_chain_method": side_chain_method,
+                "return_recorda": return_recorda,
             },
         )
 
@@ -912,6 +919,8 @@ class _BuildTools:
         structure_indices="all",
         return_report=False,
         attribute_policy="intersection",
+        random_seed=None,
+        return_recorda=False,
     ):
         return self._call(
             "add_missing_hydrogens",
@@ -924,6 +933,8 @@ class _BuildTools:
                 "structure_indices": structure_indices,
                 "return_report": return_report,
                 "attribute_policy": attribute_policy,
+                "random_seed": random_seed,
+                "return_recorda": return_recorda,
             },
         )
 
@@ -943,6 +954,7 @@ class _BuildTools:
         *,
         attribute_policy="intersection",
         return_report=False,
+        return_recorda=False,
     ):
         return self._call(
             "add_missing_terminal_cappings",
@@ -957,6 +969,7 @@ class _BuildTools:
                 "skip_digestion": skip_digestion,
                 "attribute_policy": attribute_policy,
                 "return_report": return_report,
+                "return_recorda": return_recorda,
             },
         )
 

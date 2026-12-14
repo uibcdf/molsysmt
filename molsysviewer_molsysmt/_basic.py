@@ -1806,6 +1806,9 @@ class _BasicTools:
         syntax="MolSysMT",
         to_form=None,
         skip_digestion=False,
+        *,
+        return_report=False,
+        return_recorda=False,
     ):
         from molsysmt.basic import merge
 
@@ -1818,6 +1821,8 @@ class _BasicTools:
             syntax=syntax,
             to_form=to_form,
             skip_digestion=skip_digestion,
+            return_report=return_report,
+            return_recorda=return_recorda,
         )
 
     @_native_documentation("concatenate_structures", bind_primary=False)

@@ -250,12 +250,25 @@ def _prepare_geometry_transform(target, name, parameters, *, module="structure")
             syntax=parameters["syntax"],
         )
         has_atoms = atoms is not None and len(atoms) > 0
-    return {
-        "run": lambda: operation(target, **parameters),
+
+    def run():
+        result = operation(target, **parameters)
+        if name in {"least_rmsd_fit", "least_rmsd_align"} and parameters.get(
+            "return_report"
+        ):
+            payload = result[0] if parameters.get("return_recorda") else result
+            if payload["report"]["status"] == "rejected":
+                # Rejection is an ordinary scientific result without a coordinate write.
+                plan["changed"] = False
+        return result
+
+    plan = {
+        "run": run,
         "changed": bool(has_frames and has_atoms),
         # Native setters invalidate the structures they actually publish.
         "interactions_policy": "preserve",
     }
+    return plan
 
 
 def _run_geometry_transform(

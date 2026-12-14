@@ -1989,14 +1989,20 @@ with msv.demo['pentalanine'] as view:
 
 {doc}`structure/least_rmsd_align` derives correspondence through the declared
 sequence-alignment engine. Its selection and reference_selection identify fit
-anchors; **complete selected components move**, including their non-anchor atoms.
+anchors. By default, **complete selected components move**, including their non-anchor atoms.
+Pass `selection_move` to choose an explicit moving population. The native
+`max_alignments` and `max_alignment_cells` budgets limit the correspondence search.
 Other components remain unchanged. Biopython is the native sequence-engine
 prerequisite, not an implicit preparation step performed by the addon.
 
 Both tools preserve native in_place=False, native returns, structure ordering,
 reference choices and configuration controls. Only independent least_rmsd_fit
 output uses to_form; requesting conversion never adopts the result into the
-view. An in-place call returns None. update_view=False defers projection only;
+view. By default an in-place call returns None. With `return_report=True`
+both tools return the native fit result and report. A rejected fit leaves
+the scene synchronized and publishes no coordinate change. Use
+`return_recorda=True` for an additional operation record.
+update_view=False defers projection only.
 sync_view() reconciles the completed science without fitting again. Other view
 state, retained object identity, native selected-structure interaction invalidation
 and uncertain/synchronization-failure recovery follow the geometry contract above.
@@ -3768,6 +3774,12 @@ system in later native calculations or deliberately load it with the ordinary
 Viewer replacement API; molecular construction and scene adoption are separate.
 
 ## Preparing hydrogens and termini independently
+
+The independent preparation methods for missing heavy atoms, hydrogen atoms
+and terminal cappings accept `return_recorda=True`. For OpenMM hydrogen
+placement, `random_seed` controls the native placement policy. Request
+`return_report=True` to inspect it. Both `build.make_bioassembly` and
+`basic.merge` can return their native maps and Recorda receipts.
 
 ### Materializing a declared hydrogen inventory
 
