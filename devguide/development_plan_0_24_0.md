@@ -459,6 +459,87 @@ the direct and sequential controls across the held-out panel with more
 seeds, count every rejected preparation and test chemical variants.
 Torsional moves, repacking, FastRelax and GPU execution remain untested.
 
+#### Paired loop refinements, 14 December 2026
+
+**Experimental.** This [panel](../benchmarks/loop_refinement_panel.py) compares
+refinement of a shared proposal. Retain the first raw PDBFixer candidate even
+when it fails geometry, allow one attempt and 40 seconds for generation, and
+use seeds 711 and 1729 for generation and hydrogen placement. Both stages
+vary together. This stress test differs from the four-attempt recovery study.
+The original 1VII and 1ATP gaps have lengths 2, 4, 7 and 10. Keep the three
+additional Trp-Cage (1L2Y) gaps of lengths 2, 4 and 7 separate. Overlapping
+gaps and seeds from one protein are correlated.
+
+The [receipts](../devtools/data/loop_refinement_panel_20261214.json) include
+each preparation outcome, an independent [FIRE stopping check](pending_proposals/openmm_openmmtools_capability_review_20261117.md#minimizer-review-and-measured-controls-14-december-2026),
+input hashes, method settings, versions, coordinate digests and local
+measurements. The Recorda summary of each comparison was reopened and
+checked. Its case digest covers the complete maps and geometry before
+compaction. Timing covers a whole comparison. Peak RSS is the cumulative
+high-water mark of the Linux parent process. These are operating observations
+only. No step, iteration or wall-time equivalence is assumed across methods.
+
+Use the one-thread environment above, adding conda-forge
+`mpiplus=0.0.3=pyhd8ed1ab_0` and the OpenMMTools dependencies. Set
+`OPENMMTOOLS_SRC` to the checkout of `f6fe77ad09a1122ffe87e29e5b76a4c2761b5be2`.
+The two original pilot scripts at `fb7d472e2` pin the exact sources for
+the earlier two-case receipt.
+
+```bash
+export PYTHONPATH="$OPENMMTOOLS_SRC:$PWD"
+python -m benchmarks.loop_refinement_panel "$run_dir/panel.json"
+python -m pytest --receptor=llm -n0 devtools/tests/test_loop_refinement_panel.py
+```
+
+The seven-chain 1ATP system includes SEP, TPO, ATP, manganese and water.
+The current bridge requires one complete chain. All eight attempts on
+1ATP stopped before generation. We retained the original environment and
+recorded unavailable coverage. No comparison on an isolated chain could
+qualify the full system.
+
+Use the original junction, handedness and heavy-atom screen. Count recovery
+when the screen passes and the flank-aligned backbone RMSD is at most
+0.2 nm. Report the 10 kJ/mol/nm mobile-force criterion separately. The TMol
+score gradient is a different quantity. OpenMM used Reference and the same
+AMBER14 model throughout each comparison. The two OpenMMTools integrators
+started from the raw inputs with zero velocities and ran for up to 1000
+requested steps, checking the mobile force every ten steps. L-BFGS used
+a limit of 1000 iterations for the direct and sequential comparison. A
+200-iteration control remains in the receipts.
+
+Across the 14 evaluable proposals, the two 1VII recoveries used the
+two-group gap at both seeds. The only Trp-Cage recovery used the two-group
+gap at seed 1729. The table separates geometry and the RMSD endpoint from
+the independently measured physical tolerance.
+
+| Method | 1VII recoveries / 8 | Trp-Cage recoveries / 6 | Force within tolerance / 14 | Both / 14 | At least one D-like Cα / 14 |
+|---|---:|---:|---:|---:|---:|
+| Raw PDBFixer | 0 | 0 | 0 | 0 | 10 |
+| TMol | 2 | 0 | 0 | 0 | 2 |
+| L-BFGS, 1000 | 1 | 0 | 12 | 1 | 11 |
+| TMol then L-BFGS, 1000 | 2 | 1 | 14 | 3 | 9 |
+| FIRE | 2 | 0 | 2 | 0 | 11 |
+| Adaptive gradient descent | 2 | 0 | 0 | 0 | 10 |
+
+All 14 TMol scores decreased, yet only one endpoint met the requested
+score gradient threshold. TMol introduced zero L-to-D changes relative to
+the initial proposals. Ten already contained at least one D-like Cα.
+L-BFGS after TMol sometimes lost the improved stereochemistry. For example,
+both ten-group 1VII structures passed the geometry screen immediately after
+TMol but remained over 6 Å from the reference. The subsequent physical
+minimizations left two and three D-like centers respectively. The first
+five endpoints from the original two-group 1VII pilot reproduced their
+exact coordinate hashes.
+
+Keep this comparison experimental. No method recovered a gap longer
+than two groups. The next comparison should start from better proposals
+such as the measured PATCHR and ProMod3 candidates, freeze those inputs
+across methods and compare against the existing restrained PATCHR route.
+Report the geometry before relaxation and after removing any temporary
+restraints. Keep rejected inputs and unfavorable endpoints in the record.
+The present results do not qualify an automatic correction or a public
+TMol engine.
+
 ### 2. Continue the loop recovery comparison
 
 Use the recorded Python 3.12 profiles for ProMod3 and the pinned PATCHR

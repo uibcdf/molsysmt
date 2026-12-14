@@ -32,9 +32,9 @@ def _xyz(system):
     return puw.get_value(system.structures.coordinates, to_unit="nm")[0]
 
 
-def _hydrogenate(system):
+def _hydrogenate(system, seed=SEED):
     addition = msm.build.add_missing_hydrogens(
-        system, random_seed=SEED, return_report=True
+        system, random_seed=seed, return_report=True
     )
     full = msm.build.apply_hydrogen_addition(
         system, addition, attribute_policy=PRESERVE
@@ -63,18 +63,31 @@ def _peptide():
     )
 
 
-def _loop():
-    ref, source, gaps, start = prepare_case("1vii", 2)
+class PreparationUnavailable(ValueError):
+    """A known limit of the two-engine comparison, kept in the denominator."""
+
+
+def _loop(code="1vii", length=2, seed=SEED):
+    ref, source, gaps, start = prepare_case(code, length)
+    if ref.topology.n_chains != 1:
+        raise PreparationUnavailable(
+            f"Single-chain bridge cannot retain {ref.topology.n_chains} chains."
+        )
+
     generated = msm.build.model_missing_loop(
         source,
         gaps,
         engine="PDBFixer",
         max_attempts=1,
         max_seconds=40,
-        random_seed=SEED,
+        random_seed=seed,
         clash_distance="0.18 nm",
         refinement=None,
     )
+    if not generated["candidates"]:
+        raise PreparationUnavailable(
+            "No raw PDBFixer candidate: " + str(generated["report"]["stop_reason"])
+        )
     cand = generated["candidates"][0]
     assembled = msm.build.add_missing_residues(
         source,
@@ -83,9 +96,9 @@ def _loop():
         return_report=True,
         attribute_policy=PRESERVE,
     )
-    full = _hydrogenate(assembled["molecular_system"])
+    full = _hydrogenate(assembled["molecular_system"], seed)
     retained = assembled["report"]["atom_map"]["source_to_output_atom_indices"]
-    groups = [start, start + 1]
+    groups = list(range(start, start + length))
     np.testing.assert_array_equal(
         np.sort(retained), np.flatnonzero(~full.topology.atoms.group_index.isin(groups))
     )
@@ -95,7 +108,7 @@ def _loop():
         groups,
         ref,
         {
-            "input_sha256": SOURCE_DIGESTS["1vii"],
+            "input_sha256": SOURCE_DIGESTS[code],
             "preparation": "PDBFixer, one attempt, no refinement, add missing H",
             "candidate_index": cand["candidate_index"],
             "n_retained": len(retained),
@@ -160,7 +173,7 @@ def _verify_export(expected, actual):
     np.testing.assert_array_equal(actual.coord, expected.coord[back])
 
 
-def _pose(system, device):
+def _pose(system, device, seed=SEED):
     import tmol
 
     a, order, aliases = _array(system)
@@ -171,7 +184,7 @@ def _pose(system, device):
         optimize_hydrogens=False,
         strict_atom_types=True,
         return_atom_mapping=True,
-        packer_seed=SEED,
+        packer_seed=seed,
     )
     if details["block_has_missing_atoms"].any() or p.coords.shape != (1, len(a), 3):
         raise ValueError("Unexpected atom completion or pose size.")
@@ -266,7 +279,17 @@ def _geometry(system, groups, mobile, ref):
     }
 
 
-def _endpoints(system, groups, ref, metadata, score_function, device):
+def _endpoints(
+    system,
+    groups,
+    ref,
+    metadata,
+    score_function,
+    device,
+    *,
+    seed=SEED,
+    extra_controls=None,
+):
     import openmm as mm
     import tmol
     import torch
@@ -277,7 +300,7 @@ def _endpoints(system, groups, ref, metadata, score_function, device):
         raise ValueError("Nonfinite prepared coordinates.")
     mobile = np.flatnonzero(system.topology.atoms.group_index.isin(groups))
     fixed = np.setdiff1d(np.arange(len(original)), mobile)
-    pose, back, mapping = _pose(system, device)
+    pose, back, mapping = _pose(system, device, seed)
     if pose.coords.dtype != torch.float32 or pose.coords.device != device:
         raise ValueError("Unexpected TMol precision or device.")
     mask = torch.tensor(np.isin(back, mobile)[None, :])
@@ -371,6 +394,16 @@ def _endpoints(system, groups, ref, metadata, score_function, device):
             openmm_stop_reason=report["stop_reason"],
             openmm_converged=bool(report["converged"]),
         )
+    if extra_controls is not None:
+        for key, probe, diagnostics in extra_controls(system, model, particles, mobile):
+            point = measure(probe)
+            np.testing.assert_allclose(
+                point["mobile_force_rms_kj_mol_nm"],
+                diagnostics["integrator_force_rms_kj_mol_nm"],
+                rtol=1e-8,
+                atol=1e-6,
+            )
+            endpoints[key] = dict(point, **diagnostics)
     np.testing.assert_array_equal(_xyz(system), original)
     return {
         **metadata,
@@ -389,8 +422,7 @@ def _endpoints(system, groups, ref, metadata, score_function, device):
     }
 
 
-def run():
-    import recorda
+def _setup():
     import tmol
     import torch
 
@@ -451,6 +483,13 @@ def run():
         "overlaps": "vdw heavy atoms, 0.04 nm, exclude bond paths up to 3",
         "junction_clash_distance_nm": 0.18,
     }
+    return sf, device, versions, policy
+
+
+def run():
+    import recorda
+
+    sf, device, versions, policy = _setup()
     results = {}
     for name, prepare in [("met_enkephalin", _peptide), ("1vii", _loop)]:
         with recorda.call(

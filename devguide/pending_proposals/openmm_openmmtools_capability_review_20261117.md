@@ -187,3 +187,86 @@ the degrees-of-freedom tutorial notebook was executed in `MolI_dev@3.14`.
 The scientific owners define restrained paths, replica exchange, alchemical
 sampling and binding standard-state corrections. General force construction
 and energy evaluation belong in MolSysMT.
+
+### Minimizer review and measured controls, 14 December 2026
+
+The public MolSysMT [minimization method](../../molsysmt/molecular_mechanics/potential_energy_minimization.py)
+accepts L-BFGS. The OpenMM 8.6.1 [Simulation wrapper](https://github.com/openmm/openmm/blob/b399af4725573963b46d6c1083fdcf7a37615857/wrappers/python/openmm/app/simulation.py#L125-L142)
+calls [LocalEnergyMinimizer](https://docs.openmm.org/latest/api-python/generated/openmm.openmm.LocalEnergyMinimizer.html).
+The [Reference implementation](https://github.com/openmm/openmm/blob/b399af4725573963b46d6c1083fdcf7a37615857/platforms/reference/src/SimTKReference/ReferenceMinimize.cpp#L151-L199)
+and the [common kernel](https://github.com/openmm/openmm/blob/b399af4725573963b46d6c1083fdcf7a37615857/platforms/common/src/CommonMinimizeKernel.cpp#L383)
+both implement L-BFGS. Drude SCF relaxes auxiliary Drude particles and
+constant-potential conjugate gradients solve for electrode charges. Neither
+provides a second general coordinate minimizer. The OpenMMTools
+[MCMC](https://github.com/choderalab/openmmtools/blob/f6fe77ad09a1122ffe87e29e5b76a4c2761b5be2/openmmtools/mcmc.py#L305-L338)
+and [multistate](https://github.com/choderalab/openmmtools/blob/f6fe77ad09a1122ffe87e29e5b76a4c2761b5be2/openmmtools/multistate/multistatesampler.py#L1350-L1370)
+minimization wrappers use the same OpenMM entry point.
+
+Two independent OpenMMTools methods run as OpenMM custom integrators.
+
+- [Adaptive gradient descent](https://github.com/choderalab/openmmtools/blob/f6fe77ad09a1122ffe87e29e5b76a4c2761b5be2/openmmtools/integrators.py#L388-L448)
+  tries a displacement along the normalized force. It accepts non-increasing
+  energies, doubling the step on acceptance and halving it on rejection.
+  The caller supplies a stopping test.
+- [FIRE](https://github.com/choderalab/openmmtools/blob/f6fe77ad09a1122ffe87e29e5b76a4c2761b5be2/openmmtools/integrators.py#L2290-L2462)
+  ([Bitzek et al., 2006](https://doi.org/10.1103/PhysRevLett.97.170201))
+  mixes velocities with the force direction and adapts the time step.
+  Start from zero velocities. Its convergence check uses the force norm
+  divided by the number of components. Component RMS divides by the square
+  root of that count. With four free particles and 12 components of
+  20 kJ/mol/nm, the provider compared 5.77 to 10 and set its flag to 12.
+  The measured RMS was still 20. This reproduces the November concern on
+  `f6fe77ad`. Recheck the provider before changing that conclusion.
+
+The [comparison](../../benchmarks/loop_refinement_panel.py) uses the native
+fixed-particle builder, an independent working system per integrator and
+the original parameterized model to rescore the returned coordinates.
+The provider FIRE tolerance stays at zero. Measure Cartesian RMS over
+the mobile components at step zero and every ten requested steps. A
+provider halt above tolerance is inconclusive. The [controls](../../devtools/tests/test_loop_refinement_panel.py)
+also check a nonmonotone particle map and fixed positions on a harmonic
+system. Those checks apply to unconstrained models on Reference only.
+
+The four-group 1VII proposal at seed 711 exposed a second failure mode.
+An independent replay reproduced FIRE coordinate digest
+`b2eb8269853898ea65f8fc7366360742421950a618761c75bd2c66436cccd786`.
+The only pair below 0.001 nm was CG2–HG1 in group 13. Prepared atoms
+182 and 595 mapped to particles 203 and 213, separated by
+3.47 × 10⁻¹⁸ nm. Exception 1142 has a negative charge product
+(−0.08333897 e²) and zero Lennard-Jones epsilon. The attractive Coulomb
+term can therefore diverge at coincidence. The full potential reached
+−3.34 × 10¹⁸ kJ/mol with a mobile force RMS of 1.03 × 10³⁵ kJ/mol/nm.
+The internal flag remained zero. This is a collapsed structure even
+though the energy decreased. The starting geometry had eleven close
+heavy-atom contacts. No general instability rate follows from this case.
+
+Reproduce the witness in the [panel environment](../development_plan_0_24_0.md#paired-loop-refinements-14-december-2026).
+The model's exception inventory is queried on the prepared native axis.
+
+```python
+import numpy as np
+import molsysmt as msm
+from benchmarks import loop_refinement_panel as panel
+from benchmarks import tmol_refinement as pilot
+
+native, groups, _, _ = pilot._loop("1vii", 4, 711)
+model = msm.third_party.openmm.build_parameterized_system(native, {}, constraints=None)
+particles = model["report"]["atom_map"]["output_to_source_atom_indices"]
+mobile = np.flatnonzero(native.topology.atoms.group_index.isin(groups))
+method, probe, report = next(panel._controls(native, model, particles, mobile))
+assert method == "fire"
+pairs = msm.structure.get_contacts(
+    probe, threshold="0.001 nm", pbc=False, output_type="sorted pairs"
+)[0]
+pair_report, operation = msm.molecular_mechanics.get_non_bonded_pair_parameters(
+    model, pairs, return_recorda=True
+)
+print(report, pair_report["pairs"])
+```
+
+Keep L-BFGS as the supported physical method. For any future integrator
+route require an independent finite-force test, a geometry screen, explicit
+ownership of velocities, force groups and contexts, and separate constrained
+model tests. Capture the actual integrator parameters, provider flag, number
+of requested steps and external stopping reason. The public minimizer
+and the runtime dependency list remain unchanged.
