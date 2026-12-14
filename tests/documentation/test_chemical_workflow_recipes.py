@@ -124,10 +124,44 @@ def test_pdbqt_recipe_uses_supplied_types_charges_tree_and_final_byte_map(
     assert source.read_text() == LIGAND
 
 
+def test_terminal_repair_recipe_retains_only_supplied_measurements():
+    page, blocks = _blocks("applying_chemical_templates")
+    (repair,) = (
+        block for block in blocks if 'report["structural_attributes"]' in block
+    )
+    peptide = msm.build.build_peptide("AlaGlySer")
+    peptide.molecular_mechanics = None
+    n = peptide.get_n_atoms()
+    occupancy = np.linspace(0, 1, n)[None, :]
+    factors = np.arange(n, dtype=float)[None, :]
+    peptide.structures.occupancy = occupancy.copy()
+    peptide.structures.b_factor = msm.pyunitwizard.quantity(
+        factors.copy(), "angstrom**2"
+    )
+    result = _execute(page, [repair], {"peptide": peptide})
+    added, kept = result["added"], result["kept"]
+    out = result["out"]
+    assert len(added) > 0
+    assert len(kept) == n and out.get_n_atoms() == n + len(added)
+    observed = {
+        "occupancy": msm.get(out, occupancy=True),
+        "b_factor": msm.pyunitwizard.get_value(
+            msm.get(out, b_factor=True), to_unit="angstrom**2"
+        ),
+    }
+    for field, expected in (("occupancy", occupancy), ("b_factor", factors)):
+        np.testing.assert_allclose(observed[field][:, kept], expected)
+        assert np.isnan(observed[field][:, added]).all()
+        assert result["report"]["structural_attributes"][field] == {
+            "status": "partial",
+            "n_missing_entries": len(added),
+        }
+
+
 def test_template_reconstruction_example_retains_original_coordinate_map():
     page, blocks = _blocks("applying_chemical_templates")
-    assert len(blocks) == 12
-    namespace = _execute(page, [blocks[1]])
+    (reconstruction,) = (block for block in blocks if "molsys_completed =" in block)
+    namespace = _execute(page, [reconstruction])
     source, result = namespace["molsys"], namespace["molsys_completed"]
     old_to_new, new_to_old = namespace["old_to_new"], namespace["new_to_old"]
     np.testing.assert_array_equal(

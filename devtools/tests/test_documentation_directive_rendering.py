@@ -217,7 +217,12 @@ def test_third_party_trees_keep_distinct_targets_and_navigation(build, legacy):
     if legacy:
         parent = re.sub(r":name: [^\n]+", ":name: items", parent)
         child = re.sub(r":name: [^\n]+", ":name: items", child)
+    cookbook = "content/user/cookbook/permuting_export_order"
+    # Autosummary renders the OpenMM builder's reference to the cookbook.
+    # Use its actual label and heading in this isolated navigation tree.
+    heading = (ROOT / f"docs/{cookbook}.md").read_text().split("\n\n", 1)[0]
     extras = {
+        f"{cookbook}.md": heading + "\n",
         "api/third_party/api_thirds.rst": parent,
         "api/third_party/openmm/api_openmm.rst": child,
     }
@@ -228,7 +233,9 @@ def test_third_party_trees_keep_distinct_targets_and_navigation(build, legacy):
     ):
         extras[f"api/third_party/{target}.rst"] = f"{target}\n{'=' * len(target)}\n"
     app, warnings, _ = build(
-        "# Third-party navigation\n\n```{toctree}\napi/third_party/api_thirds\n```\n",
+        "# Third-party navigation\n\n```{toctree}\napi/third_party/api_thirds\n"
+        + cookbook
+        + "\n```\n",
         extras,
         extensions=["sphinx.ext.autosummary"],
     )
@@ -259,6 +266,10 @@ def test_third_party_trees_keep_distinct_targets_and_navigation(build, legacy):
     }
     for name in ("items", "openmm-items"):
         assert name in app.env.domaindata["std"]["labels"]
+    label = app.env.domaindata["std"]["labels"]["cookbook_permuting_export_order"]
+    assert label[0] == cookbook
+    builder = Path(app.outdir) / (child_tree[0]["includefiles"][0] + ".html")
+    assert f"{cookbook}.html#{label[1]}" in builder.read_text()
 
 
 @pytest.mark.parametrize(
