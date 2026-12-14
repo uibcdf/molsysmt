@@ -67,6 +67,128 @@ source tag. They do not schedule another release.
    at `cafa97c5b`. Parameterized assessment remains separate under
    [MolSysSuite #140](https://git.uibcdf.org/MolI/MolSysSuite/issues/140).
 
+## Steric radius sensitivity
+
+[Forgejo #746](https://git.uibcdf.org/MolI/molsysmt/issues/746) asks whether
+changing the radii simply changes the severity of the steric screen.
+On 14 December 2026 we ran the [comparison](../benchmarks/steric_radius_sensitivity.py)
+on MolSysMT `2611a71c6`. The [counts and input digests](../devtools/data/steric_radius_sensitivity_20261214.json)
+cover six cases and nine combinations of case and exclusion policy.
+The [regression tests](../devtools/tests/test_steric_radius_sensitivity.py)
+use bundled inputs. The two additional prepared controls are private.
+
+**Decision.** Keep elemental `vdw` as the default and offer ProtOr for
+comparisons of typed heavy atoms. Choose and record the definition, H
+treatment, threshold and exclusions before comparing proposals. Neither
+model consistently selects a subset of the other. Adjusting one threshold
+cannot recover the same atom identities. This panel has no independent
+labels of structural defects and gives no basis for ranking the models
+by accuracy, accepting a structure or automatically moving a side chain.
+
+### Observed 181L protein
+
+We evaluated the same 825,070 unordered pairs of 1,289 protein heavy
+atoms under each definition. All sites received ProtOr types. Bond paths
+through three edges excluded 5,046 pairs. Each affected group count is
+the union of both sides before limiting the witnesses.
+
+| Threshold (Å) | Both | Elemental only | ProtOr only | Total elemental / ProtOr | Affected groups elemental / ProtOr |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.30 | 22 | 54 | 17 | 76 / 39 | 99 / 53 |
+| 0.35 | 14 | 33 | 9 | 47 / 23 | 72 / 35 |
+| 0.40 | 5 | 20 | 6 | 25 / 11 | 43 / 18 |
+| 0.45 | 2 | 4 | 7 | 6 / 9 | 10 / 14 |
+| 0.50 | 2 | 1 | 5 | 3 / 7 | 6 / 11 |
+
+At 0.40 Å the [31 pairs](../devtools/data/steric_radius_181l_20261214.csv)
+span 25 elemental and 10 ProtOr group pairs. Eleven individual groups
+occur in both screens, 32 only in the elemental screen and seven only
+with ProtOr. The CSV records original indices, roles, types, assignment
+sources, distances, both pairs of radii and signed overlaps in nm.
+At fixed distance the change in overlap equals the change in the sum
+of radii.
+
+- Of the 20 elemental-only hits, 19 are C3H0–O1H0. The sum decreases
+  by 0.19 Å, from 3.22 to 3.03 Å. Seventeen join two backbone sites
+  and two join backbone and side chain. His31 ND1–Asp70 OD2 crosses
+  the boundary with a decrease of just 0.01 Å, from 0.40788 to 0.39788 Å.
+- ProtOr alone flags four C–C and two C–N pairs. Five join two side
+  chains. The sums increase by 0.09 to 0.36 Å.
+- Both maxima occur at Asp159 OD1–Lys162 NZ, indices 1261 and 1288.
+  At 2.325454 Å their overlaps are 0.744546 and 0.734546 Å. Explicit
+  hydrogen geometry is unavailable in this input.
+- For Lys16 O–Ile17 C and Met1 CG–Trp158 CE3 we translated only the
+  second atom in separate copies. Each boundary was tested 0.001 nm
+  inside, exactly on it and 0.001 nm outside. All four triples gave
+  one, one and zero hits. All other coordinates stayed exact.
+
+### Other environments and exclusions
+
+- **181L protein against benzene.** The six ligand carbons use elemental
+  fallback assignments. Of 7,734 eligible pairs, only Val111 CG1–BNZ400
+  C5 reaches 0.30 Å with ProtOr (0.33375 Å). It falls below 0.35 Å.
+  Keep this mixed assignment separate from fully typed protein sites.
+- **1TCD interface.** Of 3,644,272 heavy pairs between chains 0 and 1,
+  only Thr76 OG1–Glu98 OE1 reaches 0.40 Å, with elemental radii
+  (0.50111 versus 0.34111 Å). Explicit hydrogen geometry is unavailable.
+- **1L2Y, structure 0.** The graph excluded 618 pairs. The sole hit
+  at 0.40 Å was Asp9 O–Ser14 OG with elemental radii. It also meets
+  Baker–Hubbard geometry (H–A 0.15537 nm, D–H–A 167.42°).
+  The mapped OpenMM model excluded 379 pairs and retained 239 modified
+  interactions. At 0.40 Å this gave 22 elemental and 49 ProtOr hits,
+  including 21 shared hits. All 49 additional distinct pairs were marked
+  modified. The ordinary pairs agreed. Report modified 1–4 interactions
+  separately when comparing the two policies.
+- **Prepared TcTIM interface.** Two P52270 fine controls from one parent
+  each had 3,705,625 eligible pairs and no interchain exceptions.
+  Both policies agreed. Neither definition found a hit at 0.40 Å.
+  At 0.30 Å ProtOr alone selected Leu47 CD1–Ile83 CD1 in both controls
+  (0.33025 and 0.39327 Å for seeds 732 and 1732). Only the second
+  reached 0.35 Å. The mapped Lennard-Jones terms for these pairs were
+  −0.08940 and +0.11676 kJ/mol, respectively. The corresponding Coulomb
+  terms were +5.60358 and +5.80186 kJ/mol. Treat each energy as a model
+  diagnostic. A geometric hit alone does not establish repulsion.
+
+### Reproduce the comparison
+
+Run from a Git checkout with SciPy, OpenMM and Recorda installed.
+Use a new output directory. For the full comparison first follow the
+[shared data verification](shared_development_data.md#verifying-and-using-a-dataset)
+with `dataset=benchmarks/steric-radius-746-20261214`. The second command
+below uses the verified directory. Run either command according to access.
+
+```bash
+out=$(mktemp -d "${TMPDIR:-/tmp}/msm-746.XXXXXXXX")
+python -m benchmarks.steric_radius_sensitivity "$out/bundled"
+python -m benchmarks.steric_radius_sensitivity "$out/panel" --tims-directory "$data_root/$dataset"
+```
+
+We repeated the full panel from the shared H5MSM files. All six case
+reports matched the original archive run exactly after removing journal
+names and operation IDs. The benchmark checks each input digest before
+loading it. All cases use
+structure and chemical state 0, Cartesian distances, no periodic images
+and heavy atoms only. It checks the independent sparse neighbor search
+against the public witnesses at 0.30 and 0.40 Å and compares all five
+counts with `max_witnesses=0`. The inclusive test subtracts 1e−12 nm
+from the threshold. Coverage was complete. The cap preserved counts,
+affected groups and maxima. Boolean adjacency powers use every atom
+for paths of length one to three. The alternative model uses AMBER14,
+CutoffNonPeriodic at 1 nm, default reaction field, no constraints,
+flexible water and no center-of-mass remover. We verified the system,
+atom map and coordinates before using the OpenMM inventories. Only
+zeroed exceptions were excluded. For structures with explicit H we used
+Baker–Hubbard with `assume_complete_connectivity=True` and checked H–A
+distances and D–H–A angles independently on the input coordinates.
+
+Each case file retains original axes, exclusions, the union of qualifying
+pairs from 0.30 Å upward, strata and operation references. The full run
+reopened 139 Recorda operations, including 126 steric screens, nine
+model operations and four energy calculations. To inspect a stored
+operation, pass the path `output / "recorda" / ref["journal"]` and
+`ref["operation_id"]` to `recorda.inspect_operation`, with `ref` taken
+from the corresponding profile's `metrics[definition]["operations"]`.
+
 ## Linux development check on 14 December 2026
 
 At `43bbb2a3d`, the default suite selected 36,906 tests on Linux with
@@ -539,6 +661,17 @@ Report the geometry before relaxation and after removing any temporary
 restraints. Keep rejected inputs and unfavorable endpoints in the record.
 The present results do not qualify an automatic correction or a public
 TMol engine.
+
+For [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689), retain the
+unrefined coordinates, source-to-candidate maps, identities and digests
+before comparing the unchanged control, L-BFGS and experimental FIRE.
+A metrics-only receipt cannot reconstruct the starting geometry. Apply
+the [paired heavy-atom screens](#steric-radius-sensitivity) to every
+endpoint. Separate ordinary pairs, modified interactions and independently
+observed hydrogen bonds. Compare flanks, junction geometry, chirality,
+held-out RMSD and final unrestrained forces on matching atoms. Keep
+engine, version and stopping criteria with the results so a historical
+FIRE run cannot be mistaken for a run of the current implementation.
 
 ### 2. Continue the loop recovery comparison
 

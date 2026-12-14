@@ -96,6 +96,23 @@ unassessed even if the lookup includes a default value. The threshold is a
 user choice. Matching thresholds need not imply the same severity under
 different models. No special hydrogen-bond radii are applied.
 
+For example, the bundled 181L protein has two pairs that change in opposite
+directions at a threshold of 0.40 Å. Each row uses one measured distance
+and two sums of radii. The atom indices refer to the original H5MSM file.
+
+| Atoms | Distance (Å) | Elemental overlap (Å) | ProtOr overlap (Å) |
+| --- | ---: | ---: | ---: |
+| Lys16 O and Ile17 C (130, 138) | 2.766 | **0.454** | 0.264 |
+| Met1 CG and Trp158 CE3 (5, 1251) | 3.136 | 0.264 | **0.504** |
+
+In the first row, the sum of radii decreases from 3.22 to 3.03 Å.
+In the second it increases from 3.40 to 3.64 Å. A single shift in the
+threshold cannot reproduce both changes. When comparing structures,
+keep the radius definition and exclusions fixed. Before moving any atom,
+check for a modified 1–4 interaction and, when explicit hydrogens are
+available, inspect the geometry with
+{func}`molsysmt.interactions.hbonds.get_hbonds`.
+
 ## Read coverage before interpreting the witnesses
 
 Each unique pair belongs to exactly one of three counts.

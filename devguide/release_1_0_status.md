@@ -2,6 +2,16 @@
 
 ## Resume from here
 
+The [steric radius comparison](development_plan_0_24_0.md#steric-radius-sensitivity)
+found 26 decisions that changed at 0.40 Å in 181L. Keep the radius model
+and exclusions explicit when testing loop proposals. The [mapped pair
+energies](https://git.uibcdf.org/MolI/molsysmt/issues/748) and
+[model identity checks](https://git.uibcdf.org/MolI/molsysmt/issues/749)
+now have independent receipts from TIMs and BindingMT. The
+[hydrogen projection](https://git.uibcdf.org/MolI/molsysmt/issues/747)
+also has a recorded outcome. The next loop experiment needs the same raw
+candidates for each refinement method.
+
 [ProtOr #77](pending_proposals/protor_radii_types_and_provenance_in_one_evaluation.md)
 now supports a combined assignment and heavy-atom scoring. Recheck past
 NME methyl assignments, ambiguous nonprotein names and inputs without
