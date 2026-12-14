@@ -207,6 +207,15 @@ provider choice unchanged. A null effective value means this control does
 not apply to the recipe, even if the raw force has a stored dielectric.
 See the [mapped reaction-field controls](../tests/third_party/openmm/test_reaction_field_dielectric.py).
 
+The builder's `openmm_parameterization.identity` binds the selected
+prepared chemistry, native and particle coordinates, scope, immediate
+map, topology, recipe and OpenMM System to their construction digests.
+`third_party.openmm.verify_parameterized_system` records the complete
+bounded JSON report as `parameterization_verification`. A missing record
+remains unevaluated. A mismatch retains both sets of digests. See the
+[identity tests](../tests/third_party/openmm/test_verify_parameterized_system.py)
+for independent mutations and the agreement with partition energy axes.
+
 For `molecular_mechanics.potential_energy_minimization`, `minimization`
 records method, platform, budget and measured stopping evidence. Ordinary
 L-BFGS without a requested report retains the fast path and marks the

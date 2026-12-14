@@ -790,6 +790,10 @@ to identify geometric overlaps remain a separate choice.
 {func}`molsysmt.molecular_mechanics.get_non_bonded_partition_energies`
 uses the same prepared indices to group fixed-coordinate interactions.
 The force parameters and coordinates remain in OpenMM particle order.
+Before reuse, {func}`molsysmt.third_party.openmm.verify_parameterized_system`
+checks the prepared source and current export against the builder's record.
+Separate chemistry and position digests let replicas share a chemical
+identity while carrying different positions.
 
 For a single prepared structure, experimental FIRE in
 {func}`molsysmt.molecular_mechanics.potential_energy_minimization` maps

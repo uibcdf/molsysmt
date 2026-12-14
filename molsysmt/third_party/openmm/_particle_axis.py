@@ -123,3 +123,20 @@ def verify_export(source, topology, mapping, structure_index, coordinates):
             "OpenMM bonds disagree with the mapped bonds of the selected chemical state."
         )
     return len(bonds)
+
+
+def coordinates_nm(value, size):
+    """Return a single finite particle axis in canonical digest order."""
+    from molsysmt import pyunitwizard as puw
+
+    if not puw.is_quantity(value) or not puw.check(
+        puw.get_unit(value), dimensionality={"[L]": 1}
+    ):
+        raise ValueError("Missing length units.")
+    array = puw.get_value(value, to_unit="nm")
+    if np.ma.is_masked(array) or np.asarray(array).dtype.kind not in "fiu":
+        raise ValueError("Invalid coordinates.")
+    xyz = np.asarray(array, dtype="<f8")
+    if xyz.shape != (1, size, 3) or not np.isfinite(xyz).all():
+        raise ValueError("Invalid coordinate axis.")
+    return xyz[0]

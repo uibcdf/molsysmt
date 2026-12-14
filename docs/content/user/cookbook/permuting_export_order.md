@@ -78,6 +78,8 @@ model = msm.third_party.openmm.build_parameterized_system(
     prepared, group_templates={}, forcefield="AMBER14",
     constraints=None, rigid_water=False, remove_cm_motion=False,
 )
+check = msm.third_party.openmm.verify_parameterized_system(prepared, model)
+assert check["status"] == "verified"
 mapping = model["report"]["atom_map"]
 to_particle = mapping["source_to_output_atom_indices"]
 to_prepared = mapping["output_to_source_atom_indices"]
@@ -93,6 +95,8 @@ cross = msm.molecular_mechanics.get_non_bonded_partition_energies(
     model, selection=[[0], [1]], selection_2=[2, 3]
 )
 assert cross["status"] == "evaluated" and cross["shape"] == [2, 1]
+for digest in ("system_sha256", "coordinates_nm_sha256", "atom_map_sha256"):
+    assert check["observed"][digest] == cross[digest]
 np.testing.assert_allclose(sum(sum(row) for row in cross["energies"]["total_kj_mol"]),
                            cross["totals"]["total_kj_mol"])
 ```

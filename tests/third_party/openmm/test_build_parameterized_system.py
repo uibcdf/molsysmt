@@ -21,7 +21,11 @@ def test_181l_with_declared_benzene_template():
     observed = msm.convert(
         path, selection="molecule_type=='protein' or group_name=='BNZ'"
     )
-    fixed = msm.build.add_missing_terminal_cappings(observed, return_report=True)
+    fixed = msm.build.add_missing_terminal_cappings(
+        observed,
+        attribute_policy={"occupancy": "preserve", "b_factor": "preserve"},
+        return_report=True,
+    )
     source = fixed["molecular_system"]
     modeller = msm.convert(source, to_form="openmm.Modeller")
     source_keys = capture_source(source, modeller)
@@ -68,6 +72,8 @@ def test_181l_with_declared_benzene_template():
         forcefield="CHARMM36",
         atom_maps=[fixed["report"], hydrogen_map],
     )
+    check = msm.third_party.openmm.verify_parameterized_system(prepared, result)
+    assert check["status"] == "verified"
     assert result["report"]["chemical_state_index"] == 0
     assert result["report"]["recipe_files"] == ("charmm36.xml",)
     assert result["report"]["group_templates"] == {ligand.index: "BENZ"}

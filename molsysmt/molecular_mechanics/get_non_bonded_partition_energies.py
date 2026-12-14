@@ -6,7 +6,6 @@ from hashlib import sha256
 import numpy as np
 from depdigest import dep_digest
 
-from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.argdigest.non_bonded_partitions import DIGEST_OPTIONS
 from molsysmt._private.smonitor import ArgumentConflictError, ArgumentError
@@ -50,25 +49,16 @@ def _finish(report, reason=None):
 
 
 def _coordinates(model, n):
-    raw = model.get("coordinates")
+    from molsysmt.third_party.openmm._particle_axis import coordinates_nm
+
     try:
-        if not puw.is_quantity(raw) or not puw.check(
-            puw.get_unit(raw), dimensionality={"[L]": 1}
-        ):
-            raise ValueError
-        xyz = puw.get_value(raw, to_unit="nm")
-        if np.ma.is_masked(xyz) or np.asarray(xyz).dtype.kind not in "fiu":
-            raise ValueError
-        xyz = np.asarray(xyz, dtype="<f8")
-        if xyz.shape != (1, n, 3) or not np.isfinite(xyz).all():
-            raise ValueError
+        return coordinates_nm(model.get("coordinates"), n)
     except (TypeError, ValueError, AttributeError, KeyError) as exc:
         raise ArgumentError(
             "model",
             caller=_CALLER,
             message="Supply finite particle coordinates with length units and shape (1, n_particles, 3).",
         ) from exc
-    return xyz[0]
 
 
 def _axis(rows):

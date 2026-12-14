@@ -7,6 +7,7 @@ OpenMM
    :toctree: autosummary
 
    build_parameterized_system
+   verify_parameterized_system
 
 .. toctree::
    :name: openmm-items

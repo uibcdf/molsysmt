@@ -10,6 +10,7 @@ from molsysmt._recorda import (
     recorded_call,
 )
 
+from ._parameterized_identity import SCHEMA, fingerprint
 from ._particle_axis import CALLER, prepare_axis, verify_export
 
 
@@ -95,7 +96,8 @@ def build_parameterized_system(
         (1, n_particles, 3). The reaction_field_dielectric entry records the
         requested value, applicability and value read from the force. An
         inapplicable setting has no effective value. The Recorda view accompanies
-        the dictionary when requested.
+        the dictionary when requested. The identity entry holds construction
+        digests for later checks with verify_parameterized_system.
 
     Raises
     ------
@@ -121,6 +123,7 @@ def build_parameterized_system(
 
     See Also
     --------
+    molsysmt.third_party.openmm.verify_parameterized_system
     molsysmt.basic.permute_atoms
     molsysmt.element.atom.compose_atom_maps
     molsysmt.molecular_mechanics.potential_energy_minimization
@@ -233,28 +236,7 @@ def build_parameterized_system(
         forcefield=forcefield,
         recipe_files=recipe_files,
     )
-    if captures_outputs():
-        record_selection(
-            "particle_axes",
-            source_to_output_atom_indices=forward,
-            output_to_source_atom_indices=particle_map["output_to_source_atom_indices"],
-            omitted_atom_indices=omitted,
-        )
-        record_execution(
-            "openmm_parameterization",
-            method="ForceField.createSystem",
-            forcefield=forcefield,
-            recipe_files=list(recipe_files),
-            parameter_file_sha256=[sha256(data).hexdigest() for data in documents],
-            structure_index=structure_index,
-            chemical_state_index=state_index,
-            particle_order=particle_order,
-            n_particles=len(forward),
-            n_mapped_bonds=n_bonds,
-            reaction_field_dielectric=reaction_field,
-            n_omitted_atoms=len(omitted),
-        )
-    return dict(
+    result = dict(
         system=system,
         topology=topology,
         coordinates=puw.standardize(coordinates),
@@ -285,6 +267,32 @@ def build_parameterized_system(
             software={"molsysmt": __version__, "openmm": version.version},
         ),
     )
+
+    identity = dict(schema=SCHEMA, **fingerprint(molecular_system, result))
+    result["report"]["identity"] = identity
+    if captures_outputs():
+        record_selection(
+            "particle_axes",
+            source_to_output_atom_indices=forward,
+            output_to_source_atom_indices=particle_map["output_to_source_atom_indices"],
+            omitted_atom_indices=omitted,
+        )
+        record_execution(
+            "openmm_parameterization",
+            method="ForceField.createSystem",
+            identity=identity,
+            forcefield=forcefield,
+            recipe_files=list(recipe_files),
+            parameter_file_sha256=[sha256(data).hexdigest() for data in documents],
+            structure_index=structure_index,
+            chemical_state_index=state_index,
+            particle_order=particle_order,
+            n_particles=len(forward),
+            n_mapped_bonds=n_bonds,
+            reaction_field_dielectric=reaction_field,
+            n_omitted_atoms=len(omitted),
+        )
+    return result
 
 
 def _reaction_field(system, requested, implicit_solvent, method):

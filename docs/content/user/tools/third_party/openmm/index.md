@@ -28,6 +28,47 @@ template names, force-field resources and OpenMM version. Its `atom_map`
 connects prepared atom indices to particles. Compose it with the maps from
 earlier preparation to locate observed atoms and identify additions.
 
+(Tutorial_Verify_parameterized_system)=
+### Verifying a model before reuse
+
+Keep the original `model["report"]["identity"]` from a trusted build.
+Call {func}`molsysmt.third_party.openmm.verify_parameterized_system` on the
+same prepared axis before using the model for energy calculations.
+
+```python
+import molsysmt as msm
+
+source = msm.build.build_peptide("AceAlaNme")
+model = msm.third_party.openmm.build_parameterized_system(source, {})
+check = msm.third_party.openmm.verify_parameterized_system(source, model)
+assert check["status"] == "verified"
+assert check["expected"] == check["observed"]
+```
+
+A `mismatch` lists changed fields. An `unevaluated` result means the
+check could not establish identity, for example when an older build has
+no construction digests. Rebuild from the trusted prepared structure and
+recipe in that case. Avoid attaching newly computed digests to an old model.
+
+For replicas, compare `chemistry_sha256` independently of positions.
+It covers ordered native atom and group identity, chain membership, the
+selected state's graph and assignments and stored per-atom force-field
+columns. The actual force parameters, including mechanical charges, belong
+to the serialized OpenMM `system_sha256`. The recipe has its own digest.
+The scope binds the selected structure and chemical state, their association,
+the reference state and the source box. The exported topology and complete
+immediate map are checked separately. Earlier preparation maps remain the
+responsibility of their producer.
+
+Source and particle coordinates use distinct SHA-256 digests of contiguous
+little-endian float64 values in nm. Compare the observed particle
+`coordinates_nm_sha256`, `system_sha256` and `atom_map_sha256` directly
+with the partition energy report. These checks are exact. Even rounding
+during unit conversion can change a digest. Rebuild after intentional
+geometry or parameter changes. A matching record establishes continuity
+with the trusted build. It cannot authenticate a jointly replaced model
+and record or decide whether a force field is appropriate.
+
 ### Setting the reaction field
 
 For a mapped system with one standard OpenMM `NonbondedForce`, use
