@@ -1299,3 +1299,86 @@ provider families. The revised PDB recipe passed on a separate rerun.
 The adapter audit accepted all 96 forms. The static execution inventory
 still lists 360 planned smoke edges out of 590 declared edges. That plan
 counts separately from this targeted run.
+
+### Chemical bridges through MolSys
+
+On 14 December 2026 the [implementation](https://git.uibcdf.org/MolI/molsysmt/src/commit/16588c17ff2ad78ac97d3490259b508859e64e05)
+retained the registered paths for six pairs. The
+[comparison](../../devtools/scripts/audit_native_conversion_routes.py)
+runs the same public request directly and through a joined MolSys with
+the selection on the first leg. Reproduce with
+`python devtools/scripts/audit_native_conversion_routes.py --chemical-bridges --repetitions 5`.
+
+**Environment.** Linux, Python 3.14.10, one CPU thread per library.
+The temporary Conda prefix used conda-forge OpenFF Toolkit Base 0.19.1,
+OpenFF Units 0.4.0, Pint 0.25.3, RDKit 2026.09.2 and NumPy 2.5.5.
+The active MolI development environment supplied the editable MolSysMT
+checkout, ParmEd 4.3.1, OpenMM 8.6.1 and MDTraj 1.11.2 through
+`site.addsitedir` after the prefix's own site packages. The shared
+environment kept Pint 0.26.2, outside this OpenFF Units build's range.
+The columns give median milliseconds after one warm-up and peak Python
+bytes from a separate traced call. Native allocations are outside this
+measurement. The small fixtures emphasize fixed conversion costs.
+
+| Source to destination | Direct ms / bytes | Via MolSys ms / bytes |
+| --- | ---: | ---: |
+| ParmEd Structure to OpenMM Topology | 2.365 / 15,481 | 120.547 / 236,508 |
+| ParmEd Structure to MDTraj Topology | 0.705 / 14,230 | 88.887 / 236,065 |
+| ParmEd Structure to OpenMM Modeller | 1.939 / 14,174 | 98.239 / 235,926 |
+| ParmEd Structure to MDTraj Trajectory | 2.099 / 14,208 | 100.319 / 236,165 |
+| OpenFF Molecule to RDKit Mol | 2.407 / 14,112 | 138.557 / 246,511 |
+| SMILES to RDKit Mol | 0.550 / 14,041 | 134.463 / 241,166 |
+
+**ParmEd.** The four-atom fixture retains atoms `[0, 1, 3]` for
+`[3, 0, 1, 0]`. Both paths preserve serials 17, 3 and 90, formal charges
+−1, 0 and unknown, and the single bond between the first two atoms.
+Use structure zero to give the native topology leg a single cell.
+Modeller takes structure 2 and Trajectory takes `[2, 0, 2]`. Coordinates
+and cell lengths agree within 1e-6 nm. In both OpenMM targets insertion
+code A survives only on the direct route. The [provider's cached export](https://github.com/ParmEd/ParmEd/blob/9fa8b08b760f57d45a271854ffa4a17f3f2647c0/parmed/structure.py#L1655)
+omits serials and formal charges. Build an independent selected hierarchy
+and share it across all four targets. The [bridge tests](../../tests/form/parmed_Structure/test_bridge_contract.py)
+check that changing the selected cell leaves the cache untouched.
+[Relationship controls](../../tests/form/parmed_Structure/test_chemical_state_fidelity.py)
+cover omitted mechanical charges, bond parameters and relationships.
+In particular, a dative bond stays in native chemistry and is omitted
+from the exported covalent graph, with a report and journal evidence.
+
+**Independent input.** Load the same bundled Trp-Cage PDB identified
+above using `parmed.load_file(str(msm.systems["Trp-Cage"]["1l2y.pdb"]))`.
+Compare all serials, names, formal charges and unordered bond endpoints
+to ParmEd and positions to the selected coordinate rows divided by ten.
+Both paths retained 304 atoms and 310 bonds. Over three repeats,
+MDTraj Trajectory for structures `[37, 0, 1]` took 6.644 ms directly and
+75.966 ms via MolSys with maximum absolute error below 6e-8 nm.
+OpenMM Modeller for structure 37 took 5.807 and 71.976 ms respectively
+and matched the converted coordinates exactly.
+
+**Small molecules.** Both paths preserve the isomeric graph, three
+conformers in order `[2, 0, 2]` and assigned partial charges on return to
+OpenFF for the charged alkene in the
+[fixture](https://git.uibcdf.org/MolI/molsysmt/src/commit/16588c17ff2ad78ac97d3490259b508859e64e05/devtools/scripts/audit_native_conversion_routes.py#L603).
+The carbon-13 label and stereocenter in the second fixture also survive
+both SMILES paths. The [round-trip tests](../../tests/form/rdkit_Mol/test_openff_bridge.py)
+also reverse the atom order and check the source copy. The
+[OpenFF reader](https://github.com/openforcefield/openff-toolkit/blob/bdf350ce6c34b9d932e3f7ad2f8380b3bd5b5838/openff/toolkit/utils/rdkit_wrapper.py#L2309)
+requires absolute double-bond labels and reads `PartialCharge`.
+Use [RDKit neighbor directions](https://github.com/rdkit/rdkit/blob/f86b7dc9b31e2531200bbd1f54589bcbd968bb05/Code/GraphMol/Chirality.cpp#L3594)
+on a copy and check relative assignments against graph-derived E/Z.
+
+A separate [OpenFF Topology control](../../tests/form/openff_Topology/test_chemical_contract.py)
+uses water and ammonium. The [provider export](https://github.com/openforcefield/openff-toolkit/blob/bdf350ce6c34b9d932e3f7ad2f8380b3bd5b5838/openff/toolkit/topology/topology.py#L1892)
+supplies the hierarchy and cell. Restore formal charges before selection.
+Without declared group metadata the native intermediate lacks the parents
+required by OpenMM. Keep the direct route for those inputs.
+
+**Verification.** With pytest-receptor, 582 selected checks passed in
+the OpenFF prefix. Three PyTraj checks lacked their provider and one
+SMILES recognition check skips when RDKit recognizes CCO. The two
+ParmEd doctests and 58 documentation and add-on checks passed in the
+shared environment. A repeat of the ParmEd, RDKit, conversion report
+and native bond subset there passed 141 checks with the same three
+PyTraj skips. These counts overlap the first run. The graph still has
+590 declared edges and 230 external pairs. A path through a native form exists for 162 pairs.
+Eligibility for substitution still depends on the requested fields,
+source semantics and measured cost.

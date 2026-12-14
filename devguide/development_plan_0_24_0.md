@@ -40,8 +40,10 @@ source tag. They do not schedule another release.
    [resident comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-openmm-mdtraj-and-mdanalysis-routes)
    checks six OpenMM, MDTraj and MDAnalysis pairs. Two OpenMM inputs share
    Structures readers and a topology exporter. MDAnalysis now reads all
-   requested fields together. Next compare the remaining external pairs
-   for exact metadata, engine state and iterator memory costs. Retain
+   requested fields together. The [chemical comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#chemical-bridges-through-molsys)
+   covers six more pairs. Keep their direct adapters for parent identity,
+   chemical fidelity and measured cost. Next check engine state and iterator
+   memory costs on the remaining external routes. Retain
    public adapters until a replacement has equivalent behavior and documented cost.
 3. **Scientific evidence.** Keep the [generated matrix](scientific_evidence_matrix.md)
    synchronized with the public inventory. Extend independent oracles beyond

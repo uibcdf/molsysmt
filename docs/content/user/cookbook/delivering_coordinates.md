@@ -62,6 +62,13 @@ when you need the Tripos labels, partial charges or bond IDs. This small
 fragment illustrates correspondence and would need chemical preparation
 before parameterization.
 
+For a {ref}`ParmEd structure <Tutorial_Form_parmed_Structure>`, use
+`return_report=True` with the same selection. The OpenMM topology carries
+known formal charges. Look for `partial_charge` among the reported omissions
+when the selected atoms have assigned mechanical charges. A `bond_type`
+issue can also indicate an omitted dative bond. Check its endpoints in the
+source before using the exported graph.
+
 ## Capturing an OpenMM state
 
 Convert a live {ref}`Context <Tutorial_Form_openmm_Context>` or

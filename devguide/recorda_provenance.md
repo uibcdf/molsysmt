@@ -101,6 +101,18 @@ cannot hold the velocities read into the intermediate MolSys.
 The [journal tests](../tests/basic/test_recorda_call_provenance.py) reopen
 the records and compare them with the delivered data.
 
+On a chemical conversion, inspect the same leg for `parmed_topology`
+(serial fallback count, retained bonds, known formal charges and omitted
+relationships) or `openff_topology` (formal charges, bonds and box).
+A native export that omits dative bonds records
+`engine_bond_projection.n_omitted_dative`. Compare these counts with the
+[conversion report](forms_and_conversions.md) on the same selection.
+For OpenFF to RDKit, `rdkit_molecule` records the output inventory and
+presence of charges. On the return leg, `openff_molecule` records the
+charge property, the number of source stereo reassignments and the
+hydrogen expansion count. The [round-trip checks](../tests/form/rdkit_Mol/test_openff_bridge.py)
+reopen the operation and compare the selected conformer count.
+
 ### Reading PDB and MOL2 projections
 
 For MDAnalysis, compare `mdanalysis_inventory.source_atom_indices` with

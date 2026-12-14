@@ -1014,9 +1014,23 @@ chemical contracts:
   bond chemistry, and E/Z reference atoms. OpenFF Topology combines molecule
   graphs and complete charges but does not invent a synchronized trajectory
   from independent per-molecule conformers.
+  The OpenMM adapter restores formal charges after OpenFF supplies the
+  hierarchy. It retains selected atoms once in source order with global IDs.
+  RDKit to OpenFF accepts unique atoms in request order and repeated
+  conformers. Relative double-bond tags require verified E/Z labels on a
+  private copy. Use explicit hydrogen atoms with per-atom charge arrays.
+  OpenFF expands implicit hydrogens and a charge series cannot cover
+  additional atoms.
 - ParmEd Structure preserves coordinate frames, unit cells, B factors, source
   atom types, chemical bond fields, formal charge, and mechanical partial
   charge. Per-atom mechanics follow atom extraction.
+  [Engine exports](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#chemical-bridges-through-molsys)
+  rebuild the selected hierarchy without editing ParmEd's cached topology.
+  They retain each atom once in source order and use the one-based source
+  position for an absent serial. OpenMM keeps insertion codes. Check
+  `get_conversion_report` for omitted mechanical partial charges, bond
+  parameters and nonrepresentable relationships on the selected graph.
+  The native and direct OpenMM and MDTraj routes both omit dative edges.
 - SMILES strings and SMI files are reduced graph forms without partial charges
   or structures. Invalid SMI records fail with their source line, and multiple
   records become disconnected components in one requested `rdkit.Mol` target.
