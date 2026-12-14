@@ -1,7 +1,11 @@
+from depdigest import dep_digest
+
 from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="file:mol2")
+@dep_digest("parmed")
+@dep_digest("mdtraj")
 def to_mdtraj_Trajectory(
     item, atom_indices="all", structure_indices="all", skip_digestion=False
 ):
@@ -12,11 +16,11 @@ def to_mdtraj_Trajectory(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Single Tripos MOL2 record with explicit atom identifiers.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Retain each selected atom once in file order, with its induced bonds.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Zero-based structure positions. Repeated zeros repeat the MOL2 pose.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -26,26 +30,21 @@ def to_mdtraj_Trajectory(
         Resulting object in mdtraj.Trajectory form.
 
 
+    Notes
+    -----
+    The native reader resolves bond endpoints by atom ID. The destination
+    uses element symbols and omits MOL2 partial charges.
+    Source atom identifiers and supported bond types are retained.
+
     .. versionadded:: 1.0.0
     """
-
-    from mdtraj import load_mol2
-
-    from ..mdtraj_Trajectory.extract import extract as extract_mdtraj_Trajectory
-
-    tmp_item = load_mol2(item)
-    tmp_item = extract_mdtraj_Trajectory(tmp_item, skip_digestion=True)
-
-    return tmp_item
-
-
-def _to_mdtraj_Trajectory(
-    item, atom_indices="all", structure_indices="all", skip_digestion=False
-):
-
-    return to_mdtraj_Trajectory(
-        item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
+    from molsysmt.form.molsysmt_MolSys.to_mdtraj_Trajectory import (
+        to_mdtraj_Trajectory as export,
     )
+
+    from ._projection import selected_native
+
+    selected = selected_native(
+        item, atom_indices, structure_indices, "mdtraj.Trajectory"
+    )
+    return export(selected, skip_digestion=True)

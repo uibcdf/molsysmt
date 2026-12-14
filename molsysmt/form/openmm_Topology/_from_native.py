@@ -13,20 +13,15 @@ def native_atom_order(atom_indices):
 
 
 def _openmm_element(atom_type, app):
-    """Resolve direct symbols and unambiguous dotted Tripos atom types."""
+    """Return the OpenMM element or retain an unknown site."""
 
     if atom_type is None or pd.isna(atom_type):
         return None
-    value = str(atom_type).strip()
-    candidates = [value]
-    if "." in value:
-        candidates.append(value.split(".", maxsplit=1)[0])
-    for candidate in candidates:
-        try:
-            return app.Element.getBySymbol(candidate)
-        except KeyError:
-            continue
-    return None
+
+    try:
+        return app.Element.getBySymbol(str(atom_type).strip())
+    except KeyError:
+        return None
 
 
 @dep_digest("openmm")
@@ -126,8 +121,11 @@ def export_native(
             "formal_charge", state_index=chemical_state_index
         )
     )
-    for atom in item.atoms.itertuples(index=True):
-        tmp_element = _openmm_element(atom.atom_type, app)
+    from molsysmt._private.atom_types import element_labels
+
+    elements = element_labels(item.atoms.atom_type)
+    for atom, symbol in zip(item.atoms.itertuples(index=True), elements, strict=True):
+        tmp_element = _openmm_element(symbol, app)
         formal_charge = None
         if formal_charges is not None and (
             not pd.isna(formal_charges.iloc[atom.Index])
@@ -148,19 +146,10 @@ def export_native(
         if chemical_states is None
         else chemical_states._resolve_chemical_state(chemical_state_index).bonds
     )
-    type_by_order = {1: app.Single, 2: app.Double, 3: app.Triple}
-    for bond in bonds.itertuples(index=True):
-        order = None
-        bond_type = None
-        if hasattr(bond, "bond_order") and (not pd.isna(bond.bond_order)):
-            order = int(bond.bond_order)
-            bond_type = type_by_order.get(order)
-        if (
-            hasattr(bond, "is_aromatic")
-            and (not pd.isna(bond.is_aromatic))
-            and bond.is_aromatic
-        ):
-            bond_type = app.Aromatic
+    from molsysmt.form._engine_bonds import engine_bond
+
+    for bond in bonds.itertuples(index=False):
+        bond_type, order = engine_bond(bond, app, target="openmm.Topology")
         tmp_item.addBond(
             list_new_atoms[int(bond.atom1_index)],
             list_new_atoms[int(bond.atom2_index)],

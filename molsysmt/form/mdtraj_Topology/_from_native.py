@@ -56,10 +56,12 @@ def export_native(
         chemical_states = chemical_states._extract_atoms(
             np.sort(np.asarray(atom_indices, dtype=np.int64))
         )
+    import mdtraj
     import pandas as pd
-    from mdtraj import Aromatic, Double, Single, Topology, Triple
+    from mdtraj import Topology
     from mdtraj.core import element
 
+    from molsysmt._private.atom_types import element_labels
     from molsysmt.form.molsysmt_Topology.extract import extract
 
     item = extract(
@@ -77,8 +79,9 @@ def export_native(
         if chemical_states is None
         else chemical_states._get_chemical_state_atom_attribute("formal_charge")
     )
-    for atom in item.atoms.itertuples(index=True):
-        elem = element.get_by_symbol(atom.atom_type)
+    elements = element_labels(item.atoms.atom_type)
+    for atom, symbol in zip(item.atoms.itertuples(index=True), elements, strict=True):
+        elem = element.get_by_symbol(symbol)
         formal_charge = None
         if formal_charges is not None and (
             not pd.isna(formal_charges.iloc[atom.Index])
@@ -99,19 +102,10 @@ def export_native(
         if chemical_states is None
         else chemical_states._resolve_chemical_state().bonds
     )
-    type_by_order = {1: Single, 2: Double, 3: Triple}
+    from molsysmt.form._engine_bonds import engine_bond
+
     for bond in bonds.itertuples(index=False):
-        order = None
-        bond_type = None
-        if hasattr(bond, "bond_order") and (not pd.isna(bond.bond_order)):
-            order = int(bond.bond_order)
-            bond_type = type_by_order.get(order)
-        if (
-            hasattr(bond, "is_aromatic")
-            and (not pd.isna(bond.is_aromatic))
-            and bond.is_aromatic
-        ):
-            bond_type = Aromatic
+        bond_type, order = engine_bond(bond, mdtraj, target="mdtraj.Topology")
         tmp_item.add_bond(
             list_new_atoms[bond.atom1_index],
             list_new_atoms[bond.atom2_index],

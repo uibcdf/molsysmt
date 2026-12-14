@@ -1,24 +1,6 @@
-import pandas as pd
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
-
-
-def _openmm_element(atom_type, app):
-    """Resolve direct symbols and unambiguous dotted Tripos atom types."""
-
-    if atom_type is None or pd.isna(atom_type):
-        return None
-    value = str(atom_type).strip()
-    candidates = [value]
-    if "." in value:
-        candidates.append(value.split(".", maxsplit=1)[0])
-    for candidate in candidates:
-        try:
-            return app.Element.getBySymbol(candidate)
-        except KeyError:
-            continue
-    return None
 
 
 @arg_digest(form="molsysmt.Topology")

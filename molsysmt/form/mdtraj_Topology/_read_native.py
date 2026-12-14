@@ -85,16 +85,11 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     # Bonds
     bonds = list(item.bonds)
     if bonds:
-        type_names = [str(getattr(bond, "type", "")).lower() for bond in bonds]
+        from molsysmt.form._engine_bonds import native_bond_fields
+
         native.chemical_states._append_chemical_state_bonds(
             [[bond.atom1.index, bond.atom2.index] for bond in bonds],
-            bond_order=[
-                pd.NA if getattr(bond, "order", None) is None else int(bond.order)
-                for bond in bonds
-            ],
-            bond_type=["covalent"] * len(bonds),
-            is_aromatic=["aromatic" in value for value in type_names],
-            evidence=["explicit"] * len(bonds),
+            **native_bond_fields(bonds),
         )
     native.chemical_states._states[0].connectivity_completeness = "complete"
 

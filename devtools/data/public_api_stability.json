@@ -104,6 +104,8 @@
     }
   },
   "signature_waivers": {
+    "molsysmt/form/file_mol2/to_openmm_Topology.py:to_openmm_Topology": "MolI/molsysmt#29 adds keyword-only structure_indices after the existing positional arguments so MOL2 topology routes validate the structure axis. Guarded by tests/form/file_mol2/test_external_exports.py.",
+    "molsysmt/form/file_mol2/to_mdtraj_Topology.py:to_mdtraj_Topology": "MolI/molsysmt#29 adds keyword-only structure_indices after the existing positional arguments so MOL2 topology routes validate the structure axis. Guarded by tests/form/file_mol2/test_external_exports.py.",
     "molsysmt/form/file_mol2/to_molsysmt_Topology.py:to_molsysmt_Topology": "MolI/molsysmt#29 adds keyword-only structure_indices after all positional arguments to reject ignored structure selection. Guarded by tests/form/file_mol2/test_mol2_conversion.py.",
     "molsysmt/form/MDAnalysis_topology_PDBParser/to_molsysmt_Topology.py:to_molsysmt_Topology": "MolI/molsysmt#29 adds keyword-only structure_indices after all positional arguments to reject ignored structure selection. Guarded by tests/form/MDAnalysis_topology_PDBParser/test_pdbparser_conversion.py.",
     "molsysmt/form/file_pdb/to_MDAnalysis_Topology.py:to_MDAnalysis_Topology": "MolI/molsysmt#29 adds keyword-only structure_indices after all positional arguments to reject ignored structure selection. Guarded by tests/form/MDAnalysis_topology_PDBParser/test_pdbparser_conversion.py.",

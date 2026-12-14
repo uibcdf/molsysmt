@@ -124,4 +124,7 @@ def read_mol2(path):
         structure = Mol2File.parse(str(path), structure=True)
     except Exception as error:
         _format_error(path, f"ParmEd could not parse it: {error}")
+    numbers = [atom.number for atom in structure.atoms]
+    if len(set(numbers)) != len(numbers):
+        _format_error(path, "duplicate atom IDs make bond endpoints ambiguous.")
     return structure, metadata

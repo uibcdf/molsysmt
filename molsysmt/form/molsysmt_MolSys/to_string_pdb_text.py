@@ -169,6 +169,8 @@ def to_string_pdb_text(
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt._private.atom_types import element_labels
+
     if not (is_all(atom_indices) and is_all(structure_indices)):
         item = item.extract(
             atom_indices=atom_indices,
@@ -193,6 +195,7 @@ def to_string_pdb_text(
             "coordinates", "PDB text requires at least one atom and one structure."
         )
     atoms = item.topology.atoms.iloc[source_atom_indices]
+    elements = element_labels(atoms.atom_type)
     for membership in ("group_index", "chain_index"):
         if atoms[membership].isna().any():
             _raise_conversion_error(
@@ -282,7 +285,9 @@ def to_string_pdb_text(
             lines.append(f"MODEL     {model_ids[local_structure_index]:>4}\n")
         previous_chain_index = None
         serial = 1
-        for source_atom_index, atom in zip(source_atom_indices, atoms.itertuples()):
+        for source_atom_index, atom, symbol in zip(
+            source_atom_indices, atoms.itertuples(), elements, strict=True
+        ):
             source_atom_index = int(source_atom_index)
             if (
                 previous_chain_index is not None
@@ -327,7 +332,7 @@ def to_string_pdb_text(
             group = groups.iloc[int(atom.group_index)]
             raw_chain_id = chains.iloc[int(atom.chain_index)][chain_column]
             chain_id = "A" if pd.isna(raw_chain_id) else str(raw_chain_id)
-            element_symbol = "" if pd.isna(atom.atom_type) else str(atom.atom_type)
+            element_symbol = "" if pd.isna(symbol) else str(symbol)
             charge = (
                 None if formal_charge is None else formal_charge.iloc[source_atom_index]
             )

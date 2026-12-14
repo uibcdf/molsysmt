@@ -21,6 +21,32 @@ when assigning coordinates back to either system. Saving that subset as PDB
 generates new atom serials. Reopen the file and match the retained atom labels
 before using its coordinates with the original inventory.
 
+## Checking a MOL2 fragment in OpenMM
+
+Use the bundled caffeine file to check atom correspondence before handing a
+ligand pose to OpenMM. This example requires ParmEd and OpenMM. The selection
+repeats atom index 6 and starts at 11. The resulting inventory contains each
+selected atom once, in file order.
+
+```python
+import molsysmt as msm
+
+source = msm.systems["caffeine"]["caffeine.mol2"]
+modeller, report = msm.convert(
+    source, to_form="openmm.Modeller", selection=[11, 6, 8, 9, 6], return_report=True
+)
+print([atom.id for atom in modeller.topology.atoms()])
+omitted = {issue.attribute for issue in report.issues}
+print(sorted(omitted))
+```
+
+The four positions correspond to source IDs `7`, `9`, `10` and `12`.
+OpenMM retains three amide bonds between them. Keep the original
+{ref}`MOL2 file <Tutorial_Form_file_mol2>` or a native `molsysmt.MolSys`
+when you need the Tripos labels, partial charges or bond IDs. This small
+fragment illustrates correspondence and would need chemical preparation
+before parameterization.
+
 ## Capturing an OpenMM state
 
 Convert a live {ref}`Context <Tutorial_Form_openmm_Context>` or

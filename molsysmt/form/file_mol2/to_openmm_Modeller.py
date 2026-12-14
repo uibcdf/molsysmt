@@ -1,7 +1,11 @@
+from depdigest import dep_digest
+
 from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="file:mol2")
+@dep_digest("parmed")
+@dep_digest("openmm")
 def to_openmm_Modeller(
     item, atom_indices="all", structure_indices="all", skip_digestion=False
 ):
@@ -12,11 +16,11 @@ def to_openmm_Modeller(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Single Tripos MOL2 record with explicit atom identifiers.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Retain each selected atom once in file order, with its induced bonds.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Choose the single MOL2 structure with 'all' or [0].
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -26,22 +30,19 @@ def to_openmm_Modeller(
         Resulting object in openmm.Modeller form.
 
 
+    Notes
+    -----
+    The native reader resolves bond endpoints by atom ID. The destination
+    uses element symbols and omits MOL2 partial charges.
+    Source atom identifiers and supported bond types are retained.
+
     .. versionadded:: 1.0.0
     """
-
     from molsysmt.form.molsysmt_MolSys.to_openmm_Modeller import (
-        to_openmm_Modeller as molsysmt_MolSys_to_openmm_Modeller,
+        to_openmm_Modeller as export,
     )
 
-    from .to_molsysmt_MolSys import to_molsysmt_MolSys
+    from ._projection import selected_native
 
-    # Convert to native first (which opens the file) and then to Modeller
-    tmp_item = to_molsysmt_MolSys(
-        item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
-    )
-    tmp_item = molsysmt_MolSys_to_openmm_Modeller(tmp_item, skip_digestion=True)
-
-    return tmp_item
+    selected = selected_native(item, atom_indices, structure_indices, "openmm.Modeller")
+    return export(selected, skip_digestion=True)

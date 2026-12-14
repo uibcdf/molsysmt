@@ -1,8 +1,14 @@
+from depdigest import dep_digest
+
 from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="file:mol2")
-def to_openmm_Topology(item, atom_indices="all", skip_digestion=False):
+@dep_digest("parmed")
+@dep_digest("openmm")
+def to_openmm_Topology(
+    item, atom_indices="all", skip_digestion=False, *, structure_indices="all"
+):
     """
     Converting from file:mol2 to openmm.Topology.
 
@@ -10,9 +16,11 @@ def to_openmm_Topology(item, atom_indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Single Tripos MOL2 record with explicit atom identifiers.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Retain each selected atom once in file order, with its induced bonds.
+    structure_indices : str or array-like of int, default='all'
+        The default 'all' or [0] supplies the single MOL2 cell, when present.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -22,16 +30,19 @@ def to_openmm_Topology(item, atom_indices="all", skip_digestion=False):
         Resulting object in openmm.Topology form.
 
 
+    Notes
+    -----
+    The native reader resolves bond endpoints by atom ID. The destination
+    uses element symbols and omits MOL2 partial charges.
+    Source atom identifiers and supported bond types are retained.
+
     .. versionadded:: 1.0.0
     """
-
-    from molsysmt.form.mdtraj_Topology.to_openmm_Topology import (
-        to_openmm_Topology as mdtraj_Topology_to_openmm_Topology,
+    from molsysmt.form.molsysmt_MolSys.to_openmm_Topology import (
+        to_openmm_Topology as export,
     )
 
-    from .to_mdtraj_Topology import to_mdtraj_Topology
+    from ._projection import selected_native
 
-    tmp_item = to_mdtraj_Topology(item, atom_indices=atom_indices, skip_digestion=True)
-    tmp_item = mdtraj_Topology_to_openmm_Topology(tmp_item, skip_digestion=True)
-
-    return tmp_item
+    selected = selected_native(item, atom_indices, structure_indices, "openmm.Topology")
+    return export(selected, skip_digestion=True)

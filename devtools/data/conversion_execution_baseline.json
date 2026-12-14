@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v31",
+  "profile": "resident-files-v32",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -166,16 +166,6 @@
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "file:mdcrd"
-      ]
-    },
-    "file:mol2": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:pdb",
-        "mdtraj.Topology",
-        "mdtraj.Trajectory",
-        "openmm.Modeller",
-        "openmm.Topology"
       ]
     },
     "file:molsys_yaml": {
@@ -698,6 +688,18 @@
     ],
     [
       "file:mol2",
+      "file:pdb"
+    ],
+    [
+      "file:mol2",
+      "mdtraj.Topology"
+    ],
+    [
+      "file:mol2",
+      "mdtraj.Trajectory"
+    ],
+    [
+      "file:mol2",
       "molsysmt.MolSys"
     ],
     [
@@ -707,6 +709,14 @@
     [
       "file:mol2",
       "molsysmt.Topology"
+    ],
+    [
+      "file:mol2",
+      "openmm.Modeller"
+    ],
+    [
+      "file:mol2",
+      "openmm.Topology"
     ],
     [
       "file:mol2",

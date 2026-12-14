@@ -38,3 +38,41 @@ def normalize_atom_type(atom_type, isotope=None):
     if atom_type not in CHEMICAL_ATOM_TYPES:
         raise ValueError(f"Unsupported chemical atom_type {atom_type!r}.")
     return atom_type, isotope
+
+
+# Match the lowercase GAFF vocabulary supported by MDTraj's MOL2 reader.
+# A lowercase ca denotes carbon in a GAFF inventory. Ca remains calcium.
+_GAFF_ELEMENTS = {
+    token: symbol
+    for symbol, tokens in {
+        "Br": "br",
+        "Cl": "cl",
+        "F": "f",
+        "I": "i",
+        "C": "c c1 c2 c3 ca cc cd ce cf cg ch cp cq cu cv cx cy cz",
+        "N": "n n1 n2 n3 n4 na nb nc nd ne nf nh no",
+        "H": "h1 h2 h3 h4 h5 ha hc hn ho hp hs hw hx",
+        "O": "o oh os ow",
+        "P": "p2 p3 p4 p5 pb px py",
+        "S": "s s2 s4 s6 sh ss sx sy",
+    }.items()
+    for token in tokens.split()
+}
+
+
+def _element_label(atom_type):
+    """Project dotted Tripos types to an explicit element without using atom names."""
+    if not isinstance(atom_type, str):
+        return atom_type
+    prefix, separator, suffix = atom_type.partition(".")
+    if separator and suffix and prefix in CHEMICAL_ATOM_TYPES:
+        return prefix
+    return atom_type
+
+
+def element_labels(atom_types):
+    """Resolve selected element symbols, Tripos types or a complete lowercase GAFF inventory."""
+    labels = list(atom_types)
+    if all(label in _GAFF_ELEMENTS for label in labels):
+        return [_GAFF_ELEMENTS[label] for label in labels]
+    return [_element_label(label) for label in labels]

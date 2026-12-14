@@ -1289,6 +1289,13 @@ def build_conversion_report(
         issues.extend(
             _audit_native_xyz(source_item, selection, structure_indices, syntax)
         )
+    mol2_export = source_form == "file:mol2" and target_form in {
+        "mdtraj.Topology",
+        "mdtraj.Trajectory",
+        "openmm.Topology",
+        "openmm.Modeller",
+        "file:pdb",
+    }
     pdbqt_identity = False
 
     if source_item is not None and source_form == target_form == "file:sdf":
@@ -1443,7 +1450,11 @@ def build_conversion_report(
                 inspection_item = read_native(source_item, skip_digestion=True)
             inspection_form = "molsysmt.MolSys"
             inspection_module = _dict_modules[inspection_form]
-        if not registered_profile:
+        if mol2_export:
+            from molsysmt.form.file_mol2._projection import audit_export
+
+            issues.extend(audit_export(source_item, target_form, selection, syntax))
+        elif not registered_profile:
             target_attributes = _dict_modules[target_form].attributes
             for attribute in _CHEMICAL_ATTRIBUTES:
                 if pdbqt_identity:
@@ -1616,6 +1627,13 @@ def build_conversion_report(
     ):
         audited_scopes = tuple(
             dict.fromkeys((*audited_scopes, *(issue.scope for issue in issues)))
+        )
+    if mol2_export and source_item is not None:
+        audited_scopes = (
+            "chemical_state",
+            "topology",
+            "structures",
+            "molecular_mechanics",
         )
     if (naming_audited or analysis_issues) and audited_scopes != ("all",):
         extra_scopes = (("topology",) if naming_audited else ()) + tuple(

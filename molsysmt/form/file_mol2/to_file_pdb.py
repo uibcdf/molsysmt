@@ -1,7 +1,10 @@
+from depdigest import dep_digest
+
 from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="file:mol2")
+@dep_digest("parmed")
 def to_file_pdb(
     item,
     atom_indices="all",
@@ -16,13 +19,13 @@ def to_file_pdb(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Single Tripos MOL2 record with explicit atom identifiers.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Retain each selected atom once in file order, with its induced bonds.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Zero-based structure positions. Repeated zeros repeat the MOL2 pose.
     output_filename : str or pathlib.Path, default=None
-        Output file path for serialization.
+        New PDB path. The writer refuses to replace an existing file.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -32,22 +35,28 @@ def to_file_pdb(
         Resulting object in file:pdb form.
 
 
+    Notes
+    -----
+    The native reader resolves bond endpoints by atom ID. The destination
+    uses element symbols and omits MOL2 partial charges.
+    PDB assigns new serials and retains connectivity through CONECT.
+    Numeric bond orders and aromatic and amide types are omitted.
+
     .. versionadded:: 1.0.0
     """
+    from pathlib import Path
 
-    from molsysmt.form.molsysmt_MolSys.to_file_pdb import (
-        to_file_pdb as molsysmt_MolSys_to_file_pdb,
-    )
+    from molsysmt._private.files_and_directories import atomic_new_file
+    from molsysmt._private.smonitor import ArgumentError
+    from molsysmt.form.molsysmt_MolSys.to_file_pdb import to_file_pdb as export
 
-    from .to_molsysmt_MolSys import to_molsysmt_MolSys
+    from ._projection import selected_native
 
-    tmp_item = to_molsysmt_MolSys(item, skip_digestion=True)
-    tmp_item = molsysmt_MolSys_to_file_pdb(
-        tmp_item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        output_filename=output_filename,
-        skip_digestion=True,
-    )
-
-    return tmp_item
+    if output_filename is None or Path(output_filename).suffix.lower() != ".pdb":
+        raise ArgumentError(
+            "output_filename", caller=to_file_pdb, message="Supply a new .pdb path."
+        )
+    selected = selected_native(item, atom_indices, structure_indices, "file:pdb")
+    with atomic_new_file(output_filename, suffix=".pdb") as staged:
+        export(selected, output_filename=str(staged), skip_digestion=True)
+    return output_filename
