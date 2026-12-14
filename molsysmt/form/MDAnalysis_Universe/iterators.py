@@ -1,4 +1,4 @@
-"""Defining native-backed iterators for MDAnalysis Universe objects."""
+"""Iterating over a borrowed MDAnalysis reader and its native topology."""
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt.form.molsysmt_Structures.iterators import (
@@ -10,7 +10,7 @@ from molsysmt.form.molsysmt_Topology.iterators import (
 
 
 class StructuresIterator(NativeStructuresIterator):
-    """Iterating over Universe structures without changing its active frame."""
+    """Reading requested fields one chunk at a time and restoring the active frame."""
 
     @arg_digest(form="MDAnalysis.Universe")
     def __init__(
@@ -26,27 +26,74 @@ class StructuresIterator(NativeStructuresIterator):
         skip_digestion=False,
         **kwargs,
     ):
-        from .to_molsysmt_Structures import to_molsysmt_Structures
+        from molsysmt._private.smonitor import ArgumentError
+        from molsysmt._private.variables import is_all
+        from molsysmt.basic._index_validation import validate_structure_indices
 
-        requested_structures = "all" if structure_indices is None else structure_indices
-        structures = to_molsysmt_Structures(
-            molecular_system,
-            atom_indices=atom_indices,
-            structure_indices=requested_structures,
-            skip_digestion=True,
+        if chunk < 1 or isinstance(chunk, bool):
+            raise ArgumentError("chunk", value=chunk, caller=type(self).__init__)
+        if step == 0 or isinstance(step, bool):
+            raise ArgumentError("step", value=step, caller=type(self).__init__)
+        self.molecular_system = molecular_system
+        self.atom_indices = atom_indices
+        self.chunk = chunk
+        self.arguments = [key for key, enabled in kwargs.items() if enabled]
+        self._output_type = output_type
+        self._fields = set(self.arguments) & {
+            "coordinates",
+            "velocities",
+            "time",
+            "box",
+        }
+        unsupported = (
+            set(self.arguments)
+            - self._fields
+            - {"structure_id", "structure_index", "n_structures"}
         )
-        super().__init__(
-            structures,
-            atom_indices="all",
-            start=start,
-            step=step,
-            stop=stop,
-            chunk=chunk,
-            structure_indices=None,
-            output_type=output_type,
-            skip_digestion=True,
-            **kwargs,
+        if unsupported:
+            raise ArgumentError(
+                "attributes",
+                value=sorted(unsupported),
+                caller=type(self).__init__,
+                message=f"Unsupported Universe iterator fields: {sorted(unsupported)}.",
+            )
+
+        trajectory = getattr(molecular_system, "trajectory", None)
+        count = 0 if trajectory is None else len(trajectory)
+        if structure_indices is None or is_all(structure_indices):
+            self.structure_indices = range(count)
+        else:
+            self.structure_indices = validate_structure_indices(
+                molecular_system,
+                structure_indices,
+                type(self).__init__,
+                count_getter=lambda _: count,
+            )
+        # Slice positions in the selected sequence. Repeated reader visits are
+        # significant for readers with transformations and must not be coalesced.
+        self._positions = range(len(self.structure_indices))[start:stop:step]
+        self._offsets = iter(range(0, len(self._positions), chunk))
+
+    def __next__(self):
+        import numpy as np
+
+        from .get_structural_attributes import _read_fields
+
+        offset = next(self._offsets)
+        indices = self._positions[offset : offset + self.chunk]
+        frames = [self.structure_indices[i] for i in indices]
+        values = (
+            _read_fields(self.molecular_system, self.atom_indices, frames, self._fields)
+            if self._fields
+            else {}
         )
+        values["structure_index"] = list(indices)
+        values["structure_id"] = np.asarray(frames, dtype=np.int64)
+        values["n_structures"] = len(frames)
+        if self._output_type == "dictionary":
+            return {name: values[name] for name in self.arguments}
+        result = [values[name] for name in self.arguments]
+        return result[0] if len(result) == 1 else result
 
 
 class TopologyIterator(NativeTopologyIterator):

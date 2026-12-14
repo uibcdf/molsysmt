@@ -240,6 +240,28 @@ def test_dcd_selection_reads_only_requested_visits_and_restore(monkeypatch):
         assert visits == [2, 0, 2, 1]
         assert reader.frame == 1
         assert result.velocities is None
+        visits.clear()
+        iterator = msm.Iterator(
+            universe,
+            selection=atoms,
+            chunk=2,
+            structure_indices=rows * 25,
+            coordinates=True,
+            time=True,
+            box=True,
+        )
+        assert visits == []
+        first_xyz, first_time, first_box = next(iterator)
+        assert visits == [2, 0, 1] and reader.frame == 1
+        np.testing.assert_allclose(
+            puw.get_value(first_xyz, to_unit="angstrom"), xyz[:2], atol=1e-5
+        )
+        np.testing.assert_allclose(
+            puw.get_value(first_time, to_unit="ps"), times[:2], atol=1e-5
+        )
+        np.testing.assert_allclose(
+            puw.get_value(first_box, to_unit="angstrom"), cells[:2], atol=1e-5
+        )
         np.testing.assert_allclose(
             puw.get_value(result.coordinates, to_unit="angstrom"), xyz, atol=1e-5
         )
@@ -251,3 +273,119 @@ def test_dcd_selection_reads_only_requested_visits_and_restore(monkeypatch):
         )
     finally:
         reader.close()
+
+
+def test_universe_iterator_reads_only_active_chunk_with_order_and_repeated_positions(
+    rich_universe, monkeypatch
+):
+    reader = rich_universe.trajectory
+    reader[1]
+    original = reader._read_frame
+    visits = []
+
+    def observe(index):
+        visits.append(index)
+        return original(index)
+
+    monkeypatch.setattr(reader, "_read_frame", observe)
+    selected = [2, 0, 2, 1, 2, 0, 1]
+    atoms = [3, 0, 1, 0]
+    iterator = msm.Iterator(
+        rich_universe,
+        selection=atoms,
+        structure_indices=selected,
+        start=0,
+        stop=6,
+        step=2,
+        chunk=2,
+        coordinates=True,
+        velocities=True,
+        time=True,
+        box=True,
+        structure_id=True,
+        structure_index=True,
+        output_type="dictionary",
+    )
+    assert visits == []
+    first = next(iterator).copy()
+    assert visits == [2, 2, 1] and reader.frame == 1
+    assert first["structure_index"] == [0, 2]
+    np.testing.assert_array_equal(first["structure_id"], [2, 2])
+    np.testing.assert_allclose(puw.get_value(first["time"], to_unit="ps"), [9, 9])
+    np.testing.assert_allclose(
+        puw.get_value(first["velocities"], to_unit="angstrom/ps"),
+        reader.velocity_array[[2, 2]][:, atoms],
+    )
+    assert first["box"].shape == (2, 3, 3)
+    reader[0]
+    second = next(iterator)
+    assert visits == [2, 2, 1, 0, 2, 0] and reader.frame == 0
+    assert second["structure_index"] == [4]
+    assert second["coordinates"].shape == (1, 4, 3)
+    np.testing.assert_allclose(
+        puw.get_value(first["coordinates"], to_unit="angstrom"),
+        reader.coordinate_array[[2, 2]][:, atoms],
+    )
+    with pytest.raises(StopIteration):
+        next(iterator)
+    assert visits == [2, 2, 1, 0, 2, 0]
+
+
+def test_universe_iterator_skips_reader_for_labels_and_empty_axis(
+    rich_universe, monkeypatch
+):
+    def fail(index):
+        pytest.fail(f"unexpected reader visit at {index}")
+
+    monkeypatch.setattr(rich_universe.trajectory, "_read_frame", fail)
+    assert (
+        list(
+            msm.Iterator(rich_universe, structure_indices=[], chunk=2, coordinates=True)
+        )
+        == []
+    )
+    chunks = list(
+        msm.Iterator(
+            rich_universe, structure_indices=[2, 0, 2], chunk=2, structure_id=True
+        )
+    )
+    assert [part.tolist() for part in chunks] == [[2, 0], [2]]
+
+
+def test_universe_iterator_failure_restores_the_cursor_of_each_read(
+    rich_universe, monkeypatch
+):
+    reader = rich_universe.trajectory
+    reader[1]
+    original = reader._read_frame
+
+    def fail_at_zero(index):
+        if index == 0:
+            raise RuntimeError("failed during this chunk")
+        return original(index)
+
+    monkeypatch.setattr(reader, "_read_frame", fail_at_zero)
+    iterator = msm.Iterator(
+        rich_universe, structure_indices=[2, 2, 2, 0], chunk=2, coordinates=True
+    )
+    first = next(iterator)
+    assert reader.frame == 1
+    with pytest.raises(RuntimeError, match="failed during this chunk"):
+        next(iterator)
+    assert reader.frame == 1
+    np.testing.assert_allclose(
+        puw.get_value(first, to_unit="angstrom"), reader.coordinate_array[[2, 2]]
+    )
+
+
+def test_universe_iterator_optional_cell_coverage_is_local_to_chunk(rich_universe):
+    reader = rich_universe.trajectory
+    reader[1]
+    reader.dimensions_array[0] = 0
+    iterator = msm.Iterator(
+        rich_universe, structure_indices=[2, 0, 1], chunk=2, coordinates=True, box=True
+    )
+    coords, box = next(iterator)
+    assert coords.shape[0] == 2 and box is None and reader.frame == 1
+    coords, box = next(iterator)
+    assert coords.shape[0] == 1 and box.shape == (1, 3, 3) and reader.frame == 1
