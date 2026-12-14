@@ -787,6 +787,9 @@ For a mapped OpenMM model, {func}`molsysmt.molecular_mechanics.get_non_bonded_pa
 uses prepared atom indices even when export changes particle order. Its
 excluded pairs and modified exceptions describe the force. The radii used
 to identify geometric overlaps remain a separate choice.
+{func}`molsysmt.molecular_mechanics.get_non_bonded_partition_energies`
+uses the same prepared indices to group fixed-coordinate interactions.
+The force parameters and coordinates remain in OpenMM particle order.
 
 {func}`molsysmt.build.sample_side_chain_rotamers` preserves the source atom,
 group and chain axes. The baseline and all proposals refer to the same stored

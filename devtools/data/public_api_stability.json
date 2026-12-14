@@ -2899,6 +2899,13 @@
       "documentation": "docs/content/user/tools/molecular_mechanics/get_non_bonded_pair_parameters.md",
       "contract_tests": "tests/molecular_mechanics/test_non_bonded_pair_parameters.py"
     },
+    "molsysmt.molecular_mechanics.get_non_bonded_partition_energies": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "molecular_mechanics",
+      "documentation": "docs/content/user/tools/molecular_mechanics/get_non_bonded_partition_energies.md",
+      "contract_tests": "tests/molecular_mechanics/test_non_bonded_partition_energies.py"
+    },
     "molsysmt.molecular_mechanics.get_model_recipe": {
       "stability": "experimental",
       "introduced": "1.0.0",

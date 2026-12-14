@@ -83,6 +83,7 @@ needs to check before moving a path into the exposed inventory.
 | `topology.assess_sequence_alignment_region`, `topology.get_invariant_sequence_pairs` | Preserve both original group axes, the alignment budget and inconclusive outcomes. |
 | `structure.get_alpha_carbon_chirality`, `structure.get_steric_overlaps` | Check selected structures, group identity, effective chemical state where applicable, missing evidence and bounded witnesses. |
 | `structure.get_circular_statistics` | Accept explicit measurements and weights without injecting a scene. Test the wrap boundary, missing values, cancellation and output units. MolSysViewer chooses the displayed observations. |
+| `molecular_mechanics.get_non_bonded_partition_energies` | Use the complete parameterized model and prepared axes explicitly. Preserve signed totals and unsupported profiles. |
 | `molecular_mechanics.get_non_bonded_pair_parameters` | Preserve the supplied model, prepared axes, exception inventories and unevaluated reasons without inserting the bound system. |
 | `molecular_mechanics.import_amber_model`, `molecular_mechanics.compare_amber_parameter_inheritance` | Check the source carrier on import, explicit models on comparison, map identity, parameter mismatches and optional engines. |
 

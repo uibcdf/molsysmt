@@ -10,4 +10,5 @@ from .get_model_recipe import get_model_recipe
 from .import_amber_model import import_amber_model
 from .compare_amber_parameter_inheritance import compare_amber_parameter_inheritance
 from .get_non_bonded_pair_parameters import get_non_bonded_pair_parameters
+from .get_non_bonded_partition_energies import get_non_bonded_partition_energies
 # isort: on

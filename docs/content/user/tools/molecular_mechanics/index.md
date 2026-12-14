@@ -12,6 +12,7 @@ Unlike other areas of MolSysMT where native algorithms are implemented (such as 
 | [Get engine forcefield](get_engine_forcefield.ipynb) | Translating force field specifications into engine parameter definitions |
 | [Get model recipe](get_model_recipe.md) | Inspecting requested controls and compiled physical settings without an execution context |
 | [Get forces](get_forces.ipynb) | Extracting atomic force vectors and magnitudes from force fields |
+| [Resolve partition energies](get_non_bonded_partition_energies.md) | Summing mapped Coulomb and Lennard-Jones terms between disjoint prepared sets |
 | [Inspect pair parameters](get_non_bonded_pair_parameters.md) | Mapping OpenMM nonbonded exceptions and effective parameters to prepared atoms |
 | [Get non-bonded potential energy](get_non_bonded_potential_energy.ipynb) | Calculating non-bonded interaction energies across selections or group sets |
 | [Get potential energy](get_potential_energy.ipynb) | Evaluating total potential energy and force field energy components |
@@ -29,6 +30,7 @@ Unlike other areas of MolSysMT where native algorithms are implemented (such as 
    get_model_recipe.md
    get_forces.ipynb
    get_non_bonded_pair_parameters.md
+   get_non_bonded_partition_energies.md
    get_non_bonded_potential_energy.ipynb
    get_potential_energy.ipynb
    potential_energy_minimization.ipynb

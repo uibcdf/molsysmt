@@ -12,6 +12,7 @@ Houses tutorial units for molecular mechanics operations: potential energy calcu
 - `get_degrees_of_freedom.ipynb` ➔ `get_degrees_of_freedom.ipynb.AGENTS.md`
 - `get_engine_forcefield.ipynb` ➔ `get_engine_forcefield.ipynb.AGENTS.md`
 - `get_non_bonded_pair_parameters.md` ➔ `get_non_bonded_pair_parameters.md.AGENTS.md`
+- `get_non_bonded_partition_energies.md` ➔ `get_non_bonded_partition_energies.md.AGENTS.md`
 - `get_model_recipe.md` ➔ `get_model_recipe.md.AGENTS.md`
 - `get_forces.ipynb` ➔ `get_forces.ipynb.AGENTS.md`
 - `get_non_bonded_potential_energy.ipynb` ➔ `get_non_bonded_potential_energy.ipynb.AGENTS.md`

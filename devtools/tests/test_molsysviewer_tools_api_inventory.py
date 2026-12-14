@@ -13,6 +13,7 @@ _NATIVE_EXPERIMENTS = {
     "build.model_terminal_segment": "primary",
     "build.sample_side_chain_rotamers": "primary",
     "molecular_mechanics.get_non_bonded_pair_parameters": "explicit_inputs",
+    "molecular_mechanics.get_non_bonded_partition_energies": "explicit_inputs",
     "molecular_mechanics.compare_amber_parameter_inheritance": "explicit_inputs",
     "molecular_mechanics.import_amber_model": "primary",
     "structure.get_alpha_carbon_chirality": "primary",

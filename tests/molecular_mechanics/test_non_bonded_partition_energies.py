@@ -1,0 +1,214 @@
+"""Check prepared-axis partition sums against Reference and analytical terms."""
+
+import json
+
+import numpy as np
+import pytest
+
+import molsysmt as msm
+from molsysmt import pyunitwizard as puw
+
+mm = pytest.importorskip("openmm")
+energy = msm.molecular_mechanics.get_non_bonded_partition_energies
+build = msm.third_party.openmm.build_parameterized_system
+
+
+@pytest.fixture
+def model():
+    molsys = msm.build.build_peptide("AceAlaNme")
+    order = [
+        *msm.select(molsys, 'atom_type!="H"'),
+        *msm.select(molsys, 'atom_type=="H"'),
+    ]
+    return build(msm.permute_atoms(molsys, order), {}, constraints=None)
+
+
+def _force(model):
+    return next(
+        f for f in model["system"].getForces() if isinstance(f, mm.NonbondedForce)
+    )
+
+
+def _reference(model, a, b):
+    ctx = mm.Context(
+        model["system"],
+        mm.VerletIntegrator(0.001),
+        mm.Platform.getPlatformByName("Reference"),
+    )
+    ctx.setPositions(
+        puw.get_value(model["coordinates"], to_unit="nm")[0] * mm.unit.nanometer
+    )
+    forward = model["report"]["atom_map"]["source_to_output_atom_indices"]
+    result = msm.molecular_mechanics.get_non_bonded_potential_energy(
+        ctx, forward[a], forward[b]
+    )
+    return float(puw.get_value(result, to_unit="kJ/mol"))
+
+
+@pytest.mark.parametrize("method", ["no_cutoff", "cutoff_nonperiodic"])
+def test_crossed_total_and_both_axes_match_reference(
+    model, method, tmp_path, monkeypatch
+):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    force = _force(model)
+    if method == "cutoff_nonperiodic":
+        force.setNonbondedMethod(force.CutoffNonPeriodic)
+        force.setCutoffDistance(0.52)
+        force.setUseSwitchingFunction(True)
+        force.setSwitchingDistance(0.34)
+        force.setReactionFieldDielectric(1.0)
+    before = mm.XmlSerializer.serialize(model["system"])
+    coords = puw.get_value(model["coordinates"], to_unit="nm").copy()
+    forward = model["report"]["atom_map"]["source_to_output_atom_indices"]
+    assert not np.array_equal(forward, np.arange(len(forward)))
+    a = [[11, 1], [3, 2, 7]]
+    b = [[10, 0, 4], [13], [5, 6, 8]]
+    result, view = energy(model, a, b, return_recorda=True)
+    assert result["status"] == "evaluated" and result["shape"] == [2, 3]
+    assert result["selection"] == a and result["selection_2"] == b
+    assert result["recipe"]["non_bonded_method"] == method
+    assert result["excluded_pairs"] and result["exception_pairs"]
+    assert all(
+        i in np.concatenate(a) and j in np.concatenate(b)
+        for i, j in result["excluded_pairs"] + result["exception_pairs"]
+    )
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    assert (
+        view.operations[0]["outputs"]["partition_energies"]["totals"]
+        == result["totals"]
+    )
+    reverse = energy(model, b, a)
+    flat = energy(model, np.concatenate(a), np.concatenate(b))
+    for term, matrix in result["energies"].items():
+        np.testing.assert_allclose(
+            matrix, np.asarray(reverse["energies"][term]).T, atol=1e-9
+        )
+        assert np.sum(matrix) == pytest.approx(flat["totals"][term], abs=1e-9)
+    for i, row in enumerate(a):
+        for j, column in enumerate(b):
+            assert result["energies"]["total_kj_mol"][i][j] == pytest.approx(
+                _reference(model, row, column), abs=1e-6
+            )
+    assert result["totals"]["total_kj_mol"] == pytest.approx(
+        _reference(model, np.concatenate(a), np.concatenate(b)), abs=1e-6
+    )
+    assert mm.XmlSerializer.serialize(model["system"]) == before
+    np.testing.assert_array_equal(
+        coords, puw.get_value(model["coordinates"], to_unit="nm")
+    )
+    json.dumps(result, allow_nan=False)
+
+
+def _four_atoms(model):
+    system = model["system"]
+    system.removeForce(
+        next(
+            i
+            for i, f in enumerate(system.getForces())
+            if isinstance(f, mm.NonbondedForce)
+        )
+    )
+    force = mm.NonbondedForce()
+    force.setNonbondedMethod(force.CutoffNonPeriodic)
+    force.setCutoffDistance(1.0)
+    force.setReactionFieldDielectric(78.3)
+    force.setUseSwitchingFunction(True)
+    force.setSwitchingDistance(0.6)
+    order = model["report"]["atom_map"]["source_to_output_atom_indices"]
+    for _ in range(len(order)):
+        force.addParticle(1, 0.4, 2)
+    force.addException(int(order[0]), int(order[2]), 0, 0.1, 0)
+    force.addException(int(order[1]), int(order[3]), -0.5, 0.5, 1)
+    system.addForce(force)
+    xyz = puw.get_value(model["coordinates"], to_unit="nm").copy()
+    xyz[0, order[:4]] = [[0, 0, 0], [0, 2, 0], [0, 3, 0], [0.8, 0, 0]]
+    model["coordinates"] = puw.quantity(10 * xyz, "angstroms")
+    return order
+
+
+def test_cutoff_switch_and_modified_exception_beyond_cutoff(model):
+    _four_atoms(model)
+    result = energy(model, [[0], [1]], [[2], [3]])
+    # (0,3) is 8 angstroms away, at the midpoint of the LJ switch.
+    k = 138.93545764438198
+    assert result["energies"]["coulomb_kj_mol"][0][1] == pytest.approx(
+        k * (1 / 0.8 + 0.8**2 * 77.3 / 157.6 - 3 * 78.3 / 157.6)
+    )
+    assert result["energies"]["lennard_jones_kj_mol"][0][1] == pytest.approx(
+        4 * (0.5**12 - 0.5**6)
+    )
+    assert result["energies"]["coulomb_kj_mol"][1][1] == pytest.approx(
+        -0.5 * k / np.hypot(0.8, 2)
+    )
+    assert result["coverage"] == dict(
+        n_pairs=4,
+        n_excluded=1,
+        n_modified=1,
+        n_outside_cutoff=1,
+        n_evaluated=2,
+        n_unassessed=0,
+    )
+    assert result["totals"]["total_kj_mol"] == pytest.approx(
+        _reference(model, [0, 1], [2, 3]), abs=1e-6
+    )
+    zero = energy(model, [1], [2])
+    assert zero["status"] == "evaluated" and zero["totals"]["total_kj_mol"] == 0
+    assert zero["coverage"]["n_outside_cutoff"] == 1
+
+
+@pytest.mark.parametrize(
+    "selection", [[[1], [1]], [], [[]], [0, 0], [False], [1.2], [-1], [9999], [[0], 1]]
+)
+def test_invalid_axes(model, selection):
+    with pytest.raises(msm.ArgumentError):
+        energy(model, selection, [3])
+
+
+def test_shared_atom_is_rejected(model):
+    with pytest.raises(msm.ArgumentConflictError):
+        energy(model, [[0], [1]], [1])
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "unsupported_non_bonded_method",
+        "incomplete_atom_map",
+        "parameter_offsets",
+        "unsupported_force",
+        "singular_or_nonfinite_interaction",
+    ],
+)
+def test_no_partial_sums_for_unsupported_or_singular_input(model, reason):
+    order = _four_atoms(model)
+    force = _force(model)
+    if reason == "unsupported_non_bonded_method":
+        force.setNonbondedMethod(force.PME)
+    elif reason == "incomplete_atom_map":
+        order[0] = -1
+    elif reason == "parameter_offsets":
+        force.addGlobalParameter("scale", 1)
+        force.addParticleParameterOffset("scale", 0, 0.1, 0, 0)
+    elif reason == "unsupported_force":
+        model["system"].addForce(mm.CustomGBForce())
+    else:
+        xyz = puw.get_value(model["coordinates"], to_unit="nm")
+        xyz[0, order[3]] = xyz[0, order[0]]
+        model["coordinates"] = puw.quantity(xyz, "nm")
+    report = energy(model, [0], [3])
+    assert report["reason"] == reason and report["status"] == "unevaluated"
+    assert report["energies"] is report["totals"] is None
+    assert report["coverage"]["n_unassessed"] == 1
+
+
+@pytest.mark.parametrize("bad", [None, np.zeros((1, 22, 3)), "ps", "nan"])
+def test_reject_unusable_coordinates(model, bad):
+    if isinstance(bad, str):
+        xyz = puw.get_value(model["coordinates"], to_unit="nm")
+        bad = (
+            puw.quantity(xyz, "ps") if bad == "ps" else puw.quantity(xyz * np.nan, "nm")
+        )
+    model["coordinates"] = bad
+    with pytest.raises(msm.ArgumentError):
+        energy(model, [0], [3])

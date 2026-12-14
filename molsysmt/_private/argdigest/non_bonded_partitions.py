@@ -1,0 +1,57 @@
+"""Validate disjoint partitions without sorting the supplied axes."""
+
+import numpy as np
+
+from molsysmt._private.smonitor import ArgumentError
+
+from .argument._correspondence_axes import flat_axis
+from .non_bonded_pairs import ARGUMENT_DIGESTERS as _PAIR_DIGESTERS
+
+DIGEST_OPTIONS = dict(
+    digestion_source=__name__, digestion_style="registry", strictness="error"
+)
+
+
+def _axis(value, caller=None, *, name):
+    if not isinstance(value, (list, tuple, np.ndarray)) or (
+        isinstance(value, np.ndarray) and value.ndim not in (1, 2)
+    ):
+        raise ArgumentError(name, caller=caller)
+    if not len(value):
+        raise ArgumentError(name, caller=caller)
+    rows = value if isinstance(value[0], (tuple, list, np.ndarray)) else [value]
+    output = []
+    seen = set()
+    for row in rows:
+        if not isinstance(row, (list, tuple, np.ndarray)) or (
+            isinstance(row, np.ndarray) and row.ndim != 1
+        ):
+            raise ArgumentError(name, caller=caller)
+        indices = flat_axis(row, name, caller)
+        if not isinstance(indices, np.ndarray) or not len(indices):
+            raise ArgumentError(name, caller=caller)
+        items = indices.tolist()
+        if len(set(items)) != len(items) or not seen.isdisjoint(items):
+            raise ArgumentError(
+                name,
+                caller=caller,
+                message="Partition atoms must be unique across the axis.",
+            )
+        seen.update(items)
+        output.append(items)
+    return output
+
+
+def _rows(selection, caller=None):
+    return _axis(selection, caller, name="selection")
+
+
+def _columns(selection_2, caller=None):
+    return _axis(selection_2, caller, name="selection_2")
+
+
+ARGUMENT_DIGESTERS = {
+    **{k: _PAIR_DIGESTERS[k] for k in ("model", "return_recorda", "skip_digestion")},
+    "selection": _rows,
+    "selection_2": _columns,
+}

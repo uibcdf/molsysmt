@@ -15,6 +15,7 @@ API Molecular Mechanics
    compare_amber_parameter_inheritance
    get_forces
    get_non_bonded_pair_parameters
+   get_non_bonded_partition_energies
    get_non_bonded_potential_energy
    get_potential_energy
    potential_energy_minimization

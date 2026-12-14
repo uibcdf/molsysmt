@@ -89,6 +89,12 @@ np.testing.assert_array_equal(positions[:, to_particle, :], initial)
 pairs = msm.molecular_mechanics.get_non_bonded_pair_parameters(model, [[1, 0]])
 assert pairs["status"] == "evaluated"
 assert pairs["pairs"][0]["particle_indices"] == to_particle[[1, 0]].tolist()
+cross = msm.molecular_mechanics.get_non_bonded_partition_energies(
+    model, selection=[[0], [1]], selection_2=[2, 3]
+)
+assert cross["status"] == "evaluated" and cross["shape"] == [2, 1]
+np.testing.assert_allclose(sum(sum(row) for row in cross["energies"]["total_kj_mol"]),
+                           cross["totals"]["total_kj_mol"])
 ```
 
 For coordinates read from an OpenMM State with shape `(n_particles, 3)`,

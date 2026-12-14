@@ -207,6 +207,12 @@ provider choice unchanged. A null effective value means this control does
 not apply to the recipe, even if the raw force has a stored dielectric.
 See the [mapped reaction-field controls](../tests/third_party/openmm/test_reaction_field_dielectric.py).
 
+For `molecular_mechanics.get_non_bonded_partition_energies`, the
+`partition_energies` output captures the effective force settings,
+system, map and coordinate digests, coverage, totals and the digest of
+the full oriented report. Retain the matrices separately. An unsupported
+model supplies null totals and a reason.
+
 For `molecular_mechanics.get_non_bonded_pair_parameters`, `requested_pairs`
 keeps both ordered columns on the immediate prepared axis, subject to the
 same size limit. `non_bonded_pairs` records the system XML digest, the
