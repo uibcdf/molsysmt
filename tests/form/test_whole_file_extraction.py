@@ -23,6 +23,7 @@ AFFECTED = [
     "file_h5",
     "file_inpcrd",
     "file_mdcrd",
+    "file_mol2",
     "file_pdb",
     "file_pir",
     "file_prmtop",
@@ -249,31 +250,21 @@ LEGACY_IDENTITY = [
 
 @pytest.mark.parametrize("name", LEGACY_IDENTITY)
 def test_public_identity_conversion_has_canonical_destination(name, tmp_path):
-    from molsysmt._private.smonitor import NotImplementedMethodError
-
     module = importlib.import_module("molsysmt.form." + name)
     suffix = module.form_name.removeprefix("file:")
     source = tmp_path / ("source." + suffix)
     destination = tmp_path / ("output." + suffix)
     source.write_bytes(b"whole-file byte payload\x00\xff")
-    if name == "file_mol2":
-        with pytest.raises(NotImplementedMethodError):
-            msm.convert(str(source), to_form=str(destination))
-    else:
-        output = msm.convert(str(source), to_form=str(destination))
-        assert (
-            Path(output) == destination
-            and destination.read_bytes() == source.read_bytes()
-        )
+    output = msm.convert(str(source), to_form=str(destination))
+    assert (
+        Path(output) == destination and destination.read_bytes() == source.read_bytes()
+    )
     assert source.read_bytes() == b"whole-file byte payload\x00\xff"
 
 
 @pytest.mark.parametrize("name", [*LEGACY_IDENTITY, "file_h5"])
 def test_legacy_identity_alias_and_conflict(name, tmp_path):
-    from molsysmt._private.smonitor import (
-        ArgumentConflictError,
-        NotImplementedMethodError,
-    )
+    from molsysmt._private.smonitor import ArgumentConflictError
 
     if name == "file_h5":
         pytest.importorskip("mdtraj")
@@ -293,13 +284,8 @@ def test_legacy_identity_alias_and_conflict(name, tmp_path):
             output_filename=str(tmp_path / ("other." + suffix)),
         )
     assert not destination.exists()
-    if name == "file_mol2":
-        with pytest.raises(NotImplementedMethodError):
-            converter(str(source), output_name=str(destination))
-    else:
-        output = converter(str(source), output_name=str(destination))
-        assert (
-            Path(output) == destination
-            and destination.read_bytes() == source.read_bytes()
-        )
+    output = converter(str(source), output_name=str(destination))
+    assert (
+        Path(output) == destination and destination.read_bytes() == source.read_bytes()
+    )
     assert source.read_bytes() == b"caller-owned byte payload"

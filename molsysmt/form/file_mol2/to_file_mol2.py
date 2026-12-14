@@ -31,7 +31,8 @@ def to_file_mol2(
         with its documented copy, selection and availability limits.
     copy_if_all : bool, default=True
         Create an independent session file when no destination is supplied.
-        False without a destination returns the source path.
+        False returns the source path when the destination is absent or
+        repeats the source path exactly. A distinct destination gets a copy.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 

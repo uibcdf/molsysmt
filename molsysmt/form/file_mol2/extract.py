@@ -28,7 +28,8 @@ def extract(
         Output file path for serialization.
     copy_if_all : bool, default=True
         Create an independent session file when no destination is supplied.
-        False without a destination returns the source path.
+        False returns the source path when the destination is absent or
+        repeats the source path exactly. A distinct destination gets a copy.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -46,7 +47,9 @@ def extract(
             method="serializing a MOL2 subset",
             message="Convert to parmed.Structure and export one selected structure to a new MOL2 file.",
         )
-    if output_filename is None and not copy_if_all:
+    if not copy_if_all and (
+        output_filename is None or str(output_filename) == str(item)
+    ):
         return item
     from .copy import copy
 
