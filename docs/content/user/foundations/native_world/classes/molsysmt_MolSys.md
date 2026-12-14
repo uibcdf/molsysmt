@@ -791,6 +791,12 @@ to identify geometric overlaps remain a separate choice.
 uses the same prepared indices to group fixed-coordinate interactions.
 The force parameters and coordinates remain in OpenMM particle order.
 
+For a single prepared structure, experimental FIRE in
+{func}`molsysmt.molecular_mechanics.potential_energy_minimization` maps
+mobile forces and positions back to native atoms. The optimizer uses
+temporary velocities. Stored velocities and all fixed coordinates remain
+unchanged. See {ref}`Tutorial_Local_energy_minimization`.
+
 {func}`molsysmt.build.sample_side_chain_rotamers` preserves the source atom,
 group and chain axes. The baseline and all proposals refer to the same stored
 chemistry. Each rotamer records its source and output group together with

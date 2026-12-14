@@ -2,8 +2,17 @@ from depdigest import dep_digest
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._recorda import (
+    captures_outputs,
+    record_execution,
+    record_selection,
+    recorded_call,
+)
 
 
+@recorded_call(
+    "molsysmt.molecular_mechanics.potential_energy_minimization", "molecular_mechanics"
+)
 @arg_digest()
 @dep_digest("openmm", when={"engine": "OpenMM"})
 def potential_energy_minimization(
@@ -23,6 +32,7 @@ def potential_energy_minimization(
     recipe=None,
     prepared_model=None,
     platform_properties=None,
+    return_recorda=False,
 ):
     """
     Minimizing potential energy with the selected engine's local optimizer.
@@ -43,8 +53,8 @@ def potential_energy_minimization(
     molecular_system : molecular system
         Molecular system in any supported MolSysMT format.
     method : str, default='L-BFGS'
-        Local minimization algorithm. OpenMM's ``LocalEnergyMinimizer`` implements
-        L-BFGS, so 'L-BFGS' is the only accepted value; any other name is refused.
+        Use OpenMM's L-BFGS or the experimental MolSysMT 'FIRE' optimizer
+        with OpenMM forces on a single native MolSys structure.
     platform : str, default='CPU'
         Execution platform name understood by the selected engine. OpenMM
         examples include 'Reference', 'CPU', 'CUDA' and 'OpenCL'; registered
@@ -63,9 +73,10 @@ def potential_energy_minimization(
         Whether the potential energy before and after the minimization is printed.
     force_tolerance : quantity or None, default=None
         Positive force threshold with dimensions of energy per length. None
-        lets the engine use its default threshold.
+        uses 10 kJ/(mol nm) for both methods.
     max_iterations : int, default=0
-        Budget of reported optimizer iterations. Zero removes this limit.
+        Budget of reported L-BFGS iterations or attempted FIRE steps including
+        rejections. Zero means unlimited for L-BFGS and 1000 attempts for FIRE.
         OpenMM counts across constraint-penalty cycles and projects positions
         back onto the constraints after a budget stop.
     return_report : bool, default=False
@@ -74,17 +85,19 @@ def potential_energy_minimization(
         Sample scalar optimizer callbacks at this positive stride. Record
         the first callback in each constraint-penalty phase and the final
         callback. At most 256 rows are retained. Requires return_report=True.
-        None disables history.
+        FIRE samples attempts including the first and last. None disables history.
     mobile_selection : str, array-like or None, default=None
         Mobile source atoms for a single native MolSys structure. All remaining
         atoms retain their exact coordinates. Masked entries are rejected.
         Use 'all' to move every source atom with a mapped recipe or prepared
-        model. None selects the ordinary whole-system conversion route.
+        model. None selects ordinary whole-system conversion for L-BFGS
+        and all source atoms for FIRE.
     recipe : dict or None, default=None
         Explicit OpenMM parameterization keywords, including forcefield, for
         local mode. Supported controls stored on the input apply unless the
         recipe overrides them. The builder rejects unsupported stored controls.
-        Pass either a recipe or a prepared_model.
+        Pass either a recipe or a prepared_model. FIRE can also build a model
+        using stored settings and the configured default force field.
     prepared_model : dict or None, default=None
         Local mode requires an OpenMM System, its coordinates and a report
         carrying a verified atom map. Use the output of build_parameterized_system
@@ -93,10 +106,12 @@ def potential_energy_minimization(
         Conflicting matches are rejected.
     platform_properties : dict or None, default=None
         Explicit OpenMM context properties for local mode.
+    return_recorda : bool, default=False
+        Return the ordinary result and its Recorda operation view.
 
     Returns
     -------
-    molecular system, dict or None
+    molecular system, dict, None or tuple
         When ``in_place=False``, returns a molecular system with the minimized
         coordinates in the form specified by ``to_form`` (or the original form).
         When ``in_place=True``, returns None and updates ``molecular_system`` in
@@ -105,7 +120,9 @@ def potential_energy_minimization(
         ordinary value (including None in place) and 'report' with the settings,
         stopping reason and force measure. An enabled 'optimizer_history'
         includes callback index, local iteration, phase, energies, penalty
-        strength, objective-gradient RMS, relative distance error and units.
+        strength, objective-gradient RMS, relative distance error and units
+        for L-BFGS. FIRE reports step status, step size, retained energy and
+        mobile force RMS. With return_recorda, the second tuple item is the view.
 
 
     Raises
@@ -119,6 +136,9 @@ def potential_energy_minimization(
     ArgumentConflictError
         If optimizer history is requested without a report.
 
+    StructuralInconsistencyError
+        If FIRE stops above tolerance without a requested report, or a local
+        model violates the map, coordinate or fixed-particle contract.
     NotImplementedError
         Raised if the requested ``engine`` is not supported.
     NotImplementedMethodError
@@ -133,7 +153,14 @@ def potential_energy_minimization(
     default attributes for any missing molecular-mechanics parameters (forcefield,
     integrator, temperature, etc.).
 
-    The implemented OpenMM path uses LocalEnergyMinimizer's L-BFGS algorithm
+    Experimental FIRE uses velocity Verlet, adaptive steps and velocity mixing
+    (Bitzek et al., DOI 10.1103/PhysRevLett.97.170201). Each trial limits
+    displacement to 0.005 nm per atom and rejects energy increases.
+    Only mobile Cartesian force RMS determines convergence. Request a report
+    to receive an unconverged endpoint, including for in-place writeback.
+    FIRE always uses the local profile and starts with zero velocities.
+
+    The default OpenMM path uses LocalEnergyMinimizer's L-BFGS algorithm
     with engine default stopping settings when no overrides are supplied.
     Convergence reports for unconstrained models measure the final force RMS.
     Constrained reports use the last reported objective gradient, including
@@ -177,6 +204,10 @@ def potential_energy_minimization(
     >>> minimized = msm.molecular_mechanics.potential_energy_minimization(molsys, platform='Reference')
     >>> minimized is molsys
     False
+    >>> trial = msm.molecular_mechanics.potential_energy_minimization(
+    ...     molsys, method='FIRE', platform='Reference', return_report=True)
+    >>> trial['report']['experimental'], trial['report']['converged']
+    (True, True)
     >>> result = msm.molecular_mechanics.potential_energy_minimization(molsys, in_place=True, platform='Reference')
     >>> result is None
     True
@@ -203,6 +234,8 @@ def potential_energy_minimization(
         )
 
     if engine == "OpenMM":
+        if method == "FIRE" and mobile_selection is None:
+            mobile_selection = "all"
         if mobile_selection is not None:
             from ._local_minimization import local_minimize
 
@@ -225,7 +258,23 @@ def potential_energy_minimization(
                 force_tolerance,
                 max_iterations,
                 history_stride,
+                method=method,
             )
+            if method == "FIRE" and not report["converged"] and not return_report:
+                from molsysmt._private.smonitor import StructuralInconsistencyError
+
+                raise StructuralInconsistencyError(
+                    caller=__name__,
+                    reason=f"FIRE stopped at {report['stop_reason']} above tolerance. "
+                    "Use return_report=True to inspect a partial result.",
+                )
+            if captures_outputs():
+                record_selection(
+                    "mobile",
+                    atom_indices=mobile,
+                    particle_indices=report["mobile_particle_indices"],
+                )
+                _record_minimization(report)
             target = molecular_system if in_place else molecular_system.copy()
             target.structures.set_coordinates(
                 indices=mobile, structure_indices=[0], value=coordinates
@@ -290,6 +339,22 @@ def potential_energy_minimization(
         report = minimize(
             context, force_tolerance, max_iterations, return_report, history_stride
         )
+        if captures_outputs():
+            if report is not None:
+                _record_minimization(report)
+            else:
+                record_execution(
+                    "minimization",
+                    method=method,
+                    engine=engine,
+                    platform=context.getPlatform().getName(),
+                    max_iterations=max_iterations,
+                    converged=None,
+                    force_tolerance_kj_mol_nm=10.0
+                    if force_tolerance is None
+                    else float(puw.get_value(force_tolerance, to_unit="kJ/(mol*nm)")),
+                    stop_reason="unobserved",
+                )
         state_post_min = context.getState(getEnergy=verbose, getPositions=True)
 
         if verbose:
@@ -320,3 +385,41 @@ def potential_energy_minimization(
 
     else:
         raise NotImplementedError
+
+
+def _record_minimization(report):
+    facts = {
+        key: report[key]
+        for key in (
+            "method",
+            "experimental",
+            "implementation",
+            "method_doi",
+            "engine",
+            "engine_version",
+            "platform",
+            "settings",
+            "max_iterations",
+            "effective_max_iterations",
+            "iterations",
+            "accepted_steps",
+            "rejected_steps",
+            "velocity_resets",
+            "stop_reason",
+            "force_measure",
+            "converged",
+            "active_force_groups",
+            "last_reported_constraint_error",
+            "final_constraint_error",
+        )
+        if key in report
+    }
+    for name, unit, suffix in (
+        ("initial_energy", "kJ/mol", "kj_mol"),
+        ("final_energy", "kJ/mol", "kj_mol"),
+        ("force_rms", "kJ/(mol*nm)", "kj_mol_nm"),
+        ("force_tolerance", "kJ/(mol*nm)", "kj_mol_nm"),
+    ):
+        if report.get(name) is not None:
+            facts[f"{name}_{suffix}"] = float(puw.get_value(report[name], to_unit=unit))
+    record_execution("minimization", **facts)

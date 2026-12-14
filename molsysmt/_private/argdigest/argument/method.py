@@ -1,6 +1,5 @@
 from molsysmt._private.smonitor import ArgumentError
 
-# The minimization backend exposes one algorithm through LocalEnergyMinimizer.
 _supported_methods = {"l-bfgs": "L-BFGS"}
 
 
@@ -166,6 +165,12 @@ def digest_method(method, caller=None):
         raise ArgumentError("method", value=method, caller=caller)
 
     if isinstance(method, str):
+        if (
+            caller
+            == "molsysmt.molecular_mechanics.potential_energy_minimization.potential_energy_minimization"
+            and method.lower() == "fire"
+        ):
+            return "FIRE"
         try:
             return _supported_methods[method.lower()]
         except KeyError:

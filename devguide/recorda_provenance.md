@@ -207,6 +207,15 @@ provider choice unchanged. A null effective value means this control does
 not apply to the recipe, even if the raw force has a stored dielectric.
 See the [mapped reaction-field controls](../tests/third_party/openmm/test_reaction_field_dielectric.py).
 
+For `molecular_mechanics.potential_energy_minimization`, `minimization`
+records method, platform, budget and measured stopping evidence. Ordinary
+L-BFGS without a requested report retains the fast path and marks the
+stop unobserved. Local runs add `mobile` and `local_model` with bounded
+source and particle selections, counts, System and map digests, and
+particle position digests before and after optimization. Experimental FIRE
+also records the adaptive step settings, rejected trials and velocity
+resets. Request a report to retain sampled optimizer history separately.
+
 For `molecular_mechanics.get_non_bonded_partition_energies`, the
 `partition_energies` output captures the effective force settings,
 system, map and coordinate digests, coverage, totals and the digest of

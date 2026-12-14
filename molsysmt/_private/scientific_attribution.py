@@ -247,3 +247,34 @@ def credit_secondary_structure(version, caller, *, simplified):
                 "simplified": simplified,
             },
         )
+
+
+def credit_fire(version, caller, budget):
+    """Credit the FIRE method and the OpenMM force evaluator separately."""
+    from molsysmt import _ackredit
+    from molsysmt._private.scientific_citations import ARTICLES
+
+    record = deepcopy(ARTICLES["bitzek_2006"])
+    items = [
+        dict(
+            id="doi:" + record["doi"],
+            type="article",
+            **record,
+            url="https://doi.org/" + record["doi"],
+            roles=["methodological_inspiration"],
+        ),
+        executed_software_reference("openmm", version),
+    ]
+    with _ackredit.scope(caller) as provider:
+        _ackredit.credit(
+            provider,
+            items,
+            caller,
+            contextual=True,
+            context={
+                "method": "FIRE",
+                "implementation": "MolSysMT",
+                "max_iterations": budget,
+            },
+        )
+    return record["doi"]

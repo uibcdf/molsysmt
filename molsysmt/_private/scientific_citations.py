@@ -6,6 +6,21 @@ what the source supplies. Declaration never records runtime use.
 """
 
 ARTICLES = {
+    "bitzek_2006": dict(
+        doi="10.1103/PhysRevLett.97.170201",
+        title="Structural Relaxation Made Simple",
+        authors=[
+            "Bitzek, E.",
+            "Koskinen, P.",
+            "Gähler, F.",
+            "Moseler, M.",
+            "Gumbsch, P.",
+        ],
+        year=2006,
+        journal="Physical Review Letters",
+        volume="97",
+        pages="170201",
+    ),
     "tsai_1999": dict(
         doi="10.1006/jmbi.1999.2829",
         title="The packing density in proteins: standard radii and volumes",

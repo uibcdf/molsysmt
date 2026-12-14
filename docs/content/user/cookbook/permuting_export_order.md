@@ -111,6 +111,19 @@ np.testing.assert_array_equal(result["report"]["mobile_particle_indices"], to_pa
 assert result["molecular_system"] is not prepared
 ```
 
+To try experimental FIRE on the same mapped model, start from the
+original prepared structure. Check both the map and the stopping condition.
+
+```python
+trial = msm.molecular_mechanics.potential_energy_minimization(
+    prepared, prepared_model=model, method="FIRE", mobile_selection=[2, 0],
+    platform="Reference", max_iterations=100, return_report=True,
+)
+info = trial["report"]
+np.testing.assert_array_equal(info["mobile_particle_indices"], to_particle[[2, 0]])
+print(info["stop_reason"], info["force_rms"])
+```
+
 ## Comparing two reaction fields
 
 Use the prepared peptide above. Keep the cutoff and atom mapping fixed.

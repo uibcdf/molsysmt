@@ -153,6 +153,7 @@ def local_minimize(
     force_tolerance,
     max_iterations,
     history_stride,
+    method="L-BFGS",
 ):
     from openmm import Context, VerletIntegrator, unit
 
@@ -190,6 +191,14 @@ def local_minimize(
             reason="The source coordinates must be finite.", caller=_CALLER
         )
     mobile = _mobile_atoms(source, selection)
+    if method == "FIRE" and recipe is None and model is None:
+        from molsysmt.configure import default_attribute
+
+        recipe = {
+            "forcefield": get(source, forcefield=True)
+            if has_attribute(source, "forcefield")
+            else default_attribute["forcefield"]
+        }
     if (recipe is None) == (model is None):
         raise ArgumentConflictError(
             "recipe",
@@ -262,10 +271,18 @@ def local_minimize(
         if force_tolerance is None
         else float(puw.get_value(force_tolerance, to_unit="kJ/(mol*nm)"))
     )
-    scaled = puw.quantity(
-        requested * np.sqrt(len(mobile_particles) / len(positions)), "kJ/(mol*nm)"
-    )
-    report = minimize(context, scaled, max_iterations, True, history_stride)
+    if method == "FIRE":
+        from ._fire_minimization import minimize_fire
+
+        scaled = puw.quantity(requested, "kJ/(mol*nm)")
+        report = minimize_fire(
+            context, mobile_particles, requested, max_iterations, history_stride
+        )
+    else:
+        scaled = puw.quantity(
+            requested * np.sqrt(len(mobile_particles) / len(positions)), "kJ/(mol*nm)"
+        )
+        report = minimize(context, scaled, max_iterations, True, history_stride)
     groups = context.getIntegrator().getIntegrationForceGroups()
     final = context.getState(
         getEnergy=True, getForces=True, getPositions=True, groups=groups
@@ -315,4 +332,23 @@ def local_minimize(
         physical_model=inspect_system(system),
         active_force_groups=groups,
     )
+    from molsysmt._recorda import captures_outputs, record_execution
+
+    if captures_outputs():
+        from hashlib import sha256
+
+        from ._amber_parameter_identity import map_sha256, system_sha256
+
+        record_execution(
+            "local_model",
+            system_sha256=system_sha256(system),
+            atom_map_sha256=map_sha256(atom_map),
+            initial_positions_nm_sha256=sha256(
+                positions.astype("<f8").tobytes()
+            ).hexdigest(),
+            final_positions_nm_sha256=sha256(after.astype("<f8").tobytes()).hexdigest(),
+            n_mobile=len(mobile),
+            n_fixed=len(fixed),
+            n_omitted=int(np.sum(forward < 0)),
+        )
     return mobile, puw.quantity(after[None, mobile_particles, :], "nm"), report

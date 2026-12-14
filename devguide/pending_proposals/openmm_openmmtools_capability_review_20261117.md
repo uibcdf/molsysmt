@@ -270,3 +270,39 @@ ownership of velocities, force groups and contexts, and separate constrained
 model tests. Capture the actual integrator parameters, provider flag, number
 of requested steps and external stopping reason. The public minimizer
 and the runtime dependency list remain unchanged.
+
+## Experimental MolSysMT FIRE profile, 2026-12-14
+
+The subsequent implementation adds an opt-in to the public minimizer.
+L-BFGS remains the default. The [user guide](../../docs/content/user/tools/molecular_mechanics/local_energy_minimization.md)
+documents the limits. This is MolSysMT velocity Verlet with FIRE velocity
+mixing, a displacement limit and an energy acceptance check. It uses
+OpenMM for forces and energies. The OpenMMTools integrator remains a
+separate benchmark and supplies neither steps nor stopping decisions here.
+
+For the two 1VII controls above, use lengths 2 and 4, seed 711 and the
+same model and mobile atoms. Run the following check for each length.
+
+```python
+result = msm.molecular_mechanics.potential_energy_minimization(
+    native, method="FIRE", prepared_model=model, mobile_selection=mobile,
+    platform="Reference", max_iterations=1000, return_report=True,
+)
+print(result["report"]["stop_reason"], result["report"]["force_rms"])
+print(pilot._geometry(result["molecular_system"], groups, mobile, ref))
+```
+
+Keep the reference returned as the third item of `pilot._loop` in `ref`.
+On Linux, Python 3.14 and OpenMM 8.6.1 Reference a second context with
+the original masses reproduced both endpoint energies and mobile force
+RMS values. All fixed coordinates matched exactly.
+
+| Groups | Attempts | Energy (kJ/mol) | Mobile RMS (kJ/mol/nm) | Geometry |
+|---|---:|---:|---:|---|
+| 2 | 691 | 2589.248882 | 9.800131 | Pass, zero heavy overlaps |
+| 4 | 1000 | 19468.329555 | 40.286441 | Fail, 27 heavy overlaps and one D-like center |
+
+The longer case exhausted its budget and had no pair closer than 0.001 nm.
+The finite endpoint still fails geometry. These two checks establish
+neither general recovery nor superiority over L-BFGS. The application
+retains responsibility for geometry and admission.
