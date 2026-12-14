@@ -70,6 +70,7 @@ capture policy for inputs, outputs and profiles.
 | `build.model_terminal_segment` | `molecular_preparation` | Insertion site, flank and compact source labels, fit RMSD, cutoff, attempt budget, count, stopping reason and rotamer library hash when used. Summaries cover the first 16 attempts and first 16 rotamer choices per attempt. All candidate coordinates, contact pairs and geometry stay in the native result. |
 | `build.add_missing_heavy_atoms` | `molecular_preparation` | Engine, native selection, requested side-chain method, rotamer use, generated atoms, unassessed count and measured fields. |
 | `build.add_missing_terminal_cappings` | `molecular_preparation` | Terminal request, selected source atoms, effective reconstruction, generated atoms, bond evidence, losses and measurement coverage. |
+| `build.apply_hydrogen_addition` | `molecular_preparation` | Verified source and placement digests, pH and placement policy, bounded source parent selection, attached and skipped counts, coordinate origin, attached coordinate digest, observation coverage and losses. Both complete maps belong to the output history and scientific report. |
 | `build.add_missing_hydrogens` | `molecular_preparation` | OpenMM pH, version, number of added atoms and effective placement policy. Preservation records the engine, policy and measurement coverage. The native report carries hydrogen indices, parent atom maps and selected variants. |
 
 The [preparation coverage assessment](development_plan_0_24_0.md#preparation-coverage)

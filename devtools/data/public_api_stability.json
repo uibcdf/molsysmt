@@ -2416,6 +2416,14 @@
       "documentation": "docs/content/user/tools/physchem/chemical_templates.md",
       "contract_tests": "tests/physchem/test_chemical_template.py"
     },
+    "molsysmt.build.apply_hydrogen_addition": {
+      "stability": "experimental",
+      "lifecycle": "active",
+      "introduced": "pre-1.0",
+      "owner": "build",
+      "documentation": "docs/content/user/tools/build/apply_hydrogen_addition.md",
+      "contract_tests": "tests/build/test_apply_hydrogen_addition.py"
+    },
     "molsysmt.build.add_terminal_atoms": {
       "stability": "experimental",
       "lifecycle": "active",

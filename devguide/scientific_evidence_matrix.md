@@ -111,6 +111,7 @@ after reviewing each operation's claim and available evidence.
 - `molsysmt.build.add_missing_terminal_cappings`
 - `molsysmt.build.add_missing_virtual_sites`
 - `molsysmt.build.add_terminal_atoms`
+- `molsysmt.build.apply_hydrogen_addition`
 - `molsysmt.build.assess_peptide_junctions`
 - `molsysmt.build.assess_protonation`
 - `molsysmt.build.assign_autodock_atom_types`

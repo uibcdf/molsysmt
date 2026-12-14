@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 199 |
+| experimental | 200 |
 | outside-contract | 13 |
 | deprecated lifecycle | 0 |
 
@@ -190,6 +190,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.build.add_missing_terminal_cappings` | experimental | active | pre-1.0 |
 | `molsysmt.build.add_missing_virtual_sites` | experimental | active | 1.0.0 |
 | `molsysmt.build.add_terminal_atoms` | experimental | active | pre-1.0 |
+| `molsysmt.build.apply_hydrogen_addition` | experimental | active | pre-1.0 |
 | `molsysmt.build.assess_peptide_junctions` | experimental | active | 1.0.0 |
 | `molsysmt.build.assess_protonation` | experimental | active | 1.0.0 |
 | `molsysmt.build.assign_autodock_atom_types` | experimental | active | 1.0.0 |

@@ -197,6 +197,18 @@ MOL2 export through ParmEd can include inferred connectivity. Inspect the
 resulting labels, bond orders and charges before using it as chemical input.
 To retain the original MOL2 bytes use a whole-file copy.
 
+## Transferring relaxed hydrogen coordinates
+
+After a reported OpenMM pH placement, retain the original system and
+the entire addition result. Restore the relaxed coordinates to the
+addition's atom order using the model's particle map. Pass that full
+length quantity to {func}`molsysmt.build.apply_hydrogen_addition` with
+`coordinates=`. Select the parents on the original system. Compare
+`attached_addition_atom_indices` with `attached_output_atom_indices`
+before measuring bond lengths to the original fixed parents.
+The {ref}`worked example <Tutorial_Apply_Hydrogen_Addition>` checks the
+original coordinates and shows how to preserve partial measurements.
+
 ## Mapping AMBER particles
 
 For an already parameterized AMBER model, use the returned

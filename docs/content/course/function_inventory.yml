@@ -10,6 +10,12 @@ molsysmt.structure.get_steric_overlaps:
   summary: "Measures signed radius overlaps on the original atom axes."
   doc_ref: "{func}`molsysmt.structure.get_steric_overlaps`"
 
+molsysmt.build.apply_hydrogen_addition:
+  name: "msm.build.apply_hydrogen_addition"
+  first_introduced_in: "Common_Core/12_Building_Repairing_and_Auditing_Systems.ipynb"
+  summary: "Transfers verified hydrogen positions to selected native parents."
+  doc_ref: "{func}`molsysmt.build.apply_hydrogen_addition`"
+
 molsysmt.build.sample_side_chain_rotamers:
   name: "msm.build.sample_side_chain_rotamers"
   first_introduced_in: "Common_Core/12_Building_Repairing_and_Auditing_Systems.ipynb"

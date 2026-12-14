@@ -13,6 +13,7 @@ def digest_attribute_policy(attribute_policy, caller=None):
         "molsysmt.basic.add.add",
         "molsysmt.build.add_missing_residues.add_missing_residues",
         "molsysmt.build.add_terminal_atoms.add_terminal_atoms",
+        "molsysmt.build.apply_hydrogen_addition.apply_hydrogen_addition",
         "molsysmt.build.add_missing_terminal_cappings.add_missing_terminal_cappings",
         "molsysmt.build.add_missing_heavy_atoms.add_missing_heavy_atoms",
         "molsysmt.build.add_missing_hydrogens.add_missing_hydrogens",

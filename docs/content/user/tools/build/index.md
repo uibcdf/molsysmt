@@ -9,6 +9,7 @@
 | [Add terminal atoms](add_terminal_atoms.md) | Appending declared atoms with full-frame coordinates and stable original indices |
 | [Add missing bonds](add_missing_bonds.ipynb) | Adding the missing bonds in a molecular system |
 | [Add missing heavy atoms](add_missing_heavy_atoms.ipynb) | Adding the missing heavy atoms in a molecular system |
+| [Transfer selected hydrogen positions](apply_hydrogen_addition.md) | Attaching verified hydrogen positions to the original native graph |
 | [Add missing hydrogens](add_missing_hydrogens.ipynb) | Adding the missing hydrogen atoms in a molecular system |
 | [Add missing residues](add_missing_residues.md) | Inserting declared residues with supplied coordinates and source correspondence |
 | [Model a terminal peptide segment](model_terminal_segment.md) | Proposing and measuring a missing segment from a single flank |
@@ -50,6 +51,7 @@
    add_missing_bonds.ipynb
    add_missing_heavy_atoms.ipynb
    add_missing_hydrogens.ipynb
+   apply_hydrogen_addition.md
    add_missing_residues.md
    model_terminal_segment.md
    sample_side_chain_rotamers.md

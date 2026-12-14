@@ -760,6 +760,12 @@ prepared MolSys unchanged and gives OpenMM contiguous groups. Use its
 particle map to move data between the two axes. See
 {ref}`Cookbook_Permuting_Export_Order` for the two index directions.
 
+{ref}`Projecting hydrogen positions <Tutorial_Apply_Hydrogen_Addition>`
+preserves original coordinates and chemical assignments. The returned
+`atom_map` starts at the native source. The `addition_atom_map` starts at
+the full OpenMM addition. Both end at the projected system, and both
+survive an H5MSM round trip in the preparation history.
+
 ## Steric evidence on original axes
 
 {func}`molsysmt.structure.get_steric_overlaps` reads one structure and uses its

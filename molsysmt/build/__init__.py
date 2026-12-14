@@ -3,6 +3,7 @@
 from .add_missing_hydrogens import add_missing_hydrogens
 from .add_missing_virtual_sites import add_missing_virtual_sites
 from .add_terminal_atoms import add_terminal_atoms
+from .apply_hydrogen_addition import apply_hydrogen_addition
 from .add_missing_heavy_atoms import add_missing_heavy_atoms
 from .add_missing_terminal_cappings import add_missing_terminal_cappings
 from .add_missing_bonds import add_missing_bonds

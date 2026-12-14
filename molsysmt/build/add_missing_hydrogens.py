@@ -86,6 +86,10 @@ def add_missing_hydrogens(
         native MolSys, or that system and hydrogen_addition@1 report when
         return_report=True. Existing atom indices and coordinate values are
         retained; appended H have deterministic string IDs and parent maps.
+        A reported OpenMM pH addition includes projection_evidence binding
+        the native inventory, chemistry, coordinates and map for use with
+        apply_hydrogen_addition. Pass relaxed coordinates separately to that
+        operation and keep both the source and this result unchanged.
         With return_recorda=True, return a pair containing the usual result
         and its Recorda view.
 
@@ -1046,5 +1050,10 @@ def add_missing_hydrogens(
             ),
         )
     if return_report:
+        from ._hydrogen_projection import projection_evidence
+
+        report["projection_evidence"] = projection_evidence(
+            molecular_system, output_molecular_system, report
+        )
         return {"molecular_system": output_molecular_system, "report": report}
     return output_molecular_system

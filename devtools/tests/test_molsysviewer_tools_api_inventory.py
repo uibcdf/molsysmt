@@ -8,6 +8,8 @@ from devtools.scripts.audit_molsysviewer_tools_api import collect_inventory
 # Reviewed native additions awaiting independent facade receiving. Keep the
 # original #695 scope separate and require review for any change in either set.
 _NATIVE_EXPERIMENTS = {
+    # Projection requires a separate verified addition and returns two maps.
+    "build.apply_hydrogen_addition": "primary",
     "build.model_terminal_segment": "primary",
     "build.sample_side_chain_rotamers": "primary",
     "molecular_mechanics.get_non_bonded_pair_parameters": "explicit_inputs",
