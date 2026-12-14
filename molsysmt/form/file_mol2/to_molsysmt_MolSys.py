@@ -15,18 +15,19 @@ def to_molsysmt_MolSys(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Single Tripos MOL2 record with explicit, unique atom identifiers.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Retain unique atoms in source topology order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Select the single pose by position. Repeated zeros repeat the pose.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     molsysmt.MolSys
-        Resulting object in molsysmt.MolSys form.
+        Selected inventory with its declared Tripos types, explicit bonds,
+        coordinates, available partial charges and optional unit cell.
 
 
     .. versionadded:: 1.0.0
@@ -37,7 +38,7 @@ def to_molsysmt_MolSys(
 
     from molsysmt import pyunitwizard as puw
     from molsysmt._private.variables import is_all
-    from molsysmt.form.parmed_Structure._read_native import read_native
+    from molsysmt.form.parmed_Structure._read_native import _read_inventory
     from molsysmt.native import MolecularMechanics, Structures
 
     from ._reader import _format_error, read_mol2
@@ -52,7 +53,8 @@ def to_molsysmt_MolSys(
     structure_indices = validate_structure_indices(
         structure, structure_indices, to_molsysmt_MolSys, count_getter=lambda _: 1
     )
-    output = read_native(structure, skip_digestion=True)
+    # The Tripos records below own the bond tokens and endpoint IDs.
+    output = _read_inventory(structure)
     topology = output.topology
     topology.atoms["atom_type"] = [str(atom.type) for atom in structure.atoms]
 
@@ -98,7 +100,8 @@ def to_molsysmt_MolSys(
             )
         bond_rows.append(row)
 
-    output.chemical_states._set_chemical_state_bonds(pd.DataFrame(bond_rows))
+    if bond_rows:
+        output.chemical_states._set_chemical_state_bonds(pd.DataFrame(bond_rows))
     output.chemical_states._states[0].connectivity_completeness = "complete"
     output.rebuild_components()
     output.rebuild_molecules()

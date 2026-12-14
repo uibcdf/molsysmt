@@ -353,3 +353,61 @@ def test_cookbook_selected_caffeine_fragment():
         puw.get_value(modeller.positions, to_unit="nm"), expected, atol=1e-7
     )
     assert {"partial_charge", "atom_type", "bond_id"} <= namespace["omitted"]
+
+
+def test_mol2_uses_source_bonds_without_a_second_parmed_assignment(source, monkeypatch):
+    from molsysmt.form.parmed_Structure import _chemical_state
+
+    def unwanted_assignment(*args, **kwargs):
+        pytest.fail(
+            "The explicit MOL2 graph must not depend on ParmEd bond perception."
+        )
+
+    monkeypatch.setattr(
+        _chemical_state, "bond_table_from_structure", unwanted_assignment
+    )
+    native = msm.convert(source, to_form=NATIVE, selection=AXIS)
+    bonds = native.chemical_states.get_bonds()
+    assert bonds.bond_id.tolist() == ["24", "34", "41", "52"]
+    assert bonds.fractional_bond_order.dropna().tolist() == [1.5, 1.25]
+    assert set(map(tuple, bonds[["atom1_index", "atom2_index"]].to_numpy())) == set(
+        BONDS
+    )
+    assert msm.get(native, element="system", n_components=True) == 1
+
+
+@pytest.mark.parametrize("target", [NATIVE, *RESIDENT, PDB])
+def test_isolated_sodium_site_preserves_an_explicitly_empty_graph(tmp_path, target):
+    pytest.importorskip("parmed")
+    if target != NATIVE:
+        _provider(target)
+    source = tmp_path / "isolated.mol2"
+    source.write_text(
+        "@<TRIPOS>MOLECULE\nION\n1 0 1 0 0\nSMALL\nNO_CHARGES\n\n"
+        "@<TRIPOS>ATOM\n7 Na 1 1 1 Na 1 SOD\n"
+    )
+    dest = str(tmp_path / "isolated.pdb") if target == PDB else target
+    result, report = msm.convert(source, to_form=dest, return_report=True)
+    assert msm.get_form(result) == target
+    if target == NATIVE:
+        assert result.topology.atoms.atom_type.tolist() == ["Na"]
+        state = result.chemical_states._resolve_chemical_state()
+        assert state.bonds.empty and state.connectivity_completeness == "complete"
+        return
+    issues = {issue.attribute for issue in report.issues}
+    assert not {"partial_charge", "bond_id", "bond_evidence", "atom_type"} & issues
+    if target == PDB:
+        lines = Path(result).read_text().splitlines()
+        assert [line[76:78].strip() for line in lines if line.startswith("ATOM")] == [
+            "Na"
+        ]
+        assert not any(line.startswith("CONECT") for line in lines)
+        return
+    top = getattr(result, "topology", result)
+    atoms, bonds = (
+        (top.atoms, top.bonds)
+        if target.startswith("mdtraj")
+        else (top.atoms(), top.bonds())
+    )
+    assert [atom.element.symbol for atom in atoms] == ["Na"]
+    assert not list(bonds)

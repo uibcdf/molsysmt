@@ -29,14 +29,39 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt._private.variables import is_all
+
+    native = _read_inventory(item)
+
+    # Bonds
+    if item.bonds:
+        from ._chemical_state import bond_table_from_structure
+
+        bond_table, omitted_relationship = bond_table_from_structure(item)
+        native.chemical_states._set_chemical_state_bonds(bond_table)
+        native.chemical_states._states[0].connectivity_completeness = (
+            "partial" if omitted_relationship else "complete"
+        )
+
+    # Rebuild remaining hierarchy
+    native.rebuild_components()
+    native.rebuild_molecules()
+    native.topology.rebuild_entities()
+
+    if not is_all(atom_indices):
+        native = native.extract(atom_indices=atom_indices, skip_digestion=True)
+
+    return native
+
+
+def _read_inventory(item):
+    """Read atom and hierarchy labels and atom assignments before resolving bonds."""
     from parmed.periodic_table import Element
 
-    from molsysmt._private.variables import is_all
     from molsysmt.native import MolSys
 
     n_atoms = len(item.atoms)
     n_groups = len(item.residues)
-    n_bonds = len(item.bonds)
 
     # ParmEd doesn't have a direct 'chains' attribute like OpenMM,
     # but residues have a 'chain' attribute.
@@ -104,16 +129,6 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     tmp_item.chains["chain_id"] = chain_id
     tmp_item.chains["chain_name"] = chain_name
 
-    # Bonds
-    if n_bonds > 0:
-        from ._chemical_state import bond_table_from_structure
-
-        bond_table, omitted_relationship = bond_table_from_structure(item)
-        native.chemical_states._set_chemical_state_bonds(bond_table)
-        native.chemical_states._states[0].connectivity_completeness = (
-            "partial" if omitted_relationship else "complete"
-        )
-
     formal_charges = [getattr(atom, "formal_charge", None) for atom in item.atoms]
     if any(value is not None for value in formal_charges):
         native.chemical_states._set_chemical_state_atom_attribute(
@@ -125,13 +140,5 @@ def read_native(item, atom_indices="all", skip_digestion=False):
         native.chemical_states._set_chemical_state_atom_attribute(
             "is_aromatic", pd.array(aromaticities, dtype="boolean")
         )
-
-    # Rebuild remaining hierarchy
-    native.rebuild_components()
-    native.rebuild_molecules()
-    tmp_item.rebuild_entities()
-
-    if not is_all(atom_indices):
-        native = native.extract(atom_indices=atom_indices, skip_digestion=True)
 
     return native
