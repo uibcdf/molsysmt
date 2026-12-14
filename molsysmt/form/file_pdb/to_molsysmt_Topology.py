@@ -58,16 +58,13 @@ def to_molsysmt_Topology(
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.molsysmt_PDBFileHandler.to_molsysmt_PDBFileHandler import (
-        to_molsysmt_PDBFileHandler,
-    )
+    from molsysmt._private.pdb_reader import pdb_reader
     from molsysmt.form.molsysmt_PDBFileHandler.to_molsysmt_Topology import (
         to_molsysmt_Topology as molsysmt_PDBFileHandler_to_molsysmt_Topology,
     )
 
-    handler = to_molsysmt_PDBFileHandler(item, skip_digestion=True)
-    try:
-        tmp_item = molsysmt_PDBFileHandler_to_molsysmt_Topology(
+    with pdb_reader(item) as handler:
+        return molsysmt_PDBFileHandler_to_molsysmt_Topology(
             handler,
             atom_indices=atom_indices,
             get_missing_bonds=get_missing_bonds,
@@ -75,7 +72,3 @@ def to_molsysmt_Topology(
             from_naming_scheme=from_naming_scheme,
             skip_digestion=True,
         )
-    finally:
-        handler.close()
-
-    return tmp_item

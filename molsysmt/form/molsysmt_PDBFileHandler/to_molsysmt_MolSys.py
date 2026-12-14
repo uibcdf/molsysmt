@@ -267,7 +267,7 @@ def _build_domains_from_content(
         pairs = sorted(bond_evidence)
         native.chemical_states._append_chemical_state_bonds(
             pairs,
-            types=["covalent"] * len(pairs),
+            bond_type="covalent",
             evidence=[bond_evidence[pair] for pair in pairs],
         )
         native.rebuild_components()

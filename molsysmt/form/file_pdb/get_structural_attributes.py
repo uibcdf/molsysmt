@@ -1,6 +1,7 @@
 import types
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.pdb_reader import pdb_reader
 
 form = "file:pdb"
 
@@ -36,15 +37,13 @@ def get_coordinates_from_atom(
         get_coordinates_from_atom as aux_get,
     )
 
-    from .to_molsysmt_PDBFileHandler import to_molsysmt_PDBFileHandler
-
-    tmp_item = to_molsysmt_PDBFileHandler(item, skip_digestion=True)
-    return aux_get(
-        tmp_item,
-        indices=indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
-    )
+    with pdb_reader(item) as tmp_item:
+        return aux_get(
+            tmp_item,
+            indices=indices,
+            structure_indices=structure_indices,
+            skip_digestion=True,
+        )
 
 
 @arg_digest(form=form)
@@ -74,10 +73,10 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
         get_box_from_system as aux_get,
     )
 
-    from .to_molsysmt_PDBFileHandler import to_molsysmt_PDBFileHandler
-
-    tmp_item = to_molsysmt_PDBFileHandler(item, skip_digestion=True)
-    return aux_get(tmp_item, structure_indices=structure_indices, skip_digestion=True)
+    with pdb_reader(item) as tmp_item:
+        return aux_get(
+            tmp_item, structure_indices=structure_indices, skip_digestion=True
+        )
 
 
 @arg_digest(form=form)
@@ -107,10 +106,10 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
         get_n_structures_from_system as aux_get,
     )
 
-    from .to_molsysmt_PDBFileHandler import to_molsysmt_PDBFileHandler
-
-    tmp_item = to_molsysmt_PDBFileHandler(item, skip_digestion=True)
-    return aux_get(tmp_item, structure_indices=structure_indices, skip_digestion=True)
+    with pdb_reader(item) as tmp_item:
+        return aux_get(
+            tmp_item, structure_indices=structure_indices, skip_digestion=True
+        )
 
 
 # List of functions to be imported

@@ -166,7 +166,19 @@ def test_cookbook_compares_coordinates_between_verified_outputs(tmp_path):
 
 
 @pytest.mark.parametrize("reverse", [False, True])
-def test_selected_pdb_reference_uses_xtc_coordinates_in_inventory_order(reverse):
+def test_selected_pdb_reference_uses_xtc_coordinates_in_inventory_order(
+    reverse, monkeypatch
+):
+    from molsysmt.native import PDBFileHandler
+
+    readers = []
+    load = PDBFileHandler.load
+
+    def track_load(self):
+        readers.append(self)
+        return load(self)
+
+    monkeypatch.setattr(PDBFileHandler, "load", track_load)
     md = pytest.importorskip("mdtraj")
     files = msm.systems["rhodopsin"]
     pdb, xtc = files["md_1u19.pdb"], files["md_1u19.xtc"]
@@ -181,6 +193,8 @@ def test_selected_pdb_reference_uses_xtc_coordinates_in_inventory_order(reverse)
         selection=atoms[::-1],
         structure_indices=order,
     )
+    assert len(readers) == 1
+    assert readers[0].file.closed
     assert [a.serial for a in out.topology.atoms] == [
         str(reference.atom(i).serial) for i in atoms
     ]

@@ -3,6 +3,7 @@ import inspect
 import numpy as np
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.pdb_reader import with_pdb_readers
 from molsysmt._private.smonitor import (
     NotCompatibleConversionError,
     NotImplementedConversionError,
@@ -1007,6 +1008,7 @@ from smonitor import signal  # noqa: E402
 
 @signal(tags=["api", "conversion"])
 @recorded_call("molsysmt.convert", "molecular_conversion")
+@with_pdb_readers
 @arg_digest()
 def convert(
     molecular_system,

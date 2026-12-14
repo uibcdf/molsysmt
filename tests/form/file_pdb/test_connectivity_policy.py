@@ -85,6 +85,8 @@ def test_disabled_inference_preserves_literal_edges_and_does_not_call_engine(
             == pairs
         )
         assert bonds["evidence"].tolist() == ["explicit"] * 13
+        assert bonds["bond_type"].tolist() == ["covalent"] * 13
+        assert msm.get(output, element="bond", bond_order=True) == [None] * 13
         if to_form == "molsysmt.MolSys":
             values = msm.pyunitwizard.get_value(
                 output.structures.coordinates, to_unit="angstrom"
@@ -410,3 +412,16 @@ def test_pure_topology_projection_has_inventory_without_chemical_facade(
         if handler is not None:
             assert not handler.file.closed
             handler.close()
+
+
+def test_conversions_read_current_pdb_even_at_the_same_path(tmp_path, declared_181l):
+    _, text, serials, _, _ = declared_181l
+    path = tmp_path / "mutable.pdb"
+    first = next(line for line in text.splitlines() if line.startswith("ATOM  "))
+    assert "99999" not in serials
+    for atom_id in (serials[0], "99999"):
+        path.write_text(text.replace(first, first[:6] + atom_id.rjust(5) + first[11:]))
+        selected = msm.convert(
+            molecular_system=path, selection=[0], get_missing_bonds=False
+        )
+        assert msm.get(selected, element="atom", atom_id=True) == [atom_id]

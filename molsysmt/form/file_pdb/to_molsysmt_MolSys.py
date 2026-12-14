@@ -67,16 +67,13 @@ def to_molsysmt_MolSys(
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt._private.pdb_reader import pdb_reader
     from molsysmt.form.molsysmt_PDBFileHandler.to_molsysmt_MolSys import (
         to_molsysmt_MolSys as molsysmt_PDBFileHandler_to_molsysmt_MolSys,
     )
-    from molsysmt.form.molsysmt_PDBFileHandler.to_molsysmt_PDBFileHandler import (
-        to_molsysmt_PDBFileHandler,
-    )
 
-    handler = to_molsysmt_PDBFileHandler(item, skip_digestion=True)
-    try:
-        tmp_item = molsysmt_PDBFileHandler_to_molsysmt_MolSys(
+    with pdb_reader(item) as handler:
+        return molsysmt_PDBFileHandler_to_molsysmt_MolSys(
             handler,
             atom_indices=atom_indices,
             structure_indices=structure_indices,
@@ -85,7 +82,3 @@ def to_molsysmt_MolSys(
             from_naming_scheme=from_naming_scheme,
             skip_digestion=True,
         )
-    finally:
-        handler.close()
-
-    return tmp_item

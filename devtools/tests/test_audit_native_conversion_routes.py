@@ -50,3 +50,29 @@ def test_pose_comparison_detects_same_shape_coordinate_swap_and_missing_bond():
     facts = _pose_facts(changed, source, [0, 1])
     assert facts["labels_match"] and not facts["bonds_match"]
     assert not facts["coordinates_exact"] and facts["max_coordinate_error_nm"] == 3.0
+
+
+def test_xtc_verifier_rejects_label_and_structure_exchanges():
+    import numpy as np
+    import pytest
+
+    md = pytest.importorskip("mdtraj")
+    from devtools.scripts.audit_native_conversion_routes import _verify_xtc_samples
+
+    top = md.Topology()
+    group = top.add_residue("GLY", top.add_chain())
+    top.add_atom("CA", md.element.carbon, group, serial=9)
+    xyz = np.arange(6, dtype=np.float32).reshape(2, 1, 3)
+    trajectory = md.Trajectory(xyz.copy(), top, time=np.array([0, 1]))
+    boxes = np.stack([np.eye(3), 2 * np.eye(3)])
+    trajectory.unitcell_vectors = boxes
+    _verify_xtc_samples(trajectory, ["9"], xyz, [0, 1], boxes)
+    with pytest.raises(ValueError, match="serials"):
+        _verify_xtc_samples(trajectory, ["8"], xyz, [0, 1], boxes)
+    for samples, times, cells in [
+        (xyz[::-1], [0, 1], boxes),
+        (xyz, [1, 0], boxes),
+        (xyz, [0, 1], boxes[::-1]),
+    ]:
+        with pytest.raises(AssertionError):
+            _verify_xtc_samples(trajectory, ["9"], samples, times, cells)

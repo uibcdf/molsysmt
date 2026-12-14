@@ -108,6 +108,65 @@ def _pose_facts(item, source, indices):
     )
 
 
+def _verify_xtc_samples(item, serials, xyz, times, boxes):
+    """Check atom correspondence and the requested structure order independently."""
+    import numpy as np
+
+    actual = [str(a.serial) for a in item.topology.atoms]
+    if actual != serials:
+        raise ValueError("PDB atom serials changed or were reordered.")
+    np.testing.assert_array_equal(item.xyz, xyz)
+    np.testing.assert_array_equal(item.time, times)
+    np.testing.assert_allclose(item.unitcell_vectors, boxes, atol=1e-6, rtol=0)
+
+
+def pdb_xtc_pilot(repetitions):
+    """Measure selected rhodopsin samples against the original PDB and XTC axes."""
+    import platform
+
+    import mdtraj as md
+    import numpy as np
+
+    import molsysmt as msm
+
+    files = msm.systems["rhodopsin"]
+    pdb, xtc = (str(files[key]) for key in ("md_1u19.pdb", "md_1u19.xtc"))
+    top = md.load_topology(pdb)
+    indices = np.arange(0, top.n_atoms, 2)
+    order = [2, 0, 2]
+    options = dict(selection=indices[::-1].tolist(), structure_indices=order)
+    serials = [str(top.atom(int(i)).serial) for i in indices]
+    with md.open(xtc) as reader:
+        xyz, times, _, boxes = reader.read(n_frames=max(order) + 1)
+    target = "mdtraj.Trajectory"
+
+    def public():
+        return msm.convert([pdb, xtc], to_form=target, **options)
+
+    def staged():
+        return msm.convert(msm.convert([pdb, xtc], **options), to_form=target)
+
+    def mdtraj_load_all():
+        return md.load_xtc(xtc, top=pdb, atom_indices=indices)[order]
+
+    routes = {}
+    for route in (public, staged, mdtraj_load_all):
+        result, cost = _measure(route, repetitions)
+        _verify_xtc_samples(
+            result, serials, xyz[order][:, indices], times[order], boxes[order]
+        )
+        routes[route.__name__] = cost
+    return dict(
+        python=platform.python_version(),
+        mdtraj=md.__version__,
+        repetitions=repetitions,
+        n_atoms=top.n_atoms,
+        n_retained=len(indices),
+        structure_indices=order,
+        routes=routes,
+    )
+
+
 def pilot(repetitions):
     import platform
 
@@ -216,6 +275,11 @@ def main():
         action="store_true",
         help="Measure selected public routes on pentalanine.",
     )
+    parser.add_argument(
+        "--pdb-xtc",
+        action="store_true",
+        help="Check and time PDB plus XTC conversion on rhodopsin.",
+    )
     parser.add_argument("--repetitions", type=int, default=3)
     args = parser.parse_args()
     if args.repetitions < 1:
@@ -225,6 +289,8 @@ def main():
         result.pop("routes")
     if args.pilot:
         result["pilot"] = pilot(args.repetitions)
+    if args.pdb_xtc:
+        result["pdb_xtc"] = pdb_xtc_pilot(args.repetitions)
     print(json.dumps(result, indent=2, allow_nan=False))
 
 
