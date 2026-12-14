@@ -297,8 +297,9 @@ def test_system_controls(ensemble, via_modeller):
     assert not nb.getUseDispersionCorrection()
     with pytest.raises(UnknownArgumentError, match="rigid_water"):
         msm.convert(item, to_form=SIMULATION, rigid_water=False, platform="Reference")
-    with pytest.raises(ArgumentError):
-        msm.convert(item, to_form=SYSTEM, hydrogen_mass="2 nm")
+    for invalid_mass in ("2 nm", 2.0):
+        with pytest.raises(ArgumentError, match="hydrogen_mass"):
+            msm.convert(item, to_form=SYSTEM, hydrogen_mass=invalid_mass)
     with pytest.raises(ArgumentConflictError):
         msm.convert(item, to_form=SYSTEM, water_model="TIP3P", implicit_solvent="OBC2")
 

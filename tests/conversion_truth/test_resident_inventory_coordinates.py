@@ -190,3 +190,50 @@ def test_modeller_refuses_mismatched_geometry(inventory):
             selection=[0, 2],
             coordinates=puw.quantity(np.zeros((1, 1, 3)), "nm"),
         )
+
+
+@pytest.mark.parametrize("periodic", [False, True])
+def test_openmm_native_inventory_accepts_empty_structure_axis(inventory, periodic):
+    from openmm import Vec3, unit
+
+    inventory.add_bond(inventory.atom(0), inventory.atom(1))
+    top = inventory.to_openmm()
+    if periodic:
+        top.setPeriodicBoxVectors(
+            (Vec3(2, 0, 0), Vec3(0, 2, 0), Vec3(0, 0, 2)) * unit.nanometer
+        )
+    structures = _structures(False)
+    initial = puw.get_value(structures.coordinates, to_unit="nm").copy()
+    combined = [top, structures]
+    native = msm.convert(combined, selection=[1, 0], structure_indices=[])
+    assert msm.get(native, n_atoms=True, n_bonds=True, n_structures=True) == [2, 1, 0]
+    assert native.topology.atoms.atom_name.tolist() == ["N", "CA"]
+    assert native.structures.box is None
+    assert native.structures.coordinates is None
+    component_ids, component_names = msm.get(
+        combined, element="component", component_index=True, component_name=True
+    )
+    assert list(component_ids) == [0, 1]
+    assert len(component_names) == 2
+    np.testing.assert_array_equal(
+        puw.get_value(structures.coordinates, to_unit="nm"), initial
+    )
+    assert (top.getPeriodicBoxVectors() is not None) == periodic
+
+
+def test_empty_native_axis_still_checks_atoms_and_pose_requirements(inventory):
+    from molsysmt._private.smonitor import ArgumentError
+
+    top = inventory.to_openmm()
+    with pytest.raises(ArgumentError, match="one position per source atom"):
+        msm.convert(
+            top,
+            to_form="molsysmt.MolSys",
+            coordinates=puw.quantity(np.empty((0, 2, 3)), "nm"),
+        )
+    with pytest.raises(ArgumentError, match="Supply a coordinate structure"):
+        msm.convert(
+            top,
+            to_form="openmm.Modeller",
+            coordinates=puw.quantity(np.empty((0, 3, 3)), "nm"),
+        )

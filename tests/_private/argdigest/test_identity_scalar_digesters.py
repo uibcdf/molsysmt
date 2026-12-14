@@ -34,11 +34,24 @@ def test_identity_and_scalar_digesters_accept_valid_inputs():
 
 
 def test_hydrogen_mass_ewald_and_friction_support_form_and_quantity_semantics():
-    form_caller = "molsysmt.form.openmm_Topology.to_openmm_System"
-    assert digest_hydrogen_mass(None, caller=form_caller) is None
-    assert digest_hydrogen_mass(1.5, caller=form_caller) == 1.5
+    form_caller = "molsysmt.form.openmm_Topology.to_openmm_System.to_openmm_System"
+    for caller in (
+        "molsysmt.basic.convert.convert",
+        "molsysmt.form.file_pdb.to_openmm_System.to_openmm_System",
+        "molsysmt.form.openmm_Modeller.to_openmm_System.to_openmm_System",
+    ):
+        assert digest_hydrogen_mass(None, caller=caller) is None
+        for value in ("1.5 Da", puw.quantity(1.5, "Da")):
+            mass = digest_hydrogen_mass(value, caller=caller)
+            assert puw.get_value(mass, to_unit="Da") == pytest.approx(1.5)
+        for invalid in (1.5, "1.5 nm", True):
+            with pytest.raises(ArgumentError):
+                digest_hydrogen_mass(invalid, caller=caller)
+
     with pytest.raises(ArgumentError):
         digest_hydrogen_mass(1.5)
+    with pytest.raises(ArgumentError):
+        digest_hydrogen_mass("1.5 Da", caller=form_caller)
 
     assert digest_ewald_error_tolerance(None) is None
     assert digest_ewald_error_tolerance(1e-4) == 1e-4

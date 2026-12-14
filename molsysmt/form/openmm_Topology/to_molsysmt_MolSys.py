@@ -22,7 +22,9 @@ def to_molsysmt_MolSys(
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     coordinates : object, default=None
-        Argument coordinates.
+        Coordinates for all source atoms or the retained atoms in source order.
+        A zero-length structure axis requests the native inventory and chemistry
+        without a pose or a default periodic box.
     box : object, default=None
         Argument box.
     skip_digestion : bool, default=False
@@ -73,7 +75,7 @@ def to_molsysmt_MolSys(
 
     atom_indices = retained_atoms(item, atom_indices, to_molsysmt_MolSys)
     coordinates = retained_coordinates(
-        item, coordinates, atom_indices, to_molsysmt_MolSys
+        item, coordinates, atom_indices, to_molsysmt_MolSys, allow_empty=True
     )
     tmp_item = read_native(
         item,
@@ -82,7 +84,7 @@ def to_molsysmt_MolSys(
         skip_digestion=True,
     )
     tmp_item.structures = Structures()
-    if box is None:
+    if box is None and (coordinates is None or len(coordinates)):
         box = get_box_from_system(item)
     tmp_item.structures.append(coordinates=coordinates, box=box, skip_digestion=True)
 

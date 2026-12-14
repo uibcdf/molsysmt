@@ -7,14 +7,14 @@ def retained_atoms(item, indices, caller):
     return _retained_atoms(item, indices, caller, provider="openmm")
 
 
-def retained_coordinates(topology, coordinates, retained, caller):
+def retained_coordinates(topology, coordinates, retained, caller, *, allow_empty=False):
     """Match either full input coordinates or an already gathered companion."""
     from molsysmt._private.smonitor import ArgumentError
     from molsysmt._private.variables import is_all
 
     if coordinates is None:
         return None
-    if not len(coordinates):
+    if not allow_empty and not len(coordinates):
         raise ArgumentError(
             "coordinates", caller=caller, message="Supply a coordinate structure."
         )
