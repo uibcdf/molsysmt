@@ -1057,3 +1057,48 @@ declares 7. The sparse-ID failure also rules out transparent substitution. Retai
 gap as a reason to profile larger inputs before choosing additional
 native routes. These timings describe one four-site fragment. They do
 not establish throughput for other file types.
+
+### Reference trajectories, selected states and stereo neighbors
+
+On 14 December, [dc17e8214](https://git.uibcdf.org/MolI/molsysmt/commit/dc17e82149453e55be571db6fad24f4001700509)
+addressed three failures under [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29).
+
+- The [reference controls](../../tests/conversion_truth/test_reference_and_state_projection.py)
+  use a one-pose MolSys with IDs 11, 22 and 33. Atom selection `[2, 0]`
+  and structure selection `[2, 0, 2]` formerly paired IDs 11 and 33 with
+  x values 24 and 18 nm. The corrected pair is 18 and 24 nm. Check both
+  input orders, a complete atom permutation, the remaining structural
+  fields and the reopened H5MSM. A coordinate-only output uses literal order.
+- OpenMM Modeller and both MDTraj destinations now share the explicit
+  chemical-state choice of OpenMM Topology. The tests verify the actual
+  bonds and charges, reject ambiguous links and audit state collapse.
+- [E and Z controls](../../tests/form/rdkit_Mol/test_chemical_metadata.py)
+  cover a previous RDKit failure on export after reversing the atom axis.
+  Compare the recovered isomeric SMILES and the neighbor at each endpoint.
+  A truncated fragment cannot assert a stereo label using a removed atom.
+
+**Larger input comparison.** On Linux with Python 3.14.10 and one CPU thread,
+read the bundled rhodopsin `md_1u19.pdb` and `md_1u19.xtc` (5,547 atoms,
+51 structures). Select every other atom starting at 0 in descending order,
+then request structures `[2, 0, 2]`. Compare the 2,774 retained serials
+as strings against `mdtraj.load_topology` and compare xyz, time and cell
+against the first three raw XTC samples. All values matched, including the
+repeated structure and times 40, 0 and 40 ps. A small
+[regression](../../tests/conversion_truth/test_pdb_xtc_composition.py)
+covers both input orders.
+
+| Route to MDTraj Trajectory | Median ms |
+| --- | ---: |
+| Public conversion from the PDB and XTC pair | 1380.05 |
+| Selected native MolSys followed by MDTraj export | 1502.94 |
+| Independent MDTraj load and slice | 137.07 |
+
+Each route had one warm-up and three timed calls. The last route used
+`mdtraj.load_xtc` with ascending retained indices, read all structures
+and then applied the structure list. The public conversion stages the
+reference and trajectory together. These are end-to-end comparisons on a
+single input. They do not isolate the cost of preserving native chemistry
+or test complete metadata equivalence. Keep the independent reader as a
+performance control. Profile parsing and streaming before changing other
+routes. These tests refine existing edges. The inventory remains 360 planned
+smoke edges and 230 accepted unexecuted edges out of 590 declared.
