@@ -33,6 +33,7 @@ def build_parameterized_system(
     cutoff_distance=None,
     rigid_water=None,
     remove_cm_motion=True,
+    reaction_field_dielectric=None,
     return_recorda=False,
 ):
     """Building an OpenMM model with declared group templates and particle mapping.
@@ -75,6 +76,11 @@ def build_parameterized_system(
         force-field defaults.
     remove_cm_motion : bool, default=True
         Include OpenMM's center-of-mass motion remover.
+    reaction_field_dielectric : float or None, default=None
+        Positive finite dimensionless relative permittivity outside the
+        cutoff. An explicit value requires a single standard NonbondedForce,
+        CutoffNonPeriodic or CutoffPeriodic, and no implicit solvent.
+        None leaves the value set by the force field unchanged.
     return_recorda : bool, default=False
         Return the operation's Recorda view alongside the result.
 
@@ -86,11 +92,15 @@ def build_parameterized_system(
         OpenMM particle axis. If preparation maps were supplied, the
         'source_atom_map' also relates observed atoms and generated atoms to
         the resulting particles. Coordinates use particle order and shape
-        (1, n_particles, 3). When requested, the Recorda view accompanies
-        the dictionary.
+        (1, n_particles, 3). The reaction_field_dielectric entry records the
+        requested value, applicability and value read from the force. An
+        inapplicable setting has no effective value. The Recorda view accompanies
+        the dictionary when requested.
 
     Raises
     ------
+    ArgumentError
+        If the dielectric is invalid or the constructed model cannot apply it.
     StructuralInconsistencyError
         If the prepared inventory, chain membership, selected coordinates
         or mapped covalent graph cannot be represented faithfully.
@@ -205,6 +215,9 @@ def build_parameterized_system(
             reason="OpenMM particles do not match the prepared atom axis.",
             caller=caller,
         )
+    reaction_field = _reaction_field(
+        system, reaction_field_dielectric, implicit_solvent, non_bonded_method
+    )
     recipe_files = tuple(
         get_engine_forcefield(
             forcefield,
@@ -238,6 +251,7 @@ def build_parameterized_system(
             particle_order=particle_order,
             n_particles=len(forward),
             n_mapped_bonds=n_bonds,
+            reaction_field_dielectric=reaction_field,
             n_omitted_atoms=len(omitted),
         )
     return dict(
@@ -251,6 +265,7 @@ def build_parameterized_system(
             particle_order=particle_order,
             omitted_atom_indices=omitted,
             n_mapped_bonds=n_bonds,
+            reaction_field_dielectric=reaction_field,
             chemical_state_index=state_index,
             structure_index=structure_index,
             group_templates=dict(group_templates),
@@ -270,3 +285,47 @@ def build_parameterized_system(
             software={"molsysmt": __version__, "openmm": version.version},
         ),
     )
+
+
+def _reaction_field(system, requested, implicit_solvent, method):
+    """Set only the reaction field on a newly constructed, compatible force."""
+    import openmm
+
+    from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
+
+    nb = openmm.NonbondedForce
+    methods = {
+        "CutoffNonPeriodic": nb.CutoffNonPeriodic,
+        "CutoffPeriodic": nb.CutoffPeriodic,
+    }
+    forces = system.getForces()
+    standard = [force for force in forces if isinstance(force, nb)]
+    has_gb = implicit_solvent is not None or any(
+        isinstance(force, (openmm.GBSAOBCForce, openmm.CustomGBForce))
+        for force in forces
+    )
+    applicable = (
+        not has_gb
+        and len(standard) == 1
+        and method in methods
+        and standard[0].getNonbondedMethod() == methods[method]
+    )
+    effective = None
+    if requested is not None and not applicable:
+        raise ArgumentError(
+            "reaction_field_dielectric",
+            value=requested,
+            caller=CALLER,
+            message="An explicit reaction-field dielectric requires a single standard NonbondedForce matching CutoffNonPeriodic or CutoffPeriodic without implicit solvent.",
+        )
+    if applicable:
+        force = standard[0]
+        if requested is not None:
+            force.setReactionFieldDielectric(requested)
+        effective = force.getReactionFieldDielectric()
+        if requested is not None and effective != requested:
+            raise StructuralInconsistencyError(
+                reason="OpenMM did not apply the requested reaction-field dielectric.",
+                caller=CALLER,
+            )
+    return dict(requested=requested, effective=effective, applicable=applicable)

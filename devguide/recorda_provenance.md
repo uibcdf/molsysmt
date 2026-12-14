@@ -125,7 +125,11 @@ both prepared/particle map directions and omitted prepared positions.
 Axes longer than 256 positions retain counts. Keep the full native report
 for projection. `openmm_parameterization` records the order rule, selected
 structure and chemical state, particle and mapped bond counts, force field,
-recipe files and supplied XML digests.
+recipe files and supplied XML digests. Its `reaction_field_dielectric` entry
+retains `requested`, `effective` and `applicable`. A null request leaves the
+provider choice unchanged. A null effective value means this control does
+not apply to the recipe, even if the raw force has a stored dielectric.
+See the [mapped reaction-field controls](../tests/third_party/openmm/test_reaction_field_dielectric.py).
 
 For a single-leg conversion inspect
 `view.operations[0]["outputs"]["conversion_path"][0]` when the capture

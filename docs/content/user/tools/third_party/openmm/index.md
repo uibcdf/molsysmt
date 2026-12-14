@@ -28,6 +28,22 @@ template names, force-field resources and OpenMM version. Its `atom_map`
 connects prepared atom indices to particles. Compose it with the maps from
 earlier preparation to locate observed atoms and identify additions.
 
+### Setting the reaction field
+
+For a mapped system with one standard OpenMM `NonbondedForce`, use
+`reaction_field_dielectric` with `CutoffNonPeriodic` or `CutoffPeriodic`.
+Supply a positive finite number. The default `None` leaves the force-field
+recipe untouched. An explicit request with implicit solvent, a missing or
+ambiguous force, or an incompatible electrostatics method fails.
+
+Inspect `model["report"]["reaction_field_dielectric"]`. The fields
+`requested`, `effective` and `applicable` distinguish an omitted argument
+from a request equal to the default. An inapplicable setting has
+`effective=None` even if OpenMM stores a number on the force. On a
+compatible model check the value against the nonbonded entry in
+{func}`molsysmt.molecular_mechanics.get_model_recipe` before creating
+the Context. See {ref}`Cookbook_Permuting_Export_Order`.
+
 ## Export prepared atoms in particle order
 
 Pass the complete native MolSys directly, even when hydrogens appear after

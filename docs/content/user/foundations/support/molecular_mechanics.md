@@ -59,6 +59,7 @@ Cutoff parameters, electrostatics algorithms, and continuum dielectric propertie
 | :--- | :--- | :--- | :--- |
 | **`non_bonded_method`** | `NoCutoff`, `CutoffNonPeriodic`, `CutoffPeriodic`, `PME`, `LJPME` | Non-bonded interaction algorithm. | N/A |
 | **`cutoff_distance`** | Real positive quantity | Direct-space non-bonded interaction cutoff. | `nanometer` (`nm`) |
+| **`reaction_field_dielectric`** | Positive finite real, mapped OpenMM construction only | Relative permittivity beyond the electrostatic cutoff. Independent of solute dielectric and incompatible with implicit solvent in this builder. | Dimensionless |
 | **`switch_distance`** | Real positive quantity | Distance at which non-bonded switching function begins. | `nanometer` (`nm`) |
 | **`implicit_solvent`** | `None`, `OBC1`, `OBC2`, subject to engine support | Requested continuum solvent variant; `None` requests no implicit model. | N/A |
 | **`salt_concentration`** | Real positive quantity | Ionic strength for Debye-Hückel / Generalized Born screening. | `molar` (`M`) |

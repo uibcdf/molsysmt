@@ -102,6 +102,34 @@ np.testing.assert_array_equal(result["report"]["mobile_particle_indices"], to_pa
 assert result["molecular_system"] is not prepared
 ```
 
+## Comparing two reaction fields
+
+Use the prepared peptide above. Keep the cutoff and atom mapping fixed.
+Build both models before creating their independent Contexts.
+
+```python
+settings = dict(non_bonded_method="CutoffNonPeriodic", cutoff_distance="1 nm")
+build = msm.third_party.openmm.build_parameterized_system
+control = build(prepared, {}, **settings)
+trial = build(prepared, {}, **settings, reaction_field_dielectric=1.0)
+key = "reaction_field_dielectric"
+for variant in (control, trial):
+    recipe = msm.molecular_mechanics.get_model_recipe(variant["system"])
+    force, = recipe["effective"]["nonbonded"]
+    assert variant["report"][key]["applicable"]
+    assert variant["report"][key]["effective"] == force[key]
+assert control["report"][key]["requested"] is None
+assert trial["report"][key]["effective"] == 1.0
+np.testing.assert_array_equal(
+    control["report"]["atom_map"]["source_to_output_atom_indices"],
+    trial["report"]["atom_map"]["source_to_output_atom_indices"],
+)
+```
+
+A value of 1.0 retains the cutoff and the potential shift. Changing the
+nonbonded method to `NoCutoff` would also change the range of dispersion
+interactions.
+
 :::{admonition} Related Tools & References
 :class: dropdown seealso
 
