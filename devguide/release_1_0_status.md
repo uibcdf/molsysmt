@@ -2,6 +2,14 @@
 
 ## Resume from here
 
+The [14 December development check](development_plan_0_24_0.md#linux-development-check-on-14-december-2026)
+accounts for every selected test, including targeted repeats of the 15
+failures. Retain the distinction between a development result and a full
+run on a single revision. For [#745](https://git.uibcdf.org/MolI/molsysmt/issues/745),
+verify the [OpenMM pair inventories](../tests/molecular_mechanics/test_non_bonded_pair_parameters.py)
+on the prepared atoms before using them in a steric screen. An unassessed
+model cannot certify that a pair has ordinary parameters.
+
 The [reference and state checks](../tests/conversion_truth/test_reference_and_state_projection.py)
 cover a silent exchange of coordinates and measurements under unchanged atom
 labels. Recheck previous nonmonotonic selections combining a one-pose inventory

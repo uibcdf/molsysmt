@@ -59,6 +59,43 @@ source tag. They do not schedule another release.
    at `cafa97c5b`. Parameterized assessment remains separate under
    [MolSysSuite #140](https://git.uibcdf.org/MolI/MolSysSuite/issues/140).
 
+## Linux development check on 14 December 2026
+
+At `43bbb2a3d`, the default suite selected 36,906 tests on Linux with
+Python 3.14.10, OpenMM 8.6.1 and MDTraj 1.11.2. Eight disjoint partitions
+used pytest-receptor, JUnit and a combined eight-core CPU allocation.
+A process limit interrupted one partition during concurrent OpenMM work.
+The replacement repeated all 4,081 tests of that partition and serialized
+the OpenMM families. No results from its interrupted attempt count.
+Six optional modules skipped collection (OpenFF and pytraj) and the default
+selection excluded 40 LEaP cases.
+
+| Coverage | Passed | Skipped | Failed |
+| --- | ---: | ---: | ---: |
+| Original selection with the replacement partition | 36,784 | 107 | 15 |
+| Same tests after targeted repeats through `0db89d629` | 36,799 | 107 | 0 |
+
+The repeats also passed 47 checks outside the original selection.
+The corrections cover [OpenMM metadata](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#empty-structure-axis-in-openmm),
+mass units, executable documentation and
+[MolSysViewer delegation](molsysviewer_addon.md). The receipt joins each
+test once across the original selection and repeats. A full run on a
+single corrected revision remains separate from this development check.
+
+The operator retained the JUnit files, pytest-receptor events and
+`reconciled-retry2.json` under the private Ixtlilton run
+`molsysmt-20261214-Fq6KYkvu`. The SHA-256 of `SHA256SUMS` is
+`0f826bb51112c2906b4647759940e9920629187374542c23ea52e59e7f2b79aa`.
+
+The subsequent [pair inspection](https://git.uibcdf.org/MolI/molsysmt/issues/745)
+landed in `2ec6aa461` with [separate tests](../tests/molecular_mechanics/test_non_bonded_pair_parameters.py).
+All 130 targeted checks passed, including the steric controls, particle
+order, OpenMM references and MolSysViewer preflight. The eight Python
+blocks from the two tutorials and the export recipe also ran successfully.
+The operation uses the prepared atom axis for both OpenMM exception inventories.
+Compare the inventories with geometric exclusions on matching structures
+and chemical states. A per-pair energy diagnostic remains separate.
+
 ## Resume after the 5 December pause
 
 Use Forgejo `main` as the development baseline. At the pause, the verified

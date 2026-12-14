@@ -1131,3 +1131,13 @@ native buffers. The control reads all 51 structures before slicing and has
 different chemical and metadata obligations. Check the number of structures
 actually read and peak resident memory for longer series before choosing
 a general route.
+
+### Empty structure axis in OpenMM
+
+The Linux suite exposed a metadata request during solvation. A topology
+with retained positions and `structure_indices=[]` must still supply its
+atom inventory to MolSys. In `99b27530c`, that request returns no positions
+and no synthetic box. The retained width still has to match the topology.
+A Modeller export needs a pose and continues to reject an empty selection.
+See the [resident controls](../../tests/conversion_truth/test_resident_inventory_coordinates.py)
+and the [14 December check](../development_plan_0_24_0.md#linux-development-check-on-14-december-2026).
