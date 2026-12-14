@@ -975,8 +975,30 @@ chemical contracts:
   source tokens. It preserves serials, names, Tripos atom types, groups,
   coordinates, optional box, partial charges, bond IDs, aromatic `ar`, and
   fractional amide `am` order. Unsupported bond tokens and multi-record files
-  fail explicitly.
-- A whole-file MOL2 copy preserves source bytes. Selected MOL2 output
+  fail explicitly. A zero bond count yields a complete empty graph. The
+  MOL2 reader takes the atom inventory from ParmEd and resolves the graph
+  once from the file records.
+- For MOL2 input, the PDB, MDTraj and OpenMM adapters select the native
+  inventory once. Endpoints refer to source atom IDs, which must be unique
+  and may be sparse. Selections keep distinct positions in file order.
+  Tripos types such as `C.ar` supply their element prefix. An inventory
+  entirely in the supported lowercase GAFF vocabulary uses that convention
+  (`ca` is carbon, `na` is nitrogen). Explicit `Ca` and `Na` remain calcium
+  and sodium. Unresolved elements fail at the MOL2 export boundary.
+  Keep the native result to retain the original atom types, bond IDs
+  and partial charges.
+- MDTraj and OpenMM preserve atom IDs and represent `ar` and `am` as named
+  bond types. The native amide convention requires an explicit covalent
+  bond with fractional order 1.25, a false aromatic flag and no integer
+  order. A fractional value alone is insufficient. MDTraj rejects order 4.
+  Its topology accepts only the default structure selection and omits
+  the cell. OpenMM Topology and Modeller take a single cell or pose
+  (`'all'` or `[0]`). Trajectory and PDB accept repeated positions.
+  A new PDB requires nonempty axes and stores new serials and CONECT
+  endpoints. See the [source-based controls](../tests/form/file_mol2/test_external_exports.py).
+- A whole-file MOL2 copy preserves source bytes. With `copy_if_all=False`,
+  omitting the destination or supplying the exact source path borrows that
+  path. An independent copy rejects aliases of the source. Selected MOL2 output
   through ParmEd writes one pose to a new path. The default selects pose
   zero. Explicit multi-pose exports fail. Atoms and groups are numbered
   from one. Untyped atoms use element labels and all-zero charges yield

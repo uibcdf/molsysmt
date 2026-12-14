@@ -22,17 +22,18 @@ source tag. They do not schedule another release.
    now include reordered records, empty axes, retained labels, compiled
    parameters and reopened H5MSM data. The [MDAnalysis and MOL2 comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdanalysis-pdb-parser-and-mol2-exports)
    covers the whole parser, selected inventories and a single periodic pose.
-   Next compare the five remaining MOL2 targets (PDB, MDTraj and OpenMM)
-   with the native route, checking atom types and fractional orders. Continue
-   with off-axis references, state-specific chemistry and independent
-   checks for coordinates exchanged under unchanged labels. Track execution
-   and semantic fidelity separately.
+   The [five MOL2 exports](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mol2-exports-through-native-chemistry)
+   now share the native reader. All ten registered MOL2 destinations have
+   executable controls. Next test off-axis references and state-specific
+   chemistry. Independently check for coordinates exchanged under unchanged
+   labels. Track execution and semantic fidelity separately.
 2. **Conversion architecture.** Evaluate a native hub before writing a new
    external converter. The [route pilot](forms_and_conversions.md#choosing-a-native-route)
-   compares six destinations. Continue with the external pairs that already
-   have two registered native legs. Audit streaming, exact external metadata
-   and engine state individually. Retain public adapters until a replacement
-   has equivalent behavior and documented cost.
+   compares six destinations. Of 230 external pairs, 162 have a registered
+   path through a native form. Measure the cost of retaining full native
+   metadata on larger inputs before generalizing the MOL2 decision. Audit
+   streaming, exact external metadata and engine state individually. Retain
+   public adapters until a replacement has equivalent behavior and documented cost.
 3. **Scientific evidence.** Keep the [generated matrix](scientific_evidence_matrix.md)
    synchronized with the public inventory. Extend independent oracles beyond
    construction success, starting with torsions, overlap exclusions,

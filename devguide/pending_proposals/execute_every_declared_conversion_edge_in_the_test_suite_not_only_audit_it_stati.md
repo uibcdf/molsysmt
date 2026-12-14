@@ -999,3 +999,61 @@ ParmEd rejected the same PDB with unknown bond orders. The direct ParmEd
 reader supplies its own numeric orders. Substituting either chemistry
 policy for the other would change the result. These small timings do
 not establish throughput or justify an automatic routing change.
+
+### MOL2 exports through native chemistry
+
+On 14 December 2026, profile `resident-files-v32` at `d51aae0e2` added
+the five remaining direct adapters and their public calls to the executable
+profile. This covers all ten MOL2 destinations and brings the total to
+360 of 590. The [source controls](../../tests/form/file_mol2/test_external_exports.py)
+compare the results with explicit records as well as the two native legs.
+
+**Measured.** Before the change, asking for atoms `[3, 0, 1, 3]` of the
+bundled caffeine returned all 24 atoms in MDTraj and OpenMM Topology.
+The MDTraj reader used for those paths also assumed consecutive atom IDs.
+The native route resolved sparse IDs correctly, but MDTraj rejected `C.3`,
+PDB printed `C.` and OpenMM lost three amide labels. The adapters now
+materialize one selected native inventory. The shared writers translate
+Tripos elements and bond types. The tests inspect the selected endpoints,
+atom and group IDs, positions, oblique cell, empty axes, unsupported types,
+losses and Recorda output. Repeated PDB models are reopened. The
+[whole-file tests](../../tests/form/test_whole_file_extraction.py) at
+`80553c8c3` additionally cover borrowing an explicit source path, byte
+identity, conflicting aliases and protection against overwriting the source.
+
+**Measured cost.** Linux, Python 3.14.10, ParmEd 4.3.1, MDTraj 1.11.2,
+OpenMM 8.6.1, single CPU thread per numerical library. For each destination
+use `msm.systems["caffeine"]["caffeine.mol2"]`, selection `[11, 6, 8, 9, 6]`
+and the default structure. Compare one public call with two public calls
+through `molsysmt.MolSys`, selecting only on the first call. Use a fresh
+PDB path per write. After one warm-up per path, alternate which path runs
+first in five paired repetitions. The table gives median wall times and
+one separate peak allocation measurement per path with `tracemalloc` after
+garbage collection. Peaks cover traced Python allocations only.
+
+Profiling identified two component rebuilds. ParmEd's generic native reader
+processed bonds before the MOL2 reader replaced them with the source records.
+The revised reader at `5e6111748` takes the hierarchy and atom assignments from the
+common ParmEd inventory and processes the explicit MOL2 bonds once. A declared
+zero-bond record now retains a complete empty graph. The first timing column
+is the one-call baseline at `80553c8c3`. The remaining columns measure the
+revised reader. Repeated timings on a shared host can vary with load.
+
+| Target | Baseline (ms) | One call (ms) | Two calls (ms) | One call (KiB) | Two calls (KiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| MDTraj Topology | 169.13 | 125.09 | 119.79 | 390 | 389 |
+| MDTraj Trajectory | 178.85 | 131.09 | 123.42 | 390 | 389 |
+| OpenMM Topology | 157.07 | 120.35 | 120.79 | 390 | 389 |
+| OpenMM Modeller | 158.25 | 127.88 | 124.20 | 390 | 389 |
+| PDB | 146.95 | 122.20 | 124.99 | 391 | 389 |
+
+**Decision.** Keep the five public adapters for dispatch, axis validation,
+destination safety and reports. Both public routes use the shared native reader.
+The standalone MDTraj control
+`mdtraj.load_mol2(str(source)).atom_slice([6, 8, 9, 11])` took 8.07 and
+9.13 ms in the two runs (one warm-up and five timed calls per run). The
+coordinates agreed within 1e-6 nm. The first serial was 6 where the file
+declares 7. The sparse-ID failure also rules out transparent substitution. Retain this performance
+gap as a reason to profile larger inputs before choosing additional
+native routes. These timings describe one four-site fragment. They do
+not establish throughput for other file types.

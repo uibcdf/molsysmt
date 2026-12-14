@@ -84,10 +84,20 @@ The proposals for common contributor guidance and wider adoption are
 ### Reading PDB and MOL2 projections
 
 For MDAnalysis, compare `mdanalysis_inventory.source_atom_indices` with
-`pdb_projection.source_structure_indices`. MOL2 exports record the retained
+`pdb_projection.source_structure_indices`. Writers targeting MOL2 record the retained
 `parmed_inventory` and `mol2_projection` with the selected pose, numbering,
 number of element fallbacks, charge convention, bond provider and cell
 presence. PDB inputs also identify ParmEd as the connectivity provider.
+
+For a conversion **from** MOL2 to PDB, MDTraj or OpenMM with output capture,
+inspect the final entry of `outputs["conversion_path"]`. Compare
+`parmed_inventory.source_atom_indices` with the original atom positions.
+`mol2_export` identifies the reader, native intermediate, destination,
+structure positions, retained atom and bond counts, type projection count,
+charge omission, numbering, bond representation and cell delivery.
+Use `return_report=True` for the omitted attributes of the selection.
+The [recorded example](../tests/form/file_mol2/test_external_exports.py)
+checks both results independently of the provider's inventory.
 
 ### Checking detached torsions
 
