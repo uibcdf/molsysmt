@@ -336,3 +336,113 @@ def test_recorda_keeps_bounded_witnesses_settings_and_counts(
     ):
         assert facts[key] == result[key]
     assert len(facts["witnesses"]) == 8 < result["n_overlaps"]
+
+
+def test_protor_uses_two_carbon_types_in_same_group(peptide):
+    peptide.structures.set_coordinates(
+        indices=[4, 1, 8, 10],
+        value=puw.quantity(
+            [[[0, 0, 0], [0.32, 0, 0], [0, 0.8, 0], [0.32, 0.8, 0]]], "nm"
+        ),
+    )
+    settings = dict(
+        selection=[4, 8], selection_2=[1, 10], overlap_threshold="0.4 angstrom"
+    )
+    default = screen(peptide, **settings)
+    assert default == screen(peptide, radius_definition="vdw", **settings)
+    assert default["n_overlaps"] == 0
+    r = screen(peptide, radius_definition="protor", **settings)
+    assert r["n_pairs_evaluated"] == 4 and r["n_overlaps"] == 1
+    assert r["witnesses"][0]["atom_indices"] == [8, 10]
+    assert r["witnesses"][0]["radii_nm"] == [0.188, 0.188]
+    assert r["max_overlap_nm"] == pytest.approx(0.056)
+    assert r["radii_nm_by_element"] == {}
+    assignment = r["radius_assignment"]
+    assert assignment["atom_indices"] == [1, 4, 8, 10]
+    assert assignment["protor_types"] == ["C4H3", "C3H0", "C4H1", "C4H2"]
+    assert assignment["radii_nm"] == pytest.approx([0.188, 0.161, 0.188, 0.188])
+    limited = screen(peptide, radius_definition="protor", max_witnesses=0, **settings)
+    assert limited["radius_assignment"] == assignment
+    assert limited["witnesses"] == [] and limited["witnesses_truncated"]
+
+
+@pytest.mark.parametrize("isotope", ["H", "D", "T"])
+def test_protor_never_scores_explicit_hydrogens(peptide, isotope):
+    peptide.topology.atoms.loc[0, "atom_type"] = isotope
+    with pytest.raises(ArgumentError, match="include_hydrogens"):
+        screen(peptide, [1, 4], [0, 5], radius_definition="protor")
+    r = screen(
+        peptide, [1, 4], [0, 5], radius_definition="protor", include_hydrogens=False
+    )
+    assert r["selection_2"] == [5] and r["hydrogen_model"] == "implicit_protor"
+    empty = screen(peptide, [0], radius_definition="protor", include_hydrogens=False)
+    assert empty["n_pairs_evaluated"] == 0 and empty["max_overlap_nm"] is None
+
+
+def test_protor_unknowns_are_unassessed_not_global_estimates(peptide):
+    peptide.topology.atoms.loc[1, "atom_type"] = "X"
+    peptide.topology.atoms.loc[4, "atom_type"] = "Og"
+    r = screen(peptide, [1, 4], [5], radius_definition="protor")
+    assert r["status"] == "partial"
+    assert r["radius_assignment"]["radius_sources"] == [
+        "placeholder",
+        "unsupported",
+        "typed",
+    ]
+    assert r["n_pairs_unassessed_by_reason"]["unsupported_radius"] == 2
+    assert r["n_pairs_evaluated"] == 0 and r["max_overlap_nm"] is None
+    assert r["unassessed_atom_indices"]["A"] == [1, 4]
+    json.dumps(r, allow_nan=False)
+
+
+def test_protor_sulfur_inference_follows_structure_state():
+    builder = msm.MolSysBuilder()
+    for symbol in ["C", "S", "C"]:
+        builder.add_atom(atom_type=symbol, atom_name=symbol)
+    builder.add_group([0, 1, 2], group_name="LIG")
+    builder.add_bond(0, 1)
+    builder.add_bond(1, 2)
+    builder.set_coordinates(puw.quantity(np.arange(18.0).reshape(2, 3, 3), "nm"))
+    source = builder.build()
+    source.chemical_states.append_state()
+    msm.set(source, structure_chemical_state_index=[0, 1])
+    for i, kind in enumerate(["S2H0", "S2H1"]):
+        r = screen(source, [1], [2], structure_index=i, radius_definition="protor")
+        assert (
+            r["chemical_state_index"]
+            == r["radius_assignment"]["chemical_state_index"]
+            == i
+        )
+        assert r["radius_assignment"]["protor_types"] == [kind, None]
+        assert r["radius_assignment"]["radius_sources"] == [
+            "inferred",
+            "element_fallback",
+        ]
+
+
+def test_protor_recorda_reopens_without_duplicate_assignments(
+    peptide, tmp_path, monkeypatch
+):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    report, view = screen(
+        peptide,
+        radius_definition="protor",
+        include_hydrogens=False,
+        max_witnesses=0,
+        return_recorda=True,
+    )
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    facts = view.operations[0]["outputs"]["steric_overlaps"]["radius_assignment"]
+    calls = [
+        op
+        for op in view.operations
+        if op["name"] == "molsysmt.physchem.get_protor_vdw_radius"
+    ]
+    assert len(calls) == 1
+    assert len(facts["atom_indices"]) == 8 < facts["n_atoms"]
+    assert (
+        facts["assignment_sha256"]
+        == report["radius_assignment"]["assignment_sha256"]
+        == calls[0]["outputs"]["protor_radii"]["assignment_sha256"]
+    )

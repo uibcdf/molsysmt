@@ -3,8 +3,17 @@ import numpy as np
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import ArgumentChoiceError
+from molsysmt._recorda import (
+    captures_outputs,
+    record_execution,
+    record_selection,
+    recorded_call,
+)
+
+_CALLER = "molsysmt.physchem.get_atomic_radius"
 
 
+@recorded_call(_CALLER, "physchem")
 @arg_digest()
 def get_atomic_radius(
     molecular_system,
@@ -13,6 +22,8 @@ def get_atomic_radius(
     definition="vdw",
     syntax="MolSysMT",
     skip_digestion=False,
+    *,
+    return_recorda=False,
 ):
     """
     Getting tabulated radii for a selected atom population.
@@ -37,10 +48,12 @@ def get_atomic_radius(
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    return_recorda : bool, default=False
+        Return the quantity together with its Recorda operation view.
 
     Returns
     -------
-    quantity
+    quantity or tuple
         Atomic radii as a PyUnitWizard quantity in nm.
         Shape: ``(n_atoms,)``.
 
@@ -60,10 +73,9 @@ def get_atomic_radius(
     selection returns a length-zero quantity. Other element levels are rejected,
     rather than silently interpreted as atom indices. No aggregate is inferred.
 
-    Van der Waals radii are sourced from standard reference tables covering
-    all elements of the periodic table. When using ``definition='protor'``, standard
-    ProtOr radii are assigned to protein heavy atoms, falling back to element
-    defaults where applicable.
+    The default looks up elemental radii. For ProtOr types, assignment
+    sources and unsupported defaults in the same evaluation, use
+    :func:`molsysmt.physchem.get_protor_vdw_radius` with ``return_report=True``.
 
 
     Examples
@@ -95,13 +107,10 @@ def get_atomic_radius(
     from molsysmt.physchem.atoms.radius import units
 
     if definition == "protor":
-        from molsysmt.physchem.atoms.protor import get_protor_vdw_radius
+        from molsysmt.physchem.atoms.protor import _evaluate_radii
 
-        return get_protor_vdw_radius(
-            molecular_system,
-            selection=selection,
-            syntax=syntax,
-            skip_digestion=skip_digestion,
+        return _evaluate_radii(
+            molecular_system, selection, syntax, "reference", False, _CALLER
         )
 
     if definition == "vdw":
@@ -109,10 +118,11 @@ def get_atomic_radius(
     else:
         raise NotImplementedError()
 
-    atom_types = get(
+    indices, atom_types = get(
         molecular_system,
         element="atom",
         selection=selection,
+        atom_index=True,
         atom_type=True,
         syntax=syntax,
     )
@@ -123,6 +133,17 @@ def get_atomic_radius(
         var_aux = values[ii.capitalize()]
         output.append(var_aux)
 
+    if captures_outputs():
+        record_selection("radius_axis", atom_indices=indices)
+        record_execution(
+            "atomic_radius",
+            definition="vdw",
+            length_unit=units,
+            n_atoms=len(indices),
+            radii_nm_by_element={
+                e.capitalize(): v for e, v in zip(atom_types, output, strict=True)
+            },
+        )
     output = puw.quantity(np.array(output), units)
 
     return output

@@ -114,10 +114,13 @@ class _PhyschemTools:
         definition="vdw",
         syntax="MolSysMT",
         skip_digestion=False,
+        *,
+        return_recorda=False,
     ):
         return self._call(
             "get_atomic_radius",
             {
+                "return_recorda": return_recorda,
                 "element": element,
                 "selection": selection,
                 "definition": definition,
@@ -218,11 +221,19 @@ class _PhyschemTools:
     @signal(tags=["addon", "physchem"])
     @arg_digest(config="molsysviewer_molsysmt._argdigest")
     def get_protor_atom_type(
-        self, selection="all", syntax="MolSysMT", skip_digestion=False
+        self,
+        selection="all",
+        syntax="MolSysMT",
+        skip_digestion=False,
+        *,
+        chemical_state="reference",
+        return_recorda=False,
     ):
         return self._call(
             "get_protor_atom_type",
             {
+                "chemical_state": chemical_state,
+                "return_recorda": return_recorda,
                 "selection": selection,
                 "syntax": syntax,
                 "skip_digestion": skip_digestion,
@@ -233,11 +244,21 @@ class _PhyschemTools:
     @signal(tags=["addon", "physchem"])
     @arg_digest(config="molsysviewer_molsysmt._argdigest")
     def get_protor_vdw_radius(
-        self, selection="all", syntax="MolSysMT", skip_digestion=False
+        self,
+        selection="all",
+        syntax="MolSysMT",
+        skip_digestion=False,
+        *,
+        chemical_state="reference",
+        return_report=False,
+        return_recorda=False,
     ):
         return self._call(
             "get_protor_vdw_radius",
             {
+                "chemical_state": chemical_state,
+                "return_report": return_report,
+                "return_recorda": return_recorda,
                 "selection": selection,
                 "syntax": syntax,
                 "skip_digestion": skip_digestion,

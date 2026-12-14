@@ -104,6 +104,10 @@
     }
   },
   "signature_waivers": {
+    "molsysmt/physchem/atoms/protor.py:get_protor_vdw_radius": "MolI/molsysmt#77 adds keyword-only chemical_state, return_report and return_recorda. Ordinary calls still return radii in nm. See tests/physchem/get_atomic_radius/test_protor_report.py.",
+    "molsysmt/physchem/atoms/protor.py:get_protor_atom_type": "MolI/molsysmt#77 adds keyword-only chemical_state and return_recorda while preserving both ordered arrays. See tests/physchem/get_atomic_radius/test_protor_report.py.",
+    "molsysmt/physchem/get_atomic_radius.py:get_atomic_radius": "MolI/molsysmt#77 adds keyword-only return_recorda for both definitions. Existing positional arguments and ordinary return values are unchanged. See tests/physchem/get_atomic_radius/test_protor_report.py.",
+    "molsysmt/build/sample_side_chain_rotamers.py:sample_side_chain_rotamers": "MolI/molsysmt#77 and #738 add keyword-only radius_definition for consistent baseline and candidate scoring. See tests/build/test_sample_side_chain_rotamers.py.",
     "molsysmt/form/molsysmt_MolSys/to_mdtraj_Topology.py:to_mdtraj_Topology": "MolI/molsysmt#29 adds keyword-only structure_indices and chemical_state after skip_digestion. The default is still the reference state. See tests/conversion_truth/test_reference_and_state_projection.py.",
     "molsysmt/form/molsysmt_MolSys/to_mdtraj_Trajectory.py:to_mdtraj_Trajectory": "MolI/molsysmt#29 adds keyword-only chemical_state with the reference default. See tests/conversion_truth/test_reference_and_state_projection.py.",
     "molsysmt/form/file_mol2/to_openmm_Topology.py:to_openmm_Topology": "MolI/molsysmt#29 adds keyword-only structure_indices after the existing positional arguments so MOL2 topology routes validate the structure axis. Guarded by tests/form/file_mol2/test_external_exports.py.",

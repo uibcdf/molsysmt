@@ -2,10 +2,19 @@
 
 ## Resume from here
 
+[ProtOr #77](pending_proposals/protor_radii_types_and_provenance_in_one_evaluation.md)
+now supports a combined assignment and heavy-atom scoring. Recheck past
+NME methyl assignments, ambiguous nonprotein names and inputs without
+group names. A local comparison of both OpenCASTp profiles passed on
+181L. Independent reception remains pending. TIMs confirmed
+[the separate OpenMM exception inspection](https://git.uibcdf.org/MolI/molsysmt/issues/745)
+on the previous 27 models and three human structures. The energy
+diagnostic remains separate.
+
 The [14 December development check](development_plan_0_24_0.md#linux-development-check-on-14-december-2026)
 accounts for every selected test, including targeted repeats of the 15
 failures. Retain the distinction between a development result and a full
-run on a single revision. For [#745](https://git.uibcdf.org/MolI/molsysmt/issues/745),
+run on a single revision. When using [#745](https://git.uibcdf.org/MolI/molsysmt/issues/745),
 verify the [OpenMM pair inventories](../tests/molecular_mechanics/test_non_bonded_pair_parameters.py)
 on the prepared atoms before using them in a steric screen. An unassessed
 model cannot certify that a pair has ordinary parameters.

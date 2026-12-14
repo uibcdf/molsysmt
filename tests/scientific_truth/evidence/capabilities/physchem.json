@@ -20,6 +20,12 @@
         "test": "tests/scientific_truth/physchem/test_reference_properties.py::test_protor_radii_match_typed_alanine_heavy_atoms",
         "oracle": "Published ProtOr typed radii independently assigned to the N, CA, C, O, and CB heavy atoms of alanine.",
         "tolerance": "float64_kernel_atol"
+      },
+      {
+        "class": "versioned-reference",
+        "test": "tests/scientific_truth/physchem/test_reference_properties.py::test_protor_vdw_table_for_thirteen_sites",
+        "oracle": "Thirteen protein sites with independently assigned heavy-atom types and radii in nm from Tsai et al. (1999), Table 2, DOI 10.1006/jmbi.1999.2829.",
+        "tolerance": "float64_kernel_atol"
       }
     ],
     "gap": null

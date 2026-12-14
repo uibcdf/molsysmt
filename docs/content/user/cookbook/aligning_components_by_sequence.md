@@ -203,6 +203,21 @@ subsequent selection even when the witness list is empty. A missing radius
 makes coverage partial. The calling protocol decides which groups to inspect
 and how much overlap is acceptable.
 
+Repeat the geometry check with implicit hydrogen volumes for each heavy
+atom. Match the evaluated domain before interpreting a difference in counts.
+
+```python
+typed_screen = msm.structure.get_steric_overlaps(
+    pair, list(range(n)), list(range(n, 2*n)), radius_definition="protor",
+    include_hydrogens=False, overlap_threshold="0.4 angstrom", max_witnesses=0,
+)
+assert typed_screen["n_pairs_evaluated"] == screen["n_pairs_evaluated"]
+assert typed_screen["radius_assignment"]["n_atoms"] == 2 * len(screen["selection"])
+```
+
+Pass the same `radius_definition` when ranking rotamers under that convention.
+The following example uses the elemental default throughout.
+
 ## Inspect alternative side chains
 
 Supply a whole Cartesian structure with the interacting groups present.

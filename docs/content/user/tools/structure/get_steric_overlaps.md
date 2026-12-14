@@ -2,7 +2,7 @@
 # Measure steric overlaps
 
 {func}`molsysmt.structure.get_steric_overlaps` measures the sum of two
-elemental van der Waals radii minus the distance, in nm. Positive values
+atomic radii minus the distance, in nm. The default uses elemental van der Waals radii. Positive values
 mean that the spheres intersect. Choose a threshold for your own question.
 
 At the same 3.00 Å separation, {func}`molsysmt.structure.get_contacts`
@@ -66,6 +66,35 @@ Cartesian positions as supplied. The report records `radius_definition`,
 `radii_nm_by_element` and `length_unit` (nm). The default `hydrogen_model`
 is `as_supplied`. Setting `include_hydrogens=False` removes H, D and T before
 forming pairs and records `heavy_atoms_only`.
+
+## Compare protein radii
+
+Use the same structure, atom selections and exclusions to isolate the effect
+of changing the radius definition. Use heavy atoms for ProtOr. A request to
+score explicit H, D or T with implicit hydrogen volumes raises an error.
+
+```python
+typed = msm.structure.get_steric_overlaps(
+    system, 'group_index == 1', 'group_index == 2',
+    radius_definition="protor", include_hydrogens=False,
+    exclude_bonded_within=3, overlap_threshold="0.4 angstrom", max_witnesses=0,
+)
+assignment = typed["radius_assignment"]
+assert typed["selection"] == report["selection"]
+assert typed["selection_2"] == report["selection_2"]
+assert assignment["atom_indices"] == sorted(set(typed["selection"] + typed["selection_2"]))
+assert assignment["n_atoms"] == assignment["source_counts"]["typed"]
+```
+
+The [ProtOr van der Waals table](https://doi.org/10.1006/jmbi.1999.2829)
+assigns different radii to different carbon sites. For this option
+`radii_nm_by_element` is empty. Use the aligned `radii_nm`, `protor_types`,
+`typing_provenance` and `radius_sources` from the
+{ref}`radius lookup <Tutorial_Get_atomic_radius>`. Elemental approximations
+contribute to the score. Unsupported values and placeholders remain
+unassessed even if the lookup includes a default value. The threshold is a
+user choice. Matching thresholds need not imply the same severity under
+different models. No special hydrogen-bond radii are applied.
 
 ## Read coverage before interpreting the witnesses
 

@@ -17,7 +17,7 @@ from molsysmt._recorda import (
     record_selection,
     recorded_call,
 )
-from molsysmt.structure._steric import StericScreen
+from molsysmt.structure._steric import StericScreen, radius_receipt
 
 from . import _complete_side_chains as sites
 from . import _side_chain_rotamers as library
@@ -50,6 +50,7 @@ def _finish(report, systems, status):
                 "status",
                 "method",
                 "move_existing",
+                "radius_definition",
                 "max_attempts",
                 "max_candidates",
                 "attempts",
@@ -63,6 +64,8 @@ def _finish(report, systems, status):
                 "rotamer_reference_sha256",
             )
         }
+        if report["baseline"] and "radius_assignment" in report["baseline"]:
+            facts["radius_assignment"] = radius_receipt(report["baseline"])
         candidates = report["candidates"][:8]
         for key, pose in [
             ("baseline", report["baseline"]),
@@ -127,6 +130,7 @@ def sample_side_chain_rotamers(
     move_existing=False,
     max_attempts=32,
     max_candidates=3,
+    radius_definition="vdw",
     overlap_threshold="0.04 nm",
     include_hydrogens=False,
     max_witnesses=20,
@@ -147,6 +151,9 @@ def sample_side_chain_rotamers(
         Positive bound on combinations examined in addition to the baseline.
     max_candidates : int, default=3
         Positive bound on retained alternatives, ranked by overlap count and peak.
+    radius_definition : str, default='vdw'
+        Rank using elemental 'vdw' or implicit-hydrogen 'protor' radii.
+        For ProtOr, keep include_hydrogens=False when hydrogen atoms are present.
     overlap_threshold : quantity or str, default='0.04 nm'
         Inclusive signed overlap used for both the baseline and trial poses.
     include_hydrogens : bool, default=False
@@ -228,6 +235,7 @@ def sample_side_chain_rotamers(
         schema="molsysmt.side_chain_rotamers/1",
         group_indices=group_indices,
         method="top8000_fixed_backbone",
+        radius_definition=radius_definition,
         ranking=["n_overlaps", "peak_among_hits_nm", "attempt"],
         move_existing=move_existing,
         max_attempts=max_attempts,
@@ -288,7 +296,7 @@ def sample_side_chain_rotamers(
         selected,
         "all",
         structure_index=0,
-        radius_definition="vdw",
+        radius_definition=radius_definition,
         overlap_threshold=overlap_threshold,
         exclude_bonded_within=3,
         excluded_pairs=[],

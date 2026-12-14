@@ -362,3 +362,39 @@ def test_unsupported_levels_reject_before_interpreting_invalid_selection(
         view.export_state() == state
         and view.addons.molsysmt.get_sync_status() == status
     )
+
+
+def test_bound_protor_report_and_journal_match_native_selection(
+    view, tmp_path, monkeypatch
+):
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    options = dict(selection=[7, 1, 7], chemical_state=0, return_report=True)
+    tools = view.addons.molsysmt.physchem
+    out, operation = tools.get_protor_vdw_radius(**options, return_recorda=True)
+    reference = msm.physchem.get_protor_vdw_radius(view.molsys, **options)
+    same(out["radii"], reference["radii"])
+    assert out["report"] == reference["report"]
+    assert (
+        operation.operations[0]["outputs"]["protor_radii"]["assignment_sha256"]
+        == out["report"]["assignment_sha256"]
+    )
+    pair, record = tools.get_protor_atom_type(
+        selection=options["selection"], chemical_state=0, return_recorda=True
+    )
+    assert pair[0].tolist() == out["report"]["protor_types"]
+    assert (
+        record.operations[0]["outputs"]["protor_axis"]["atom_indices"]
+        == options["selection"]
+    )
+    values, record = tools.get_atomic_radius(
+        selection=options["selection"], return_recorda=True
+    )
+    same(
+        values,
+        msm.physchem.get_atomic_radius(view.molsys, selection=options["selection"]),
+    )
+    assert (
+        record.operations[0]["outputs"]["radius_axis"]["atom_indices"]
+        == options["selection"]
+    )

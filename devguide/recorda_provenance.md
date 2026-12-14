@@ -54,6 +54,7 @@ capture policy for inputs, outputs and profiles.
 
 | Boundary | Profile | What the record owns |
 | --- | --- | --- |
+| `physchem.get_atomic_radius`, `physchem.get_protor_atom_type`, `physchem.get_protor_vdw_radius` | `physchem` | Selected atom indices, elemental values or ProtOr source counts, resolved native state, rule examples and the full radius assignment digest when typing supplies radii. See [atomic radii](#atomic-radii-and-steric-evidence). |
 | `structure.get_circular_statistics` | `circular_statistics` | Mean unit vector method, input angle unit, weighting flag, sample counts, effective weight sum, cancellation tolerance, status and resultant length. The mean direction is a PyUnitWizard quantity record when defined. Keep source observations and weights for replay. |
 | `convert` | `molecular_conversion` | The adapter route and resolved axes, including the source form and selected structure of a companion cell imported into PDBFixer. Resident OpenMM and MDTraj inventories record the retained axis when selected. Native PDBFixer export records the position source and counts of restored and parser-only bonds. OpenMM runtime exports record snapshot fields and object ownership. CIF evidence includes declared and inferred connectivity and the TPO reference and discrepancies when used. |
 | `extract` | `molecular_extraction` | The resolved source selections and any delegated conversion. |
@@ -273,3 +274,25 @@ python -m pytest --receptor=llm -n0 \
     tests/build/test_model_terminal_segment.py \
     tests/form/mmcif_PdbxContainers_DataContainer/test_tpo_connectivity.py
 ```
+
+## Atomic radii and steric evidence
+
+The `physchem` profile preserves ordinary results in an active session.
+For an independent call use `result, view = msm.physchem.get_protor_vdw_radius(molsys, return_report=True, return_recorda=True)`.
+With output capture enabled, compare `view.operations[0]["outputs"]["protor_radii"]`
+with `result["report"]`. The `protor_axis` and elemental `radius_axis` retain
+up to 256 positions in request order. Type-only calls record `protor_typing`
+with rule counts. Elemental lookup records `atomic_radius` in nm. On a
+native system the ProtOr lookup reports the requested state and the
+resolved chemical state index. A topology alone carries no state index.
+
+The digest covers the five columns `atom_indices`, `radii_nm`, `protor_types`,
+`typing_provenance` and `radius_sources`. Compute SHA-256 of the UTF-8 bytes
+of `json.dumps(columns, sort_keys=True, allow_nan=False)`. The journal
+retains the digest, the full counts and up to eight rows. The
+`steric_overlaps` and `side_chain_rotamers` summaries keep the same digest
+under `radius_assignment` even when a policy excludes nested operations.
+The steric report retains the full lookup on the union of effective axes.
+An unsupported default in that lookup supplies no measured overlap.
+The elemental definition remains the default and needs only one value
+per element. See the [journal checks](../tests/physchem/get_atomic_radius/test_protor_report.py).

@@ -31,6 +31,27 @@ before and after motion. The selected groups are compared with the full
 system, including each other, excluding paths of up to three stored bonds.
 The default threshold is 0.04 nm. It is a ranking setting.
 
+## Keep the same radii across proposals
+
+Set `radius_definition="protor"` to score only heavy atoms, using the
+same assignment for the input and every copy. Keep the default
+`include_hydrogens=False` for structures with explicit hydrogens. They
+still move with their parent atoms during a rotation.
+
+```python
+typed = msm.build.sample_side_chain_rotamers(
+    source, [1, 2], radius_definition="protor", move_existing=True, max_attempts=3,
+)["report"]
+assignment = typed["baseline"]["radius_assignment"]
+assert typed["candidates"]
+for candidate in typed["candidates"]:
+    assert candidate["contacts"]["radius_assignment"] == assignment
+```
+
+Read {ref}`the radius sources <Tutorial_Get_atomic_radius>` before comparing
+rankings. With Recorda output capture, the `side_chain_rotamers` summary
+includes the assignment digest and up to eight example atoms.
+
 ## Trace each change
 
 The baseline reports the rotation axes even with `max_witnesses=0` and

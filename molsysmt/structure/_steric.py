@@ -74,6 +74,15 @@ def _count(a, b):
     return a.size * b.size - common * (common + 1) // 2
 
 
+def radius_receipt(report):
+    """Keep an auditable, bounded sample of the assignment in the host operation."""
+    data = report["radius_assignment"]
+    return {
+        key: (value[:8] if isinstance(value, list) else value)
+        for key, value in data.items()
+    }
+
+
 class StericScreen:
     """Share the same radii, fixed selections and exclusions across trial poses."""
 
@@ -96,7 +105,7 @@ class StericScreen:
         syntax,
     ):
         from molsysmt.native import MolSys
-        from molsysmt.physchem import get_atomic_radius
+        from molsysmt.physchem import get_atomic_radius, get_protor_vdw_radius
         from molsysmt.physchem.atoms.radius import vdw
 
         if not isinstance(system, MolSys):
@@ -143,8 +152,14 @@ class StericScreen:
             if selection_2 is None
             else _axis(system, selection_2, "selection_2", index, syntax)
         )
-        if not include_hydrogens:
+        if not include_hydrogens or radius_definition == "protor":
             hydrogen = np.isin(self.elements, ["H", "D", "T"])
+            if include_hydrogens and (hydrogen[a].any() or hydrogen[b].any()):
+                raise ArgumentError(
+                    "include_hydrogens",
+                    caller=_CALLER,
+                    message="ProtOr includes implicit hydrogens. Set include_hydrogens=False or select heavy atoms only.",
+                )
             a, b = a[~hydrogen[a]], b[~hydrogen[b]]
         self.axes = (a, b)
         self.mobile = None
@@ -173,16 +188,36 @@ class StericScreen:
         self.n_eligible = _count(a, b) - sum(self.exclusion_counts.values())
         self.cap = max_witnesses
         self.radii = np.full(n, np.nan)
-        known = [
-            int(i) for i in np.union1d(a, b) if (vdw.get(self.elements[i]) or 0) > 0
-        ]
-        if known:
-            self.radii[known] = puw.get_value(
-                get_atomic_radius(
-                    system, selection=known, definition=radius_definition
-                ),
-                to_unit="nm",
+        axis = np.union1d(a, b)
+        by_element = {}
+        assignment = None
+        if radius_definition == "protor":
+            # The stable inventory alone supplies no state-dependent sulfur inference.
+            result = get_protor_vdw_radius(
+                system if state is not None else self.topology,
+                selection=axis,
+                chemical_state=state if state is not None else "reference",
+                return_report=True,
             )
+            assignment = result["report"]
+            for i, radius, source in zip(
+                assignment["atom_indices"],
+                assignment["radii_nm"],
+                assignment["radius_sources"],
+                strict=True,
+            ):
+                if radius > 0 and source != "unsupported":
+                    self.radii[i] = radius
+        else:
+            known = [int(i) for i in axis if (vdw.get(self.elements[i]) or 0) > 0]
+            if known:
+                self.radii[known] = puw.get_value(
+                    get_atomic_radius(
+                        system, selection=known, definition=radius_definition
+                    ),
+                    to_unit="nm",
+                )
+                by_element = {self.elements[i]: float(self.radii[i]) for i in known}
         self.settings = dict(
             schema="molsysmt.steric_overlaps/1",
             method="sum_radii_minus_distance",
@@ -192,7 +227,7 @@ class StericScreen:
             selection_2=b.tolist(),
             length_unit="nm",
             radius_definition=radius_definition,
-            radii_nm_by_element={self.elements[i]: float(self.radii[i]) for i in known},
+            radii_nm_by_element=by_element,
             overlap_threshold_nm=float(puw.get_value(overlap_threshold, to_unit="nm")),
             comparison=">=",
             comparison_tolerance_nm=1e-12,
@@ -206,6 +241,10 @@ class StericScreen:
             box_nm=None if self.box is None else self.box.tolist(),
             max_witnesses=max_witnesses,
         )
+
+        if assignment is not None:
+            self.settings["radius_assignment"] = assignment
+            self.settings["hydrogen_model"] = "implicit_protor"
 
     def _count_eligible(self, mask):
         """Count nonexcluded pairs with both endpoints in a subpopulation."""

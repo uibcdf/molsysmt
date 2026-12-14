@@ -11,7 +11,7 @@ from molsysmt._recorda import (
     recorded_call,
 )
 
-from ._steric import StericScreen
+from ._steric import StericScreen, radius_receipt
 
 _CALLER = "molsysmt.structure.get_steric_overlaps"
 
@@ -36,12 +36,15 @@ def _record(report):
             "overlapping_group_indices",
             "unassessed_atom_indices",
             "unassessed_reasons",
+            "radius_assignment",
             "excluded_pairs",
             "exception_pairs",
             "witnesses",
             "excluded_witnesses",
         }
     }
+    if "radius_assignment" in report:
+        facts["radius_assignment"] = radius_receipt(report)
     facts["mobility_specified"] = report["mobile_selection"] is not None
     for key in ("excluded_pairs", "exception_pairs", "witnesses", "excluded_witnesses"):
         facts[key] = report[key][:8]
@@ -93,7 +96,8 @@ def get_steric_overlaps(
     structure_index : int, default=0
         Source structure whose coordinates, box and state assignment apply.
     radius_definition : str, default='vdw'
-        Use the element radii from get_atomic_radius.
+        Use elemental 'vdw' or implicit-hydrogen 'protor' radii. ProtOr
+        requires heavy atoms only. Set include_hydrogens=False to filter them.
     overlap_threshold : quantity or str, default='0 nm'
         Inclusive minimum of radius sum minus distance, as a finite length.
     exclude_bonded_within : int, default=0
@@ -146,9 +150,15 @@ def get_steric_overlaps(
     separately. A nonfinite distance also leaves a pair unassessed.
     This screen does not infer bonds or evaluate energy.
 
+    For ProtOr, ``radius_assignment`` gives the complete lookup on the union
+    of both effective axes, even with no witnesses. Element approximations
+    contribute to the score. Unsupported and placeholder entries remain
+    unassessed. No single radius per element describes ProtOr.
+
     See Also
     --------
     molsysmt.physchem.get_atomic_radius
+    molsysmt.physchem.get_protor_vdw_radius
     molsysmt.structure.get_contacts
 
     Examples

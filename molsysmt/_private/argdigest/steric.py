@@ -72,7 +72,7 @@ def _depth(exclude_bonded_within, caller=None):
 
 
 def _definition(radius_definition, caller=None):
-    if isinstance(radius_definition, str) and radius_definition == "vdw":
+    if isinstance(radius_definition, str) and radius_definition in ("vdw", "protor"):
         return radius_definition
     raise ArgumentError("radius_definition", value=radius_definition, caller=caller)
 

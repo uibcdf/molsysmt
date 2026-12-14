@@ -6,6 +6,15 @@ what the source supplies. Declaration never records runtime use.
 """
 
 ARTICLES = {
+    "tsai_1999": dict(
+        doi="10.1006/jmbi.1999.2829",
+        title="The packing density in proteins: standard radii and volumes",
+        authors=["Tsai, J.", "Taylor, R.", "Chothia, C.", "Gerstein, M."],
+        year=1999,
+        journal="Journal of Molecular Biology",
+        volume="290",
+        pages="253-266",
+    ),
     "hintze_2016": dict(
         doi="10.1002/prot.25039",
         title="MolProbity's ultimate rotamer-library distributions for model validation",

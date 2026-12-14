@@ -770,6 +770,13 @@ roles in `overlapping_group_indices` for the full set of hits. Read
 `n_pairs_evaluated` alongside the excluded and unassessed counts by reason
 before interpreting zero hits.
 
+Geometric radii are derived on demand. The default `vdw` definition assigns
+one radius per element. The `protor` option uses the protein environment
+and implicit hydrogen volumes. Use `include_hydrogens=False` and inspect
+the {ref}`assignment sources <Tutorial_Get_atomic_radius>`. The atom index
+links each assignment to the input, independently of witness truncation.
+Keep the same definition for a rotamer search and its starting geometry.
+
 For a mapped OpenMM model, {func}`molsysmt.molecular_mechanics.get_non_bonded_pair_parameters`
 uses prepared atom indices even when export changes particle order. Its
 excluded pairs and modified exceptions describe the force. The radii used

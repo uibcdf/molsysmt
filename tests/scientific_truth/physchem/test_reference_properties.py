@@ -191,3 +191,40 @@ def test_openmm_charges_preserve_explicit_nonbonded_parameters(float64_kernel_at
         rtol=0.0,
         atol=float64_kernel_atol,
     )
+
+
+def test_protor_vdw_table_for_thirteen_sites(float64_kernel_atol):
+    """Compare independent protein site choices with Tsai et al. (1999), Table 2."""
+    sites = [
+        ("ALA", "C", "C3H0", 0.161),
+        ("PHE", "CZ", "C3H1", 0.176),
+        ("VAL", "CB", "C4H1", 0.188),
+        ("GLY", "CA", "C4H2", 0.188),
+        ("ALA", "CB", "C4H3", 0.188),
+        ("PRO", "N", "N3H0", 0.164),
+        ("ALA", "N", "N3H1", 0.164),
+        ("ASN", "ND2", "N3H2", 0.164),
+        ("LYS", "NZ", "N4H3", 0.164),
+        ("ALA", "O", "O1H0", 0.142),
+        ("SER", "OG", "O2H1", 0.146),
+        ("MET", "SD", "S2H0", 0.177),
+        ("CYS", "SG", "S2H1", 0.177),
+    ]
+    builder = msm.MolSysBuilder()
+    for group, atom, _, _ in sites:
+        i = builder.add_atom(atom_name=atom, atom_type=atom[0])
+        builder.add_group([i], group_name=group)
+    system = builder.build()
+    result = msm.physchem.get_protor_vdw_radius(system, return_report=True)
+    assert result["report"]["protor_types"] == [row[2] for row in sites]
+    assert result["report"]["radius_sources"] == ["typed"] * 13
+    for values in (
+        result["radii"],
+        msm.physchem.get_atomic_radius(system, definition="protor"),
+    ):
+        np.testing.assert_allclose(
+            _values(values, "nm"),
+            [row[3] for row in sites],
+            rtol=0,
+            atol=float64_kernel_atol,
+        )

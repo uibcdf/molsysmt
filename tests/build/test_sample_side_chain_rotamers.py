@@ -440,3 +440,60 @@ def test_fewer_hits_can_have_a_worse_peak():
         and row["contacts"]["max_overlap_nm"] > result["baseline"]["max_overlap_nm"]
         for row in result["candidates"]
     )
+
+
+def test_protor_one_assignment_for_baseline_and_every_copy(tmp_path, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    system = _fixture([13])
+    xyz = _xyz(system).copy()
+    with pytest.raises(ArgumentError):
+        sample(system, [1], radius_definition="protor", include_hydrogens=True)
+    result, view = sample(
+        system,
+        [1],
+        radius_definition="protor",
+        move_existing=True,
+        max_witnesses=0,
+        return_recorda=True,
+    )
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    assert (
+        sum(
+            op["name"] == "molsysmt.physchem.get_protor_vdw_radius"
+            for op in view.operations
+        )
+        == 1
+    )
+    report = result["report"]
+    facts = view.operations[0]["outputs"]["side_chain_rotamers"]
+    assert facts["radius_definition"] == report["radius_definition"] == "protor"
+    baseline = report["baseline"]["radius_assignment"]
+    assert (
+        facts["radius_assignment"]["assignment_sha256"] == baseline["assignment_sha256"]
+    )
+    assert len(facts["radius_assignment"]["atom_indices"]) == 8 < baseline["n_atoms"]
+    assert result["molecular_systems"] and report["attempts"] > 1
+    for candidate, copy in zip(
+        report["candidates"], result["molecular_systems"], strict=True
+    ):
+        actual = candidate["contacts"]
+        assert actual["radius_assignment"] == baseline
+        check = msm.structure.get_steric_overlaps(
+            copy,
+            selection="group_index==1",
+            selection_2="all",
+            radius_definition="protor",
+            include_hydrogens=False,
+            exclude_bonded_within=3,
+            overlap_threshold="0.04 nm",
+            max_witnesses=0,
+        )
+        for field in [
+            "n_pairs_evaluated",
+            "n_overlaps",
+            "max_overlap_nm",
+            "overlapping_group_indices",
+        ]:
+            assert actual[field] == check[field]
+    np.testing.assert_array_equal(_xyz(system), xyz)
