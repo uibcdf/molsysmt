@@ -670,6 +670,43 @@ separately. H5MSM remains the complete archive for chemical states, preparation
 history and named interaction analyses. See {ref}`Structures YAML
 <Tutorial_Form_file_structures_yaml>` for reading older snapshots.
 
+## Preserving measurements during terminal repair
+
+For a one-state native peptide with missing terminal atoms, request the
+observations you need. The default intersection policy can drop these fields
+when the atom inventory expands.
+
+```python
+import numpy as np
+import molsysmt as msm
+
+policy = {"occupancy": "preserve", "b_factor": "preserve"}
+result = msm.build.add_missing_terminal_cappings(
+    peptide, attribute_policy=policy, return_report=True
+)
+out, report = result["molecular_system"], result["report"]
+kept = report["source_to_output_atom_indices"]
+added = report["generated_atom_indices"]
+for name in policy:
+    if report["structural_attributes"][name]["status"] == "absent":
+        continue
+    before = getattr(peptide.structures, name)
+    after = getattr(out.structures, name)
+    if name == "b_factor":
+        before = msm.pyunitwizard.get_value(before, to_unit="nm**2")
+        after = msm.pyunitwizard.get_value(after, to_unit="nm**2")
+    np.testing.assert_array_equal(after[:, kept], before)
+    assert np.isnan(after[:, added]).all()
+```
+
+Use the same policy for hydrogen addition. For OpenMM pH placement on a
+single structure and state, the retained indices are under
+`report["atom_map"]["source_to_output_atom_indices"]` and new sites under
+`report["generated_output_atom_indices"]`. This projects observations onto
+the returned native system. To retain the input's bond assignments use the
+parent map and `add_terminal_atoms` on the input. Interpret the B-factor
+column according to its origin. A confidence score remains a prediction.
+
 ## Preparing a bounded observed peptide
 
 The pinned 1QKU receptor control uses label chain A. Residues with IDs 301–303

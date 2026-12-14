@@ -46,7 +46,9 @@ def capture_source(molecular_system, modeller):
     return keys
 
 
-def report(molecular_system, output, modeller, source_keys, variants, pH, placement_policy):
+def report(
+    molecular_system, output, modeller, source_keys, variants, pH, placement_policy
+):
     """Map fixed retained atoms and record each added hydrogen's bonded parent."""
     from openmm import version
     from openmm.app.element import hydrogen
@@ -130,3 +132,24 @@ def report(molecular_system, output, modeller, source_keys, variants, pH, placem
         parameters={"pH": float(pH), "variants": "automatic"},
         software={"molsysmt": __version__, "openmm": version.version},
     )
+
+
+def project_observations(source, output, report, policy):
+    """Restore requested observations only after proving retained atom identity."""
+    from molsysmt.native._atom_attribute_projection import (
+        measurement_coverage,
+        project_partial_atom_attribute,
+    )
+
+    fields = source.structures._frame_payload()
+    mapping = report["atom_map"]
+    for name in policy:
+        if fields[name] is not None:
+            projected = project_partial_atom_attribute(
+                fields[name],
+                mapping["n_output_atoms"],
+                mapping["source_to_output_atom_indices"],
+            )
+            setattr(output.structures, name, projected)
+    report["parameters"]["attribute_policy"] = dict(policy)
+    report["structural_attributes"] = measurement_coverage(output.structures)

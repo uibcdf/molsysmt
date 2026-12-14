@@ -763,3 +763,19 @@ def test_excess_existing_hydrogens_are_rejected_without_removal():
         hydrogenate(source)
     pd.testing.assert_frame_equal(source.topology.atoms, before)
     assert source.get_n_atoms() == 6
+
+
+def test_fixed_state_keeps_measured_zero_and_missing_generated_sites():
+    source = prepared("C", [[0, 0, 0]])
+    source.structures.occupancy = np.array([[0.0]])
+    result = hydrogenate(
+        source, attribute_policy={"occupancy": "preserve", "b_factor": "preserve"}
+    )
+    item = result["molecular_system"]
+    np.testing.assert_array_equal(
+        item.structures.occupancy, [[0.0, np.nan, np.nan, np.nan, np.nan]]
+    )
+    assert item.structures.b_factor is None
+    assert result["report"]["structural_attributes"]["occupancy"] == dict(
+        status="partial", n_missing_entries=4
+    )

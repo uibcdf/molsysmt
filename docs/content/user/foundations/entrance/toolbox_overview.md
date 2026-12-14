@@ -54,6 +54,11 @@ Preparation can retain operation-scoped evidence and atom correspondences in
 contract: an added population, a neutralizing population and an approximate
 concentration are distinct requests. A stored chemical charge, a force-field
 charge and a tabulated pH reference are distinct sources of evidence.
+Native heavy-atom and terminal repair and supported hydrogen placement can
+retain occupancy and B factors by atom map. Request each field explicitly
+with `attribute_policy`. Generated sites have missing values. Source values
+keep their original meaning, including prediction scores stored in that column.
+
 - **Key Operations**: `editable`, `get_missing_heavy_atoms`, `add_missing_heavy_atoms`, `get_missing_terminal_cappings`, `add_missing_terminal_cappings`, `add_missing_hydrogens`, `solvate`, `mutate`.
 - **Philosophy**: Modular construction and repair with explicit prerequisites. Operations combine native tools and lazily loaded optional engines according to their supported method; successful local repair does not certify complete chemical preparation.
 - **Terminal completion** records inferred covalent links and keeps the edited

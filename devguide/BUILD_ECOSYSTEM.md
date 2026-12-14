@@ -327,9 +327,17 @@ indices. The shared `_assemble_expanded_molsys` retains named interaction
 definitions and remapped source axes, clearing all occurrences and evaluated
 coverage for recalculation. Structural attributes and force-field atom parameters
 without new values are reported as dropped; global mechanical settings remain.
-The heavy-atom tool's keyword-only `attribute_policy='strict'` rejects that loss
-transactionally. Terminal insertion keeps reported intersection behavior.
-PDBFixer does not support this strict option or inherit these native guarantees.
+Both heavy-atom repair and terminal completion accept
+`attribute_policy="strict"` to reject a loss before publishing the result.
+They also accept `{"occupancy": "preserve", "b_factor": "preserve"}` or either
+entry alone. Preserve each present observation on the retained source rows.
+The expanded bond map includes generated sites. Only its retained subset
+can index the observations. Generated sites get NaN. Entirely absent
+columns remain absent. The same policy must reach the initial repair and
+all subsequent capping stages. A foreign input requires a native report
+result. PDBFixer supports intersection only.
+[Coverage and H5MSM controls](../tests/build/add_missing_terminal_cappings/test_preserve_observations.py)
+check insertion, reordering, pre-existing missing entries and genuine zeros.
 These corrections are guarded under uibcdf/molsysmt#321 and #322.
 
 **PDBFixer engine**: delegates to `pdbfixer.findMissingAtoms` +
@@ -375,6 +383,17 @@ remain unknown. See the [terminal and hydrogen-bond controls](../tests/build/add
 
 ### `build.add_missing_hydrogens`
 
+Observation preservation under [#633](https://git.uibcdf.org/MolI/molsysmt/issues/633)
+uses the native atom expansion or the RDKit fixed-state attachment.
+For OpenMM pH placement the input must be native with one structure and one
+chemical state. Always validate the pre- and post-engine atom axes before
+projecting either requested field, including when the caller omits the report.
+The native output carries the projected observations on the OpenMM-derived
+inventory. Native bond evidence requires separate projection of generated
+positions and parents through `add_terminal_atoms`. The temporary Modeller
+has no occupancy or B-factor store. PDBFixer stays outside this option.
+See [OpenMM lineage](../tests/build/add_missing_hydrogens/test_openmm_lineage.py).
+
 **Native engine** (`engine='MolSysMT'`): uses the amino-acid topology database
 (`data/databases/amino_acids/`) to enumerate expected hydrogen names per
 residue via `get_expected_hydrogens(pH=pH, ...)`, identifies missing ones by
@@ -399,6 +418,30 @@ The native engine uses fixed pKa thresholds. PDBFixer/OpenMM use their own
 template-based placement behavior for the requested pH. Neither route should be
 described as an environment-dependent pKa calculation, and parity must be tested
 for each claimed residue state.
+
+#### Receiving control for retained observations
+
+On 14 December 2026, replay the three v1 ModelCIF inputs pinned by TIMs in
+`devguide/evidence/verificar_terminales_2026_12_14.py`. The first two use the
+Sabueso capture in `panel_build_target_actualizado_2026-12-11.tar.gz` and the
+third uses the extended capture in `preparacion_panel_2026-12-11.tar.gz`.
+Check the source digests before reading. Use the groups identified by
+`get_missing_terminal_cappings`, request both fields and the native report,
+then repeat the policy for OpenMM pH 7.4 with `random_seed=744`.
+Compare retained coordinates, occupancy and the field stored as a B factor
+in nm² by the respective source-to-output atom maps before and after H5MSM
+storage. Check the original interpretation of confidence values separately.
+
+| ModelCIF | Source atoms | OXT added | H added | Missing entries per field after H |
+| --- | ---: | ---: | ---: | ---: |
+| AF-0000000066251624 | 3954 | 2 | 3966 | 3968 |
+| AF-0000000066251623 | 3888 | 2 | 3874 | 3876 |
+| AF-0000000073781266 | 3920 | 2 | 3944 | 3946 |
+
+Every retained value matched exactly. Each new site had a missing value in
+both fields. No bond lacked a type. These checks cover placement and storage
+without minimization. They establish neither a protein preparation criterion
+nor the preservation of all native chemistry by an external topology.
 
 ### `build.solvate`
 

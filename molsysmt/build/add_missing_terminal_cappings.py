@@ -66,10 +66,14 @@ def add_missing_terminal_cappings(
         requests follow its own reconstruction rules.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
-    attribute_policy : {'intersection', 'strict'}, default='intersection'
+    attribute_policy : str or dict, default='intersection'
         Native atom-expansion policy. Intersection drops unsupported structural
         fields and force-field atom parameters with diagnostics; strict rejects
         those losses before publishing a result. PDBFixer supports intersection.
+        With a native result, {'occupancy': 'preserve', 'b_factor': 'preserve'}
+        carries either or both requested source fields by atom map. Generated
+        sites receive NaN. Absent fields remain absent. Unlisted fields use
+        intersection. For other input forms, request return_report=True.
     return_report : bool, default=False
         Return a native molecular_system/report dictionary with exact int64
         source/output maps, generated atoms, introduced bonds, stage-local
@@ -230,7 +234,7 @@ def add_missing_terminal_cappings(
         from molsysmt._private.smonitor import NotImplementedMethodError
 
         raise NotImplementedMethodError(
-            method="external terminal completion with exact report or strict attribute policy",
+            method="external terminal completion with an exact report or a custom attribute policy",
             caller="molsysmt.build.add_missing_terminal_cappings",
         )
 
@@ -264,6 +268,17 @@ def add_missing_terminal_cappings(
 
     output_molecular_system = None
     form_in = get_form(molecular_system)
+    if (
+        isinstance(attribute_policy, dict)
+        and not return_report
+        and form_in != "molsysmt.MolSys"
+    ):
+        raise ArgumentError(
+            "attribute_policy",
+            value=attribute_policy,
+            caller="molsysmt.build.add_missing_terminal_cappings",
+            message="Preserving atom observations requires a native MolSys result. Request return_report=True.",
+        )
 
     if engine == "PDBFixer":
         from molsysmt.basic import convert, get, has_attribute, select, set
@@ -527,6 +542,7 @@ def add_missing_terminal_cappings(
                         ].connectivity_completeness,
                         n_unassessed=len(report["unassessed"]),
                         dropped_attributes=report["dropped_attributes"],
+                        structural_attributes=report["structural_attributes"],
                     )
                 if return_report:
                     return result

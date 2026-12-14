@@ -67,7 +67,9 @@ capture policy for inputs, outputs and profiles.
 | `build.make_bioassembly` | `molecular_preparation` | The assembly identifier, selected structures and chains, bounded transforms and source/output chain copies. The native report carries full atom maps. |
 | `build.add_missing_residues` | `molecular_preparation` | Source insertion sites, template references, atom counts, junction summary and measurement coverage. The native report carries maps and geometry. |
 | `build.model_terminal_segment` | `molecular_preparation` | Insertion site, flank and compact source labels, fit RMSD, cutoff, attempt budget, count, stopping reason and rotamer library hash when used. Summaries cover the first 16 attempts and first 16 rotamer choices per attempt. All candidate coordinates, contact pairs and geometry stay in the native result. |
-| `build.add_missing_hydrogens` | `molecular_preparation` | OpenMM pH, version, number of added atoms and effective placement policy. The native report carries hydrogen indices, parent atom maps and selected variants. |
+| `build.add_missing_heavy_atoms` | `molecular_preparation` | Engine, native selection, requested side-chain method, rotamer use, generated atoms, unassessed count and measured fields. |
+| `build.add_missing_terminal_cappings` | `molecular_preparation` | Terminal request, selected source atoms, effective reconstruction, generated atoms, bond evidence, losses and measurement coverage. |
+| `build.add_missing_hydrogens` | `molecular_preparation` | OpenMM pH, version, number of added atoms and effective placement policy. Preservation records the engine, policy and measurement coverage. The native report carries hydrogen indices, parent atom maps and selected variants. |
 
 The [preparation coverage assessment](development_plan_0_24_0.md#preparation-coverage)
 tracks the next proposed boundaries. The
@@ -108,6 +110,18 @@ Modeller or Trajectory, `chemical_state_projection` gives the requested policy,
 resolved index and number of states. Compare this index with the conversion
 report. A state chosen for export does not establish a missing association in
 the input. See the [recorded controls](../tests/conversion_truth/test_reference_and_state_projection.py).
+
+### Checking preserved observations
+
+The native `heavy_atom_completion` and `terminal_completion` outputs include
+`structural_attributes`. Compare the coverage against the scientific report.
+Heavy-atom records also give the selected source groups, the number of
+generated atoms, unassessed groups and whether the rotamer screen ran.
+With preservation enabled, `hydrogen_observations` identifies the effective
+engine, policy and resulting coverage. Missing entries count all structure
+and atom positions, including pre-existing gaps. Absent fields report a
+null count. Keep incoming confidence metadata distinct from experimental
+measurements. Use the original source documentation for interpretation.
 
 ### Checking terminal completion
 

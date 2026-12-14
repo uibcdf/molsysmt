@@ -32,7 +32,7 @@ def cpu_platform():
     return platform
 
 
-def _check_atom_map(source, result):
+def _check_atom_map(source, result, *, attribute_policy=None):
     output, report = result["molecular_system"], result["report"]
     atom_map = report["atom_map"]
     retained = atom_map["source_to_output_atom_indices"]
@@ -50,7 +50,10 @@ def _check_atom_map(source, result):
     bonds = set(map(tuple, msm.get(output, bonded_atom_pairs=True)))
     for child, parent in zip(generated, report["generated_parent_output_atom_indices"]):
         assert tuple(sorted([child, parent])) in bonds
-    assert report["parameters"] == {"pH": 7.4, "variants": "automatic"}
+    expected = {"pH": 7.4, "variants": "automatic"}
+    if attribute_policy is not None:
+        expected["attribute_policy"] = attribute_policy
+    assert report["parameters"] == expected
     assert report["source_structure_indices"].tolist() == [0]
     return output, atom_map
 
@@ -59,7 +62,9 @@ def test_seeded_openmm_placement_is_local_and_reproducible(
     heavy_peptide, cpu_platform, monkeypatch
 ):
     source = heavy_peptide
-    source_coordinates = puw.get_value(source.structures.coordinates, to_unit="nm").copy()
+    source_coordinates = puw.get_value(
+        source.structures.coordinates, to_unit="nm"
+    ).copy()
     default = msm.build.add_missing_hydrogens(source, return_report=True)["report"]
     assert default["placement_policy"] == {
         "method": "openmm_default",
@@ -80,17 +85,23 @@ def test_seeded_openmm_placement_is_local_and_reproducible(
     monkeypatch.setattr(random, "random", reject_global_random)
     monkeypatch.setattr(np.random, "seed", reject_global_random)
 
-    baseline = msm.build.add_missing_hydrogens(source, random_seed=17, return_report=True)
+    baseline = msm.build.add_missing_hydrogens(
+        source, random_seed=17, return_report=True
+    )
     ready = Barrier(3)
 
     def place(seed):
         ready.wait(timeout=10)
-        return msm.build.add_missing_hydrogens(source, random_seed=seed, return_report=True)
+        return msm.build.add_missing_hydrogens(
+            source, random_seed=seed, return_report=True
+        )
 
     with ThreadPoolExecutor(max_workers=3) as executor:
         first, other, second = executor.map(place, (17, 18, 17))
     positions = []
-    for hit, seed in zip((baseline, first, other, second), (17, 17, 18, 17), strict=True):
+    for hit, seed in zip(
+        (baseline, first, other, second), (17, 17, 18, 17), strict=True
+    ):
         output, atom_map = _check_atom_map(source, hit)
         report = hit["report"]
         generated = report["generated_output_atom_indices"]
@@ -127,7 +138,9 @@ def test_seeded_openmm_placement_is_local_and_reproducible(
     } == cpu_defaults
 
 
-def test_seeded_openmm_placement_records_effective_policy(heavy_peptide, cpu_platform, tmp_path):
+def test_seeded_openmm_placement_records_effective_policy(
+    heavy_peptide, cpu_platform, tmp_path
+):
     recorda = pytest.importorskip("recorda")
     if not hasattr(recorda, "call"):
         pytest.skip("The Recorda development API is required.")
@@ -146,7 +159,9 @@ def test_seeded_openmm_placement_records_effective_policy(heavy_peptide, cpu_pla
         "n_added_atoms": len(report["generated_output_atom_indices"]),
     }
     policy = recorda.CapturePolicy(profiles=["molecular_preparation"], outputs=False)
-    with recorda.session("limited", path=tmp_path / "limited.jsonl", capture_policy=policy):
+    with recorda.session(
+        "limited", path=tmp_path / "limited.jsonl", capture_policy=policy
+    ):
         placed, limited = msm.build.add_missing_hydrogens(
             heavy_peptide, random_seed=0, return_recorda=True
         )
@@ -165,7 +180,11 @@ def test_placement_seed_requires_nonnegative_integer_and_openmm_ph(heavy_peptide
         msm.build.add_missing_hydrogens(heavy_peptide, engine="PDBFixer", random_seed=0)
     with pytest.raises(ArgumentError, match="requires OpenMM in pH mode"):
         msm.build.add_missing_hydrogens(
-            heavy_peptide, pH=None, engine="RDKit", mode="fixed_chemical_state", random_seed=0
+            heavy_peptide,
+            pH=None,
+            engine="RDKit",
+            mode="fixed_chemical_state",
+            random_seed=0,
         )
 
 
@@ -214,3 +233,69 @@ def test_openmm_lineage_reordered_repeated_ids_and_noop():
     )
     with pytest.raises(ArgumentError, match="pH reports require OpenMM"):
         msm.build.add_missing_hydrogens(source, engine="MolSysMT", return_report=True)
+
+
+@pytest.mark.parametrize("with_report", [False, True])
+def test_openmm_projects_only_original_measurements_after_validating_map(
+    heavy_peptide, cpu_platform, tmp_path, monkeypatch, with_report
+):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path / "journal"))
+    source = heavy_peptide
+    values = np.arange(source.get_n_atoms(), dtype=float)[None, :]
+    values[0, 2] = np.nan
+    source.structures.b_factor = puw.quantity(values, "angstrom**2")
+    source.structures.occupancy = values / 100
+    before = puw.get_value(source.structures.b_factor, to_unit="nm**2").copy()
+    policy = {"occupancy": "preserve", "b_factor": "preserve"}
+    result, view = msm.build.add_missing_hydrogens(
+        source,
+        engine="OpenMM",
+        attribute_policy=policy,
+        return_report=with_report,
+        random_seed=744,
+        return_recorda=True,
+    )
+    out = result["molecular_system"] if with_report else result
+    kept = np.flatnonzero(out.topology.atoms.atom_type != "H")
+    new = np.flatnonzero(out.topology.atoms.atom_type == "H")
+    assert new.size and (kept != np.arange(len(kept))).any()
+    coverage = recorda.inspect_operation(
+        view.journal_path, view.operation_id
+    ).operations[0]["outputs"]["hydrogen_observations"]
+    assert coverage["attribute_policy"] == policy
+    for name in policy:
+        assert coverage["structural_attributes"][name] == dict(
+            status="partial", n_missing_entries=len(new) + 1
+        )
+    if with_report:
+        _check_atom_map(source, result, attribute_policy=policy)
+        assert (
+            result["report"]["structural_attributes"]
+            == coverage["structural_attributes"]
+        )
+        assert result["report"]["parameters"]["attribute_policy"] == policy
+    for item in (
+        out,
+        msm.convert(msm.convert(out, to_form=str(tmp_path / "ph.h5msm"))),
+    ):
+        b = puw.get_value(item.structures.b_factor, to_unit="nm**2")
+        np.testing.assert_array_equal(b[:, kept], before)
+        np.testing.assert_array_equal(item.structures.occupancy[:, kept], values / 100)
+        assert np.isnan(b[:, new]).all()
+        assert np.isnan(item.structures.occupancy[:, new]).all()
+    np.testing.assert_array_equal(
+        puw.get_value(source.structures.b_factor, to_unit="nm**2"), before
+    )
+
+
+def test_partial_observations_need_a_verifiable_map(heavy_peptide):
+    policy = {"occupancy": "preserve"}
+    for engine, source in (
+        ("PDBFixer", heavy_peptide),
+        ("OpenMM", msm.extract(heavy_peptide, structure_indices=[0, 0])),
+    ):
+        with pytest.raises(ArgumentError):
+            msm.build.add_missing_hydrogens(
+                source, engine=engine, attribute_policy=policy
+            )

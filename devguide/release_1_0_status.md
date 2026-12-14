@@ -12,7 +12,13 @@ also need the reference neighbors to follow the ordered endpoints.
 left known covalent relationships untyped, blocking hydrogen-bond analysis.
 The [native controls](../tests/build/add_missing_terminal_cappings/test_covalent_placement.py) check
 OXT, terminal hydrogen atoms, ACE/NME, H5MSM and unrelated unknown bonds.
-Previously saved graphs require separate review.
+TIMs confirmed `f9b3ff01d` against three archived ModelCIF inputs with
+two generated OXT sites each. Previously saved graphs require separate review.
+
+The separate [#633 projection](https://git.uibcdf.org/MolI/molsysmt/issues/633)
+retains requested occupancies and B factors through native terminal repair
+and verified hydrogen addition. Check the [retained atom controls](../tests/build/add_missing_terminal_cappings/test_preserve_observations.py)
+before relying on any measurement after a change of atom inventory.
 
 The [post-0.24.0 work plan](development_plan_0_24_0.md) tracks current
 development separately from the deferred 1.0 review. On 11 December 2026

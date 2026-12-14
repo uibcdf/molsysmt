@@ -108,6 +108,7 @@ class Reconstruction:
         from molsysmt import __version__
         from molsysmt._private.preparation_history import append_report
         from molsysmt._private.smonitor import StructuralInconsistencyError
+        from molsysmt.native._atom_attribute_projection import measurement_coverage
 
         states = output.chemical_states
         if states is None or states.n_chemical_states != 1:
@@ -162,6 +163,7 @@ class Reconstruction:
                     for name in step["invalidated_interactions"]
                 }
             ),
+            structural_attributes=measurement_coverage(output.structures),
             steps=deepcopy(self.steps),
             unassessed=deepcopy(self.unassessed),
             complete_chemical_state_assigned=False,

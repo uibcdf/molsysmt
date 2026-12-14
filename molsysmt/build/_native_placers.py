@@ -405,11 +405,12 @@ def append_atoms_to_molsys(
         new_bonds = _remap_bond_atom_indices(new_bonds, old_to_new)
     new_states._set_chemical_state_bonds(new_bonds)
 
-    # --- Assemble new MolSys ---
+    # Generated rows participate in bond remapping but have no source observation.
+    retained = {old: new for old, new in old_to_new.items() if old < n_orig}
     new_structures = carry_structures_through_atom_change(
         structs,
         new_all_coords,
-        old_to_new,
+        retained,
         caller="molsysmt.build._native_placers.append_atoms_to_molsys",
         attribute_policy=attribute_policy,
     )
@@ -418,14 +419,14 @@ def append_atoms_to_molsys(
         native_molsys,
         new_topo,
         new_structures,
-        {old: new for old, new in old_to_new.items() if old < n_orig},
+        retained,
         new_states,
     )
     if return_report:
         from molsysmt._private.reconstruction import expansion
 
         pairs = [(old_to_new[int(b[0])], old_to_new[int(b[1])]) for b in new_bonds_info]
-        return output, expansion(native_molsys, output, old_to_new, pairs)
+        return output, expansion(native_molsys, output, retained, pairs)
     return output
 
 

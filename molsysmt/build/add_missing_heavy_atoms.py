@@ -1,7 +1,14 @@
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import NotImplementedMethodError
+from molsysmt._recorda import (
+    captures_outputs,
+    record_execution,
+    record_selection,
+    recorded_call,
+)
 
 
+@recorded_call("molsysmt.build.add_missing_heavy_atoms", "molecular_preparation")
 @arg_digest()
 def add_missing_heavy_atoms(
     molecular_system,
@@ -13,6 +20,7 @@ def add_missing_heavy_atoms(
     attribute_policy="intersection",
     return_report=False,
     side_chain_method=None,
+    return_recorda=False,
 ):
     """
     Adding missing non-hydrogen atoms to a molecular system.
@@ -37,10 +45,14 @@ def add_missing_heavy_atoms(
         PDBFixer delegates reconstruction to the optional external library.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
-    attribute_policy : {'intersection', 'strict'}, default='intersection'
+    attribute_policy : str or dict, default='intersection'
         Keyword-only native-engine policy for attributes without values for
         added atoms. Intersection drops them with a diagnostic; strict fails
         without changing the source. PDBFixer supports only intersection here.
+        With a native result, {'occupancy': 'preserve', 'b_factor': 'preserve'}
+        carries either or both requested source fields by atom map. Generated
+        sites receive NaN. Absent fields remain absent. Unlisted fields use
+        intersection. For other input forms, request return_report=True.
     return_report : bool, default=False
         With the native engine, return a molecular_system/report dictionary.
         The detached heavy_atom_completion@1 report contains exact atom maps,
@@ -53,12 +65,15 @@ def add_missing_heavy_atoms(
         heavy atoms in supported standard residues, including single-atom
         gaps in proline. It requires an observed backbone and one chemical
         state. None uses bounded local placement for all selected groups.
+    return_recorda : bool, default=False
+        Return the usual result together with its Recorda operation record.
 
     Returns
     -------
-    molecular system or dict
+    molecular system, dict or tuple
         A molecular system with the missing heavy atoms added, in the same form
         as the input. With return_report=True, a molecular_system/report dictionary.
+        With return_recorda=True, the first tuple item is that usual result.
 
 
     Raises
@@ -203,6 +218,19 @@ def add_missing_heavy_atoms(
 
     output_molecular_system = None
     form_in = get_form(molecular_system)
+    if (
+        isinstance(attribute_policy, dict)
+        and not return_report
+        and form_in != "molsysmt.MolSys"
+    ):
+        from molsysmt._private.smonitor import ArgumentError
+
+        raise ArgumentError(
+            "attribute_policy",
+            value=attribute_policy,
+            caller="molsysmt.build.add_missing_heavy_atoms",
+            message="Preserving atom observations requires a native MolSys result. Request return_report=True.",
+        )
     form_out = form_in
 
     if engine == "PDBFixer":
@@ -227,7 +255,7 @@ def add_missing_heavy_atoms(
         )
         if attribute_policy != "intersection":
             raise NotImplementedMethodError(
-                method="PDBFixer with strict attribute_policy",
+                method="PDBFixer with a custom attribute_policy",
                 caller="molsysmt.build.add_missing_heavy_atoms",
             )
         temp_molecular_system = convert(
@@ -393,7 +421,11 @@ def add_missing_heavy_atoms(
             native_ms, element="group", selection=selection, syntax=syntax
         )
 
+        unassessed_count = 0
+
         def warn_unassessed(group_index, group_name, reason, evidence=None):
+            nonlocal unassessed_count
+            unassessed_count += 1
             if reconstruction is not None:
                 record = dict(
                     group_index=int(group_index),
@@ -439,6 +471,24 @@ def add_missing_heavy_atoms(
                         else None
                     ),
                     references=rotamers.references() if rotamer_evaluated else (),
+                )
+            if captures_outputs():
+                from molsysmt.native._atom_attribute_projection import (
+                    measurement_coverage,
+                )
+
+                record_selection(
+                    "heavy_atom_selection", source_group_indices=selected_groups
+                )
+                record_execution(
+                    "heavy_atom_completion",
+                    engine=engine,
+                    side_chain_method=side_chain_method,
+                    rotamer_evaluated=rotamer_evaluated,
+                    attribute_policy=attribute_policy,
+                    n_generated_atoms=output.get_n_atoms() - native_ms.get_n_atoms(),
+                    structural_attributes=measurement_coverage(output.structures),
+                    n_unassessed=unassessed_count,
                 )
             if result is not None:
                 return result
@@ -731,4 +781,10 @@ def add_missing_heavy_atoms(
     else:
         raise NotImplementedMethodError
 
+    record_execution(
+        "heavy_atom_completion",
+        engine=engine,
+        attribute_policy=attribute_policy,
+        exact_map=False,
+    )
     return output_molecular_system

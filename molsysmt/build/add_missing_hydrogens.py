@@ -58,9 +58,17 @@ def add_missing_hydrogens(
         The report records the retained atom map, added hydrogen indices and
         bonded parents, selected group variants, pH and the effective placement
         policy.
-    attribute_policy : {'intersection', 'strict'}, default='intersection'
-        Fixed-state handling of attributes that cannot cover added atoms:
-        intersection drops them with a diagnostic; strict rejects the input.
+    attribute_policy : str or dict, default='intersection'
+        Fixed-state intersection drops unsupported fields with a diagnostic.
+        Strict rejection is available only in fixed-state mode. A dictionary
+        such as {'occupancy': 'preserve', 'b_factor': 'preserve'} retains
+        either or both source fields by atom correspondence. Added hydrogens
+        receive NaN and absent fields stay absent. Supported for fixed-state
+        addition and native MolSys inputs with the MolSysMT or OpenMM pH
+        engines. OpenMM requires one structure and one state and verifies
+        the atom map even when return_report=False. Projection restores only
+        the named observations to its native output. OpenMM still builds
+        the topology. Use add_terminal_atoms to retain the native graph.
     random_seed : int or None, default=None
         Nonnegative seed for reproducible hydrogen placement with OpenMM in
         pH mode. Uses a call-local random generator and an OpenMM CPU context
@@ -215,9 +223,7 @@ def add_missing_hydrogens(
             digest_skip_digestion,
         )
 
-        digest_skip_digestion(
-            skip_digestion, caller=_CALLER
-        )
+        digest_skip_digestion(skip_digestion, caller=_CALLER)
     from molsysmt._private.smonitor import ArgumentError
     from molsysmt._private.variables import is_all
 
@@ -249,6 +255,13 @@ def add_missing_hydrogens(
         result = add(
             molecular_system, chemical_state, structure_indices, attribute_policy
         )
+        if captures_outputs():
+            record_execution(
+                "hydrogen_observations",
+                engine=engine,
+                attribute_policy=attribute_policy,
+                structural_attributes=result["report"]["structural_attributes"],
+            )
         return result if return_report else result["molecular_system"]
     if mode != "pH" or pH is None or engine == "RDKit":
         raise ArgumentError(
@@ -257,16 +270,17 @@ def add_missing_hydrogens(
             caller=caller,
             message="RDKit and pH=None require explicit fixed_chemical_state mode.",
         )
+    preserve = isinstance(attribute_policy, dict)
     if (
         chemical_state != "reference"
         or not is_all(structure_indices)
-        or attribute_policy != "intersection"
+        or (not preserve and attribute_policy != "intersection")
     ):
         raise ArgumentError(
             "mode",
             value=mode,
             caller=caller,
-            message="State, structure and attribute-policy options require fixed-state mode.",
+            message="State, structure and strict attribute options require fixed-state mode.",
         )
 
     from molsysmt.basic import convert, get, get_form
@@ -274,7 +288,17 @@ def add_missing_hydrogens(
     output_molecular_system = None
     form_in = get_form(molecular_system)
     form_out = form_in
-    if return_report and (
+    if preserve and (
+        form_in != "molsysmt.MolSys" or engine not in ("OpenMM", "MolSysMT")
+    ):
+        raise ArgumentError(
+            "attribute_policy",
+            value=attribute_policy,
+            caller=caller,
+            message="Preserving pH observations requires native MolSys input and OpenMM or MolSysMT.",
+        )
+    need_map = return_report or (preserve and engine == "OpenMM")
+    if need_map and (
         engine != "OpenMM"
         or form_in != "molsysmt.MolSys"
         or molecular_system.structures is None
@@ -283,8 +307,8 @@ def add_missing_hydrogens(
         or molecular_system.chemical_states.n_chemical_states != 1
     ):
         raise ArgumentError(
-            "return_report",
-            value=return_report,
+            "return_report" if return_report else "attribute_policy",
+            value=return_report if return_report else attribute_policy,
             caller=caller,
             message="pH reports require OpenMM and a native MolSys with one structure and one chemical state.",
         )
@@ -331,7 +355,7 @@ def add_missing_hydrogens(
         temp_molecular_system = convert(
             molecular_system, to_form="openmm.Modeller", skip_digestion=True
         )
-        if return_report:
+        if need_map:
             from . import _openmm_hydrogen_lineage
 
             source_keys = _openmm_hydrogen_lineage.capture_source(
@@ -340,7 +364,9 @@ def add_missing_hydrogens(
         capture_placement = captures_outputs()
         if capture_placement:
             n_input_atoms = temp_molecular_system.topology.getNumAtoms()
-        variants, placement_policy = add_hydrogens(temp_molecular_system, pH, random_seed)
+        variants, placement_policy = add_hydrogens(
+            temp_molecular_system, pH, random_seed
+        )
         output_molecular_system = convert(
             temp_molecular_system, to_form=form_out, skip_digestion=True
         )
@@ -439,9 +465,10 @@ def add_missing_hydrogens(
                 pH=float(pH),
                 openmm_version=version.version,
                 placement_policy=placement_policy,
-                n_added_atoms=temp_molecular_system.topology.getNumAtoms() - n_input_atoms,
+                n_added_atoms=temp_molecular_system.topology.getNumAtoms()
+                - n_input_atoms,
             )
-        if return_report:
+        if need_map:
             report = _openmm_hydrogen_lineage.report(
                 molecular_system,
                 output_molecular_system,
@@ -451,8 +478,10 @@ def add_missing_hydrogens(
                 pH,
                 placement_policy,
             )
-            return {"molecular_system": output_molecular_system, "report": report}
-
+            if preserve:
+                _openmm_hydrogen_lineage.project_observations(
+                    molecular_system, output_molecular_system, report, attribute_policy
+                )
     elif engine == "PDBFixer":
         from molsysmt.basic import set
 
@@ -988,7 +1017,10 @@ def add_missing_hydrogens(
 
         if new_atom_info:
             native_out = append_atoms_to_molsys(
-                native_ms, new_atom_info, new_bonds_info
+                native_ms,
+                new_atom_info,
+                new_bonds_info,
+                attribute_policy=attribute_policy,
             )
         else:
             native_out = native_ms
@@ -1002,4 +1034,17 @@ def add_missing_hydrogens(
     else:
         raise NotImplementedError
 
+    if preserve and captures_outputs():
+        from molsysmt.native._atom_attribute_projection import measurement_coverage
+
+        record_execution(
+            "hydrogen_observations",
+            engine=engine,
+            attribute_policy=attribute_policy,
+            structural_attributes=measurement_coverage(
+                output_molecular_system.structures
+            ),
+        )
+    if return_report:
+        return {"molecular_system": output_molecular_system, "report": report}
     return output_molecular_system
