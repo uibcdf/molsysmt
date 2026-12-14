@@ -54,7 +54,7 @@ class ConversionReport:
     issues : tuple of ConversionIssue
         Structured semantic limitations detected by the preflight.
     chemical_state_index : int or None
-        Resolved source state selected by a native MolSys to OpenMM export.
+        Resolved source state selected by a native MolSys export to OpenMM or MDTraj.
 
     Examples
     --------

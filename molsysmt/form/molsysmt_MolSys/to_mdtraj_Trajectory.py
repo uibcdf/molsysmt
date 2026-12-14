@@ -8,7 +8,12 @@ from molsysmt._private.argdigest import arg_digest
 @arg_digest(form="molsysmt.MolSys")
 @dep_digest("mdtraj")
 def to_mdtraj_Trajectory(
-    item, atom_indices="all", structure_indices="all", skip_digestion=False
+    item,
+    atom_indices="all",
+    structure_indices="all",
+    skip_digestion=False,
+    *,
+    chemical_state="reference",
 ):
     """
     Converting from molsysmt.MolSys to mdtraj.Trajectory.
@@ -24,6 +29,10 @@ def to_mdtraj_Trajectory(
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    chemical_state : str or int, default='reference'
+        Use the reference state, an explicit state index or 'structure'.
+        The latter requires one known state shared by the selected structures.
+        The state supplies both bonds and formal charges.
 
     Returns
     -------
@@ -51,7 +60,7 @@ def to_mdtraj_Trajectory(
     )
 
     tmp_item_topology = to_mdtraj_Topology(
-        item, atom_indices="all", skip_digestion=True
+        item, atom_indices="all", chemical_state=chemical_state, skip_digestion=True
     )
 
     box = get_box_from_system(item, structure_indices="all", skip_digestion=True)

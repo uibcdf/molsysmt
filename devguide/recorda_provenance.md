@@ -99,6 +99,16 @@ Use `return_report=True` for the omitted attributes of the selection.
 The [recorded example](../tests/form/file_mol2/test_external_exports.py)
 checks both results independently of the provider's inventory.
 
+### Following a reference and its trajectory
+
+In `outputs["conversion_path"]`, inspect `reference_projection` for the inventory
+form, actual atom order, trajectory structure selection and state association.
+When a native MolSys supplies an OpenMM or MDTraj topology, including one inside
+Modeller or Trajectory, `chemical_state_projection` gives the requested policy,
+resolved index and number of states. Compare this index with the conversion
+report. A state chosen for export does not establish a missing association in
+the input. See the [recorded controls](../tests/conversion_truth/test_reference_and_state_projection.py).
+
 ### Checking terminal completion
 
 `build.add_missing_terminal_cappings` uses the `molecular_preparation` profile.

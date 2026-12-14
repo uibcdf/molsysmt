@@ -163,3 +163,27 @@ def test_cookbook_compares_coordinates_between_verified_outputs(tmp_path):
 
     with pytest.raises(AssertionError, match="coordinates_nm"):
         compare(first, second)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_selected_pdb_reference_uses_xtc_coordinates_in_inventory_order(reverse):
+    md = pytest.importorskip("mdtraj")
+    files = msm.systems["rhodopsin"]
+    pdb, xtc = files["md_1u19.pdb"], files["md_1u19.xtc"]
+    reference = md.load_topology(str(pdb))
+    with md.open(str(xtc)) as reader:
+        xyz, times, _, boxes = reader.read(n_frames=3)
+    order = [2, 0, 2]
+    atoms = [0, 91, 457]
+    out = msm.convert(
+        [xtc, pdb] if reverse else [pdb, xtc],
+        to_form="mdtraj.Trajectory",
+        selection=atoms[::-1],
+        structure_indices=order,
+    )
+    assert [a.serial for a in out.topology.atoms] == [
+        str(reference.atom(i).serial) for i in atoms
+    ]
+    np.testing.assert_array_equal(out.xyz, xyz[order][:, atoms])
+    np.testing.assert_array_equal(out.time, times[order])
+    np.testing.assert_allclose(out.unitcell_vectors, boxes[order], rtol=0, atol=1e-6)

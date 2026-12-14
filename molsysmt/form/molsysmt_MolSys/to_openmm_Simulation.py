@@ -94,9 +94,12 @@ def to_openmm_Simulation(
     )
 
     from . import get_coordinates_from_atom
-    from .to_openmm_Topology import _openmm_chemical_state_index, to_openmm_Topology
+    from ._engine_state import resolve_export_state
+    from .to_openmm_Topology import to_openmm_Topology
 
-    state_index = _openmm_chemical_state_index(item, chemical_state, structure_indices)
+    state_index = resolve_export_state(
+        item, chemical_state, structure_indices, record=True
+    )
 
     if is_all(structure_indices):
         topology_structure_indices = [0]

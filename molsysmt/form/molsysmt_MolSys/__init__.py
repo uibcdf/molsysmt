@@ -97,7 +97,9 @@ _conversion_opt_kwargs = {
     "string:pdb_text": ["pdb_chain_id"],
     "pdbfixer.PDBFixer": ["pdb_chain_id"],
     "openmm.Topology": ["chemical_state", "box_basis"],
-    "openmm.Modeller": ["box_basis"],
+    "openmm.Modeller": ["box_basis", "chemical_state"],
+    "mdtraj.Topology": ["chemical_state"],
+    "mdtraj.Trajectory": ["chemical_state"],
     "openmm.System": ["chemical_state", "box_basis"],
     "openmm.Context": ["chemical_state", "box_basis", "platform_properties"],
     "openmm.Simulation": [

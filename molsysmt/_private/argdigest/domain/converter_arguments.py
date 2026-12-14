@@ -543,6 +543,7 @@ CONVERTER_ARGUMENTS = {
     ),
     "mdtraj.Topology": (
         "atom_indices",
+        "chemical_state",
         "compression",
         "compression_opts",
         "copy_if_all",
@@ -557,6 +558,7 @@ CONVERTER_ARGUMENTS = {
     "mdtraj.Trajectory": (
         "atom_indices",
         "box",
+        "chemical_state",
         "compression",
         "compression_opts",
         "coordinates",
@@ -941,6 +943,7 @@ CONVERTER_ARGUMENTS = {
         "atom_indices",
         "box",
         "box_basis",
+        "chemical_state",
         "compression",
         "compression_opts",
         "coordinates",

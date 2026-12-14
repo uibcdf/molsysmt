@@ -799,6 +799,7 @@ def rebuild_molsys_with_new_groups(
     from molsysmt.element.atom import get_atom_type_from_atom_name
     from molsysmt.native._chemical_state import (
         Bonds_DataFrame,
+        _remap_bond_atom_indices,
     )
 
     topo = native_molsys.topology
@@ -994,36 +995,13 @@ def rebuild_molsys_with_new_groups(
     groups_df["group_id"] = groups_df["group_id"].astype("string")
 
     # --- Remap existing bonds ---
-    new_bonds_rows = []
-    for _, brow in native_molsys.chemical_states._get_chemical_state_bonds().iterrows():
-        o1 = int(brow["atom1_index"])
-        o2 = int(brow["atom2_index"])
-        if o1 in old_to_new_atom and o2 in old_to_new_atom:
-            remapped_row = brow.to_dict()
-            for column in (
-                "atom1_index",
-                "atom2_index",
-                "stereo_atom1_index",
-                "stereo_atom2_index",
-                "donor_atom_index",
-                "acceptor_atom_index",
-            ):
-                value = remapped_row.get(column, pd.NA)
-                if pd.notna(value):
-                    remapped_row[column] = old_to_new_atom.get(int(value), pd.NA)
-            if any(
-                pd.isna(remapped_row.get(column, pd.NA))
-                for column in ("stereo_atom1_index", "stereo_atom2_index")
-                if column in remapped_row
-            ):
-                for column in (
-                    "stereo_atom1_index",
-                    "stereo_atom2_index",
-                    "stereochemistry",
-                ):
-                    if column in remapped_row:
-                        remapped_row[column] = pd.NA
-            new_bonds_rows.append(remapped_row)
+    bonds = native_molsys.chemical_states._get_chemical_state_bonds()
+    keep = bonds["atom1_index"].isin(old_to_new_atom) & bonds["atom2_index"].isin(
+        old_to_new_atom
+    )
+    new_bonds_rows = _remap_bond_atom_indices(
+        bonds.loc[keep], old_to_new_atom, canonical_order=True
+    ).to_dict(orient="records")
 
     # --- Peptide bonds for inserted groups ---
     n_old_bonds = len(new_bonds_rows)

@@ -104,6 +104,8 @@
     }
   },
   "signature_waivers": {
+    "molsysmt/form/molsysmt_MolSys/to_mdtraj_Topology.py:to_mdtraj_Topology": "MolI/molsysmt#29 adds keyword-only structure_indices and chemical_state after skip_digestion. The default is still the reference state. See tests/conversion_truth/test_reference_and_state_projection.py.",
+    "molsysmt/form/molsysmt_MolSys/to_mdtraj_Trajectory.py:to_mdtraj_Trajectory": "MolI/molsysmt#29 adds keyword-only chemical_state with the reference default. See tests/conversion_truth/test_reference_and_state_projection.py.",
     "molsysmt/form/file_mol2/to_openmm_Topology.py:to_openmm_Topology": "MolI/molsysmt#29 adds keyword-only structure_indices after the existing positional arguments so MOL2 topology routes validate the structure axis. Guarded by tests/form/file_mol2/test_external_exports.py.",
     "molsysmt/form/file_mol2/to_mdtraj_Topology.py:to_mdtraj_Topology": "MolI/molsysmt#29 adds keyword-only structure_indices after the existing positional arguments so MOL2 topology routes validate the structure axis. Guarded by tests/form/file_mol2/test_external_exports.py.",
     "molsysmt/form/file_mol2/to_molsysmt_Topology.py:to_molsysmt_Topology": "MolI/molsysmt#29 adds keyword-only structure_indices after all positional arguments to reject ignored structure selection. Guarded by tests/form/file_mol2/test_mol2_conversion.py.",
@@ -137,7 +139,7 @@
     "molsysmt/form/openmm_System/to_openmm_Context.py:to_openmm_Context": "Forgejo MolSysMT #715 adds keyword-only platform_properties=None. Preserve positional arguments and process-wide OpenMM defaults. Guard: tests/molecular_mechanics/test_platform_contract.py.",
     "molsysmt/form/openmm_Topology/to_openmm_Context.py:to_openmm_Context": "Forgejo MolSysMT #715 forwards keyword-only platform_properties=None to the OpenMM System adapter. Guard: tests/molecular_mechanics/test_platform_contract.py.",
     "molsysmt/form/molsysmt_MolSys/to_openmm_Simulation.py:to_openmm_Simulation": "Forgejo MolSysMT #672 and #81: use keyword-only chemical_state and box_basis during native parameterization with the reference and preserve defaults.",
-    "molsysmt/form/molsysmt_MolSys/to_openmm_Modeller.py:to_openmm_Modeller": "Forgejo MolSysMT #81: add keyword-only box_basis with the preserve default.",
+    "molsysmt/form/molsysmt_MolSys/to_openmm_Modeller.py:to_openmm_Modeller": "Forgejo MolSysMT #81 and #29 add keyword-only box_basis and chemical_state with preserve and reference defaults. See tests/conversion_truth/test_reference_and_state_projection.py.",
     "molsysmt/form/molsysmt_Topology/to_openmm_Topology.py:to_openmm_Topology": "Forgejo MolSysMT #81: add keyword-only box_basis with the preserve default.",
     "molsysmt/third_party/openmm/forces/pin_atoms.py:pin_atoms": "Forgejo MolSysMT #668: add optional keyword-only force_group for isolated restraint-energy queries. Preserve prior positional arguments and return modes.",
     "molsysmt/molecular_mechanics/potential_energy_minimization.py:potential_energy_minimization": "Forgejo MolSysMT #669 and #708 add keyword-only force_tolerance, max_iterations, return_report and history_stride. #725 adds keyword-only mobile_selection, recipe, prepared_model and platform_properties for a mapped local profile. The original whole-system call and report retain their contract. Guard: tests/molecular_mechanics/potential_energy_minimization/test_local_minimization.py.",

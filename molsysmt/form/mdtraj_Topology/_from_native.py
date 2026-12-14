@@ -3,7 +3,12 @@ from depdigest import dep_digest
 
 @dep_digest("mdtraj")
 def export_native(
-    item, atom_indices="all", skip_digestion=False, *, chemical_states=None
+    item,
+    atom_indices="all",
+    skip_digestion=False,
+    *,
+    chemical_states=None,
+    chemical_state_index=None,
 ):
     """
     Converting from molsysmt.Topology to mdtraj.Topology.
@@ -77,7 +82,9 @@ def export_native(
     formal_charges = (
         None
         if chemical_states is None
-        else chemical_states._get_chemical_state_atom_attribute("formal_charge")
+        else chemical_states._get_chemical_state_atom_attribute(
+            "formal_charge", state_index=chemical_state_index
+        )
     )
     elements = element_labels(item.atoms.atom_type)
     for atom, symbol in zip(item.atoms.itertuples(index=True), elements, strict=True):
@@ -100,7 +107,7 @@ def export_native(
     bonds = (
         Bonds_DataFrame()
         if chemical_states is None
-        else chemical_states._resolve_chemical_state().bonds
+        else chemical_states._resolve_chemical_state(chemical_state_index).bonds
     )
     from molsysmt.form._engine_bonds import engine_bond
 

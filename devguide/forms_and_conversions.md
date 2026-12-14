@@ -496,6 +496,29 @@ different molecules. Assessment records that invalid evidence, and public
 argument validation raises `StructuralInconsistencyError`. At most one item may
 provide a primary topology.
 
+For a single native or PDB reference alongside a longer trajectory, keep
+the selected inventory in source order. Apply its atom map to every
+coordinate, velocity, occupancy and B-factor series. A request for
+`molsysmt.Structures` alone retains literal atom order. Check the
+[reference and state controls](../tests/conversion_truth/test_reference_and_state_projection.py)
+after changing provider order or introducing a shortcut.
+
+When exporting a native MolSys to MDTraj Topology or Trajectory and OpenMM
+Topology or Modeller, use the same state for formal charges and bonds.
+The reference remains the default. A state index requests that state.
+`chemical_state="structure"` requires every selected structure to resolve
+to the same known state, even when only the first pose is delivered.
+A one-pose reference cannot assign its state link to a longer trajectory.
+The conversion report exposes the resolved index and the loss of additional
+states. Strict conversion rejects that loss.
+
+When ordering bond endpoints, move stereo references with their respective
+endpoints. Donor and acceptor fields identify specific atoms independently
+of endpoint order. A selection that cuts a known stereo reference invalidates
+the assignment. A pre-existing nullable reference stays independently nullable.
+[RDKit controls](../tests/form/rdkit_Mol/test_chemical_metadata.py) compare the
+isomeric SMILES for both E and Z after renumbering and H5MSM storage.
+
 **Structure axis.** Items need *not* agree on `n_structures`: a topology file
 holding a single reference conformation beside a trajectory file is an ordinary
 composition, and `[pdb, xtc]` is the most common one in molecular dynamics. The

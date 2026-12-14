@@ -24,9 +24,12 @@ source tag. They do not schedule another release.
    covers the whole parser, selected inventories and a single periodic pose.
    The [five MOL2 exports](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mol2-exports-through-native-chemistry)
    now share the native reader. All ten registered MOL2 destinations have
-   executable controls. Next test off-axis references and state-specific
-   chemistry. Independently check for coordinates exchanged under unchanged
-   labels. Track execution and semantic fidelity separately.
+   executable controls. The [reference and state tests](../tests/conversion_truth/test_reference_and_state_projection.py)
+   now check nonmonotonic atom selections, repeated structures, preserved
+   measurements and state-dependent chemistry. The [stereo tests](../tests/form/rdkit_Mol/test_chemical_metadata.py)
+   check both endpoint orientations. Next compare streamed trajectory inputs
+   against the same selected rows, including reader ownership and memory use.
+   Track execution and semantic fidelity separately.
 2. **Conversion architecture.** Evaluate a native hub before writing a new
    external converter. The [route pilot](forms_and_conversions.md#choosing-a-native-route)
    compares six destinations. Of 230 external pairs, 162 have a registered

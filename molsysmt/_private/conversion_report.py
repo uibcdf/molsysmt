@@ -1166,7 +1166,6 @@ def _native_multistate_has(item, source_form, attribute, state_index=None):
         "bond_is_aromatic": "is_aromatic",
         "bond_is_conjugated": "is_conjugated",
         "bond_stereochemistry": "stereochemistry",
-        "bond_stereo_atom_indices": "stereo_atom1_index",
         "bond_donor_atom_index": "donor_atom_index",
         "bond_acceptor_atom_index": "acceptor_atom_index",
         "bond_joins_components": "joins_components",
@@ -1178,6 +1177,12 @@ def _native_multistate_has(item, source_form, attribute, state_index=None):
             column in state.atom_attributes
             and state.atom_attributes[column].notna().any()
             for state in inventory
+        )
+    if attribute == "bond_stereo_atom_indices":
+        return any(
+            column in state.bonds and state.bonds[column].notna().any()
+            for state in inventory
+            for column in ("stereo_atom1_index", "stereo_atom2_index")
         )
     if attribute in bond_columns:
         column = bond_columns[attribute]
@@ -1255,13 +1260,19 @@ def build_conversion_report(
         source_item is not None
         and source_form == "molsysmt.MolSys"
         and target_form
-        in {"openmm.Topology", "openmm.System", "openmm.Context", "openmm.Simulation"}
+        in {
+            "openmm.Topology",
+            "openmm.System",
+            "openmm.Context",
+            "openmm.Simulation",
+            "openmm.Modeller",
+            "mdtraj.Topology",
+            "mdtraj.Trajectory",
+        }
     ):
-        from molsysmt.form.molsysmt_MolSys.to_openmm_Topology import (
-            _openmm_chemical_state_index,
-        )
+        from molsysmt.form.molsysmt_MolSys._engine_state import resolve_export_state
 
-        chemical_state_index = _openmm_chemical_state_index(
+        chemical_state_index = resolve_export_state(
             source_item,
             (converter_options or {}).get("chemical_state", "reference"),
             structure_indices,
@@ -1455,7 +1466,15 @@ def build_conversion_report(
 
             issues.extend(audit_export(source_item, target_form, selection, syntax))
         elif not registered_profile:
-            target_attributes = _dict_modules[target_form].attributes
+            # A native single-topology export places its chemical fields on
+            # the embedded topology, independently of the container getters.
+            chemical_target = target_form
+            if source_form == "molsysmt.MolSys":
+                chemical_target = {
+                    "openmm.Modeller": "openmm.Topology",
+                    "mdtraj.Trajectory": "mdtraj.Topology",
+                }.get(target_form, target_form)
+            target_attributes = _dict_modules[chemical_target].attributes
             for attribute in _CHEMICAL_ATTRIBUTES:
                 if pdbqt_identity:
                     continue

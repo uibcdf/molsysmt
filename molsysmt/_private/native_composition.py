@@ -1,6 +1,42 @@
 """Compose complementary native domains behind the public conversion boundary."""
 
 
+def topology_ordered_reference(item, form):
+    """Identify readers that restrict an inventory in source atom order."""
+    if form == "molsysmt.MolSys":
+        return item.topology is not None
+    return form in {
+        "molsysmt.Topology",
+        "file:h5msm",
+        "molsysmt.H5MSMFileHandler",
+        "file:pdb",
+        "file:pdb.gz",
+        "string:pdb_text",
+        "molsysmt.PDBFileHandler",
+        "file:mol2",
+    }
+
+
+def needs_reference_projection(items, forms, target):
+    """Resolve a reference and its trajectory before building a single external topology."""
+    if len(forms) != 2 or target not in {
+        "mdtraj.Topology",
+        "mdtraj.Trajectory",
+        "openmm.Topology",
+        "openmm.Modeller",
+    }:
+        return False
+    from molsysmt._private.structure_axis import structure_axis
+
+    for index, form in enumerate(forms):
+        if topology_ordered_reference(items[index], form) and supplies_only_structures(
+            forms[1 - index]
+        ):
+            axis, counts = structure_axis(items, forms, caller="molsysmt.convert")
+            return axis is not None and counts[index] in (0, 1) and counts[index] < axis
+    return False
+
+
 def supplies_only_structures(form):
     """Identify a coordinate provider with no independent inventory or chemistry."""
     from molsysmt.attribute import (

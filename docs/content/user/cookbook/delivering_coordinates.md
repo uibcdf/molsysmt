@@ -21,6 +21,21 @@ when assigning coordinates back to either system. Saving that subset as PDB
 generates new atom serials. Reopen the file and match the retained atom labels
 before using its coordinates with the original inventory.
 
+## Combining a reference with a trajectory
+
+Given a one-pose native `reference` and a longer `series` on the same atom axis,
+`msm.convert([reference, series], selection=[2, 0], structure_indices=[2, 0, 2])`
+places atoms 0 and 2 in inventory order. The structure order stays 2, 0, 2.
+Check both axes before using the coordinates with a second topology.
+
+For a native system with multiple chemical states, use
+`trajectory, report = msm.convert(system, to_form="mdtraj.Trajectory", chemical_state="structure", return_report=True)`
+only when the selected structures share one known state. Inspect
+`report.chemical_state_index`. If the trajectory has no state assignments,
+choose an explicit index only with independent evidence. The default selects
+the reference state. OpenMM Modeller uses the same chemistry rule and retains
+only the first selected pose.
+
 ## Checking a MOL2 fragment in OpenMM
 
 Use the bundled caffeine file to check atom correspondence before handing a

@@ -63,6 +63,25 @@ _BOND_ATOM_REFERENCE_COLUMNS = (
 )
 
 
+_STEREO_REFERENCES = ("stereo_atom1_index", "stereo_atom2_index")
+
+
+def _orient_bond_endpoints(table):
+    """Keep each stereo neighbor with its endpoint and preserve donor/acceptor roles."""
+    reverse = table["atom1_index"] > table["atom2_index"]
+    if not reverse.any():
+        return
+    for first, second in (_BOND_REQUIRED_COLUMNS, _STEREO_REFERENCES):
+        if first not in table and second not in table:
+            continue
+        for column in (first, second):
+            if column not in table:
+                table[column] = pd.array([pd.NA] * len(table), dtype="Int64")
+        saved = table.loc[reverse, first].copy()
+        table.loc[reverse, first] = table.loc[reverse, second]
+        table.loc[reverse, second] = saved
+
+
 class Bonds_DataFrame(pd.DataFrame):
     """Pandas DataFrame wrapper storing normalized chemical-state bonds."""
 
@@ -107,10 +126,7 @@ class Bonds_DataFrame(pd.DataFrame):
     def _sort_bonds(self):
         """Sort bonds so `atom1_index` is always <= `atom2_index`."""
 
-        mask = self["atom1_index"] > self["atom2_index"]
-        self.loc[mask, ["atom1_index", "atom2_index"]] = self.loc[
-            mask, ["atom2_index", "atom1_index"]
-        ].values
+        _orient_bond_endpoints(self)
         ordered = self.sort_values(by=["atom1_index", "atom2_index"], ignore_index=True)
         # Keep the authoritative table object and nullable column dtypes. Array
         # assignment is positional even when the old index has arbitrary labels.
@@ -593,12 +609,8 @@ def _coerce_bond_table(value, n_atoms=None):
             caller="molsysmt.native.ChemicalStates",
         )
 
-    swap = atom1 > atom2
-    if np.any(swap):
-        atom1[swap], atom2[swap] = atom2[swap].copy(), atom1[swap].copy()
-        output["atom1_index"] = pd.array(atom1, dtype="Int64")
-        output["atom2_index"] = pd.array(atom2, dtype="Int64")
-    if len(set(zip(atom1.tolist(), atom2.tolist()))) != len(atom1):
+    pairs = zip(np.minimum(atom1, atom2).tolist(), np.maximum(atom1, atom2).tolist())
+    if len(set(pairs)) != len(atom1):
         raise StructuralInconsistencyError(
             reason="Only one bond is allowed per unordered atom pair.",
             caller="molsysmt.native.ChemicalStates",
@@ -836,8 +848,8 @@ def _coerce_bond_table(value, n_atoms=None):
             )
 
     output._fix_null_values()
-    output._remove_empty_columns()
     output._sort_bonds()
+    output._remove_empty_columns()
     return output
 
 
@@ -883,6 +895,7 @@ def _remap_bond_atom_indices(table, index_map, *, canonical_order=False):
     """Remap atom references, optionally orienting endpoints and stereo neighbors."""
 
     output = table.copy()
+    lost_reference = pd.Series(False, index=output.index)
     for column in _BOND_ATOM_REFERENCE_COLUMNS:
         if column in output.columns:
             original = output[column]
@@ -892,26 +905,16 @@ def _remap_bond_atom_indices(table, index_map, *, canonical_order=False):
                     reason="Bond endpoints cannot be retained when their atoms are absent.",
                     caller="molsysmt.native.ChemicalStates",
                 )
+            if column in _STEREO_REFERENCES:
+                lost_reference |= original.notna() & remapped.isna()
             output[column] = pd.array(remapped, dtype="Int64")
 
     if canonical_order:
-        swapped = output["atom1_index"] > output["atom2_index"]
-        for first, second in (
-            ("atom1_index", "atom2_index"),
-            ("stereo_atom1_index", "stereo_atom2_index"),
-        ):
-            if first in output and second in output:
-                saved = output.loc[swapped, first].copy()
-                output.loc[swapped, first] = output.loc[swapped, second]
-                output.loc[swapped, second] = saved
-    stereo_columns = {"stereo_atom1_index", "stereo_atom2_index"} & set(output.columns)
-    if stereo_columns:
-        incomplete_stereo = output[list(stereo_columns)].isna().any(axis=1)
-        for column in (
-            "stereo_atom1_index",
-            "stereo_atom2_index",
-            "stereochemistry",
-        ):
+        _orient_bond_endpoints(output)
+    # A missing input field is independent of its partner. Losing a known
+    # neighbor during extraction invalidates the previous stereo assignment.
+    if lost_reference.any():
+        for column in (*_STEREO_REFERENCES, "stereochemistry"):
             if column in output.columns:
-                output.loc[incomplete_stereo, column] = pd.NA
+                output.loc[lost_reference, column] = pd.NA
     return output

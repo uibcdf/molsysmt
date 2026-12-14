@@ -295,6 +295,14 @@ def test_stereo_references_remain_independently_nullable(fields):
         element="bond", chemical_state=1, bond_stereo_atom_indices=True
     ) == [[1, None]]
     assert msm.has_attribute(restored, "bond_stereo_atom_indices", chemical_state=1)
+    for order, expected in (([0, 1, 2], [1, None]), ([2, 1, 0], [None, 1])):
+        extracted = restored._extract_atoms(order)
+        assert extracted.get(
+            element="bond", chemical_state=1, bond_stereo_atom_indices=True
+        ) == [expected]
+    assert restored.get(
+        element="bond", chemical_state=1, bond_stereo_atom_indices=True
+    ) == [[1, None]]
 
 
 def test_empty_graph_and_component_rows_have_field_shapes_without_new_states():

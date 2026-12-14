@@ -3,22 +3,6 @@ from smonitor import signal
 from molsysmt._private.argdigest import arg_digest
 
 
-def _openmm_chemical_state_index(item, chemical_state, structure_indices):
-    states = item.chemical_states
-    if chemical_state is None or chemical_state == "reference":
-        return states.reference_chemical_state_index if states is not None else None
-    if states is None:
-        from molsysmt._private.smonitor import StructuralInconsistencyError
-
-        raise StructuralInconsistencyError(
-            reason="OpenMM export requires an existing chemical state for this selection.",
-            caller=__name__,
-        )
-    if chemical_state == "structure":
-        return item._resolve_structure_chemical_state_index(structure_indices)
-    return states._resolve_index(chemical_state)
-
-
 @signal(tags=["conversion"])
 @arg_digest(form="molsysmt.MolSys")
 def to_openmm_Topology(
@@ -67,6 +51,7 @@ def to_openmm_Topology(
     from molsysmt.form.openmm_Topology._from_native import export_native
 
     from . import get_box_from_system
+    from ._engine_state import resolve_export_state
 
     box = (
         None
@@ -75,7 +60,9 @@ def to_openmm_Topology(
             item, structure_indices=structure_indices, skip_digestion=True
         )
     )
-    state_index = _openmm_chemical_state_index(item, chemical_state, structure_indices)
+    state_index = resolve_export_state(
+        item, chemical_state, structure_indices, record=True
+    )
     topology = export_native(
         item.topology,
         atom_indices=atom_indices,

@@ -2,6 +2,12 @@
 
 ## Resume from here
 
+The [reference and state checks](../tests/conversion_truth/test_reference_and_state_projection.py)
+cover a silent exchange of coordinates and measurements under unchanged atom
+labels. Recheck previous nonmonotonic selections combining a one-pose inventory
+and a longer trajectory. [Renumbered stereo bonds](../tests/form/rdkit_Mol/test_chemical_metadata.py)
+also need the reference neighbors to follow the ordered endpoints.
+
 [Terminal placement #744](https://git.uibcdf.org/MolI/molsysmt/issues/744)
 left known covalent relationships untyped, blocking hydrogen-bond analysis.
 The [native controls](../tests/build/add_missing_terminal_cappings/test_covalent_placement.py) check

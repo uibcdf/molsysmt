@@ -544,6 +544,11 @@ def _convert_multiple_to_one(
     if basic_index is not None:
         aux_dict = straight_conversions[basic_index]
 
+        from molsysmt._private.native_composition import topology_ordered_reference
+
+        ordered_inventory = to_form == "molsysmt.MolSys" and topology_ordered_reference(
+            aux_dict["item"], aux_dict["form"]
+        )
         selected_indices = {}
         staged_structures = {}
 
@@ -575,6 +580,10 @@ def _convert_multiple_to_one(
                         "molsysmt.convert",
                         provider=aux_dict["form"].split(".")[0],
                     )
+                elif element == "atom" and ordered_inventory:
+                    # The inventory and every companion series must use the
+                    # same source rows, including on a full permutation.
+                    indices = sorted(indices)
                 selected_indices[element] = indices
             return selected_indices[element]
 
@@ -645,6 +654,10 @@ def _convert_multiple_to_one(
             aux_dict["form"], to_form, conversion_function, conversion_arguments, kwargs
         )
         source = aux_dict["item"]
+        if basic_index in off_axis_items and aux_dict["form"] == "molsysmt.MolSys":
+            # Replacing the structure domain must never retire the caller's pose.
+            if "copy_if_all" in kwargs:
+                kwargs = {**kwargs, "copy_if_all": True}
         if (
             aux_dict["form"] == "mdtraj.Topology"
             and to_form == "mdtraj.Trajectory"
@@ -754,6 +767,29 @@ def _convert_multiple_to_one(
 
     if to_form == "molsysmt.MolSys" and output is not None:
         _reconcile_composed_structure_state_association(output)
+        if basic_index in off_axis_items:
+            from molsysmt._recorda import (
+                _recorded_indices,
+                captures_outputs,
+                record_conversion_result,
+            )
+
+            if captures_outputs():
+                states = output.chemical_states
+                record_conversion_result(
+                    "reference_projection",
+                    inventory_form=aux_dict["form"],
+                    source_atom_indices=_recorded_indices(indices_for("atom")),
+                    trajectory_structure_indices=_recorded_indices(structure_indices),
+                    reference_structure_count=off_axis_items[basic_index],
+                    chemical_state_association=(
+                        "absent"
+                        if states is None or not states.n_chemical_states
+                        else "implicit_single"
+                        if states.n_chemical_states == 1
+                        else "unknown"
+                    ),
+                )
 
     return output
 
@@ -1153,6 +1189,16 @@ def convert(
       The result is an independent resident inventory. Static tables may load
       in full; unrequested layers are neither loaded nor fully validated.
       Other conversion contexts retain their existing loading behavior.
+    - When a one-pose native or PDB inventory accompanies a longer
+      coordinate series, the selected atoms follow inventory order in the
+      assembled MolSys. The series supplies structure order and repetitions.
+      A reference pose cannot assign a state to a multi-state trajectory.
+    - Native MolSys exports to OpenMM Topology or Modeller and MDTraj
+      Topology or Trajectory accept ``chemical_state="reference"`` (default),
+      a state index, or ``"structure"``. The last requires one known state
+      shared by the selected structures. Bonds and formal charges come from
+      the same state. The report identifies that state and flags collapse
+      of a multi-state inventory. Modeller carries the first selected pose.
     - A native Topology and Structures pair accepts explicit ``copy_if_all``.
       Topology always detaches; False can adopt unowned Structures for an all-axis
       request, while an already owned Structures still detaches. Subsets use the
@@ -1405,6 +1451,25 @@ def convert(
             supported=supported,
         )
 
+    # A one-pose reader cannot supply the trajectory's selected structure
+    # links, cell or position series. Build those axes before the engine
+    # resolves a state, and audit exactly the inventory the engine receives.
+    composite_forms = None
+    if isinstance(from_form, (list, tuple)):
+        from molsysmt._private.native_composition import needs_reference_projection
+
+        if needs_reference_projection(molecular_system, from_form, to_form):
+            composite_forms = tuple(from_form)
+            molecular_system = _convert_multiple_to_one(
+                molecular_system,
+                from_form,
+                selection=selection,
+                structure_indices=structure_indices,
+                syntax=syntax,
+            )
+            from_form = "molsysmt.MolSys"
+            selection = structure_indices = "all"
+
     report = None
     if strict or return_report:
         from molsysmt._private.conversion_report import build_conversion_report
@@ -1419,6 +1484,10 @@ def convert(
             converter_options=kwargs,
             from_naming_scheme=from_naming_scheme,
         )
+        if composite_forms is not None:
+            from dataclasses import replace
+
+            report = replace(report, from_form=composite_forms)
         if strict and report.is_lossy:
             raise NotCompatibleConversionError(
                 report.from_form,

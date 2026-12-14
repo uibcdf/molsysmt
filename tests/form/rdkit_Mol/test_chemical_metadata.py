@@ -128,3 +128,32 @@ def test_rdkit_native_roundtrip_preserves_namespaced_atom_identity():
     assert native.topology.atoms["atom_id"].tolist() == ["carbon-alpha", "1"]
     assert second_native.topology.atoms["atom_id"].tolist() == ["carbon-alpha", "1"]
     assert second_native.topology.atoms["atom_name"].tolist() == ["CA", "O1"]
+
+
+@pytest.mark.parametrize("smiles, label", [("F/C=C/Cl", "E"), (r"F/C=C\Cl", "Z")])
+@pytest.mark.parametrize(
+    "order, references", [([3, 2, 1, 0], [0, 3]), ([0, 2, 1, 3], [3, 0])]
+)
+def test_stereo_neighbors_follow_their_bond_endpoints(
+    smiles, label, order, references, tmp_path
+):
+    source = Chem.MolFromSmiles(smiles)
+    renumbered = Chem.RenumberAtoms(source, order)
+    native = msm.convert(renumbered, to_form="molsysmt.MolSys")
+    permuted = msm.permute_atoms(msm.convert(source), atom_indices=order)
+    stored = msm.convert(native, to_form=str(tmp_path / "stereo.h5msm"))
+    for item in (native, permuted, msm.convert(stored)):
+        bonds = item.chemical_states.get_bonds()
+        double = bonds.loc[bonds.bond_order == 2].iloc[0]
+        assert (double.atom1_index, double.atom2_index) == (1, 2)
+        assert double.stereochemistry == label
+        assert [double.stereo_atom1_index, double.stereo_atom2_index] == references
+        rebuilt = msm.convert(item, to_form="rdkit.Mol")
+        assert Chem.MolToSmiles(rebuilt, isomericSmiles=True) == smiles
+
+    for selection in ([0, 1, 2], [1, 2, 3]):
+        cut = msm.extract(native, selection=selection).chemical_states.get_bonds()
+        assert (cut.bond_order == 2).sum() == 1
+        for field in ("stereochemistry", "stereo_atom1_index", "stereo_atom2_index"):
+            assert field not in cut or cut[field].isna().all()
+    assert Chem.MolToSmiles(renumbered, isomericSmiles=True) == smiles

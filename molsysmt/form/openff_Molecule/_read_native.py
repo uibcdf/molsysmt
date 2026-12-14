@@ -39,8 +39,9 @@ def _bond_stereo_metadata(item):
         references = list(bond.GetStereoAtoms())
         if len(references) != 2:
             continue
-        key = frozenset((bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()))
-        metadata[key] = (stereo[-1], references[0], references[1])
+        first, second = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+        metadata[first, second] = (stereo[-1], references[0], references[1])
+        metadata[second, first] = (stereo[-1], references[1], references[0])
     return metadata
 
 
@@ -100,7 +101,7 @@ def read_native(item, atom_indices="all", skip_digestion=False):
             stereo_metadata = _bond_stereo_metadata(item)
         stereo_rows = [
             stereo_metadata.get(
-                frozenset((bond.atom1_index, bond.atom2_index)),
+                (bond.atom1_index, bond.atom2_index),
                 (pd.NA, pd.NA, pd.NA),
             )
             for bond in bonds
