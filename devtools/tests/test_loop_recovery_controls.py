@@ -81,6 +81,7 @@ def test_panel_sends_only_observed_atoms_and_counts_an_unsuccessful_case(monkeyp
             "max_seconds": 40,
             "random_seed": 711,
             "clash_distance": "0.18 nm",
+            "refinement": None,
         }
         np.testing.assert_array_equal(
             source.topology.atoms.atom_id, reference.topology.atoms.atom_id[keep]
@@ -105,6 +106,7 @@ def test_panel_sends_only_observed_atoms_and_counts_an_unsuccessful_case(monkeyp
     assert result["attempts"] == ["time_budget"]
     assert result["attempt_details"] == [{"status": "time_budget", "seed": 711}]
     assert result["provider_search"] is None
+    assert result["refinement"] is None
     assert result["candidate_screens"] == []
     assert result["selected_backbone_rmsd_nm"] is None
     assert result["recovered_within_0_2_nm"] is False

@@ -370,33 +370,94 @@ independently. The implementation plan records the 1TCD pilot, the existing
 OpenMM restraint tools and the controls for preserving the physical model.
 [Implementation plan for Forgejo #723–725](peptide_reconstruction_plan.md)
 
-#### TMol feasibility review, 14 December 2026
+#### TMol Cartesian refinement pilot, 14 December 2026
 
-Source review only. [TMol 1.1.0](https://pypi.org/project/tmol/1.1.0/) ships
-a Linux Python 3.14 wheel. The [reviewed checkout](https://github.com/RosettaCommons/tmol/tree/38ed9ebe86e9d275d945600170d0dc6181a1935a)
-uses BSD-3-Clause. The [installation guide](https://rosettacommons.github.io/tmol/latest/installation.html)
-requires PyTorch 2.11 or newer at runtime. TMol and PyTorch were absent
-from the shared development environment. No runtime qualification or
-dependency declaration follows from this review.
+**Experimental.** Keep TMol as a candidate for structural refinement.
+The pilot runs from the checkout and adds no public engine or runtime
+dependency. The [runner](../benchmarks/tmol_refinement.py) and
+[measurements](../devtools/data/tmol_refinement_20261214.json) cover two
+prepared single-chain inputs. The [controls](../devtools/tests/test_tmol_refinement.py)
+also reject broken atom maps, a displaced fixed atom, unexpected connectivity
+and an incomplete N-terminal ammonium group.
 
-A first pilot could use the [Cartesian minimizer](https://github.com/RosettaCommons/tmol/blob/38ed9ebe86e9d275d945600170d0dc6181a1935a/tmol/optimization/_minimizers.py#L452)
-with an explicit atom mask, a fully prepared peptide and one held-out
-loop. Map the native axis through the canonical representation into the
-PoseStack and back. Verify identities, bonds, chemical variants, coordinate
-units and atom counts before scoring. Inspect [preparation defaults](https://rosettacommons.github.io/tmol/latest/user_guide/optimization.html)
-and disable hydrogen optimization. Reject unaccounted completions,
-relabeling and ambiguous equivalent atoms. Keep fixed positions exact
-in the original precision and publish a new candidate only.
+The [reviewed checkout](https://github.com/RosettaCommons/tmol/tree/38ed9ebe86e9d275d945600170d0dc6181a1935a)
+uses BSD-3-Clause. The run used the [TMol 1.1.0 wheel](https://pypi.org/project/tmol/1.1.0/)
+and CPU PyTorch 2.15.0 on Linux x86-64 with Python 3.14.10. The binary
+installation needed conda-forge `biotraj=1.2.2=py314hf3b331d_3` since
+the PyPI binary-only install could not resolve that package for this
+interpreter. Install it in the disposable MolSysMT environment first.
+Follow the [installation guide](https://rosettacommons.github.io/tmol/latest/installation.html)
+and keep both engines in the interpreter running MolSysMT. The tested
+TMol and CPU PyTorch wheels had SHA-256 digests
+`6841b81b050b7fd4e68d9211dacb43fe69adc2c88a33303ceb8195afbcd0ed94`
+and `f089c94912c955269a20e5fee6b6a371209b610849c9ece26e908a748d87a723`.
+The editable installation's version metadata predates the checkout.
+The receipt identifies the imported package by its Git tree at
+`c4c0c08b9`, hashes the native module and both benchmark sources,
+and records the effective software versions and score weights.
 
-Compare endpoints using independent junction geometry, chirality, clashes,
-retained coordinates and held-out RMSD. Keep beta2016 scores and gradients
-in the provider's convention. [Rosetta scores](https://docs.rosettacommons.org/docs/latest/rosetta_basics/Units-in-Rosetta)
-have no general conversion to kJ/mol. Independent OpenMM evaluation needs
-a fixed physical model. Record versions, device, precision, score weights,
-maps, movable positions, stopping evidence and any preparation changes in
-the scientific report and a bounded Recorda summary. Verify score decrease
-and convergence separately. Defer torsional movement, repacking and
-FastRelax until Cartesian scope and chemical fidelity are demonstrated.
+Use a fresh private run directory and remove the disposable journal after
+verifying the receipt. A second process reproduced the complete result
+byte for byte on the same host.
+
+```bash
+run_dir=$(mktemp -d "${TMPDIR:-/tmp}/msm-tmol.XXXXXXXX")
+export RECORDA_JOURNAL_DIR="$run_dir/journal"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+export OPENMM_CPU_THREADS=1 NUMBA_NUM_THREADS=1 CUDA_VISIBLE_DEVICES=-1
+python -m benchmarks.tmol_refinement "$run_dir/result.json"
+python -m pytest --receptor=llm -n0 devtools/tests/test_tmol_refinement.py devtools/tests/test_loop_recovery_controls.py
+```
+
+The [Cartesian minimizer](https://github.com/RosettaCommons/tmol/blob/38ed9ebe86e9d275d945600170d0dc6181a1935a/tmol/optimization/_minimizers.py#L452)
+received the full prepared system with a Boolean mask. The bridge mapped native
+indices through canonical atom names and TMol's PoseStack indices.
+It verified both permutations, element and group identities, terminal
+variants, bond endpoints and all supplied positions in float32 Å.
+[Hydrogen optimization](https://rosettacommons.github.io/tmol/latest/user_guide/optimization.html)
+was disabled. On Met-enkephalin the unadjusted import replaced the
+first N-terminal H while keeping the atom count. The bridge translates
+`H` to `H1` only after verifying the N-bound triplet. Only the mobile
+coordinates are written into a native copy. All 68 fixed atoms in
+Met-enkephalin and 570 in 1VII stayed exact. Recorda stored a summary
+and a digest covering the full maps for each case. Both journals reopened
+with matching results.
+
+Met-enkephalin's middle glycine passed the geometry checks before and
+after refinement. Its score fell from 517.19 to 510.03. For 1VII, withhold
+ALA and VAL at group indices 8 and 9, take the first unrefined PDBFixer
+proposal with seed 711, add the missing H atoms and allow only the 26
+new atoms to move. The withheld positions enter only the evaluation.
+The backbone RMSD uses a fit to the two observed groups on each side.
+OpenMM Reference evaluates every endpoint on the same AMBER14 system
+without constraints or a cutoff. The longer direct and sequential runs
+are exploratory controls added after observing the first inversion.
+
+| 1VII endpoint | Backbone RMSD (Å) | beta2016 | Potential (kJ/mol) | Mobile force RMS (kJ/mol/nm) | Cα geometry | Heavy atom overlaps |
+|---|---:|---:|---:|---:|---|---:|
+| Raw proposal | 1.670 | 2028.28 | 75804.08 | 394595.79 | L/L | 29 |
+| TMol, budget 200 | 0.645 | 832.06 | 3068.52 | 1073.50 | L/L | 0 |
+| OpenMM, budget 200 | 0.767 | 881.62 | 2561.82 | 17.36 | L/D | 0 |
+| OpenMM, budget 1000 | 0.772 | 881.13 | 2561.25 | 5.08 | L/D | 0 |
+| TMol then OpenMM, budgets 200 and 1000 | 0.592 | 847.55 | 2598.69 | 5.57 | L/L | 0 |
+
+The overlap screen uses van der Waals radii, a 0.04 nm threshold and
+exclusions through three bonds. The independent 0.18 nm junction screen
+found two initial clashes and none after refinement. The direct OpenMM
+control reached its force tolerance of 10 kJ/mol/nm with an inverted
+valine Cα. The sequential control met that tolerance and passed the
+geometry screen despite a higher potential. These observations apply to
+this starting geometry.
+
+[Rosetta scores](https://docs.rosettacommons.org/docs/latest/rosetta_basics/Units-in-Rosetta)
+have no general conversion to kJ/mol. TMol returned no stopping reason.
+The maximum absolute mobile gradient in score units per Å was 0.00558 on
+the peptide and 0.07669 on 1VII against 0.01 requested. The latter
+remains above tolerance. Keep score decrease, gradient, force and geometry
+as separate observations. Before considering a public operation, repeat
+the direct and sequential controls across the held-out panel with more
+seeds, count every rejected preparation and test chemical variants.
+Torsional moves, repacking, FastRelax and GPU execution remain untested.
 
 ### 2. Continue the loop recovery comparison
 

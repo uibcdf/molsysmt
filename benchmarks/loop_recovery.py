@@ -48,6 +48,11 @@ def score(candidate, source, gaps, reference, start, length):
         puw.get_value(source.structures.coordinates, to_unit="nm"),
         puw.get_value(output.structures.coordinates, to_unit="nm")[:, mapping],
     )
+    return held_out_rmsd(reference, output, start, length), len(mapping)
+
+
+def held_out_rmsd(reference, output, start, length):
+    """Measure backbone recovery after fitting only the four observed flank groups."""
     ref_groups = list(reference.topology.chain_groups[0])
     out_groups = list(output.topology.chain_groups[0])
     np.testing.assert_array_equal(
@@ -63,7 +68,7 @@ def score(candidate, source, gaps, reference, start, length):
     ref_target = backbone(reference, ref_groups[start : start + length])
     target = backbone(output, out_groups[start : start + length])
     delta = (target - fit.mean(0)) @ (u @ vt) + ref_fit.mean(0) - ref_target
-    return float(np.sqrt(np.mean(np.sum(delta * delta, axis=1)))), len(mapping)
+    return float(np.sqrt(np.mean(np.sum(delta * delta, axis=1))))
 
 
 def prepare_case(code, length):
