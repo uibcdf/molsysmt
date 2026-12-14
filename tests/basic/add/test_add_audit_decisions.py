@@ -389,3 +389,43 @@ def test_alternate_locations_are_merged_with_atom_indices_remapped(
     msm.add(proline_molsys, valine_molsys, in_place=True)
 
     assert proline_molsys.structures.alternate_location == [{0: "A", n_target + 3: "B"}]
+
+
+def test_lysozyme_and_built_peptide_preserve_observations_through_h5msm(tmp_path):
+    from molsysmt._private.smonitor import NotCompatibleConversionError
+
+    protein = msm.convert(systems["T4 lysozyme L99A"]["181l.pdb"])
+    peptide = msm.build.build_peptide("AceAlaNme")
+    n_protein = msm.get(protein, n_atoms=True)
+    n_peptide = msm.get(peptide, n_atoms=True)
+    fields = ("occupancy", "b_factor")
+    original = {name: msm.get(protein, **{name: True}) for name in fields}
+    assert all(msm.get(peptide, **{name: True}) is None for name in fields)
+    combined = msm.add(
+        protein,
+        peptide,
+        attribute_policy={name: "preserve" for name in fields},
+        in_place=False,
+    )
+    path = tmp_path / "with-peptide.h5msm"
+    msm.convert(combined, to_form=path)
+    reopened = msm.convert(path)
+    for name in fields:
+        expected = original[name]
+        if name == "b_factor":
+            expected = puw.get_value(expected, to_unit="nm**2")
+        assert np.isfinite(expected).all()
+        for output in (combined, reopened):
+            actual = msm.get(output, **{name: True})
+            if name == "b_factor":
+                actual = puw.get_value(actual, to_unit="nm**2")
+            assert actual.shape == (1, n_protein + n_peptide)
+            np.testing.assert_array_equal(actual[:, :n_protein], expected)
+            assert np.isnan(actual[:, n_protein:]).all()
+    section = msm.extract(reopened, selection=[n_protein - 1, n_protein])
+    assert np.isnan(msm.get(section, occupancy=True)).tolist() == [[False, True]]
+    assert np.isnan(
+        puw.get_value(msm.get(section, b_factor=True), to_unit="nm**2")
+    ).tolist() == [[False, True]]
+    with pytest.raises(NotCompatibleConversionError, match="occupancy|b_factor"):
+        msm.convert(section, to_form="string:pdb_text")
