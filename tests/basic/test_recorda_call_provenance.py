@@ -275,3 +275,71 @@ def test_recorded_trajectory_read_distinguishes_source_runs_from_output_rows(
         atol=1e-6,
     )
     assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+
+
+def test_resident_trajectory_facts_and_pdb_label_copy(
+    recorda, openmm_pdb_ensemble, tmp_path
+):
+    md = pytest.importorskip("mdtraj")
+    source = openmm_pdb_ensemble
+    original = list(source.topology.atoms())
+    for i, atom in enumerate(original):
+        atom.id = str(901 + i * 3)
+    selection = [3, 0, 1, 0]
+    rows = [2, 0, 2]
+    direct, view = msm.convert(
+        source,
+        to_form="mdtraj.Trajectory",
+        selection=selection,
+        structure_indices=rows,
+        return_recorda=True,
+    )
+    (leg,) = view.operations[0]["outputs"]["conversion_path"]
+    assert leg["openmm_inventory"]["source_atom_indices"] == [0, 1, 3]
+    assert leg["mdtraj_topology"]["serial_source"] == "atom.id"
+    assert leg["mdtraj_trajectory"] == {
+        "via": "molsysmt.Structures",
+        "n_structures": 3,
+        "length_unit": "nm",
+        "periodic_box": True,
+        "time_source": "output_index",
+    }
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    native = msm.convert(
+        source, to_form="molsysmt.MolSys", selection=selection, structure_indices=rows
+    )
+    via = msm.convert(native, to_form="mdtraj.Trajectory")
+    for name, trajectory in [("direct", direct), ("native", via)]:
+        serials = [a.serial for a in trajectory.topology.atoms]
+        groups = [g.resSeq for g in trajectory.topology.residues]
+        path = tmp_path / (name + ".pdb")
+        _, view = msm.convert(trajectory, to_form=path, return_recorda=True)
+        (leg,) = view.operations[0]["outputs"]["conversion_path"]
+        assert leg["mdtraj_pdb"]["integer_labels_on_copy"] is (name == "native")
+        assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+        assert [a.serial for a in trajectory.topology.atoms] == serials
+        assert [g.resSeq for g in trajectory.topology.residues] == groups
+        reopened = md.load_pdb(str(path))
+        assert [a.serial for a in reopened.topology.atoms] == [901, 904, 910]
+        np.testing.assert_array_equal(reopened.unitcell_lengths, [[4, 5, 6]] * 3)
+        np.testing.assert_allclose(reopened.xyz, direct.xyz, atol=5.1e-5, rtol=0)
+    assert [atom.id for atom in original] == ["901", "904", "907", "910"]
+
+
+def test_mdanalysis_record_lists_absent_series_and_source_frame(recorda):
+    mda = pytest.importorskip("MDAnalysis")
+    item = mda.Universe.empty(2, trajectory=True)
+    result, view = msm.convert(
+        item,
+        to_form="molsysmt.Structures",
+        structure_indices=[0, 0],
+        return_recorda=True,
+    )
+    (leg,) = view.operations[0]["outputs"]["conversion_path"]
+    facts = leg["mdanalysis_structures"]
+    assert facts["n_structures"] == result.coordinates.shape[0] == 2
+    assert facts["restored_frame"] == item.trajectory.frame == 0
+    assert facts["fields"] == ["coordinates", "time"]
+    assert facts["unavailable"] == ["velocities", "box"]
+    assert result.velocities is result.box is None
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view

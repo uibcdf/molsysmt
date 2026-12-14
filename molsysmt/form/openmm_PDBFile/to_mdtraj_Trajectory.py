@@ -2,8 +2,6 @@ from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
 
-from .get_structural_attributes import get_box_from_system, get_coordinates_from_atom
-
 
 @arg_digest(form="openmm.PDBFile")
 @dep_digest("mdtraj")
@@ -28,35 +26,17 @@ def to_mdtraj_Trajectory(
     Returns
     -------
     mdtraj.Trajectory
-        Resulting object in mdtraj.Trajectory form.
+        Selected positions and optional periodic cell in nm. Atom serials
+        follow the source IDs. The input supplies no physical time.
+        Time follows output order starting at zero.
 
 
     .. versionadded:: 0.6.5
     """
 
-    from mdtraj.core.trajectory import Trajectory as mdtraj_Trajectory
+    from ..mdtraj_Trajectory._from_openmm import from_openmm
+    from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    from molsysmt import pyunitwizard as puw
-    from molsysmt._private.variables import is_all
-    from molsysmt.form.openmm_Topology.to_mdtraj_Topology import to_mdtraj_Topology
-
-    if not is_all(atom_indices):
-        atom_indices = sorted(set(atom_indices))
-    topology = to_mdtraj_Topology(
-        item.topology, atom_indices=atom_indices, skip_digestion=True
+    return from_openmm(
+        item, atom_indices, structure_indices, to_molsysmt_Structures, single_pose=False
     )
-    coordinates = get_coordinates_from_atom(
-        item,
-        indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
-    )
-    positions = puw.get_value(coordinates, to_unit="nanometers")
-    tmp_item = mdtraj_Trajectory(positions, topology)
-    box = get_box_from_system(
-        item, structure_indices=structure_indices, skip_digestion=True
-    )
-    if box is not None:
-        tmp_item.unitcell_vectors = puw.get_value(box, to_unit="nm")
-
-    return tmp_item

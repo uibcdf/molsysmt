@@ -38,8 +38,6 @@ def to_molsysmt_Structures(
         get_time_from_system,
     )
 
-    tmp_item = Structures()
-
     coordinates = _coordinates_quantity(item, atom_indices, structure_indices)
     structure_id = get_structure_id_from_system(
         item, structure_indices=structure_indices, skip_digestion=True
@@ -49,12 +47,10 @@ def to_molsysmt_Structures(
     )
     box = _box_quantity(item.topology, structure_indices)
 
-    tmp_item.append(
+    return Structures(
         coordinates=coordinates,
         structure_id=structure_id,
         time=time,
         box=box,
         skip_digestion=True,
     )
-
-    return tmp_item

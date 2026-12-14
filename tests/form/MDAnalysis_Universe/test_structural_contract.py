@@ -115,3 +115,139 @@ def test_universe_iterator_preserves_source_frame(rich_universe):
     np.testing.assert_allclose(puw.get_value(output[0][2], to_unit="ps"), [9.0])
     np.testing.assert_array_equal(output[0][3], [2])
     assert puw.get_value(output[0][4], to_unit="angstrom").shape == (1, 3, 3)
+
+
+@pytest.mark.parametrize("target", ["molsysmt.Structures", "mdtraj.Trajectory"])
+def test_requested_fields_share_visits_and_restore_cursor(
+    rich_universe, monkeypatch, target
+):
+    if target == "mdtraj.Trajectory":
+        pytest.importorskip("mdtraj")
+    reader = rich_universe.trajectory
+    reader[1]
+    visits = []
+    original = reader._read_frame
+
+    def observe(index):
+        visits.append(index)
+        return original(index)
+
+    monkeypatch.setattr(reader, "_read_frame", observe)
+    rows, atoms = [2, 0, 2], [3, 0, 1, 0]
+    result = msm.convert(
+        rich_universe, to_form=target, selection=atoms, structure_indices=rows
+    )
+    assert visits == [2, 0, 2, 1]
+    assert reader.frame == 1
+    if target == "molsysmt.Structures":
+        np.testing.assert_allclose(
+            puw.get_value(result.coordinates, to_unit="angstrom"),
+            reader.coordinate_array[rows][:, atoms],
+        )
+        np.testing.assert_allclose(
+            puw.get_value(result.velocities, to_unit="angstrom/ps"),
+            reader.velocity_array[rows][:, atoms],
+        )
+        np.testing.assert_allclose(
+            puw.get_value(result.time, to_unit="ps"), [9.0, 5.0, 9.0]
+        )
+        lengths, angles = msm.pbc.get_lengths_and_angles_from_box(result.box)
+        np.testing.assert_allclose(
+            puw.get_value(lengths, to_unit="angstrom"),
+            reader.dimensions_array[rows, :3],
+            atol=1e-5,
+        )
+        np.testing.assert_allclose(
+            puw.get_value(angles, to_unit="degree"),
+            reader.dimensions_array[rows, 3:],
+            atol=2e-5,
+        )
+    else:
+        np.testing.assert_allclose(
+            result.xyz, reader.coordinate_array[rows][:, [0, 1, 3]] / 10
+        )
+        np.testing.assert_allclose(result.time, [9.0, 5.0, 9.0])
+        np.testing.assert_allclose(
+            result.unitcell_lengths, reader.dimensions_array[rows, :3] / 10, atol=1e-6
+        )
+
+
+def test_reader_failure_restores_cursor(rich_universe, monkeypatch):
+    reader = rich_universe.trajectory
+    reader[1]
+    original = reader._read_frame
+
+    def fail_at_zero(index):
+        if index == 0:
+            raise RuntimeError("broken second read")
+        return original(index)
+
+    monkeypatch.setattr(reader, "_read_frame", fail_at_zero)
+    with pytest.raises(RuntimeError, match="broken second read"):
+        msm.convert(
+            rich_universe, to_form="molsysmt.Structures", structure_indices=[2, 0]
+        )
+    assert reader.frame == 1
+
+
+def test_incomplete_cell_does_not_discard_other_fields(rich_universe):
+    reader = rich_universe.trajectory
+    reader.dimensions_array[0] = 0
+    output = msm.convert(
+        rich_universe, to_form="molsysmt.Structures", structure_indices=[2, 0, 1]
+    )
+    assert output.box is None
+    np.testing.assert_allclose(
+        puw.get_value(output.velocities, to_unit="angstrom/ps"),
+        reader.velocity_array[[2, 0, 1]],
+    )
+    np.testing.assert_allclose(
+        puw.get_value(output.time, to_unit="ps"), [9.0, 5.0, 7.0]
+    )
+
+
+def test_dcd_selection_reads_only_requested_visits_and_restore(monkeypatch):
+    """Exercise a file-backed reader with no velocities and repeated atom requests."""
+    from pathlib import Path
+
+    import MDAnalysis as mda
+
+    path = Path(msm.__file__).parent / "data/dcd/traj_chicken_villin_HP35_solvated.dcd"
+    n_atoms = mda.coordinates.DCD.DCDReader.parse_n_atoms(str(path))
+    universe = mda.Universe.empty(n_atoms)
+    universe.load_new(str(path))
+    reader = universe.trajectory
+    try:
+        rows, atoms = [2, 0, 2], [n_atoms - 1, 3, 0, 3]
+        xyz = np.stack([reader[i].positions[atoms].copy() for i in rows])
+        times = np.array([reader[i].time for i in rows])
+        cells = np.stack([reader[i].triclinic_dimensions.copy() for i in rows])
+        reader[1]
+        visits = []
+        original = reader._read_frame
+
+        def observe(index):
+            visits.append(index)
+            return original(index)
+
+        monkeypatch.setattr(reader, "_read_frame", observe)
+        result = msm.convert(
+            universe,
+            to_form="molsysmt.Structures",
+            selection=atoms,
+            structure_indices=rows,
+        )
+        assert visits == [2, 0, 2, 1]
+        assert reader.frame == 1
+        assert result.velocities is None
+        np.testing.assert_allclose(
+            puw.get_value(result.coordinates, to_unit="angstrom"), xyz, atol=1e-5
+        )
+        np.testing.assert_allclose(
+            puw.get_value(result.time, to_unit="ps"), times, atol=1e-5
+        )
+        np.testing.assert_allclose(
+            puw.get_value(result.box, to_unit="angstrom"), cells, atol=1e-5
+        )
+    finally:
+        reader.close()

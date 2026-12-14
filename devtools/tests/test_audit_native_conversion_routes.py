@@ -92,3 +92,25 @@ def test_trajectory_pilot_observes_provider_rows_and_coordinate_width():
         assert reader["source_intervals"] == [[0, 1], [2, 1]]
         assert reader["structures_returned"] == 2
         assert reader["coordinate_bytes_returned"] == 0
+
+
+def test_resident_bridges_check_the_selected_atoms_chemistry_and_cells():
+    import pytest
+
+    for name in ("openmm", "mdtraj", "MDAnalysis"):
+        pytest.importorskip(name)
+    from devtools.scripts.audit_native_conversion_routes import resident_bridges
+
+    routes = resident_bridges(1)["routes"]
+    assert len(routes) == 14
+    for row in routes:
+        assert row["labels_match"], row
+        carries_chemistry = row["via"] != "molsysmt.Topology"
+        assert row["bonds_match"] == carries_chemistry, row
+        assert row["formal_charges_match"] == carries_chemistry, row
+        if not row["target"].endswith(".Topology"):
+            assert row["coordinates_match"] and row["box_matches"], row
+        if row["source"] == "MDAnalysis.Universe":
+            assert row["cursor_restored"] and row["time_matches"], row
+        if row["source"] == "openmm.Modeller":
+            assert row["output_time"] == ([0, 1] if row["via"] else [0, 0])

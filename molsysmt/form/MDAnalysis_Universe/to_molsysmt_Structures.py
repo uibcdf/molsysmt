@@ -1,12 +1,9 @@
-from molsysmt._private.argdigest import arg_digest
+import numpy as np
 
-from .get_structural_attributes import (
-    get_box_from_system,
-    get_coordinates_from_atom,
-    get_structure_id_from_system,
-    get_time_from_system,
-    get_velocities_from_atom,
-)
+from molsysmt._private.argdigest import arg_digest
+from molsysmt._recorda import captures_outputs, record_conversion_result
+
+from .get_structural_attributes import _get_frame_indices, _read_fields
 
 
 @arg_digest(form="MDAnalysis.Universe")
@@ -31,7 +28,9 @@ def to_molsysmt_Structures(
     Returns
     -------
     molsysmt.Structures
-        Resulting object in molsysmt.Structures form.
+        Selected structures in request order. Each visit captures coordinates,
+        velocities, time and cell together. A missing optional value omits
+        its whole series. The reader returns to its original frame.
 
 
     .. versionadded:: 1.0.0
@@ -39,40 +38,24 @@ def to_molsysmt_Structures(
 
     from molsysmt.native.structures import Structures
 
-    tmp_item = Structures()
-
     if not hasattr(item, "trajectory") or item.trajectory is None:
-        return tmp_item
+        return Structures()
 
-    coordinates = get_coordinates_from_atom(
-        item,
-        indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
+    frames = _get_frame_indices(item, structure_indices)
+    fields = _read_fields(
+        item, atom_indices, frames, ("coordinates", "velocities", "time", "box")
     )
-    velocities = get_velocities_from_atom(
-        item,
-        indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
+    tmp_item = Structures(
+        structure_id=np.asarray(frames, dtype=np.int64), **fields, skip_digestion=True
     )
-    structure_id = get_structure_id_from_system(
-        item, structure_indices=structure_indices, skip_digestion=True
-    )
-    time = get_time_from_system(
-        item, structure_indices=structure_indices, skip_digestion=True
-    )
-    box = get_box_from_system(
-        item, structure_indices=structure_indices, skip_digestion=True
-    )
-
-    tmp_item.append(
-        structure_id=structure_id,
-        time=time,
-        coordinates=coordinates,
-        velocities=velocities,
-        box=box,
-        skip_digestion=True,
-    )
-
+    if captures_outputs():
+        record_conversion_result(
+            "mdanalysis_structures",
+            engine="MDAnalysis.Universe.trajectory",
+            n_structures=len(frames),
+            visits="one_per_requested_row",
+            restored_frame=int(item.trajectory.frame),
+            fields=[name for name, value in fields.items() if value is not None],
+            unavailable=[name for name, value in fields.items() if value is None],
+        )
     return tmp_item

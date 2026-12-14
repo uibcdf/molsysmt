@@ -22,5 +22,8 @@ def to_molsysmt_MolSys(item, atom_indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from ._read_native import read_native
+    from ._selection import retained_atoms
+
+    atom_indices = retained_atoms(item, atom_indices, to_molsysmt_MolSys)
 
     return read_native(item, atom_indices=atom_indices, skip_digestion=True)

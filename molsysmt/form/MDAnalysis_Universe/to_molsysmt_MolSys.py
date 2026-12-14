@@ -29,21 +29,14 @@ def to_molsysmt_MolSys(
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt._private.variables import is_all
-
-    # Match the canonical native topology order across every source domain.
-    if not is_all(atom_indices):
-        atom_indices = sorted(atom_indices)
-
-    import numpy as np
-
-    from molsysmt._private.variables import is_all
+    from molsysmt._private.resident_inventory import retained_atoms
     from molsysmt.form.MDAnalysis_Topology._read_native import read_native
 
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    if not is_all(atom_indices):
-        atom_indices = np.unique(np.asarray(atom_indices, dtype=np.int64))
+    atom_indices = retained_atoms(
+        item._topology, atom_indices, to_molsysmt_MolSys, provider="mdanalysis"
+    )
 
     tmp_item = read_native(
         item._topology, atom_indices=atom_indices, skip_digestion=True

@@ -27,28 +27,17 @@ def to_mdtraj_Trajectory(
     Returns
     -------
     mdtraj.Trajectory
-        Resulting object in mdtraj.Trajectory form.
+        Selected positions and optional periodic cell in nm. Atom serials
+        follow the source IDs. The input supplies no physical time.
+        Repeated poses have time zero.
 
 
     .. versionadded:: 1.0.0
     """
 
-    from mdtraj.core.trajectory import Trajectory as mdtraj_Trajectory
+    from ..mdtraj_Trajectory._from_openmm import from_openmm
+    from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    from molsysmt import pyunitwizard as puw
-
-    from ..mdtraj_Trajectory.extract import extract as extract_mdtraj_Trajectory
-    from .to_mdtraj_Topology import to_mdtraj_Topology
-
-    tmp_topology = to_mdtraj_Topology(item, skip_digestion=False)
-    positions = puw.get_value(item.positions, to_unit="nanometers")
-    tmp_item = mdtraj_Trajectory(positions, tmp_topology)
-    tmp_item = extract_mdtraj_Trajectory(
-        tmp_item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        copy_if_all=False,
-        skip_digestion=False,
+    return from_openmm(
+        item, atom_indices, structure_indices, to_molsysmt_Structures, single_pose=True
     )
-
-    return tmp_item

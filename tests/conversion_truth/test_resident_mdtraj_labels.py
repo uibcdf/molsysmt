@@ -1,0 +1,147 @@
+"""Check label types, selection, cell delivery and numeric PDB boundaries."""
+
+import numpy as np
+import pytest
+
+import molsysmt as msm
+from molsysmt._private.smonitor import ArgumentError
+
+md = pytest.importorskip("mdtraj")
+pytest.importorskip("openmm")
+
+
+@pytest.mark.parametrize("source_kind", ["pdb", "modeller"])
+@pytest.mark.parametrize("rows", [[], [0, 0]])
+def test_selected_cells_and_identity_are_independent_of_atom_order(
+    openmm_pdb_ensemble, source_kind, rows
+):
+    from openmm import app, unit
+
+    source = openmm_pdb_ensemble
+    if source_kind == "modeller":
+        source = app.Modeller(
+            source.topology, source.positions.in_units_of(unit.angstrom)
+        )
+    labels = ["003", "Q9", "901", "905"]
+    for atom, label in zip(source.topology.atoms(), labels, strict=True):
+        atom.id = label
+    next(source.topology.residues()).id = "A8"
+    selected = msm.convert(
+        source,
+        to_form="mdtraj.Trajectory",
+        selection=[3, 1, 0, 1],
+        structure_indices=rows,
+    )
+    assert [a.serial for a in selected.topology.atoms] == ["003", "Q9", 905]
+    assert selected.topology.residue(0).resSeq == "A8"
+    assert selected.xyz.shape == (len(rows), 3, 3)
+    if rows:
+        np.testing.assert_allclose(selected.unitcell_lengths, [[4, 5, 6]] * len(rows))
+        np.testing.assert_array_equal(
+            selected.time, [0, 0] if source_kind == "modeller" else [0, 1]
+        )
+    assert [a.id for a in source.topology.atoms()] == labels
+
+
+@pytest.mark.parametrize("field", ["serial", "resSeq"])
+def test_nonnumeric_pdb_label_rejected_before_open(
+    mdtraj_selection_ensemble, tmp_path, field
+):
+    trajectory = mdtraj_selection_ensemble
+    topology = trajectory.topology
+    owner = topology.atom(2) if field == "serial" else topology.residue(1)
+    setattr(owner, field, "Z2")
+    target = tmp_path / "result.pdb"
+    target.write_bytes(b"previous content")
+    with pytest.raises(ArgumentError, match=field):
+        msm.convert(trajectory, to_form=target)
+    assert target.read_bytes() == b"previous content"
+    assert getattr(owner, field) == "Z2"
+
+
+@pytest.mark.parametrize("source_kind", ["mdtraj", "openmm"])
+def test_standalone_inventory_keeps_unique_index_contract(
+    builder_openmm_topology, source_kind
+):
+    source = builder_openmm_topology
+    if source_kind == "mdtraj":
+        source = md.Topology.from_openmm(source)
+    with pytest.raises(ArgumentError):
+        msm.convert(source, to_form="molsysmt.Topology", selection=[2, 1, 2])
+    joined = msm.convert(source, to_form="molsysmt.MolSys", selection=[2, 1, 2])
+    assert joined.topology.atoms.atom_name.tolist() == ["CA", "C"]
+
+
+@pytest.mark.parametrize("as_modeller", [False, True])
+@pytest.mark.parametrize("subset", [False, True])
+def test_trp_cage_projections_match_loaded_openmm_models(as_modeller, subset):
+    from openmm import app, unit
+
+    pdb = app.PDBFile(str(msm.systems["Trp-Cage"]["1l2y.pdb"]))
+    topology = pdb.topology
+    source = app.Modeller(topology, pdb.positions) if as_modeller else pdb
+    rows = [0] if as_modeller else [pdb.getNumFrames() - 1, 0, 1]
+    atoms = [atom for atom in topology.atoms() if not subset or atom.name == "CA"]
+    assert len(atoms) == (20 if subset else 304)
+    indices = [a.index for a in atoms]
+    selection = indices[::-1] if subset else "all"
+    expected = [
+        (a.id, a.name, a.residue.name, a.residue.id, a.residue.chain.id, a.formalCharge)
+        for a in atoms
+    ]
+    local = {a: i for i, a in enumerate(atoms)}
+    edges = sorted(
+        (
+            min(local[b[0]], local[b[1]]),
+            max(local[b[0]], local[b[1]]),
+            b.order,
+            str(b.type),
+        )
+        for b in topology.bonds()
+        if b[0] in local and b[1] in local
+    )
+    assert len(edges) == (0 if subset else 310)
+    positions = np.stack(
+        [
+            pdb.getPositions(frame=i, asNumpy=True).value_in_unit(unit.nanometer)[
+                indices
+            ]
+            for i in rows
+        ]
+    )
+    cell = topology.getPeriodicBoxVectors().value_in_unit(unit.nanometer)
+    for target in ("mdtraj.Trajectory", "molsysmt.MolSys"):
+        result = msm.convert(
+            source, to_form=target, selection=selection, structure_indices=rows
+        )
+        if target == "molsysmt.MolSys":
+            result = msm.convert(result, to_form="mdtraj.Trajectory")
+        labels = [
+            (
+                str(a.serial),
+                a.name,
+                a.residue.name,
+                str(a.residue.resSeq),
+                a.residue.chain.chain_id,
+                a.formal_charge,
+            )
+            for a in result.topology.atoms
+        ]
+        assert labels == expected
+        observed = sorted(
+            (
+                min(b[0].index, b[1].index),
+                max(b[0].index, b[1].index),
+                b.order,
+                str(b.type),
+            )
+            for b in result.topology.bonds
+        )
+        assert observed == edges
+        np.testing.assert_allclose(result.xyz, positions, atol=1e-7, rtol=0)
+        np.testing.assert_allclose(
+            result.unitcell_vectors,
+            np.repeat([cell], len(rows), axis=0),
+            atol=1e-6,
+            rtol=0,
+        )

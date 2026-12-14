@@ -343,6 +343,222 @@ def trajectory_metadata_pilot(repetitions):
     return result
 
 
+def _resident_examples():
+    """Make labels distinct from positions and every structure distinguishable."""
+    from io import StringIO
+
+    import MDAnalysis as mda
+    import mdtraj as md
+    import numpy as np
+    from openmm import Vec3, app, unit
+
+    top = app.Topology()
+    c = top.addChain("Z")
+    groups = [top.addResidue("LIG", c, id="13"), top.addResidue("LIG", c, id="20")]
+    atoms = [
+        top.addAtom(
+            "A" + str(i), e, groups[i // 2], id=str(901 + 3 * i), formalCharge=q
+        )
+        for i, (e, q) in enumerate(
+            zip(
+                [
+                    app.element.oxygen,
+                    app.element.carbon,
+                    app.element.nitrogen,
+                    app.element.carbon,
+                ],
+                [-1, 0, 1, None],
+                strict=True,
+            )
+        )
+    ]
+    top.addBond(atoms[0], atoms[1], type=app.Single, order=1)
+    top.addBond(atoms[1], atoms[2], type=app.Double, order=2)
+    top.addBond(atoms[2], atoms[3], type=app.Single, order=1)
+    box = np.array([[2.0, 0.0, 0.0], [-0.23, 3.0, 0.0], [0.1, 0.2, 4.0]])
+    top.setPeriodicBoxVectors(tuple(Vec3(*r) for r in box) * unit.nanometer)
+    xyz = np.arange(36, dtype=float).reshape(3, 4, 3) / 10
+    model = app.Modeller(top, unit.Quantity(xyz[0] * 10, unit.angstrom))
+    md_topology = md.Topology.from_openmm(top)
+    for atom in md_topology.atoms:
+        atom.serial = 901 + 3 * atom.index
+    traj = md.Trajectory(xyz.copy(), md_topology, time=[0.0, 2.0, 3.0])
+    traj.unitcell_vectors = np.array(
+        [box, box + np.eye(3) * 0.1, box + np.eye(3) * 0.2]
+    )
+    u = mda.Universe.empty(
+        4,
+        n_residues=2,
+        n_segments=1,
+        atom_resindex=[0, 0, 1, 1],
+        residue_segindex=[0, 0],
+    )
+    for k, v in [
+        ("names", ["A0", "A1", "A2", "A3"]),
+        ("types", ["O", "C", "N", "C"]),
+        ("ids", [901, 904, 907, 910]),
+        ("resnames", ["LIG", "LIG"]),
+        ("resids", [13, 20]),
+        ("segids", ["Z"]),
+        ("formalcharges", [-1, 0, 1, 0]),
+    ]:
+        u.add_TopologyAttr(k, v)
+    u.add_bonds([(0, 1), (1, 2), (2, 3)], order=[1, 2, 1])
+    u.load_new(
+        (xyz * 10).astype(np.float32),
+        format=mda.coordinates.memory.MemoryReader,
+        velocities=xyz.astype(np.float32),
+        dimensions=np.column_stack([traj.unitcell_lengths * 10, traj.unitcell_angles]),
+        dt=1.5,
+    )
+    u.trajectory[1]
+    txt = StringIO()
+    app.PDBFile.writeHeader(top, txt)
+    for i, x in enumerate(xyz):
+        app.PDBFile.writeModel(
+            top, x * unit.nanometer, txt, modelIndex=i + 1, keepIds=True
+        )
+    app.PDBFile.writeFooter(top, txt)
+    pdb = app.PDBFile(StringIO(txt.getvalue()))
+    return [
+        (model, "mdtraj.Trajectory", [0, 0]),
+        (pdb, "mdtraj.Trajectory", [2, 0, 2]),
+        (u, "mdtraj.Trajectory", [2, 0, 2]),
+        (traj, "openmm.Modeller", [2]),
+        (top, "mdtraj.Topology", None),
+        (md_topology, "openmm.Topology", None),
+    ]
+
+
+def _resident_facts(source, result, rows):
+    """Compare to the source axes, including the chemistry absent from standalone Topology."""
+    import MDAnalysis as mda
+    import mdtraj as md
+    import numpy as np
+    from openmm import app, unit
+
+    atoms = [0, 1, 3]
+    pdb = isinstance(source, app.PDBFile)
+    universe = isinstance(source, mda.Universe)
+    topology = getattr(result, "topology", result)
+    if isinstance(topology, md.Topology):
+        labels = [
+            (str(a.serial), a.name, str(a.residue.resSeq), a.residue.chain.chain_id)
+            for a in topology.atoms
+        ]
+        charges = [a.formal_charge for a in topology.atoms]
+        bonds = list(topology.bonds)
+    else:
+        labels = [
+            (a.id, a.name, a.residue.id, a.residue.chain.id) for a in topology.atoms()
+        ]
+        charges = [a.formalCharge for a in topology.atoms()]
+        bonds = list(topology.bonds())
+    expected = [
+        (str(i + 1 if pdb else 901 + 3 * i), f"A{i}", "13" if i < 2 else "20", "Z")
+        for i in atoms
+    ]
+    observed = [(b[0].index, b[1].index, b.order, str(b.type)) for b in bonds]
+    facts = dict(
+        labels_match=labels == expected,
+        formal_charges_match=charges == [-1, 0, 0 if universe else None],
+        bonds_match=observed == [(0, 1, None, "None") if pdb else (0, 1, 1, "Single")],
+    )
+    if rows is None:
+        return facts
+    if isinstance(source, md.Trajectory):
+        xyz = result.positions.value_in_unit(unit.nanometer)
+        box = topology.getPeriodicBoxVectors()
+        cells = None if box is None else box.value_in_unit(unit.nanometer)
+        source_xyz = source.xyz[rows[0], atoms]
+        source_cells = source.unitcell_vectors[rows[0]]
+    else:
+        xyz, cells = result.xyz, result.unitcell_vectors
+        facts["output_time"] = result.time.tolist()
+        if universe:
+            source_xyz = source.trajectory.coordinate_array[rows][:, atoms] / 10
+            source_cells = (
+                np.stack(
+                    [
+                        mda.lib.mdamath.triclinic_vectors(d)
+                        for d in source.trajectory.dimensions_array[rows]
+                    ]
+                )
+                / 10
+            )
+            facts["time_matches"] = np.array_equal(result.time, np.array(rows) * 1.5)
+            facts["cursor_restored"] = source.trajectory.frame == 1
+        else:
+            positions = [
+                source.getPositions(frame=i) if pdb else source.positions for i in rows
+            ]
+            source_xyz = np.array([p.value_in_unit(unit.nanometer) for p in positions])[
+                :, atoms
+            ]
+            cell = source.topology.getPeriodicBoxVectors().value_in_unit(unit.nanometer)
+            source_cells = np.repeat([cell], len(rows), axis=0)
+
+    def matches(a, b):
+        return (
+            a is not None
+            and np.shape(a) == np.shape(b)
+            and bool(np.allclose(a, b, atol=1e-6, rtol=0))
+        )
+
+    facts.update(
+        coordinates_match=matches(xyz, source_xyz),
+        box_matches=matches(cells, source_cells),
+    )
+    return facts
+
+
+def resident_bridges(repetitions):
+    """Compare direct dispatch and the explicit native paths on the same inputs."""
+    import MDAnalysis
+    import mdtraj
+    import openmm
+
+    import molsysmt as msm
+
+    results = []
+    for source, target, rows in _resident_examples():
+        options = dict(selection=[3, 0, 1, 0])
+        hubs = [None, "molsysmt.MolSys"]
+        if rows is None:
+            hubs.append("molsysmt.Topology")
+        else:
+            options["structure_indices"] = rows
+        for hub in hubs:
+            # Standalone native Topology requires unique positions.
+            request = (
+                dict(selection=[3, 0, 1]) if hub == "molsysmt.Topology" else options
+            )
+
+            def run(source=source, target=target, hub=hub, options=request):
+                item = msm.convert(source, to_form=hub or target, **options)
+                return item if hub is None else msm.convert(item, to_form=target)
+
+            item, metrics = _measure(run, repetitions)
+            facts = _resident_facts(source, item, rows)
+            results.append(
+                dict(
+                    source=msm.get_form(source),
+                    target=target,
+                    via=hub,
+                    selection=request["selection"],
+                    **metrics,
+                    **facts,
+                )
+            )
+    return dict(
+        mdtraj=mdtraj.__version__,
+        openmm=openmm.__version__,
+        MDAnalysis=MDAnalysis.__version__,
+        repetitions=repetitions,
+        routes=results,
+    )
+
+
 def main():
     if __package__ in (None, ""):
         sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -369,6 +585,11 @@ def main():
         action="store_true",
         help="Check XTC and DCD metadata and measure selected provider reads.",
     )
+    parser.add_argument(
+        "--resident-bridges",
+        action="store_true",
+        help="Measure OpenMM, MDTraj and MDAnalysis routes with selected atoms and structures.",
+    )
     parser.add_argument("--repetitions", type=int, default=3)
     args = parser.parse_args()
     if args.repetitions < 1:
@@ -380,6 +601,8 @@ def main():
         result["pilot"] = pilot(args.repetitions)
     if args.pdb_xtc:
         result["pdb_xtc"] = pdb_xtc_pilot(args.repetitions)
+    if args.resident_bridges:
+        result["resident_bridges"] = resident_bridges(args.repetitions)
     if args.trajectory_metadata:
         result["trajectory_metadata"] = trajectory_metadata_pilot(args.repetitions)
     print(json.dumps(result, indent=2, allow_nan=False))
