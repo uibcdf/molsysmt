@@ -25,6 +25,13 @@ median elapsed time after warmup and a separate Python allocation peak.
 Backend allocations and process RSS need separate measurements.
 See the [execution report](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-atom-axes-and-native-routes).
 
+Use `--resident-bridges --repetitions 5` for [OpenMM, MDTraj and MDAnalysis](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-openmm-mdtraj-and-mdanalysis-routes).
+The control compares six registered conversions with explicit native
+compositions. It checks source labels, bonds, charges, coordinates and
+cells. Compare stored time separately from MDTraj's implicit numbering.
+Standalone native Topology requires unique positions and carries stable
+inventory only. Joined MolSys projections include the chemical domain.
+
 Use `--pdb-xtc --repetitions 3` for the [selected trajectory comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#reusing-the-pdb-reference-within-one-conversion).
 A private PDB reader can serve selection and materialization in the same
 conversion. Release it on both success and failure. A later conversion
@@ -1233,6 +1240,22 @@ of native extraction. MDTraj topology conversion uses the shared OpenMM
 hierarchy after public selection resolves the atom indices. Its legacy
 `syntax` argument is optional metadata at dispatch.
 [OpenMM PDBFile controls](../tests/form/openmm_PDBFile/test_conversion_axes.py)
+
+OpenMM Modeller and PDBFile share the selected Structures reader contract
+and MDTraj topology export. Restore atom IDs as serials and group IDs as
+`resSeq` after MDTraj builds the hierarchy. Retain exact label spelling in
+memory where integer conversion changes it. The MDTraj PDB writer requires
+integer fields. The adapter converts decimal text on a private topology,
+rejects nonnumeric required fields before writing, and follows the provider's
+field widths and multi-chain serial numbering. PDB output loses leading zeros.
+An OpenMM pose repeated in MDTraj keeps the same zero time for every copy.
+PDB models receive output indices. Both conventions are synthetic.
+
+MDAnalysis Universe to Structures reads each requested occurrence once,
+including repeated positions. Copy optional fields before the next reader
+visit, omit any series missing a requested row and restore the original
+frame on success or failure. The same reader supplies the joined MolSys
+and the registered Universe to MDTraj route.
 
 An OpenMM Context is live and mutable; public coordinate assignment accepts
 the shared single-structure selector and converts lengths explicitly to engine

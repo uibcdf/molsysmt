@@ -138,11 +138,17 @@ empty = msm.convert(
     reader, to_form="molsysmt.Structures", selection=atoms, structure_indices=[],
 )
 assert inventory.n_atoms == 2
+source_atoms = list(reader.topology.atoms())
+assert [str(a.serial) for a in inventory.atoms] == [source_atoms[i].id for i in (0, 2)]
 assert empty.coordinates.shape == (0, 3, 3)
 ```
 
 The inventory contains atoms 0 and 2. To deliver coordinates for that
-inventory, request `selection=[0, 2]` in that order.
+inventory, request `selection=[0, 2]` in that order. You can also request
+`mdtraj.Trajectory` directly with the original selection. MolSysMT aligns
+the positions with the retained atoms and includes the periodic cell when
+available. The time axis counts output models from zero. Keep the selected
+source model indices separately if you need to identify each model later.
 
 ## Supplying a pose to PDBFixer
 

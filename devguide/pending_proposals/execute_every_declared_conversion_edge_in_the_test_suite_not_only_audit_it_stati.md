@@ -1210,3 +1210,92 @@ There is no registered generic Structures to MDTraj Trajectory export.
 An open trajectory file carries a cursor and ownership that a resident
 array cannot reproduce. Keep these routes and their resource tests.
 The graph and execution counts remain unchanged.
+
+### Resident OpenMM, MDTraj and MDAnalysis routes
+
+On 14 December 2026, the [public comparison](../../devtools/scripts/audit_native_conversion_routes.py)
+ran six external pairs and eight compositions on Linux with Python 3.14.10,
+OpenMM 8.6.1, MDTraj 1.11.2 and MDAnalysis 2.11.0. Reproduce with
+`python devtools/scripts/audit_native_conversion_routes.py --resident-bridges --repetitions 5`.
+The example has four atoms, two groups, nonpositional labels, formal charges,
+bond orders and a triclinic cell. Atom positions `[3, 0, 1, 0]` retain
+`[0, 1, 3]`. The standalone Topology comparison requires the unique
+request `[3, 0, 1]`. The PDB reader supplies the labels and chemistry
+available after PDB serialization. Its atom IDs start at one.
+
+Each entry gives median milliseconds after warmup and peak Python bytes
+in a separate invocation. Native composition applies both selections on
+the incoming leg. These small resident examples mostly measure fixed
+costs. The measurements describe this run and carry no timing threshold.
+
+| Source → destination | Registered | Via MolSys | Via Topology |
+| --- | ---: | ---: | ---: |
+| OpenMM Modeller → MDTraj Trajectory | 1.597 / 17,279 | 138.536 / 235,238 | |
+| OpenMM PDBFile → MDTraj Trajectory | 1.735 / 14,208 | 122.567 / 235,842 | |
+| MDAnalysis Universe → MDTraj Trajectory | 84.649 / 237,355 | 85.021 / 236,753 | |
+| MDTraj Trajectory → OpenMM Modeller | 2.796 / 16,821 | 129.442 / 236,594 | |
+| OpenMM Topology → MDTraj Topology | 0.771 / 14,041 | 126.208 / 234,628 | 125.712 / 233,305 |
+| MDTraj Topology → OpenMM Topology | 0.589 / 14,041 | 124.380 / 235,705 | 127.146 / 236,417 |
+
+**Fidelity.** At `2065a56be` the OpenMM to MDTraj routes lost atom IDs.
+Modeller also lost its cell. Repeated atom positions in MDTraj Topology
+to MolSys failed native extraction. The corrected routes preserve labels,
+formal charges, retained bond endpoints and orders, selected positions and
+available cells. The two standalone native Topology projections preserve
+the inventory and lose both the retained bond and formal charges. These
+belong to ChemicalStates. Use a joined system for chemical transfer.
+
+Time needs a separate interpretation. The Universe supplies times
+`[3, 0, 3]` ps for rows `[2, 0, 2]`. The OpenMM objects have no measured
+times. The PDB projection numbers models in output order. Repeating a
+Modeller pose twice gives `[0, 0]` directly and `[0, 1]` through MolSys.
+MDTraj generates the latter from the length of the output. Treating these
+two paths as interchangeable would change observable behavior.
+
+**Independent input.** The [Trp-Cage control](../../tests/conversion_truth/test_resident_mdtraj_labels.py)
+loads the bundled `1l2y.pdb` (SHA-256
+`5d1bbb545a312dfff1ae1e64b6d8addecb2f561ddc4011aeb5bee9d1dfcd4438`).
+Both paths retained all 304 atoms and 310 bonds or a reversed request
+for the 20 alpha carbons. For models `[37, 0, 1]` and the first model as
+a Modeller, maximum absolute position error was below 6e-8 nm. Median
+times over three repeats for all atoms were 4.231 and 109.553 ms for
+PDBFile, 2.451 and 106.627 ms for Modeller, registered and via MolSys
+respectively. The [PDB and journal checks](../../tests/basic/test_recorda_call_provenance.py)
+also reopen both projections of a single-chain fixture. At the baseline,
+MDTraj's PDB formatter failed on native string labels after opening the file.
+
+**Decision.** Share the Structures readers and the OpenMM topology export
+for both OpenMM inputs. Keep the specialized bridge in both directions.
+MDAnalysis already delegates to MolSys. Its [reader tests](../../tests/form/MDAnalysis_Universe/test_structural_contract.py)
+observe visits `[2, 0, 2, 1]` for three requested rows and a cursor restore.
+With velocities, time and cell present the baseline performed this sequence
+four times. Consecutive field reads could also see different outcomes of
+reader transformations. This change retains each requested visit and
+snapshots all fields together. The Universe iterator still materializes
+the selected structures before chunking. Keep that resource limit visible.
+
+**File-backed control.** The same reader test uses the bundled
+`traj_chicken_villin_HP35_solvated.dcd` (4,369 atoms, 20 structures,
+SHA-256 `6137f2248eb8bc7b95bd1b8c4d91ca04821b988bf095c0807cabe9c163104607`).
+Using MDAnalysis and the same interpreter on each revision, the Structures
+request for atoms `[4368, 3, 0, 3]` and structures `[2, 0, 2]` went from 14
+reader visits to four including restoration. With velocities absent, the
+old velocity loop stopped after its first row and restore. Median time
+over five repeats fell from 5.007 to 2.869 ms and peak traced Python bytes
+from 217,087 to 164,759. The test compares coordinates, times, cell vectors
+and the original cursor against the MDAnalysis reader. This measures
+reader visits with a warm filesystem cache. It gives no disk byte count.
+
+These decisions leave the graph unchanged. The audit counts possible
+paths separately from complete semantic replacement of a route.
+
+**Verification.** The implementation and tests are in
+[`2db436128`](https://git.uibcdf.org/MolI/molsysmt/src/commit/2db4361286e3d34f8914e755c05ec817a92bc4ac).
+With pytest-receptor and one worker, 2,514 adapter, conversion and route
+checks passed. The file-backed MDAnalysis regression passed separately.
+Another 63 checks covered Recorda, labels, the Trp-Cage control and the
+MolSysViewer preflight. All 77 reference checks passed for the three
+provider families. The revised PDB recipe passed on a separate rerun.
+The adapter audit accepted all 96 forms. The static execution inventory
+still lists 360 planned smoke edges out of 590 declared edges. That plan
+counts separately from this targeted run.

@@ -36,8 +36,12 @@ source tag. They do not schedule another release.
    path through a native form. The [rhodopsin comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#reference-trajectories-selected-states-and-stereo-neighbors)
    now has a [single-read control](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#reusing-the-pdb-reference-within-one-conversion).
    The [XTC and DCD comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#selected-xtc-and-dcd-reads)
-   measures provider output and process peak resident memory. Next compare
-   the remaining external pairs for exact metadata and engine state. Retain
+   measures provider output and process peak resident memory. The
+   [resident comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-openmm-mdtraj-and-mdanalysis-routes)
+   checks six OpenMM, MDTraj and MDAnalysis pairs. Two OpenMM inputs share
+   Structures readers and a topology exporter. MDAnalysis now reads all
+   requested fields together. Next compare the remaining external pairs
+   for exact metadata, engine state and iterator memory costs. Retain
    public adapters until a replacement has equivalent behavior and documented cost.
 3. **Scientific evidence.** Keep the [generated matrix](scientific_evidence_matrix.md)
    synchronized with the public inventory. Extend independent oracles beyond

@@ -84,6 +84,23 @@ The proposals for common contributor guidance and wider adoption are
 [MolI #101](https://git.uibcdf.org/MolI/MolI/issues/101) and
 [MolSysSuite #139](https://git.uibcdf.org/MolI/MolSysSuite/issues/139).
 
+### Reading resident conversion decisions
+
+With `return_recorda=True`, inspect the last leg of
+`view.operations[0]["outputs"]["conversion_path"]`. For OpenMM to MDTraj,
+`openmm_inventory` gives the retained atom positions and `mdtraj_topology`
+identifies the serial and group label sources. The trajectory leg adds
+`mdtraj_trajectory` with cell presence, length unit and synthetic time
+policy. A subsequent MDTraj PDB export records label conversion and
+provider numbering in `mdtraj_pdb`.
+
+For a Universe, `mdanalysis_structures` records the series read together,
+unavailable series and the restored frame. These facts describe the read.
+Check the final destination separately. For example, MDTraj Trajectory
+cannot hold the velocities read into the intermediate MolSys.
+The [journal tests](../tests/basic/test_recorda_call_provenance.py) reopen
+the records and compare them with the delivered data.
+
 ### Reading PDB and MOL2 projections
 
 For MDAnalysis, compare `mdanalysis_inventory.source_atom_indices` with
