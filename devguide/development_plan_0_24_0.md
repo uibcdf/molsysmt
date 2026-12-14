@@ -27,16 +27,17 @@ source tag. They do not schedule another release.
    executable controls. The [reference and state tests](../tests/conversion_truth/test_reference_and_state_projection.py)
    now check nonmonotonic atom selections, repeated structures, preserved
    measurements and state-dependent chemistry. The [stereo tests](../tests/form/rdkit_Mol/test_chemical_metadata.py)
-   check both endpoint orientations. Next compare streamed trajectory inputs
-   against the same selected rows, including reader ownership and memory use.
+   check both endpoint orientations. The [XTC and DCD controls](SCALABILITY.md#xtc-and-dcd-structure-iteration)
+   now compare selected and streamed rows and verify reader ownership.
    Track execution and semantic fidelity separately.
 2. **Conversion architecture.** Evaluate a native hub before writing a new
    external converter. The [route pilot](forms_and_conversions.md#choosing-a-native-route)
    compares six destinations. Of 230 external pairs, 162 have a registered
    path through a native form. The [rhodopsin comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#reference-trajectories-selected-states-and-stereo-neighbors)
    now has a [single-read control](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#reusing-the-pdb-reference-within-one-conversion).
-   Check long trajectories for actual read volume and peak resident memory. Audit
-   streaming, exact external metadata and engine state individually. Retain
+   The [XTC and DCD comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#selected-xtc-and-dcd-reads)
+   measures provider output and process peak resident memory. Next compare
+   the remaining external pairs for exact metadata and engine state. Retain
    public adapters until a replacement has equivalent behavior and documented cost.
 3. **Scientific evidence.** Keep the [generated matrix](scientific_evidence_matrix.md)
    synchronized with the public inventory. Extend independent oracles beyond

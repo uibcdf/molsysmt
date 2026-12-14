@@ -70,6 +70,32 @@ XTC, PDB and AMBER restart readers follow the same ownership rule.
 To work on a subset, request `to_form="molsysmt.Structures"` with your
 atom and structure selections.
 
+To inspect the box and simulation time at selected XTC positions, you can
+ask for both in one call. Each distinct position is read once for this
+query. The two copies of position 2 keep the same stored step label.
+
+```python
+import mdtraj as md
+
+with md.open(str(msm.systems["rhodopsin"]["md_1u19.xtc"])) as reader:
+    reader.seek(1)
+    samples = msm.get(
+        reader, structure_indices=[2, 0, 2], time=True, box=True,
+        structure_id=True, output_type="dictionary",
+    )
+    assert reader.tell() == 1
+    assert samples["structure_id"] == ["20000", "0", "20000"]
+    assert samples["box"].shape == (3, 3, 3)
+    np.testing.assert_allclose(puw.get_value(samples["time"], to_unit="ps"), [40, 0, 40])
+```
+
+The decoder still needs a working buffer. MolSysMT requests zero output
+atoms for this query. If a selected XTC or DCD structure has no cell,
+the box series for that selection is `None`. Query the periodic structures
+separately to recover their boxes. With Recorda enabled on a conversion
+to `molsysmt.Structures`, inspect `trajectory_read` in the conversion leg
+for the number of distinct structures without a cell.
+
 ## Copying a coordinate file and saving a selection
 
 DCD/XTC byte copies have the same lifetime rules. Selected coordinate conversion

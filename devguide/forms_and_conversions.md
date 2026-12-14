@@ -31,6 +31,12 @@ conversion. Release it on both success and failure. A later conversion
 reads the current contents of the file. A caller who requests a PDB
 handler owns its lifetime.
 
+Use `--trajectory-metadata --repetitions 7` for [XTC and DCD metadata](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#selected-xtc-and-dcd-reads).
+The control reads the bundled rhodopsin and villin trajectories through
+both paths and borrowed handles. It counts structures and coordinate bytes
+delivered by MDTraj in a separate instrumented call. Disk traffic depends
+on the codec, index construction, seeks and the filesystem cache.
+
 When a query repeats atoms and the intermediate inventory keeps each
 atom once, also try selecting on the final leg or projecting the original
 query into the retained positions. The [PDB comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-readers-and-compressed-pdb)
@@ -713,8 +719,15 @@ topology and its coordinates in MolSys. It retains each atom once in source
 order. Direct conversion to Structures retains the requested positions in
 query order, including repeats. DCD and XTC coordinate queries with an empty
 atom list retain the selected structure count and available per-structure
-series. The provider needs a nonempty atom list to decode those structures,
-so the iterator reads a single atom and returns a zero-width slice.
+series. The XTC and DCD adapters opt in to a selected system query through
+`_get_projected_system_attributes`. A request for metadata alone projects
+zero atoms via `slice(0, 0)` at the MDTraj boundary. The same native Structures
+converter supplies all requested fields, with one read per contiguous run of
+distinct positions and one gather into output order. Keep the source form's
+attribute declarations and source indices when querying the projected object.
+The direct count and single-field getters remain available. An atom count can
+require a separate one-structure probe because these readers lack a public atom
+count. See [streaming and cursor ownership](SCALABILITY.md#xtc-and-dcd-structure-iteration).
 
 The MDTraj AMBER restart reader supplies one structure with an optional
 cell. Normalize the cell once and align it with the requested structure

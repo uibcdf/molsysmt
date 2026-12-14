@@ -1141,3 +1141,72 @@ and no synthetic box. The retained width still has to match the topology.
 A Modeller export needs a pose and continues to reject an empty selection.
 See the [resident controls](../../tests/conversion_truth/test_resident_inventory_coordinates.py)
 and the [14 December check](../development_plan_0_24_0.md#linux-development-check-on-14-december-2026).
+
+### Selected XTC and DCD reads
+
+On 14 December 2026, compare `318747724` with the shared projection in
+`13b4c9601` using
+Linux, Python 3.14.10, MDTraj 1.11.2 and one native thread. Run
+`python devtools/scripts/audit_native_conversion_routes.py --trajectory-metadata --repetitions 7`.
+For the baseline use the same pilot with the earlier package on the import path.
+The pilot requests `[2, 0, 2]` on the bundled rhodopsin XTC (51 structures,
+5,547 atoms) and solvated villin DCD (20 structures, 4,369 atoms). It checks
+XTC vectors, time and stored step labels and DCD lengths and angles against
+independent provider samples. Each median follows one warmup. Allocation
+tracing and instrumented reader calls run separately.
+
+| Source | Baseline ms | Shared ms | Baseline traced bytes | Shared traced bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Open XTC | 85.305 | 3.644 | 10,072,968 | 77,650 |
+| XTC path | 82.528 | 4.036 | 10,082,934 | 79,266 |
+| Open DCD | 2.369 | 2.704 | 1,111,771 | 64,819 |
+| DCD path | 46.530 | 3.019 | 4,327,241 | 65,943 |
+
+The open XTC reader previously returned 153 structures and 10,184,292
+coordinate bytes across three calls. DCD returned 20 and 1,048,560
+coordinate bytes. Both now return two structures and zero coordinate
+bytes. Open DCD took 0.335 ms longer in this sample. The DCD path avoids
+constructing the complete trajectory to validate the selected axis.
+These counts describe arrays returned by MDTraj. Its decoder still uses
+a working buffer. Index construction and seeking can touch other records.
+
+A second control used independent processes and `resource.getrusage`
+with `RUSAGE_SELF` on Linux. Write 64 blocks of 64 structures with 512
+atoms using MDTraj. For each block reshape `arange(64*512*3, dtype=float32)`
+to `(64, 512, 3)`, take the remainder modulo 1000 and divide by 1000 for
+coordinates in nm. Use cubic sides of `2 + i/1000` nm at block position
+`i`. Write XTC time in ps and step as the global zero-based position.
+Write DCD lengths and coordinates in angstroms with 90 degree angles.
+Seek to position one and query `[4095, 0, 4095]` with the same fields as
+above. Measure the process high-water mark immediately after the first
+query. The process includes imports and lazy initialization. Each figure
+is a single observation.
+
+| Peak RSS in KiB | Baseline | Shared |
+| --- | ---: | ---: |
+| XTC | 244,880 | 195,252 |
+| DCD | 226,116 | 201,072 |
+
+Both versions used the same bytes within each comparison. The final
+synthetic XTC had SHA-256 `29c3c0e41cb90f01531f70a232ab1a4583244bdc7bea6c4a82cf6f31902e38ff`.
+The DCD had SHA-256 `012516217c63e7373a8a32cfd6d71b6a9771ac303880efc282d5fe1d04a02a4b`.
+Regenerating the DCD can change its header and file hash.
+
+The new iterator with `chunk=2` reproduced the selected values and
+restored the reader to position one. The [stream tests](../../tests/form/test_mdtraj_coordinate_streams.py)
+cover chunk boundaries, absent cells, units, errors and reader ownership.
+A missing cell within a single provider run has the same effect as one in
+a separate run. The selection has no complete box series. The conversion
+journal records the number of distinct positions without a cell.
+The [conversion tests](../../tests/conversion_truth/test_declared_trajectory_edges.py)
+also check nonmonotonic atom selections, stored labels and persistence.
+
+**Architecture decision.** XTC and DCD now share the contiguous-run planner
+with MDTraj HDF5. Queries and iterators can project into native Structures
+without retaining coordinates. Both H5MSM export adapters already delegate
+through Structures. Keep their public entries for destination options.
+The XTC to MDTraj Trajectory adapter also uses Structures internally.
+There is no registered generic Structures to MDTraj Trajectory export.
+An open trajectory file carries a cursor and ownership that a resident
+array cannot reproduce. Keep these routes and their resource tests.
+The graph and execution counts remain unchanged.

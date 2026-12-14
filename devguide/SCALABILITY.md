@@ -104,6 +104,35 @@ Where a constructor already uses ArgDigest, its validation still runs before
 the refusal.
 Supported iterators keep their own chunk, ownership and exhaustion contracts.
 
+## XTC and DCD structure iteration
+
+The XTC and DCD adapters share a native projection for resident conversion,
+system queries and the form-specific iterator used by `Iterator` and
+`ChunkedExecutor`. For each chunk, group distinct source positions into
+contiguous runs, read those runs in ascending order and restore the requested
+order and repeats. A position repeated in a later chunk is read again. The
+complete axis uses a lazy range. Explicit selections and any retained chunks
+need their own storage. The ordinary resident converter materializes its
+requested result in memory.
+
+Metadata queries ask MDTraj for zero output atoms. The provider still
+decodes coordinates into a working buffer and can build an index or traverse
+unrequested records to seek. A typed empty result can require a one-row probe.
+The selected XTC steps and times remain distinct from positional indices.
+DCD supplies cell lengths in angstroms and angles in degrees. A missing
+cell makes the box series unavailable for that projection or chunk. A zero
+cell row has the same meaning whether read alone or alongside a populated
+cell. Each chunk on a borrowed handle restores the cursor on success
+or read failure. MDTraj cannot seek directly to XTC EOF, so restoring EOF can
+require reading the final structure with zero output atoms. Repeated backward
+seeks in DCD can be expensive. Prefer a file path for sequential traversal.
+The path iterator owns its reader and closes it on exhaustion, failure or
+context exit. A caller passing a reader retains ownership.
+
+[Query and stream controls](../tests/form/test_mdtraj_coordinate_streams.py)
+cover selected and repeated positions, application units, EOF, absent cells,
+short reads and reader lifetime.
+
 ## MDTraj HDF5 structure iteration
 
 The form-specific StructuresIterator serves public basic.Iterator attribute
