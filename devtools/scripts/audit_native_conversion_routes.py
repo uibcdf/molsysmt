@@ -259,6 +259,90 @@ def pilot(repetitions):
     )
 
 
+def trajectory_metadata_pilot(repetitions):
+    """Compare path and borrowed-reader queries and count actual provider rows."""
+    from unittest.mock import MagicMock
+
+    import mdtraj as md
+    import numpy as np
+
+    import molsysmt as msm
+    from molsysmt import pyunitwizard as puw
+    from molsysmt._private.backend_output import silence_backend_stdout
+
+    paths = {
+        "xtc": msm.systems["rhodopsin"]["md_1u19.xtc"],
+        "dcd": Path(msm.__file__).parent
+        / "data/dcd/traj_chicken_villin_HP35_solvated.dcd",
+    }
+    result = {}
+    rows = [2, 0, 2]
+    for fmt, path in paths.items():
+        fields = {"box": True}
+        if fmt == "xtc":
+            fields.update(time=True, structure_id=True)
+
+        def query(item, fields=fields):
+            return msm.get(
+                item, structure_indices=rows, output_type="dictionary", **fields
+            )
+
+        with silence_backend_stdout(), md.open(str(path)) as handle:
+            original = handle.read(n_frames=3)
+            handle.seek(1)
+            entry = result[fmt] = dict(
+                source_structures=len(handle), source_atoms=original[0].shape[1]
+            )
+            for label, item in (("reader", handle), ("path", str(path))):
+                actual, entry[label] = _measure(
+                    lambda item=item: query(item), repetitions
+                )
+                if handle.tell() != 1:
+                    raise ValueError("The metadata query moved the reader.")
+                box = puw.get_value(actual["box"], to_unit="nm")
+                if fmt == "xtc":
+                    np.testing.assert_allclose(box, original[3][rows], atol=1e-6)
+                    np.testing.assert_allclose(
+                        puw.get_value(actual["time"], to_unit="ps"), original[1][rows]
+                    )
+                    np.testing.assert_array_equal(
+                        actual["structure_id"], original[2][rows].astype(str)
+                    )
+                else:
+                    values = md.utils.box_vectors_to_lengths_and_angles(
+                        *box.transpose(1, 0, 2)
+                    )
+                    lengths = np.column_stack(values[:3])
+                    angles = np.column_stack(values[3:])
+                    np.testing.assert_allclose(
+                        lengths * 10, original[1][rows], atol=2e-5
+                    )
+                    np.testing.assert_allclose(angles, original[2][rows], atol=3e-5)
+
+            # Use the original Cython reader for timing. In a separate call,
+            # count what read() delivers across the provider boundary.
+            reads = []
+
+            def observed(*args, reads=reads, **kwargs):
+                start = handle.tell()
+                block = handle.read(*args, **kwargs)
+                reads.append((start, len(block[0]), block[0].nbytes))
+                return block
+
+            proxy = MagicMock(spec=type(handle), wraps=handle)
+            proxy.__len__.return_value = len(handle)
+            proxy.read.side_effect = observed
+            query(proxy)
+            if not reads or handle.tell() != 1:
+                raise ValueError("Expected a fresh read with cursor restoration.")
+            entry["reader"].update(
+                source_intervals=[[start, count] for start, count, _ in reads],
+                structures_returned=sum(count for _, count, _ in reads),
+                coordinate_bytes_returned=sum(size for _, _, size in reads),
+            )
+    return result
+
+
 def main():
     if __package__ in (None, ""):
         sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -280,6 +364,11 @@ def main():
         action="store_true",
         help="Check and time PDB plus XTC conversion on rhodopsin.",
     )
+    parser.add_argument(
+        "--trajectory-metadata",
+        action="store_true",
+        help="Check XTC and DCD metadata and measure selected provider reads.",
+    )
     parser.add_argument("--repetitions", type=int, default=3)
     args = parser.parse_args()
     if args.repetitions < 1:
@@ -291,6 +380,8 @@ def main():
         result["pilot"] = pilot(args.repetitions)
     if args.pdb_xtc:
         result["pdb_xtc"] = pdb_xtc_pilot(args.repetitions)
+    if args.trajectory_metadata:
+        result["trajectory_metadata"] = trajectory_metadata_pilot(args.repetitions)
     print(json.dumps(result, indent=2, allow_nan=False))
 
 

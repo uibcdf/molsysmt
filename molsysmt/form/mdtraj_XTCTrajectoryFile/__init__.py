@@ -8,6 +8,9 @@ piped_any_attribute = None
 
 # Form metadata and export initialization retain their established import order.
 # isort: off
+from .._mdtraj_trajectory import (  # noqa: E402
+    projected_system_attributes as _get_projected_system_attributes,  # noqa: F401
+)
 from .is_form import is_form  # noqa: E402
 
 from .attributes import attributes  # noqa: E402
@@ -31,8 +34,5 @@ _convert_to = {
 }
 
 
-piped_topological_attribute = None
-piped_structural_attribute = None
-piped_any_attribute = None
 bonds_are_explicit = False
 bonds_can_be_computed = False

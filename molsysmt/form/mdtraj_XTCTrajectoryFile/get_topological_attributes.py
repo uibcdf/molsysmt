@@ -26,12 +26,11 @@ def get_n_atoms_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    position = item.tell()
-    try:
+    from molsysmt.form._mdtraj_trajectory import borrowed_reader
+
+    with borrowed_reader(item, format_name="xtc"):
         item.seek(0)
         coordinates = item.read(n_frames=1)[0]
-    finally:
-        item.seek(position)
     return coordinates.shape[1]
 
 

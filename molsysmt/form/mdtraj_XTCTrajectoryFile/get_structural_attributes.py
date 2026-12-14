@@ -1,21 +1,10 @@
 import types
 
-from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
+from molsysmt.form._mdtraj_trajectory import read_trajectory
 
 form = "mdtraj.XTCTrajectoryFile"
-
-
-def _read_from_start(item, atom_indices=None):
-    """Read an XTC payload without changing the caller's file position."""
-
-    position = item.tell()
-    try:
-        item.seek(0)
-        return item.read(atom_indices=atom_indices)
-    finally:
-        item.seek(position)
 
 
 @arg_digest(form=form)
@@ -45,17 +34,9 @@ def get_coordinates_from_atom(
 
     .. versionadded:: 1.0.0
     """
-    if not is_all(structure_indices) or (not is_all(indices) and not len(indices)):
-        from .to_molsysmt_Structures import to_molsysmt_Structures
-
-        return to_molsysmt_Structures(
-            item,
-            atom_indices=indices,
-            structure_indices=structure_indices,
-            skip_digestion=True,
-        ).coordinates
-    atoms = None if is_all(indices) else indices
-    return puw.quantity(_read_from_start(item, atoms)[0], "nm", standardized=True)
+    return read_trajectory(
+        item, indices, structure_indices, format_name="xtc"
+    ).coordinates
 
 
 @arg_digest(form=form)
@@ -106,13 +87,7 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    tmp_item = _read_from_start(item)
-    if tmp_item[3] is not None and len(tmp_item[3]) > 0:  # box vectors
-        output = tmp_item[3] * puw.unit("nanometer")
-        if not is_all(structure_indices):
-            output = output[structure_indices, :, :]
-        return output
-    return None
+    return read_trajectory(item, [], structure_indices, format_name="xtc").box
 
 
 @arg_digest(form=form)
@@ -167,13 +142,7 @@ def get_time_from_system(item, structure_indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    tmp_item = _read_from_start(item)
-    if tmp_item[1] is not None:  # times
-        output = tmp_item[1] * puw.unit("picosecond")
-        if not is_all(structure_indices):
-            output = output[structure_indices]
-        return output
-    return None
+    return read_trajectory(item, [], structure_indices, format_name="xtc").time
 
 
 @arg_digest(form=form)
@@ -199,13 +168,7 @@ def get_structure_id_from_system(item, structure_indices="all", skip_digestion=F
 
     .. versionadded:: 1.0.0
     """
-    tmp_item = _read_from_start(item)
-    if tmp_item[2] is not None:
-        output = tmp_item[2]
-        if not is_all(structure_indices):
-            output = output[structure_indices]
-        return output
-    return None
+    return read_trajectory(item, [], structure_indices, format_name="xtc").structure_id
 
 
 # List of functions to be imported

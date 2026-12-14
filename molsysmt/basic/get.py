@@ -429,6 +429,26 @@ def _get(
                 skip_digestion=True,
             )
 
+    # A single provider may resolve a system query on the selected source
+    # rows before an ordinary pipe materializes the complete trajectory.
+    if (
+        _native is None
+        and len(molecular_system) == 1
+        and element == "system"
+        and is_all(indices)
+    ):
+        adapter = _dict_modules[form[0]]
+        project = getattr(adapter, "_get_projected_system_attributes", None)
+        if project is not None:
+            projected = project(
+                adapter, molecular_system[0], in_attributes, structure_indices
+            )
+            if projected is not None:
+                if output_type == "dictionary":
+                    return {key: projected[key] for key in in_attributes}
+                output = [projected[key] for key in in_attributes]
+                return output[0] if len(output) == 1 else output
+
     if _native is None:
         piped_molecular_systems, piped_attributes = _piped_molecular_system(
             molecular_system,

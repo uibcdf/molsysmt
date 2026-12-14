@@ -364,7 +364,7 @@ def test_legacy_destination_alias_and_conflict_keep_source_intact(
 
 
 @pytest.mark.parametrize("extension", ["dcd", "xtc"])
-def test_selected_codec_reads_one_structure_at_a_time_and_restores_position(
+def test_selected_codec_reads_each_distinct_structure_once_and_restores_position(
     extension, tmp_path
 ):
     from importlib import import_module
@@ -409,7 +409,7 @@ def test_selected_codec_reads_one_structure_at_a_time_and_restores_position(
             structure_indices=[2, 0, 2],
             skip_digestion=True,
         )
-        assert observed.reads == [(2, 1), (0, 1), (2, 1)]
+        assert observed.reads == [(0, 1), (2, 1)]
         assert handle.tell() == 1
     np.testing.assert_allclose(
         msm.pyunitwizard.get_value(result.coordinates, to_unit="nm"),

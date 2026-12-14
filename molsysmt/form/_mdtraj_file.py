@@ -18,6 +18,25 @@ def selected_structures(indices, size, caller):
     return positions.astype(np.intp, copy=False), len(positions)
 
 
+def structure_runs(reader, requested, caller):
+    """Return contiguous source intervals, unique positions and the output gather."""
+    total = len(reader)
+    if is_all(requested):
+        return ([(0, total)] if total else []), None, None
+    indices = np.asarray(requested)
+    if indices.ndim != 1 or (indices.size and indices.dtype.kind not in "iu"):
+        raise ArgumentError("structure_indices", value=requested, caller=caller)
+    indices = np.where(indices < 0, indices + total, indices)
+    if np.any((indices < 0) | (indices >= total)):
+        raise ArgumentError("structure_indices", value=requested, caller=caller)
+    if not indices.size:
+        return [], None, None
+    unique, order = np.unique(indices, return_inverse=True)
+    gaps = np.flatnonzero(np.diff(unique) != 1) + 1
+    runs = [(int(part[0]), len(part)) for part in np.split(unique, gaps)]
+    return runs, unique, None if np.array_equal(unique, indices) else order
+
+
 def shared_cell(lengths, angles, count, caller):
     """Convert one PDB or AMBER unit cell and repeat it on the selected axis."""
     if lengths is None and angles is None:

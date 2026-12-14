@@ -114,14 +114,9 @@ def get_n_atoms_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Structures.get_structural_attributes import (
-        get_n_atoms_from_system as aux_get,
-    )
+    from .get_topological_attributes import get_n_atoms_from_system as get_count
 
-    from .to_molsysmt_Structures import to_molsysmt_Structures
-
-    tmp_item = to_molsysmt_Structures(item, skip_digestion=True)
-    return aux_get(tmp_item, skip_digestion=True)
+    return get_count(item, skip_digestion=True)
 
 
 @arg_digest(form=form)
@@ -147,14 +142,14 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Structures.get_structural_attributes import (
-        get_n_structures_from_system as aux_get,
-    )
+    from molsysmt._private.variables import is_all
 
-    from .to_molsysmt_Structures import to_molsysmt_Structures
+    from .to_mdtraj_DCDTrajectoryFile import to_mdtraj_DCDTrajectoryFile
 
-    tmp_item = to_molsysmt_Structures(item, skip_digestion=True)
-    return aux_get(tmp_item, structure_indices=structure_indices, skip_digestion=True)
+    if not is_all(structure_indices):
+        return len(structure_indices)
+    with to_mdtraj_DCDTrajectoryFile(item, skip_digestion=True) as reader:
+        return len(reader)
 
 
 @arg_digest(form=form)
@@ -218,8 +213,10 @@ def get_velocities_from_system(item, structure_indices="all", skip_digestion=Fal
 
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    tmp_item = to_molsysmt_Structures(item, skip_digestion=True)
-    return aux_get(tmp_item, structure_indices=structure_indices, skip_digestion=True)
+    tmp_item = to_molsysmt_Structures(
+        item, atom_indices=[], structure_indices=structure_indices, skip_digestion=True
+    )
+    return aux_get(tmp_item, skip_digestion=True)
 
 
 @arg_digest(form=form)
@@ -251,8 +248,10 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
 
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    tmp_item = to_molsysmt_Structures(item, skip_digestion=True)
-    return aux_get(tmp_item, structure_indices=structure_indices, skip_digestion=True)
+    tmp_item = to_molsysmt_Structures(
+        item, atom_indices=[], structure_indices=structure_indices, skip_digestion=True
+    )
+    return aux_get(tmp_item, skip_digestion=True)
 
 
 @arg_digest(form=form)
@@ -284,8 +283,10 @@ def get_box_shape_from_system(item, structure_indices="all", skip_digestion=Fals
 
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    tmp_item = to_molsysmt_Structures(item, skip_digestion=True)
-    return aux_get(tmp_item, structure_indices=structure_indices, skip_digestion=True)
+    tmp_item = to_molsysmt_Structures(
+        item, atom_indices=[], structure_indices=structure_indices, skip_digestion=True
+    )
+    return aux_get(tmp_item, skip_digestion=True)
 
 
 @arg_digest(form=form)
@@ -317,8 +318,10 @@ def get_box_lengths_from_system(item, structure_indices="all", skip_digestion=Fa
 
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    tmp_item = to_molsysmt_Structures(item, skip_digestion=True)
-    return aux_get(tmp_item, structure_indices=structure_indices, skip_digestion=True)
+    tmp_item = to_molsysmt_Structures(
+        item, atom_indices=[], structure_indices=structure_indices, skip_digestion=True
+    )
+    return aux_get(tmp_item, skip_digestion=True)
 
 
 @arg_digest(form=form)
@@ -350,8 +353,10 @@ def get_box_angles_from_system(item, structure_indices="all", skip_digestion=Fal
 
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    tmp_item = to_molsysmt_Structures(item, skip_digestion=True)
-    return aux_get(tmp_item, structure_indices=structure_indices, skip_digestion=True)
+    tmp_item = to_molsysmt_Structures(
+        item, atom_indices=[], structure_indices=structure_indices, skip_digestion=True
+    )
+    return aux_get(tmp_item, skip_digestion=True)
 
 
 @arg_digest(form=form)
@@ -383,8 +388,10 @@ def get_box_volume_from_system(item, structure_indices="all", skip_digestion=Fal
 
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    tmp_item = to_molsysmt_Structures(item, skip_digestion=True)
-    return aux_get(tmp_item, structure_indices=structure_indices, skip_digestion=True)
+    tmp_item = to_molsysmt_Structures(
+        item, atom_indices=[], structure_indices=structure_indices, skip_digestion=True
+    )
+    return aux_get(tmp_item, skip_digestion=True)
 
 
 @arg_digest(form=form)
@@ -416,8 +423,10 @@ def get_time_from_system(item, structure_indices="all", skip_digestion=False):
 
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    tmp_item = to_molsysmt_Structures(item, skip_digestion=True)
-    return aux_get(tmp_item, structure_indices=structure_indices, skip_digestion=True)
+    tmp_item = to_molsysmt_Structures(
+        item, atom_indices=[], structure_indices=structure_indices, skip_digestion=True
+    )
+    return aux_get(tmp_item, skip_digestion=True)
 
 
 @arg_digest(form=form)
@@ -449,8 +458,10 @@ def get_structure_id_from_system(item, structure_indices="all", skip_digestion=F
 
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    tmp_item = to_molsysmt_Structures(item, skip_digestion=True)
-    return aux_get(tmp_item, structure_indices=structure_indices, skip_digestion=True)
+    tmp_item = to_molsysmt_Structures(
+        item, atom_indices=[], structure_indices=structure_indices, skip_digestion=True
+    )
+    return aux_get(tmp_item, skip_digestion=True)
 
 
 # List of functions to be imported

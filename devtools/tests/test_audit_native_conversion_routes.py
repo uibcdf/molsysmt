@@ -76,3 +76,19 @@ def test_xtc_verifier_rejects_label_and_structure_exchanges():
     ]:
         with pytest.raises(AssertionError):
             _verify_xtc_samples(trajectory, ["9"], samples, times, cells)
+
+
+def test_trajectory_pilot_observes_provider_rows_and_coordinate_width():
+    import pytest
+
+    pytest.importorskip("mdtraj")
+    from devtools.scripts.audit_native_conversion_routes import (
+        trajectory_metadata_pilot,
+    )
+
+    measured = trajectory_metadata_pilot(1)
+    for fmt in ("xtc", "dcd"):
+        reader = measured[fmt]["reader"]
+        assert reader["source_intervals"] == [[0, 1], [2, 1]]
+        assert reader["structures_returned"] == 2
+        assert reader["coordinate_bytes_returned"] == 0

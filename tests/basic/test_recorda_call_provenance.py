@@ -236,3 +236,42 @@ def test_previous_recorda_package_keeps_ordinary_calls_working(
     assert msm.convert(coordinate_file).get_n_atoms() == 4
     with pytest.raises(msm.LibraryNotFoundError, match=r"recorda\.call"):
         msm.convert(coordinate_file, return_recorda=True)
+
+
+@pytest.mark.parametrize("suffix", ["dcd", "xtc"])
+def test_recorded_trajectory_read_distinguishes_source_runs_from_output_rows(
+    recorda, tmp_path, mdtraj_selection_ensemble, suffix
+):
+    md = pytest.importorskip("mdtraj")
+    path = tmp_path / ("ensemble." + suffix)
+    mdtraj_selection_ensemble.save(str(path))
+    result, view = msm.convert(
+        path,
+        to_form="molsysmt.Structures",
+        selection=[3, 1],
+        structure_indices=[4, 0, 1, 4],
+        return_recorda=True,
+    )
+    (leg,) = view.operations[0]["outputs"]["conversion_path"]
+    assert leg["adapter_indices"] == {
+        "atom_indices": [3, 1],
+        "structure_indices": [4, 0, 1, 4],
+    }
+    assert leg["trajectory_read"] == {
+        "engine": "mdtraj",
+        "engine_version": md.__version__,
+        "format": suffix,
+        "source_intervals": 2,
+        "distinct_structures": 3,
+        "distinct_structures_without_box": 0,
+        "output_structures": 4,
+        "output_atoms": 2,
+        "reordered_or_repeated": True,
+        "empty_axis_probe": False,
+    }
+    np.testing.assert_allclose(
+        msm.pyunitwizard.get_value(result.coordinates, to_unit="nm"),
+        mdtraj_selection_ensemble.xyz[[4, 0, 1, 4]][:, [3, 1]],
+        atol=1e-6,
+    )
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view

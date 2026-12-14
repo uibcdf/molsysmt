@@ -40,7 +40,9 @@ def to_mdtraj_Trajectory(
     import numpy as np
     from mdtraj import join
 
-    from ._selection import atom_query, inventory, structure_runs
+    from molsysmt.form._mdtraj_file import structure_runs
+
+    from ._selection import atom_query, inventory
 
     # MDTraj also supports whole-axis reads of coordinate-only HDF5 files.
     atoms, read_atoms = atom_indices, None

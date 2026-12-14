@@ -5,6 +5,7 @@ import numpy as np
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.smonitor import ArgumentError
 from molsysmt._private.variables import is_all
+from molsysmt.form._mdtraj_file import structure_runs
 
 _FIELDS = {
     "coordinates": ("coordinates", "nm"),
@@ -27,25 +28,6 @@ def inventory(reader, atom_indices, caller):
             message="An embedded MDTraj topology matching the coordinate atom axis is required.",
         )
     return topology, retained_atoms(topology, atom_indices, caller)
-
-
-def structure_runs(reader, requested, caller):
-    """Return contiguous source intervals, unique positions and the output gather."""
-    total = len(reader)
-    if is_all(requested):
-        return ([(0, total)] if total else []), None, None
-    indices = np.asarray(requested)
-    if indices.ndim != 1 or (indices.size and indices.dtype.kind not in "iu"):
-        raise ArgumentError("structure_indices", value=requested, caller=caller)
-    indices = np.where(indices < 0, indices + total, indices)
-    if np.any((indices < 0) | (indices >= total)):
-        raise ArgumentError("structure_indices", value=requested, caller=caller)
-    if not indices.size:
-        return [], None, None
-    unique, order = np.unique(indices, return_inverse=True)
-    gaps = np.flatnonzero(np.diff(unique) != 1) + 1
-    runs = [(int(part[0]), len(part)) for part in np.split(unique, gaps)]
-    return runs, unique, None if np.array_equal(unique, indices) else order
 
 
 def atom_query(indices, n_atoms):
