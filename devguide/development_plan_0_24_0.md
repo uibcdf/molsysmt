@@ -697,6 +697,16 @@ terms matched the archived CUDA values exactly. The separate shared Python
   and the local iteration reset at callback 310. The last raw relative
   error was `0.003273`, and the projected error was `2.99e-6`.
   [Optimizer history #708](https://git.uibcdf.org/MolI/molsysmt/issues/708)
+- [Callback coordinates #753](https://git.uibcdf.org/MolI/molsysmt/issues/753)
+  extend that history on live OpenMM Contexts. The
+  [CPU and Reference controls](../tests/molecular_mechanics/potential_energy_minimization/test_callback_positions.py)
+  compare the same optimization with and without coordinates, match a
+  direct OpenMM reporter across penalty restarts and separate the raw
+  budget endpoint from the projected Context. With eight callbacks and
+  stride two, scalar history retains 1, 3, 5, 7 and 8. A two-sample
+  budget returns 7 and 8. The user supplies ordered particle indices
+  from the verified preparation map or requests all particles.
+  Praxis owns analysis of the geometry and the interpretation of gaps.
 - The 2,612-atom prepared 181L model on CPU in OpenMM 8.6.1 produced identical
   coordinates for `4 + 3` steps and one seven-step run when both independent
   starts used the same Langevin and thermal velocity seeds. The endpoint was

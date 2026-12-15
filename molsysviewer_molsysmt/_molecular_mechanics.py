@@ -26,6 +26,8 @@ def _mechanical_documentation(name, *, bind_primary):
                 "    Control addon digestion only. The native minimizer has "
                 "no declared escape hatch and always receives ordinary "
                 "validation.\n"
+                "Coordinate sampling requires a live OpenMM Context. The "
+                "bound MolSys cannot provide a particle axis for that request. "
                 "Requires an open loaded owner and native OpenMM/model/chemical "
                 "prerequisites. Native method, platform, defaults, units, "
                 "to_form, verbose and return ownership remain unchanged. "
@@ -326,10 +328,13 @@ class _MolecularMechanicsTools:
         max_iterations=0,
         return_report=False,
         history_stride=None,
+        history_selection=None,
+        history_max_samples=None,
         mobile_selection=None,
         recipe=None,
         prepared_model=None,
         platform_properties=None,
+        return_recorda=False,
         update_view=True,
         skip_digestion=False,
     ):
@@ -347,10 +352,13 @@ class _MolecularMechanicsTools:
                 "max_iterations": max_iterations,
                 "return_report": return_report,
                 "history_stride": history_stride,
+                "history_selection": history_selection,
+                "history_max_samples": history_max_samples,
                 "mobile_selection": mobile_selection,
                 "recipe": recipe,
                 "prepared_model": prepared_model,
                 "platform_properties": platform_properties,
+                "return_recorda": return_recorda,
             },
             update_view,
             module="molecular_mechanics",

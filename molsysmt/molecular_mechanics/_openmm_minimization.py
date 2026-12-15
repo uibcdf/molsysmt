@@ -7,10 +7,76 @@ from molsysmt import pyunitwizard as puw
 _HISTORY_LIMIT = 256
 
 
+class _CoordinateSamples:
+    """Keep the tail of the *retained* scalar history and one pending endpoint."""
+
+    def __init__(self, context, selection, limit):
+        from molsysmt._private.smonitor import ArgumentError
+
+        count = context.getSystem().getNumParticles()
+        self.indices = (
+            np.arange(count)
+            if isinstance(selection, str)
+            else np.asarray(selection, dtype=np.int64).copy()
+        )
+        if not len(self.indices) or np.any(self.indices >= count):
+            raise ArgumentError(
+                "history_selection",
+                caller="molsysmt.molecular_mechanics.potential_energy_minimization",
+                message="Choose particles present in this Context.",
+            )
+        self.limit = limit
+        self.samples = {}
+        self.pending = None
+
+    def observe(self, x):
+        # An off-stride callback may be the last. Advanced indexing owns the copy.
+        self.pending = np.asarray(x, dtype=float).reshape(-1, 3)[self.indices]
+
+    def retain(self, callback, dropped):
+        if dropped is not None:
+            self.samples.pop(dropped, None)
+        if len(self.samples) == self.limit:
+            del self.samples[next(iter(self.samples))]
+        self.samples[callback] = self.pending
+        self.pending = None
+
+    def finish(self, history, callbacks, projected):
+        rows = history["rows"][-self.limit :]
+        values = np.empty((len(rows), len(self.indices), 3), dtype=np.float64)
+        for i, row in enumerate(rows):
+            values[i] = self.samples.pop(row["callback"])
+        metadata = dict(
+            schema="molsysmt.openmm_coordinate_history@1",
+            axis="openmm_particle",
+            particle_indices=self.indices.tolist(),
+            source="MinimizationReporter.x",
+            coordinate_unit="nm",
+            policy="last_retained_optimizer_rows",
+            stride=history["stride"],
+            max_samples=self.limit,
+            n_samples=len(rows),
+            n_callbacks=callbacks,
+            omitted_callbacks=callbacks - len(rows),
+            omitted_scalar_rows=len(history["rows"]) - len(rows),
+            truncated_by_limit=len(history["rows"]) > self.limit
+            or history["truncated_by_limit"],
+            scalar_history_truncated=history["truncated_by_limit"],
+            projected_after_budget_stop=projected,
+            rows=[
+                {k: r[k] for k in ("callback", "local_iteration", "penalty_phase")}
+                for r in rows
+            ],
+        )
+        self.coordinates = puw.quantity(values, "nm")
+        return metadata
+
+
 class _OptimizerHistory:
     """Keep sampled scalars, prioritizing penalty-phase starts and the final row."""
 
-    def __init__(self, stride):
+    def __init__(self, stride, samples=None):
+        self.samples = samples
         self.stride = stride
         self.rows = []
         self.last = None
@@ -18,13 +84,16 @@ class _OptimizerHistory:
         self.dropped = 0
 
     def _append(self, row):
+        dropped = None
         if len(self.rows) == _HISTORY_LIMIT:
             position = next(
                 (i for i, entry in enumerate(self.rows) if not entry["phase_start"]), 0
             )
-            del self.rows[position]
+            dropped = self.rows.pop(position)["callback"]
             self.dropped += 1
         self.rows.append(row)
+        if self.samples is not None:
+            self.samples.retain(row["callback"], dropped)
 
     def record(self, callback, iteration, gradient_rms, constraint_error, stats):
         strength = float(stats["restraint strength"])
@@ -65,7 +134,13 @@ class _OptimizerHistory:
 
 
 def minimize(
-    context, force_tolerance, max_iterations, return_report, history_stride=None
+    context,
+    force_tolerance,
+    max_iterations,
+    return_report,
+    history_stride=None,
+    *,
+    samples=None,
 ):
     from openmm import LocalEnergyMinimizer, MinimizationReporter, unit, version
 
@@ -85,7 +160,9 @@ def minimize(
     class BudgetReached(Exception):
         pass
 
-    history = None if history_stride is None else _OptimizerHistory(history_stride)
+    history = (
+        None if history_stride is None else _OptimizerHistory(history_stride, samples)
+    )
 
     class Reporter(MinimizationReporter):
         iterations = 0
@@ -100,6 +177,8 @@ def minimize(
                 self.rms_gradient = float(np.sqrt(np.mean(gradient**2)))
                 self.constraint_error = float(args["max constraint error"])
                 if history is not None:
+                    if samples is not None:
+                        samples.observe(x)
                     history.record(
                         self.iterations,
                         iteration,
@@ -193,4 +272,10 @@ def minimize(
     )
     if history is not None:
         report["optimizer_history"] = history.report(reporter.iterations)
+        if samples is not None:
+            report["coordinate_history"] = samples.finish(
+                report["optimizer_history"],
+                reporter.iterations,
+                projected=exhausted and constrained,
+            )
     return report

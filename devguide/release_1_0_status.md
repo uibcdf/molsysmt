@@ -32,6 +32,11 @@ now cover partner derivation and polar OBC2 with the p-xylene control.
 Both partner maps and all 60 Reference terms agree. The upstream 181L
 and 187L parameterization and export mapping remain open in Forgejo #752.
 
+[Forgejo #753](https://git.uibcdf.org/MolI/molsysmt/issues/753) now has
+a bounded live-Context sampler for the scalar L-BFGS history. The
+[provider controls](../tests/molecular_mechanics/potential_energy_minimization/test_callback_positions.py)
+separate raw and projected positions. TIMs owns the downstream replay.
+
 Recheck decks built by regrouping native molecules into entities before
 the [entity membership correction](native_queries.md#selection-boundaries).
 An empty entity could shift the following molecule lists under the wrong

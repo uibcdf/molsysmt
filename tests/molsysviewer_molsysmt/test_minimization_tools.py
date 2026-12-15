@@ -446,3 +446,18 @@ def test_reference_platform_minimum_preserves_native_result_ownership(
         unchanged(view, before)
     else:
         assert view.addons.molsysmt.get_sync_status()["state"] == "synchronized"
+
+
+def test_callback_samples_need_a_live_context_and_preserve_view(view):
+    from molsysmt._private.smonitor import ArgumentConflictError
+
+    before = snapshot(view)
+    with pytest.raises(ArgumentConflictError):
+        view.addons.molsysmt.molecular_mechanics.potential_energy_minimization(
+            in_place=True,
+            return_report=True,
+            history_stride=1,
+            history_selection="all",
+            history_max_samples=2,
+        )
+    unchanged_after_rejection(view, before, True)

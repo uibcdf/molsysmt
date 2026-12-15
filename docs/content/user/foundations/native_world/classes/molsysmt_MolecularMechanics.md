@@ -143,3 +143,12 @@ Each model has its own carrier-to-particle map. The independent
 keeps this correspondence and removes the ACE surface energy. Retain
 the AMBER files and the effective model reports alongside the carrier.
 H5MSM stores the molecular data used for the evaluation.
+
+## Observing minimization
+
+The {ref}`OpenMM L-BFGS minimizer <Tutorial_Potential_energy_minimization>`
+can return a bounded set of intermediate coordinates from a live Context.
+Select OpenMM particle indices through the model's verified atom map.
+These are raw optimizer observations without a physical time axis. The
+minimizer reports the final state separately because constraints can change
+the published positions after the last callback.

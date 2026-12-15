@@ -232,6 +232,18 @@ source and particle selections, counts, System and map digests, and
 particle position digests before and after optimization. Experimental FIRE
 also records the adaptive step settings, rejected trials and velocity
 resets. Request a report to retain sampled optimizer history separately.
+For an in-place L-BFGS Context, the optional `history_selection` records
+the particle scope. `minimization.coordinate_history` summarizes the raw
+callback policy, retained indices, omissions and final budget projection.
+Keep the returned unit-bearing array separately. The [callback controls](../tests/molecular_mechanics/potential_energy_minimization/test_callback_positions.py)
+reopen the journal and compare the coordinates against OpenMM.
+
+For mapped AMBER models, `amber_import` records effective profile settings
+and model, carrier, topology and map identities. `amber_inheritance`
+summarizes checked terms and differences by kind. `amber_partner_derivation`
+links the two validated projections to the parent. `amber_polar_model`
+links the original and polar System digests. Retain the per-particle data
+and files alongside the models. See the [AMBER checks](../tests/molecular_mechanics/test_import_amber_model.py).
 
 For `molecular_mechanics.get_non_bonded_partition_energies`, the
 `partition_energies` output captures the effective force settings,

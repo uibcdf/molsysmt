@@ -28,6 +28,8 @@ def potential_energy_minimization(
     max_iterations=0,
     return_report=False,
     history_stride=None,
+    history_selection=None,
+    history_max_samples=None,
     mobile_selection=None,
     recipe=None,
     prepared_model=None,
@@ -86,6 +88,14 @@ def potential_energy_minimization(
         the first callback in each constraint-penalty phase and the final
         callback. At most 256 rows are retained. Requires return_report=True.
         FIRE samples attempts including the first and last. None disables history.
+    history_selection : str, array-like or None, default=None
+        OpenMM particle indices in requested order, or 'all' for every
+        particle. Requires a live OpenMM Context with L-BFGS, in_place=True,
+        return_report=True, history_stride and history_max_samples. None
+        disables coordinate sampling.
+    history_max_samples : int or None, default=None
+        Explicit limit from 1 through 256 for history_selection. Retain
+        the last rows of the bounded scalar history, in callback order.
     mobile_selection : str, array-like or None, default=None
         Mobile source atoms for a single native MolSys structure. All remaining
         atoms retain their exact coordinates. Masked entries are rejected.
@@ -122,7 +132,12 @@ def potential_energy_minimization(
         includes callback index, local iteration, phase, energies, penalty
         strength, objective-gradient RMS, relative distance error and units
         for L-BFGS. FIRE reports step status, step size, retained energy and
-        mobile force RMS. With return_recorda, the second tuple item is the view.
+        mobile force RMS. With history_selection, 'history_coordinates' holds
+        copied raw callback positions in nm, shape (samples, particles, 3).
+        The report's 'coordinate_history' links samples to scalar rows by
+        callback, local iteration and penalty phase. Raw optimizer positions
+        precede final constraint projection and may differ from the published
+        Context. With return_recorda, the second tuple item is the view.
 
 
     Raises
@@ -173,6 +188,15 @@ def potential_energy_minimization(
     discards older regular samples first and reports omitted callbacks.
     The final convergence report describes the published structure and its
     post-projection distance error separately.
+
+    Coordinate samples follow the last retained scalar rows, including the
+    final callback if any. The callback index starts at one, the local
+    iteration and penalty phase at zero. The coordinate report distinguishes
+    skipped callbacks from missing scalar rows due to the sample limit.
+    A run without callbacks returns shape (0, selected particles, 3).
+    Use the verified source-to-particle map to select prepared atoms. These
+    observations have no physical time axis. Never infer the order of events
+    between observations.
     In local mode the force tolerance applies to the RMS of the mobile
     Cartesian components. The report identifies the active force groups,
     actual model and optimizer stop. The local profile accepts unconstrained
@@ -211,6 +235,13 @@ def potential_energy_minimization(
     >>> result = msm.molecular_mechanics.potential_energy_minimization(molsys, in_place=True, platform='Reference')
     >>> result is None
     True
+    >>> context = msm.convert(molsys, to_form='openmm.Context', platform='Reference')
+    >>> sampled = msm.molecular_mechanics.potential_energy_minimization(
+    ...     context, in_place=True, max_iterations=2, return_report=True,
+    ...     history_stride=1, history_selection=[2, 0], history_max_samples=2)
+    >>> rows = sampled['report']['coordinate_history']['rows']
+    >>> sampled['history_coordinates'].shape == (len(rows), 2, 3)
+    True
 
     .. admonition:: Tutorial with more examples
 
@@ -231,6 +262,32 @@ def potential_energy_minimization(
             "return_report",
             caller="molsysmt.molecular_mechanics.potential_energy_minimization",
             reason="Set return_report=True to receive optimizer history.",
+        )
+
+    samples = None
+    if history_selection is not None or history_max_samples is not None:
+        if (
+            history_selection is None
+            or history_max_samples is None
+            or history_stride is None
+            or not return_report
+            or not in_place
+            or engine != "OpenMM"
+            or method != "L-BFGS"
+            or mobile_selection is not None
+            or to_form is not None
+            or get_form(molecular_system) != "openmm.Context"
+        ):
+            raise ArgumentConflictError(
+                "history_selection",
+                "history_max_samples",
+                caller=__name__,
+                reason="Coordinate samples require both options, history_stride, return_report=True and in_place=True on a live OpenMM L-BFGS Context.",
+            )
+        from ._openmm_minimization import _CoordinateSamples
+
+        samples = _CoordinateSamples(
+            molecular_system, history_selection, history_max_samples
         )
 
     if engine == "OpenMM":
@@ -337,7 +394,12 @@ def potential_energy_minimization(
         if verbose:
             state_pre_min = context.getState(getEnergy=True)
         report = minimize(
-            context, force_tolerance, max_iterations, return_report, history_stride
+            context,
+            force_tolerance,
+            max_iterations,
+            return_report,
+            history_stride,
+            samples=samples,
         )
         if captures_outputs():
             if report is not None:
@@ -380,7 +442,10 @@ def potential_energy_minimization(
             coordinates = state_post_min.getPositions(asNumpy=True)
             set(output, coordinates=coordinates)
         if return_report:
-            return {"molecular_system": output, "report": report}
+            result = {"molecular_system": output, "report": report}
+            if samples is not None:
+                result["history_coordinates"] = samples.coordinates
+            return result
         return output
 
     else:
@@ -422,4 +487,17 @@ def _record_minimization(report):
     ):
         if report.get(name) is not None:
             facts[f"{name}_{suffix}"] = float(puw.get_value(report[name], to_unit=unit))
+    if "coordinate_history" in report:
+        sample = report["coordinate_history"]
+        record_selection(
+            "history_selection", particle_indices=sample["particle_indices"]
+        )
+        facts["coordinate_history"] = {
+            key: value
+            for key, value in sample.items()
+            if key not in ("rows", "particle_indices")
+        }
+        facts["coordinate_history"]["callbacks"] = [
+            r["callback"] for r in sample["rows"]
+        ]
     record_execution("minimization", **facts)

@@ -1426,6 +1426,10 @@ for the provider's complete model, streaming and memory contract.
 ### Relaxing coordinates
 
 `potential_energy_minimization` delegates the native OpenMM L-BFGS operation.
+Coordinate history requires a live OpenMM Context. The bound MolSys rejects
+`history_selection` and `history_max_samples` before changing coordinates.
+Use the {ref}`native minimizer <Tutorial_Potential_energy_minimization>`
+directly on the Context to sample its particle axis.
 Use `force_tolerance` with units of energy per length and `max_iterations`
 to control stopping. With `return_report=True`, the result dictionary holds
 `molecular_system` and the native convergence `report`. For managed in-place
