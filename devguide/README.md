@@ -147,6 +147,8 @@ Read these documents in order when first working on MolSysMT:
 
 ### Strategy and measurements
 
+- [Scientific model census](scientific_models/README.md) — provider roles,
+  use in MolI, evidence, constraints and repository ownership.
 - [competitive_landscape_and_vision.md](competitive_landscape_and_vision.md)
 - [roadmap.md](roadmap.md)
 - [benchmarking/README.md](benchmarking/README.md)

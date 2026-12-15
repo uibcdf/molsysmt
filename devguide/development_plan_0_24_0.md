@@ -447,6 +447,10 @@ had missing occupancy and B factors. Praxis owns the model assessment.
 
 ## Full-chain structure prediction proposal
 
+The [scientific model census](scientific_models/README.md) compares providers
+and separates monomer prediction, complex modelling, ensemble sampling and
+sequence design across the suite.
+
 **Proposed on 15 December 2026.** [MolI/molsysmt#755](https://git.uibcdf.org/MolI/molsysmt/issues/755)
 serves [Praxis #25](https://git.uibcdf.org/MolI/praxis/issues/25). Neither
 call below is implemented. No prediction has been run for this proposal.
