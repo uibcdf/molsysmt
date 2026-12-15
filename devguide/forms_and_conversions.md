@@ -249,7 +249,18 @@ reopening. The only missing B factors were at indices 3719, 3720 and 3721
 (K, K and BR). Reading indices `[0, 3718, 3719, 3720, 3721]` directly
 also retained the source values. No source edits were needed.
 
-Alternate-site reduction is model-local. The import policy chooses maximum
+PDB uses the first deposited variant at each site in each model. The
+writer emits stored variants in their recorded order. Reopening a PDB
+does not guarantee recovery of a later explicit choice of another variant.
+The stable atom ID comes from the first model.
+Converting the same variants via mmCIF can yield different primary
+coordinates, occupancy, B factor and atom ID. The [model comparison](../tests/form/test_deposited_atom_queries.py)
+checks the source observations on both routes. When alternate sites are
+present, Recorda's `alternate_sites` on the conversion leg identifies the
+policy, site and variant counts across source models, and the number of
+nonfirst choices before selection.
+
+mmCIF alternate-site reduction is model-local. Its import policy chooses maximum
 known occupancy, then A among tied maxima, then source order. If all values
 are unknown, it retains the first variant with unknown occupancy. All raw
 variants remain available for explicit resolution; the import rule is distinct

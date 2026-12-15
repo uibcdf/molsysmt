@@ -423,6 +423,22 @@ def _build_structures_from_content(item):
         b_factor = None
     if not any(alternate_locations):
         alternate_locations = None
+    else:
+        from molsysmt._recorda import captures_outputs, record_conversion_result
+
+        if captures_outputs():
+            record_conversion_result(
+                "alternate_sites",
+                primary_policy="first_deposited",
+                scope="source_models_before_selection",
+                site_count=sum(map(len, alternate_locations)),
+                variant_count=sum(
+                    len(site["location_id"])
+                    for model in alternate_locations
+                    for site in model.values()
+                ),
+                nonfirst_primary_count=0,
+            )
 
     box = None
     if content.cryst1 is not None:
@@ -577,7 +593,9 @@ def to_molsysmt_MolSys(
     missing or ambiguous). These historical indices describe the original
     reader operation, even after extraction or reordering.
 
-    Alternate serials map to canonical sites with conditional scope recorded.
+    The first deposited variant at each site supplies the primary
+    coordinates, occupancy and B factor in each model. Alternate serials
+    map to canonical sites with conditional scope recorded.
     Unknown LINK alternates and nonidentity symmetry images are not projected
     onto different observed sites. Redundant declarations retain one edge and
     do not establish bond order. Conflicting declared CYS sulfur partners remain

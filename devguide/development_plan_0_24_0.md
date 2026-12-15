@@ -279,8 +279,14 @@ The same path-versus-resident comparison agreed on the unmodified
 181L and 187L mmCIF inputs identified in [#752](https://git.uibcdf.org/MolI/molsysmt/issues/752)
 with 1,441 and 1,433 observed atoms respectively.
 
-Next compare multiple deposited models, alternate sites, reader lifetimes
-and profile-specific losses before retiring a direct converter.
+Multi-model controls with two variants at the same site retain the
+source observations and match each format's direct and resident queries
+at atom indices `[1, 0, 1]` and `[]`, structures `[1, 0, 1]`. In model 1
+PDB keeps A at 10 Å (occupancy 0.3) and mmCIF keeps B at 11 Å
+(occupancy 0.7). In model 2 both keep A. Recorda reports the import
+policy and counts before selection. Preserve these semantics when
+comparing routes. Next check reader lifetimes and profile-specific
+losses before retiring a direct converter.
 
 ### BindingMT follow-ups to the mapped AMBER profile
 

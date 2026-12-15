@@ -853,6 +853,22 @@ def to_molsysmt_MolSys(
                 dict_old_to_new_atom_indices[ii] for ii in atoms_without_bonds
             ]
 
+        if captures_outputs():
+            record_conversion_result(
+                "alternate_sites",
+                primary_policy="highest_known_occupancy_then_A_then_source_order",
+                unknown_occupancy_policy="first_deposited",
+                scope="source_models_before_selection",
+                site_count=len(chosen_with_alt_loc),
+                variant_count=int(alt_atom_indices.size),
+                nonfirst_primary_count=sum(
+                    int(chosen != sites[0])
+                    for chosen, sites in zip(
+                        chosen_with_alt_loc, aux_dict.values(), strict=True
+                    )
+                ),
+            )
+
         aux_alternate_location = [{}]
         for chosen, same_atoms in zip(chosen_with_alt_loc, aux_dict.values()):
             atom_index = dict_old_to_new_atom_indices[chosen]

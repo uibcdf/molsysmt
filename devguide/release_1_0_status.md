@@ -23,8 +23,9 @@ uses one State even when combining OpenMM vectors with inventory fields.
 now reads numeric joint selections on the file axes. Recheck former
 MDTraj exports where missing IDs could have become literal strings.
 The [PDB and mmCIF checks](development_plan_0_24_0.md#pdb-and-mmcif-query-comparison)
-cover repeated and empty atom selections on single-model inputs.
-Next compare multiple models and alternate sites.
+cover repeated and empty selections and multi-model alternate sites.
+PDB preserves first variants and mmCIF prioritizes known occupancy.
+Recorda exposes this distinction. Check reader lifetimes next.
 
 The [BindingMT follow-ups](development_plan_0_24_0.md#bindingmt-follow-ups-to-the-mapped-amber-profile)
 now cover partner derivation and polar OBC2 with the p-xylene control.
