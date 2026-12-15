@@ -407,6 +407,117 @@ The external 1,965 to 1,960 map retained 1,898 atoms, removed 67 and added
 62. After H5MSM reopening, measured values were exact and the 62 new atoms
 had missing occupancy and B factors. Praxis owns the model assessment.
 
+## Full-chain structure prediction proposal
+
+**Proposed on 15 December 2026.** [MolI/molsysmt#755](https://git.uibcdf.org/MolI/molsysmt/issues/755)
+serves [Praxis #25](https://git.uibcdf.org/MolI/praxis/issues/25). Neither
+call below is implemented. No prediction has been run for this proposal.
+The goal is to retain every candidate for a supplied monomer when no
+suitable structure or template is available. Sabueso owns reference identity
+and published model discovery. Praxis chooses when to predict and reviews
+the results. A monomer alone cannot establish an assembly or independent
+support for a template.
+
+### Proposed calls and evidence
+
+```python
+result, operation = msm.build.predict_structure(
+    sequence, engine="Boltz-2", msa=local_a3m, output_directory=new_directory,
+    n_candidates=1, seed=711, max_seconds=300,
+    return_report=True, return_recorda=True,
+)
+restored, reading = msm.build.load_structure_prediction(
+    result["manifest"], return_report=True, return_recorda=True,
+)
+```
+
+The counts, seed and deadline illustrate an explicit request. Accept a
+single sequence or one supplied FASTA record. Require a local A3M whose
+query matches the sequence. The canonical alphabet means the 20 standard
+amino acids. No UniProt identity or lookup is required. Keep a SHA-256 of
+the exact submitted uppercase ASCII letters, without FASTA header, wrapping
+or newline, alongside separate original input and MSA hashes. Record parsing
+and case normalization. Reject gaps or ambiguous letters in the target,
+multiple records and remote inputs before starting the worker.
+
+- The ordinary return contains `manifest`, `candidates` and `confidence`.
+  The last two lists contain valid native MolSys objects and their matching
+  confidence data in the same order. With `return_report=True`, the JSON
+  `result["report"]["candidates"]` has one row per requested slot, even
+  when no model passes. A row carries `candidate_id`, `requested_rank`,
+  `source_rank`, `output_index`, `status`, `reasons`, maps and artifact
+  references. Use `status` values `valid`, `invalid`, `missing` or `failed`
+  for technical checks. Only `output_index` addresses the returned objects. Missing
+  ranks retain a null source rank. Unusable slots have null output indices.
+  Preserve the provider's zero-based model suffix independently of the
+  zero-based requested rank. Neither proves diffusion order. Reject duplicate
+  or mismatched artifacts without renumbering the remaining models.
+- Record `position_to_group_index`, `position_to_chain_index` and
+  `token_to_position` per candidate. Use zero-based positions and indices,
+  null missing entries and separate original file IDs. Check the token
+  order against polymer positions and mmCIF label identifiers, including
+  repeated residues. Verify sequence, site uniqueness, coverage, required atoms
+  and finite coordinates against the mmCIF and the requested letters.
+  Reuse native conversion, sequence and coverage tools. Report chemical
+  assignments and omissions separately. Never complete a missing position
+  or change a predicted coordinate during import.
+- Retain the [Boltz output files](https://github.com/jwohlwend/boltz/blob/v2.2.1/docs/prediction.md)
+  by rank. Preserve NPZ pLDDT per token and JSON pTM on the unit interval.
+  The [mmCIF writer](https://github.com/jwohlwend/boltz/blob/v2.2.1/src/boltz/data/write/mmcif.py)
+  scales pLDDT by 100. Keep this distinct from experimental B factors.
+  Request full PAE explicitly. Preserve its original matrix in angstroms.
+  In the [Boltz-2 loss](https://github.com/jwohlwend/boltz/blob/v2.2.1/src/boltz/model/loss/confidencev2.py),
+  row `i` supplies the alignment frame and column `j` the evaluated token.
+  Preserve direction and validate both axes with asymmetric data. Expose
+  lengths through PyUnitWizard. A conversion to nm or pLDDT on 0–100 for
+  template transfer requires an explicit, recorded projection. Mark absent
+  optional fields unavailable. Reject present but inconsistent arrays.
+- The local manifest `molsysmt.structure_prediction@1` binds
+  `sequence_sha256`, candidate IDs, ranks, maps, software and weight
+  identities, requested and effective
+  parameters, seed, limits, statuses and relative artifact paths with
+  SHA-256 digests. Persist IDs once per run and slot. Verify the retained
+  mmCIF, confidence files and H5MSM on relocation and reopening. A fresh
+  load must not require weights, Boltz, Torch, the original MSA or a network.
+  [Recorda](recorda_provenance.md) should retain separate run and read
+  operations with bounded facts, manifest digest, counts and failure causes.
+  Keep raw sequences, alignments and matrices out of the journal.
+
+### Feasibility and acceptance
+
+The [PATCHR worker](../molsysmt/build/_patchr_loop_worker.py) conditions
+on observed flanks. Reuse the current-interpreter worker pattern and
+[shared asset inventory](shared_development_data.md), subject to independent
+verification. Its gap recovery evidence does not qualify whole-chain inference.
+[Boltz 2.2.1](https://github.com/jwohlwend/boltz/blob/v2.2.1/pyproject.toml)
+requires Python below 3.13 and NumPy below 2. Evaluate a single Python 3.12
+environment containing MolSysMT and this optional provider. Check which
+distribution owns the `boltz` import, since PATCHR uses that name too.
+Keep the Python 3.14 development environment available for the loader.
+
+The [provider entry point](https://github.com/jwohlwend/boltz/blob/v2.2.1/src/boltz/main.py)
+invokes a downloader before validating inputs, including a check for
+affinity weights. The shared inventory lists structure weights and the
+molecular dictionary only. Require a verified local structure-only route
+that bypasses acquisition entirely, with network access denied. Reject
+missing assets before execution. No remote MSA, fallback engine or shared
+cache writes. Use a fresh output directory. Apply DepDigest only to the
+live route, ArgDigest at both public boundaries and SMonitor for diagnostics.
+Distinguish unsupported input, missing engine, import failure, absent or
+mismatched assets, timeout, execution failure and unreadable results.
+Preflight errors retain their typed diagnostics. Once a run starts, preserve
+all requested slots even on failure. With a report, zero usable candidates
+give two empty lists and the diagnostic rows. Without one, fail explicitly
+and identify the retained manifest when no candidate is usable.
+
+Start with a pinned archived result, engine imports blocked and network
+attempts monitored. Check sequence and confidence mismatches, missing
+ranks, reordered rows, corrupt files, unavailable assets and a failed worker.
+Then qualify one public monomer with a local A3M and a bounded resource
+budget. Match every retained candidate to its native files and reopen in
+the offline environment. Multichain predictions, modified residues, affinity
+and remote providers are outside this first profile.
+
 ## Steric radius sensitivity
 
 [Forgejo #746](https://git.uibcdf.org/MolI/molsysmt/issues/746) asks whether
