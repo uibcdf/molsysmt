@@ -7,6 +7,7 @@ from networkx import Graph
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
 from molsysmt.form._bond_projection import atom_bond_indices as _atom_bond_indices
+from molsysmt.form._bond_projection import atom_neighbors as _atom_neighbors
 from molsysmt.form._bond_projection import engine_members as _engine_members
 from molsysmt.form._bond_projection import read_one as _read_parent_bond
 
@@ -14,6 +15,78 @@ form = "openmm.Topology"
 
 
 ## From atom
+
+
+@arg_digest(form=form)
+def get_formal_charge_from_atom(item, indices="all", skip_digestion=False):
+    """Reading formal charges from the current topology.
+
+    Parameters
+    ----------
+    item : molecular system
+        Source openmm.Topology object.
+    indices : list of int or 'all', default='all'
+        Source atom positions in the requested order.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    list
+        Integer charges in elementary charge units, with None for unknown atoms.
+
+    .. versionadded:: 1.0.0
+    """
+    from .._engine_bonds import formal_charges
+
+    return formal_charges(item, indices)
+
+
+@arg_digest(form=form)
+def get_formal_charge_from_system(item, skip_digestion=False):
+    """Reading formal charges from the current topology.
+
+    Parameters
+    ----------
+    item : molecular system
+        Source openmm.Topology object.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    list
+        Integer charges in elementary charge units, with None for unknown atoms.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_formal_charge_from_atom(item, skip_digestion=True)
+
+
+@arg_digest(form=form)
+def get_bond_is_aromatic_from_bond(item, indices="all", skip_digestion=False):
+    """Reading aromatic flags from the stored bond labels.
+
+    Parameters
+    ----------
+    item : molecular system
+        Source openmm.Topology object.
+    indices : list of int or 'all', default='all'
+        Source bond positions in the requested order.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    list
+        Aromatic flags in source order, with None for unlabelled bonds.
+
+    .. versionadded:: 1.0.0
+    """
+    from .._engine_bonds import aromatic_label
+
+    labels = get_bond_type_from_bond(item, indices=indices, skip_digestion=True)
+    return [aromatic_label(label) for label in labels]
 
 
 @arg_digest(form=form)
@@ -945,27 +1018,9 @@ def get_bonded_atoms_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = None
-
-    G = Graph()
-    edges = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-
-    G.add_edges_from(edges)
-
-    if is_all(indices):
-        indices = get_atom_index_from_atom(item, skip_digestion=True)
-
-    output = []
-
-    for ii in indices:
-        if ii in G:
-            output.append(list(G.neighbors(ii)))
-        else:
-            output.append([])
-
-    del G, edges
-
-    return output
+    selected = get_atom_index_from_atom(item, indices=indices, skip_digestion=True)
+    pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
+    return _atom_neighbors(pairs, selected, internal=False)
 
 
 @arg_digest(form=form)
@@ -1049,23 +1104,9 @@ def get_inner_bonded_atoms_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = None
-
-    G = Graph()
-    edges = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-
-    G.add_edges_from(edges)
-
-    if not is_all(indices):
-        G = G.subgraph(indices)
-
-    output = []
-    for nodo in G.nodes():
-        output.append(list(G.neighbors(nodo)))
-
-    del G, edges
-
-    return output
+    selected = get_atom_index_from_atom(item, indices=indices, skip_digestion=True)
+    pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
+    return _atom_neighbors(pairs, selected, internal=True)
 
 
 @arg_digest(form=form)

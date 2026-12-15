@@ -223,3 +223,20 @@ def test_deposited_pose_availability_uses_the_actual_box(openmm_pdb_ensemble):
     item.getTopology().setPeriodicBoxVectors(None)
     assert not msm.has_attribute(item, "box")
     assert msm.has_attribute(item, "box", include_none=True)
+
+
+def test_deposited_pose_reads_formal_charges_from_loaded_topology(openmm_pdb_ensemble):
+    item = openmm_pdb_ensemble
+    atoms = list(item.topology.atoms())
+    for atom in atoms:
+        atom.formalCharge = None
+    assert not msm.has_attribute(item, "formal_charge")
+    assert msm.has_attribute(item, "formal_charge", include_none=True)
+    atoms[0].formalCharge = 0
+    atoms[1].formalCharge = 1
+    assert msm.has_attribute(item, "formal_charge")
+    assert msm.get(item, formal_charge=True) == [a.formalCharge for a in atoms]
+    selected = [2, 0, 1, 0]
+    assert msm.get(
+        item, element="atom", selection=selected, formal_charge=True, atom_name=True
+    ) == [[None, 0, 1, 0], [atoms[i].name for i in selected]]

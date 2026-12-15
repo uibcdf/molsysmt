@@ -7,6 +7,8 @@ attributes = {ii: False for ii in _all_attributes}
 ###
 
 attributes["atom_index"] = True
+attributes["formal_charge"] = True
+attributes["bond_is_aromatic"] = True
 attributes["atom_id"] = True
 attributes["atom_name"] = True
 attributes["atom_type"] = True

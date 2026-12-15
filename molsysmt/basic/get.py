@@ -187,6 +187,20 @@ def get(
       internal edge has both endpoints in the same row. Use
       ``inner_bonded_atom_pairs`` to exclude crossing edges, even when both
       parents are selected. The entire system has ``n_inner_bonds == n_bonds``.
+    - With ``element='atom'``, ``bonded_atoms`` and ``inner_bonded_atoms`` on
+      native MolSys, MDTraj and OpenMM topologies return one neighbor list
+      per selected position, including isolated and repeated atoms. The inner
+      list only includes selected neighbors. A pair list records each source
+      bond once. For portable counts per atom, take the length of each
+      ``bond_index`` or ``inner_bond_index`` row. OpenMM's atom-level
+      ``n_bonds`` and ``n_inner_bonds`` count distinct edges in the selection.
+    - ``formal_charge`` reads a list of integer charges in elementary charge
+      units from the current OpenMM or MDTraj topology. Zero is a known
+      value. Unknown charges and unlabelled ``bond_is_aromatic`` entries
+      return ``None``. An aromatic bond label supplies no atom assignment.
+    - Native ``isotope`` queries return mass numbers as Python integers,
+      with ``None`` for unknown entries. The stable inventory supplies these
+      values independently of the selected chemical state.
     - Grouped ``bond_order`` and ``bond_type`` follow the incident bond indices.
       Request ``element='bond'`` for flat source annotations. OpenMM and
       MDTraj return their provider labels, including missing entries.

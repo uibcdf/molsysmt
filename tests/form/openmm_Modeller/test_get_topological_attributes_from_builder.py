@@ -238,7 +238,10 @@ def test_atom_bond_pairs_length(modeller, func_name):
 def test_inner_bonded_atoms_from_atom_length(modeller):
     result = aux.get_inner_bonded_atoms_from_atom(modeller)
     assert isinstance(result, list)
-    assert len(result) == N_BONDED_ATOMS
+    assert len(result) == N_ATOMS
+    assert sum(bool(row) for row in result) == N_BONDED_ATOMS
+    assert result[-3:] == [[], [], []]
+    assert result == aux.get_bonded_atoms_from_atom(modeller)
 
 
 @pytest.mark.parametrize(

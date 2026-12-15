@@ -12,6 +12,7 @@ bonds_can_be_computed = True
 # Form metadata and export initialization must retain their established order.
 # The wildcard imports expose the form's getter and setter functions.
 # isort: off
+from .._bond_projection import borrowed_bulk as _get_bond_fields  # noqa: E402, F401
 from .is_form import is_form  # noqa: E402
 
 from .attributes import attributes  # noqa: E402

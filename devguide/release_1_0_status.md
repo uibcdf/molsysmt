@@ -3,13 +3,14 @@
 ## Resume from here
 
 The [attribute inventory](development_plan_0_24_0.md#getter-and-attribute-review-by-form)
-tracks 514 form/attribute pairs with partial element coverage and 132
+tracks 514 form/attribute pairs with partial element coverage and 130
 unadvertised candidates. Test them against provider data before changing
 declarations. The [bond queries](forms_and_conversions.md#bond-queries-on-resident-topologies)
 now preserve source positions across joint and individual reads on the
-two engine topologies. Review formal charges and the remaining atom-level
-contracts next, especially count shapes and isolated atom rows. Recheck
-separate live OpenMM reads where concurrent state
+two engine topologies. The [atom controls](development_plan_0_24_0.md#atom-rows-and-stored-annotations)
+cover formal charges, missing bond labels, repeated and isolated atoms
+and internal edges in H5MSM. Next measure file read costs and verify
+non-reference state queries alongside stable inventory fields. Recheck separate live OpenMM reads where concurrent state
 changes could mix measurements. The [joint query](forms_and_conversions.md#querying-live-and-resident-forms)
 now uses one snapshot for compatible fields and numeric selections.
 

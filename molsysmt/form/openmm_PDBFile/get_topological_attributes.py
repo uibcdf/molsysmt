@@ -6,6 +6,56 @@ form = "openmm.PDBFile"
 
 
 @arg_digest(form=form)
+def get_formal_charge_from_atom(item, indices="all", skip_digestion=False):
+    """Reading formal charges from the current topology.
+
+    Parameters
+    ----------
+    item : molecular system
+        Source openmm.PDBFile object.
+    indices : list of int or 'all', default='all'
+        Source atom positions in the requested order.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    list
+        Integer charges in elementary charge units, with None for unknown atoms.
+
+    .. versionadded:: 1.0.0
+    """
+    from ..openmm_Topology import get_topological_attributes as _topology
+
+    return _topology.get_formal_charge_from_atom(
+        item.topology, indices=indices, skip_digestion=True
+    )
+
+
+@arg_digest(form=form)
+def get_formal_charge_from_system(item, skip_digestion=False):
+    """Reading formal charges from the current topology.
+
+    Parameters
+    ----------
+    item : molecular system
+        Source openmm.PDBFile object.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    list
+        Integer charges in elementary charge units, with None for unknown atoms.
+
+    .. versionadded:: 1.0.0
+    """
+    from ..openmm_Topology import get_topological_attributes as _topology
+
+    return _topology.get_formal_charge_from_system(item.topology, skip_digestion=True)
+
+
+@arg_digest(form=form)
 def get_atom_id_from_atom(item, indices="all", skip_digestion=False):
     """
     Getting atom id from atom in form openmm.PDBFile.

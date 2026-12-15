@@ -35,6 +35,20 @@ set(internal[0]))` gives the crossing bond indices on this chemical state.
 Inspect those endpoints on the original system before extraction. An empty
 difference only describes the available graph.
 
+Before assigning a charge from a template, read the original values with
+`msm.get(molsys, element="atom", selection=indices, formal_charge=True)`.
+Keep each known zero. On an OpenMM or MDTraj topology a missing charge
+appears as `None` at its atom position. A native system can also return
+`None` for the entire field when the column is absent. Inspect the
+selected rows even when `msm.has_attribute(molsys, "formal_charge")` is
+true, since a single known value suffices. A missing bond label leaves
+aromaticity unknown. Keep atom and bond assignments separate.
+
+When checking a labelled atom after applying a template, request
+`isotope=True` on the same atom indices. The stable mass number must
+survive a change of chemical state. Preserve an unknown mass number
+as `None`.
+
 (cookbook-ccd-reference-template)=
 ## Choosing a CCD reference
 

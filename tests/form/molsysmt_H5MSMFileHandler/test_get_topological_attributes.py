@@ -4,6 +4,7 @@
 
 import molsysmt as msm
 from molsysmt.form.molsysmt_H5MSMFileHandler import get_topological_attributes as aux
+from tests.form._h5msm_bonds import stored_rows
 from tests.legacy_h5msm import legacy_h5msm_path
 
 
@@ -985,49 +986,26 @@ def test_get_inner_bond_index_from_atom():
 
 def test_get_inner_bonded_atoms_from_atom():
 
-    all_inner_bonded_atoms_Hk2 = aux.get_inner_bonded_atoms_from_atom(
-        molsys_Hk2, skip_digestion=True
-    )
-    all_inner_bonded_atoms_BB = aux.get_inner_bonded_atoms_from_atom(
-        molsys_BB, skip_digestion=True
-    )
-    list_inner_bonded_atoms_Hk2 = aux.get_inner_bonded_atoms_from_atom(
-        molsys_Hk2, indices=[4, 5, 6], skip_digestion=True
-    )
-    list_inner_bonded_atoms_BB = aux.get_inner_bonded_atoms_from_atom(
-        molsys_BB, indices=[10, 11, 12, 13], skip_digestion=True
-    )
-
-    assert isinstance(all_inner_bonded_atoms_Hk2, list)
-    assert len(all_inner_bonded_atoms_Hk2) == 13421
-    assert len(all_inner_bonded_atoms_BB) == 4638
-    assert all_inner_bonded_atoms_Hk2[2685:2688] == [
-        [2684, 2686, 2688],
-        [2685, 2687, 2691],
-        [2685, 2689, 2690],
-    ]
-    assert all_inner_bonded_atoms_Hk2[13374:13380] == [
-        [13380],
-        [13381, 13388],
-        [13382],
-        [13390, 13391, 13392],
-        [13389, 13393, 13394],
-        [13389],
-    ]
-    assert all_inner_bonded_atoms_Hk2[0] == [1]
-    assert all_inner_bonded_atoms_Hk2[-1] == [13429]
-    assert all_inner_bonded_atoms_BB[2685:2688] == [[2683, 2687], [2684], [2684, 2689]]
-    assert all_inner_bonded_atoms_BB[-515:-510] == [
-        [4121, 4125],
-        [4122],
-        [4122, 4129],
-        [4124, 4126, 4127],
-        [4125],
-    ]
-    assert all_inner_bonded_atoms_BB[0] == [1]
-    assert all_inner_bonded_atoms_BB[-1] == [4635]
-    assert list_inner_bonded_atoms_Hk2 == [[5], [4, 6], [5]]
-    assert list_inner_bonded_atoms_BB == [[], [12, 13], [11], [11]]
+    for source, size, isolated, selected in [
+        (molsys_Hk2, 13546, 125, [4, 5, 6]),
+        (molsys_BB, 5151, 513, [10, 11, 12, 13]),
+    ]:
+        expected, _ = stored_rows(source)
+        assert len(expected) == size
+        assert expected.count([]) == isolated
+        assert (
+            aux.get_inner_bonded_atoms_from_atom(source, skip_digestion=True)
+            == expected
+        )
+        wanted = [
+            [other for other in expected[i] if other in selected] for i in selected
+        ]
+        assert (
+            aux.get_inner_bonded_atoms_from_atom(
+                source, indices=selected, skip_digestion=True
+            )
+            == wanted
+        )
 
 
 def test_get_inner_bonded_atom_pairs_from_atom():
@@ -3475,235 +3453,19 @@ def test_get_inner_bonded_atoms_from_group():
 
 def test_get_inner_bonded_atom_pairs_from_group():
 
-    all_inner_bonded_atom_pairs_Hk2 = aux.get_inner_bonded_atom_pairs_from_group(
-        molsys_Hk2, skip_digestion=True
-    )
-    all_inner_bonded_atom_pairs_BB = aux.get_inner_bonded_atom_pairs_from_group(
-        molsys_BB, skip_digestion=True
-    )
-    list_inner_bonded_atom_pairs_Hk2 = aux.get_inner_bonded_atom_pairs_from_group(
-        molsys_Hk2, indices=[4, 5, 6], skip_digestion=True
-    )
-    list_inner_bonded_atom_pairs_BB = aux.get_inner_bonded_atom_pairs_from_group(
-        molsys_BB, indices=[10, 11, 12, 13], skip_digestion=True
-    )
-
-    assert isinstance(all_inner_bonded_atom_pairs_Hk2, list)
-    assert len(all_inner_bonded_atom_pairs_Hk2) == 1871
-    assert len(all_inner_bonded_atom_pairs_BB) == 1101
-    assert all_inner_bonded_atom_pairs_Hk2[344:347] == [
-        [
-            [2672, 2678],
-            [2678, 2679],
-            [2679, 2680],
-            [2679, 2682],
-            [2680, 2681],
-            [2680, 2684],
-            [2682, 2683],
-        ],
-        [
-            [2680, 2684],
-            [2684, 2685],
-            [2685, 2686],
-            [2685, 2688],
-            [2686, 2687],
-            [2686, 2691],
-            [2688, 2689],
-            [2688, 2690],
-        ],
-        [
-            [2686, 2691],
-            [2691, 2692],
-            [2692, 2693],
-            [2692, 2695],
-            [2693, 2694],
-            [2693, 2696],
-        ],
-    ]
-    assert all_inner_bonded_atom_pairs_Hk2[1750:1755] == [
-        [],
-        [],
-        [],
-        [],
-        [
-            [13377, 13378],
-            [13377, 13383],
-            [13377, 13387],
-            [13378, 13379],
-            [13378, 13384],
-            [13379, 13380],
-            [13379, 13385],
-            [13380, 13381],
-            [13380, 13386],
-            [13381, 13382],
-            [13381, 13387],
-            [13382, 13388],
-        ],
-    ]
-    assert all_inner_bonded_atom_pairs_Hk2[0] == [
-        [0, 1],
-        [1, 2],
-        [1, 4],
-        [2, 3],
-        [2, 8],
-        [4, 5],
-        [5, 6],
-        [5, 7],
-    ]
-    assert all_inner_bonded_atom_pairs_Hk2[-1] == []
-    assert all_inner_bonded_atom_pairs_BB[385:388] == [
-        [
-            [3066, 3070],
-            [3070, 3071],
-            [3071, 3072],
-            [3071, 3074],
-            [3072, 3073],
-            [3072, 3078],
-            [3074, 3075],
-            [3075, 3076],
-            [3076, 3077],
-        ],
-        [
-            [3072, 3078],
-            [3078, 3079],
-            [3079, 3080],
-            [3079, 3082],
-            [3080, 3081],
-            [3080, 3083],
-        ],
-        [
-            [3080, 3083],
-            [3083, 3084],
-            [3084, 3085],
-            [3084, 3087],
-            [3085, 3086],
-            [3085, 3091],
-            [3087, 3088],
-            [3088, 3089],
-            [3088, 3090],
-        ],
-    ]
-    assert all_inner_bonded_atom_pairs_BB[586:592] == [
-        [
-            [4618, 4624],
-            [4624, 4625],
-            [4625, 4626],
-            [4625, 4628],
-            [4626, 4627],
-            [4626, 4632],
-            [4628, 4629],
-            [4629, 4630],
-            [4629, 4631],
-        ],
-        [
-            [4626, 4632],
-            [4632, 4633],
-            [4633, 4634],
-            [4633, 4635],
-            [4634, 4637],
-            [4635, 4636],
-        ],
-        [],
-        [],
-        [],
-        [],
-    ]
-    assert all_inner_bonded_atom_pairs_BB[0] == [
-        [0, 1],
-        [1, 2],
-        [1, 4],
-        [2, 3],
-        [2, 7],
-        [4, 5],
-        [4, 6],
-    ]
-    assert all_inner_bonded_atom_pairs_BB[-1] == []
-    assert list_inner_bonded_atom_pairs_Hk2 == [
-        [
-            [26, 33],
-            [33, 34],
-            [34, 35],
-            [34, 37],
-            [35, 36],
-            [35, 42],
-            [37, 38],
-            [38, 39],
-            [39, 40],
-            [40, 41],
-        ],
-        [
-            [35, 42],
-            [42, 43],
-            [43, 44],
-            [43, 46],
-            [44, 45],
-            [44, 49],
-            [46, 47],
-            [46, 48],
-        ],
-        [
-            [44, 49],
-            [49, 50],
-            [50, 51],
-            [50, 53],
-            [51, 52],
-            [51, 57],
-            [53, 54],
-            [54, 55],
-            [54, 56],
-        ],
-    ]
-    assert list_inner_bonded_atom_pairs_BB == [
-        [
-            [67, 73],
-            [73, 74],
-            [74, 75],
-            [74, 77],
-            [75, 76],
-            [75, 85],
-            [77, 78],
-            [78, 79],
-            [78, 80],
-            [79, 81],
-            [80, 82],
-            [81, 83],
-            [82, 83],
-            [83, 84],
-        ],
-        [
-            [75, 85],
-            [85, 86],
-            [86, 87],
-            [86, 89],
-            [87, 88],
-            [87, 93],
-            [89, 90],
-            [90, 91],
-            [90, 92],
-        ],
-        [
-            [87, 93],
-            [93, 94],
-            [94, 95],
-            [94, 97],
-            [95, 96],
-            [95, 102],
-            [97, 98],
-            [98, 99],
-            [99, 100],
-            [99, 101],
-        ],
-        [
-            [95, 102],
-            [102, 103],
-            [103, 104],
-            [103, 106],
-            [104, 105],
-            [104, 109],
-            [106, 107],
-            [106, 108],
-        ],
-    ]
+    for source, count, selected in [
+        (molsys_Hk2, 1871, [4, 5, 6]),
+        (molsys_BB, 1101, [10, 11, 12, 13]),
+    ]:
+        _, expected = stored_rows(source)
+        assert len(expected) == count
+        assert (
+            aux.get_inner_bonded_atom_pairs_from_group(source, skip_digestion=True)
+            == expected
+        )
+        assert aux.get_inner_bonded_atom_pairs_from_group(
+            source, indices=selected, skip_digestion=True
+        ) == [expected[i] for i in selected]
 
 
 def test_get_n_atoms_from_group():

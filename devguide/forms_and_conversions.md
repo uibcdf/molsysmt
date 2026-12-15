@@ -1327,7 +1327,7 @@ Simulation, Modeller and PDBFixer delegate individual topology queries
 to their current OpenMM topology without building a copy. Explicit
 conversions and mutable exports keep their own ownership rules. The
 [owner checks](../tests/form/openmm_Simulation/test_runtime_exports.py)
-verify signatures, targets and argument forwarding for 442, 442 and 343
+verify signatures, targets and argument forwarding for 445, 445 and 346
 getters respectively. They reject attempts to construct another topology
 during individual reads and check bond orders and paired endpoints
 under repeated, reordered selections.
@@ -1388,6 +1388,55 @@ orders. Strict preflight still flags the original bond axis and relationship
 annotations when supplied. The [conversion receipt](../tests/form/openmm_Simulation/test_runtime_exports.py)
 in Recorda reports the actual number of recovered annotations and
 parser-only bonds. Reading existing fields adds no scientific assignment.
+
+### Formal charges and missing labels
+
+The [atom controls](../tests/form/test_atom_annotation_queries.py) check
+OpenMM and MDTraj topologies, Modeller, PDBFixer and MDTraj trajectories.
+[Simulation](../tests/form/openmm_Simulation/test_runtime_exports.py)
+and [PDBFile](../tests/form/openmm_PDBFile/test_ensemble_axes.py)
+also read the live topology. PDBFile can only report what its reader
+retained. The provider owns the value for each atom, including a known
+zero. A missing entry is `None`. The system query returns the whole
+column. The atom query preserves the requested positions and duplicates.
+Keep `has_attribute(..., include_none=True)` as a capability check. The
+instance test requires a known entry for that field, even if that entry
+is zero or false.
+
+An unlabelled bond has unknown aromaticity on these topologies and on
+native import. Read an explicit aromatic label independently of the
+integer order. Never populate atom aromaticity from these labels.
+Direct reads record no new assignment in Recorda. Explicit conversion
+remains responsible for its projection evidence.
+
+### Neighbors and legacy H5MSM
+
+On the atom axis, `inner_bonded_atoms` contains one row per requested
+position. Include only neighbors in the selection and keep isolated
+atoms as empty rows. Repeating a selected atom repeats its row.
+`inner_bonded_atom_pairs` lists each selected edge once in source order.
+Use row lengths of `bond_index` or `inner_bond_index` for portable
+per-atom counts across engines.
+
+H5MSM 0.3 and 0.4 support a path and an open legacy handler. Read parent
+positions from the declared axis. Skip missing memberships when following
+links to a molecule or entity. Use both endpoints when filtering internal
+edges. Keep the indices aligned with the stored bond table, including
+repeated and reordered selections. For modular files use the file path.
+The legacy handler deliberately rejects 1.0.
+
+The [independent checks](../tests/form/_h5msm_bonds.py) read the HDF5
+datasets for 2NZT and 1BRS directly and check every neighbor row and
+every internal group edge in 0.4 and 1.0. The former protein system
+has 125 isolated atoms out of 13,546. The latter has 513 out of 5,151.
+These counts describe stored connectivity.
+
+Use `read_rows` on legacy HDF5 columns. h5py requires increasing
+positions. Read unique positions once and restore caller order, including
+repetitions. This applies to atom and parent labels, isotope mass numbers,
+membership and bond endpoints. The stable native isotope column keeps
+its nullable integer dtype. Query results contain Python integers or
+`None` and retain a slot for each unknown mass number.
 
 ### OpenMM snapshots and runtime ownership
 

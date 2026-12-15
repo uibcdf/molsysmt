@@ -638,3 +638,27 @@ def test_pose_system_query_matches_selected_axes(runtime, source):
         assert indices == positions
         assert size == len(positions)
         check_quantity(xyz, XYZ[None][positions], "nm")
+
+
+def test_runtime_charges_follow_live_topology(runtime):
+    simulation = runtime[SIM]
+    assert not msm.has_attribute(simulation, "formal_charge")
+    assert msm.has_attribute(simulation, "formal_charge", include_none=True)
+    atoms = list(simulation.topology.atoms())
+    atoms[0].formalCharge = 0
+    atoms[1].formalCharge = -1
+    assert msm.has_attribute(simulation, "formal_charge")
+    assert msm.get(simulation, formal_charge=True) == [0, -1, None, None]
+    charge, xyz = msm.get(
+        simulation,
+        element="atom",
+        selection=[2, 1, 0, 1],
+        formal_charge=True,
+        coordinates=True,
+    )
+    assert charge == [None, -1, 0, -1]
+    check_quantity(xyz, XYZ[[2, 1, 0, 1]][None], "nm")
+    assert (
+        msm.get(simulation, element="bond", selection=[2, 1, 2], bond_is_aromatic=True)
+        == [False] * 3
+    )

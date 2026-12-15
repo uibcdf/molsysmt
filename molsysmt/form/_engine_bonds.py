@@ -61,14 +61,48 @@ def engine_bond(bond, provider, *, target):
     ), order
 
 
+ANNOTATIONS = frozenset(
+    ("formal_charge", "bond_type", "bond_order", "bond_is_aromatic")
+)
+
+
+def _records(topology, field):
+    """Iterate over provider attributes exposed as methods or iterables."""
+    records = getattr(topology, field)
+    return records() if callable(records) else records
+
+
+def _charge(atom):
+    return getattr(atom, "formalCharge", getattr(atom, "formal_charge", None))
+
+
+def formal_charges(topology, indices):
+    """Project the stored charge column, preserving zero and unknown entries."""
+    from molsysmt._private.variables import is_all
+
+    atoms = _records(topology, "atoms")
+    if not is_all(indices):
+        source = list(atoms)
+        atoms = (source[i] for i in indices)
+    return [_charge(atom) for atom in atoms]
+
+
+def has_annotation(topology, attribute):
+    """Report only fields with at least one known value on this topology."""
+    if attribute == "formal_charge":
+        return any(_charge(atom) is not None for atom in _records(topology, "atoms"))
+    key = "order" if attribute == "bond_order" else "type"
+    return any(getattr(bond, key) is not None for bond in _records(topology, "bonds"))
+
+
 def aromatic_label(label):
     """Use the same explicit provider label for direct reads and native import."""
-    return str(label).lower() == "aromatic"
+    return None if label is None else str(label).lower() == "aromatic"
 
 
 def native_bond_fields(bonds):
     """Read order and type separately, preserving the provider's named amides."""
-    names = [str(getattr(bond, "type", None)).lower() for bond in bonds]
+    names = [None if bond.type is None else str(bond.type).lower() for bond in bonds]
     fields = dict(
         bond_order=[
             pd.NA if getattr(bond, "order", None) is None else int(bond.order)

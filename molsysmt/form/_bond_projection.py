@@ -44,6 +44,19 @@ def atom_bond_indices(pairs, indices, *, internal):
     return [rows[i].copy() for i in indices]
 
 
+def atom_neighbors(pairs, indices, *, internal):
+    """Keep one neighbor list per requested atom in the source edge order."""
+    rows = {i: {} for i in indices}
+    for left, right in pairs:
+        if internal and (left not in rows or right not in rows):
+            continue
+        if left in rows:
+            rows[left][right] = None
+        if right in rows:
+            rows[right][left] = None
+    return [list(rows[i]) for i in indices]
+
+
 def project(members, pairs, fields, annotations):
     """Gather incident and internal edge indices in one pass over the source.
 
@@ -120,15 +133,33 @@ def read_one(form, item, element, indices, field):
     return read(_dict_modules[form], item, element, indices, (field,))[field]
 
 
+def borrowed_bulk(adapter, item, element, indices, fields):
+    """Read joint requests directly from the live topology of its owner."""
+    from molsysmt.form import _dict_modules
+
+    requested = [field for field in fields if adapter.attributes.get(field, False)]
+    if not requested:
+        return None
+    topology = _dict_modules[adapter.piped_topological_attribute]
+    return engine_bulk(topology, item.topology, element, indices, requested)
+
+
 def engine_bulk(adapter, item, element, indices, fields):
     """Keep the source positions and type labels when a bulk pipe would reorder edges."""
-    if len(fields) == 1 and fields[0] != "bond_is_aromatic":
+    if len(fields) == 1:
         return None
     requested = {field for field in fields if adapter.attributes.get(field, False)}
     if element in PARENTS and requested.intersection(FIELDS):
         return read(
             adapter, item, element, indices, requested & (FIELDS | {"atom_index"})
         )
+    if element in ("atom", "system") and "formal_charge" in requested:
+        # Leave normalization of unrelated metadata and geometry to get().
+        return {
+            "formal_charge": adapter.get_formal_charge_from_atom(
+                item, indices=indices, skip_digestion=True
+            )
+        }
     if element == "atom" and requested.intersection(FIELDS):
         return {
             field: getattr(adapter, f"get_{field}_from_atom")(

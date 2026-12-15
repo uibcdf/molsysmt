@@ -215,7 +215,7 @@ def test_joint_query_keeps_source_bond_axis_with_metadata(provider):
     assert msm.get(top, element="bond", bond_is_aromatic=True) == [
         True,
         False,
-        False,
+        None,
         False,
     ]
     assert msm.get(

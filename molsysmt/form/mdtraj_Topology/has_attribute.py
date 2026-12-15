@@ -1,4 +1,5 @@
 from molsysmt._private.argdigest import arg_digest
+from molsysmt.form._engine_bonds import ANNOTATIONS, has_annotation
 
 
 @arg_digest(form="mdtraj.Topology")
@@ -13,10 +14,10 @@ def has_attribute(
     ----------
     molecular_system : molecular system
         Molecular system in any supported MolSysMT format.
-    attribute : object
-        Argument attribute.
-    include_none : object, default=False
-        Argument include_none.
+    attribute : str
+        Catalog attribute to check on this topology.
+    include_none : bool, default=False
+        Return form support even if the topology has no known values.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -31,9 +32,8 @@ def has_attribute(
 
     from . import attributes
 
-    output = attributes[attribute]
-
-    if not include_none:
-        pass
-
-    return output
+    if include_none or not attributes[attribute]:
+        return attributes[attribute]
+    if attribute in ANNOTATIONS:
+        return has_annotation(molecular_system, attribute)
+    return True

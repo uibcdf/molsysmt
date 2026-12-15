@@ -303,23 +303,23 @@ def get_isotope_from_atom(item, indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Source inventory with optional isotope mass numbers.
     indices : object, default='all'
-        Argument indices.
+        Atom positions in the requested order, including repetitions.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    list of int or None
+        Isotope mass numbers, with None for each unknown isotope.
 
 
     .. versionadded:: 1.0.0
     """
     values = item.atoms["isotope"]
     values = values if is_all(indices) else values.iloc[indices]
-    return values.to_list()
+    return values.to_numpy(dtype=object, na_value=None).tolist()
 
 
 @arg_digest(form=form)

@@ -1,16 +1,42 @@
 import types
 from collections import defaultdict
-from itertools import chain, compress
+from itertools import chain
 
 import numpy as np
-from networkx import Graph
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.h5msm_storage.indexing import read_rows
 from molsysmt._private.variables import is_all
+from molsysmt.form._bond_projection import atom_bond_indices as _atom_bond_indices
+from molsysmt.form._bond_projection import atom_neighbors as _atom_neighbors
+from molsysmt.form._bond_projection import read_one as _read_parent_bond
 from molsysmt.native._chain_groups import infer_by_group, project_by_group
 
 form = "molsysmt.H5MSMFileHandler"
+
+
+def _parent_atoms(item, parent, indices):
+    """Read membership on the declared axis even after a parent becomes empty."""
+    from molsysmt.native._membership import lookup, pack
+
+    topology = item.file["topology"]
+    count = int(topology.attrs["n_entities" if parent == "entity" else f"n_{parent}s"])
+    level = "group" if parent in ("molecule", "entity") else parent
+    links = topology["atoms"][f"{level}_index"][:].astype(np.int64)
+    if parent in ("molecule", "entity"):
+        for table, column in (
+            ("groups", "molecule_index"),
+            ("molecules", "entity_index"),
+        ):
+            owners = topology[table][column][:].astype(np.int64)
+            valid = (links >= 0) & (links < len(owners))
+            links[~valid] = -1
+            links[valid] = owners[links[valid]]
+            if parent == "molecule":
+                break
+    packed = pack(links, count)
+    selected = range(count) if is_all(indices) else indices
+    return [lookup(i, packed).tolist() for i in selected]
 
 
 def _get_atom_state_attribute(item, attribute, indices="all"):
@@ -502,12 +528,8 @@ def get_atom_id_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["atoms"]["atom_id"][:].astype("str")
-    else:
-        output = item.file["topology"]["atoms"]["atom_id"][indices].astype("str")
-
-    return output.tolist()
+    dataset = item.file["topology"]["atoms"]["atom_id"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -533,12 +555,8 @@ def get_atom_name_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["atoms"]["atom_name"][:].astype("str")
-    else:
-        output = item.file["topology"]["atoms"]["atom_name"][indices].astype("str")
-
-    return output.tolist()
+    dataset = item.file["topology"]["atoms"]["atom_name"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -564,12 +582,8 @@ def get_atom_type_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["atoms"]["atom_type"][:].astype("str")
-    else:
-        output = item.file["topology"]["atoms"]["atom_type"][indices].astype("str")
-
-    return output.tolist()
+    dataset = item.file["topology"]["atoms"]["atom_type"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -581,31 +595,29 @@ def get_isotope_from_atom(item, indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Source inventory with optional isotope mass numbers.
     indices : object, default='all'
-        Argument indices.
+        Atom positions in the requested order, including repetitions.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    list of int or None
+        Isotope mass numbers, with None for each unknown isotope.
 
 
     .. versionadded:: 1.0.0
     """
     atoms = item.file["topology"]["atoms"]
     if "isotope" not in atoms:
-        n_values = get_n_atoms_from_system(item, skip_digestion=True)
-        values = np.zeros(n_values, dtype=np.uint16)
-        if indices != "all":
-            values = values[indices]
-    elif indices == "all":
-        values = atoms["isotope"][:]
-    else:
-        values = atoms["isotope"][indices]
-
+        count = (
+            get_n_atoms_from_system(item, skip_digestion=True)
+            if is_all(indices)
+            else len(indices)
+        )
+        return [None] * count
+    values = read_rows(atoms["isotope"], None if is_all(indices) else indices)
     return [None if value == 0 else int(value) for value in values]
 
 
@@ -632,12 +644,8 @@ def get_group_index_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["atoms"]["group_index"][:].astype("int")
-    else:
-        output = item.file["topology"]["atoms"]["group_index"][indices].astype("int")
-
-    return output.tolist()
+    dataset = item.file["topology"]["atoms"]["group_index"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(int).tolist()
 
 
 @arg_digest(form=form)
@@ -1182,14 +1190,8 @@ def get_component_index_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["atoms"]["component_index"][:].astype("int")
-    else:
-        output = item.file["topology"]["atoms"]["component_index"][indices].astype(
-            "int"
-        )
-
-    return output.tolist()
+    dataset = item.file["topology"]["atoms"]["component_index"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(int).tolist()
 
 
 @arg_digest(form=form)
@@ -1338,12 +1340,8 @@ def get_chain_index_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["atoms"]["chain_index"][:].astype("int")
-    else:
-        output = item.file["topology"]["atoms"]["chain_index"][indices].astype("int")
-
-    return output.tolist()
+    dataset = item.file["topology"]["atoms"]["chain_index"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(int).tolist()
 
 
 @arg_digest(form=form)
@@ -1490,30 +1488,9 @@ def get_bond_index_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = None
-
-    G = Graph()
-    edges = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    n_bonds = len(edges)
-    edge_indices = np.array([{"index": ii} for ii in range(n_bonds)]).reshape(
-        [n_bonds, 1]
-    )
-    G.add_edges_from(np.hstack([edges, edge_indices]))
-
-    if indices == "all":
-        indices = get_atom_index_from_atom(item, skip_digestion=True)
-
-    output = []
-
-    for ii in indices:
-        if ii in G:
-            output.append([n["index"] for n in G[ii].values()])
-        else:
-            output.append([])
-
-    del G, edges, edge_indices
-
-    return output
+    selected = get_atom_index_from_atom(item, indices=indices, skip_digestion=True)
+    pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
+    return _atom_bond_indices(pairs, selected, internal=False)
 
 
 @arg_digest(form=form)
@@ -1599,27 +1576,9 @@ def get_bonded_atoms_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = None
-
-    G = Graph()
-    edges = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-
-    G.add_edges_from(edges)
-
-    if indices == "all":
-        indices = get_atom_index_from_atom(item, skip_digestion=True)
-
-    output = []
-
-    for ii in indices:
-        if ii in G:
-            output.append(list(G.neighbors(ii)))
-        else:
-            output.append([])
-
-    del G, edges
-
-    return output
+    selected = get_atom_index_from_atom(item, indices=indices, skip_digestion=True)
+    pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
+    return _atom_neighbors(pairs, selected, internal=False)
 
 
 @arg_digest(form=form)
@@ -1645,20 +1604,11 @@ def get_bonded_atom_pairs_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = None
-
-    if indices == "all":
-        output = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-
-    else:
-        pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-        pairs = np.array(pairs)
-        mask = np.isin(pairs[:, 0], indices) | np.isin(pairs[:, 1], indices)
-        output = pairs[mask, :].tolist()
-
-        del pairs, mask
-
-    return output
+    pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
+    if is_all(indices):
+        return pairs
+    selected = set(indices)
+    return [pair for pair in pairs if pair[0] in selected or pair[1] in selected]
 
 
 @arg_digest(form=form)
@@ -1684,33 +1634,9 @@ def get_inner_bond_index_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = None
-
-    G = Graph()
-    edges = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    n_bonds = len(edges)
-    edge_indices = np.array([{"index": ii} for ii in range(n_bonds)]).reshape(
-        [n_bonds, 1]
-    )
-    G.add_edges_from(np.hstack([edges, edge_indices]))
-
-    if indices == "all":
-        indices = get_atom_index_from_atom(item, skip_digestion=True)
-
-    else:
-        G = G.subgraph(indices)
-
-    output = []
-
-    for ii in indices:
-        if ii in G:
-            output.append([n["index"] for n in G[ii].values()])
-        else:
-            output.append([])
-
-    del G, edges, edge_indices
-
-    return output
+    selected = get_atom_index_from_atom(item, indices=indices, skip_digestion=True)
+    pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
+    return _atom_bond_indices(pairs, selected, internal=True)
 
 
 @arg_digest(form=form)
@@ -1736,23 +1662,9 @@ def get_inner_bonded_atoms_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = None
-
-    G = Graph()
-    edges = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-
-    G.add_edges_from(edges)
-
-    if not indices == "all":
-        G = G.subgraph(indices)
-
-    output = []
-    for nodo in G.nodes():
-        output.append(list(G.neighbors(nodo)))
-
-    del G, edges
-
-    return output
+    selected = get_atom_index_from_atom(item, indices=indices, skip_digestion=True)
+    pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
+    return _atom_neighbors(pairs, selected, internal=True)
 
 
 @arg_digest(form=form)
@@ -1778,20 +1690,11 @@ def get_inner_bonded_atom_pairs_from_atom(item, indices="all", skip_digestion=Fa
 
     .. versionadded:: 1.0.0
     """
-    output = None
-
-    if indices == "all":
-        output = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-
-    else:
-        pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-        pairs = np.array(pairs)
-        mask = np.isin(pairs[:, 0], indices) * np.isin(pairs[:, 1], indices)
-        output = pairs[mask, :].tolist()
-
-        del pairs, mask
-
-    return output
+    pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
+    if is_all(indices):
+        return pairs
+    selected = set(indices)
+    return [pair for pair in pairs if pair[0] in selected and pair[1] in selected]
 
 
 @arg_digest(form=form)
@@ -3141,28 +3044,7 @@ def get_atom_index_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            aux_dict[group_index].append(atom_index)
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            if group_index in aux_dict:
-                aux_dict[group_index].append(atom_index)
-
-        output = [aux_dict[m] for m in indices]
-
-    del group_index_from_atom, aux_dict
-
-    return output
+    return _parent_atoms(item, "group", indices)
 
 
 @arg_digest(form=form)
@@ -4156,27 +4038,7 @@ def get_bond_index_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_group = get_atom_index_from_group(
-        item, indices=indices, skip_digestion=True
-    )
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-
-    output = []
-    for jj in atom_indices_from_group:
-        if len(jj):
-            output.append(
-                sorted(
-                    set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-                )
-            )
-        else:
-            output.append([])
-
-    del atom_indices_from_group, bond_indices_from_atom
-
-    return output
+    return _read_parent_bond(form, item, "group", indices, "bond_index")
 
 
 @arg_digest(form=form)
@@ -4202,17 +4064,7 @@ def get_bond_type_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bond_type = get_bond_type_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_group(item, indices=indices, skip_digestion=True)
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_type[jj] for jj in ii]
-        output.append(aux_vals)
-
-    del bond_type, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "group", indices, "bond_type")
 
 
 @arg_digest(form=form)
@@ -4238,17 +4090,7 @@ def get_bond_order_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bond_order = get_bond_order_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_group(item, indices=indices, skip_digestion=True)
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_order[jj] for jj in ii]
-        output.append(aux_vals)
-
-    del bond_order, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "group", indices, "bond_order")
 
 
 @arg_digest(form=form)
@@ -4274,17 +4116,7 @@ def get_bonded_atoms_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_group(item, indices=indices, skip_digestion=True)
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals))))
-
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "group", indices, "bonded_atoms")
 
 
 @arg_digest(form=form)
@@ -4310,17 +4142,7 @@ def get_bonded_atom_pairs_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_group(item, indices=indices, skip_digestion=True)
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(aux_vals)
-
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "group", indices, "bonded_atom_pairs")
 
 
 @arg_digest(form=form)
@@ -4346,30 +4168,7 @@ def get_inner_bond_index_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_group = get_atom_index_from_group(
-        item, indices=indices, skip_digestion=True
-    )
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-
-    output = []
-    for jj in atom_indices_from_group:
-        aux = sorted(
-            set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-        )
-        if len(aux):
-            pairs = np.array([bonded_atom_pairs[ii] for ii in aux])
-            mask = np.isin(pairs[:, 0], jj) & np.isin(pairs[:, 1], jj)
-            aux = list(compress(aux, mask))
-        else:
-            aux = []
-        output.append(aux)
-
-    del atom_indices_from_group, bonded_atom_pairs, bond_indices_from_atom, pairs
-
-    return output
+    return _read_parent_bond(form, item, "group", indices, "inner_bond_index")
 
 
 @arg_digest(form=form)
@@ -4395,18 +4194,7 @@ def get_inner_bonded_atoms_from_group(item, indices="all", skip_digestion=False)
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_group(item, indices=indices, skip_digestion=True)
-    atom_indices = get_atom_index_from_group(item, indices=indices, skip_digestion=True)
-
-    output = []
-    for ii, jj in zip(bond_indices, atom_indices):
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals)).intersection(set(jj))))
-
-    del bonded_atom_pairs, bond_indices, atom_indices, aux_vals, ii, jj
-
-    return output
+    return _read_parent_bond(form, item, "group", indices, "inner_bonded_atoms")
 
 
 @arg_digest(form=form)
@@ -4432,29 +4220,7 @@ def get_inner_bonded_atom_pairs_from_group(item, indices="all", skip_digestion=F
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_group(
-        item, indices=indices, skip_digestion=True
-    )
-
-    if indices == "all":
-        output = bonded_atom_pairs
-
-    else:
-        atom_indices = get_atom_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-
-        output = []
-
-        for ii, jj in zip(atom_indices, bonded_atom_pairs):
-            if len(jj) == 0:
-                output.append([])
-            else:
-                jj = np.array(jj)
-                mask = np.isin(jj[:, 0], ii) | np.isin(jj[:, 1], ii)
-                output.append(jj[mask, :].tolist())
-
-    return output
+    return _read_parent_bond(form, item, "group", indices, "inner_bonded_atom_pairs")
 
 
 @arg_digest(form=form)
@@ -4851,11 +4617,7 @@ def get_n_bonds_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bond_indices = get_bond_index_from_group(item, indices=indices, skip_digestion=True)
-    output = [len(ii) for ii in bond_indices]
-    del bond_indices
-
-    return output
+    return _read_parent_bond(form, item, "group", indices, "n_bonds")
 
 
 @arg_digest(form=form)
@@ -4920,13 +4682,7 @@ def get_n_inner_bonds_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    inner_bond_indices = get_inner_bond_index_from_group(
-        item, indices=indices, skip_digestion=True
-    )
-    output = [len(ii) for ii in inner_bond_indices]
-    del inner_bond_indices
-
-    return output
+    return _read_parent_bond(form, item, "group", indices, "n_inner_bonds")
 
 
 @arg_digest(form=form)
@@ -5706,37 +5462,7 @@ def get_atom_index_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-    molecule_index_from_atom = molecule_index_from_group[group_index_from_atom]
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, molecule_index in enumerate(molecule_index_from_atom):
-            aux_dict[molecule_index].append(atom_index)
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, molecule_index in enumerate(molecule_index_from_atom):
-            if molecule_index in aux_dict:
-                aux_dict[molecule_index].append(atom_index)
-
-        output = [aux_dict[m] for m in indices]
-
-    del (
-        group_index_from_atom,
-        molecule_index_from_group,
-        molecule_index_from_atom,
-        aux_dict,
-    )
-
-    return output
+    return _parent_atoms(item, "molecule", indices)
 
 
 @arg_digest(form=form)
@@ -6145,14 +5871,8 @@ def get_molecule_id_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["molecules"]["molecule_id"][:].astype("str")
-    else:
-        output = item.file["topology"]["molecules"]["molecule_id"][indices].astype(
-            "str"
-        )
-
-    return output.tolist()
+    dataset = item.file["topology"]["molecules"]["molecule_id"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -6178,14 +5898,8 @@ def get_molecule_name_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["molecules"]["molecule_name"][:].astype("str")
-    else:
-        output = item.file["topology"]["molecules"]["molecule_name"][indices].astype(
-            "str"
-        )
-
-    return output.tolist()
+    dataset = item.file["topology"]["molecules"]["molecule_name"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -6211,14 +5925,8 @@ def get_molecule_type_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["molecules"]["molecule_type"][:].astype("str")
-    else:
-        output = item.file["topology"]["molecules"]["molecule_type"][indices].astype(
-            "str"
-        )
-
-    return output.tolist()
+    dataset = item.file["topology"]["molecules"]["molecule_type"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -6928,27 +6636,7 @@ def get_bond_index_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_molecule = get_atom_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-
-    output = []
-    for jj in atom_indices_from_molecule:
-        if len(jj):
-            output.append(
-                sorted(
-                    set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-                )
-            )
-        else:
-            output.append([])
-
-    del atom_indices_from_molecule, bond_indices_from_atom
-
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "bond_index")
 
 
 @arg_digest(form=form)
@@ -6974,19 +6662,7 @@ def get_bond_type_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bond_type = get_bond_type_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_type[jj] for jj in ii]
-        output.append(aux_vals)
-
-    del bond_type, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "bond_type")
 
 
 @arg_digest(form=form)
@@ -7012,19 +6688,7 @@ def get_bond_order_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bond_order = get_bond_order_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_order[jj] for jj in ii]
-        output.append(aux_vals)
-
-    del bond_order, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "bond_order")
 
 
 @arg_digest(form=form)
@@ -7050,19 +6714,7 @@ def get_bonded_atoms_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals))))
-
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "bonded_atoms")
 
 
 @arg_digest(form=form)
@@ -7088,19 +6740,7 @@ def get_bonded_atom_pairs_from_molecule(item, indices="all", skip_digestion=Fals
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(aux_vals)
-
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "bonded_atom_pairs")
 
 
 @arg_digest(form=form)
@@ -7126,30 +6766,7 @@ def get_inner_bond_index_from_molecule(item, indices="all", skip_digestion=False
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_molecule = get_atom_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-
-    output = []
-    for jj in atom_indices_from_molecule:
-        aux = sorted(
-            set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-        )
-        if len(aux):
-            pairs = np.array([bonded_atom_pairs[ii] for ii in aux])
-            mask = np.isin(pairs[:, 0], jj) & np.isin(pairs[:, 1], jj)
-            aux = list(compress(aux, mask))
-        else:
-            aux = []
-        output.append(aux)
-
-    del atom_indices_from_molecule, bonded_atom_pairs, bond_indices_from_atom
-
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "inner_bond_index")
 
 
 @arg_digest(form=form)
@@ -7175,22 +6792,7 @@ def get_inner_bonded_atoms_from_molecule(item, indices="all", skip_digestion=Fal
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-    atom_indices = get_atom_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-
-    output = []
-    for ii, jj in zip(bond_indices, atom_indices):
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals)).intersection(set(jj))))
-
-    del bonded_atom_pairs, bond_indices, atom_indices, aux_vals, ii, jj
-
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "inner_bonded_atoms")
 
 
 @arg_digest(form=form)
@@ -7218,29 +6820,7 @@ def get_inner_bonded_atom_pairs_from_molecule(
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-
-    if indices == "all":
-        output = bonded_atom_pairs
-
-    else:
-        atom_indices = get_atom_index_from_molecule(
-            item, indices=indices, skip_digestion=True
-        )
-
-        output = []
-
-        for ii, jj in zip(atom_indices, bonded_atom_pairs):
-            if len(jj) == 0:
-                output.append([])
-            else:
-                jj = np.array(jj)
-                mask = np.isin(jj[:, 0], ii) | np.isin(jj[:, 1], ii)
-                output.append(jj[mask, :].tolist())
-
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "inner_bonded_atom_pairs")
 
 
 @arg_digest(form=form)
@@ -7641,10 +7221,7 @@ def get_n_bonds_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = get_bond_index_from_molecule(item, indices, skip_digestion=True)
-    output = [len(ii) for ii in output]
-
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "n_bonds")
 
 
 @arg_digest(form=form)
@@ -7703,10 +7280,7 @@ def get_n_inner_bonds_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = get_inner_bond_index_from_molecule(item, indices, skip_digestion=True)
-    output = [len(ii) for ii in output]
-
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "n_inner_bonds")
 
 
 @arg_digest(form=form)
@@ -8526,37 +8100,7 @@ def get_atom_index_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-    entity_index_from_molecule = item.file["topology"]["molecules"]["entity_index"][
-        :
-    ].astype("int")
-    molecule_index_from_atom = molecule_index_from_group[group_index_from_atom]
-    entity_index_from_atom = entity_index_from_molecule[molecule_index_from_atom]
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            aux_dict[entity_index].append(atom_index)
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(atom_index)
-
-        output = [aux_dict[m] for m in indices]
-
-    del group_index_from_atom, molecule_index_from_group, entity_index_from_molecule
-    del molecule_index_from_atom, entity_index_from_atom, aux_dict
-
-    return output
+    return _parent_atoms(item, "entity", indices)
 
 
 @arg_digest(form=form)
@@ -9217,12 +8761,8 @@ def get_entity_id_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["entities"]["entity_id"][:].astype("str")
-    else:
-        output = item.file["topology"]["entities"]["entity_id"][indices].astype("str")
-
-    return output.tolist()
+    dataset = item.file["topology"]["entities"]["entity_id"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -9248,12 +8788,8 @@ def get_entity_name_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["entities"]["entity_name"][:].astype("str")
-    else:
-        output = item.file["topology"]["entities"]["entity_name"][indices].astype("str")
-
-    return output.tolist()
+    dataset = item.file["topology"]["entities"]["entity_name"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -9279,12 +8815,8 @@ def get_entity_type_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["entities"]["entity_type"][:].astype("str")
-    else:
-        output = item.file["topology"]["entities"]["entity_type"][indices].astype("str")
-
-    return output.tolist()
+    dataset = item.file["topology"]["entities"]["entity_type"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -9860,27 +9392,7 @@ def get_bond_index_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_entity = get_atom_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-
-    output = []
-    for jj in atom_indices_from_entity:
-        if len(jj):
-            output.append(
-                sorted(
-                    set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-                )
-            )
-        else:
-            output.append([])
-
-    del atom_indices_from_entity, bond_indices_from_atom
-
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "bond_index")
 
 
 @arg_digest(form=form)
@@ -9906,19 +9418,7 @@ def get_bond_type_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bond_type = get_bond_type_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_type[jj] for jj in ii]
-        output.append(aux_vals)
-
-    del bond_type, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "bond_type")
 
 
 @arg_digest(form=form)
@@ -9944,19 +9444,7 @@ def get_bond_order_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bond_order = get_bond_order_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_order[jj] for jj in ii]
-        output.append(aux_vals)
-
-    del bond_order, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "bond_order")
 
 
 @arg_digest(form=form)
@@ -9982,19 +9470,7 @@ def get_bonded_atoms_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals))))
-
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "bonded_atoms")
 
 
 @arg_digest(form=form)
@@ -10020,19 +9496,7 @@ def get_bonded_atom_pairs_from_entity(item, indices="all", skip_digestion=False)
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(aux_vals)
-
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "bonded_atom_pairs")
 
 
 @arg_digest(form=form)
@@ -10058,30 +9522,7 @@ def get_inner_bond_index_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_entity = get_atom_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-
-    output = []
-    for jj in atom_indices_from_entity:
-        aux = sorted(
-            set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-        )
-        if len(aux):
-            pairs = np.array([bonded_atom_pairs[ii] for ii in aux])
-            mask = np.isin(pairs[:, 0], jj) & np.isin(pairs[:, 1], jj)
-            aux = list(compress(aux, mask))
-        else:
-            aux = []
-        output.append(aux)
-
-    del atom_indices_from_entity, bonded_atom_pairs, bond_indices_from_atom
-
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "inner_bond_index")
 
 
 @arg_digest(form=form)
@@ -10107,22 +9548,7 @@ def get_inner_bonded_atoms_from_entity(item, indices="all", skip_digestion=False
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-    atom_indices = get_atom_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-
-    output = []
-    for ii, jj in zip(bond_indices, atom_indices):
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals)).intersection(set(jj))))
-
-    del bonded_atom_pairs, bond_indices, atom_indices, aux_vals, ii, jj
-
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "inner_bonded_atoms")
 
 
 @arg_digest(form=form)
@@ -10148,29 +9574,7 @@ def get_inner_bonded_atom_pairs_from_entity(item, indices="all", skip_digestion=
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-
-    if indices == "all":
-        output = bonded_atom_pairs
-
-    else:
-        atom_indices = get_atom_index_from_entity(
-            item, indices=indices, skip_digestion=True
-        )
-
-        output = []
-
-        for ii, jj in zip(atom_indices, bonded_atom_pairs):
-            if len(jj) == 0:
-                output.append([])
-            else:
-                jj = np.array(jj)
-                mask = np.isin(jj[:, 0], ii) | np.isin(jj[:, 1], ii)
-                output.append(jj[mask, :].tolist())
-
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "inner_bonded_atom_pairs")
 
 
 @arg_digest(form=form)
@@ -10573,10 +9977,7 @@ def get_n_bonds_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = get_bond_index_from_entity(item, indices, skip_digestion=True)
-    output = [len(ii) for ii in output]
-
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "n_bonds")
 
 
 @arg_digest(form=form)
@@ -10635,10 +10036,7 @@ def get_n_inner_bonds_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = get_inner_bond_index_from_entity(item, indices, skip_digestion=True)
-    output = [len(ii) for ii in output]
-
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "n_inner_bonds")
 
 
 @arg_digest(form=form)
@@ -11465,28 +10863,7 @@ def get_atom_index_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.file["topology"]["atoms"]["component_index"][
-        :
-    ].astype("int")
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].append(atom_index)
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].append(atom_index)
-
-        output = [aux_dict[m] for m in indices]
-
-    del component_index_from_atom, aux_dict
-
-    return output
+    return _parent_atoms(item, "component", indices)
 
 
 @arg_digest(form=form)
@@ -12445,14 +11822,8 @@ def get_component_id_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["components"]["component_id"][:].astype("str")
-    else:
-        output = item.file["topology"]["components"]["component_id"][indices].astype(
-            "str"
-        )
-
-    return output.tolist()
+    dataset = item.file["topology"]["components"]["component_id"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -12478,14 +11849,8 @@ def get_component_name_from_component(item, indices="all", skip_digestion=False)
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["components"]["component_name"][:].astype("str")
-    else:
-        output = item.file["topology"]["components"]["component_name"][indices].astype(
-            "str"
-        )
-
-    return output.tolist()
+    dataset = item.file["topology"]["components"]["component_name"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -12511,14 +11876,8 @@ def get_component_type_from_component(item, indices="all", skip_digestion=False)
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["components"]["component_type"][:].astype("str")
-    else:
-        output = item.file["topology"]["components"]["component_type"][indices].astype(
-            "str"
-        )
-
-    return output.tolist()
+    dataset = item.file["topology"]["components"]["component_type"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -12784,27 +12143,7 @@ def get_bond_index_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_component = get_atom_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-
-    output = []
-    for jj in atom_indices_from_component:
-        if len(jj):
-            output.append(
-                sorted(
-                    set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-                )
-            )
-        else:
-            output.append([])
-
-    del atom_indices_from_component, bond_indices_from_atom
-
-    return output
+    return _read_parent_bond(form, item, "component", indices, "bond_index")
 
 
 @arg_digest(form=form)
@@ -12830,19 +12169,7 @@ def get_bond_type_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bond_type = get_bond_type_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_type[jj] for jj in ii]
-        output.append(aux_vals)
-
-    del bond_type, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "component", indices, "bond_type")
 
 
 @arg_digest(form=form)
@@ -12868,19 +12195,7 @@ def get_bond_order_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bond_order = get_bond_order_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_order[jj] for jj in ii]
-        output.append(aux_vals)
-
-    del bond_order, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "component", indices, "bond_order")
 
 
 @arg_digest(form=form)
@@ -12906,19 +12221,7 @@ def get_bonded_atoms_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals))))
-
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "component", indices, "bonded_atoms")
 
 
 @arg_digest(form=form)
@@ -12944,19 +12247,7 @@ def get_bonded_atom_pairs_from_component(item, indices="all", skip_digestion=Fal
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(aux_vals)
-
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "component", indices, "bonded_atom_pairs")
 
 
 @arg_digest(form=form)
@@ -12982,30 +12273,7 @@ def get_inner_bond_index_from_component(item, indices="all", skip_digestion=Fals
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_component = get_atom_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-
-    output = []
-    for jj in atom_indices_from_component:
-        aux = sorted(
-            set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-        )
-        if len(aux):
-            pairs = np.array([bonded_atom_pairs[ii] for ii in aux])
-            mask = np.isin(pairs[:, 0], jj) & np.isin(pairs[:, 1], jj)
-            aux = list(compress(aux, mask))
-        else:
-            aux = []
-        output.append(aux)
-
-    del atom_indices_from_component, bonded_atom_pairs, bond_indices_from_atom
-
-    return output
+    return _read_parent_bond(form, item, "component", indices, "inner_bond_index")
 
 
 @arg_digest(form=form)
@@ -13031,22 +12299,7 @@ def get_inner_bonded_atoms_from_component(item, indices="all", skip_digestion=Fa
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    atom_indices = get_atom_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-
-    output = []
-    for ii, jj in zip(bond_indices, atom_indices):
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals)).intersection(set(jj))))
-
-    del bonded_atom_pairs, bond_indices, atom_indices, aux_vals, ii, jj
-
-    return output
+    return _read_parent_bond(form, item, "component", indices, "inner_bonded_atoms")
 
 
 @arg_digest(form=form)
@@ -13074,29 +12327,9 @@ def get_inner_bonded_atom_pairs_from_component(
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_component(
-        item, indices=indices, skip_digestion=True
+    return _read_parent_bond(
+        form, item, "component", indices, "inner_bonded_atom_pairs"
     )
-
-    if indices == "all":
-        output = bonded_atom_pairs
-
-    else:
-        atom_indices = get_atom_index_from_component(
-            item, indices=indices, skip_digestion=True
-        )
-
-        output = []
-
-        for ii, jj in zip(atom_indices, bonded_atom_pairs):
-            if len(jj) == 0:
-                output.append([])
-            else:
-                jj = np.array(jj)
-                mask = np.isin(jj[:, 0], ii) | np.isin(jj[:, 1], ii)
-                output.append(jj[mask, :].tolist())
-
-    return output
 
 
 @arg_digest(form=form)
@@ -13495,10 +12728,7 @@ def get_n_bonds_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = get_bond_index_from_component(item, indices, skip_digestion=True)
-    output = [len(ii) for ii in output]
-
-    return output
+    return _read_parent_bond(form, item, "component", indices, "n_bonds")
 
 
 @arg_digest(form=form)
@@ -13557,10 +12787,7 @@ def get_n_inner_bonds_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = get_bond_index_from_component(item, indices, skip_digestion=True)
-    output = [len(ii) for ii in output]
-
-    return output
+    return _read_parent_bond(form, item, "component", indices, "n_inner_bonds")
 
 
 @arg_digest(form=form)
@@ -14404,28 +13631,7 @@ def get_atom_index_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    chain_index_from_atom = item.file["topology"]["atoms"]["chain_index"][:].astype(
-        "int"
-    )
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, chain_index in enumerate(chain_index_from_atom):
-            aux_dict[chain_index_from_atom[atom_index]].append(atom_index)
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, chain_index in enumerate(chain_index_from_atom):
-            if chain_index in aux_dict:
-                aux_dict[chain_index].append(atom_index)
-
-        output = [aux_dict[m] for m in indices]
-
-    del chain_index_from_atom, aux_dict
-
-    return output
+    return _parent_atoms(item, "chain", indices)
 
 
 @arg_digest(form=form)
@@ -15571,12 +14777,8 @@ def get_chain_id_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["chains"]["chain_id"][:].astype("str")
-    else:
-        output = item.file["topology"]["chains"]["chain_id"][indices].astype("str")
-
-    return output.tolist()
+    dataset = item.file["topology"]["chains"]["chain_id"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -15602,12 +14804,8 @@ def get_chain_name_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["chains"]["chain_name"][:].astype("str")
-    else:
-        output = item.file["topology"]["chains"]["chain_name"][indices].astype("str")
-
-    return output.tolist()
+    dataset = item.file["topology"]["chains"]["chain_name"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -15633,12 +14831,8 @@ def get_chain_type_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = item.file["topology"]["chains"]["chain_type"][:].astype("str")
-    else:
-        output = item.file["topology"]["chains"]["chain_type"][indices].astype("str")
-
-    return output.tolist()
+    dataset = item.file["topology"]["chains"]["chain_type"]
+    return read_rows(dataset, None if is_all(indices) else indices).astype(str).tolist()
 
 
 @arg_digest(form=form)
@@ -15664,27 +14858,7 @@ def get_bond_index_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_chain = get_atom_index_from_chain(
-        item, indices=indices, skip_digestion=True
-    )
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-
-    output = []
-    for jj in atom_indices_from_chain:
-        if len(jj):
-            output.append(
-                sorted(
-                    set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-                )
-            )
-        else:
-            output.append([])
-
-    del atom_indices_from_chain, bond_indices_from_atom
-
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "bond_index")
 
 
 @arg_digest(form=form)
@@ -15710,17 +14884,7 @@ def get_bond_type_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bond_type = get_bond_type_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_chain(item, indices=indices, skip_digestion=True)
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_type[jj] for jj in ii]
-        output.append(aux_vals)
-
-    del bond_type, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "bond_type")
 
 
 @arg_digest(form=form)
@@ -15746,17 +14910,7 @@ def get_bond_order_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bond_order = get_bond_order_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_chain(item, indices=indices, skip_digestion=True)
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_order[jj] for jj in ii]
-        output.append(aux_vals)
-
-    del bond_order, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "bond_order")
 
 
 @arg_digest(form=form)
@@ -15782,17 +14936,7 @@ def get_bonded_atoms_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_chain(item, indices=indices, skip_digestion=True)
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals))))
-
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "bonded_atoms")
 
 
 @arg_digest(form=form)
@@ -15818,17 +14962,7 @@ def get_bonded_atom_pairs_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_chain(item, indices=indices, skip_digestion=True)
-
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(aux_vals)
-
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "bonded_atom_pairs")
 
 
 @arg_digest(form=form)
@@ -15854,30 +14988,7 @@ def get_inner_bond_index_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_chain = get_atom_index_from_chain(
-        item, indices=indices, skip_digestion=True
-    )
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-
-    output = []
-    for jj in atom_indices_from_chain:
-        aux = sorted(
-            set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-        )
-        if len(aux):
-            pairs = np.array([bonded_atom_pairs[ii] for ii in aux])
-            mask = np.isin(pairs[:, 0], jj) & np.isin(pairs[:, 1], jj)
-            aux = list(compress(aux, mask))
-        else:
-            aux = []
-        output.append(aux)
-
-    del atom_indices_from_chain, bonded_atom_pairs, bond_indices_from_atom
-
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "inner_bond_index")
 
 
 @arg_digest(form=form)
@@ -15903,18 +15014,7 @@ def get_inner_bonded_atoms_from_chain(item, indices="all", skip_digestion=False)
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_chain(item, indices=indices, skip_digestion=True)
-    atom_indices = get_atom_index_from_chain(item, indices=indices, skip_digestion=True)
-
-    output = []
-    for ii, jj in zip(bond_indices, atom_indices):
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals)).intersection(set(jj))))
-
-    del bonded_atom_pairs, bond_indices, atom_indices, aux_vals, ii, jj
-
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "inner_bonded_atoms")
 
 
 @arg_digest(form=form)
@@ -15940,29 +15040,7 @@ def get_inner_bonded_atom_pairs_from_chain(item, indices="all", skip_digestion=F
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_chain(
-        item, indices=indices, skip_digestion=True
-    )
-
-    if indices == "all":
-        output = bonded_atom_pairs
-
-    else:
-        atom_indices = get_atom_index_from_chain(
-            item, indices=indices, skip_digestion=True
-        )
-
-        output = []
-
-        for ii, jj in zip(atom_indices, bonded_atom_pairs):
-            if len(jj) == 0:
-                output.append([])
-            else:
-                jj = np.array(jj)
-                mask = np.isin(jj[:, 0], ii) | np.isin(jj[:, 1], ii)
-                output.append(jj[mask, :].tolist())
-
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "inner_bonded_atom_pairs")
 
 
 @arg_digest(form=form)
@@ -16380,10 +15458,7 @@ def get_n_bonds_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = get_bond_index_from_chain(item, indices, skip_digestion=True)
-    output = [len(ii) for ii in output]
-
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "n_bonds")
 
 
 @arg_digest(form=form)
@@ -16442,10 +15517,7 @@ def get_n_inner_bonds_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = get_bond_index_from_chain(item, indices, skip_digestion=True)
-    output = [len(ii) for ii in output]
-
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "n_inner_bonds")
 
 
 @arg_digest(form=form)
@@ -17409,7 +16481,7 @@ def get_bond_order_from_bond(item, indices="all", skip_digestion=False):
                 )
             else:
                 output = (
-                    item.file["topology"]["bonds"]["order"][indices]
+                    read_rows(item.file["topology"]["bonds"]["order"], indices)
                     .astype("str")
                     .tolist()
                 )
@@ -17456,7 +16528,7 @@ def get_bond_type_from_bond(item, indices="all", skip_digestion=False):
                 )
             else:
                 output = (
-                    item.file["topology"]["bonds"]["type"][indices]
+                    read_rows(item.file["topology"]["bonds"]["type"], indices)
                     .astype("str")
                     .tolist()
                 )
@@ -17744,23 +16816,8 @@ def get_bonded_atoms_from_bond(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    tmp_out = None
-
-    if indices == "all":
-        atom1_index = item.file["topology"]["bonds"]["atom1_index"][:].astype("int")
-        atom2_index = item.file["topology"]["bonds"]["atom2_index"][:].astype("int")
-
-    else:
-        atom1_index = item.file["topology"]["bonds"]["atom1_index"][indices].astype(
-            "int"
-        )
-        atom2_index = item.file["topology"]["bonds"]["atom2_index"][indices].astype(
-            "int"
-        )
-
-    tmp_out = np.unique([atom1_index, atom2_index]).tolist()
-
-    return tmp_out
+    pairs = get_bonded_atom_pairs_from_bond(item, indices=indices, skip_digestion=True)
+    return sorted({atom for pair in pairs for atom in pair})
 
 
 @arg_digest(form=form)
@@ -17786,23 +16843,11 @@ def get_bonded_atom_pairs_from_bond(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    tmp_out = None
-
-    if indices == "all":
-        atom1_index = item.file["topology"]["bonds"]["atom1_index"][:].astype("int")
-        atom2_index = item.file["topology"]["bonds"]["atom2_index"][:].astype("int")
-
-    else:
-        atom1_index = item.file["topology"]["bonds"]["atom1_index"][indices].astype(
-            "int"
-        )
-        atom2_index = item.file["topology"]["bonds"]["atom2_index"][indices].astype(
-            "int"
-        )
-
-    tmp_out = np.column_stack([atom1_index, atom2_index]).tolist()
-
-    return tmp_out
+    bonds = item.file["topology"]["bonds"]
+    selected = None if is_all(indices) else indices
+    first = read_rows(bonds["atom1_index"], selected)
+    second = read_rows(bonds["atom2_index"], selected)
+    return np.column_stack((first, second)).astype(int, copy=False).tolist()
 
 
 @arg_digest(form=form)

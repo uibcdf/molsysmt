@@ -4,10 +4,11 @@ from itertools import chain
 
 import numpy as np
 import pandas as pd
-from networkx import Graph
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
+from molsysmt.form._bond_projection import atom_bond_indices as _atom_bond_indices
+from molsysmt.form._bond_projection import atom_neighbors as _atom_neighbors
 from molsysmt.form._bond_projection import read_one as _read_parent_bond
 from molsysmt.native._topology_infer import (
     molecule_indices_from_atoms as _molecule_indices_from_atoms,
@@ -616,16 +617,16 @@ def get_isotope_from_atom(item, indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Source inventory with optional isotope mass numbers.
     indices : object, default='all'
-        Argument indices.
+        Atom positions in the requested order, including repetitions.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    list of int or None
+        Isotope mass numbers, with None for each unknown isotope.
 
 
     .. versionadded:: 1.0.0
@@ -1328,20 +1329,9 @@ def get_bonded_atoms_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = None
-    G = Graph()
-    edges = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    G.add_edges_from(edges)
-    if indices == "all":
-        indices = get_atom_index_from_atom(item, skip_digestion=True)
-    output = []
-    for ii in indices:
-        if ii in G:
-            output.append(list(G.neighbors(ii)))
-        else:
-            output.append([])
-    del G, edges
-    return output
+    selected = get_atom_index_from_atom(item, indices=indices, skip_digestion=True)
+    pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
+    return _atom_neighbors(pairs, selected, internal=False)
 
 
 @arg_digest(form=form)
@@ -1399,28 +1389,9 @@ def get_inner_bond_index_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = None
-    G = Graph()
-    edges = np.asarray(
-        get_bonded_atom_pairs_from_bond(item, skip_digestion=True), dtype=np.int64
-    ).reshape(-1, 2)
-    n_bonds = len(edges)
-    edge_indices = np.array([{"index": ii} for ii in range(n_bonds)]).reshape(
-        [n_bonds, 1]
-    )
-    G.add_edges_from(np.hstack([edges, edge_indices]))
-    if indices == "all":
-        indices = get_atom_index_from_atom(item)
-    else:
-        G = G.subgraph(indices)
-    output = []
-    for ii in indices:
-        if ii in G:
-            output.append([n["index"] for n in G[ii].values()])
-        else:
-            output.append([])
-    del G, edges, edge_indices
-    return output
+    selected = get_atom_index_from_atom(item, indices=indices, skip_digestion=True)
+    pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
+    return _atom_bond_indices(pairs, selected, internal=True)
 
 
 @arg_digest(form=form)
@@ -1446,17 +1417,9 @@ def get_inner_bonded_atoms_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = None
-    G = Graph()
-    edges = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    G.add_edges_from(edges)
-    if not indices == "all":
-        G = G.subgraph(indices)
-    output = []
-    for nodo in G.nodes():
-        output.append(list(G.neighbors(nodo)))
-    del G, edges
-    return output
+    selected = get_atom_index_from_atom(item, indices=indices, skip_digestion=True)
+    pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
+    return _atom_neighbors(pairs, selected, internal=True)
 
 
 @arg_digest(form=form)

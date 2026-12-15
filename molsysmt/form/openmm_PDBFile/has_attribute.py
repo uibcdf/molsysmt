@@ -1,4 +1,5 @@
 from molsysmt._private.argdigest import arg_digest
+from molsysmt.form._engine_bonds import ANNOTATIONS, has_annotation
 
 
 @arg_digest(form="openmm.PDBFile")
@@ -33,6 +34,8 @@ def has_attribute(
 
     if include_none or not attributes[attribute]:
         return attributes[attribute]
+    if attribute in ANNOTATIONS:
+        return has_annotation(molecular_system.topology, attribute)
     if attribute == "structure_id":
         return False
     if attribute == "time":

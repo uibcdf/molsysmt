@@ -9,6 +9,7 @@ piped_any_attribute = None
 
 # Form metadata and export initialization retain their established import order.
 # isort: off
+from .._bond_projection import borrowed_bulk as _get_bond_fields  # noqa: E402, F401
 from .is_form import is_form  # noqa: E402
 
 from .attributes import attributes  # noqa: E402

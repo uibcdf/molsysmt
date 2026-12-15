@@ -56,6 +56,10 @@ def has_attribute(
     - Supported molecular-system forms are summarized in :ref:`Introduction_Forms`.
     - Selection strings must follow one of the syntaxes described in
       :ref:`Introduction_Selection`.
+    - For OpenMM and MDTraj topologies, a formal charge, bond order, bond
+      type or bond aromaticity is available when at least one entry is
+      known. A zero charge and a non-aromatic label both count. Set
+      ``include_none=True`` to check support without scanning the values.
     - For native multi-state systems, ``chemical_state`` resolves availability
       without changing the topology's reference state.
     - Explicit integer state selection requires a native chemical-state owner,

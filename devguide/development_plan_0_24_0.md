@@ -78,9 +78,9 @@ quantity or another form. The same attribute can be absent on a particular
 instance or apply to just one element level.
 
 The [14 December inventory](../devtools/data/form_attribute_routes_20261214.csv)
-covers 96 registered forms and 3,642 declared form/attribute pairs. For each
-declaration, count a direct getter first (2,208), then a registered derivation
-(129), then a conversion path (1,305). These counts measure structural
+covers 96 registered forms and 3,653 declared form/attribute pairs. For each
+declaration, count a direct getter first (2,223), then a registered derivation
+(129), then a conversion path (1,301). These counts measure structural
 reachability in the Linux development profile. They include methods that
 may fail or decline a request at runtime. No declaration lacks every route.
 
@@ -95,7 +95,7 @@ for review.
   in the global catalog. Determine whether each level has a meaningful
   interpretation. For example, the stable Topology does not own chemical
   components. XYZ explicitly supports atom-level coordinate queries.
-- 132 form/attribute pairs across 27 forms have a getter name but no
+- 130 form/attribute pairs across 27 forms have a getter name but no
   declaration. Check for unfinished methods, unavailable data, or a real
   field hidden by registration. Test each proposed activation against the
   source, including an instance missing the field.
@@ -115,10 +115,11 @@ python devtools/scripts/audit_form_attributes.py --json
    [first controls](forms_and_conversions.md#querying-live-and-resident-forms)
    cover independent snapshots, selected coordinates, missing fields and
    topology reuse. The [bond projections](#first-reproducible-gap-in-the-getter-inventory)
-   now cover five parent levels. Next compare formal charges and the
-   remaining atom and bond annotations on every owning object,
-   including unknown and zero values. Check mixed inventory and geometry
-   requests as a separate case.
+   now cover five parent levels. The [charge and label controls](forms_and_conversions.md#formal-charges-and-missing-labels)
+   cover individual and mixed queries, zero values and missing entries.
+   Native and H5MSM controls also compare isotope mass numbers from the
+   stable inventory with state-dependent annotations on the same axis.
+   Keep the existing OpenMM scalar count contract under separate review.
 2. Check MolSysBuilder and the native domains against their ownership
    rules. Prioritize counts on groups, inner bonds, empty parents,
    nonconsecutive membership and state-dependent attributes. Document
@@ -179,8 +180,28 @@ and unadvertised candidates changed from 539 and 142 to 514 and 132.
 These are structural indicators. Expanding the catalog also increases
 the number of element levels to check. The [builder control](../tests/form/molsysmt_MolSysBuilder/test_attribute_contract.py)
 compares the stored membership with an independent MolSys and reopens
-the grouped order and pair query from H5MSM. Check the legacy file readers
-separately, especially crossing edges in internal pair lists.
+the grouped order and pair query from H5MSM.
+
+### Atom rows and stored annotations
+
+At `9efd6b385`, Modeller, PDBFixer and MDTraj trajectories returned
+`None` for a standalone formal charge query despite supplying the stored
+list with `atom_name=True`. The [regression](../tests/form/test_atom_annotation_queries.py)
+now checks both routes against known zero, missing and signed values.
+The 3,653 declarations include 11 additions. Four previous conversion
+routes on the raw topologies now have direct getters. The structural
+inventory has 130 unadvertised candidates and 514 partial declarations.
+
+The [neighbor checks](forms_and_conversions.md#neighbors-and-legacy-h5msm)
+cover isolated and repeated atoms plus internal edges between selected
+parents. The 0.3 control leaves a gap in the group axis. The 0.4 and 1.0
+controls compare every group and atom of two archived proteins. A
+five-atom control checks reordered labels, missing isotope mass numbers,
+unpaired electrons, explicit and implicit hydrogen counts, permission
+for implicit hydrogens, stereochemistry and atom aromaticity alongside
+formal charge. Next measure file opens and state decodes during bulk reads,
+including attribute discovery. Check selected non-reference states and
+legacy migration separately from the default reference.
 
 ## Steric radius sensitivity
 

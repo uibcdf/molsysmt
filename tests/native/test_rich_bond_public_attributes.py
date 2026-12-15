@@ -1,7 +1,5 @@
 """Testing public normalized chemical-state bond attributes."""
 
-import pandas as pd
-
 import molsysmt as msm
 from molsysmt.native import MolSys, Topology
 
@@ -123,9 +121,9 @@ def test_isotope_is_public_nullable_stable_topology_metadata():
     msm.set(topology, element="atom", isotope=[13, None, 2])
 
     observed = msm.get(topology, element="atom", isotope=True)
-    assert observed[0] == 13
-    assert pd.isna(observed[1])
-    assert observed[2] == 2
+    assert observed == [13, None, 2]
+    assert type(observed[0]) is int
+    assert observed[1] is None
     assert str(topology.atoms["isotope"].dtype) == "UInt16"
     assert msm.has_attribute(topology, "isotope")
     assert msm.has_attribute(Topology(n_atoms=1), "isotope", include_none=True)
@@ -142,6 +140,6 @@ def test_isotope_survives_native_dict_and_merge_paths():
     merged = msm.merge([restored, right], to_form="molsysmt.Topology")
 
     observed = msm.get(merged, element="atom", isotope=True)
-    assert observed[0] == 13
-    assert pd.isna(observed[1])
-    assert observed[2] == 2
+    assert observed == [13, None, 2]
+    assert type(observed[0]) is int
+    assert observed[1] is None
