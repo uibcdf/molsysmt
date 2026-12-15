@@ -85,3 +85,22 @@ incorrectly compared unit-converted provider coordinates with the original bare
 array bit for bit; its failed assertion is retained. Comparing actual provider
 values before and after establishes source preservation. This correction is
 not evidence of a provider or native conversion mutation.
+
+## Local implementation and receiving on 14 December 2026
+
+[Forgejo #80](https://git.uibcdf.org/MolI/molsysmt/issues/80) tracks this
+proposal. The November witness describes the earlier implementation.
+OpenFF Toolkit 0.19.1 stores positions set on a topology as first conformers
+on its molecules. Independent conformers use the same storage. Transport a
+single molecule's first pose automatically. Require `use_first_conformers=True`
+for a multi-molecule pose. A missing conformer leaves coordinates absent.
+Transport the periodic cell independently. The report identifies dropped
+conformers and the caller can reject known losses with strict conversion.
+
+The [public controls](../../tests/form/openff_Topology/test_geometry.py)
+exercise Linux Python 3.14, two unit policies, ordered and canonical subsets,
+duplicate and empty axes, box-only data, incomplete sets, independent
+ensembles, source preservation and Recorda replay. The molecular graph
+reader now merges inventory and chemical states without merging coordinates.
+The advertised fields use the native delivery routes. This does not certify
+the oldest supported provider pair or other interpreters.

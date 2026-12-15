@@ -1123,6 +1123,10 @@ def convert(
     - For OpenMM Context construction, supply OpenMM device options with
       platform_properties. Property values are strings. Query effective values
       with context.getPlatform().getPropertyValue(context, name).
+    - OpenFF Topology supplies at most one position set to native Structures
+      and MolSys. Pass ``use_first_conformers=True`` for multiple molecules
+      only when their first conformers share a coordinate system. The box
+      travels independently. Use OpenFF Molecule to keep all conformers.
     - In a reference-plus-trajectory composition, structure indices address the
       trajectory axis. The off-axis reference contributes inventory, not
       broadcast observations; its own representative is never indexed using

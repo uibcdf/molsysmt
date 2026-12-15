@@ -18,7 +18,9 @@ def retained_atoms(item, indices, caller, *, provider):
             caller=caller,
             message="Supply atom positions, an empty selection, or 'all'.",
         )
-    topology = item if provider == "parmed" else getattr(item, "topology", item)
+    topology = (
+        item if provider in {"parmed", "openff"} else getattr(item, "topology", item)
+    )
     if provider == "parmed":
         n_atoms = len(item.atoms)
     elif provider == "openmm":

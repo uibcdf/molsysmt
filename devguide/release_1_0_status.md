@@ -5,7 +5,10 @@
 The [attribute inventory](development_plan_0_24_0.md#getter-and-attribute-review-by-form)
 tracks 514 form/attribute pairs with partial element coverage and 130
 unadvertised candidates. Test them against provider data before changing
-declarations. The [bond queries](forms_and_conversions.md#bond-queries-on-resident-topologies)
+declarations. [OpenFF Topology](pending_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md)
+now delivers a single pose and independent box with explicit consent for
+multi-molecule placement. Provider floor testing remains separate.
+The [bond queries](forms_and_conversions.md#bond-queries-on-resident-topologies)
 now preserve source positions across joint and individual reads on the
 two engine topologies. The [atom controls](development_plan_0_24_0.md#atom-rows-and-stored-annotations)
 cover formal charges, missing bond labels, repeated and isolated atoms

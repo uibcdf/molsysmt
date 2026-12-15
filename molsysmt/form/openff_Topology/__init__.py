@@ -6,8 +6,12 @@ form_info = [
 ]
 
 piped_topological_attribute = "molsysmt.MolSys"
-piped_structural_attribute = None
-piped_any_attribute = None
+piped_structural_attribute = "molsysmt.Structures"
+piped_any_attribute = "molsysmt.MolSys"
+_conversion_opt_kwargs = {
+    "molsysmt.Structures": ["use_first_conformers"],
+    "molsysmt.MolSys": ["use_first_conformers"],
+}
 bonds_are_explicit = True
 bonds_can_be_computed = True
 

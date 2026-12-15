@@ -1765,6 +1765,55 @@ def build_conversion_report(
                 )
     same_form = source_form == target_form
     audited_scopes = get_conversion_audit_scopes(source_form, target_form)
+    if (
+        source_form == "openff.Topology"
+        and source_item is not None
+        and target_form
+        in {
+            "molsysmt.Structures",
+            "molsysmt.MolSys",
+            "molsysmt.Topology",
+            "openmm.Topology",
+        }
+    ):
+        from molsysmt._private.variables import is_all
+        from molsysmt.form.openff_Topology._geometry import describe_geometry
+
+        audited_scopes = tuple(dict.fromkeys((*audited_scopes, "structures")))
+        if structure_indices is not None and (
+            is_all(structure_indices) or len(structure_indices)
+        ):
+            geometry = describe_geometry(
+                source_item,
+                (converter_options or {}).get("use_first_conformers", False),
+            )
+            reason = None
+            if target_form in {"molsysmt.Topology", "openmm.Topology"}:
+                if geometry.has_positions or geometry.n_omitted_conformers:
+                    reason = "The target topology has no coordinate field."
+                if target_form == "molsysmt.Topology" and geometry.has_box:
+                    issues.append(
+                        ConversionIssue(
+                            attribute="box",
+                            scope="structures",
+                            reason="The native topology has no periodic box field.",
+                        )
+                    )
+            elif geometry.position_source == "incomplete":
+                reason = "At least one molecule has no conformer for the complete OpenFF position set."
+            elif geometry.position_source == "independent_molecules":
+                reason = "Independent molecular conformers require use_first_conformers=True to supply one shared pose."
+            elif geometry.n_omitted_conformers:
+                reason = "OpenFF Topology provides only the first conformer. Convert each OpenFF Molecule to retain its ensemble."
+            if reason:
+                issues.append(
+                    ConversionIssue(
+                        attribute="coordinates",
+                        scope="structures",
+                        kind="adapter_limitation",
+                        reason=reason,
+                    )
+                )
     if target_form == "parmed.Structure" and source_form in {
         "molsysmt.MolSys",
         "molsysmt.Topology",

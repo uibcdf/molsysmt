@@ -1018,8 +1018,19 @@ chemical contracts:
   includes open fragments whose covalent cut changes the perceived valence.
 - OpenFF Molecule preserves conformers, complete partial charges, rich atom and
   bond chemistry, and E/Z reference atoms. OpenFF Topology combines molecule
-  graphs and complete charges but does not invent a synchronized trajectory
-  from independent per-molecule conformers.
+  graphs and complete charges independently of conformer counts. Its native
+  MolSys and Structures adapters transport a periodic box independently of
+  positions. A single molecule supplies the first pose. With multiple
+  molecules, require `use_first_conformers=True` before calling OpenFF
+  `get_positions()`. The caller vouches for shared placement. No pose is
+  available if any molecule lacks a conformer. Both cases and any omitted
+  extra conformers appear in the conversion report. Topology-only exports
+  report dropped positions and native Topology also reports dropped boxes.
+  Convert a Molecule to preserve its entire ensemble.
+  Structures accepts repeated atoms in request order. MolSys and Topology
+  select unique atoms in source order. Each available position set or box
+  supplies row zero. Selecting it twice repeats the row. An empty structure
+  selection skips reading positions. No provider structure label is inferred.
   The OpenMM adapter restores formal charges after OpenFF supplies the
   hierarchy. It retains selected atoms once in source order with global IDs.
   RDKit to OpenFF accepts unique atoms in request order and repeated

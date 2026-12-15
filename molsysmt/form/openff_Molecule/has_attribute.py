@@ -29,6 +29,12 @@ def has_attribute(item, attribute, include_none=False, skip_digestion=False):
 
     from .attributes import attributes
 
+    if include_none or not attributes.get(attribute, False):
+        return attributes.get(attribute, False)
+    if attribute == "atom_stereochemistry":
+        return any(atom.stereochemistry is not None for atom in item.atoms)
+    if attribute == "fractional_bond_order":
+        return any(bond.fractional_bond_order is not None for bond in item.bonds)
     if attribute == "partial_charge":
         return item.partial_charges is not None
     if attribute in {"coordinates", "structure_id", "structure_index"}:

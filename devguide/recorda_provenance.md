@@ -108,6 +108,14 @@ relationships) or `openff_topology` (formal charges, bonds and box).
 A native export that omits dative bonds records
 `engine_bond_projection.n_omitted_dative`. Compare these counts with the
 [conversion report](forms_and_conversions.md) on the same selection.
+For OpenFF Topology to native Structures and MolSys, `openff_geometry`
+records the placement opt-in, position source, omitted molecular conformer
+count, box delivery and selected source axes. The source can be absent,
+incomplete, independent molecules or OpenFF `get_positions`. The requested
+structure axis and emitted row count distinguish an empty selection.
+For native inventory targets, `openff_inventory` describes the unique
+retained atoms in source order.
+
 For OpenFF to RDKit, `rdkit_molecule` records the output inventory and
 presence of charges. On the return leg, `openff_molecule` records the
 charge property, the number of source stereo reassignments and the

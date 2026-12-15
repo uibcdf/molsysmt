@@ -3,7 +3,12 @@ from molsysmt._private.argdigest import arg_digest
 
 @arg_digest(form="openff.Topology")
 def to_molsysmt_MolSys(
-    item, atom_indices="all", structure_indices="all", skip_digestion=False
+    item,
+    atom_indices="all",
+    structure_indices="all",
+    skip_digestion=False,
+    *,
+    use_first_conformers=False,
 ):
     """
     Converting from openff.Topology to molsysmt.MolSys.
@@ -19,6 +24,10 @@ def to_molsysmt_MolSys(
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    use_first_conformers : bool, default=False
+        Accept the first conformers of multiple molecules as one positioned
+        system. A single molecule supplies its first pose automatically.
+        The periodic box is independent of coordinate availability.
 
     Returns
     -------
@@ -29,12 +38,7 @@ def to_molsysmt_MolSys(
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt._private.variables import is_all
-
-    # Match the canonical native topology order across every source domain.
-    if not is_all(atom_indices):
-        atom_indices = sorted(atom_indices)
-
+    from molsysmt._private.resident_inventory import retained_atoms
     from molsysmt._private.variables import is_all
     from molsysmt.native import MolecularMechanics
 
@@ -42,11 +46,15 @@ def to_molsysmt_MolSys(
     from .get_mechanical_attributes import _partial_charges
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
+    atom_indices = retained_atoms(
+        item, atom_indices, to_molsysmt_MolSys, provider="openff"
+    )
     tmp_item = read_native(item, atom_indices=atom_indices, skip_digestion=True)
     tmp_item.structures = to_molsysmt_Structures(
         item,
         atom_indices=atom_indices,
         structure_indices=structure_indices,
+        use_first_conformers=use_first_conformers,
         skip_digestion=True,
     )
     partial_charge = _partial_charges(item)

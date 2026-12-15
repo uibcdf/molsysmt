@@ -335,3 +335,26 @@ use supported copy operations when you need independent editing.
 {func}`molsysmt.basic.get` queries attributes and
 {func}`molsysmt.basic.set` assigns them to mutable systems.
 :::
+
+## Receiving one pose from OpenFF
+
+Use this route for an {ref}`OpenFF Topology <Tutorial_Form_openff_Topology>`
+whose molecules were positioned together. For example, the coordinates may
+come from a call to `topology.set_positions(...)`. OpenFF stores the resulting
+positions as the first conformer of each molecule. Independent conformer
+generation uses the same storage, so confirm their origin before combining them.
+
+```python
+native, report = msm.convert(
+    topology, to_form="molsysmt.MolSys",
+    use_first_conformers=True, return_report=True,
+)
+if native.structures.coordinates is None:
+    raise ValueError("A complete OpenFF position set is required.")
+for issue in report.issues:
+    print(issue.attribute, issue.reason)
+```
+
+For one molecule the first pose is available by default. To keep its full
+ensemble, convert the OpenFF Molecule itself. A periodic box can be present
+even if positions are absent. Use `strict=True` to reject known losses.

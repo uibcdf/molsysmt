@@ -679,6 +679,7 @@ CONVERTER_ARGUMENTS = {
         "structure_id",
         "structure_indices",
         "time",
+        "use_first_conformers",
     ),
     "molsysmt.MolSysBuilder": (
         "atom_indices",
@@ -757,6 +758,7 @@ CONVERTER_ARGUMENTS = {
         "skip_digestion",
         "stereo_engine",
         "structure_indices",
+        "use_first_conformers",
     ),
     "molsysmt.StructuresDict": (
         "atom_indices",

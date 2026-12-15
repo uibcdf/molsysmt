@@ -67,7 +67,7 @@ molsysmt.ViewerJSON,18,7,0,11,0,1,0
 molsysviewer.MolSysView,73,73,0,0,0,12,43
 networkx.Graph,34,34,0,0,0,14,0
 openff.Molecule,65,53,0,12,0,0,0
-openff.Topology,54,53,0,1,0,0,0
+openff.Topology,69,53,0,16,0,0,0
 openmm.AmberInpcrdFile,12,7,5,0,0,4,0
 openmm.AmberPrmtopFile,47,4,4,39,0,12,1
 openmm.CharmmCrdFile,9,9,0,0,0,8,0

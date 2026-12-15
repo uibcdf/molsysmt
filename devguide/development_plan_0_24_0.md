@@ -78,11 +78,18 @@ quantity or another form. The same attribute can be absent on a particular
 instance or apply to just one element level.
 
 The [14 December inventory](../devtools/data/form_attribute_routes_20261214.csv)
-covers 96 registered forms and 3,653 declared form/attribute pairs. For each
+covers 96 registered forms and 3,668 declared form/attribute pairs. For each
 declaration, count a direct getter first (2,223), then a registered derivation
-(129), then a conversion path (1,301). These counts measure structural
+(129), then a conversion path (1,316). These counts measure structural
 reachability in the Linux development profile. They include methods that
 may fail or decline a request at runtime. No declaration lacks every route.
+
+The [OpenFF Topology review](pending_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md)
+adds 15 declarations through native routes. The
+[geometry controls](../tests/form/openff_Topology/test_geometry.py)
+separate single-pose delivery from independent molecular ensembles and
+exercise optional chemical assignments. Mixed conformer counts no longer
+block connectivity queries. PyTraj remains outside the runtime review.
 
 Five forms declare no queryable fields. Check `MDAnalysis.topology.PDBParser`,
 `biopython.PDBStructure`, `file:mdcrd`, `file:top` and `string:uniprot_id`
