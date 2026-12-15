@@ -173,6 +173,12 @@ two relationships. Preserving the fourth across an investigation is the
 specific value of Nextia. These checks also apply when all methods are
 classical and all calls are local.
 
+The [two-process 1VII exercise](continuity.md) tests the molecular and
+execution links on a local example. The [PeptideMT composition
+exercise](ownership.md#what-the-composition-test-changes) tests preservation
+of distinct candidate origins. A project decision spanning both exercises
+remains outside the tested scope.
+
 ## Check the installation boundary separately
 
 **Manifest comparison only.** Evaluated the declared AtomWorks requirements
@@ -258,6 +264,35 @@ IDs and every coordinate matched exactly, with 25 bonds on each side.
 Installed metadata remained visible. This narrow check leaves interactive
 usage, add-ons, installations and compatibility open. The
 [required package contract](../dependency_contract_audit.md) is unchanged.
+
+### Which kinds of coupling matter?
+
+Follow-up inspection used the published main revisions of the members,
+keeping other developers' working trees separate. A scan for explicit Python
+imports in package and add-on sources located candidate interactions. Review
+of each selected call distinguished three different costs. Dynamic imports,
+non-Python packages and unvisited optional paths limit this sample.
+
+| Relationship | Evidence | What to test when changing it |
+| --- | --- | --- |
+| Mandatory installation in both directions | [MolSysMT](../../pyproject.toml) and [MolSysViewer](https://git.uibcdf.org/MolI/molsysviewer/src/commit/4ddeea3d7be8bcc0d0fb0c15b684acf0ba923acf/pyproject.toml) | A model-only environment and the full interactive pair have different acceptance criteria. Check both before changing their packaging. |
+| Optional exchange in both directions | [BindingMT](https://git.uibcdf.org/MolI/bindingmt/src/commit/05deea07f60e890d841bd2d46769301f96da4240/bindingmt/_private/site_pharmacophore.py) delegates hypothesis decoding. [PharmacophoreMT](https://git.uibcdf.org/MolI/pharmacophoremt/src/commit/1afc18c5a08e0e78744c8a91280f2a1b1d623531/pharmacophoremt/_private/binding_site.py) reads a saved BindingMT association. | Review each delegated operation and replay the exchange through the exact pair. An optional reverse call does not establish a mandatory installation cycle. |
+| One-way optional consumption | [PeptideMT](https://git.uibcdf.org/MolI/peptidemt/src/commit/f2a0d160b8c7d7b42e03df7ce2535a23f46eab28/src/peptidemt/round_docking.py) uses BindingMT to check a saved pose and MolSysMT for the corresponding atoms. [ElastNetMT](https://git.uibcdf.org/MolI/elastnetmt/src/commit/fe78fcf995776a97b733b0f68d2a8f25cb1f499e/elastnetmt/membrane.py) accepts a MembraneMT lattice. [ViableMT](https://git.uibcdf.org/MolI/viablemt/src/commit/2138441eac76d0208d05c05ae90b7e551b7af562/src/viablemt/_private/local_engines.py) checks the availability of specific MolSysMT chemistry operations. | Check the exact operation and preserve the consumer's access to unrelated functions when the provider is absent. Confirm qualification in the owner before adding a source relationship to the registry. |
+
+**Import control.** At MolSysMT `65a088086`, the four MolSysMT test files
+listed above passed again in one fresh Python process with a leading
+`sys.meta_path` finder refusing the `molsysviewer` namespace. All 122 tests
+passed with the same ten warnings, zero intercepted requests and no loaded
+MolSysViewer module. They are the same tests under a different condition.
+Five top-level import statements found in the MolSysMT distribution were
+in four add-on panel modules. The core also imports MolSysViewer inside
+functions on selected routes.
+
+This makes the MolSysMT to MolSysViewer direction worth studying first.
+An actual package split would require a clean installation without the
+provider or its metadata, ordinary imports, headless workflows, explicit
+diagnostics on visual calls, add-on discovery and installed interactive
+tests with the pair. The scan and import control provide no release waiver.
 
 ## How to use these findings
 

@@ -289,3 +289,100 @@ independent scientific contract, the separate protein member becomes
 more attractive. Revisit the general member when a second molecular
 class exposes a concrete common check. A single multi-purpose engine
 does not settle the division of responsibilities.
+
+## What the composition test changes
+
+**Recommendation for this review.** Use PeptideMT as the first place
+to test a broader design result on saved data, subject to agreement on
+scope. Leave its current public remit intact. A new repository would have
+to justify a new scientific responsibility beyond the work below.
+
+At [PeptideMT f2a0d16](https://git.uibcdf.org/MolI/peptidemt/src/commit/f2a0d160b8c7d7b42e03df7ce2535a23f46eab28/src/peptidemt/assessments.py),
+a controlled test used two occurrences of an identical 120-character
+string with different origins. Two invented reviews labelled `isolated`
+and `partner` returned rows in reverse order. After composition and
+reopening, four values, both view labels and both source hashes agreed.
+Swapping the origins while keeping the occurrence tokens and strings
+unchanged caused composition to fail. This verifies preservation of
+declared ancestry. Neither the strings nor the view labels exercised
+molecular geometry or a design model.
+
+The same source revision passed 86 tests across `test_assessment_composition`,
+`test_design_round_api`, `test_round_assessment`, `test_round_docking` and
+`test_round_redesign` in an isolated source export on Linux with Python
+3.14.10 and pytest-receptor. These include controlled provider data.
+The [pose tests](https://git.uibcdf.org/MolI/peptidemt/src/commit/f2a0d160b8c7d7b42e03df7ce2535a23f46eab28/tests/test_round_docking.py)
+substitute the archive reader. The [actual reader](https://git.uibcdf.org/MolI/peptidemt/src/commit/f2a0d160b8c7d7b42e03df7ce2535a23f46eab28/src/peptidemt/round_docking.py)
+checks a complete peptide chain on the selected pose. The
+[redesign receiver](https://git.uibcdf.org/MolI/peptidemt/src/commit/f2a0d160b8c7d7b42e03df7ce2535a23f46eab28/src/peptidemt/round_redesign.py)
+expects a HydrAMP analogue receipt. General validation of a new protein
+identity across several structures remains unproven.
+
+| Decision point | Retain or change direction when this happens |
+| --- | --- |
+| Broader PeptideMT | Reuse its occurrence, assessment and review machinery. Test a saved proposal with two structural samples and an independently permuted atom axis, then add a partner. Require preserved ancestry, separately checked protected positions and an explicit reason for every missing correspondence. Keep peptide-specific rules confined to their stated profiles. |
+| Separate protein design member | Prefer this if both partner-free and partner-associated cases need their own reusable protein validation that would distort the peptide contracts. Require an independent user and test that a specialist can consume the same saved result without reciprocal package requirements. |
+| General molecular design member | Reopen this option when a second molecular class demonstrates a shared scientific check. For instance, preserving a specified substructure across graph edits differs from preserving positions in a polymer. If only file storage, dispatch and retries overlap, review those as technical services. |
+
+The decisive question is whether the **same checked proposal** can serve
+both uses. A miniprotein can have a peptide-specific assessment and a
+binding assessment attached to a single origin. Length gives no reliable
+repository boundary. The scientific contract should remain meaningful
+even if the implementation changes from a learned model to a classical
+method.
+
+Related investigations are [PeptideMT #8](https://git.uibcdf.org/MolI/peptidemt/issues/8),
+[Praxis #5](https://git.uibcdf.org/MolI/praxis/issues/5) and
+[Nextia #3](https://git.uibcdf.org/MolI/nextia/issues/3). The
+[1VII example](continuity.md) shows why intact metadata alone cannot
+prove a molecular correspondence.
+
+<details>
+<summary>Repeat the controlled composition check with the cited PeptideMT source</summary>
+
+```python
+from hashlib import sha256
+import peptidemt as pt
+
+rows = pt.prepare_sequences([
+    pt.SequenceRecord("A" * 120, context={"origin": key}) for key in ("alpha", "beta")
+])
+profile = pt.AssessmentProfile(
+    "syntax", (pt.OutputDefinition("count", "n", "Character count"),),
+    input_contract={"min_length": 1},
+)
+
+def sample(label, pool, context):
+    run = pt.AssessmentRun(
+        label, "syntax",
+        tuple(pt.ProviderRow(r.token, {"n": len(r.proposal.sequence)}) for r in reversed(pool)),
+        pt.Provenance("invented", "offline", "controlled-fixture"),
+        views={r.token: {"sequence": r.proposal.sequence} for r in pool},
+        details={"view": context},
+    )
+    return pt.AssessmentSet(label, pool, (profile,), (run,))
+
+base = sample("one", rows, "isolated")
+extra = sample("two", rows, "partner")
+output = pt.compose_assessments([(base, ["one"]), (extra, ["two"])], snapshot_id="both")
+again = pt.AssessmentSet.from_json(output.to_json())
+assert again.inputs == rows
+assert len([v for v in again.values if v.passes_checks]) == 4
+assert [r.details["view"] for r in again.runs] == ["isolated", "partner"]
+assert [o["assessment_sha256"] for o in again.details["composition"]] == [
+    sha256(s.to_json().encode()).hexdigest() for s in (base, extra)
+]
+swapped = pt.prepare_sequences([r.proposal for r in reversed(rows)])
+assert all(a.token == b.token and a.proposal.sequence == b.proposal.sequence
+           for a, b in zip(rows, swapped))
+try:
+    pt.compose_assessments([(base, ["one"]), (sample("two", swapped, "partner"), ["two"])],
+                           snapshot_id="wrong")
+except ValueError as e:
+    assert "different ordered candidate pools" in str(e)
+else:
+    raise AssertionError("Swapped ancestry went unnoticed")
+print("2 occurrences, 2 views, 4 checked values, 2 hashes, swapped origins rejected")
+```
+
+</details>
