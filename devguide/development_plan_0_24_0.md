@@ -673,6 +673,139 @@ held-out RMSD and final unrestrained forces on matching atoms. Keep
 engine, version and stopping criteria with the results so a historical
 FIRE run cannot be mistaken for a run of the current implementation.
 
+### Paired loop minimization
+
+On 14 December 2026 the [capture and replay harness](../benchmarks/paired_loop_minimization.py)
+at `9412a2ec9` compared the public L-BFGS and experimental FIRE methods
+on the same initial coordinates. These are the MolSysMT optimizers. The
+earlier experiment above used an openmmtools FIRE integrator.
+
+**Sampling.** We hid groups at zero-based start/length 8/2, 10/4 and
+7/7 of 1VII, and 7/7 of 1L2Y, always on chain 0 and structure 0.
+The [capture command](../benchmarks/loop_recovery.py) checks the BCIF
+digest before removing a segment. The engines receive the observed system
+and the missing sequence. The reference coordinates enter the RMSD check
+only. A single attempt used ProMod3 3.7.1 with OpenStructure 2.12.0 and
+seed 0 (deterministic, 50 s limit), or PATCHR 1.0.0 at `6c161b155` with
+seeds 711 and 1729 (150 s limit). Both ran in their own Python 3.12.16
+profile with MolSysMT from the same checkout. One RTX 2080 Ti ran PATCHR
+inference. Its existing OpenMM CPU rescue remained enabled. A failed
+preflight lacked the UNK dictionary entry and the launcher had no Python
+on PATH. We staged UNK from the verified archive and used the absolute
+interpreter path before running all twelve cases.
+
+**Reproduction.** Each receipt has the source and harness hashes, requested
+gap, software, seed, budget, attempts and every distinct candidate,
+including those that failed geometry. Use the
+[shared data verification](shared_development_data.md#verifying-and-using-a-dataset)
+with `dataset=benchmarks/loop-paired-689-20261214`. The comparison only needs
+the verified JSON files, the bundled references and the CPU development
+profile with OpenMM and Recorda.
+
+```bash
+out=$(mktemp -d "${TMPDIR:-/tmp}/msm-689.XXXXXXXX")
+OPENMM_DEFAULT_PLATFORM=CPU OPENMM_CPU_THREADS=1 OMP_NUM_THREADS=1 \
+OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 CUDA_VISIBLE_DEVICES=-1 \
+python -m benchmarks.paired_loop_minimization "$data_root/$dataset" "$out/results"
+python devtools/scripts/paired_loop_table.py "$out/results" > "$out/endpoints.csv"
+```
+
+The [table exporter](../devtools/scripts/paired_loop_table.py) reads existing
+results independently of either generator. It requires a complete panel.
+Inspect `summary.json` for attempts without candidates.
+
+The original capture options for a single gap are shown below. Use the
+corresponding Python 3.12 environment and [private Boltz cache](shared_development_data.md#verifying-and-using-a-dataset).
+The shared inputs allow replay without regenerating any prediction.
+
+```bash
+PYTHONPATH="$PWD" "$promod_python" benchmarks/loop_recovery.py --source 1vii --length 2 \
+    --engine ProMod3 --seed 0 --max-attempts 1 --max-seconds 50 --include-candidates > "$out/1vii-2-ProMod3-0.json"
+PYTHONPATH="$PWD" "$patchr_python" benchmarks/loop_recovery.py --source 1vii --length 2 \
+    --engine PATCHR --seed 711 --max-attempts 1 --max-seconds 150 --refinement OpenMM --include-candidates > "$out/1vii-2-PATCHR-711.json"
+```
+
+**Endpoints.** The Python 3.14.10 replay inserts each graft, preserves
+occupancy and B factors, and projects seeded H coordinates (711) onto
+the original graph. Each comparison uses one verified AMBER14 System
+with no cutoff or constraints. Only atoms in the inserted groups move.
+The two methods start independently. Each has a budget of 1,000
+iterations or attempted steps. A separate OpenMM 8.6.1 Reference context
+measures the unrestrained energy and RMS force over the mobile Cartesian
+components. The stopping threshold is 10 kJ/(mol·nm). The starting
+geometry of a rescued candidate includes its optimized heavy atoms and
+freshly placed hydrogens. Its initial force here therefore differs in
+meaning from the force at the end of the restrained calculation.
+
+We kept the existing recovery criterion, a passing geometry screen and
+at most 0.2 nm backbone RMSD after fitting the two observed groups on
+each flank. The fit uses N, CA, C and O only. The
+[paired steric counts](#steric-radius-sensitivity) use 0.40 Å against all
+heavy atoms, with graph exclusions through three bonds or the mapped
+OpenMM inventory. Explicit-H Baker–Hubbard checks use the supplied graph
+with `assume_complete_connectivity=True`. These counts and force convergence
+are separate diagnostics. Atom maps, full-precision coordinate arrays
+and endpoint evidence are retained per candidate. To inspect a captured
+minimization, use `ref = candidate["endpoints"]["FIRE"]["operations"]["minimize"]`
+from the corresponding case JSON and call
+`recorda.inspect_operation(output / "recorda" / ref["journal"], ref["operation_id"])`.
+Generation is recorded in the input receipt. The generator itself does
+not expose a Recorda return option.
+
+**Results.** The [57 measurements](../devtools/data/paired_loop_minimization_20261214.csv)
+comprise three evaluations per proposal. The twelve raw proposals are the
+primary comparison. Seven additional proposals descend from rejected PATCHR
+inputs. The [receipt checks](../devtools/tests/test_paired_loop_minimization.py)
+keep those parents explicit and verify the same starting digest for both
+optimizers. We reopened 380 Recorda operations. Every fixed atom retained
+its original coordinates exactly.
+
+| Raw proposals | Geometry passed | Force passed | Recovered | Median RMSD (nm) | Median RMS force (kJ/(mol·nm)) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Initial | 4/12 | 0/12 | 4/12 | 0.09917 | 142601.50 |
+| L-BFGS | 11/12 | 12/12 | 11/12 | 0.08552 | 5.24 |
+| FIRE | 11/12 | 12/12 | 10/12 | 0.07455 | 9.91 |
+
+L-BFGS ended at lower energy in all twelve comparisons. Each optimizer
+was closer to the held-out backbone in six cases. ProMod3 recovered
+three of four gaps initially and all four with either optimizer. PATCHR
+recovered one of eight raw proposals initially, seven with L-BFGS and
+six with FIRE. The two seeds per gap for PATCHR and the use of just two
+proteins limit comparisons between generators.
+
+In the seven-group 1VII gap at seed 1729 both optimizers removed the
+clashes and retained L chirality. The first junction still failed the
+30° trans tolerance, with ω of −146.99° for L-BFGS and −137.74° for
+FIRE. At seed 711 FIRE passed geometry but missed the RMSD threshold
+at 0.20912 nm. All seven restrained PATCHR products passed recovery
+before and after each unrestrained mobile minimization. At seed 1729
+the resulting RMSDs for that gap were 0.16439 and 0.16492 nm.
+
+Ordinary overlap counts with elemental and ProtOr radii were 119 and
+144 initially, 4 and 13 after L-BFGS, and 6 and 14 after FIRE. All four
+elemental hits after L-BFGS coincided with hydrogen bonds. The counts
+with three-bond exclusions matched the ordinary mapped pairs at all
+57 endpoints. Keep the radius convention and the hydrogen-bond evidence
+with each finding.
+
+**Historical stopping criterion.** The two-group 1VII PATCHR case at
+seed 711 reproduced the earlier raw screen. We repeated the restrained
+step twice per setting with one initial geometry, 26 mobile atoms,
+570 fixed atoms and a 350-iteration cap. Using a global OpenMM tolerance
+of 10 reproduced the historical 0.046301 nm at iteration 71 with a mobile
+RMS force of 26.197 kJ/(mol·nm). The present mobile tolerance of 10 gives
+an engine tolerance of `10 × sqrt(26/596)`. Both repeats stopped at
+iteration 104 with a mobile RMS force of 5.286 kJ/(mol·nm) and the exact
+captured endpoint at 0.043330 nm. This change in stopping criterion
+suffices to explain the difference for this case.
+
+**Next test.** Keep L-BFGS as the default and FIRE experimental. Using
+the existing restrained rescue for rejected PATCHR proposals before
+unrestrained L-BFGS, and L-BFGS directly for the other proposals, would
+recover all twelve in this panel. This is a retrospective observation.
+Test that rule prospectively on other proteins, longer gaps and several
+seeds, retaining all failures, before considering any policy change.
+
 ### 2. Continue the loop recovery comparison
 
 Use the recorded Python 3.12 profiles for ProMod3 and the pinned PATCHR

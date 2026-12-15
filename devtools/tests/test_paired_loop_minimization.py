@@ -1,6 +1,8 @@
 """Controls for the optional raw-coordinate capture and paired loop optimizer replay."""
 
+import csv
 import json
+from io import StringIO
 
 import numpy as np
 import pytest
@@ -8,6 +10,7 @@ import pytest
 import molsysmt as msm
 from benchmarks import loop_recovery as recovery
 from benchmarks import paired_loop_minimization as panel
+from devtools.scripts.paired_loop_table import export_table
 from molsysmt.build._loop_modeling import _assess
 
 
@@ -95,6 +98,14 @@ def test_no_candidate_stays_visible(tmp_path, monkeypatch):
     assert result["status"] == "no_candidate"
     assert result["stop_reason"] == "time_budget"
     assert not result["proposals"]
+    panel._write(
+        tmp_path / "summary.json",
+        dict(schema="molsysmt.paired_loop_minimization@1", cases=[result]),
+    )
+    out = StringIO()
+    with pytest.raises(ValueError, match="No candidate"):
+        export_table(tmp_path, out)
+    assert not out.getvalue()
 
 
 def test_rejected_proposal_is_measured_with_identical_starts(
@@ -104,10 +115,23 @@ def test_rejected_proposal_is_measured_with_identical_starts(
     recorda = pytest.importorskip("recorda")
     journal = tmp_path / "journal"
     monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(journal))
-    case = tmp_path / "case"
+    case = tmp_path / capture.stem
     summary = panel._case(capture, case, steps=2)
     assert not summary["proposals"][0]["initially_admissible"]
     report = json.loads((case / "candidate-0.json").read_text())
+    panel._write(
+        tmp_path / "summary.json",
+        dict(schema="molsysmt.paired_loop_minimization@1", cases=[summary]),
+    )
+    table = StringIO()
+    export_table(tmp_path, table)
+    rows = list(csv.DictReader(StringIO(table.getvalue())))
+    assert [row["method"] for row in rows] == ["initial", *panel.METHODS]
+    for row in rows:
+        point = report["endpoints"][row["method"]]
+        assert float(row["energy_kj_mol"]) == point["energy_kj_mol"]
+        assert row["output_sha256"] == point["coordinates_nm_sha256"]
+        assert row["converged"] == "False"
     retained = report["source_to_prepared_atom_indices"]
     mobile = report["mobile_atom_indices"]
     particles = report["particle_to_atom"]
@@ -143,3 +167,57 @@ def test_rejected_proposal_is_measured_with_identical_starts(
                 )
                 assert m["n_hits"] - m["n_modified"] == g["n_hits"]
                 assert m["n_pairs_evaluated"] > g["n_pairs_evaluated"]
+
+
+def test_paired_december_receipt_keeps_rejections_and_rescues_separate():
+    from collections import defaultdict
+    from pathlib import Path
+
+    path = Path(__file__).parents[1] / "data" / "paired_loop_minimization_20261214.csv"
+    cases = defaultdict(dict)
+    with path.open(newline="") as handle:
+        for row in csv.DictReader(handle):
+            key = (row["source"], int(row["length"]), row["engine"], int(row["seed"]))
+            proposal = cases[key, int(row["candidate"])]
+            assert row["method"] not in proposal
+            proposal[row["method"]] = row
+            force = float(row["force_rms_kj_mol_nm"])
+            rmsd = float(row["rmsd_nm"])
+            assert np.isfinite([force, rmsd, float(row["energy_kj_mol"])]).all()
+            assert force >= 0 and rmsd >= 0
+            assert row["converged"] == str(force <= panel.TARGET)
+            assert row["recovered"] == str(row["geometry"] == "True" and rmsd <= 0.2)
+
+    raw = {
+        (name, length, engine, seed)
+        for name, length in (("1vii", 2), ("1vii", 4), ("1vii", 7), ("1l2y", 7))
+        for engine, seed in (("ProMod3", 0), ("PATCHR", 711), ("PATCHR", 1729))
+    }
+    assert {key for key, index in cases if index == 0} == raw
+    rescues = {
+        key
+        for key in raw
+        if key[2] == "PATCHR" and cases[key, 0]["initial"]["geometry"] == "False"
+    }
+    assert len(rescues) == 7
+    assert set(cases) == {(key, 0) for key in raw} | {(key, 1) for key in rescues}
+    for (key, index), proposal in cases.items():
+        assert set(proposal) == {"initial", *panel.METHODS}
+        start = proposal["initial"]["output_sha256"]
+        assert len(bytes.fromhex(start)) == 32
+        for row in proposal.values():
+            assert row["parent"] == ("0" if index == 1 else "")
+            assert row["input_sha256"] == cases[key, 0]["initial"]["input_sha256"]
+            assert row["initial_sha256"] == start
+            assert int(row["fixed"]) > 0 and int(row["mobile"]) > 0
+            if row["method"] != "initial":
+                assert row["output_sha256"] != start
+    for method, recovered, converged in (
+        ("initial", 4, 0),
+        ("L-BFGS", 11, 12),
+        ("FIRE", 10, 12),
+    ):
+        rows = [cases[key, 0][method] for key in raw]
+        assert sum(r["recovered"] == "True" for r in rows) == recovered
+        assert sum(r["converged"] == "True" for r in rows) == converged
+        assert all(cases[key, 1][method]["recovered"] == "True" for key in rescues)
