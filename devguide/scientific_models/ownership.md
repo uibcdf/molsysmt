@@ -174,6 +174,58 @@ assert [(v.token, v.issues) for v in control.values if not v.passes_checks] == [
 
 </details>
 
+**Can a design round verify the molecular correspondence?** A second
+[manual round](https://git.uibcdf.org/MolI/peptidemt/src/commit/f2a0d160b8c7d7b42e03df7ce2535a23f46eab28/src/peptidemt/design_round.py)
+probe used two occurrences of one synthetic string, each with a different
+structure label in its free context. Both survived the round trip. Replacing
+the saved assessment invalidated the original selection. A fresh round also
+accepted a context containing group index 2 on a declared two-group axis.
+This is expected for arbitrary metadata. It demonstrates snapshot integrity
+and leaves molecular validation to a tool that understands those fields.
+The probe exercised neither a molecular file nor a design engine.
+
+<details>
+<summary>Replay the metadata control with the same PeptideMT revision</summary>
+
+```python
+import json
+import peptidemt as pt
+
+def draft(last):
+    rows = pt.prepare_sequences([
+        pt.SequenceRecord("A" * 100, context={
+            "parent": "p", "structure": key, "group_indices": [0, idx],
+            "n_groups": 2,
+        }) for key, idx in (("a", 1), ("b", last))
+    ])
+    data = pt.AssessmentSet("probe", rows, (), ())
+    saved = pt.AssessmentSet.from_json(data.to_json())
+    assert saved.inputs == rows and len({r.token for r in rows}) == 2
+    tokens = [r.token for r in reversed(rows)]
+    choice = {"schema": "peptidemt.manual_selection@1",
+              "purpose": "Test identity", "selected": tokens,
+              "assessment_sha256": pt.review_assessments(data)["assessment_sha256"]}
+    requests = [{"token": t, "action": "redesign", "reason": "Test replay"}
+                for t in tokens]
+    inputs = (data.to_json().encode(), json.dumps(choice).encode(),
+              json.dumps(requests).encode())
+    record = json.dumps(pt.prepare_manual_round(*inputs)).encode()
+    pt.verify_round(*inputs, record)
+    return inputs, record
+
+first, original = draft(1)
+second, changed = draft(2)
+assert first[0] != second[0] and original != changed
+try:
+    pt.verify_round(second[0], first[1], first[2], original)
+except ValueError as error:
+    print(str(error))
+else:
+    raise AssertionError("wrong snapshot accepted")
+```
+
+</details>
+
 ## When to reconsider a repository
 
 | Alternative | What it would own | Assessment |
@@ -207,3 +259,29 @@ before scaffolding. Escalate changes to the platform boundary to MolI.
 The [suite guide](../../MOLSYSSUITE_GUIDE.md#component-responsibility-map)
 and the [member registry](https://git.uibcdf.org/MolI/MolSysSuite/src/commit/e0685579f48ba90cfea17d23f1df297fd62957cc)
 are the starting points. No component was admitted in this review.
+
+## Three ways to organise design
+
+The comparison concerns who stands behind a **new molecular identity**.
+All options can use the same external [models and workflow software](design.md#the-proteina-family-and-chaperone).
+In each case, MolSysMT supplies molecular data and correspondence tools.
+BindingMT can evaluate supplied partners, including the pose delivered
+with a proposal. Praxis decides how a study uses those observations.
+Recorda can trace execution independently of the candidate records.
+
+| Question | Separate protein design member | Broader PeptideMT | General molecular design member |
+| --- | --- | --- | --- |
+| What can users ask for? | A protein proposal with independently checked sequence, structural alternatives and constraints, even without a partner. | Peptide and protein proposals through one set of candidate and assessment tools. | A common design operation across molecular classes, with separate checks for each representation. |
+| What becomes simpler? | Protein methods can evolve independently. PeptideMT retains its specialised scope and release schedule. | Existing occurrence tracking, review, saved selections and peptide records can stay together. No handoff is needed for a miniprotein. | Several specialists could reuse the same scientific rules for relating a proposal to a parent and identifying preserved parts. |
+| What becomes harder? | Two owners could duplicate candidate records, checks and adapters. A miniprotein can need both kinds of evidence. | A broader public remit and distinct molecular validation paths must coexist with published peptide schemas and provider-specific assumptions. | Polymer position maps and small-molecule graph correspondences have different semantics. A common format can silently lose stereochemistry or unsupported constraints. |
+| What would justify the cost? | Independent protein use with and without a partner needs the same result, and peptide users can consume it without reciprocal imports. | Both cases can share a checked result while existing peptide records still reopen and peptide-only rules remain local. | A second molecular class needs the same independently testable operation. Shared files, job submission and logging alone provide little evidence. |
+
+**Provisional reading.** Test the PeptideMT extension first on saved data.
+For a miniprotein, hold the proposed identity constant and add a binding
+partner. The sequence ancestry should stay identical. Verify separately
+that an impossible group index fails even in a freshly saved record.
+If only the review machinery transfers and protein proposals have an
+independent scientific contract, the separate protein member becomes
+more attractive. Revisit the general member when a second molecular
+class exposes a concrete common check. A single multi-purpose engine
+does not settle the division of responsibilities.

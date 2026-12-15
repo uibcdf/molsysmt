@@ -48,6 +48,24 @@ identity, preserved inputs, parent references, disposition and evidence
 intact. An embedded score shares provenance with the design and cannot
 provide an independent experimental result.
 
+### The Proteina family and Chaperone
+
+Two announcements came two days apart. On 19 October 2026, Rosetta Commons
+[introduced Chaperone](https://rosettacommons.org/2026/10/19/introducing-chaperone-a-unified-framework-for-protein-design-workflows/)
+for composing and executing tools. On 21 October, NVIDIA and the Institute
+for Protein Design [announced RFD4-Proteina](https://nvidianews.nvidia.com/news/healthcare-and-life-sciences-leaders-build-on-nvidia-to-advance-drug-discovery-and-expand-patient-care).
+The [Baker Lab and NVIDIA model](https://github.com/RosettaCommons/RFD4-Proteina)
+can propose a sequence and structure together.
+
+Two related names matter when reading a saved result. NVIDIA's
+[Proteína](https://research.nvidia.com/labs/genair/proteina/) generates
+protein backbones. [Proteina-Complexa](https://github.com/NVIDIA-BioNeMo/Proteina-Complexa)
+is a complex design model. The [Chaperone inventory](https://github.com/RosettaCommons/chaperone)
+lists Proteina-Complexa. That entry alone gives no evidence of an RFD4-Proteina
+run. Identify the model and its version separately from any workflow runner.
+All four entries are **reviewed** here. See the [execution comparison](execution.md)
+and the [three design alternatives](ownership.md#three-ways-to-organise-design).
+
 ## Other design methods
 
 The providers below are **reviewed**. Peptide-specific design fits
