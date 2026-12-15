@@ -44,7 +44,9 @@ gives a numerical control with two different expected answers.
 The [example checkers](https://git.uibcdf.org/MolI/praxis/src/commit/34f6c23ef485d294a06fc2aaba0aa5e8609cad85/examples/molsysmt_comparison.py)
 check dimensions, count, uniqueness and source digest. The last three
 controls stop at `prepare`. They establish a bounded limitation of the
-example. No malformed comparison was executed. These observations say
+example. The original preparation checks executed no malformed comparison.
+The [follow-up](#execution-and-replay-control) below tests a separate case
+through execution. These observations say
 nothing about unrelated Praxis protocols or the accuracy of MolSysMT's
 RMSD implementation.
 
@@ -237,6 +239,92 @@ for case in ["swap", "outside", "missing assertion"]:
         req = px.MethodRequest(ex.CAPABILITY, changed, protocol_ref=protocol,
                                binding_ref=ex.binding_ref(protocol))
         print(case, protocol.identifier, px.prepare(req, catalog=catalog, context=context).ready)
+```
+
+</details>
+
+## Execution and replay control
+
+**Local observation, 2026-12-15.** We repeated both processes with
+[MolSysMT 64cbb41ee](https://git.uibcdf.org/MolI/molsysmt/src/commit/64cbb41eec69f1e8de1f5c326ed8246bc449ae58)
+and [Sabueso 04020cce](https://git.uibcdf.org/MolI/sabueso/src/commit/04020cce055e8fe542cd55623f862641e193b8db)
+and the same Praxis and Recorda revisions as above. Both valid comparisons
+replayed offline. Each produced a distinct attempt linked by `replay_of`.
+We checked the complete output dictionaries for equality ourselves.
+No scientific equivalence comparator was requested from Praxis.
+
+| File temporarily unavailable | Stored method outputs readable | Both replay checks ready |
+| --- | --- | --- |
+| Original PDB | Yes | No |
+| Sabueso Card | Yes | Yes |
+| Recorda journal | Yes | Yes |
+
+The [Praxis preflight](https://git.uibcdf.org/MolI/praxis/src/commit/34f6c23ef485d294a06fc2aaba0aa5e8609cad85/src/praxis/replay.py)
+checks declared requirements. This example requires the PDB. A project
+that cites the Card or journal must separately check whether the reference
+still resolves. In each case the file was restored before the next test.
+
+We then exchanged only the first two coordinate rows on the source side
+of a fresh request. The selected indices, PDB, digest, physical units and
+translated comparison side were unchanged. Both attempts completed with
+`supported` and `complete_declared_boundaries`.
+
+| RMSD in nm | Valid translation | Source rows exchanged |
+| --- | ---: | ---: |
+| Fixed frame | 1 | 1.0040462902 |
+| Optimal superposition | 0 | 0.0900497239 |
+
+This is a failure of the example's correspondence check, tracked by
+[Praxis #26](https://git.uibcdf.org/MolI/praxis/issues/26). The computation
+measures the arrays it receives and the journal captures the declared
+operations. A regression test should keep the valid translation and reject
+the mismatched source before execution.
+
+<details>
+<summary>Extend the second process above in the same scratch directory</summary>
+
+```python
+for filename in ["journal.jsonl", "card.json", "structure.pdb"]:
+    f = Path(filename)
+    f.rename("hold")
+    try:
+        print(filename, ready(), [
+            px.trace_execution(key, records=records)["attempt"]["outputs"]["convention"]
+            for key in ids
+        ])
+    finally:
+        Path("hold").rename(f)
+
+with recorda.session("rerun", path=Path("rerun.jsonl")) as journal:
+    context.recorder = px.RecordaRecorder(journal)
+    for key in ids:
+        output, child, comparison = px.replay_execution(key, catalog=catalog, context=context)
+        assert child.replay_of == key and child.identifier != key
+        assert output == records.attempt(key).outputs and comparison is None
+        assert px.trace_execution(child.identifier, records=records)["attempt"]["replay_of"] == key
+
+changed = copy.deepcopy(intent.inputs)
+moved_rows = np.array(left.magnitude, copy=True)
+moved_rows[:, [0, 1], :] = moved_rows[:, [1, 0], :]
+assert not np.array_equal(values[:, indices, :], moved_rows)
+changed["left"] = puw.QuantityRecord.from_quantity(
+    puw.quantity(moved_rows, "nanometer", form="pint"),
+    field="comparison.left", unit="nanometer",
+).to_dict()
+assert changed["source"] == intent.inputs["source"]
+with recorda.session("changed_rows", path=Path("changed_rows.jsonl")) as journal:
+    context.recorder = px.RecordaRecorder(journal)
+    for protocol in (ex.DIRECT, ex.FITTED):
+        request = px.MethodRequest(ex.CAPABILITY, changed, protocol_ref=protocol,
+                                   binding_ref=ex.binding_ref(protocol))
+        prepared = px.prepare(request, catalog=catalog, context=context)
+        print(protocol.identifier, "ready", prepared.ready)
+        if prepared.ready:
+            output, attempt = px.execute(prepared, catalog=catalog, context=context)
+            value = puw.QuantityRecord.from_dict(output["rmsd"]).to_quantity(
+                field="comparison.rmsd", unit="nanometer", form="pint",
+            )
+            print(attempt.operational_status, attempt.contract_status, attempt.recording_status, value)
 ```
 
 </details>
