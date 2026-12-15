@@ -13,6 +13,7 @@ API Molecular Mechanics
    get_model_recipe
    import_amber_model
    derive_amber_partner_models
+   export_amber_coordinates
    get_amber_polar_model
    compare_amber_parameter_inheritance
    get_forces

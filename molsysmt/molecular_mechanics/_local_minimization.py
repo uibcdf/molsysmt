@@ -244,7 +244,31 @@ def local_minimize(
                 reason=f"Local model parameterization failed: {error}",
                 caller=_CALLER,
             ) from error
-    system, atom_map, positions = _mapped_positions(source, model, mobile, coordinates)
+    from ._amber_parameter_inheritance import POLAR_PROFILE, PROFILE
+
+    metadata = model.get("report")
+    imported = (
+        isinstance(metadata, dict)
+        and metadata.get("schema") in (PROFILE, POLAR_PROFILE)
+    ) or ("source_filename" in model and "atom_map" in model)
+    if imported:
+        from ._amber_parameter_identity import verified_amber_frame
+
+        if method != "L-BFGS":
+            raise ArgumentConflictError(
+                "method",
+                "prepared_model",
+                caller=_CALLER,
+                reason="The imported AMBER profile supports L-BFGS.",
+            )
+        model, positions = verified_amber_frame(
+            source, model, 0, caller=_CALLER, complete=True
+        )
+        system, atom_map = model["system"], model["atom_map"]
+    else:
+        system, atom_map, positions = _mapped_positions(
+            source, model, mobile, coordinates
+        )
     forward = atom_map["source_to_output_atom_indices"]
     mobile_particles = forward[mobile]
     if any(
@@ -332,6 +356,10 @@ def local_minimize(
         physical_model=inspect_system(system),
         active_force_groups=groups,
     )
+    if imported:
+        report["fixed_atom_indices"] = np.setdiff1d(np.arange(len(forward)), mobile)
+        report["structure_index"] = 0
+        report["chemical_state_index"] = model["report"]["chemical_state_index"]
     from molsysmt._recorda import captures_outputs, record_execution
 
     if captures_outputs():
@@ -350,5 +378,15 @@ def local_minimize(
             n_mobile=len(mobile),
             n_fixed=len(fixed),
             n_omitted=int(np.sum(forward < 0)),
+            **(
+                {
+                    "topology_sha256": metadata["topology_sha256"],
+                    "carrier_sha256": metadata["carrier_sha256"],
+                    "structure_index": 0,
+                    "chemical_state_index": metadata["chemical_state_index"],
+                }
+                if imported
+                else {}
+            ),
         )
     return mobile, puw.quantity(after[None, mobile_particles, :], "nm"), report

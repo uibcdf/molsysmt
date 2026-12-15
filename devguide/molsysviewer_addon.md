@@ -85,6 +85,7 @@ needs to check before moving a path into the exposed inventory.
 | `structure.get_circular_statistics` | Accept explicit measurements and weights without injecting a scene. Test the wrap boundary, missing values, cancellation and output units. MolSysViewer chooses the displayed observations. |
 | `molecular_mechanics.get_non_bonded_partition_energies` | Use the complete parameterized model and prepared axes explicitly. Preserve signed totals and unsupported profiles. |
 | `molecular_mechanics.get_non_bonded_pair_parameters` | Preserve the supplied model, prepared axes, exception inventories and unevaluated reasons without inserting the bound system. |
+| `molecular_mechanics.export_amber_coordinates` | Verify the carrier, imported map and structure index. Preserve new-file ownership and independent readback results. |
 | `molecular_mechanics.derive_amber_partner_models`, `molecular_mechanics.get_amber_polar_model` | Review selection axes, output directory ownership, immutable source models and profile-specific receipts before adding a facade. |
 | `molecular_mechanics.import_amber_model`, `molecular_mechanics.compare_amber_parameter_inheritance` | Check the source carrier on import, explicit models on comparison, map identity, parameter mismatches and optional engines. |
 

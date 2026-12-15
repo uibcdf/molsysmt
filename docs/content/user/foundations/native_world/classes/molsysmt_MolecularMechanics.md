@@ -144,6 +144,12 @@ keeps this correspondence and removes the ACE surface energy. Retain
 the AMBER files and the effective model reports alongside the carrier.
 H5MSM stores the molecular data used for the evaluation.
 
+One imported OBC2/ACE model can receive multiple poses. A full particle
+bijection supports L-BFGS on a single native structure. A partner may
+cover fewer atoms for {func}`molsysmt.molecular_mechanics.export_amber_coordinates`.
+That operation returns the coordinates decoded from the new file in
+particle order. Save the map with the file to recover carrier indices.
+
 ## Observing minimization
 
 The {ref}`OpenMM L-BFGS minimizer <Tutorial_Potential_energy_minimization>`

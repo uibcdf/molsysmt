@@ -168,6 +168,7 @@ after reviewing each operation's claim and available evidence.
 - `molsysmt.interactions.water_bridges.get_water_bridges`
 - `molsysmt.molecular_mechanics.compare_amber_parameter_inheritance`
 - `molsysmt.molecular_mechanics.derive_amber_partner_models`
+- `molsysmt.molecular_mechanics.export_amber_coordinates`
 - `molsysmt.molecular_mechanics.get_amber_polar_model`
 - `molsysmt.molecular_mechanics.get_non_bonded_pair_parameters`
 - `molsysmt.molecular_mechanics.get_non_bonded_partition_energies`

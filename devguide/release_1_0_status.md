@@ -32,7 +32,9 @@ now cover partner derivation and polar OBC2 with the p-xylene control.
 Both partner maps and all 60 Reference terms agree. The [181L and 187L
 controls](development_plan_0_24_0.md#preparing-a-mapped-parent-for-181l-and-187l)
 also pass readback for residues 1–162 with charged termini and HIP31.
-The study must still assess those choices and its relaxation protocol.
+The [full complex minimization and mapped coordinate controls](development_plan_0_24_0.md#using-the-imported-model-for-a-new-pose)
+use the 164-residue variant. BindingMT owns the protocol and scientific
+interpretation of comparisons between engines.
 Recheck older ligand imports by PDB readers that replace neighbor lists
 on each CONECT line. The [native export controls](../tests/form/molsysmt_MolSys/test_pdb_connectivity_export.py)
 check all neighbors and the serials used across multiple models.

@@ -45,6 +45,35 @@ copies an OpenMM System and sets the selected masses to zero. For supported
 centroid terms it preserves the original mass weights in the copy. A
 harmonic pin has finite stiffness and can move under an opposing force.
 
+## Minimizing an imported AMBER complex
+
+For a nonperiodic MolSys with one structure, pass the full OBC2/ACE
+{ref}`AMBER import <Tutorial_Import_Amber_Model>` directly. Include every
+carrier atom exactly once in the particle map and keep the source topology
+readable. Select mobile atoms on the carrier. The input coordinates may
+change between calls. Each call verifies the parameterization independently.
+
+```python
+mm = msm.molecular_mechanics
+model = mm.import_amber_model(source, "complex.prmtop", complex_map)
+result = mm.potential_energy_minimization(
+    source, prepared_model=model, method="L-BFGS",
+    mobile_selection='atom_type == "H"', platform="CPU",
+    platform_properties={"Threads": "1"},
+    force_tolerance="10 kJ/(mol*nm)", max_iterations=120,
+    return_report=True,
+)
+report = result["report"]
+print(report["stop_reason"], report["force_rms"], report["converged"])
+```
+
+Here `source` and `complex_map` belong to the same prepared complex.
+The default returns a copy in carrier order. Inspect `mobile_atom_indices`,
+`fixed_atom_indices` and the corresponding particle indices separately.
+The `parameterization` entry retains the import report. A partner covering
+only part of the carrier can supply coordinates for an energy evaluation.
+Minimization on this route requires the complete complex.
+
 ## Trying experimental FIRE
 
 L-BFGS remains the default. To try the

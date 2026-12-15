@@ -386,6 +386,44 @@ trip reproduce the same neighbor lists. This checks parsing only. It cannot esta
 atom types, bond orders or assigned charges. Readers replacing previous
 rows still cannot handle continuation records for more than four neighbors.
 
+#### Using the imported model for a new pose
+
+[MolI/molsysmt#756](https://git.uibcdf.org/MolI/molsysmt/issues/756)
+and [#757](https://git.uibcdf.org/MolI/molsysmt/issues/757) share the
+[AMBER import verification](../molsysmt/molecular_mechanics/_amber_parameter_identity.py).
+The OBC2/ACE import report stays at version 1. Reimport the original prmtop
+and check the supplied System digest, mapping, labels, assigned graph,
+state and effective settings before creating a Context or writing a file.
+Positions come from the specified native carrier at the time of the call.
+They can change without changing the parameters. This adds an import per
+call. The model has no independent guarantee about the original geometry.
+
+A complete bijection supports [local L-BFGS](../docs/content/user/tools/molecular_mechanics/local_energy_minimization.md)
+on one structure. A partial partner map can supply an [ASCII coordinate file](../docs/content/user/tools/molecular_mechanics/get_model_recipe.md#exporting-one-pose-in-particle-order).
+The [tests](../tests/molecular_mechanics/test_import_amber_model.py)
+exercise permuted axes, inherited partners, detached outputs, Recorda,
+unit conversion, tampered inputs and atomic publication after independent
+decoding. The dry pentalanine fixture triggers the OpenMM warning about
+non-optimal GB parameters for OBC2.
+
+On 15 December 2026 we verified the [BindingMT terminal controls](https://git.uibcdf.org/MolI/bindingmt/src/commit/9d2a37c6bd6e5738270fff9d0bbb89feedfdb847/devguide/validation/data/free_energy_tail_2026-12-14/README.md)
+against their archived checksums. Use the `parents` and `hydrogen/full`
+files for each crystal. Import `complex.prmtop` with the manifest complex
+map and structure 0. For each partner compose that map with its own
+manifest map. On the hydrogen-relaxed H5MSM, all six decoded exports
+agreed with ParmEd within 1e-15 nm. Both partners matched the appropriate
+rows of their decoded complex exactly. The largest absolute component
+error relative to the unrounded input was 4.999e-9 nm. These checks
+establish coordinate correspondence for independent engine comparisons.
+
+For each unrelaxed parent, pass the imported complex directly to L-BFGS
+with OpenMM 8.6.1 CPU, one thread, a 120-iteration limit and a mobile
+force tolerance of 10 kJ/(mol nm). Moving only hydrogens reproduced all
+archived coordinates exactly. The final mobile RMS forces were 4.88013
+and 4.92804 kJ/(mol nm) in 181L and 187L respectively. All 1,312 and
+1,314 heavy atoms remained fixed. A one-iteration all-atom run on
+each hydrogen-relaxed pose reported `iteration_budget`.
+
 ### Mutation correspondence
 
 [Forgejo #754](https://git.uibcdf.org/MolI/molsysmt/issues/754) extends

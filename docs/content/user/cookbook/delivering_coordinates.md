@@ -288,6 +288,34 @@ for partner in derived["models"]:
     assert (particles == companion["atom_map"]["output_to_source_atom_indices"]).all()
 ```
 
+When another engine reads an ASCII AMBER file, use the decoded coordinates
+for both evaluations. This example continues the mapped AMBER example and
+requires a fresh output directory. Keep the carrier intact for all roles.
+
+```python
+import numpy as np
+
+native = msm.h5msm.read(str(carrier))
+directory = Path("amber-poses")
+directory.mkdir()
+exports = {
+    role: msm.molecular_mechanics.export_amber_coordinates(
+        native, model, directory / f"{role}.inpcrd", structure_index=order[0],
+    )
+    for role, model in models.items()
+}
+parent = exports["complex"]
+forward = parent["atom_map"]["source_to_output_atom_indices"]
+for role in ("receptor", "ligand"):
+    child = exports[role]
+    particles = forward[child["atom_map"]["output_to_source_atom_indices"]]
+    assert np.all(particles >= 0)
+    np.testing.assert_array_equal(
+        msm.pyunitwizard.get_value(child["coordinates"], to_unit="nm"),
+        msm.pyunitwizard.get_value(parent["coordinates"], to_unit="nm")[:, particles, :],
+    )
+```
+
 Give the combined and polar contexts the same positions for each structure.
 Their GB force group energies differ by the ACE surface contribution.
 

@@ -109,11 +109,14 @@ def potential_energy_minimization(
         Pass either a recipe or a prepared_model. FIRE can also build a model
         using stored settings and the configured default force field.
     prepared_model : dict or None, default=None
-        Local mode requires an OpenMM System, its coordinates and a report
-        carrying a verified atom map. Use the output of build_parameterized_system
-        or an equivalent model with the same fields. When both a direct and a
-        preparation map are available, use the one verified against the input.
-        Conflicting matches are rejected.
+        Supply the output of build_parameterized_system or an equivalent
+        OpenMM System with coordinates and a verified map in its report.
+        Conflicting direct and preparation maps are rejected. L-BFGS also
+        accepts the original OBC2/ACE result of import_amber_model with
+        explicit mobile_selection. This requires a complete bijection, the
+        readable .prmtop and a single nonperiodic MolSys structure. Current
+        positions come from the carrier. The report identifies mobile and
+        fixed atoms and particles on their respective axes.
     platform_properties : dict or None, default=None
         Explicit OpenMM context properties for local mode.
     return_recorda : bool, default=False

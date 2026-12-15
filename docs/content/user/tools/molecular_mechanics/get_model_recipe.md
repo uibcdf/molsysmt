@@ -137,6 +137,35 @@ structure, gather the coordinates in
 in a Context for that model. Each result describes its own imported
 parameters.
 
+### Exporting one pose in particle order
+
+Use {func}`molsysmt.molecular_mechanics.export_amber_coordinates` with
+the original OBC2/ACE import and a native, nonperiodic MolSys. Keep the
+complete carrier for all roles. Choose one original structure index from
+the imported scope, even if the import order has repetitions. The writer
+reimports the readable topology to verify the carrier labels, bond graph,
+state, map and System. It gathers the current coordinates using each
+particle's own carrier index. This can include a permutation.
+
+```python
+native = msm.h5msm.read(str(carrier))
+exported, operation = msm.molecular_mechanics.export_amber_coordinates(
+    native, models["complex"], "complex.inpcrd",
+    structure_index=3, return_recorda=True,
+)
+print(exported["report"]["max_abs_error_nm"])
+print(operation.operations[0]["outputs"]["amber_export"]["file_sha256"])
+```
+
+Choose a new path. The file has six F12.7 fields per line in angstroms
+and carries no velocities, time or box. OpenMM decodes the staged file
+before publication. Each component must agree within 5.1 × 10⁻⁹ nm.
+Use `exported["coordinates"][0]` for the same rounded pose in a second
+engine. The full result includes a detached atom map. The JSON report
+records the structure and chemical state indices, output-to-source indices,
+rounding error and hashes for the file, model and both coordinate arrays.
+Coordinate digests use little-endian float64 triples in nm in particle order.
+
 ### Checking a stored map without OpenMM
 
 In `molsysmt.amber_obc2_ace_model@1`, `atom_map_sha256` is the lowercase

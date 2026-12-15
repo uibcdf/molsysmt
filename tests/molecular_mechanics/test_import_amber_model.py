@@ -510,3 +510,302 @@ def test_legacy_amber_calls_preserve_keyword_only_options(dry_amber):
         original, explicit, return_recorda=False
     )
     assert result["inherited"]
+
+
+def _one_amber_pose(dry_amber, reverse=False):
+    path, carrier, mapping, _ = dry_amber
+    carrier = msm.extract(carrier, structure_indices=[0])
+    wet = msm.convert(
+        msm.systems["pentalanine"]["pentalanine.inpcrd"], to_form="molsysmt.Structures"
+    )
+    count = mapping["n_source_atoms"]
+    carrier.structures.coordinates = wet.get_coordinates(indices=np.arange(count))
+    if reverse:
+        axis = np.arange(count)[::-1].copy()
+        carrier = msm.permute_atoms(carrier, axis)
+        mapping = dict(
+            mapping,
+            source_to_output_atom_indices=axis,
+            output_to_source_atom_indices=axis,
+        )
+    model = msm.molecular_mechanics.import_amber_model(carrier, path, mapping)
+    return carrier, model
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_minimize_imported_complex_matches_labelled_hydrogen_control(
+    dry_amber, reverse
+):
+    import json
+
+    import openmm
+    import recorda
+
+    mm = msm.molecular_mechanics
+    carrier, model = _one_amber_pose(dry_amber, reverse)
+    original = json.dumps(model["report"])
+    xml = openmm.XmlSerializer.serialize(model["system"])
+    xyz = msm.pyunitwizard.get_value(
+        carrier.structures.coordinates, to_unit="nm"
+    ).copy()
+    axes = model["atom_map"]
+    particles = axes["output_to_source_atom_indices"]
+    n = len(particles)
+    ids, names = msm.get(carrier, element="atom", atom_id=True, atom_name=True)
+    labels = dict(
+        schema="molsysmt.atom_map@1",
+        n_source_atoms=n,
+        n_output_atoms=n,
+        source_atom_ids=ids,
+        source_atom_names=names,
+        source_to_output_atom_indices=np.arange(n),
+        output_to_source_atom_indices=np.arange(n),
+    )
+    labelled = msm.element.atom.compose_atom_maps([labels, axes])
+    # Independent historical input to the generic local minimizer.
+    legacy = dict(
+        system=model["system"],
+        coordinates=msm.pyunitwizard.quantity(xyz[:, particles], "nm"),
+        report={"atom_map": labelled},
+    )
+    options = dict(
+        platform="Reference",
+        force_tolerance="10 kJ/(mol*nm)",
+        max_iterations=2,
+        return_report=True,
+        mobile_selection='atom_type=="H"',
+    )
+    previous = mm.potential_energy_minimization(
+        carrier, prepared_model=legacy, **options
+    )
+    result, view = mm.potential_energy_minimization(
+        carrier, prepared_model=model, return_recorda=True, **options
+    )
+    actual = msm.pyunitwizard.get_value(
+        result["molecular_system"].structures.coordinates, to_unit="nm"
+    )
+    np.testing.assert_array_equal(
+        actual,
+        msm.pyunitwizard.get_value(
+            previous["molecular_system"].structures.coordinates, to_unit="nm"
+        ),
+    )
+    np.testing.assert_array_equal(
+        xyz, msm.pyunitwizard.get_value(carrier.structures.coordinates, to_unit="nm")
+    )
+    fixed = msm.select(carrier, selection='atom_type!="H"')
+    mobile = msm.select(carrier, selection='atom_type=="H"')
+    np.testing.assert_array_equal(actual[:, fixed], xyz[:, fixed])
+    assert np.any(actual[:, mobile] != xyz[:, mobile])
+    report = result["report"]
+    np.testing.assert_array_equal(report["fixed_atom_indices"], fixed)
+    np.testing.assert_array_equal(report["mobile_atom_indices"], mobile)
+    np.testing.assert_array_equal(
+        report["mobile_particle_indices"], axes["source_to_output_atom_indices"][mobile]
+    )
+    np.testing.assert_array_equal(
+        report["fixed_particle_indices"],
+        np.sort(axes["source_to_output_atom_indices"][fixed]),
+    )
+    assert (
+        report["max_iterations"] == 2
+        and report["stop_reason"] == previous["report"]["stop_reason"]
+    )
+    assert report["force_rms"] == previous["report"]["force_rms"]
+    assert model["report"] == report["parameterization"] == json.loads(original)
+    assert openmm.XmlSerializer.serialize(model["system"]) == xml
+    facts = recorda.inspect_operation(view.journal_path, view.operation_id).operations[
+        0
+    ]["outputs"]["local_model"]
+    for field in (
+        "topology_sha256",
+        "atom_map_sha256",
+        "carrier_sha256",
+        "system_sha256",
+        "chemical_state_index",
+    ):
+        assert facts[field] == model["report"][field]
+
+    all_atoms = mm.potential_energy_minimization(
+        carrier,
+        prepared_model=model,
+        **dict(options, mobile_selection="all", max_iterations=1),
+    )
+    assert len(all_atoms["report"]["fixed_particle_indices"]) == 0
+    assert all_atoms["report"]["max_iterations"] == 1
+
+
+def test_export_decoded_amber_partners_in_particle_order(amber_pair, tmp_path):
+    import json
+    from hashlib import sha256
+
+    import parmed
+    import recorda
+
+    carrier, model, axis = amber_pair
+    mm = msm.molecular_mechanics
+    partners = mm.derive_amber_partner_models(
+        carrier, model, axis[0], axis[1], output_directory=tmp_path / "partners"
+    )["models"]
+    original = np.linspace(-1.278912345, 2.6171234567, 9 * axis.size).reshape(
+        3, axis.size, 3
+    )
+    carrier.structures.coordinates = msm.pyunitwizard.quantity(original.copy(), "nm")
+    decoded = []
+    for i, (m, indices) in enumerate(
+        zip([model, *partners], [axis.ravel(), *axis], strict=True)
+    ):
+        target = tmp_path / f"role{i}.inpcrd"
+        out, view = mm.export_amber_coordinates(
+            carrier, m, target, structure_index=2, return_recorda=True
+        )
+        report = out["report"]
+        json.dumps(report, allow_nan=False)
+        observed = msm.pyunitwizard.get_value(out["coordinates"], to_unit="nm")
+        assert observed.shape == (1, len(indices), 3)
+        expected = original[2:3, indices]
+        independent = parmed.amber.Rst7.open(str(target)).coordinates / 10
+        np.testing.assert_allclose(observed, independent, rtol=0, atol=1e-15)
+        np.testing.assert_allclose(observed, expected, rtol=0, atol=5.1e-9)
+        assert report["output_to_source_atom_indices"] == indices.tolist()
+        assert report["file_sha256"] == sha256(target.read_bytes()).hexdigest()
+        assert (
+            report["coordinates_nm_sha256"]
+            == sha256(observed.astype("<f8").tobytes()).hexdigest()
+        )
+        assert report["structure_index"] == 2 and report["chemical_state_index"] == 0
+        assert report["max_abs_error_nm"] == float(np.max(abs(observed - expected)))
+        assert report["max_abs_error_nm"] > 0
+        assert report["tolerance_nm"] == 5.1e-9
+        assert report["file_unit"] == "angstrom"
+        assert out["output_filename"] == str(target)
+        assert not np.shares_memory(
+            out["atom_map"]["output_to_source_atom_indices"],
+            m["atom_map"]["output_to_source_atom_indices"],
+        )
+        facts = recorda.inspect_operation(
+            view.journal_path, view.operation_id
+        ).operations[0]["outputs"]["amber_export"]
+        assert facts["file_sha256"] == report["file_sha256"]
+        assert "output_to_source_atom_indices" not in facts
+        decoded.append(observed)
+    np.testing.assert_array_equal(decoded[0], np.concatenate(decoded[1:], axis=1))
+    np.testing.assert_array_equal(
+        msm.pyunitwizard.get_value(carrier.structures.coordinates, to_unit="nm"),
+        original,
+    )
+    with pytest.raises(msm.StructuralInconsistencyError, match="scope"):
+        mm.export_amber_coordinates(
+            carrier, model, tmp_path / "outside.inpcrd", structure_index=1
+        )
+    with pytest.raises(msm.StructuralInconsistencyError, match="complete AMBER"):
+        single = msm.extract(carrier, structure_indices=[0])
+        partner = mm.import_amber_model(
+            single, partners[0]["source_filename"], partners[0]["atom_map"]
+        )
+        mm.potential_energy_minimization(
+            single, prepared_model=partner, mobile_selection=axis[0], max_iterations=1
+        )
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "system",
+        "refreshed",
+        "carrier",
+        "state",
+        "parameters",
+        "file",
+        "duplicate",
+        "out_of_range",
+        "missing",
+        "nonfinite",
+        "box",
+    ],
+)
+def test_amber_frame_guards_precede_context_and_file_creation(
+    dry_amber, tmp_path, monkeypatch, change
+):
+    from hashlib import sha256
+
+    import openmm
+
+    carrier, model = _one_amber_pose(dry_amber)
+    mm = msm.molecular_mechanics
+    mapping = model["atom_map"]
+    if change in ("system", "refreshed"):
+        model["system"].setParticleMass(0, 41.0)
+        if change == "refreshed":
+            model["report"]["system_sha256"] = sha256(
+                openmm.XmlSerializer.serialize(model["system"]).encode()
+            ).hexdigest()
+    elif change == "carrier":
+        carrier.topology.atoms.at[0, "atom_id"] = "different"
+    elif change == "state":
+        model["report"]["chemical_state_index"] = 1
+    elif change == "parameters":
+        model["report"]["effective"]["gb_charge_e"][0] += 0.1
+    elif change == "file":
+        with dry_amber[0].open("ab") as stream:
+            stream.write(b"\n")
+    elif change in ("duplicate", "out_of_range", "missing"):
+        mapping["output_to_source_atom_indices"][0] = {
+            "duplicate": 1,
+            "out_of_range": mapping["n_source_atoms"],
+            "missing": -1,
+        }[change]
+    elif change == "nonfinite":
+        positions = carrier.structures.get_coordinates()
+        positions[0, 0, 1] = msm.pyunitwizard.quantity(np.nan, "nm")
+        carrier.structures.coordinates = positions
+    else:
+        carrier.structures.box = msm.pyunitwizard.quantity(np.eye(3)[None], "nm")
+    monkeypatch.setattr(
+        openmm,
+        "Context",
+        lambda *a, **kw: pytest.fail("invalid request reached OpenMM"),
+    )
+    dest = tmp_path / "bad.inpcrd"
+    with pytest.raises((msm.ArgumentError, msm.StructuralInconsistencyError)):
+        mm.export_amber_coordinates(carrier, model, dest)
+    with pytest.raises((msm.ArgumentError, msm.StructuralInconsistencyError)):
+        mm.potential_energy_minimization(
+            carrier, prepared_model=model, mobile_selection="all", max_iterations=1
+        )
+    assert not dest.exists()
+
+
+def test_inpcrd_atomic_publication_and_readback_guard(dry_amber, tmp_path, monkeypatch):
+    import importlib
+
+    writer = importlib.import_module(
+        "molsysmt.molecular_mechanics.export_amber_coordinates"
+    )
+    carrier, model = _one_amber_pose(dry_amber)
+    dest = tmp_path / "result.inpcrd"
+    dest.write_bytes(b"original")
+    with pytest.raises(FileExistsError):
+        writer.export_amber_coordinates(carrier, model, dest)
+    assert dest.read_bytes() == b"original"
+    for index in (-1, 1, False):
+        with pytest.raises(msm.ArgumentError):
+            writer.export_amber_coordinates(
+                carrier, model, tmp_path / "invalid.inpcrd", structure_index=index
+            )
+    target = tmp_path / "unverified.inpcrd"
+    source = carrier.copy()
+    positions = source.structures.get_coordinates()
+    positions[0, 0, 0] = msm.pyunitwizard.quantity(-1234, "nm")
+    source.structures.coordinates = positions
+    with pytest.raises(msm.StructuralInconsistencyError, match="F12.7"):
+        writer.export_amber_coordinates(source, model, target)
+    write = writer._write_ascii
+
+    def shifted(path, positions):
+        write(path, positions + 0.001)
+
+    monkeypatch.setattr(writer, "_write_ascii", shifted)
+    with pytest.raises(msm.StructuralInconsistencyError, match="rounding"):
+        writer.export_amber_coordinates(carrier, model, target)
+    assert not target.exists() and not list(tmp_path.glob(".molsysmt-new-*"))
