@@ -5,6 +5,7 @@ import hashlib
 import json
 import platform
 import resource
+import subprocess
 from pathlib import Path
 from time import perf_counter
 
@@ -37,7 +38,11 @@ def backbone(system, groups):
 
 def score(candidate, source, gaps, reference, start, length):
     assembled = msm.build.add_missing_residues(
-        source, gaps, candidate["residue_coordinates"], return_report=True
+        source,
+        gaps,
+        candidate["residue_coordinates"],
+        return_report=True,
+        attribute_policy={"occupancy": "preserve", "b_factor": "preserve"},
     )
     output, report = assembled["molecular_system"], assembled["report"]
     mapping = report["atom_map"]["source_to_output_atom_indices"]
@@ -114,8 +119,56 @@ def screen_result(candidate):
     }
 
 
+def capture_digest(data):
+    encoded = json.dumps(data, sort_keys=True, allow_nan=False, default=json_value)
+    return hashlib.sha256(encoded.encode()).hexdigest()
+
+
+def _capture(source, start, candidates):
+    """Keep full precision for every distinct graft, including rejected ones."""
+    xyz = puw.get_value(source.structures.coordinates, to_unit="nm")
+    proposals = []
+    for candidate in candidates:
+        rows = candidate["residue_coordinates"][(0, start)]
+        proposals.append(
+            {
+                "candidate_index": candidate["candidate_index"],
+                "attempt_index": candidate["attempt_index"],
+                "refinement_of_candidate_index": candidate.get(
+                    "refinement_of_candidate_index"
+                ),
+                "residues_nm": [
+                    {
+                        atom: puw.get_value(point, to_unit="nm").tolist()
+                        for atom, point in row.items()
+                    }
+                    for row in rows
+                ],
+            }
+        )
+    return {
+        "schema": "molsysmt.loop_recovery_inputs@1",
+        "checkout": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=Path(__file__).parent, text=True
+        ).strip(),
+        "harness_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        "source_coordinates_nm_sha256": hashlib.sha256(
+            xyz.astype("<f8").tobytes()
+        ).hexdigest(),
+        "candidates": proposals,
+    }
+
+
 def run(
-    code, length, engine, *, max_attempts=4, max_seconds=40, refinement=None, seed=None
+    code,
+    length,
+    engine,
+    *,
+    max_attempts=4,
+    max_seconds=40,
+    refinement=None,
+    seed=None,
+    include_candidates=False,
 ):
     reference, source, gaps, start = prepare_case(code, length)
     if seed is None:
@@ -138,7 +191,7 @@ def run(
     if accepted:
         chosen = generated["candidates"][accepted[0]]
         rmsd, retained = score(chosen, source, gaps, reference, start, length)
-    return dict(
+    receipt = dict(
         source=code,
         source_sha256=SOURCE_DIGESTS[code],
         length=length,
@@ -169,6 +222,10 @@ def run(
             resource.RUSAGE_CHILDREN
         ).ru_maxrss,
     )
+    if include_candidates:
+        receipt["inputs"] = _capture(source, start, generated["candidates"])
+        receipt["receipt_sha256"] = capture_digest(receipt)
+    return receipt
 
 
 def json_value(value):
@@ -192,6 +249,11 @@ def main(argv=None):
         help="Provider seed. ProMod3 is deterministic and uses zero.",
     )
     parser.add_argument("--refinement", choices=("OpenMM",))
+    parser.add_argument(
+        "--include-candidates",
+        action="store_true",
+        help="Include all distinct graft coordinates and a digest for paired refinement.",
+    )
     args = parser.parse_args(argv)
     result = run(
         args.source,
@@ -201,6 +263,7 @@ def main(argv=None):
         max_seconds=args.max_seconds,
         refinement=args.refinement,
         seed=args.seed,
+        include_candidates=args.include_candidates,
     )
     print(json.dumps(result, default=json_value, indent=2, allow_nan=False))
 
