@@ -2,6 +2,12 @@
 
 ## Resume from here
 
+Recheck decks built by regrouping native molecules into entities before
+the [entity membership correction](native_queries.md#selection-boundaries).
+An empty entity could shift the following molecule lists under the wrong
+IDs. The [Sabueso control](../tests/form/molsysmt_Topology/test_atom_membership_order.py)
+uses two and three copies of caffeine, including an empty middle row.
+
 The [steric radius comparison](development_plan_0_24_0.md#steric-radius-sensitivity)
 found 26 decisions that changed at 0.40 Å in 181L. Keep the radius model
 and exclusions explicit when testing loop proposals. The [mapped pair

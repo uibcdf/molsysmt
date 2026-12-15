@@ -94,6 +94,41 @@ def _get_hierarchy_from_atom(item, level, attribute, indices):
     return _hierarchy_values(item, parents, level, attribute)
 
 
+def _entity_members(item, indices, attribute):
+    """Project children on the requested entity axis, including empty rows."""
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+    from molsysmt.native._membership import lookup, pack
+
+    level, field = attribute.split("_", 1)
+    if level != "atom" and _uses_declared_hierarchy(item):
+        return _project_hierarchy(item, "entity", attribute, indices)
+
+    entities = item.molecules["entity_index"]
+    if level == "molecule":
+        parents = entities
+    elif level == "group":
+        parents = item.groups["molecule_index"].map(entities)
+    else:
+        # Group-free atoms may have explicit molecule membership. Unknown
+        # links must never be interpreted as negative NumPy indices.
+        parents = pd.Series(_molecule_indices_from_atoms(item)).map(entities)
+    selected = range(item.n_entities) if is_all(indices) else indices
+    packed = pack(parents.to_numpy(dtype=np.int64, na_value=-1), item.n_entities)
+    rows = [lookup(i, packed) for i in selected]
+    if level == "chain":
+        chains = item.atoms["chain_index"].to_numpy(dtype=np.int64, na_value=-1)
+        if np.any(chains >= item.n_chains) or np.any(chains < -1):
+            raise StructuralInconsistencyError(
+                reason="Atom references an undeclared chain row."
+            )
+        rows = [np.unique(chains[row]) for row in rows]
+        rows = [row[row >= 0] for row in rows]
+    if field == "index":
+        return [row.tolist() for row in rows]
+    values = getattr(item, level + "s")[attribute].to_numpy(dtype=object, na_value=None)
+    return [values[row].tolist() for row in rows]
+
+
 def _count_hierarchy_from_atom(item, level, indices):
     """Count declared selected memberships without counting missing parents."""
     if level == "chain":
@@ -5631,19 +5666,7 @@ def get_atom_index_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    entity_index_from_atom = _get_hierarchy_from_atom(item, "entity", "index", "all")
-
-    if is_all(indices):
-        indices = range(item.n_entities)
-    aux_dict = {ii: [] for ii in indices}
-    for atom_index, parent_index in enumerate(entity_index_from_atom):
-        if pd.notna(parent_index) and parent_index in aux_dict:
-            aux_dict[parent_index].append(atom_index)
-    output = [aux_dict[ii] for ii in indices]
-
-    del entity_index_from_atom, aux_dict
-
-    return output
+    return _entity_members(item, indices, "atom_index")
 
 
 @arg_digest(form=form)
@@ -5669,32 +5692,7 @@ def get_atom_id_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.molecules["entity_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item)
-    entity_index_from_atom = entity_index_from_molecule[molecule_index_from_atom]
-    atom_id_from_atom = item.atoms["atom_id"].to_numpy()
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            aux_dict[entity_index].append(atom_id_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(atom_id_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    del group_index_from_atom, molecule_index_from_group, entity_index_from_molecule
-    del molecule_index_from_atom, entity_index_from_atom, atom_id_from_atom, aux_dict
-
-    return output
+    return _entity_members(item, indices, "atom_id")
 
 
 @arg_digest(form=form)
@@ -5720,32 +5718,7 @@ def get_atom_name_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.molecules["entity_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item)
-    entity_index_from_atom = entity_index_from_molecule[molecule_index_from_atom]
-    atom_name_from_atom = item.atoms["atom_name"].to_numpy()
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            aux_dict[entity_index].append(atom_name_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(atom_name_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    del group_index_from_atom, molecule_index_from_group, entity_index_from_molecule
-    del molecule_index_from_atom, entity_index_from_atom, atom_name_from_atom, aux_dict
-
-    return output
+    return _entity_members(item, indices, "atom_name")
 
 
 @arg_digest(form=form)
@@ -5771,32 +5744,7 @@ def get_atom_type_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.molecules["entity_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item)
-    entity_index_from_atom = entity_index_from_molecule[molecule_index_from_atom]
-    atom_type_from_atom = item.atoms["atom_type"].to_numpy()
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            aux_dict[entity_index].append(atom_type_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(atom_type_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    del group_index_from_atom, molecule_index_from_group, entity_index_from_molecule
-    del molecule_index_from_atom, entity_index_from_atom, atom_type_from_atom, aux_dict
-
-    return output
+    return _entity_members(item, indices, "atom_type")
 
 
 @arg_digest(form=form)
@@ -5822,36 +5770,7 @@ def get_group_index_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if _uses_declared_hierarchy(item):
-        return _project_hierarchy(item, "entity", "group_index", indices)
-
-    molecule_index_from_group = item.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.molecules["entity_index"].to_numpy()
-    entity_index_from_group = entity_index_from_molecule[molecule_index_from_group]
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for group_index, entity_index in enumerate(entity_index_from_group):
-            aux_dict[entity_index].append(group_index)
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for group_index, entity_index in enumerate(entity_index_from_group):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(group_index)
-
-        output = [aux_dict[ii] for ii in indices]
-
-    del (
-        molecule_index_from_group,
-        entity_index_from_molecule,
-        entity_index_from_group,
-        aux_dict,
-    )
-
-    return output
+    return _entity_members(item, indices, "group_index")
 
 
 @arg_digest(form=form)
@@ -5877,37 +5796,7 @@ def get_group_id_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if _uses_declared_hierarchy(item):
-        return _project_hierarchy(item, "entity", "group_id", indices)
-
-    molecule_index_from_group = item.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.molecules["entity_index"].to_numpy()
-    entity_index_from_group = entity_index_from_molecule[molecule_index_from_group]
-    group_id_from_group = item.groups["group_id"].to_numpy()
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for group_index, entity_index in enumerate(entity_index_from_group):
-            aux_dict[entity_index].append(group_id_from_group[group_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for group_index, entity_index in enumerate(entity_index_from_group):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(group_id_from_group[group_index])
-
-        output = [aux_dict[ii] for ii in indices]
-
-    del (
-        molecule_index_from_group,
-        entity_index_from_molecule,
-        entity_index_from_group,
-        aux_dict,
-    )
-
-    return output
+    return _entity_members(item, indices, "group_id")
 
 
 @arg_digest(form=form)
@@ -5933,37 +5822,7 @@ def get_group_name_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if _uses_declared_hierarchy(item):
-        return _project_hierarchy(item, "entity", "group_name", indices)
-
-    molecule_index_from_group = item.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.molecules["entity_index"].to_numpy()
-    entity_index_from_group = entity_index_from_molecule[molecule_index_from_group]
-    group_name_from_group = item.groups["group_name"].to_numpy()
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for group_index, entity_index in enumerate(entity_index_from_group):
-            aux_dict[entity_index].append(group_name_from_group[group_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for group_index, entity_index in enumerate(entity_index_from_group):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(group_name_from_group[group_index])
-
-        output = [aux_dict[ii] for ii in indices]
-
-    del (
-        molecule_index_from_group,
-        entity_index_from_molecule,
-        entity_index_from_group,
-        aux_dict,
-    )
-
-    return output
+    return _entity_members(item, indices, "group_name")
 
 
 @arg_digest(form=form)
@@ -5989,37 +5848,7 @@ def get_group_type_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if _uses_declared_hierarchy(item):
-        return _project_hierarchy(item, "entity", "group_type", indices)
-
-    molecule_index_from_group = item.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.molecules["entity_index"].to_numpy()
-    entity_index_from_group = entity_index_from_molecule[molecule_index_from_group]
-    group_type_from_group = item.groups["group_type"].to_numpy()
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for group_index, entity_index in enumerate(entity_index_from_group):
-            aux_dict[entity_index].append(group_type_from_group[group_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for group_index, entity_index in enumerate(entity_index_from_group):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(group_type_from_group[group_index])
-
-        output = [aux_dict[ii] for ii in indices]
-
-    del (
-        molecule_index_from_group,
-        entity_index_from_molecule,
-        entity_index_from_group,
-        aux_dict,
-    )
-
-    return output
+    return _entity_members(item, indices, "group_type")
 
 
 @arg_digest(form=form)
@@ -6045,29 +5874,7 @@ def get_molecule_index_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if _uses_declared_hierarchy(item):
-        return _project_hierarchy(item, "entity", "molecule_index", indices)
-
-    entity_index_from_molecule = item.molecules["entity_index"].to_numpy()
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for molecule_index, entity_index in enumerate(entity_index_from_molecule):
-            aux_dict[entity_index].append(molecule_index)
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for molecule_index, entity_index in enumerate(entity_index_from_molecule):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(molecule_index)
-
-        output = [aux_dict[m] for m in indices]
-
-    del entity_index_from_molecule, aux_dict
-
-    return output
+    return _entity_members(item, indices, "molecule_index")
 
 
 @arg_digest(form=form)
@@ -6093,30 +5900,7 @@ def get_molecule_id_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if _uses_declared_hierarchy(item):
-        return _project_hierarchy(item, "entity", "molecule_id", indices)
-
-    entity_index_from_molecule = item.molecules["entity_index"].to_numpy()
-    molecule_id_from_molecule = item.molecules["molecule_id"].to_numpy()
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for molecule_index, entity_index in enumerate(entity_index_from_molecule):
-            aux_dict[entity_index].append(molecule_id_from_molecule[molecule_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for molecule_index, entity_index in enumerate(entity_index_from_molecule):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(molecule_id_from_molecule[molecule_index])
-
-        output = [aux_dict[m] for m in indices]
-
-    del entity_index_from_molecule, aux_dict
-
-    return output
+    return _entity_members(item, indices, "molecule_id")
 
 
 @arg_digest(form=form)
@@ -6142,32 +5926,7 @@ def get_molecule_name_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if _uses_declared_hierarchy(item):
-        return _project_hierarchy(item, "entity", "molecule_name", indices)
-
-    entity_index_from_molecule = item.molecules["entity_index"].to_numpy()
-    molecule_name_from_molecule = item.molecules["molecule_name"].to_numpy()
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for molecule_index, entity_index in enumerate(entity_index_from_molecule):
-            aux_dict[entity_index].append(molecule_name_from_molecule[molecule_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for molecule_index, entity_index in enumerate(entity_index_from_molecule):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(
-                    molecule_name_from_molecule[molecule_index]
-                )
-
-        output = [aux_dict[m] for m in indices]
-
-    del entity_index_from_molecule, aux_dict
-
-    return output
+    return _entity_members(item, indices, "molecule_name")
 
 
 @arg_digest(form=form)
@@ -6193,32 +5952,7 @@ def get_molecule_type_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if _uses_declared_hierarchy(item):
-        return _project_hierarchy(item, "entity", "molecule_type", indices)
-
-    entity_index_from_molecule = item.molecules["entity_index"].to_numpy()
-    molecule_type_from_molecule = item.molecules["molecule_type"].to_numpy()
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for molecule_index, entity_index in enumerate(entity_index_from_molecule):
-            aux_dict[entity_index].append(molecule_type_from_molecule[molecule_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for molecule_index, entity_index in enumerate(entity_index_from_molecule):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(
-                    molecule_type_from_molecule[molecule_index]
-                )
-
-        output = [aux_dict[m] for m in indices]
-
-    del entity_index_from_molecule, aux_dict
-
-    return output
+    return _entity_members(item, indices, "molecule_type")
 
 
 @arg_digest(form=form)
@@ -6392,42 +6126,7 @@ def get_chain_index_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if _uses_declared_hierarchy(item):
-        return _project_hierarchy(item, "entity", "chain_index", indices)
-
-    group_index_from_atom = item.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.molecules["entity_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item)
-    entity_index_from_atom = entity_index_from_molecule[molecule_index_from_atom]
-    chain_index_from_atom = item.atoms["chain_index"].to_numpy()
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            aux_dict[entity_index].append(chain_index_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(chain_index_from_atom[atom_index])
-
-        output = [aux_dict[ii] for ii in indices]
-
-    del group_index_from_atom, molecule_index_from_group, entity_index_from_molecule
-    del (
-        molecule_index_from_atom,
-        entity_index_from_atom,
-        chain_index_from_atom,
-        aux_dict,
-    )
-
-    output = [list(np.unique(ii)) for ii in output]
-
-    return output
+    return _entity_members(item, indices, "chain_index")
 
 
 @arg_digest(form=form)
@@ -6453,44 +6152,7 @@ def get_chain_id_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if _uses_declared_hierarchy(item):
-        return _project_hierarchy(item, "entity", "chain_id", indices)
-
-    group_index_from_atom = item.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.molecules["entity_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item)
-    entity_index_from_atom = entity_index_from_molecule[molecule_index_from_atom]
-    chain_index_from_atom = item.atoms["chain_index"].to_numpy()
-    chain_id_from_chain = item.chains["chain_id"].to_numpy()
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            aux_dict[entity_index].append(chain_index_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(chain_index_from_atom[atom_index])
-
-        output = [aux_dict[ii] for ii in indices]
-
-    output = [chain_id_from_chain[np.unique(ii)].tolist() for ii in output]
-
-    del group_index_from_atom, molecule_index_from_group, entity_index_from_molecule
-    del (
-        molecule_index_from_atom,
-        entity_index_from_atom,
-        chain_index_from_atom,
-        aux_dict,
-    )
-    del chain_id_from_chain
-
-    return output
+    return _entity_members(item, indices, "chain_id")
 
 
 @arg_digest(form=form)
@@ -6516,44 +6178,7 @@ def get_chain_name_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if _uses_declared_hierarchy(item):
-        return _project_hierarchy(item, "entity", "chain_name", indices)
-
-    group_index_from_atom = item.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.molecules["entity_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item)
-    entity_index_from_atom = entity_index_from_molecule[molecule_index_from_atom]
-    chain_index_from_atom = item.atoms["chain_index"].to_numpy()
-    chain_name_from_chain = item.chains["chain_name"].to_numpy()
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            aux_dict[entity_index].append(chain_index_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(chain_index_from_atom[atom_index])
-
-        output = [aux_dict[ii] for ii in indices]
-
-    output = [chain_name_from_chain[np.unique(ii)].tolist() for ii in output]
-
-    del group_index_from_atom, molecule_index_from_group, entity_index_from_molecule
-    del (
-        molecule_index_from_atom,
-        entity_index_from_atom,
-        chain_index_from_atom,
-        aux_dict,
-    )
-    del chain_name_from_chain
-
-    return output
+    return _entity_members(item, indices, "chain_name")
 
 
 @arg_digest(form=form)
@@ -6579,44 +6204,7 @@ def get_chain_type_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if _uses_declared_hierarchy(item):
-        return _project_hierarchy(item, "entity", "chain_type", indices)
-
-    group_index_from_atom = item.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.molecules["entity_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item)
-    entity_index_from_atom = entity_index_from_molecule[molecule_index_from_atom]
-    chain_index_from_atom = item.atoms["chain_index"].to_numpy()
-    chain_type_from_chain = item.chains["chain_type"].to_numpy()
-
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            aux_dict[entity_index].append(chain_index_from_atom[atom_index])
-
-        output = list(aux_dict.values())
-
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(chain_index_from_atom[atom_index])
-
-        output = [aux_dict[ii] for ii in indices]
-
-    output = [chain_type_from_chain[np.unique(ii)].tolist() for ii in output]
-
-    del group_index_from_atom, molecule_index_from_group, entity_index_from_molecule
-    del (
-        molecule_index_from_atom,
-        entity_index_from_atom,
-        chain_index_from_atom,
-        aux_dict,
-    )
-    del chain_type_from_chain
-
-    return output
+    return _entity_members(item, indices, "chain_type")
 
 
 @arg_digest(form=form)

@@ -159,6 +159,10 @@ the complete declared inventories, including rows without known members. Reading
 parent tables, clears dirty flags or replaces stored labels. Missing scalar
 parent links propagate as `None` through atom/group/molecule queries for parent
 indices, IDs, names and types; explicit index order and repetitions survive.
+An entity query returns one list of children per requested entity, even when
+a reassignment leaves an entity empty. A group-free molecule still belongs to
+its declared entity. Absent chains give empty lists and a zero count. See the
+[entity order controls](../tests/form/molsysmt_Topology/test_atom_membership_order.py).
 Reconstruction is a separate explicit operation. This contract describes resident
 native inventories, not foreign-form or dictionary finalization.
 Typed counts retain their existing group
