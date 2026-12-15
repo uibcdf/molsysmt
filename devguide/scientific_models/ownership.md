@@ -8,11 +8,11 @@ authority over membership.
 
 Keep existing homes for the work already requested. A shared model catalogue,
 a common executable and the use of a GPU each provide weak reasons to add a
-scientific member. The strongest potential gap is **general protein design
-when the identity of the protein is itself an output**. No reviewed contract
-clearly accepts that whole domain. The evidence currently justifies defining
-that boundary before opening a repository. [ProteinDesignMT](#three-ways-to-organise-design)
-is the working name for that discussion.
+scientific member. The initial design review identified a gap when the
+protein's identity is itself an output. The [protein inference review](protein.md)
+found a second gap for supplied sequences, independent of design. Use
+**ProteinMT** as the working name for the combined scope and
+**ProteinDesignMT** for the narrower option. Both remain under discussion.
 
 The [Rosetta Commons comparison](architecture_review.md) checks this division
 against actual provider code, existing Praxis and Recorda contracts and the
@@ -286,8 +286,8 @@ function remains unknown.
 
 ### Choosing a name
 
-**ProteinDesignMT** is the working name for the first option. It describes
-the missing operation, proposing and checking a protein identity. It covers
+**ProteinDesignMT** describes the narrower responsibility of proposing
+and checking a protein identity. It covers
 new proposals and redesign, including cases without a target. It leaves
 fixed-sequence structure prediction and specified molecular edits with
 MolSysMT under the split proposed here. [BindingMT](https://git.uibcdf.org/MolI/bindingmt/src/commit/05deea07f60e890d841bd2d46769301f96da4240/devguide/SCIENTIFIC_SCOPE.md)
@@ -295,12 +295,13 @@ assesses association once the partners are specified. A single
 [external model](design.md#the-proteina-family-and-chaperone) can contribute
 to several of these operations.
 
-**ProteinMT** pairs naturally with PeptideMT and leaves room to grow.
-Remove generation and redesign from the proposal and list the scientific
-results that remain. For example, independent functional prediction for
-supplied proteins could justify a broader remit after reviewing existing
-owners. At present the broader name could lead users to expect structure,
-binding and ensemble analysis in the same package.
+**ProteinMT** is the preferred name if the remit also includes functional
+inference and property predictions on supplied proteins. The
+[1S3P and ProteinGym checks](protein.md#two-predictions-for-one-protein)
+give examples that remain useful after removing all design operations.
+State the [division of responsibilities](protein.md#which-question-belongs-where)
+explicitly so that users can find structure, binding and ensemble analysis
+in their existing components.
 
 **MolecularDesignMT** would make the molecular scope of DesignMT explicit
 if the cross-class case succeeds. A shared runner, model catalogue or

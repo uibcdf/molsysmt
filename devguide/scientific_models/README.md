@@ -3,9 +3,9 @@
 Operational reference for MolSysMT developers. Review date **2026-12-15**.
 Use this inventory to find who handles an operation, which evidence exists in
 MolI and why a particular integration is active, under study or deferred.
-It covers structure prediction, conformational ensembles and molecular design,
-with selected neighbouring applications to show how MolI handles external
-models. It confers no API, deployment, license or membership approval.
+It covers structure prediction, conformational ensembles, molecular design
+and inference about supplied proteins. It confers no API, deployment,
+license or membership approval.
 
 ## Find a tool or an owner
 
@@ -13,6 +13,8 @@ models. It confers no API, deployment, license or membership approval.
 | --- | --- |
 | Where can I find an existing structure, predict a fold or a complex, complete coordinates, predict contacts or obtain an ensemble? | [Structures, contacts and ensembles](structure.md) |
 | Who can propose a new molecular identity or evaluate a proposed one? | [Design and specialised assessment](design.md) |
+| Who can infer a supplied protein's function or properties and interpret variant scores? | [Protein language models, predictions and variants](protein.md) |
+| What would justify ProteinMT if all design work were removed? | [Two predictions for 1S3P](protein.md#two-predictions-for-one-protein) and [the ProteinGym metadata check](protein.md#one-sequence-under-several-measurements) |
 | Which implementations, environments, data transfers and result formats matter? | [Execution and evidence](execution.md) |
 | How do AtomWorks, Foundry and Chaperone compare with MolI? | [Architecture review, controls and dependency audit](architecture_review.md) |
 | Can we reopen a scientific result in another process and verify the original atoms and source? | [Reproducible 1VII comparison across four components](continuity.md) |
