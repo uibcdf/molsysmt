@@ -79,6 +79,7 @@ needs to check before moving a path into the exposed inventory.
 
 | Native paths | Evidence needed for delegation |
 | --- | --- |
+| `build.load_structure_prediction` | An explicit local manifest supplies zero or more candidates, each with separate maps and confidence. A current view cannot identify that input. |
 | `build.model_terminal_segment`, `build.sample_side_chain_rotamers` | Preserve reference coordinates, movement permissions, independent candidates, maps and rejection diagnostics. |
 | `topology.assess_sequence_alignment_region`, `topology.get_invariant_sequence_pairs` | Preserve both original group axes, the alignment budget and inconclusive outcomes. |
 | `structure.get_alpha_carbon_chirality`, `structure.get_steric_overlaps` | Check selected structures, group identity, effective chemical state where applicable, missing evidence and bounded witnesses. |

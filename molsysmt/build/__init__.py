@@ -39,6 +39,7 @@ from .assign_autodock_atom_types import assign_autodock_atom_types
 from .get_missing_residue_coordinates_from_template import (
     get_missing_residue_coordinates_from_template,
 )
+from .load_structure_prediction import load_structure_prediction
 from .merge_nonpolar_hydrogens import merge_nonpolar_hydrogens
 from .model_missing_loop import model_missing_loop
 from .model_terminal_segment import model_terminal_segment

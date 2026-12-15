@@ -38,6 +38,7 @@ Each recipe combines multiple MolSysMT tools and demonstrates how to interface w
 | **{doc}`comparing_coordinate_endpoints`** | Comparing independently indexed coordinate sources and inclusive neighborhoods. |
 | **{doc}`native_sdf`** | Reading and writing a bounded native SDF subset without RDKit. |
 | **{doc}`native_pdbqt`** | Reading prepared AutoDock data and preserving declared torsion trees. |
+| **{doc}`checking_prediction_maps`** | Connecting directional prediction errors to native groups and original labels. |
 | **{doc}`auditing_residue_chemistry`** | Distinguishing supported residue atom gaps from unassessed chemistry before repair. |
 | **{doc}`querying_sparse_interactions`** | Comparing synthetic interaction observations across selected structures and atom sets. |
 | **{doc}`migrating_h5msm`** | Migrating to default H5MSM 1.0, with a separate explicit 0.5 helper. |
@@ -91,6 +92,7 @@ Each recipe combines multiple MolSysMT tools and demonstrates how to interface w
    comparing_coordinate_endpoints.md
    native_sdf.md
    native_pdbqt.md
+   checking_prediction_maps.md
    auditing_residue_chemistry.md
    querying_sparse_interactions.md
    migrating_h5msm.md

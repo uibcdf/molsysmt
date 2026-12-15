@@ -10,6 +10,7 @@ from devtools.scripts.audit_molsysviewer_tools_api import collect_inventory
 _NATIVE_EXPERIMENTS = {
     # Projection requires a separate verified addition and returns two maps.
     "build.apply_hydrogen_addition": "primary",
+    "build.load_structure_prediction": "explicit_inputs",
     "build.model_terminal_segment": "primary",
     "build.sample_side_chain_rotamers": "primary",
     "molecular_mechanics.get_non_bonded_pair_parameters": "explicit_inputs",

@@ -321,6 +321,10 @@ sections:
             file: docs/content/user/tools/build/add_terminal_atoms.md
             agents_file: docs/content/user/tools/build/add_terminal_atoms.md.AGENTS.md
             status: reviewed
+          - name: load_structure_prediction
+            file: docs/content/user/tools/build/load_structure_prediction.md
+            agents_file: docs/content/user/tools/build/load_structure_prediction.md.AGENTS.md
+            status: reviewed
           - name: get_residue_chemical_coverage
             file: docs/content/user/tools/build/get_residue_chemical_coverage.md
             agents_file: docs/content/user/tools/build/get_residue_chemical_coverage.md.AGENTS.md
@@ -1278,6 +1282,10 @@ sections:
         file: docs/content/user/cookbook/native_pdbqt.md
         agents_file: docs/content/user/cookbook/native_pdbqt.md.AGENTS.md
         description: Prepared PDBQT exchange, explicit coordinate projection, output-only presentation and caller remarks with final-byte maps, supplied torsion/parameter data, default H5MSM 1.0 parameter transport and explicit 0.5 mechanics exclusions.
+        status: reviewed
+      - name: checking_prediction_maps
+        file: docs/content/user/cookbook/checking_prediction_maps.md
+        agents_file: docs/content/user/cookbook/checking_prediction_maps.md.AGENTS.md
         status: reviewed
       - name: auditing_residue_chemistry
         file: docs/content/user/cookbook/auditing_residue_chemistry.md

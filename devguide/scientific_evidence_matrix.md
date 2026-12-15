@@ -129,6 +129,7 @@ after reviewing each operation's claim and available evidence.
 - `molsysmt.build.has_hydrogens`
 - `molsysmt.build.infer_covalent_bonds`
 - `molsysmt.build.is_solvated`
+- `molsysmt.build.load_structure_prediction`
 - `molsysmt.build.make_bioassembly`
 - `molsysmt.build.make_water_box`
 - `molsysmt.build.merge_nonpolar_hydrogens`

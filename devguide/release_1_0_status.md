@@ -2,6 +2,11 @@
 
 ## Resume from here
 
+The [offline prediction reader](development_plan_0_24_0.md#full-chain-structure-prediction-proposal)
+for [Forgejo #755](https://git.uibcdf.org/MolI/molsysmt/issues/755) has
+synthetic transport controls. A complete original Boltz-2 monomer output
+and consumer readback are still needed. Local inference remains proposed.
+
 The [attribute inventory](development_plan_0_24_0.md#getter-and-attribute-review-by-form)
 tracks 514 form/attribute pairs with partial element coverage and 130
 unadvertised candidates. Test them against provider data before changing

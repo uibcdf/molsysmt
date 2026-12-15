@@ -37,6 +37,7 @@ API Build
    get_residue_chemical_coverage
    has_hydrogens
    is_solvated
+   load_structure_prediction
    make_bioassembly
    make_water_box
    model_missing_loop

@@ -319,6 +319,12 @@ stable labels in Topology. See
 {ref}`alternate-location resolution <Tutorial_Solve_atoms_with_alternate_locations>`
 for maximum selection, explicit labels and pre-write validation.
 
+A prediction can use a CIF displacement field to store a confidence score.
+The {ref}`offline prediction reader <Tutorial_Load_structure_prediction>`
+leaves `b_factor` unset in that case. Keep its dimensionless token confidence
+and directional error matrix with the candidate's position maps. Those
+quantities have different axes and units from an experimental B-factor.
+
 Native selected B-factor/occupancy setters can initialize missing series without
 reading or copying coordinates. Unassigned positions are NaN and integer storage
 is promoted when fractional observations are assigned. The optional series uses

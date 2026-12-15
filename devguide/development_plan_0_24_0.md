@@ -451,25 +451,55 @@ The [scientific model census](scientific_models/README.md) compares providers
 and separates monomer prediction, complex modelling, ensemble sampling and
 sequence design across the suite.
 
-**Proposed on 15 December 2026.** [MolI/molsysmt#755](https://git.uibcdf.org/MolI/molsysmt/issues/755)
-serves [Praxis #25](https://git.uibcdf.org/MolI/praxis/issues/25). Neither
-call below is implemented. No prediction has been run for this proposal.
+**Offline reader implemented on 15 December 2026.** [MolI/molsysmt#755](https://git.uibcdf.org/MolI/molsysmt/issues/755)
+serves [Praxis #25](https://git.uibcdf.org/MolI/praxis/issues/25).
+The inference call remains proposed. No prediction has been run for this work.
 The goal is to retain every candidate for a supplied monomer when no
 suitable structure or template is available. Sabueso owns reference identity
 and published model discovery. Praxis chooses when to predict and reviews
 the results. A monomer alone cannot establish an assembly or independent
 support for a template.
 
-### Proposed calls and evidence
+### Reopening archived predictions
+
+Use the [staging tool](../devtools/scripts/archive_structure_prediction.py)
+for existing local provider files. The
+[reader tutorial](../docs/content/user/tools/build/load_structure_prediction.md)
+specifies the files, axes and optional declarations. The manifest identifies
+the requested sequence. The reader checks each valid candidate independently
+against its mmCIF, native H5MSM and supplied confidence artifacts.
+
+```python
+restored, reading = msm.build.load_structure_prediction(
+    manifest, manifest_sha256=expected_sha256,
+    return_report=True, return_recorda=True,
+)
+facts = reading.operations[0]["outputs"]["structure_prediction"]
+```
+
+The internal evidence digest covers JSON without `evidence_sha256`, using
+requested-rank order for candidate rows, sorted keys, ASCII escapes and
+compact separators. An independent pin covers exact file bytes. The staging
+tool assigns a fresh run UUID, then derives each candidate UUID with UUIDv5
+using that namespace and the decimal slot. Provenance supplied with prior
+files remains declared. Byte consistency cannot establish the invocation,
+prove which PAE file originally belonged to a model or authenticate its source.
+
+The [transport controls](../tests/build/test_load_structure_prediction.py)
+use synthetic AAG, repeated positions with different scores, distinct author
+labels, asymmetric PAE and a missing first slot. They include a clean process
+with blocked runtime imports and monitored network attempts, resealed
+inconsistent maps, substituted H5MSM coordinates and Recorda journal readback.
+These checks qualify neither a provider version nor model accuracy.
+Keep the next checkpoint on an archived original before live execution.
+
+### Proposed inference and shared evidence
 
 ```python
 result, operation = msm.build.predict_structure(
     sequence, engine="Boltz-2", msa=local_a3m, output_directory=new_directory,
     n_candidates=1, seed=711, max_seconds=300,
     return_report=True, return_recorda=True,
-)
-restored, reading = msm.build.load_structure_prediction(
-    result["manifest"], return_report=True, return_recorda=True,
 )
 ```
 

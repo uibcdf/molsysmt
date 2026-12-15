@@ -13,6 +13,7 @@
 | [Add missing hydrogens](add_missing_hydrogens.ipynb) | Adding the missing hydrogen atoms in a molecular system |
 | [Add missing residues](add_missing_residues.md) | Inserting declared residues with supplied coordinates and source correspondence |
 | [Model a terminal peptide segment](model_terminal_segment.md) | Proposing and measuring a missing segment from a single flank |
+| [Reopen a predicted chain](load_structure_prediction.md) | Verifying archived candidates, sequence maps and directional confidence offline |
 | [Sample complete side chains](sample_side_chain_rotamers.md) | Sampling existing side chains while keeping the backbone fixed |
 | {ref}`Assess peptide junctions <Tutorial_Assess_peptide_junctions>` | Measuring bond lengths, angles, torsions and close nonbonded pairs |
 | [Add missing virtual sites](add_missing_virtual_sites.md) | Preparing existing waters for a four- or five-site template |
@@ -54,6 +55,7 @@
    apply_hydrogen_addition.md
    add_missing_residues.md
    model_terminal_segment.md
+   load_structure_prediction.md
    sample_side_chain_rotamers.md
    add_missing_virtual_sites.md
    assess_protonation.ipynb

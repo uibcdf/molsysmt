@@ -28,7 +28,13 @@ method without establishing a live predictor in Praxis.
 
 ### Boltz-2
 
-**Proposed for whole chains.** [MolSysMT #755](https://git.uibcdf.org/MolI/molsysmt/issues/755)
+**Implemented for offline transport of single-chain results.** The
+[reader](../../molsysmt/build/load_structure_prediction.py) and
+[synthetic controls](../../tests/build/test_load_structure_prediction.py)
+cover the archive boundary. A provider-produced archive and live inference
+remain pending.
+
+[MolSysMT #755](https://git.uibcdf.org/MolI/molsysmt/issues/755)
 and [BindingMT #55](https://git.uibcdf.org/MolI/bindingmt/issues/55) have
 different acceptance questions. The first needs one exact input sequence,
 candidate identity, positional coverage and offline readback. The second

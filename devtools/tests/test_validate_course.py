@@ -126,6 +126,11 @@ def test_common_core_navigation_links_reach_real_module_and_foundations_targets(
     )
     extra_targets = (
         "user/tools/build/infer_covalent_bonds.md",
+        "user/tools/build/load_structure_prediction.md",
+        "user/cookbook/checking_prediction_maps.md",
+        "user/foundations/native_world/file_handlers/molsysmt_PDBFileHandler.md",
+        "user/foundations/native_world/classes/molsysmt_MolecularMechanics.md",
+        "user/foundations/performance/chunked_execution.md",
         "user/foundations/native_world/file_handlers/molsysmt_GROFileHandler.md",
         "user/foundations/governance/configuration_options.md",
         "user/foundations/governance/precision_and_types.md",
@@ -155,6 +160,7 @@ def test_common_core_navigation_links_reach_real_module_and_foundations_targets(
             for cell in markdown
             for line in cell.splitlines()
             if "{ref}`user-foundations" in line
+            or "{ref}`Cookbook_Checking_Prediction_Maps`" in line
             or "[Module " in line
             or "{ref}`Module " in line
         ]
@@ -216,6 +222,14 @@ def test_common_core_navigation_links_reach_real_module_and_foundations_targets(
                     in rendered
                 )
             if page.name == "12_Building_Repairing_and_Auditing_Systems.ipynb":
+                assert (
+                    'href="../../user/tools/build/load_structure_prediction.html#tutorial-load-structure-prediction"'
+                    in rendered
+                )
+                assert (
+                    'href="../../user/cookbook/checking_prediction_maps.html#cookbook-checking-prediction-maps"'
+                    in rendered
+                )
                 assert (
                     'href="../../user/tools/build/infer_covalent_bonds.html#tutorial-infer-covalent-bonds"'
                     in rendered

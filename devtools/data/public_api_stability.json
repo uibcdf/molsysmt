@@ -594,6 +594,13 @@
       "documentation": "docs/content/user/tools/structure/get_steric_overlaps.md",
       "contract_tests": "tests/structure/test_get_steric_overlaps.py"
     },
+    "molsysmt.build.load_structure_prediction": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "build",
+      "documentation": "docs/content/user/tools/build/load_structure_prediction.md",
+      "contract_tests": "tests/build/test_load_structure_prediction.py"
+    },
     "molsysmt.build.sample_side_chain_rotamers": {
       "stability": "experimental",
       "introduced": "pre-1.0",
