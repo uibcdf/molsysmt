@@ -33,8 +33,7 @@ mdtraj.Topology adapter notes (inherited from builder tests):
   - get_n_components_from_group / get_n_chains_from_group → list of length N_GROUPS
     (per-group unique counts, unlike openmm.Topology which returns a scalar)
   - get_n_chains_from_component → list of length N_COMPONENTS
-  - Bond-related queries from group/component/molecule/entity/chain raise
-    NotImplementedMethodError (not tested here)
+  - Parent bond projections are covered in tests/form/test_parent_bond_queries.py.
 """
 
 from pathlib import Path

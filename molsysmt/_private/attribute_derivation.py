@@ -23,6 +23,12 @@ def can_derive_attribute(module, attribute_name, element):
             and callable(getattr(module, f"get_{attribute_name}_from_atom", None))
         )
 
+    if attribute_name == "n_inner_bonds":
+        # The entire system contains both endpoints of every stored edge.
+        return module.attributes.get("n_bonds", False) and callable(
+            getattr(module, "get_n_bonds_from_system", None)
+        )
+
     if attribute_name == "structure_index":
         # The count describes the stored axis. It does not supply structure IDs.
         return module.attributes.get("n_structures", False) and callable(
@@ -61,6 +67,9 @@ def derive_attribute(
             structure_indices=structure_indices,
             skip_digestion=True,
         )
+
+    if attribute_name == "n_inner_bonds":
+        return module.get_n_bonds_from_system(item, skip_digestion=True)
 
     if attribute_name == "structure_index":
         from molsysmt._private.variables import is_all

@@ -78,9 +78,9 @@ quantity or another form. The same attribute can be absent on a particular
 instance or apply to just one element level.
 
 The [14 December inventory](../devtools/data/form_attribute_routes_20261214.csv)
-covers 96 registered forms and 3,629 declared form/attribute pairs. For each
-declaration, count a direct getter first (2,198), then a registered derivation
-(129), then a conversion path (1,302). These counts measure structural
+covers 96 registered forms and 3,642 declared form/attribute pairs. For each
+declaration, count a direct getter first (2,208), then a registered derivation
+(129), then a conversion path (1,305). These counts measure structural
 reachability in the Linux development profile. They include methods that
 may fail or decline a request at runtime. No declaration lacks every route.
 
@@ -91,11 +91,11 @@ requires extra inputs, conversion or an external lookup. Keep network
 access explicit. For the other 91 forms there are two overlapping queues
 for review.
 
-- 539 declarations across 81 forms lack at least one element level listed
+- 514 declarations across 69 forms lack at least one element level listed
   in the global catalog. Determine whether each level has a meaningful
   interpretation. For example, the stable Topology does not own chemical
   components. XYZ explicitly supports atom-level coordinate queries.
-- 142 form/attribute pairs across 28 forms have a getter name but no
+- 132 form/attribute pairs across 27 forms have a getter name but no
   declaration. Check for unfinished methods, unavailable data, or a real
   field hidden by registration. Test each proposed activation against the
   source, including an instance missing the field.
@@ -114,8 +114,9 @@ python devtools/scripts/audit_form_attributes.py --json
 1. Start with OpenMM, PDBFixer, MDTraj and the native structure axis. The
    [first controls](forms_and_conversions.md#querying-live-and-resident-forms)
    cover independent snapshots, selected coordinates, missing fields and
-   topology reuse. Start the next pass with the bond queries below.
-   Compare formal charges and bond annotations on every owning object,
+   topology reuse. The [bond projections](#first-reproducible-gap-in-the-getter-inventory)
+   now cover five parent levels. Next compare formal charges and the
+   remaining atom and bond annotations on every owning object,
    including unknown and zero values. Check mixed inventory and geometry
    requests as a separate case.
 2. Check MolSysBuilder and the native domains against their ownership
@@ -147,7 +148,7 @@ a dated diagnostic. The regression tests check actual values.
 
 In a topology with one chain, one group and three carbon atoms, add
 bonds (0, 1) with order 1 and (1, 2) with unspecified order. The public
-checks on 14 December gave the following results.
+checks on the initial 14 December inventory at `7edaf367a` reproduced the following gaps.
 
 | Request on `top` | `openmm.Topology` | `mdtraj.Topology` |
 | --- | --- | --- |
@@ -159,17 +160,27 @@ checks on 14 December gave the following results.
 
 The [OpenMM](../molsysmt/form/openmm_Topology/get_topological_attributes.py)
 and [MDTraj](../molsysmt/form/mdtraj_Topology/get_topological_attributes.py)
-modules contain 50 and 52 getter bodies respectively that raise unconditionally.
+modules had 50 and 52 getter bodies respectively that raised unconditionally.
 These are method counts. Some methods are outside the advertised scope.
-Each adapter has ten bond queries at each of five levels (group, component,
-molecule, entity and chain). MDTraj also has the two bond-level cases above.
-A wrapper can delegate correctly to an unimplemented method.
+Each adapter now implements ten bond queries at each of five levels
+(group, component, molecule, entity and chain). MDTraj also implements the
+two bond-level getters above. On this fixture both topologies return
+`[2]`, `[[0, 1]]`, `[1, None]` and `[None, None]` respectively for the
+four queries following the system count. A wrapper can delegate correctly
+to an unimplemented method, so the regression exercises the results.
 
-Before sharing an implementation, test a crossing bond and an isolated
-group. Check incident and internal bonds separately, preserve source bond
-positions and verify repeated, reordered and empty selections. Distinguish
-provider bond labels from native chemical classification. Missing order
-must survive a read. Chain membership is independent of connectivity.
+The [parent tests](../tests/form/test_parent_bond_queries.py) compare
+each field with an independent scan of the input edges. See the
+[query rules](forms_and_conversions.md#bond-queries-on-resident-topologies)
+for source order, missing labels and grouping. The inventory moved from
+3,629 to 3,642 declarations after registering the additional routes and
+updating the catalog. The numbers of partially covered declarations
+and unadvertised candidates changed from 539 and 142 to 514 and 132.
+These are structural indicators. Expanding the catalog also increases
+the number of element levels to check. The [builder control](../tests/form/molsysmt_MolSysBuilder/test_attribute_contract.py)
+compares the stored membership with an independent MolSys and reopens
+the grouped order and pair query from H5MSM. Check the legacy file readers
+separately, especially crossing edges in internal pair lists.
 
 ## Steric radius sensitivity
 

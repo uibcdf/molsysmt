@@ -230,3 +230,18 @@ def test_composed_native_queries_borrow_domains_without_copying_or_rebinding(
         msm.pyunitwizard.get_value(source.structures.coordinates),
         msm.pyunitwizard.get_value(coordinates),
     )
+
+
+def test_parent_bond_getters_respect_selected_state_without_setting_a_reference():
+    system = _build_multistate_molsys()
+    for state, pairs, orders in [(1, [[0, 2], [1, 2]], [1, 2]), (0, [[0, 1]], [1])]:
+        assert msm.get(
+            system,
+            element="group",
+            chemical_state=state,
+            selection=[0, 0],
+            inner_bonded_atom_pairs=True,
+            bond_order=True,
+            n_inner_bonds=True,
+        ) == [[pairs, pairs], [orders, orders], [len(pairs)] * 2]
+    assert system.chemical_states.reference_chemical_state_index is None

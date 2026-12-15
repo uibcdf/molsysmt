@@ -27,6 +27,14 @@ other atoms remain unmatched. The resulting graph remains partial. This is a
 reading policy, not template application, protonation or chemical preparation;
 keep the subsequent template/state decisions explicit.
 
+Before isolating a group for template matching, check which stored bonds
+lead outside it. Call `msm.get(molsys, element="group", selection=[i],
+bond_index=True, inner_bond_index=True)` for group index `i`. If the returned
+lists are `incident` and `internal`, then `sorted(set(incident[0]) -
+set(internal[0]))` gives the crossing bond indices on this chemical state.
+Inspect those endpoints on the original system before extraction. An empty
+difference only describes the available graph.
+
 (cookbook-ccd-reference-template)=
 ## Choosing a CCD reference
 

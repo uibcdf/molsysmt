@@ -1,6 +1,6 @@
 import types
 from collections import defaultdict
-from itertools import chain, compress
+from itertools import chain
 
 import numpy as np
 import pandas as pd
@@ -8,6 +8,7 @@ from networkx import Graph
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
+from molsysmt.form._bond_projection import read_one as _read_parent_bond
 from molsysmt.native._topology_infer import (
     molecule_indices_from_atoms as _molecule_indices_from_atoms,
 )
@@ -3032,8 +3033,8 @@ def get_n_bonds_from_group(item, indices="all", skip_digestion=False):
 
     Notes
     -----
-    Delegation to the topology facade preserves the chemical state selected by
-    ``molsysmt.get``. No independent bond storage is created.
+    Membership comes from the stable group inventory. Bonds come from the
+    chemical state selected by ``molsysmt.get``.
 
     Examples
     --------
@@ -3048,10 +3049,7 @@ def get_n_bonds_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    bond_indices = get_bond_index_from_group(item, indices=indices, skip_digestion=True)
-    output = [len(ii) for ii in bond_indices]
-    del bond_indices
-    return output
+    return _read_parent_bond(form, item, "group", indices, "n_bonds")
 
 
 # From component
@@ -4301,24 +4299,21 @@ def get_n_entities_from_component(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_bonds_from_component(item, indices="all", skip_digestion=False):
-    """
-    Getting n bonds from component in form molsysmt.MolSys.
-
+    """Counting distinct incident bonds for selected components.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source component positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of int
+        Each edge counts once per parent containing either endpoint.
 
     .. versionadded:: 1.0.0
     """
@@ -4333,30 +4328,25 @@ def get_n_bonds_from_component(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_inner_bonds_from_component(item, indices="all", skip_digestion=False):
-    """
-    Getting n inner bonds from component in form molsysmt.MolSys.
-
+    """Counting internal bonds for selected components.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source component positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of int
+        Both endpoints must belong to the same parent.
 
     .. versionadded:: 1.0.0
     """
-    output = get_bond_index_from_component(item, indices, skip_digestion=True)
-    output = [len(ii) for ii in output]
-    return output
+    return _read_parent_bond(form, item, "component", indices, "n_inner_bonds")
 
 
 @arg_digest(form=form)
@@ -5705,58 +5695,48 @@ def get_n_entities_from_molecule(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_bonds_from_molecule(item, indices="all", skip_digestion=False):
-    """
-    Getting n bonds from molecule in form molsysmt.MolSys.
-
+    """Counting distinct incident bonds for selected molecules.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source molecule positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of int
+        Each edge counts once per parent containing either endpoint.
 
     .. versionadded:: 1.0.0
     """
-    output = get_bond_index_from_molecule(item, indices, skip_digestion=True)
-    output = [len(ii) for ii in output]
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "n_bonds")
 
 
 @arg_digest(form=form)
 def get_n_inner_bonds_from_molecule(item, indices="all", skip_digestion=False):
-    """
-    Getting n inner bonds from molecule in form molsysmt.MolSys.
-
+    """Counting internal bonds for selected molecules.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source molecule positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of int
+        Both endpoints must belong to the same parent.
 
     .. versionadded:: 1.0.0
     """
-    output = get_inner_bond_index_from_molecule(item, indices, skip_digestion=True)
-    output = [len(ii) for ii in output]
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "n_inner_bonds")
 
 
 @arg_digest(form=form)
@@ -7062,58 +7042,48 @@ def get_n_entities_from_entity(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_bonds_from_entity(item, indices="all", skip_digestion=False):
-    """
-    Getting n bonds from entity in form molsysmt.MolSys.
-
+    """Counting distinct incident bonds for selected entities.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source entity positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of int
+        Each edge counts once per parent containing either endpoint.
 
     .. versionadded:: 1.0.0
     """
-    output = get_bond_index_from_entity(item, indices, skip_digestion=True)
-    output = [len(ii) for ii in output]
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "n_bonds")
 
 
 @arg_digest(form=form)
 def get_n_inner_bonds_from_entity(item, indices="all", skip_digestion=False):
-    """
-    Getting n inner bonds from entity in form molsysmt.MolSys.
-
+    """Counting internal bonds for selected entities.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source entity positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of int
+        Both endpoints must belong to the same parent.
 
     .. versionadded:: 1.0.0
     """
-    output = get_inner_bond_index_from_entity(item, indices, skip_digestion=True)
-    output = [len(ii) for ii in output]
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "n_inner_bonds")
 
 
 @arg_digest(form=form)
@@ -8390,58 +8360,48 @@ def get_n_entities_from_chain(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_bonds_from_chain(item, indices="all", skip_digestion=False):
-    """
-    Getting n bonds from chain in form molsysmt.MolSys.
-
+    """Counting distinct incident bonds for selected chains.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source chain positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of int
+        Each edge counts once per parent containing either endpoint.
 
     .. versionadded:: 1.0.0
     """
-    output = get_bond_index_from_chain(item, indices, skip_digestion=True)
-    output = [len(ii) for ii in output]
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "n_bonds")
 
 
 @arg_digest(form=form)
 def get_n_inner_bonds_from_chain(item, indices="all", skip_digestion=False):
-    """
-    Getting n inner bonds from chain in form molsysmt.MolSys.
-
+    """Counting internal bonds for selected chains.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source chain positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of int
+        Both endpoints must belong to the same parent.
 
     .. versionadded:: 1.0.0
     """
-    output = get_bond_index_from_chain(item, indices, skip_digestion=True)
-    output = [len(ii) for ii in output]
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "n_inner_bonds")
 
 
 @arg_digest(form=form)
@@ -10048,300 +10008,186 @@ def get_total_n_inner_bonds_from_atom(item, indices="all", skip_digestion=False)
 
 @arg_digest(form=form)
 def get_bond_index_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting bond index from group in form molsysmt.MolSys.
-
+    """Getting incident bond indices for selected groups.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source group positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Source bond positions touching each parent, in source order.
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_group = get_atom_index_from_group(
-        item, indices=indices, skip_digestion=True
-    )
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-    output = []
-    for jj in atom_indices_from_group:
-        if len(jj):
-            output.append(
-                sorted(
-                    set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-                )
-            )
-        else:
-            output.append([])
-    del atom_indices_from_group, bond_indices_from_atom
-    return output
+    return _read_parent_bond(form, item, "group", indices, "bond_index")
 
 
 @arg_digest(form=form)
 def get_bond_type_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting bond type from group in form molsysmt.MolSys.
-
+    """Getting incident bond types for selected groups.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source group positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists
+        Types follow the bond-axis getter, in source order.
 
     .. versionadded:: 1.0.0
     """
-    bond_type = get_bond_type_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_group(item, indices=indices, skip_digestion=True)
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_type[jj] for jj in ii]
-        output.append(aux_vals)
-    del bond_type, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "group", indices, "bond_type")
 
 
 @arg_digest(form=form)
 def get_bond_order_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting bond order from group in form molsysmt.MolSys.
-
+    """Getting incident bond orders for selected groups.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source group positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists
+        Orders follow the bond-axis getter, including missing entries.
 
     .. versionadded:: 1.0.0
     """
-    bond_order = get_bond_order_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_group(item, indices=indices, skip_digestion=True)
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_order[jj] for jj in ii]
-        output.append(aux_vals)
-    del bond_order, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "group", indices, "bond_order")
 
 
 @arg_digest(form=form)
 def get_bonded_atoms_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting bonded atoms from group in form molsysmt.MolSys.
-
+    """Getting atoms in incident bonds for selected groups.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source group positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Sorted unique endpoints, including neighbors outside the parent.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_group(item, indices=indices, skip_digestion=True)
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals))))
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "group", indices, "bonded_atoms")
 
 
 @arg_digest(form=form)
 def get_bonded_atom_pairs_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting bonded atom pairs from group in form molsysmt.MolSys.
-
+    """Getting incident bond endpoints for selected groups.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source group positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of pairs
+        Atom index pairs follow the original bond axis, including crossing edges.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_group(item, indices=indices, skip_digestion=True)
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(aux_vals)
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "group", indices, "bonded_atom_pairs")
 
 
 @arg_digest(form=form)
 def get_inner_bond_index_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting inner bond index from group in form molsysmt.MolSys.
-
+    """Getting internal bond indices for selected groups.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source group positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Source positions of bonds with both endpoints in the parent.
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_group = get_atom_index_from_group(
-        item, indices=indices, skip_digestion=True
-    )
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-    output = []
-    for jj in atom_indices_from_group:
-        aux = sorted(
-            set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-        )
-        if len(aux):
-            pairs = np.array([bonded_atom_pairs[ii] for ii in aux])
-            mask = np.isin(pairs[:, 0], jj) & np.isin(pairs[:, 1], jj)
-            aux = list(compress(aux, mask))
-        else:
-            aux = []
-        output.append(aux)
-    del atom_indices_from_group, bonded_atom_pairs, bond_indices_from_atom
-    return output
+    return _read_parent_bond(form, item, "group", indices, "inner_bond_index")
 
 
 @arg_digest(form=form)
 def get_inner_bonded_atoms_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting inner bonded atoms from group in form molsysmt.MolSys.
-
+    """Getting atoms in internal bonds for selected groups.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source group positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Sorted unique endpoints of bonds entirely within each parent.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_group(item, indices=indices, skip_digestion=True)
-    atom_indices = get_atom_index_from_group(item, indices=indices, skip_digestion=True)
-    output = []
-    for ii, jj in zip(bond_indices, atom_indices):
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals)).intersection(set(jj))))
-    del bonded_atom_pairs, bond_indices, atom_indices, aux_vals, ii, jj
-    return output
+    return _read_parent_bond(form, item, "group", indices, "inner_bonded_atoms")
 
 
 @arg_digest(form=form)
 def get_inner_bonded_atom_pairs_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting inner bonded atom pairs from group in form molsysmt.MolSys.
-
+    """Getting internal bond endpoints for selected groups.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source group positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of pairs
+        Each pair has both atoms in the same parent. Pairs follow source order.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_group(
-        item, indices=indices, skip_digestion=True
-    )
-    if indices == "all":
-        output = bonded_atom_pairs
-    else:
-        atom_indices = get_atom_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        output = []
-        for ii, jj in zip(atom_indices, bonded_atom_pairs):
-            if len(jj) == 0:
-                output.append([])
-            else:
-                jj = np.array(jj)
-                mask = np.isin(jj[:, 0], ii) | np.isin(jj[:, 1], ii)
-                output.append(jj[mask, :].tolist())
-    return output
+    return _read_parent_bond(form, item, "group", indices, "inner_bonded_atom_pairs")
 
 
 @arg_digest(form=form)
@@ -10420,33 +10266,25 @@ def get_total_n_bonds_from_group(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_inner_bonds_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting n inner bonds from group in form molsysmt.MolSys.
-
+    """Counting internal bonds for selected groups.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source group positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of int
+        Both endpoints must belong to the same parent.
 
     .. versionadded:: 1.0.0
     """
-    inner_bond_indices = get_inner_bond_index_from_group(
-        item, indices=indices, skip_digestion=True
-    )
-    output = [len(ii) for ii in inner_bond_indices]
-    del inner_bond_indices
-    return output
+    return _read_parent_bond(form, item, "group", indices, "n_inner_bonds")
 
 
 @arg_digest(form=form)
@@ -10488,314 +10326,188 @@ def get_total_n_inner_bonds_from_group(item, indices="all", skip_digestion=False
 
 @arg_digest(form=form)
 def get_bond_index_from_molecule(item, indices="all", skip_digestion=False):
-    """
-    Getting bond index from molecule in form molsysmt.MolSys.
-
+    """Getting incident bond indices for selected molecules.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source molecule positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Source bond positions touching each parent, in source order.
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_molecule = get_atom_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-    output = []
-    for jj in atom_indices_from_molecule:
-        if len(jj):
-            output.append(
-                sorted(
-                    set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-                )
-            )
-        else:
-            output.append([])
-    del atom_indices_from_molecule, bond_indices_from_atom
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "bond_index")
 
 
 @arg_digest(form=form)
 def get_bond_type_from_molecule(item, indices="all", skip_digestion=False):
-    """
-    Getting bond type from molecule in form molsysmt.MolSys.
-
+    """Getting incident bond types for selected molecules.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source molecule positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists
+        Types follow the bond-axis getter, in source order.
 
     .. versionadded:: 1.0.0
     """
-    bond_type = get_bond_type_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_type[jj] for jj in ii]
-        output.append(aux_vals)
-    del bond_type, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "bond_type")
 
 
 @arg_digest(form=form)
 def get_bond_order_from_molecule(item, indices="all", skip_digestion=False):
-    """
-    Getting bond order from molecule in form molsysmt.MolSys.
-
+    """Getting incident bond orders for selected molecules.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source molecule positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists
+        Orders follow the bond-axis getter, including missing entries.
 
     .. versionadded:: 1.0.0
     """
-    bond_order = get_bond_order_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_order[jj] for jj in ii]
-        output.append(aux_vals)
-    del bond_order, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "bond_order")
 
 
 @arg_digest(form=form)
 def get_bonded_atoms_from_molecule(item, indices="all", skip_digestion=False):
-    """
-    Getting bonded atoms from molecule in form molsysmt.MolSys.
-
+    """Getting atoms in incident bonds for selected molecules.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source molecule positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Sorted unique endpoints, including neighbors outside the parent.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals))))
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "bonded_atoms")
 
 
 @arg_digest(form=form)
 def get_bonded_atom_pairs_from_molecule(item, indices="all", skip_digestion=False):
-    """
-    Getting bonded atom pairs from molecule in form molsysmt.MolSys.
-
+    """Getting incident bond endpoints for selected molecules.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source molecule positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of pairs
+        Atom index pairs follow the original bond axis, including crossing edges.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(aux_vals)
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "bonded_atom_pairs")
 
 
 @arg_digest(form=form)
 def get_inner_bond_index_from_molecule(item, indices="all", skip_digestion=False):
-    """
-    Getting inner bond index from molecule in form molsysmt.MolSys.
-
+    """Getting internal bond indices for selected molecules.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source molecule positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Source positions of bonds with both endpoints in the parent.
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_molecule = get_atom_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-    output = []
-    for jj in atom_indices_from_molecule:
-        aux = sorted(
-            set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-        )
-        if len(aux):
-            pairs = np.array([bonded_atom_pairs[ii] for ii in aux])
-            mask = np.isin(pairs[:, 0], jj) & np.isin(pairs[:, 1], jj)
-            aux = list(compress(aux, mask))
-        else:
-            aux = []
-        output.append(aux)
-    del atom_indices_from_molecule, bonded_atom_pairs, bond_indices_from_atom
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "inner_bond_index")
 
 
 @arg_digest(form=form)
 def get_inner_bonded_atoms_from_molecule(item, indices="all", skip_digestion=False):
-    """
-    Getting inner bonded atoms from molecule in form molsysmt.MolSys.
-
+    """Getting atoms in internal bonds for selected molecules.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source molecule positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Sorted unique endpoints of bonds entirely within each parent.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-    atom_indices = get_atom_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-    output = []
-    for ii, jj in zip(bond_indices, atom_indices):
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals)).intersection(set(jj))))
-    del bonded_atom_pairs, bond_indices, atom_indices, aux_vals, ii, jj
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "inner_bonded_atoms")
 
 
 @arg_digest(form=form)
 def get_inner_bonded_atom_pairs_from_molecule(
     item, indices="all", skip_digestion=False
 ):
-    """
-    Getting inner bonded atom pairs from molecule in form molsysmt.MolSys.
-
+    """Getting internal bond endpoints for selected molecules.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source molecule positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of pairs
+        Each pair has both atoms in the same parent. Pairs follow source order.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-    if indices == "all":
-        output = bonded_atom_pairs
-    else:
-        atom_indices = get_atom_index_from_molecule(
-            item, indices=indices, skip_digestion=True
-        )
-        output = []
-        for ii, jj in zip(atom_indices, bonded_atom_pairs):
-            if len(jj) == 0:
-                output.append([])
-            else:
-                jj = np.array(jj)
-                mask = np.isin(jj[:, 0], ii) | np.isin(jj[:, 1], ii)
-                output.append(jj[mask, :].tolist())
-    return output
+    return _read_parent_bond(form, item, "molecule", indices, "inner_bonded_atom_pairs")
 
 
 @arg_digest(form=form)
@@ -10901,312 +10613,186 @@ def get_total_n_inner_bonds_from_molecule(item, indices="all", skip_digestion=Fa
 
 @arg_digest(form=form)
 def get_bond_index_from_entity(item, indices="all", skip_digestion=False):
-    """
-    Getting bond index from entity in form molsysmt.MolSys.
-
+    """Getting incident bond indices for selected entities.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source entity positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Source bond positions touching each parent, in source order.
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_entity = get_atom_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-    output = []
-    for jj in atom_indices_from_entity:
-        if len(jj):
-            output.append(
-                sorted(
-                    set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-                )
-            )
-        else:
-            output.append([])
-    del atom_indices_from_entity, bond_indices_from_atom
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "bond_index")
 
 
 @arg_digest(form=form)
 def get_bond_type_from_entity(item, indices="all", skip_digestion=False):
-    """
-    Getting bond type from entity in form molsysmt.MolSys.
-
+    """Getting incident bond types for selected entities.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source entity positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists
+        Types follow the bond-axis getter, in source order.
 
     .. versionadded:: 1.0.0
     """
-    bond_type = get_bond_type_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_type[jj] for jj in ii]
-        output.append(aux_vals)
-    del bond_type, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "bond_type")
 
 
 @arg_digest(form=form)
 def get_bond_order_from_entity(item, indices="all", skip_digestion=False):
-    """
-    Getting bond order from entity in form molsysmt.MolSys.
-
+    """Getting incident bond orders for selected entities.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source entity positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists
+        Orders follow the bond-axis getter, including missing entries.
 
     .. versionadded:: 1.0.0
     """
-    bond_order = get_bond_order_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_order[jj] for jj in ii]
-        output.append(aux_vals)
-    del bond_order, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "bond_order")
 
 
 @arg_digest(form=form)
 def get_bonded_atoms_from_entity(item, indices="all", skip_digestion=False):
-    """
-    Getting bonded atoms from entity in form molsysmt.MolSys.
-
+    """Getting atoms in incident bonds for selected entities.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source entity positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Sorted unique endpoints, including neighbors outside the parent.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals))))
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "bonded_atoms")
 
 
 @arg_digest(form=form)
 def get_bonded_atom_pairs_from_entity(item, indices="all", skip_digestion=False):
-    """
-    Getting bonded atom pairs from entity in form molsysmt.MolSys.
-
+    """Getting incident bond endpoints for selected entities.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source entity positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of pairs
+        Atom index pairs follow the original bond axis, including crossing edges.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(aux_vals)
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "bonded_atom_pairs")
 
 
 @arg_digest(form=form)
 def get_inner_bond_index_from_entity(item, indices="all", skip_digestion=False):
-    """
-    Getting inner bond index from entity in form molsysmt.MolSys.
-
+    """Getting internal bond indices for selected entities.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source entity positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Source positions of bonds with both endpoints in the parent.
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_entity = get_atom_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-    output = []
-    for jj in atom_indices_from_entity:
-        aux = sorted(
-            set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-        )
-        if len(aux):
-            pairs = np.array([bonded_atom_pairs[ii] for ii in aux])
-            mask = np.isin(pairs[:, 0], jj) & np.isin(pairs[:, 1], jj)
-            aux = list(compress(aux, mask))
-        else:
-            aux = []
-        output.append(aux)
-    del atom_indices_from_entity, bonded_atom_pairs, bond_indices_from_atom
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "inner_bond_index")
 
 
 @arg_digest(form=form)
 def get_inner_bonded_atoms_from_entity(item, indices="all", skip_digestion=False):
-    """
-    Getting inner bonded atoms from entity in form molsysmt.MolSys.
-
+    """Getting atoms in internal bonds for selected entities.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source entity positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Sorted unique endpoints of bonds entirely within each parent.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-    atom_indices = get_atom_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-    output = []
-    for ii, jj in zip(bond_indices, atom_indices):
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals)).intersection(set(jj))))
-    del bonded_atom_pairs, bond_indices, atom_indices, aux_vals, ii, jj
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "inner_bonded_atoms")
 
 
 @arg_digest(form=form)
 def get_inner_bonded_atom_pairs_from_entity(item, indices="all", skip_digestion=False):
-    """
-    Getting inner bonded atom pairs from entity in form molsysmt.MolSys.
-
+    """Getting internal bond endpoints for selected entities.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source entity positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of pairs
+        Each pair has both atoms in the same parent. Pairs follow source order.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-    if indices == "all":
-        output = bonded_atom_pairs
-    else:
-        atom_indices = get_atom_index_from_entity(
-            item, indices=indices, skip_digestion=True
-        )
-        output = []
-        for ii, jj in zip(atom_indices, bonded_atom_pairs):
-            if len(jj) == 0:
-                output.append([])
-            else:
-                jj = np.array(jj)
-                mask = np.isin(jj[:, 0], ii) | np.isin(jj[:, 1], ii)
-                output.append(jj[mask, :].tolist())
-    return output
+    return _read_parent_bond(form, item, "entity", indices, "inner_bonded_atom_pairs")
 
 
 @arg_digest(form=form)
@@ -11312,314 +10898,190 @@ def get_total_n_inner_bonds_from_entity(item, indices="all", skip_digestion=Fals
 
 @arg_digest(form=form)
 def get_bond_index_from_component(item, indices="all", skip_digestion=False):
-    """
-    Getting bond index from component in form molsysmt.MolSys.
-
+    """Getting incident bond indices for selected components.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source component positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Source bond positions touching each parent, in source order.
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_component = get_atom_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-    output = []
-    for jj in atom_indices_from_component:
-        if len(jj):
-            output.append(
-                sorted(
-                    set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-                )
-            )
-        else:
-            output.append([])
-    del atom_indices_from_component, bond_indices_from_atom
-    return output
+    return _read_parent_bond(form, item, "component", indices, "bond_index")
 
 
 @arg_digest(form=form)
 def get_bond_type_from_component(item, indices="all", skip_digestion=False):
-    """
-    Getting bond type from component in form molsysmt.MolSys.
-
+    """Getting incident bond types for selected components.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source component positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists
+        Types follow the bond-axis getter, in source order.
 
     .. versionadded:: 1.0.0
     """
-    bond_type = get_bond_type_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_type[jj] for jj in ii]
-        output.append(aux_vals)
-    del bond_type, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "component", indices, "bond_type")
 
 
 @arg_digest(form=form)
 def get_bond_order_from_component(item, indices="all", skip_digestion=False):
-    """
-    Getting bond order from component in form molsysmt.MolSys.
-
+    """Getting incident bond orders for selected components.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source component positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists
+        Orders follow the bond-axis getter, including missing entries.
 
     .. versionadded:: 1.0.0
     """
-    bond_order = get_bond_order_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_order[jj] for jj in ii]
-        output.append(aux_vals)
-    del bond_order, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "component", indices, "bond_order")
 
 
 @arg_digest(form=form)
 def get_bonded_atoms_from_component(item, indices="all", skip_digestion=False):
-    """
-    Getting bonded atoms from component in form molsysmt.MolSys.
-
+    """Getting atoms in incident bonds for selected components.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source component positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Sorted unique endpoints, including neighbors outside the parent.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals))))
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "component", indices, "bonded_atoms")
 
 
 @arg_digest(form=form)
 def get_bonded_atom_pairs_from_component(item, indices="all", skip_digestion=False):
-    """
-    Getting bonded atom pairs from component in form molsysmt.MolSys.
-
+    """Getting incident bond endpoints for selected components.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source component positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of pairs
+        Atom index pairs follow the original bond axis, including crossing edges.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(aux_vals)
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "component", indices, "bonded_atom_pairs")
 
 
 @arg_digest(form=form)
 def get_inner_bond_index_from_component(item, indices="all", skip_digestion=False):
-    """
-    Getting inner bond index from component in form molsysmt.MolSys.
-
+    """Getting internal bond indices for selected components.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source component positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Source positions of bonds with both endpoints in the parent.
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_component = get_atom_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-    output = []
-    for jj in atom_indices_from_component:
-        aux = sorted(
-            set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-        )
-        if len(aux):
-            pairs = np.array([bonded_atom_pairs[ii] for ii in aux])
-            mask = np.isin(pairs[:, 0], jj) & np.isin(pairs[:, 1], jj)
-            aux = list(compress(aux, mask))
-        else:
-            aux = []
-        output.append(aux)
-    del atom_indices_from_component, bonded_atom_pairs, bond_indices_from_atom
-    return output
+    return _read_parent_bond(form, item, "component", indices, "inner_bond_index")
 
 
 @arg_digest(form=form)
 def get_inner_bonded_atoms_from_component(item, indices="all", skip_digestion=False):
-    """
-    Getting inner bonded atoms from component in form molsysmt.MolSys.
-
+    """Getting atoms in internal bonds for selected components.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source component positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Sorted unique endpoints of bonds entirely within each parent.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    atom_indices = get_atom_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    output = []
-    for ii, jj in zip(bond_indices, atom_indices):
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals)).intersection(set(jj))))
-    del bonded_atom_pairs, bond_indices, atom_indices, aux_vals, ii, jj
-    return output
+    return _read_parent_bond(form, item, "component", indices, "inner_bonded_atoms")
 
 
 @arg_digest(form=form)
 def get_inner_bonded_atom_pairs_from_component(
     item, indices="all", skip_digestion=False
 ):
-    """
-    Getting inner bonded atom pairs from component in form molsysmt.MolSys.
-
+    """Getting internal bond endpoints for selected components.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source component positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of pairs
+        Each pair has both atoms in the same parent. Pairs follow source order.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_component(
-        item, indices=indices, skip_digestion=True
+    return _read_parent_bond(
+        form, item, "component", indices, "inner_bonded_atom_pairs"
     )
-    if indices == "all":
-        output = bonded_atom_pairs
-    else:
-        atom_indices = get_atom_index_from_component(
-            item, indices=indices, skip_digestion=True
-        )
-        output = []
-        for ii, jj in zip(atom_indices, bonded_atom_pairs):
-            if len(jj) == 0:
-                output.append([])
-            else:
-                jj = np.array(jj)
-                mask = np.isin(jj[:, 0], ii) | np.isin(jj[:, 1], ii)
-                output.append(jj[mask, :].tolist())
-    return output
 
 
 @arg_digest(form=form)
@@ -12233,300 +11695,186 @@ def get_total_n_rnas_from_component(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_bond_index_from_chain(item, indices="all", skip_digestion=False):
-    """
-    Getting bond index from chain in form molsysmt.MolSys.
-
+    """Getting incident bond indices for selected chains.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source chain positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Source bond positions touching each parent, in source order.
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_chain = get_atom_index_from_chain(
-        item, indices=indices, skip_digestion=True
-    )
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-    output = []
-    for jj in atom_indices_from_chain:
-        if len(jj):
-            output.append(
-                sorted(
-                    set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-                )
-            )
-        else:
-            output.append([])
-    del atom_indices_from_chain, bond_indices_from_atom
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "bond_index")
 
 
 @arg_digest(form=form)
 def get_bond_type_from_chain(item, indices="all", skip_digestion=False):
-    """
-    Getting bond type from chain in form molsysmt.MolSys.
-
+    """Getting incident bond types for selected chains.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source chain positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists
+        Types follow the bond-axis getter, in source order.
 
     .. versionadded:: 1.0.0
     """
-    bond_type = get_bond_type_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_chain(item, indices=indices, skip_digestion=True)
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_type[jj] for jj in ii]
-        output.append(aux_vals)
-    del bond_type, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "bond_type")
 
 
 @arg_digest(form=form)
 def get_bond_order_from_chain(item, indices="all", skip_digestion=False):
-    """
-    Getting bond order from chain in form molsysmt.MolSys.
-
+    """Getting incident bond orders for selected chains.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source chain positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists
+        Orders follow the bond-axis getter, including missing entries.
 
     .. versionadded:: 1.0.0
     """
-    bond_order = get_bond_order_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_chain(item, indices=indices, skip_digestion=True)
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bond_order[jj] for jj in ii]
-        output.append(aux_vals)
-    del bond_order, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "bond_order")
 
 
 @arg_digest(form=form)
 def get_bonded_atoms_from_chain(item, indices="all", skip_digestion=False):
-    """
-    Getting bonded atoms from chain in form molsysmt.MolSys.
-
+    """Getting atoms in incident bonds for selected chains.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source chain positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Sorted unique endpoints, including neighbors outside the parent.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_chain(item, indices=indices, skip_digestion=True)
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals))))
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "bonded_atoms")
 
 
 @arg_digest(form=form)
 def get_bonded_atom_pairs_from_chain(item, indices="all", skip_digestion=False):
-    """
-    Getting bonded atom pairs from chain in form molsysmt.MolSys.
-
+    """Getting incident bond endpoints for selected chains.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source chain positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of pairs
+        Atom index pairs follow the original bond axis, including crossing edges.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_chain(item, indices=indices, skip_digestion=True)
-    output = []
-    for ii in bond_indices:
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(aux_vals)
-    del bonded_atom_pairs, bond_indices, aux_vals, ii
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "bonded_atom_pairs")
 
 
 @arg_digest(form=form)
 def get_inner_bond_index_from_chain(item, indices="all", skip_digestion=False):
-    """
-    Getting inner bond index from chain in form molsysmt.MolSys.
-
+    """Getting internal bond indices for selected chains.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source chain positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Source positions of bonds with both endpoints in the parent.
 
     .. versionadded:: 1.0.0
     """
-    atom_indices_from_chain = get_atom_index_from_chain(
-        item, indices=indices, skip_digestion=True
-    )
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices_from_atom = get_bond_index_from_atom(
-        item, indices="all", skip_digestion=True
-    )
-    output = []
-    for jj in atom_indices_from_chain:
-        aux = sorted(
-            set(chain.from_iterable([bond_indices_from_atom[ii] for ii in jj]))
-        )
-        if len(aux):
-            pairs = np.array([bonded_atom_pairs[ii] for ii in aux])
-            mask = np.isin(pairs[:, 0], jj) & np.isin(pairs[:, 1], jj)
-            aux = list(compress(aux, mask))
-        else:
-            aux = []
-        output.append(aux)
-    del atom_indices_from_chain, bonded_atom_pairs, bond_indices_from_atom
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "inner_bond_index")
 
 
 @arg_digest(form=form)
 def get_inner_bonded_atoms_from_chain(item, indices="all", skip_digestion=False):
-    """
-    Getting inner bonded atoms from chain in form molsysmt.MolSys.
-
+    """Getting atoms in internal bonds for selected chains.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source chain positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of int
+        Sorted unique endpoints of bonds entirely within each parent.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
-    bond_indices = get_bond_index_from_chain(item, indices=indices, skip_digestion=True)
-    atom_indices = get_atom_index_from_chain(item, indices=indices, skip_digestion=True)
-    output = []
-    for ii, jj in zip(bond_indices, atom_indices):
-        aux_vals = [bonded_atom_pairs[jj] for jj in ii]
-        output.append(sorted(set(chain.from_iterable(aux_vals)).intersection(set(jj))))
-    del bonded_atom_pairs, bond_indices, atom_indices, aux_vals, ii, jj
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "inner_bonded_atoms")
 
 
 @arg_digest(form=form)
 def get_inner_bonded_atom_pairs_from_chain(item, indices="all", skip_digestion=False):
-    """
-    Getting inner bonded atom pairs from chain in form molsysmt.MolSys.
-
+    """Getting internal bond endpoints for selected chains.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        Source of atom membership and connectivity.
+    indices : list of int or 'all', default='all'
+        Source chain positions in output order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of lists of pairs
+        Each pair has both atoms in the same parent. Pairs follow source order.
 
     .. versionadded:: 1.0.0
     """
-    bonded_atom_pairs = get_bonded_atom_pairs_from_chain(
-        item, indices=indices, skip_digestion=True
-    )
-    if indices == "all":
-        output = bonded_atom_pairs
-    else:
-        atom_indices = get_atom_index_from_chain(
-            item, indices=indices, skip_digestion=True
-        )
-        output = []
-        for ii, jj in zip(atom_indices, bonded_atom_pairs):
-            if len(jj) == 0:
-                output.append([])
-            else:
-                jj = np.array(jj)
-                mask = np.isin(jj[:, 0], ii) | np.isin(jj[:, 1], ii)
-                output.append(jj[mask, :].tolist())
-    return output
+    return _read_parent_bond(form, item, "chain", indices, "inner_bonded_atom_pairs")
 
 
 @arg_digest(form=form)

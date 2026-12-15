@@ -114,3 +114,54 @@ def test_get_reads_rich_builder_state_without_materializing_molsys(
         puw.get_value(msm.get(builder, total_energy=True), to_unit="kJ/mol"),
         [-1.0],
     )
+
+
+def test_builder_parent_bonds_match_the_constructed_and_reopened_system(
+    molsys_builder_complete, tmp_path, monkeypatch
+):
+    builder = molsys_builder_complete
+    builder.add_bond(1, 2, bond_order=1)
+    system = builder.build()
+    path = str(tmp_path / "parent-bonds.h5msm")
+    msm.convert(system, to_form="file:h5msm", output_filename=path)
+
+    def unexpected_build(*args, **kwargs):
+        raise AssertionError("Reading bond annotations must not build the system")
+
+    monkeypatch.setattr(type(builder), "build", unexpected_build)
+    attributes = dict(
+        bond_index=True,
+        inner_bond_index=True,
+        n_bonds=True,
+        n_inner_bonds=True,
+        bond_order=True,
+        bond_type=True,
+        bonded_atoms=True,
+        inner_bonded_atoms=True,
+        bonded_atom_pairs=True,
+        inner_bonded_atom_pairs=True,
+    )
+    # build() reconstructs missing component membership on a copy. A direct
+    # read must respect the builder's stored component inventory until the
+    # caller explicitly reconstructs it.
+    assert builder.get(element="component", atom_index=True, bond_index=True) == [
+        [],
+        [],
+    ]
+    assert system.get(element="component", bond_index=True) == [[0, 1]]
+    builder.chemical_states.rebuild_components(topology=builder.topology)
+    for element in ("group", "chain", "molecule", "entity", "component"):
+        options = dict(element=element, output_type="dictionary", **attributes)
+        expected = msm.get(system, **options)
+        assert msm.get(builder, **options) == expected
+        assert builder.get(**options) == expected
+
+    for source in [builder, system, path]:
+        assert msm.get(
+            source,
+            element="group",
+            selection=[1, 0, 1],
+            n_bonds=True,
+            inner_bonded_atom_pairs=True,
+            bond_order=True,
+        ) == [[1, 2, 1], [[], [[0, 1]], []], [[1], [None, 1], [1]]]

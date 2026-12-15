@@ -13,14 +13,7 @@ Components: 4 (each disconnected fragment = one component)
 Bonds  : 9  (backbone + sidechain of ALA-GLY dipeptide)
 Bonded atoms: 10 (atoms 0-9, the ALA+GLY atoms; waters/ion have no bonds)
 
-Not-implemented note
---------------------
-Bond-related queries *from group/component/molecule/entity/chain* (e.g.,
-get_bond_index_from_group, get_bonded_atoms_from_molecule, …) raise
-NotImplementedMethodError in the current mdtraj_Topology adapter because
-mdtraj does not store per-residue or per-chain bond bookkeeping.
-These functions are intentionally excluded from the parametrized tests below
-to reflect the form's documented capability boundary.
+Parent bond projections are checked in tests/form/test_parent_bond_queries.py.
 
 get_chain_name_from_chain returns None (mdtraj does not store chain names).
 """
@@ -283,7 +276,6 @@ def test_atom_total_count(topo, func_name, expected):
 
 # ---------------------------------------------------------------------------
 # Group-level attribute arrays — list of length N_GROUPS
-# Note: bond-related from_group functions raise NotImplementedMethodError
 # ---------------------------------------------------------------------------
 
 
@@ -369,7 +361,6 @@ def test_group_total_count(topo, func_name, expected):
 
 # ---------------------------------------------------------------------------
 # Molecule-level attribute arrays — list of length N_MOLECULES
-# Note: bond-related from_molecule functions raise NotImplementedMethodError
 # ---------------------------------------------------------------------------
 
 
@@ -453,7 +444,6 @@ def test_molecule_total_count(topo, func_name, expected):
 
 # ---------------------------------------------------------------------------
 # Entity-level attribute arrays — list of length N_ENTITIES
-# Note: bond-related from_entity functions raise NotImplementedMethodError
 # ---------------------------------------------------------------------------
 
 
@@ -537,7 +527,6 @@ def test_entity_total_count(topo, func_name, expected):
 
 # ---------------------------------------------------------------------------
 # Component-level attribute arrays — list of length N_COMPONENTS
-# Note: bond-related from_component functions raise NotImplementedMethodError
 # ---------------------------------------------------------------------------
 
 
@@ -611,7 +600,6 @@ def test_component_total_count(topo, func_name, expected):
 
 # ---------------------------------------------------------------------------
 # Chain-level attribute arrays — list of length N_CHAINS
-# Note: bond-related from_chain functions raise NotImplementedMethodError
 # Note: get_chain_name_from_chain returns None (mdtraj has no chain names)
 # ---------------------------------------------------------------------------
 
@@ -694,7 +682,6 @@ def test_chain_total_count(topo, func_name, expected):
 
 # ---------------------------------------------------------------------------
 # Bond-level attribute arrays — list of length N_BONDS
-# Note: get_bond_order_from_bond, get_bond_type_from_bond not implemented
 # ---------------------------------------------------------------------------
 
 

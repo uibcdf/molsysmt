@@ -142,8 +142,9 @@ def get(
       energy, and kinetic energy series. Total energy is returned only when both
       energy components are present. OpenMM Context and Simulation objects expose
       temperature only when their integrator defines it.
-    - Native Topology and MolSys objects resolve state-dependent atom chemistry,
-      components, and bonds from ``chemical_state``. The default uses the
+    - Native MolSys objects resolve state-dependent atom chemistry,
+      components and bonds from ``chemical_state``. Topology supplies stable
+      membership and ChemicalStates supplies edges. The default uses the
       reference-state rules. Access is rejected when multiple states exist
       without a reference and no explicit index is supplied.
     - A partial native MolSys without topology can still expose its atom count,
@@ -181,6 +182,16 @@ def get(
     - With ``element='group'``, ``n_bonds`` counts distinct bonds incident on
       each selected group in the selected chemical state. An internal bond
       contributes once; a bond between groups contributes once to each group.
+    - For groups, components, molecules, entities and chains, bond fields
+      return one row per requested parent in source selection order. An
+      internal edge has both endpoints in the same row. Use
+      ``inner_bonded_atom_pairs`` to exclude crossing edges, even when both
+      parents are selected. The entire system has ``n_inner_bonds == n_bonds``.
+    - Grouped ``bond_order`` and ``bond_type`` follow the incident bond indices.
+      Request ``element='bond'`` for flat source annotations. OpenMM and
+      MDTraj return their provider labels, including missing entries.
+      Native bond types describe chemical relationships and conversion can
+      reorder bonds. Match by endpoints when comparing different forms.
     - Form-independent attributes such as box lengths, angles, shape, and volume
       are derived from the box matrix when the source form exposes that matrix
       but does not implement a dedicated getter.
@@ -452,6 +463,38 @@ def _get(
                 syntax=syntax,
                 skip_digestion=True,
             )
+
+    # A topology conversion may reorder bonds or translate their type labels.
+    if _native is None and len(molecular_system) == 1:
+        adapter = _dict_modules[form[0]]
+        read_bonds = getattr(adapter, "_get_bond_fields", None)
+        if read_bonds is not None:
+            fields = read_bonds(
+                adapter, molecular_system[0], element, indices, in_attributes
+            )
+            if fields:
+                # Resolve additional metadata with the original provider and
+                # the same selected rows. The mask has already been applied.
+                remaining = {k: True for k in in_attributes if k not in fields}
+                if remaining:
+                    fields.update(
+                        query(
+                            molecular_system,
+                            element=element,
+                            selection=indices,
+                            structure_indices=structure_indices,
+                            chemical_state=chemical_state,
+                            syntax=syntax,
+                            get_missing_bonds=get_missing_bonds,
+                            output_type="dictionary",
+                            skip_digestion=True,
+                            **remaining,
+                        )
+                    )
+                if output_type == "dictionary":
+                    return {name: fields[name] for name in in_attributes}
+                output = [fields[name] for name in in_attributes]
+                return output[0] if len(output) == 1 else output
 
     # A single provider may resolve a system query on the selected source
     # rows before an ordinary pipe materializes the complete trajectory.
@@ -753,7 +796,10 @@ def _group_attributes_by_element(element, selection, in_attributes):
         if atom_selection_from_system and "atom" in supported_elements:
             target_element = "atom"
         elif supported_elements and element not in supported_elements:
-            if len(supported_elements) == 1:
+            if attribute in ("bond_order", "bond_type"):
+                # Keep the original flat bond view for system and atom requests.
+                target_element = "bond"
+            elif len(supported_elements) == 1:
                 target_element = supported_elements[0]
 
         output.setdefault(target_element, []).append(attribute)

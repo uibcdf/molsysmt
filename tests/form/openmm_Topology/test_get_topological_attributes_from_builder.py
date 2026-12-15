@@ -21,8 +21,7 @@ Differences from mdtraj_Topology adapter
   not a per-group list.
 - get_n_chains_from_component → scalar unique count, not a per-component list.
 - All get_chain_name_from_* return None (openmm.Topology has no chain names).
-- Bond-related queries from group/component/molecule/entity/chain raise
-  NotImplementedMethodError (same as mdtraj_Topology).
+- Parent bond projections are covered in tests/form/test_parent_bond_queries.py.
 """
 
 import pytest
@@ -288,7 +287,6 @@ def test_atom_total_count(topo, func_name, expected):
 # Group-level attribute arrays — list of length N_GROUPS
 # Note: get_n_components_from_group, get_n_chains_from_group return scalars
 #       (unique counts) in openmm.Topology, not per-group lists.
-# Note: bond-related from_group functions raise NotImplementedMethodError
 # ---------------------------------------------------------------------------
 
 
@@ -375,7 +373,6 @@ def test_group_total_count(topo, func_name, expected):
 
 # ---------------------------------------------------------------------------
 # Molecule-level attribute arrays — list of length N_MOLECULES
-# Note: bond-related from_molecule functions raise NotImplementedMethodError
 # ---------------------------------------------------------------------------
 
 
@@ -464,7 +461,6 @@ def test_molecule_total_count(topo, func_name, expected):
 
 # ---------------------------------------------------------------------------
 # Entity-level attribute arrays — list of length N_ENTITIES
-# Note: bond-related from_entity functions raise NotImplementedMethodError
 # ---------------------------------------------------------------------------
 
 
@@ -555,7 +551,6 @@ def test_entity_total_count(topo, func_name, expected):
 # Component-level attribute arrays — list of length N_COMPONENTS
 # Note: get_n_chains_from_component returns a scalar unique count in
 #       openmm.Topology, not a per-component list.
-# Note: bond-related from_component functions raise NotImplementedMethodError
 # ---------------------------------------------------------------------------
 
 
@@ -635,7 +630,6 @@ def test_component_total_count(topo, func_name, expected):
 
 # ---------------------------------------------------------------------------
 # Chain-level attribute arrays — list of length N_CHAINS
-# Note: bond-related from_chain functions raise NotImplementedMethodError
 # Note: get_chain_name_from_chain returns None (openmm has no chain names)
 # ---------------------------------------------------------------------------
 

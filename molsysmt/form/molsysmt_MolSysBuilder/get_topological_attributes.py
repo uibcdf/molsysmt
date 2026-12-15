@@ -4,6 +4,8 @@ import types
 import numpy as np
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt.form._bond_projection import FIELDS as _BOND_FIELDS
+from molsysmt.form._bond_projection import PARENTS as _BOND_PARENTS
 
 from ._delegated_getter import make_delegated_getter
 
@@ -2657,6 +2659,16 @@ for _name, _target in vars(_mixed_module).items():
         ("get_inner_bond_index_", "get_inner_bonded_atoms_", "get_n_inner_bonds_")
     ) and callable(_target):
         globals()[_name] = make_delegated_getter(_name, _target, "_query_view")
+
+
+# Parent incidence requires stable membership and state-local edges together.
+# Preserve any more specific builder getter already provided above.
+for _element in sorted(_BOND_PARENTS):
+    for _field in sorted(_BOND_FIELDS):
+        _name = f"get_{_field}_from_{_element}"
+        if _name not in globals():
+            _target = getattr(_mixed_module, _name)
+            globals()[_name] = make_delegated_getter(_name, _target, "_query_view")
 
 
 __all__ = [name for name in globals() if name.startswith("get_")]

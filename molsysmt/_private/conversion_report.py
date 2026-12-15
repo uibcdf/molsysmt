@@ -1622,7 +1622,43 @@ def build_conversion_report(
                 states.n_chemical_states == 1
                 or states.reference_chemical_state_index is not None
             ):
+                from molsysmt._private.variables import is_all
+
                 source_bonds = states._get_chemical_state_bonds()
+                if not is_all(selection):
+                    from molsysmt.basic import select
+
+                    retained = select(
+                        source_item,
+                        selection=selection,
+                        syntax=syntax,
+                        skip_digestion=True,
+                    )
+                    source_bonds = source_bonds.loc[
+                        source_bonds["atom1_index"].isin(retained)
+                        & source_bonds["atom2_index"].isin(retained)
+                    ]
+                # A getter on the final OpenMM topology cannot certify the
+                # PDB round trip. Verified poses recover supported annotations
+                # by endpoints, independently of the parser's bond order.
+                for field, reason in (
+                    (
+                        "bond_order",
+                        "PDBFixer can rebuild or reorder bonds. Recovery of individual orders requires verified atom correspondence and does not certify the original bond axis.",
+                    ),
+                    (
+                        "bond_type",
+                        "OpenMM bond labels do not preserve the native bond relationship field through PDBFixer.",
+                    ),
+                ):
+                    if field in source_bonds and source_bonds[field].notna().any():
+                        issues.append(
+                            ConversionIssue(
+                                attribute=field,
+                                kind="adapter_limitation",
+                                reason=reason,
+                            )
+                        )
                 if source_bonds.empty:
                     issues.append(
                         ConversionIssue(

@@ -20,8 +20,7 @@ to the openmm_Topology adapter:
 - get_n_components_from_group, get_n_chains_from_group → scalar unique count
 - get_n_chains_from_component → scalar unique count
 - All get_chain_name_from_* return None
-- Bond-related queries from group/component/molecule/entity/chain raise
-  NotImplementedMethodError
+- Parent bond projections are covered in tests/form/test_parent_bond_queries.py.
 
 Fixture: the Modeller is built by converting the MolSys to openmm.Topology, then
 wrapping it in openmm.app.Modeller with zero positions (topology-only tests do not

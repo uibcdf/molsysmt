@@ -1352,6 +1352,43 @@ Direct getters access existing evidence. The query takes no scientific
 decision and writes no new Recorda operation. Explicit snapshot conversions
 retain their [capture and ownership contract](#openmm-snapshots-and-runtime-ownership).
 
+### Bond queries on resident topologies
+
+The [parent projection](../molsysmt/form/_bond_projection.py) uses the
+provider's atom membership for groups, chains, components, molecules and
+entities. Each requested parent has a row, including empty or repeated
+positions. Its incident bonds have at least one endpoint in the row.
+Internal bonds have both endpoints in it. A bond between selected parents
+is incident on both and internal to neither. The whole system contains
+both endpoints of every stored edge. Empty input does not establish
+connectivity completeness.
+
+Keep the bond order of the source table when projecting indices, pairs
+and annotations. A joint engine query projects those fields before an
+ordinary conversion can sort the table. Check a conversion by matching
+atom endpoints through the atom map. The native and external molecule and
+entity partitions can differ, so inspect `atom_index` on both systems
+before comparing their grouped rows. The external adapters can derive
+membership from connectivity. Native molecule membership is stable.
+A chain is a declared label and may cross component boundaries.
+
+The OpenMM and MDTraj topology getters deliver the providers' bond labels,
+including missing labels. An aromatic label can coexist with an unknown
+order. Native `bond_type` describes a chemical relationship. Treat the
+[conversion rules](../molsysmt/form/_engine_bonds.py) separately from
+reading the original label. For direct atom counts the OpenMM adapter
+retains the scalar number of distinct incident or internal bonds and
+MDTraj retains a list of counts. Request a parent or system count for
+the same output shape across these adapters.
+
+The [PDBFixer audit](../tests/conversion_truth/test_native_bond_seam_adapters.py)
+checks selected native edges. PDB parsing can introduce or reorder edges.
+Verified atom correspondence allows recovery of supported individual
+orders. Strict preflight still flags the original bond axis and relationship
+annotations when supplied. The [conversion receipt](../tests/form/openmm_Simulation/test_runtime_exports.py)
+in Recorda reports the actual number of recovered annotations and
+parser-only bonds. Reading existing fields adds no scientific assignment.
+
 ### OpenMM snapshots and runtime ownership
 
 A Simulation or Context supplies native Structures from one call to

@@ -269,3 +269,34 @@ def test_h5msm_reader_restores_normalized_chemical_state_bonds(rich_molsys, tmp_
     ].tolist()
     assert restored_orders[0] == 1
     assert pd.isna(restored_orders[1])
+
+
+@pytest.mark.parametrize(
+    ("selection", "affected"),
+    [([0, 1], {"bond_order"}), ([0, 2], set()), ([2, 3], {"bond_type"})],
+)
+def test_pdbfixer_distinguishes_readable_labels_from_preservation(
+    rich_molsys, selection, affected
+):
+    pytest.importorskip("pdbfixer")
+    pose, report = msm.convert(
+        rich_molsys,
+        selection=selection,
+        to_form="pdbfixer.PDBFixer",
+        return_report=True,
+    )
+    assert {
+        issue.attribute
+        for issue in report.issues
+        if issue.attribute in {"bond_type", "bond_order"}
+    } == affected
+    pairs, orders, labels = msm.get(
+        pose, element="bond", bonded_atom_pairs=True, bond_order=True, bond_type=True
+    )
+    assert pairs == [[0, 1]]
+    if selection == [0, 1]:
+        from openmm import app
+
+        assert orders == [1] and labels == [app.Single]
+    else:
+        assert orders == [None] and labels == [None]

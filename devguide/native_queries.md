@@ -34,6 +34,24 @@ records. Unsupported/absent attributes follow the basic query contract; no
 additional hierarchy or chemical assignment is invented. A partial MolSys
 does not require topology for a system summary.
 
+## Incident and internal bonds
+
+Read parent membership from the native owner and pairs from the selected
+chemical state. For groups, components, molecules, entities and chains, each
+`bond_index` row contains the incident edges in stored order. The
+`inner_bond_index` row contains only edges with both endpoints in that
+parent. Counts, endpoint lists and pairs must refer to the same edges.
+Repeated or empty selections preserve their rows. Crossing edges do not
+become internal merely because both parents occur in the request.
+An explicit state leaves the reference index unchanged.
+
+MolSysBuilder reads the same fields using its borrowed query view. It
+does not finalize the system or reconstruct component membership while
+reading. A builder with no stored components returns empty component
+rows even when its construction result contains reconstructed components.
+Compare the same membership before testing parity. See the
+[engine comparison](forms_and_conversions.md#bond-queries-on-resident-topologies).
+
 ## Validation ownership
 
 Each native public method has an ArgDigest boundary and SMonitor signal. The

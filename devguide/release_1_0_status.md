@@ -3,11 +3,13 @@
 ## Resume from here
 
 The [attribute inventory](development_plan_0_24_0.md#getter-and-attribute-review-by-form)
-tracks 539 form/attribute pairs with partial element coverage and 142
+tracks 514 form/attribute pairs with partial element coverage and 132
 unadvertised candidates. Test them against provider data before changing
-declarations. The [first runtime gap](development_plan_0_24_0.md#first-reproducible-gap-in-the-getter-inventory)
-affects bond queries by group in both OpenMM and MDTraj and bond labels
-and orders in MDTraj. Recheck separate live OpenMM reads where concurrent state
+declarations. The [bond queries](forms_and_conversions.md#bond-queries-on-resident-topologies)
+now preserve source positions across joint and individual reads on the
+two engine topologies. Review formal charges and the remaining atom-level
+contracts next, especially count shapes and isolated atom rows. Recheck
+separate live OpenMM reads where concurrent state
 changes could mix measurements. The [joint query](forms_and_conversions.md#querying-live-and-resident-forms)
 now uses one snapshot for compatible fields and numeric selections.
 

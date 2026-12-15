@@ -427,7 +427,16 @@ add_attribute(
     runs_on_elements=True,
     topological=True,
     chemical_state=True,
-    get_from=["atom", "bond", "system"],
+    get_from=[
+        "atom",
+        "bond",
+        "system",
+        "group",
+        "component",
+        "molecule",
+        "entity",
+        "chain",
+    ],
 )
 
 ## bond_id
@@ -451,7 +460,7 @@ add_attribute(
     runs_on_elements=True,
     topological=True,
     chemical_state=True,
-    get_from=["bond"],
+    get_from=["bond", "group", "component", "molecule", "entity", "chain"],
     set_to="bond",
     domain="bond",
     dtype="string",
@@ -466,7 +475,7 @@ add_attribute(
     runs_on_elements=True,
     topological=True,
     chemical_state=True,
-    get_from=["bond"],
+    get_from=["bond", "group", "component", "molecule", "entity", "chain"],
     set_to="bond",
     domain="bond",
     dtype="UInt8",
@@ -580,7 +589,16 @@ add_attribute(
     runs_on_elements=True,
     topological=True,
     chemical_state=True,
-    get_from=["atom", "bond", "system"],
+    get_from=[
+        "atom",
+        "bond",
+        "system",
+        "group",
+        "component",
+        "molecule",
+        "entity",
+        "chain",
+    ],
     set_to="bond",
 )
 
@@ -592,7 +610,16 @@ add_attribute(
     runs_on_elements=True,
     topological=True,
     chemical_state=True,
-    get_from=["atom", "bond", "system"],
+    get_from=[
+        "atom",
+        "bond",
+        "system",
+        "group",
+        "component",
+        "molecule",
+        "entity",
+        "chain",
+    ],
     set_to="bond",
 )
 
@@ -604,7 +631,7 @@ add_attribute(
     runs_on_elements=True,
     topological=True,
     chemical_state=True,
-    get_from=["atom", "system"],
+    get_from=["atom", "system", "group", "component", "molecule", "entity", "chain"],
 )
 
 ## inner_bonded_atoms
@@ -615,7 +642,7 @@ add_attribute(
     runs_on_elements=True,
     topological=True,
     chemical_state=True,
-    get_from=["atom", "system"],
+    get_from=["atom", "system", "group", "component", "molecule", "entity", "chain"],
 )
 
 ## inner_bond_index
@@ -626,7 +653,7 @@ add_attribute(
     runs_on_elements=True,
     topological=True,
     chemical_state=True,
-    get_from=["atom", "system"],
+    get_from=["atom", "system", "group", "component", "molecule", "entity", "chain"],
 )
 
 ## n_atoms

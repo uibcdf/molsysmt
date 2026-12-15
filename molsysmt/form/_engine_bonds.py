@@ -61,6 +61,11 @@ def engine_bond(bond, provider, *, target):
     ), order
 
 
+def aromatic_label(label):
+    """Use the same explicit provider label for direct reads and native import."""
+    return str(label).lower() == "aromatic"
+
+
 def native_bond_fields(bonds):
     """Read order and type separately, preserving the provider's named amides."""
     names = [str(getattr(bond, "type", None)).lower() for bond in bonds]
@@ -70,7 +75,7 @@ def native_bond_fields(bonds):
             for bond in bonds
         ],
         bond_type=["covalent"] * len(bonds),
-        is_aromatic=[name == "aromatic" for name in names],
+        is_aromatic=[aromatic_label(name) for name in names],
         evidence=["explicit"] * len(bonds),
     )
     if "amide" in names:

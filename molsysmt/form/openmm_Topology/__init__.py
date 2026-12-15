@@ -10,6 +10,7 @@ piped_any_attribute = None
 bonds_are_explicit = True
 bonds_can_be_computed = False
 
+from .._bond_projection import engine_bulk as _get_bond_fields  # noqa: E402, F401
 from .is_form import is_form  # noqa: E402
 
 from .attributes import attributes  # noqa: E402

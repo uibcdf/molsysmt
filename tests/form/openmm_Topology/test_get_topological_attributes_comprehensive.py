@@ -31,8 +31,7 @@ openmm.Topology adapter notes (inherited from builder tests):
   - get_chain_name_from_* → None (openmm.Topology has no chain names)
   - get_n_components_from_group / get_n_chains_from_group → scalar unique count
   - get_n_chains_from_component → scalar unique count
-  - Bond-related queries from group/component/molecule/entity/chain raise
-    NotImplementedMethodError (not tested here)
+  - Parent bond projections are covered in tests/form/test_parent_bond_queries.py.
 """
 
 from pathlib import Path
