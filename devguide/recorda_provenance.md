@@ -228,7 +228,9 @@ resets. Request a report to retain sampled optimizer history separately.
 For `molecular_mechanics.get_non_bonded_partition_energies`, the
 `partition_energies` output captures the effective force settings,
 system, map and coordinate digests, coverage, totals and the digest of
-the full oriented report. Retain the matrices separately. An unsupported
+the full oriented report. With `return_cell_coverage=True`, the receipt
+sets `cell_coverage_requested` and the digest also covers the per-cell
+counts. Retain energy and count matrices separately. An unsupported
 model supplies null totals and a reason.
 
 For `molecular_mechanics.get_non_bonded_pair_parameters`, `requested_pairs`

@@ -17,7 +17,7 @@ molsys = msm.build.build_peptide("AceAlaNme")
 model = msm.third_party.openmm.build_parameterized_system(molsys, {})
 groups = msm.get(molsys, element="group", atom_index=True)
 evaluate = msm.molecular_mechanics.get_non_bonded_partition_energies
-report = evaluate(model, [groups[0], groups[1]], groups[2])
+report = evaluate(model, [groups[0], groups[1]], groups[2], return_cell_coverage=True)
 assert report["status"] == "evaluated"
 matrix = np.asarray(report["energies"]["total_kj_mol"])
 assert matrix.shape == (2, 1)
@@ -37,8 +37,25 @@ For an evaluated request, `coverage["n_pairs"]` equals the sum of
 `n_evaluated`, `n_outside_cutoff` and `n_excluded`. The evaluated count
 includes `n_modified`. The oriented lists `excluded_pairs` and
 `exception_pairs` refer only to the requested cross product.
-A zero cell is a measured result. An unevaluated report carries a reason,
-null energies and totals, and counts the whole request as unassessed.
+Use `return_cell_coverage=True` to distinguish three possible sources of
+zero energy. All pairs may be excluded, all ordinary pairs may lie at or
+beyond the cutoff, or evaluated terms may sum to zero. Each count matrix
+uses the energy axes. A cell can contain several kinds of pairs.
+
+```python
+counts = report["cell_coverage"]
+for name, values in counts.items():
+    assert np.sum(values) == report["coverage"][name]
+for i, group in enumerate(groups[:2]):
+    assert sum(counts[name][i][0] for name in (
+        "n_evaluated", "n_excluded", "n_outside_cutoff"
+    )) == len(group) * len(groups[2])
+```
+
+`n_modified` counts a subset of `n_evaluated`, including modified
+exceptions beyond the cutoff. The default call omits `cell_coverage`
+and allocates no count matrices. When requested on an unevaluated model,
+the field is `None`. Check `status` and `reason` before reading the result.
 
 One standard OpenMM NonbondedForce supplies Lorentz–Berthelot parameters
 for ordinary pairs. NoCutoff uses direct Coulomb interactions.

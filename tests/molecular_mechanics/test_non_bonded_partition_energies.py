@@ -200,6 +200,9 @@ def test_no_partial_sums_for_unsupported_or_singular_input(model, reason):
     assert report["reason"] == reason and report["status"] == "unevaluated"
     assert report["energies"] is report["totals"] is None
     assert report["coverage"]["n_unassessed"] == 1
+    detailed = energy(model, [0], [3], return_cell_coverage=True)
+    assert detailed.pop("cell_coverage") is None
+    assert detailed == report
 
 
 @pytest.mark.parametrize("bad", [None, np.zeros((1, 22, 3)), "ps", "nan"])
@@ -212,3 +215,79 @@ def test_reject_unusable_coordinates(model, bad):
     model["coordinates"] = bad
     with pytest.raises(msm.ArgumentError):
         energy(model, [0], [3])
+
+
+def test_zero_cells_and_bounded_recorda_receipt(model, tmp_path, monkeypatch):
+    from hashlib import sha256
+
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    order = _four_atoms(model)
+    _force(model).setParticleParameters(int(order[3]), 0, 0.4, 0)
+    axes = ([[0], [1]], [[2], [3]])
+    default = energy(model, *axes)
+    assert "cell_coverage" not in default
+    report, view = energy(model, *axes, return_cell_coverage=True, return_recorda=True)
+    assert report["energies"]["total_kj_mol"][0] == [0, 0]
+    assert report["energies"]["total_kj_mol"][1][0] == 0
+    assert report["cell_coverage"] == {
+        "n_evaluated": [[0, 1], [0, 1]],
+        "n_modified": [[0, 0], [0, 1]],
+        "n_outside_cutoff": [[0, 0], [1, 0]],
+        "n_excluded": [[1, 0], [0, 0]],
+    }
+    assert {k: v for k, v in report.items() if k != "cell_coverage"} == default
+    reopened = recorda.inspect_operation(view.journal_path, view.operation_id)
+    receipt = reopened.operations[0]["outputs"]["partition_energies"]
+    assert receipt["cell_coverage_requested"] is True
+    assert "cell_coverage" not in receipt
+    assert (
+        receipt["report_sha256"]
+        == sha256(
+            json.dumps(report, sort_keys=True, allow_nan=False).encode()
+        ).hexdigest()
+    )
+
+
+@pytest.mark.parametrize("cutoff", [False, True])
+def test_cell_counts_close_on_nonidentity_axes_across_tiles(model, cutoff, monkeypatch):
+    import importlib
+
+    module = importlib.import_module(
+        "molsysmt.molecular_mechanics.get_non_bonded_partition_energies"
+    )
+    _four_atoms(model)
+    if not cutoff:
+        _force(model).setNonbondedMethod(mm.NonbondedForce.NoCutoff)
+        _force(model).setUseSwitchingFunction(False)
+    a, b = [[1, 6, 0], [5]], [[4], [3, 2, 7]]
+    original = energy(model, a, b)
+    expected = [[energy(model, x, y)["coverage"] for y in b] for x in a]
+    monkeypatch.setattr(module, "_TILE", 2)
+    report = energy(model, a, b, return_cell_coverage=True)
+    reverse = energy(model, b, a, return_cell_coverage=True)
+    assert report["status"] == "evaluated"
+    assert report["coverage"] == original["coverage"]
+    counts = report["cell_coverage"]
+    for key, array in counts.items():
+        assert np.asarray(array).dtype.kind == "i"
+        assert np.sum(array) == report["coverage"][key]
+        assert array == np.asarray(reverse["cell_coverage"][key]).T.tolist()
+        assert array == [[cell[key] for cell in row] for row in expected]
+    for i, row in enumerate(a):
+        for j, col in enumerate(b):
+            assert sum(
+                counts[k][i][j]
+                for k in ("n_evaluated", "n_excluded", "n_outside_cutoff")
+            ) == len(row) * len(col)
+            assert counts["n_modified"][i][j] <= counts["n_evaluated"][i][j]
+    if not cutoff:
+        assert np.sum(counts["n_outside_cutoff"]) == 0
+
+
+def test_cell_counts_are_opt_in_and_strict(model):
+    with pytest.raises(msm.ArgumentError):
+        energy(model, [0], [1], return_cell_coverage=1)
+    assert energy(model, [0], [1], return_cell_coverage=False) == energy(
+        model, [0], [1]
+    )

@@ -92,9 +92,11 @@ pairs = msm.molecular_mechanics.get_non_bonded_pair_parameters(model, [[1, 0]])
 assert pairs["status"] == "evaluated"
 assert pairs["pairs"][0]["particle_indices"] == to_particle[[1, 0]].tolist()
 cross = msm.molecular_mechanics.get_non_bonded_partition_energies(
-    model, selection=[[0], [1]], selection_2=[2, 3]
+    model, selection=[[0], [1]], selection_2=[2, 3], return_cell_coverage=True
 )
 assert cross["status"] == "evaluated" and cross["shape"] == [2, 1]
+for name, counts in cross["cell_coverage"].items():
+    assert np.sum(counts) == cross["coverage"][name]
 for digest in ("system_sha256", "coordinates_nm_sha256", "atom_map_sha256"):
     assert check["observed"][digest] == cross[digest]
 np.testing.assert_allclose(sum(sum(row) for row in cross["energies"]["total_kj_mol"]),

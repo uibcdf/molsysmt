@@ -34,10 +34,13 @@ def _finish(report, reason=None):
                 "selection",
                 "selection_2",
                 "energies",
+                "cell_coverage",
                 "exception_pairs",
                 "excluded_pairs",
             )
         }
+        if "cell_coverage" in report:
+            facts["cell_coverage_requested"] = True
         record_execution(
             "partition_energies",
             **facts,
@@ -183,10 +186,23 @@ def _accumulate(report, xyz, parameters, axes, tiles, replacements):
     matrices = np.zeros((2, len(report["selection"]), len(report["selection_2"])))
     cutoff = report["recipe"]["cutoff_distance_nm"]
     n_normal = 0
+    evaluated_cells = None
+    if "cell_coverage" in report:
+        evaluated_cells = np.zeros(report["shape"], dtype=np.int64)
+        excluded_cells = np.zeros_like(evaluated_cells)
+        modified_cells = np.zeros_like(evaluated_cells)
+        # The tiles hold both kinds of exceptions. Subtract the modified
+        # ones below so only true exclusions remain.
+        for (u, v), pairs in tiles.items():
+            for i, j in pairs:
+                excluded_cells[rows[u * _TILE + i], cols[v * _TILE + j]] += 1
 
     def add(i, j, terms):
+        bins = (rows[i], cols[j])
         for matrix, term in zip(matrices, terms, strict=True):
-            np.add.at(matrix, (rows[i], cols[j]), term)
+            np.add.at(matrix, bins, term)
+        if evaluated_cells is not None:
+            np.add.at(evaluated_cells, bins, 1)
 
     for u in range(0, len(a), _TILE):
         x = xyz[a[u : u + _TILE]]
@@ -223,6 +239,9 @@ def _accumulate(report, xyz, parameters, axes, tiles, replacements):
         r = np.linalg.norm(xyz[a[i]] - xyz[b[j]], axis=1)
         # OpenMM exceptions bypass the cutoff, reaction field and LJ switch.
         add(i, j, _terms(r, np.array(q), np.array(s), np.array(e)))
+        if evaluated_cells is not None:
+            np.add.at(modified_cells, (rows[i], cols[j]), 1)
+            excluded_cells -= modified_cells
     keys = ("coulomb_kj_mol", "lennard_jones_kj_mol", "total_kj_mol")
     arrays = (*matrices, matrices[0] + matrices[1])
     if not all(np.isfinite(x).all() for x in arrays):
@@ -241,13 +260,29 @@ def _accumulate(report, xyz, parameters, axes, tiles, replacements):
         n_evaluated=evaluated,
         n_outside_cutoff=len(a) * len(b) - evaluated - excluded,
     )
+    if evaluated_cells is not None:
+        outside = np.multiply.outer(np.bincount(rows), np.bincount(cols))
+        outside -= evaluated_cells
+        outside -= excluded_cells
+        report["cell_coverage"] = dict(
+            n_evaluated=evaluated_cells.tolist(),
+            n_excluded=excluded_cells.tolist(),
+            n_outside_cutoff=outside.tolist(),
+            n_modified=modified_cells.tolist(),
+        )
 
 
 @recorded_call(_CALLER, "molecular_mechanics")
 @arg_digest(**DIGEST_OPTIONS)
 @dep_digest("openmm")
 def get_non_bonded_partition_energies(
-    model, selection, selection_2, *, return_recorda=False, skip_digestion=False
+    model,
+    selection,
+    selection_2,
+    *,
+    return_cell_coverage=False,
+    return_recorda=False,
+    skip_digestion=False,
 ):
     """Calculating crossed nonbonded energies between disjoint prepared atom partitions.
 
@@ -262,6 +297,9 @@ def get_non_bonded_partition_energies(
     selection_2 : list, tuple or numpy.ndarray
         Prepared atom indices for one column, or a sequence of columns.
         Atoms must be unique across both axes. Partition order is preserved.
+    return_cell_coverage : bool, default=False
+        Include integer pair counts per energy cell in ``cell_coverage``.
+        Omit the key by default. An unevaluated request returns None for it.
     return_recorda : bool, default=False
         Return the Recorda operation view alongside the scientific report.
     skip_digestion : bool, default=False
@@ -288,6 +326,11 @@ def get_non_bonded_partition_energies(
     Supports NoCutoff and CutoffNonPeriodic including reaction field and
     switched Lennard-Jones energies. Exceptions replace normal interactions
     even beyond the cutoff. All atom pairs contribute once to coverage.
+    In each cell, ``n_evaluated``, ``n_excluded`` and ``n_outside_cutoff``
+    sum to the product of the two partition sizes. Modified exceptions
+    contribute to both ``n_modified`` and ``n_evaluated``. A zero energy
+    may have a positive evaluated count. Ordinary pairs at the cutoff
+    count as outside. Counts have the same orientation as the energies.
     Unsupported force types, offsets and periodic methods are unevaluated.
     This is a fixed-geometry energy decomposition, without binding interpretation.
 
@@ -376,6 +419,8 @@ def get_non_bonded_partition_energies(
             n_outside_cutoff=None,
         ),
     )
+    if return_cell_coverage:
+        report["cell_coverage"] = None
     if inventory["status"] != "evaluated":
         return _finish(report, inventory["reason"])
     system = model["system"]

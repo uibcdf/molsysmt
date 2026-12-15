@@ -50,7 +50,16 @@ def _columns(selection_2, caller=None):
     return _axis(selection_2, caller, name="selection_2")
 
 
+def _cell_coverage(return_cell_coverage, caller=None):
+    if type(return_cell_coverage) is bool:
+        return return_cell_coverage
+    raise ArgumentError(
+        "return_cell_coverage", value=return_cell_coverage, caller=caller
+    )
+
+
 ARGUMENT_DIGESTERS = {
+    "return_cell_coverage": _cell_coverage,
     **{k: _PAIR_DIGESTERS[k] for k in ("model", "return_recorda", "skip_digestion")},
     "selection": _rows,
     "selection_2": _columns,
