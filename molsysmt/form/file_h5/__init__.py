@@ -2,6 +2,7 @@ form_name = "file:h5"
 form_type = "file"
 form_info = ["", ""]
 
+_system_vector_attributes = ("coordinates", "velocities")
 piped_topological_attribute = "mdtraj.Topology"
 piped_structural_attribute = None
 piped_any_attribute = None

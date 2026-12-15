@@ -29,6 +29,7 @@ attributes["entity_type"] = True
 attributes["coordinates"] = True
 attributes["box"] = True
 attributes["time"] = True
+attributes["structure_index"] = True
 attributes["structure_id"] = True
 attributes["n_structures"] = True
 

@@ -68,6 +68,8 @@ def get_coordinates_from_atom(
 
     .. versionadded:: 1.0.0
     """
+    if indices is None or structure_indices is None or item.positions is None:
+        return None
     return puw.standardize(_coordinates_quantity(item, indices, structure_indices))
 
 
@@ -97,7 +99,17 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
 
     .. versionadded:: 1.0.0
     """
-    return 1
+    from molsysmt.basic._index_validation import validate_structure_indices
+
+    if structure_indices is None:
+        return 0
+    if is_all(structure_indices):
+        return 1
+    return len(
+        validate_structure_indices(
+            item, structure_indices, form, count_getter=lambda _: 1
+        )
+    )
 
 
 @arg_digest(form=form)

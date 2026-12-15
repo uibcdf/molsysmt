@@ -13,10 +13,10 @@ def has_attribute(
     ----------
     molecular_system : molecular system
         Molecular system in any supported MolSysMT format.
-    attribute : object
-        Argument attribute.
-    include_none : object, default=False
-        Argument include_none.
+    attribute : str
+        Catalog attribute to check against this object.
+    include_none : bool, default=False
+        Return form support even for fields absent from this object.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -31,9 +31,12 @@ def has_attribute(
 
     from . import attributes
 
-    output = attributes[attribute]
-
-    if not include_none:
-        pass
-
-    return output
+    if include_none or not attributes[attribute]:
+        return attributes[attribute]
+    if attribute == "structure_id":
+        return False
+    if attribute == "time":
+        return False
+    if attribute == "box":
+        return molecular_system.getTopology().getPeriodicBoxVectors() is not None
+    return True

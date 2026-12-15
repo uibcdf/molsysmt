@@ -7,6 +7,9 @@ from molsysmt.form.molsysmt_Topology.attributes import attributes as _topology
 attributes = {
     name: flag
     or bool(_molsys.get(name))
+    # Legacy chemistry can describe the inventory but cannot associate
+    # individual structures with states. Topology has no structure axis.
+    and not _catalogue[name]["structural"]
     and (
         (_catalogue[name]["chemical_state"] or "bond" in name or "component" in name)
         and not _catalogue[name]["mechanical"]

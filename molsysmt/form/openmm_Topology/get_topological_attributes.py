@@ -10833,7 +10833,7 @@ def get_bond_index_from_bond(item, indices="all", skip_digestion=False):
         n_aux = get_n_bonds_from_system(item, skip_digestion=True)
         output = np.arange(n_aux, dtype=int).tolist()
     else:
-        output = indices.tolist()
+        output = list(indices)
 
     return output
 

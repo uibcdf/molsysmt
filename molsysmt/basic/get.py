@@ -30,6 +30,11 @@ def get(
     to be returned are indicated via keyword flags in `**kwargs` (e.g., ``n_atoms=True``,
     ``coordinates=True``).
 
+    A numerical selection of positions, velocities, time and box fields from
+    one OpenMM Context or Simulation reads those fields from one State.
+    A structure index gives a position on the source axis. A structure ID
+    is a separate label and may be absent.
+
 
     Parameters
     ----------
@@ -366,6 +371,25 @@ def _get(
             count_getter=None if _native is None else _native.count,
         )
 
+    # Keep live fields together before grouping a request by element. A text
+    # selection or mask can require the original topology to resolve its rows.
+    if (
+        _native is None
+        and len(molecular_system) == 1
+        and len(in_attributes) > 1
+        and element in ("atom", "system")
+        and (is_all(selection) or not isinstance(selection, str))
+        and mask is None
+        and structure_indices is not None
+    ):
+        snapshot = getattr(_dict_modules[form[0]], "_snapshot_for_get", None)
+        if snapshot is not None:
+            source = snapshot(molecular_system[0], in_attributes)
+            if source is not None:
+                molecular_system = [source]
+                form = [get_form(source)]
+                attributes_filter = _dict_modules[form[0]].attributes
+
     attribute_groups = _group_attributes_by_element(element, selection, in_attributes)
 
     if attribute_groups and (
@@ -492,6 +516,7 @@ def _get(
                             aux_item,
                             in_attribute,
                             element,
+                            indices=indices,
                             structure_indices=dict_indices.get(
                                 "structure_indices", "all"
                             ),

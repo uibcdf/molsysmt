@@ -2,6 +2,7 @@ form_name = "openmm.Modeller"
 form_type = "class"
 form_info = ["", ""]
 
+_system_vector_attributes = ("coordinates",)
 piped_topological_attribute = "openmm.Topology"
 piped_structural_attribute = None
 piped_any_attribute = None

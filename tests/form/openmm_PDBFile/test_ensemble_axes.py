@@ -22,6 +22,13 @@ def test_model_queries_preserve_explicit_order_duplicates_and_box(
     )
     with puw.context(standard_units=[length, time, "radians"]):
         assert msm.get(item, n_structures=True) == 3
+        rows, positions = msm.get(
+            item, structure_indices=[2, 0, 2], structure_index=True, coordinates=True
+        )
+        assert rows == [2, 0, 2]
+        np.testing.assert_allclose(
+            puw.get_value(positions, to_unit="nm"), expected[rows]
+        )
         coordinates = msm.get(item, element="atom", coordinates=True)
         np.testing.assert_allclose(
             puw.get_value(coordinates, to_unit="nm"), expected, rtol=0, atol=1e-12
@@ -206,3 +213,13 @@ def test_modeller_projection_uses_first_selected_pose(
             atol=1e-12,
         )
         assert result.topology.getNumAtoms() == 2
+
+
+def test_deposited_pose_availability_uses_the_actual_box(openmm_pdb_ensemble):
+    item = openmm_pdb_ensemble
+    assert msm.has_attribute(item, "box")
+    assert not msm.has_attribute(item, "time")
+    assert not msm.has_attribute(item, "structure_id")
+    item.getTopology().setPeriodicBoxVectors(None)
+    assert not msm.has_attribute(item, "box")
+    assert msm.has_attribute(item, "box", include_none=True)

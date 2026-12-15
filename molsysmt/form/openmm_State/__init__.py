@@ -3,7 +3,8 @@ form_type = "class"
 form_info = ["", ""]
 
 piped_topological_attribute = None
-piped_structural_attribute = "molsysmt.Structures"
+# Captured fields are independent. Reading one never needs the other buffers.
+piped_structural_attribute = None
 piped_any_attribute = None
 
 # Form metadata and export initialization retain their established import order.

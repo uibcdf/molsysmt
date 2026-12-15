@@ -2,6 +2,15 @@
 
 ## Resume from here
 
+The [attribute inventory](development_plan_0_24_0.md#getter-and-attribute-review-by-form)
+tracks 539 form/attribute pairs with partial element coverage and 142
+unadvertised candidates. Test them against provider data before changing
+declarations. The [first runtime gap](development_plan_0_24_0.md#first-reproducible-gap-in-the-getter-inventory)
+affects bond queries by group in both OpenMM and MDTraj and bond labels
+and orders in MDTraj. Recheck separate live OpenMM reads where concurrent state
+changes could mix measurements. The [joint query](forms_and_conversions.md#querying-live-and-resident-forms)
+now uses one snapshot for compatible fields and numeric selections.
+
 Recheck decks built by regrouping native molecules into entities before
 the [entity membership correction](native_queries.md#selection-boundaries).
 An empty entity could shift the following molecule lists under the wrong

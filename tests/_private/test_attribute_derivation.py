@@ -92,3 +92,26 @@ def test_connectivity_attributes_include_system_delivery():
 
     for attribute in connectivity_attributes:
         assert "system" in attributes[attribute]["get_from"]
+
+
+def test_structure_positions_are_independent_of_labels_and_use_counts_lazily():
+    calls = []
+
+    def count(item, skip_digestion=False):
+        calls.append(item)
+        return item
+
+    module = SimpleNamespace(
+        attributes={"n_structures": True}, get_n_structures_from_system=count
+    )
+    assert attributes["structure_index"]["get_from"] == ["system"]
+    assert not can_derive_attribute(module, "structure_index", "atom")
+    assert not can_derive_attribute(module, "structure_id", "system")
+    for selected in ([2, 0, 2], [], None):
+        result = derive_attribute(module, 3, "structure_index", "system", selected)
+        assert result == selected
+    assert not calls
+    assert derive_attribute(module, 3, "structure_index", "system") == [0, 1, 2]
+    assert derive_attribute(module, 0, "structure_index", "system") == []
+    assert derive_attribute(module, None, "structure_index", "system") is None
+    assert calls == [3, 0, None]

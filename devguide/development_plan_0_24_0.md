@@ -44,7 +44,9 @@ source tag. They do not schedule another release.
    covers six more pairs. Keep their direct adapters for parent identity,
    chemical fidelity and measured cost. The [Universe iterator control](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#bounded-universe-attribute-reads)
    now measures visits and peak Python memory through first delivery.
-   Next check engine state and the remaining external readers. Retain
+   The [OpenMM runtime study](forms_and_conversions.md#choosing-a-native-route)
+   now covers eleven routes. Continue with the [getter and attribute review](#getter-and-attribute-review-by-form)
+   and the remaining external readers. Retain
    public adapters until a replacement has equivalent behavior and documented cost.
 3. **Scientific evidence.** Keep the [generated matrix](scientific_evidence_matrix.md)
    synchronized with the public inventory. Extend independent oracles beyond
@@ -66,6 +68,108 @@ source tag. They do not schedule another release.
    and complete rotamers in [#738](https://git.uibcdf.org/MolI/molsysmt/issues/738)
    at `cafa97c5b`. Parameterized assessment remains separate under
    [MolSysSuite #140](https://git.uibcdf.org/MolI/MolSysSuite/issues/140).
+
+## Getter and attribute review by form
+
+This work accompanies the [native route study](forms_and_conversions.md#choosing-a-native-route).
+Evaluate the query on the original object before proposing an intermediate
+conversion. A form can supply a getter from an in-memory component, a derived
+quantity or another form. The same attribute can be absent on a particular
+instance or apply to just one element level.
+
+The [14 December inventory](../devtools/data/form_attribute_routes_20261214.csv)
+covers 96 registered forms and 3,629 declared form/attribute pairs. For each
+declaration, count a direct getter first (2,198), then a registered derivation
+(129), then a conversion path (1,302). These counts measure structural
+reachability in the Linux development profile. They include methods that
+may fail or decline a request at runtime. No declaration lacks every route.
+
+Five forms declare no queryable fields. Check `MDAnalysis.topology.PDBParser`,
+`biopython.PDBStructure`, `file:mdcrd`, `file:top` and `string:uniprot_id`
+separately. Document what can be read from the object itself and what
+requires extra inputs, conversion or an external lookup. Keep network
+access explicit. For the other 91 forms there are two overlapping queues
+for review.
+
+- 539 declarations across 81 forms lack at least one element level listed
+  in the global catalog. Determine whether each level has a meaningful
+  interpretation. For example, the stable Topology does not own chemical
+  components. XYZ explicitly supports atom-level coordinate queries.
+- 142 form/attribute pairs across 28 forms have a getter name but no
+  declaration. Check for unfinished methods, unavailable data, or a real
+  field hidden by registration. Test each proposed activation against the
+  source, including an instance missing the field.
+
+Reproduce the summary and inspect one form with the
+[route inventory](../devtools/scripts/audit_form_attributes.py).
+
+```bash
+python devtools/scripts/audit_form_attributes.py
+python devtools/scripts/audit_form_attributes.py --form openmm.Simulation
+python devtools/scripts/audit_form_attributes.py --json
+```
+
+**Work order**
+
+1. Start with OpenMM, PDBFixer, MDTraj and the native structure axis. The
+   [first controls](forms_and_conversions.md#querying-live-and-resident-forms)
+   cover independent snapshots, selected coordinates, missing fields and
+   topology reuse. Start the next pass with the bond queries below.
+   Compare formal charges and bond annotations on every owning object,
+   including unknown and zero values. Check mixed inventory and geometry
+   requests as a separate case.
+2. Check MolSysBuilder and the native domains against their ownership
+   rules. Prioritize counts on groups, inner bonds, empty parents,
+   nonconsecutive membership and state-dependent attributes. Document
+   unsupported combinations. Validate atom, group, molecule, chain,
+   entity, component, bond and system queries where applicable.
+3. Check file paths and open handlers in pairs, starting with H5MSM,
+   HDF5, mmCIF, PDB and trajectory readers. Compare with the provider's
+   own records and test repeated, empty and out-of-range selections,
+   missing series, units, read counts, cursor restoration and memory.
+   Check sequence-only records separately from coordinate readers.
+4. Extend to chemistry providers, dictionaries and optional forms using
+   the same procedure. Keep an unavailable provider visible as untested.
+   PyTraj remains on hold. For each case compare individual and combined
+   queries, the form and instance reports, and the source after reading.
+   Record test references, provider versions, known losses and ownership.
+   When a query delegates to a scientific conversion, check the owning
+   Recorda operation. A read of an existing field creates no new evidence
+   of chemical assignment.
+
+**Decision rule.** Prefer a common implementation when it preserves
+labels, selected positions, missingness, units and scientific semantics.
+Compare wall time, reads and allocations before replacing a direct path.
+Keep partial coverage distinct from incorrect delivery. The inventory is
+a dated diagnostic. The regression tests check actual values.
+
+### First reproducible gap in the getter inventory
+
+In a topology with one chain, one group and three carbon atoms, add
+bonds (0, 1) with order 1 and (1, 2) with unspecified order. The public
+checks on 14 December gave the following results.
+
+| Request on `top` | `openmm.Topology` | `mdtraj.Topology` |
+| --- | --- | --- |
+| `msm.get(top, n_bonds=True)` | 2 | 2 |
+| `msm.get(top, element="group", n_bonds=True)` | `NotImplementedMethodError` | `NotImplementedMethodError` |
+| `msm.get(top, element="group", bond_index=True)` | `NotImplementedMethodError` | `NotImplementedMethodError` |
+| `msm.get(top, element="bond", bond_order=True)` | `[1, None]` | `NotImplementedMethodError` |
+| `msm.get(top, element="bond", bond_type=True)` | `[None, None]` | `NotImplementedMethodError` |
+
+The [OpenMM](../molsysmt/form/openmm_Topology/get_topological_attributes.py)
+and [MDTraj](../molsysmt/form/mdtraj_Topology/get_topological_attributes.py)
+modules contain 50 and 52 getter bodies respectively that raise unconditionally.
+These are method counts. Some methods are outside the advertised scope.
+Each adapter has ten bond queries at each of five levels (group, component,
+molecule, entity and chain). MDTraj also has the two bond-level cases above.
+A wrapper can delegate correctly to an unimplemented method.
+
+Before sharing an implementation, test a crossing bond and an isolated
+group. Check incident and internal bonds separately, preserve source bond
+positions and verify repeated, reordered and empty selections. Distinguish
+provider bond labels from native chemical classification. Missing order
+must survive a read. Chain membership is independent of connectivity.
 
 ## Steric radius sensitivity
 

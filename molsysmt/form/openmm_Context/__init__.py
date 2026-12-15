@@ -32,3 +32,9 @@ _convert_to = {
     "openmm.System": "to_openmm_System",
     "molsysmt.Structures": "to_molsysmt_Structures",
 }
+
+
+def _snapshot_for_get(item, requested):
+    from ._runtime import snapshot_for_get
+
+    return snapshot_for_get(item, requested)

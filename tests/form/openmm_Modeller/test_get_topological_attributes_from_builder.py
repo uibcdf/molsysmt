@@ -14,7 +14,7 @@ Bonds  : 9  (backbone + sidechain of ALA-GLY dipeptide)
 Bonded atoms: 10 (atoms 0-9, the ALA+GLY atoms; waters/ion have no bonds)
 
 The openmm.Modeller adapter delegates all topological queries to openmm_Topology
-through item.getTopology(). Return-type characteristics are therefore identical
+through item.topology. Return-type characteristics are therefore identical
 to the openmm_Topology adapter:
 - get_n_bonds_from_atom, get_n_inner_bonds_from_atom → scalar (total unique bonds)
 - get_n_components_from_group, get_n_chains_from_group → scalar unique count

@@ -98,11 +98,21 @@ platform = mm.Platform.getPlatformByName("Reference")
 context = mm.Context(system, integrator, platform)
 context.setPositions([[0.1, 0.2, 0.3]] * unit.nanometer)
 state = context.getState(getPositions=True)
+assert "velocities" in msm.form.get_attributes("openmm.State", output_type="list")
+assert "velocities" not in msm.get_attributes(state)
+assert msm.get(state, structure_index=True) == [0]
+xyz, time, cell = msm.get(context, coordinates=True, time=True, box=True)
+assert xyz.shape == (1, 1, 3) and time.shape == (1,) and cell.shape == (1, 3, 3)
 series = msm.convert(state, to_form="molsysmt.Structures", structure_indices=[0, 0])
 assert series.coordinates.shape == (2, 1, 3)
 assert series.velocities is None
 del context
 ```
+
+A joint query for positions, velocities, time and box uses one State for
+all particles or a numeric selection. It reads only the requested vector
+buffers. Text selections, masks and combinations with topology fields
+follow the usual selection and provider rules.
 
 Use `context.getState(getPositions=True, getVelocities=True)` for both
 vectors. A conversion to `XYZ` requires positions. A `State` with only

@@ -467,3 +467,174 @@ def test_native_pdbfixer_pairs_selected_cell_with_verified_chemistry(
     assert leg["pdbfixer_pose"]["n_restored_formal_charges"] == 2
     assert leg["pdbfixer_pose"]["n_annotated_bonds"] == 2
     check_quantity(source.structures.box, np.stack([ORIGINAL, CELL]), "nm")
+
+
+@pytest.mark.parametrize("source", [SIM, CTX])
+def test_live_query_reads_one_state_before_grouping(runtime, monkeypatch, source):
+    ctx = runtime[CTX]
+    read = ctx.getState
+    calls = []
+
+    def capture(**kwargs):
+        calls.append(kwargs)
+        return read(**kwargs)
+
+    monkeypatch.setattr(ctx, "getState", capture)
+    item = runtime[source]
+    result = msm.get(
+        item,
+        selection=[3, 0, 3],
+        structure_indices=[0, 0],
+        coordinates=True,
+        velocities=True,
+        time=True,
+        box=True,
+        box_volume=True,
+        structure_index=True,
+        output_type="dictionary",
+    )
+    assert calls == [dict(getPositions=True, getVelocities=True)]
+    assert result["structure_index"] == [0, 0]
+    for key, values, units in (
+        ("coordinates", XYZ, "nm"),
+        ("velocities", VELOCITIES, "nm/ps"),
+    ):
+        check_quantity(
+            result[key], np.repeat(values[None, [3, 0, 3]], 2, axis=0), units
+        )
+    check_quantity(result["box"], np.repeat(CELL[None], 2, axis=0), "nm")
+    check_quantity(result["time"], [3.75, 3.75], "ps")
+    np.testing.assert_allclose(
+        puw.get_value(result["box_volume"], to_unit="nm**3"), [120.0, 120.0]
+    )
+
+    calls.clear()
+    time, lengths = msm.get(item, time=True, box_lengths=True)
+    assert calls == [dict(getPositions=False, getVelocities=False)]
+    check_quantity(time, [3.75], "ps")
+    # The public PBC length operation rounds to six decimal places.
+    check_quantity(lengths, np.linalg.norm(CELL, axis=1)[None].round(6), "nm")
+
+    calls.clear()
+    ctx.setTime(9.0)
+    with puw.context(standard_units=["pm", "fs"]):
+        positions, time = msm.get(item, coordinates=True, time=True)
+        np.testing.assert_allclose(puw.get_value(positions), XYZ[None] * 1000)
+        np.testing.assert_allclose(puw.get_value(time), [9000])
+    assert calls == [dict(getPositions=True, getVelocities=False)]
+
+
+@pytest.mark.parametrize("source", SOURCES)
+def test_source_positions_and_available_attributes(runtime, source):
+    item = runtime[source]
+    present = msm.get_attributes(item)
+    supported = msm.form.get_attributes(source, output_type="list")
+    assert set(present) <= set(supported)
+    assert "structure_id" in supported and "structure_id" not in present
+    assert "structure_index" in present
+    assert msm.get(item, structure_index=True, structure_id=True) == [[0], None]
+    assert msm.get(item, structure_indices=[], structure_index=True) == []
+    assert msm.get(item, structure_indices=[0, 0], structure_index=True) == [0, 0]
+    with pytest.raises(ArgumentError):
+        msm.get(item, structure_indices=[1], structure_index=True)
+    # The fixture uses Verlet. The catalog represents Langevin by name.
+    assert not {"temperature", "integrator", "friction"}.intersection(present)
+    for field in ("temperature", "integrator", "friction"):
+        assert not msm.has_attribute(item, field)
+        assert msm.has_attribute(item, field, include_none=True) == (field in supported)
+
+
+def test_optional_state_fields_are_independent(runtime):
+    state = runtime[CTX].getState(getVelocities=True)
+    present = msm.get_attributes(state)
+    assert "coordinates" not in present and "velocities" in present
+    assert "coordinates" in msm.get_attributes(state, include_none=True)
+    coords, velocities, time = msm.get(
+        state, coordinates=True, velocities=True, time=True
+    )
+    assert coords is None
+    check_quantity(velocities, VELOCITIES[None], "nm/ps")
+    check_quantity(time, [3.75], "ps")
+    only_metadata = runtime[CTX].getState()
+    assert not {"coordinates", "velocities", "n_atoms", "atom_index"}.intersection(
+        msm.get_attributes(only_metadata)
+    )
+    index, vectors = msm.get(only_metadata, structure_index=True, box=True)
+    assert index == [0]
+    check_quantity(vectors, CELL[None], "nm")
+
+
+@pytest.mark.parametrize("source", [SIM, "openmm.Modeller", "pdbfixer.PDBFixer"])
+def test_topology_queries_borrow_the_inventory(runtime, source, monkeypatch):
+    import inspect
+    from unittest.mock import Mock
+
+    from openmm import app
+
+    if source.startswith("pdbfixer"):
+        pytest.importorskip("pdbfixer")
+    item = runtime[SIM] if source == SIM else msm.convert(runtime[SIM], to_form=source)
+    inventory = item.topology
+    owner = _dict_modules[source].get_topological_attributes
+    target = _dict_modules["openmm.Topology"].get_topological_attributes
+    expected = [
+        n
+        for n in target.__all__
+        if source != "pdbfixer.PDBFixer" or not n.startswith("get_total_")
+    ]
+    assert owner.__all__ == expected
+    for name in expected:
+        getter = getattr(owner, name)
+        assert getter.__module__ == owner.__name__
+        signature = inspect.signature(getter)
+        assert signature == inspect.signature(getattr(target, name))
+        options = {"indices": [2, 0, 2]} if "indices" in signature.parameters else {}
+        with monkeypatch.context() as patch:
+            observe = Mock()
+            patch.setattr(target, name, observe)
+            result = getter(item, **options, skip_digestion=True)
+            observe.assert_called_once_with(inventory, **options, skip_digestion=True)
+            assert result is observe.return_value
+
+    def unexpected_copy(*args, **kwargs):
+        pytest.fail("A read-only topology getter constructed another Topology")
+
+    monkeypatch.setattr(app.Topology, "__init__", unexpected_copy)
+    assert msm.get(item, n_atoms=True) == 4
+    assert msm.get(item, element="atom", selection=[3, 0, 3], atom_id=True) == [
+        "14",
+        "11",
+        "14",
+    ]
+    assert msm.get(
+        item, element="bond", selection=[2, 0, 2], bonded_atom_pairs=True
+    ) == [[2, 3], [0, 1], [2, 3]]
+    assert msm.get(item, element="bond", selection=[2, 1], bond_order=True) == [1, 1]
+    assert owner.get_n_bonds_from_bond(item, indices=[1, 0]) == 2
+    assert item.topology is inventory
+    assert [a.id for a in inventory.atoms()] == ["11", "12", "13", "14"]
+
+
+@pytest.mark.parametrize("source", ["openmm.Modeller", "pdbfixer.PDBFixer"])
+def test_pose_system_query_matches_selected_axes(runtime, source):
+    if source.startswith("pdbfixer"):
+        pytest.importorskip("pdbfixer")
+    pose = msm.convert(runtime[SIM], to_form=source)
+    pose.topology.setPeriodicBoxVectors(None)
+    fields = msm.get_attributes(pose)
+    assert "coordinates" in fields
+    assert not {"structure_id", "time", "box", "box_angles", "box_volume"}.intersection(
+        fields
+    )
+    assert msm.has_attribute(pose, "box", include_none=True)
+    for positions in ([0, 0], [], [0]):
+        indices, size, xyz = msm.get(
+            pose,
+            structure_indices=positions,
+            structure_index=True,
+            n_structures=True,
+            coordinates=True,
+        )
+        assert indices == positions
+        assert size == len(positions)
+        check_quantity(xyz, XYZ[None][positions], "nm")

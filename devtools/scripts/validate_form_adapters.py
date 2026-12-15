@@ -56,57 +56,47 @@ def _discover_declared_form_names(form_dir, adapters):
     return output, errors
 
 
-def _directly_delivers(module, attribute_name, attribute_spec):
-    """Return whether an adapter exposes a getter supported by the catalog."""
-    return any(
-        callable(getattr(module, f"get_{attribute_name}_from_{element}", None))
-        for element in attribute_spec["get_from"]
-    )
-
-
 def _delivery_pipe(module, attribute_spec):
     """Return the pipe used by a single-attribute get request, if any."""
-    if attribute_spec["topological"] or attribute_spec["chemical_state"]:
+    if attribute_spec["topological"] or (
+        attribute_spec.get("chemical_state") and not attribute_spec["structural"]
+    ):
         return module.piped_topological_attribute
     if attribute_spec["structural"]:
         return module.piped_structural_attribute
     return None
 
 
-def _attribute_is_deliverable(
-    form_name, attribute_name, modules, catalog, visited=None
-):
-    """Check direct and transitively piped delivery for one declared attribute."""
-    attribute_spec = catalog[attribute_name]
-    if not attribute_spec["get_from"]:
-        return True
-
-    visited = set() if visited is None else visited
-    if form_name in visited:
-        return False
-    visited = visited | {form_name}
-
-    module = modules[form_name]
-    if _directly_delivers(module, attribute_name, attribute_spec):
-        return True
-
+def attribute_route(form_name, attribute_name, element, modules, catalog, visited=()):
+    """Trace the same element through a single-field query, without executing it."""
     from molsysmt._private.attribute_derivation import can_derive_attribute
 
-    if any(
-        can_derive_attribute(module, attribute_name, element)
-        for element in attribute_spec["get_from"]
-    ):
-        return True
-
-    pipe = _delivery_pipe(module, attribute_spec)
+    if form_name in visited:
+        return None
+    spec = catalog[attribute_name]
+    module = modules[form_name]
+    if element not in spec["get_from"] or not module.attributes.get(attribute_name):
+        return None
+    path = (*visited, form_name)
+    if callable(getattr(module, f"get_{attribute_name}_from_{element}", None)):
+        return (*path, "getter")
+    if can_derive_attribute(module, attribute_name, element):
+        return (*path, "derivation")
+    pipe = _delivery_pipe(module, spec)
     if pipe is None or pipe not in modules:
-        return False
+        return None
     converter = module._convert_to.get(pipe)
-    if not (callable(converter) or isinstance(converter, str)):
-        return False
-    if not modules[pipe].attributes.get(attribute_name, False):
-        return False
-    return _attribute_is_deliverable(pipe, attribute_name, modules, catalog, visited)
+    if not (callable(converter) or isinstance(converter, str) and converter):
+        return None
+    return attribute_route(pipe, attribute_name, element, modules, catalog, path)
+
+
+def _attribute_is_deliverable(form_name, attribute_name, modules, catalog):
+    """Require at least one catalog element with a complete structural route."""
+    return any(
+        attribute_route(form_name, attribute_name, element, modules, catalog)
+        for element in catalog[attribute_name]["get_from"]
+    )
 
 
 def _audit_attribute_delivery(modules):

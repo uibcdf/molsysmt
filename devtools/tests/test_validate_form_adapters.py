@@ -146,3 +146,54 @@ def test_registered_forms_have_no_unreachable_attribute_declarations():
 
     modules = {name: _dict_modules[name] for name in _dict_modules}
     assert validator._audit_attribute_delivery(modules) == {}
+
+
+def test_missing_element_metadata_cannot_certify_an_attribute():
+    source = _module(getters=("get_atom_name_from_atom",))
+    catalog = {"atom_name": dict(TOPOLOGICAL_ATTRIBUTE, get_from=[])}
+    assert not validator._attribute_is_deliverable(
+        "source", "atom_name", {"source": source}, catalog
+    )
+
+
+def test_route_inventory_preserves_element_and_stops_cycles():
+    from devtools.scripts.audit_form_attributes import describe, summarize
+
+    source = _module(
+        getters=("get_atom_name_from_atom", "get_atom_type_from_atom"),
+        topological_pipe="target",
+        converters={"target": "to_target"},
+    )
+    target = _module(
+        getters=("get_atom_name_from_group",),
+        topological_pipe="source",
+        converters={"source": "to_source"},
+    )
+    source.attributes.update({"box": True, "box_lengths": True})
+    source.get_box_from_system = lambda item: item
+    structural = dict(
+        TOPOLOGICAL_ATTRIBUTE, topological=False, structural=True, get_from=["system"]
+    )
+    catalog = {
+        "atom_name": dict(TOPOLOGICAL_ATTRIBUTE, get_from=["atom", "group", "chain"]),
+        "atom_type": TOPOLOGICAL_ATTRIBUTE,
+        "box": structural,
+        "box_lengths": structural,
+    }
+    detail = describe("source", {"source": source, "target": target}, catalog)
+    assert detail["declared"]["atom_name"] == {
+        "atom": ("source", "getter"),
+        "group": ("source", "target", "getter"),
+        "chain": None,
+    }
+    assert detail["unadvertised_getters"] == {"atom_type": ["atom"]}
+    assert summarize(detail) == dict(
+        form="source",
+        declared=3,
+        direct=2,
+        derived=1,
+        pipe_only=0,
+        unreachable=0,
+        partial_levels=1,
+        unadvertised_getters=1,
+    )

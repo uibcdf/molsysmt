@@ -445,3 +445,22 @@ def test_open_mdtraj_hdf5_selection_reads_only_requested_rows_and_restores_posit
         with pytest.raises(msm.ArgumentError, match="structure_indices"):
             to_mdtraj_Trajectory(source, structure_indices=[3])
         assert source.tell() == 1
+
+
+def test_system_vectors_follow_selected_storage_rows(hdf5_source):
+    path, xyz, _, _ = hdf5_source
+    rows = [2, 0, 2]
+    indices, coords, velocities = msm.get(
+        str(path),
+        structure_indices=rows,
+        structure_index=True,
+        coordinates=True,
+        velocities=True,
+    )
+    assert indices == rows
+    np.testing.assert_allclose(
+        msm.pyunitwizard.get_value(coords, to_unit="nm"), xyz[rows]
+    )
+    np.testing.assert_allclose(
+        msm.pyunitwizard.get_value(velocities, to_unit="nm/ps"), xyz[rows] * 2
+    )

@@ -1292,6 +1292,66 @@ captured iterator supplies independent live-runtime copying; #592 retains that
 separate contract. Source topology/chemistry transport still follows the native
 domain rules above, without preparation, minimization or force-field inference.
 
+### Querying live and resident forms
+
+The [getter inventory](development_plan_0_24_0.md#getter-and-attribute-review-by-form)
+distinguishes declared fields, element-specific routes and values on an
+object. Use `msm.form.get_attributes(form_name, output_type="list")` for
+declared support and `msm.get_attributes(item)` for reported presence.
+Inspect a specific field with `msm.has_attribute(item, attribute)`. A
+successful read can still contain missing values for particular atoms.
+
+For a Context or Simulation, a joint query for positions, velocities,
+time and box fields uses one State. The adapter requests only the needed
+vector buffers, before splitting the results by element. This applies
+to a single provider with all particles or a numeric selection and no
+mask. Mixed queries with topology and text selections need their original
+provider. A State can provide a cell and time even without any particle
+buffers. A structure index of zero is independent of the simulation step
+and a missing structure ID. A thermostat setting is available only if the
+integrator supplies it. The recognized integrator name remains Langevin.
+
+A declared `structure_index` can be read from a trustworthy structure
+count. Preserve positions, order and repetitions. Keep an absent axis
+distinct from an empty selection. TopologyDict and topology YAML carry
+no structure-to-state assignment. Their legacy chemistry declarations
+do not establish a structure axis.
+
+System coordinate requests can reuse the atom reader on OpenMM Modeller,
+PDBFile, PDBFixer, MDTraj Trajectory and MDTraj HDF5 paths. This also
+applies to HDF5 velocities. Adapters opt in through
+`_system_vector_attributes` after testing both scopes. Preserve the
+[XYZ boundary](../tests/form/XYZ/test_public_coordinate_delivery.py).
+
+Simulation, Modeller and PDBFixer delegate individual topology queries
+to their current OpenMM topology without building a copy. Explicit
+conversions and mutable exports keep their own ownership rules. The
+[owner checks](../tests/form/openmm_Simulation/test_runtime_exports.py)
+verify signatures, targets and argument forwarding for 442, 442 and 343
+getters respectively. They reject attempts to construct another topology
+during individual reads and check bond orders and paired endpoints
+under repeated, reordered selections.
+
+On Linux with Python 3.14.10 and OpenMM 8.6.1, a 4,096-atom topology
+contained one chain of 1,024 four-carbon groups with atom IDs starting
+at 11. We report the median of five calls after warmup and measure
+peak Python allocations separately. The table compares `97b45c939`
+and the shared implementation.
+The ID request selects `[4095, 1, 0, 1]` on the atom axis and must return
+`["4106", "12", "11", "12"]`.
+
+| Owner | Atom count before / after (ms) | Selected IDs before / after (ms) | Count peak before / after (bytes) |
+| --- | ---: | ---: | ---: |
+| Simulation | 5.602 / 0.386 | 14.457 / 0.889 | 1,010,550 / 9,142 |
+| Modeller | 5.783 / 0.402 | 10.892 / 0.934 | 1,014,002 / 9,114 |
+| PDBFixer | 5.931 / 0.456 | 15.658 / 0.938 | 1,018,142 / 9,118 |
+
+These measurements describe single-attribute reads in this fixture.
+Profile multi-attribute pipes and provider allocations independently.
+Direct getters access existing evidence. The query takes no scientific
+decision and writes no new Recorda operation. Explicit snapshot conversions
+retain their [capture and ownership contract](#openmm-snapshots-and-runtime-ownership).
+
 ### OpenMM snapshots and runtime ownership
 
 A Simulation or Context supplies native Structures from one call to

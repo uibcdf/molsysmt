@@ -100,6 +100,17 @@ python devtools/scripts/scaffold_form.py \
 Generated files are placeholders, not a conforming scientific implementation.
 Replace stubs, declare real capabilities, add dependency guards, and add tests.
 
+## Reviewing attribute scope
+
+Run `python devtools/scripts/audit_form_attributes.py --form openmm.State`
+with the relevant form. Inspect the paths for each requested element.
+The first entry names the source, intermediate names are conversion steps,
+and the final entry is a getter or derivation. A null value means no
+registered route at that level. Check direct methods against real inputs
+before interpreting a declaration as a guarantee. The
+[review plan](development_plan_0_24_0.md#getter-and-attribute-review-by-form)
+specifies positive and negative controls.
+
 ## Validation
 
 Run:

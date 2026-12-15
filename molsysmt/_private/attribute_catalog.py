@@ -845,6 +845,7 @@ add_attribute(
     dependants="n_structures",
     runs_on_structures=True,
     structural=True,
+    get_from=["system"],
 )
 
 ## structure_id

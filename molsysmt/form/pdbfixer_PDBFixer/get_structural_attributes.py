@@ -35,7 +35,7 @@ def _coordinates(item, indices, structure_indices):
         form,
         count_getter=lambda _: item.topology.getNumAtoms(),
     )
-    if atoms is None or structure_indices is None:
+    if atoms is None or structure_indices is None or item.positions is None:
         return None
     return _coordinates_quantity(item, atoms, structure_indices)
 

@@ -40,3 +40,9 @@ _convert_to = {
     "openmm.Modeller": "to_openmm_Modeller",
     "pdbfixer.PDBFixer": "to_pdbfixer_PDBFixer",
 }
+
+
+def _snapshot_for_get(item, requested):
+    from ..openmm_Context._runtime import snapshot_for_get
+
+    return snapshot_for_get(item.context, requested)

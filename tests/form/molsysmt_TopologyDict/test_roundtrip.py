@@ -37,3 +37,10 @@ def test_topology_dict_info(builder_pdb_molsys):
         builder_pdb_molsys.topology, to_form="molsysmt.TopologyDict"
     )
     assert msm.info(topology_dict).data.loc[0, "form"] == "molsysmt.TopologyDict"
+
+
+def test_topology_formats_cannot_map_structures_to_chemical_states():
+    for form in ("molsysmt.TopologyDict", "file:topology_yaml"):
+        fields = msm.form.get_attributes(form)
+        assert fields["n_atoms"] and fields["n_bonds"]
+        assert not fields["structure_chemical_state_index"]

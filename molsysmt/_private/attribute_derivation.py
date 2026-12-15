@@ -15,6 +15,20 @@ def can_derive_attribute(module, attribute_name, element):
     if element != "system":
         return False
 
+    if attribute_name in ("coordinates", "velocities"):
+        # A coordinate-only form can intentionally restrict access to atoms.
+        return (
+            attribute_name in getattr(module, "_system_vector_attributes", ())
+            and module.attributes.get(attribute_name, False)
+            and callable(getattr(module, f"get_{attribute_name}_from_atom", None))
+        )
+
+    if attribute_name == "structure_index":
+        # The count describes the stored axis. It does not supply structure IDs.
+        return module.attributes.get("n_structures", False) and callable(
+            getattr(module, "get_n_structures_from_system", None)
+        )
+
     source_attribute = DERIVED_ATTRIBUTE_DEPENDENCIES.get(attribute_name)
     if source_attribute is None:
         return False
@@ -28,10 +42,36 @@ def can_derive_attribute(module, attribute_name, element):
     return callable(source_getter) and module.attributes.get(source_attribute, False)
 
 
-def derive_attribute(module, item, attribute_name, element, structure_indices="all"):
+def derive_attribute(
+    module, item, attribute_name, element, structure_indices="all", *, indices="all"
+):
     """Derive an attribute or return ``NOT_DERIVABLE`` when no route exists."""
     if not can_derive_attribute(module, attribute_name, element):
         return NOT_DERIVABLE
+
+    if attribute_name in ("coordinates", "velocities"):
+        if indices is None or structure_indices is None:
+            return None
+        # The system view of these fields has the same two axes as the
+        # atom view. Delegate without materializing a second molecular system.
+        query = getattr(module, f"get_{attribute_name}_from_atom")
+        return query(
+            item,
+            indices=indices,
+            structure_indices=structure_indices,
+            skip_digestion=True,
+        )
+
+    if attribute_name == "structure_index":
+        from molsysmt._private.variables import is_all
+
+        if structure_indices is None:
+            return None
+        if not is_all(structure_indices):
+            # The public boundary has already validated these source positions.
+            return list(structure_indices)
+        count = module.get_n_structures_from_system(item, skip_digestion=True)
+        return None if count is None else list(range(count))
 
     source_attribute = DERIVED_ATTRIBUTE_DEPENDENCIES[attribute_name]
     source_getter = getattr(module, f"get_{source_attribute}_from_system")
