@@ -89,6 +89,11 @@ def derive_attribute(
         structure_indices=structure_indices,
         skip_digestion=True,
     )
+    return derive_box_attribute(attribute_name, source_value)
+
+
+def derive_box_attribute(attribute_name, source_value):
+    """Compute a cell property from a box already read for this query."""
     if source_value is None:
         return None
 

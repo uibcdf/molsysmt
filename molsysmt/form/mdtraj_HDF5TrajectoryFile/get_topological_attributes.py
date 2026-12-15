@@ -26,7 +26,7 @@ def get_n_atoms_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    return item.topology.n_atoms
+    return int(item.root.coordinates.shape[1])
 
 
 @arg_digest(form=form)

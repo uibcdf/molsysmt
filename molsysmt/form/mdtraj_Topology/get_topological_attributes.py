@@ -186,8 +186,9 @@ def get_atom_id_from_atom(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     tmp_indices = get_atom_index_from_atom(item, indices=indices, skip_digestion=True)
-    output = [str(item.atom(ii).serial) for ii in tmp_indices]
-    return output
+    from molsysmt.basic.get import _coerce_ids_to_string
+
+    return _coerce_ids_to_string([item.atom(ii).serial for ii in tmp_indices])
 
 
 @arg_digest(form=form)
@@ -2063,8 +2064,9 @@ def get_group_id_from_group(item, indices="all", skip_digestion=False):
         n_indices = get_n_groups_from_system(item, skip_digestion=True)
         indices = np.arange(n_indices)
 
-    output = [str(item.residue(ii).resSeq) for ii in indices]
-    return output
+    from molsysmt.basic.get import _coerce_ids_to_string
+
+    return _coerce_ids_to_string([item.residue(ii).resSeq for ii in indices])
 
 
 @arg_digest(form=form)

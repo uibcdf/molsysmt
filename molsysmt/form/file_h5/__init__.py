@@ -11,6 +11,10 @@ bonds_can_be_computed = True
 
 # Form metadata and export initialization retain their established import order.
 # isort: off
+from .._mdtraj_hdf5_query import (  # noqa: E402
+    present_attributes as _present_attributes,  # noqa: F401
+    project_query as _project_numeric_query,  # noqa: F401
+)
 from .is_form import is_form  # noqa: E402
 
 from .attributes import attributes  # noqa: E402

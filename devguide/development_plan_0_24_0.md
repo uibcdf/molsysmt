@@ -255,10 +255,32 @@ time plus inventory, and a periodic spatial selection where the current
 box differs from the original topology. Use an explicitly captured State
 to keep a common instant across separate calls.
 
-Next compare repeated and empty selections on MDTraj HDF5, PDB and
-mmCIF files with the provider and native routes. Include absent fields,
-nonmonotonic atom and structure axes and per-query reader lifetimes.
-Check profile-specific losses before retiring a direct converter.
+### MDTraj HDF5 query comparison
+
+On bundled pentalanine, ask for atom names, coordinates, time and box
+at atoms `[3, 0, 3]` and structures `[4999, 0, 4999]`. Before the
+[shared query](../tests/form/mdtraj_HDF5TrajectoryFile/test_joint_queries.py)
+the path made eleven opens and eight record reads. An open reader
+loaded all 5,000 structures and 62 atoms twice. The path now opens
+once and both routes read structures 0 and 4,999 once each with atoms
+0 and 3. These are MDTraj calls. Physical disk reads depend on storage
+and compression. Atom names and group indices alone read zero records.
+The former topology route could reject these valid structure indices
+after transferring them to a topology with no structures.
+
+### PDB and mmCIF query comparison
+
+The [source row tests](../tests/form/test_deposited_atom_queries.py)
+compare the first eight PDB records of 181L and the mmCIF atom-site
+table of 1VII with direct and resident queries at atoms `[7, 0, 7]`
+and `[]`, structures `[0, 0]`. Check atom IDs and names, group and
+chain IDs and coordinates after conversion from angstroms to nm.
+The same path-versus-resident comparison agreed on the unmodified
+181L and 187L mmCIF inputs identified in [#752](https://git.uibcdf.org/MolI/molsysmt/issues/752)
+with 1,441 and 1,433 observed atoms respectively.
+
+Next compare multiple deposited models, alternate sites, reader lifetimes
+and profile-specific losses before retiring a direct converter.
 
 ### BindingMT follow-ups to the mapped AMBER profile
 
@@ -273,6 +295,16 @@ Check profile-specific losses before retiring a direct converter.
    partitions. Verify ordered partner maps, impropers, exclusions, 1–4,
    12–6 and GB parameters against the positive and negative controls
    from [#711](https://git.uibcdf.org/MolI/molsysmt/issues/711).
+   In an initial offline probe, ParmEd 4.3.1 stripped a fresh parent copy
+   per role using a Boolean removal mask in AMBER particle order. The
+   retained source atoms matched both archived maps. Reimport at
+   `[3, 0, 2, 1]` and the public comparison accepted the 2,603-atom
+   receptor and 18-atom ligand with 516 and 6 impropers respectively.
+   Both independently parameterized negative files failed. The probe
+   used the positive and relaxation archives identified in #751.
+   A public operation still needs partition validation, provenance
+   and output ownership checks.
+
    Qualify a separate upstream recipe for 181L and 187L with explicit
    terminal and ligand choices, charge provenance and maps for edits.
    Keep the chemical decisions with the caller.

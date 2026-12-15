@@ -81,6 +81,22 @@ Borrowed handles retain their cursor on success and failure. These eager
 projections materialize their result. Use the
 [iterator](SCALABILITY.md#mdtraj-hdf5-structure-iteration) for streaming.
 
+For one MDTraj HDF5 path or reader, a flat numeric atom query can combine
+atom, group and chain labels with vectors, source positions, time, cell,
+temperature and energies. The [query tests](../tests/form/mdtraj_HDF5TrajectoryFile/test_joint_queries.py)
+check record reads, cursor restoration, ordering, missing fields and
+units. Check the structure axis on the reader before passing only the
+atom selection to the embedded topology. A file without topology still
+has a particle count and positional indices. Distinguish missing serials
+or chain IDs from labels that literally spell `None`.
+
+Field discovery checks the dataset names. A box requires both lengths and
+angles, and total energy needs both components. A system-only time or
+energy read may fetch one placeholder atom because MDTraj decodes fields
+together. Masks, selection expressions and other inventory requests retain
+their standard adapter routes. Reading fields leaves the Recorda conversion
+boundary unchanged.
+
 Keep the direct trajectory and topology adapters. Topology alone lacks
 state-owned bonds. A joined MolSys can supply these bonds, but a series
 of boxes cannot be assigned to one OpenMM topology without choosing a

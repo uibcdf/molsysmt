@@ -64,6 +64,9 @@ def has_attribute(
       without changing the topology's reference state.
     - Explicit integer state selection requires a native chemical-state owner,
       a compatible native composition or an H5MSM 0.5 chemical-state layer.
+    - For MDTraj HDF5 files, box fields require stored cell lengths and
+      angles. Total energy requires kinetic and potential energy. Atom
+      positions and indices remain available without embedded topology.
     - H5MSM 0.5 structural availability uses schema/field metadata without
       loading coordinate series. Static availability uses only the required
       native inventory/chemistry; file handles close on success or failure.

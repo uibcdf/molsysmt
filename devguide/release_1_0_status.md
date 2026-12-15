@@ -19,7 +19,12 @@ now read values and masks by row. Recheck old legacy queries that may
 have assigned missing links to the last group or molecule. The
 [joint query](forms_and_conversions.md#querying-live-and-resident-forms)
 uses one State even when combining OpenMM vectors with inventory fields.
-Next compare MDTraj HDF5, PDB and mmCIF queries with their native routes.
+[MDTraj HDF5](development_plan_0_24_0.md#mdtraj-hdf5-query-comparison)
+now reads numeric joint selections on the file axes. Recheck former
+MDTraj exports where missing IDs could have become literal strings.
+The [PDB and mmCIF checks](development_plan_0_24_0.md#pdb-and-mmcif-query-comparison)
+cover repeated and empty atom selections on single-model inputs.
+Next compare multiple models and alternate sites.
 
 The [BindingMT follow-ups](development_plan_0_24_0.md#bindingmt-follow-ups-to-the-mapped-amber-profile)
 request a separate polar OBC2 control and matched AMBER partner generation.

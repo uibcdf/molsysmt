@@ -174,6 +174,13 @@ def get(
       multiple states are rejected. The stored reference is unchanged.
     - ``structure_indices`` also scopes internal spatial selections and masks;
       they use the requested structures rather than the entire structural axis.
+    - A single MDTraj HDF5 path or reader can supply selected atom labels,
+      coordinates, velocities, time, box and energy fields in one read per
+      contiguous structure interval. This applies to flat numeric selections
+      without a mask. Repeated positions are restored on both axes. The
+      coordinate shape supplies the particle count even without a topology.
+      Optional fields absent from the file return ``None``. A borrowed
+      reader keeps its position.
     - For a single modular H5MSM path, numeric selections can read atom
       labels, isotope mass numbers and parent fields by row. The parent
       indices, IDs, names and types keep a missing membership as ``None``.
@@ -398,6 +405,29 @@ def _get(
 
     if not in_attributes:
         return {} if output_type == "dictionary" else []
+
+    # A file provider can gather a whole request before element grouping
+    # separates particle arrays from the time and cell on the same records.
+    if (
+        _native is None
+        and len(molecular_system) == 1
+        and element in ("atom", "system")
+        and mask is None
+        and structure_indices is not None
+    ):
+        project_query = getattr(_dict_modules[form[0]], "_project_numeric_query", None)
+        if project_query is not None:
+            values = project_query(
+                molecular_system[0],
+                element,
+                selection,
+                structure_indices,
+                in_attributes,
+            )
+            if values is not None:
+                return _format_query(
+                    [values[key] for key in in_attributes], in_attributes, output_type
+                )
 
     if any(attributes[attribute]["runs_on_structures"] for attribute in in_attributes):
         from ._index_validation import validate_structure_indices
@@ -662,6 +692,11 @@ def _get(
         for in_attribute in in_attributes:
             output.append(output_dictionary[in_attribute])
 
+    return _format_query(output, in_attributes, output_type)
+
+
+def _format_query(output, in_attributes, output_type):
+    """Apply the same unit and scalar policy to ordinary and projected reads."""
     import pyunitwizard as puw
 
     _CANONICAL_UNITS = {

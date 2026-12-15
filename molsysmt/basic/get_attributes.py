@@ -51,6 +51,9 @@ def get_attributes(
 
     Notes
     -----
+    - For an MDTraj HDF5 path or reader, field discovery checks the stored
+      datasets and embedded topology without reading trajectory records.
+      With ``include_none=True``, optional fields are listed even if absent.
     - An H5MSM path shares one reader across this attribute inventory. A
       later call reads the file again. Stored state-dependent values follow
       the reference state. Use ``get`` to request another state.
@@ -126,7 +129,18 @@ def get_attributes(
             }
 
         for form_in, item in zip(forms_in, molecular_system):
-            for key, value in _dict_modules[form_in].attributes.items():
+            adapter = _dict_modules[form_in]
+            discover = getattr(adapter, "_present_attributes", None)
+            if discover is not None and not include_none:
+                requested = {
+                    key
+                    for key, enabled in adapter.attributes.items()
+                    if enabled and key in output
+                }
+                for key in discover(item, requested):
+                    output[key] = True
+                continue
+            for key, value in adapter.attributes.items():
                 if value and key in output:
                     if _dict_modules[form_in].has_attribute(
                         item, key, include_none=include_none, skip_digestion=True

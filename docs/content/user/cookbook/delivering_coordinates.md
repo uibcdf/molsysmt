@@ -29,6 +29,31 @@ The first result pairs the coordinates with IDs 2 and 0. The final result
 contains ID 2 again. Keep the reader open until you finish and release
 each block when you have processed it.
 
+## Reading two structures from MDTraj HDF5
+
+A numeric query can combine atom labels with the position, time and
+box of each requested structure. This example repeats the last structure
+and the fourth atom in the bundled pentalanine trajectory.
+
+```python
+import molsysmt as msm
+
+path = msm.systems["pentalanine"]["traj_pentalanine.h5"]
+rows = msm.get(
+    path, selection=[3, 0, 3], structure_indices=[4999, 0, 4999],
+    atom_name=True, coordinates=True, time=True, box=True,
+    output_type="dictionary",
+)
+assert rows["atom_name"] == ["H3", "H1", "H3"]
+assert rows["coordinates"].shape == (3, 3, 3)
+assert not msm.has_attribute(path, "velocities")
+```
+
+The path opens once for the joint query. A caller-owned
+{ref}`MDTraj HDF5 reader <Tutorial_Form_mdtraj_HDF5TrajectoryFile>`
+keeps its cursor. When the file has no topology, you can still query
+the coordinates, atom indices, atom count and stored time series.
+
 ## Combining a reference with a trajectory
 
 Given a one-pose native `reference` and a longer `series` on the same atom axis,

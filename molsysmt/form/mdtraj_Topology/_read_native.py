@@ -30,6 +30,7 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     """
 
     from molsysmt._private.variables import is_all
+    from molsysmt.basic.get import _coerce_ids_to_string
     from molsysmt.native import MolSys
 
     if hasattr(item, "topology"):
@@ -53,7 +54,7 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     group_index_of_atoms = []
 
     for atom in item.atoms:
-        atom_id.append(str(atom.serial))
+        atom_id.append(atom.serial)
         atom_name.append(atom.name)
         atom_type.append(atom.element.symbol if atom.element else None)
         group_index_of_atoms.append(atom.residue.index)
@@ -66,11 +67,11 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     ]
 
     for residue in item.residues:
-        group_id.append(str(residue.resSeq))
+        group_id.append(residue.resSeq)
         group_name.append(residue.name)
         group_type.append(get_group_type_from_group_name(residue.name))
 
-    tmp_item.atoms["atom_id"] = atom_id
+    tmp_item.atoms["atom_id"] = _coerce_ids_to_string(atom_id)
     tmp_item.atoms["atom_name"] = atom_name
     tmp_item.atoms["atom_type"] = atom_type
     tmp_item.atoms["group_index"] = group_index_of_atoms
@@ -78,7 +79,7 @@ def read_native(item, atom_indices="all", skip_digestion=False):
         "formal_charge", formal_charge
     )
 
-    tmp_item.groups["group_id"] = group_id
+    tmp_item.groups["group_id"] = _coerce_ids_to_string(group_id)
     tmp_item.groups["group_name"] = group_name
     tmp_item.groups["group_type"] = group_type
 
@@ -101,12 +102,10 @@ def read_native(item, atom_indices="all", skip_digestion=False):
         group_index_of_chains[residue.chain.index].append(residue.index)
 
     for chain in item.chains:
-        chain_id.append(
-            str(chain.chain_id if hasattr(chain, "chain_id") else chain.index)
-        )
+        chain_id.append(getattr(chain, "chain_id", None))
         chain_name.append(str(chain.index))
 
-    tmp_item.chains["chain_id"] = chain_id
+    tmp_item.chains["chain_id"] = _coerce_ids_to_string(chain_id)
     tmp_item.chains["chain_name"] = chain_name
     # chain_index lives on atoms only
     chain_index_of_groups = np.zeros(n_groups, dtype=int)
