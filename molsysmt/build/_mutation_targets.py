@@ -206,3 +206,31 @@ def pdbfixer_mutation_arguments(fixer, targets):
             )
         arguments.append((f"{group.name}-{int(group.id)}-{name}", group.chain.id))
     return arguments
+
+
+def remove_side_chains(native, removed):
+    """Keep group occurrences addressable after native atom extraction."""
+    from molsysmt.basic import extract, permute_atoms
+
+    if not removed:
+        return native, None
+
+    groups = native.topology.atoms.group_index
+    keep = groups.drop(removed)
+    occurrences = keep.dropna().drop_duplicates()
+    if len(occurrences) != len(native.topology.groups):
+        raise StructuralInconsistencyError(
+            "Mutation would discard a group occurrence. Check the retained backbone.",
+            caller=_CALLER,
+        )
+    indices = keep.index.to_numpy(dtype=np.int64)
+    # Native extraction numbers groups in first-appearance order. Reorder
+    # only when the surviving traversal would redirect a reconstruction.
+    if not occurrences.is_monotonic_increasing:
+        order = groups.sort_values(kind="stable").index.to_numpy(dtype=np.int64)
+        native = permute_atoms(native, order)
+        indices = np.flatnonzero(~np.isin(order, removed))
+        retained = order[indices]
+    else:
+        retained = indices
+    return extract(native, selection=indices), retained

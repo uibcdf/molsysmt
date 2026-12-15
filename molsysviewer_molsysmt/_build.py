@@ -1016,12 +1016,18 @@ class _BuildTools:
         syntax="MolSysMT",
         engine="MolSysMT",
         *,
+        attribute_policy="intersection",
+        return_report=False,
+        return_recorda=False,
         skip_digestion=False,
     ):
         return self._call(
             "mutate",
             {
                 "mutations": mutations,
+                "attribute_policy": attribute_policy,
+                "return_report": return_report,
+                "return_recorda": return_recorda,
                 "keys": keys,
                 "selection": selection,
                 "syntax": syntax,

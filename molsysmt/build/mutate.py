@@ -4,8 +4,10 @@ from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import (
     NotImplementedMethodError,
 )
+from molsysmt._recorda import recorded_call
 
 
+@recorded_call("molsysmt.build.mutate", "molecular_preparation")
 @signal(tags=["build", "mutation"])
 @arg_digest()
 def mutate(
@@ -16,6 +18,9 @@ def mutate(
     syntax="MolSysMT",
     engine="MolSysMT",
     *,
+    attribute_policy="intersection",
+    return_report=False,
+    return_recorda=False,
     skip_digestion=False,
 ):
     """
@@ -49,19 +54,33 @@ def mutate(
     engine : object, default='MolSysMT'
         Reconstruction engine: ``MolSysMT`` for bounded native placement or
         ``PDBFixer`` for that optional provider's reconstruction.
+    attribute_policy : str or dict, default='intersection'
+        Use the native reconstruction policy. Request 'preserve' for
+        occupancy or b_factor in a dictionary to copy retained observations
+        and fill generated sites with NaN. Absent fields stay absent.
+    return_report : bool, default=False
+        Return the original-to-final atom map and substitution evidence.
+        Reports and custom policies require a native MolSys without
+        hydrogens, one chemical state and the MolSysMT engine.
+    return_recorda : bool, default=False
+        Return the ordinary result alongside its Recorda operation view.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
         Keyword-only; safety-critical target checks still apply.
 
     Returns
     -------
-    molecular system
+    molecular system, dict or tuple
         A new molecular system with target amino-acid names and supported heavy
         atoms rebuilt. Unsupported native gaps remain missing with a warning.
         Hydrogens are re-added if the original system contained them. Returned
         in the same form as the input; the source is unchanged.
         Empty or disjoint valid requests return an independent copy without
-        invoking reconstruction.
+        invoking reconstruction. With return_report, the dictionary contains
+        molecular_system and report. The molsysmt.atom_map@1 report uses
+        -1 for deleted source atoms and generated output atoms. Group maps
+        refer to occurrences. The preparation history archives the report
+        when a report or a custom policy is requested.
 
 
     Raises
@@ -144,6 +163,14 @@ def mutate(
     >>> msm.build.get_missing_heavy_atoms(new_molsys)
     {}
 
+    >>> heavy = msm.extract(molsys, selection='atom_type != "H"')
+    >>> result = msm.build.mutate(heavy, {1: "GLY"}, return_report=True)
+    >>> report = result["report"]
+    >>> report["n_source_atoms"] == heavy.get_n_atoms()
+    True
+    >>> report["removed_source_atom_indices"].size
+    3
+
     .. admonition:: User guide
 
        See :ref:`Tutorial_Mutate` for mutation specifications and reconstruction limits.
@@ -151,7 +178,8 @@ def mutate(
     .. versionadded:: 0.6.0b0
     """
 
-    from molsysmt.basic import copy
+    from molsysmt.basic import contains, convert, copy, get_form
+    from molsysmt.build._mutation_report import mapped_mutation, record_mutation
     from molsysmt.build._mutation_targets import resolve_mutation_targets
 
     if engine not in ("MolSysMT", "PDBFixer"):
@@ -159,12 +187,32 @@ def mutate(
     targets = resolve_mutation_targets(
         molecular_system, mutations, keys, selection, syntax
     )
+    mapped = return_report or attribute_policy != "intersection"
+    if mapped and (
+        engine != "MolSysMT"
+        or get_form(molecular_system) != "molsysmt.MolSys"
+        or molecular_system.chemical_states is None
+        or molecular_system.chemical_states.n_chemical_states != 1
+        or molecular_system.structures is None
+        or contains(molecular_system, selection='atom_type=="H"')
+    ):
+        raise NotImplementedMethodError(
+            method="Mapped mutation",
+            caller="molsysmt.build.mutate",
+            message="Mutation reports and custom policies require a native MolSys without hydrogens, one chemical state and the MolSysMT engine.",
+        )
     if not targets:
-        return copy(molecular_system)
+        output = copy(molecular_system)
+        if mapped:
+            result = mapped_mutation(
+                molecular_system, output, targets, None, attribute_policy
+            )
+            return result if return_report else output
+        record_mutation(engine, targets, attribute_policy)
+        return output
     group_indices, to_group_names = map(list, zip(*targets))
 
     if engine == "PDBFixer":
-        from molsysmt.basic import contains, convert, get_form
         from molsysmt.build._mutation_targets import pdbfixer_mutation_arguments
 
         form_in = get_form(molecular_system)
@@ -184,12 +232,14 @@ def mutate(
 
         tmp_molecular_system = convert(tmp_molecular_system, to_form=form_in)
 
+        record_mutation(engine, targets, attribute_policy, with_hydrogens=had_h)
         return tmp_molecular_system
 
     elif engine == "MolSysMT":
-        from molsysmt.basic import contains, convert, get_form
-        from molsysmt.basic import remove as msm_remove
-        from molsysmt.build._mutation_targets import check_removed_crosslinks
+        from molsysmt.build._mutation_targets import (
+            check_removed_crosslinks,
+            remove_side_chains,
+        )
         from molsysmt.build.add_missing_heavy_atoms import add_missing_heavy_atoms
         from molsysmt.build.add_missing_hydrogens import add_missing_hydrogens
 
@@ -199,7 +249,7 @@ def mutate(
 
         # ── convert to native form ───────────────────────────────────────────
         form_in = get_form(molecular_system)
-        had_h = contains(molecular_system, selection='atom_type=="H"')
+        had_h = not mapped and contains(molecular_system, selection='atom_type=="H"')
         tmp = convert(molecular_system, to_form="molsysmt.MolSys", skip_digestion=True)
 
         atoms = tmp.topology.atoms
@@ -208,15 +258,13 @@ def mutate(
             & ~atoms.atom_name.isin(_BACKBONE_HEAVY)
         ].tolist()
         check_removed_crosslinks(tmp, atoms_to_remove)
-
         # Rename groups only after checking their covalent links.
         for group_index, new_name in zip(group_indices, to_group_names):
             tmp.topology.groups.at[group_index, "group_name"] = new_name
             tmp.topology.groups.at[group_index, "group_type"] = "amino acid"
         tmp.topology._groups_dirty = True
 
-        if atoms_to_remove:
-            tmp = msm_remove(tmp, selection=atoms_to_remove, skip_digestion=True)
+        tmp, retained = remove_side_chains(tmp, atoms_to_remove)
 
         can_report = (
             tmp.chemical_states is not None
@@ -229,14 +277,28 @@ def mutate(
             engine="MolSysMT",
             side_chain_method="rotamer",
             return_report=can_report,
+            attribute_policy=attribute_policy,
         )
         tmp = reconstructed["molecular_system"] if can_report else reconstructed
+
+        if mapped:
+            result = mapped_mutation(
+                molecular_system,
+                tmp,
+                targets,
+                retained,
+                attribute_policy,
+                reconstructed["report"],
+            )
+            return result if return_report else tmp
 
         # Re-add hydrogens if original system had them.
         if had_h:
             tmp = add_missing_hydrogens(tmp, engine="MolSysMT")
 
-        return convert(tmp, to_form=form_in, skip_digestion=True)
+        output = convert(tmp, to_form=form_in, skip_digestion=True)
+        record_mutation(engine, targets, attribute_policy, with_hydrogens=had_h)
+        return output
 
     else:
         raise NotImplementedMethodError

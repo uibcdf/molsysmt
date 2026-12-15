@@ -37,6 +37,11 @@ a bounded live-Context sampler for the scalar L-BFGS history. The
 [provider controls](../tests/molecular_mechanics/potential_energy_minimization/test_callback_positions.py)
 separate raw and projected positions. TIMs owns the downstream replay.
 
+[Mutation correspondence](development_plan_0_24_0.md#mutation-correspondence)
+now covers original atom axes, occurrence order and opt-in occupancy
+and B-factor retention for native hydrogen-free inputs. Recheck earlier
+mutations made after permuting atoms if extraction changed group order.
+
 Recheck decks built by regrouping native molecules into entities before
 the [entity membership correction](native_queries.md#selection-boundaries).
 An empty entity could shift the following molecule lists under the wrong

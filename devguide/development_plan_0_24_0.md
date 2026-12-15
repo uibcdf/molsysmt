@@ -367,6 +367,23 @@ Only script generation was checked for this recipe. The active development
 environment lacked tleap, antechamber and parmchk2. Ligand preparation,
 export correspondence and the real parent round trip remain open in #752.
 
+### Mutation correspondence
+
+[Forgejo #754](https://git.uibcdf.org/MolI/molsysmt/issues/754) extends
+`build.mutate` for native single-state inputs without H. The
+[original-axis controls](../tests/build/mutate/test_mutation_report.py)
+compose removal and heavy-atom placement, including the interleaved
+output order. In AceValNme to AceProNme the 12 to 12 map retains nine
+atoms. Both observed fields keep their existing NaN plus three missing
+values on the new side chain. H5MSM retains the original report and
+the 9 to 12 reconstruction stage. Reversed inputs are ordered by
+group when extracting the complement would otherwise change group
+occurrences. The same correction protects ordinary native substitutions.
+
+Preservation remains opt-in. The hydrogenated and PDBFixer paths cannot
+yet supply the requested end-to-end map and reject mapped requests.
+TIMs owns the 17-substitution replay and admission criteria.
+
 ## Steric radius sensitivity
 
 [Forgejo #746](https://git.uibcdf.org/MolI/molsysmt/issues/746) asks whether

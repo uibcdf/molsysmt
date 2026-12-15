@@ -4299,12 +4299,15 @@ The addon forwards these parameters without translating selectors or repairing
 scientific results. Native target safety checks remain active when digestion
 is explicitly skipped.
 
-Mutation can leave an unsupported side chain incomplete with
-`UnassessedResidueWarning`. For example, the received native VAL-to-TRP case
-retains only the target's observed backbone heavy atoms and reports ten missing
-side-chain atoms. A renamed TRP is not proof of a reconstructed indole or a
-validated rotamer. Inspect `msm.build.get_missing_heavy_atoms(output)` and all
-native warnings before downstream use. An explicit optional PDBFixer request
+On a single-state native MolSys without hydrogens, request
+`return_report=True` to obtain the full mutation map and use
+`attribute_policy={"occupancy": "preserve", "b_factor": "preserve"}`
+to retain the measured fields. The returned `molecular_system` is
+independent. The three-structure AlaValPro control rebuilt the ten
+TRP side-chain atoms. For PRO the same source failed the rotamer
+screen and retained an explicit `incomplete` outcome. Inspect
+`report["unassessed"]`, `msm.build.get_missing_heavy_atoms(output)`
+and all native warnings before downstream use. An explicit optional PDBFixer request
 has its own reconstruction behavior; inventory receiving does not independently
 validate its pose or certify resolved clashes.
 

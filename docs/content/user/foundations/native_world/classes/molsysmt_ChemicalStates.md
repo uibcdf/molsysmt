@@ -42,6 +42,14 @@ The original operation's indices remain historical when you extract or reorder
 the system; use current bond tables for the current index domain. See
 {ref}`cookbook-pdb-connectivity-policy` for inspecting this evidence.
 
+For a hydrogen-free native mutation with a report or a custom attribute
+policy, the final preparation record contains the map from the original
+input to the edited system. Its `reconstruction_history_index` identifies
+the earlier heavy-atom stage in that history, whose source already lacks
+the removed side chains. An unchanged copy has no reconstruction index.
+Read {ref}`Tutorial_Mutate` before transferring observations. H5MSM
+retains both records with their original operation axes.
+
 Native H-parent inference can explicitly consult bundled, versioned H-name
 alternatives. That lookup changes no atom/group labels or naming declarations;
 its resource, bibliography and original source indices belong to the operation's

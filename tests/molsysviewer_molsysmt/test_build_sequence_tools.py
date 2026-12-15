@@ -351,3 +351,40 @@ def test_cached_tool_reads_replacement_and_rejects_closed_empty_owners(case):
     with msv.new_view() as empty:
         with pytest.raises(ValueError, match="Load a molecular system"):
             getattr(empty.addons.molsysmt.build, name)(**parameters(name))
+
+
+@pytest.mark.parametrize(
+    ("target", "generated", "status"),
+    [("TRP", 10, "changed"), ("PRO", 0, "incomplete")],
+)
+def test_mutation_report_preserves_two_structural_observations_and_bound_source(
+    target, generated, status
+):
+    molsys = source(heavy=True, multiple=True)
+    values = np.arange(3 * molsys.get_n_atoms()).reshape(3, -1) / 100
+    molsys.structures.occupancy = values
+    molsys.structures.b_factor = puw.quantity(values, "nm**2")
+    with msv.new_view(molsys) as view:
+        before = snapshot(view)
+        result = view.addons.molsysmt.build.mutate(
+            mutations={1: target},
+            return_report=True,
+            attribute_policy={"occupancy": "preserve", "b_factor": "preserve"},
+        )
+        inverse = result["report"]["output_to_source_atom_indices"]
+        assert (inverse < 0).sum() == generated
+        assert result["report"]["status"] == status
+        if status == "incomplete":
+            assert result["report"]["unassessed"][0]["group_index"] == 1
+            assert result["report"]["substitutions"][0][
+                "remaining_missing_heavy_atoms"
+            ] == ["CB", "CD", "CG"]
+        for name in ("occupancy", "b_factor"):
+            output = getattr(result["molecular_system"].structures, name)
+            if name == "b_factor":
+                output = puw.get_value(output, to_unit="nm**2")
+            np.testing.assert_array_equal(
+                output[:, inverse >= 0], values[:, inverse[inverse >= 0]]
+            )
+            assert np.isnan(output[:, inverse < 0]).all()
+        unchanged(view, before)
