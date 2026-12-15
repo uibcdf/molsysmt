@@ -12,8 +12,10 @@ The [bond queries](forms_and_conversions.md#bond-queries-on-resident-topologies)
 now preserve source positions across joint and individual reads on the
 two engine topologies. The [atom controls](development_plan_0_24_0.md#atom-rows-and-stored-annotations)
 cover formal charges, missing bond labels, repeated and isolated atoms
-and internal edges in H5MSM. Next measure file read costs and verify
-non-reference state queries alongside stable inventory fields. Recheck separate live OpenMM reads where concurrent state
+and internal edges in H5MSM. The [file query control](development_plan_0_24_0.md#h5msm-attribute-discovery-and-state-resolution)
+measures file opens and verifies non-reference chemical queries against
+stable inventory in H5MSM 0.4 and 1.0. Next check static domain decoding
+for large subsets and separate live OpenMM reads where concurrent state
 changes could mix measurements. The [joint query](forms_and_conversions.md#querying-live-and-resident-forms)
 now uses one snapshot for compatible fields and numeric selections.
 

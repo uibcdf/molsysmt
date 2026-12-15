@@ -358,3 +358,22 @@ for issue in report.issues:
 For one molecule the first pose is available by default. To keep its full
 ensemble, convert the OpenFF Molecule itself. A periodic box can be present
 even if positions are absent. Use `strict=True` to reject known losses.
+
+## Reading a pose with its chemical assignments
+
+For an {ref}`H5MSM path <Tutorial_Form_file_h5msm>` with assigned structures,
+ask for the pose, charges and labels in one call. This example selects the
+second structure and repeats the third atom.
+
+```python
+data = msm.get(
+    path, element="atom", selection=[2, 0, 2], structure_indices=[1],
+    chemical_state="structure", atom_id=True, coordinates=True,
+    formal_charge=True, output_type="dictionary",
+)
+```
+
+The coordinate shape is `(1, 3, 3)` for a complete pose. The first and
+last labels and charges refer to the same source atom. A selection spanning
+different assigned states raises an error. To specify the chemistry
+independently of the selected pose, pass its integer state index.

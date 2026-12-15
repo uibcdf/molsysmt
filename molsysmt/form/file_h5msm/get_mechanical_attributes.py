@@ -4,7 +4,7 @@ from molsysmt._private.attribute_catalog import mechanical_attributes as _MECHAN
 from molsysmt.form._query_delegation import make_routed_getter as _make_routed_getter
 from molsysmt.form.molsysmt_MolSys import get_mechanical_attributes as _native
 
-from ._modular_query import route_mechanical_getter as _route
+from ._modular_query import route_getter as _route
 
 __all__ = []
 for _name in _native.__all__:

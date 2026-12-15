@@ -206,9 +206,26 @@ controls compare every group and atom of two archived proteins. A
 five-atom control checks reordered labels, missing isotope mass numbers,
 unpaired electrons, explicit and implicit hydrogen counts, permission
 for implicit hydrogens, stereochemistry and atom aromaticity alongside
-formal charge. Next measure file opens and state decodes during bulk reads,
-including attribute discovery. Check selected non-reference states and
-legacy migration separately from the default reference.
+formal charge.
+
+### H5MSM attribute discovery and state resolution
+
+The [four-atom control](../tests/form/file_h5msm/test_scoped_state_queries.py)
+uses two states with distinct charges and bond endpoints. Both legacy 0.4
+and modular 1.0 paths deliver the same atom IDs, isotopes, charges, selected
+neighbors and coordinates. Tests cover explicit and structure-associated
+state selection, the default reference, predicates, mixed-state refusal
+and handle closure.
+
+Count `h5py.File` constructions from the actual path, excluding wrappers
+around existing IDs. On this control `get_attributes` went from 118 to 2
+opens on 1.0 and from 146 to 3 on 0.4. The modular query reads the same
+58 static dataset slices as one four-field request, down from 2,808.
+The legacy reader emits one migration warning per catalog call, down
+from 27. Both catalogs report 44 available attributes. These figures
+describe this fixture and do not predict elapsed time on other files.
+Inspect the cost of decoding static domains for large atom subsets next.
+Keep migration timing separate from read performance.
 
 ## Steric radius sensitivity
 

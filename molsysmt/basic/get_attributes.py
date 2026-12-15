@@ -51,6 +51,9 @@ def get_attributes(
 
     Notes
     -----
+    - An H5MSM path shares one reader across this attribute inventory. A
+      later call reads the file again. Stored state-dependent values follow
+      the reference state. Use ``get`` to request another state.
     - Supported molecular-system forms are summarized in :ref:`Introduction_Forms`.
     - Selection strings must follow one of the syntaxes described in
       :ref:`Introduction_Selection`.
@@ -101,22 +104,34 @@ def get_attributes(
     if not isinstance(molecular_system, (list, tuple)):
         molecular_system = [molecular_system]
 
-    forms_in = get_form(molecular_system)
+    from contextlib import nullcontext
 
-    if attribute_type == "all":
-        output = {ii: False for ii in _all_attributes}
-    else:
-        output = {
-            ii: False for ii in _all_attributes if _all_attributes[ii][attribute_type]
-        }
+    from molsysmt._private.h5msm import has_h5msm_path
 
-    for form_in, item in zip(forms_in, molecular_system):
-        for key, value in _dict_modules[form_in].attributes.items():
-            if value and key in output:
-                if _dict_modules[form_in].has_attribute(
-                    item, key, include_none=include_none, skip_digestion=True
-                ):
-                    output[key] = value
+    scope = nullcontext()
+    if has_h5msm_path(molecular_system):
+        from molsysmt.form.file_h5msm._modular_query import query_scope
+
+        scope = query_scope(molecular_system)
+    with scope:
+        forms_in = get_form(molecular_system)
+
+        if attribute_type == "all":
+            output = {ii: False for ii in _all_attributes}
+        else:
+            output = {
+                ii: False
+                for ii in _all_attributes
+                if _all_attributes[ii][attribute_type]
+            }
+
+        for form_in, item in zip(forms_in, molecular_system):
+            for key, value in _dict_modules[form_in].attributes.items():
+                if value and key in output:
+                    if _dict_modules[form_in].has_attribute(
+                        item, key, include_none=include_none, skip_digestion=True
+                    ):
+                        output[key] = value
 
     if output_type == "dictionary":
         return output

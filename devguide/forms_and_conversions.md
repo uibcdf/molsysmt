@@ -1436,6 +1436,21 @@ edges. Keep the indices aligned with the stored bond table, including
 repeated and reordered selections. For modular files use the file path.
 The legacy handler deliberately rejects 1.0.
 
+For explicit chemical states use the path. One public query scopes each
+reader and its decoded inventory. Both 0.4 and modular paths resolve
+integer and structure-associated states before reading assignments or
+evaluating predicates. State selection does not replace the reference or
+change the stable inventory. Keep the legacy handler's direct reference
+tables separate from a selected state's edges. Reject missing or mixed
+associations when the caller requests one structure-derived state.
+
+Attribute discovery shares the same scoped reader. A stored dataset with
+zero rows in a legacy template does not establish that a series exists.
+Check derived box fields against the box rows and legacy structure labels
+against `structures/id`. Validate legacy units and preserve the migration
+warning. Close all handles on both success and failure. Never carry a file
+reader or chemical selection from one top-level call into the next.
+
 The [independent checks](../tests/form/_h5msm_bonds.py) read the HDF5
 datasets for 2NZT and 1BRS directly and check every neighbor row and
 every internal group edge in 0.4 and 1.0. The former protein system

@@ -115,7 +115,7 @@ def resolve_chemical_state(
             molsystems.extend(
                 query
                 for query in file_queries
-                if "structures" in query.file and "chemical_states" in query.file
+                if "structures" in query.file and query.has_chemistry
             )
             if len(molsystems) != 1:
                 from molsysmt._private.smonitor import ArgumentError
@@ -136,7 +136,7 @@ def resolve_chemical_state(
         collections.extend(
             query.domain("chemical_states")
             for query in file_queries
-            if "chemical_states" in query.file
+            if query.has_chemistry
         )
         if not collections:
             from molsysmt._private.smonitor import ArgumentError

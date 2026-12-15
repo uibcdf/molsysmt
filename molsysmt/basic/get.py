@@ -165,11 +165,13 @@ def get(
       certify complete chemistry. Rich chemical fields and general standalone
       assignment dispatch are still being migrated; see
       :ref:`user-foundations-native-world-classes-molsysmt-chemicalstates`.
-    - Explicit integer state selection accepts native ChemicalStates, MolSys and
-      explicit native domain compositions. Topology alone carries no chemistry.
-      Convert an external form before querying a non-reference state.
-    - ``chemical_state='structure'`` requires a native MolSys and rejects
-      missing associations or structure selections spanning multiple states.
+    - Explicit integer state selection accepts native ChemicalStates, MolSys,
+      explicit native domain compositions and H5MSM paths with stored states.
+      Topology alone carries no chemistry. Convert other external forms before
+      querying a non-reference state.
+    - ``chemical_state='structure'`` uses a native MolSys or H5MSM path with
+      associated structures. Missing assignments and selections spanning
+      multiple states are rejected. The stored reference is unchanged.
     - ``structure_indices`` also scopes internal spatial selections and masks;
       they use the requested structures rather than the entire structural axis.
     - A native topology with zero groups returns ``None`` for atom-level

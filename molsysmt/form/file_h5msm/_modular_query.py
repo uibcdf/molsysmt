@@ -1,4 +1,4 @@
-"""Read bounded 0.5 queries without changing the public file form.
+"""Read bounded H5MSM queries without changing the public file form.
 
 One lexical query scope owns its handles and decoded static domains. Nothing is
 cached across public calls, and resident conversion keeps its separate reader.
@@ -50,18 +50,14 @@ def query_scope(source):
     active = _ACTIVE.get()
     if active is not None:
         _open_queries(source, *active)
-        yield [
-            active[0][path]
-            for path in dict.fromkeys(_paths(source))
-            if active[0][path] is not None
-        ]
+        yield current_queries(source)
         return
     with ExitStack() as stack:
         queries = {}
         token = _ACTIVE.set((queries, stack))
         try:
             _open_queries(source, queries, stack)
-            yield [query for query in queries.values() if query is not None]
+            yield list(queries.values())
         finally:
             _ACTIVE.reset(token)
 
@@ -77,7 +73,11 @@ def _open_queries(source, queries, stack):
             version = version.decode()
         if version not in MODULAR_VERSIONS:
             file.close()
-            queries[path] = None
+            from .to_molsysmt_H5MSMFileHandler import to_molsysmt_H5MSMFileHandler
+
+            handler = to_molsysmt_H5MSMFileHandler(path, skip_digestion=True)
+            stack.callback(handler.close)
+            queries[path] = _LegacyQuery(handler)
             continue
         queries[path] = _ModularQuery(file)
 
@@ -95,41 +95,182 @@ def current_queries(source):
         else [
             active[0][path]
             for path in dict.fromkeys(_paths(source))
-            if active[0].get(path) is not None
+            if path in active[0]
         ]
     )
 
 
-def route_getter(legacy, item, **kwargs):
-    """Route already validated file arguments to the actual stored schema."""
+def route_getter(target, item, **kwargs):
+    """Route validated file arguments to the stored schema."""
     with query_scope(item):
-        query = _current(item)
-        if query is None:
-            return legacy(item, skip_digestion=True, **kwargs)
-        return query.get(legacy.__name__, **kwargs)
-
-
-def route_mechanical_getter(target, item, **kwargs):
-    """Read stored mechanics, retaining absence in legacy files."""
-    with query_scope(item):
-        query = _current(item)
-        if query is not None:
-            return query.get(target.__name__, **kwargs)
-        from molsysmt.native import H5MSMFileHandler
-
-        handler = H5MSMFileHandler(item)
-        handler.close()
-        return None
+        return _current(item).get(target.__name__, **kwargs)
 
 
 def query_has_attribute(item, attribute, include_none):
-    """Return None only for a non-modular file, retaining legacy dispatch."""
+    """Dispatch instance availability within the same reader as the query."""
     with query_scope(item):
-        query = _current(item)
-        return None if query is None else query.has(attribute, include_none)
+        return _current(item).has(attribute, include_none)
 
 
-class _ModularQuery:
+class _FileQuery:
+    def _indices(self, value, size, name):
+        from molsysmt.basic._index_validation import validate_element_indices
+
+        if value is None:
+            return None
+        return validate_element_indices(
+            str(self.file.filename),
+            value,
+            "structure" if name == "structure_indices" else "atom",
+            name,
+            "file:h5msm",
+            count_getter=lambda element: size,
+        )
+
+    def _resolve_structure_chemical_state_index(self, structures):
+        from molsysmt._private.smonitor import StructuralInconsistencyError
+
+        values = self.state_indices(structures)
+        reason = None
+        if not values:
+            reason = "No structures are available to resolve a chemical state."
+        elif any(value is None for value in values):
+            reason = (
+                "At least one selected structure has no chemical-state association."
+            )
+        elif len(set(values)) != 1:
+            reason = "The selected structures span multiple chemical states and cannot resolve one state-dependent result."
+        if reason:
+            raise StructuralInconsistencyError(reason=reason, caller="file:h5msm")
+        return values[0]
+
+
+_LEGACY_STATE_METADATA = {
+    "chemical_state_index",
+    "chemical_state_id",
+    "n_chemical_states",
+    "reference_chemical_state_index",
+    "connectivity_completeness",
+    "component_completeness",
+    "component_evidence",
+}
+
+
+class _LegacyQuery(_FileQuery):
+    """Keep a validated legacy handler and one lazy inventory per public call."""
+
+    def __init__(self, handler):
+        self.handler = handler
+        self.file = handler.file
+        self._native = None
+
+    @property
+    def has_chemistry(self):
+        return (
+            self.handler.format_version == "0.3"
+            or "chemical_states" in self.file["topology"]
+        )
+
+    def _validate_axes(self):
+        # The legacy reader validates and decodes inventory and chemistry together.
+        if self._native is None:
+            from ..molsysmt_H5MSMFileHandler._read_native import read_native
+
+            self._native = read_native(self.handler, skip_digestion=True)
+
+    def domain(self, name):
+        self._validate_axes()
+        return getattr(self._native, name)
+
+    def state_indices(self, structures):
+        from ..molsysmt_H5MSMFileHandler import (
+            get_structure_chemical_state_index_from_system,
+        )
+
+        size = int(self.file["structures"].attrs.get("n_structures_written", 0))
+        selected = self._indices(structures, size, "structure_indices")
+        if selected is None:
+            return []
+        return get_structure_chemical_state_index_from_system(
+            self.handler, structure_indices=selected, skip_digestion=True
+        )
+
+    def has(self, attribute, include_none=False):
+        from molsysmt.attribute.attributes import attributes
+        from molsysmt.form import molsysmt_H5MSMFileHandler, molsysmt_MolSys
+
+        from .attributes import attributes as supported
+
+        if attribute in _MECHANICAL or not supported.get(attribute, False):
+            return False
+        if include_none:
+            return True
+        if attribute in {"bioassembly", "n_bioassemblies"}:
+            return "bioassembly" in self.file
+        if attribute in _STRUCTURAL:
+            series = self.file["structures"]
+            names = _DERIVED.get(attribute, {attribute})
+            if attribute == "structure_id":
+                names = {"id"}
+            return all(name in series and series[name].shape[0] > 0 for name in names)
+        if attribute == "structure_chemical_state_index":
+            values = self.state_indices("all")
+            return bool(values) and all(value is not None for value in values)
+        if attributes[attribute]["chemical_state"]:
+            if not self.has_chemistry:
+                return False
+            if attribute in _LEGACY_STATE_METADATA:
+                value = getattr(
+                    molsysmt_H5MSMFileHandler, f"get_{attribute}_from_system"
+                )(self.handler, skip_digestion=True)
+                if isinstance(value, list):
+                    return any(entry is not None for entry in value)
+                return value is not None
+            self._validate_axes()
+            return molsysmt_MolSys.has_attribute(
+                self._native, attribute, skip_digestion=True
+            )
+        for level in ("group", "molecule", "entity", "chain"):
+            if attribute.startswith(level + "_"):
+                table = "entities" if level == "entity" else level + "s"
+                return self.file["topology"][table][level + "_id"].shape[0] > 0
+        return molsysmt_H5MSMFileHandler.has_attribute(
+            self.handler, attribute, skip_digestion=True
+        )
+
+    def get(self, name, **kwargs):
+        from molsysmt.attribute.attributes import attributes
+        from molsysmt.form import molsysmt_H5MSMFileHandler, molsysmt_MolSys
+
+        attribute, element = name[4:].rsplit("_from_", 1)
+        if attribute in _MECHANICAL:
+            return None
+        if attribute == "structure_chemical_state_index":
+            return self.state_indices(kwargs.get("structure_indices", "all"))
+        # Legacy state metadata spans the collection, even for one state.
+        if attribute in _LEGACY_STATE_METADATA and element == "system":
+            return getattr(molsysmt_H5MSMFileHandler, name)(
+                self.handler, skip_digestion=True, **kwargs
+            )
+        # Legacy direct bond tables are hard-wired to the reference state.
+        # Use the same scoped native collection for all state-dependent fields.
+        if attribute not in attributes:
+            attribute = attribute.removeprefix("total_")
+        if attributes[attribute]["chemical_state"] or element in {"component", "bond"}:
+            self._validate_axes()
+            return getattr(molsysmt_MolSys, name)(
+                self._native, skip_digestion=True, **kwargs
+            )
+        return getattr(molsysmt_H5MSMFileHandler, name)(
+            self.handler, skip_digestion=True, **kwargs
+        )
+
+
+class _ModularQuery(_FileQuery):
+    @property
+    def has_chemistry(self):
+        return "chemical_states" in self.file
+
     def __init__(self, file):
         from molsysmt._private.h5msm_storage.modular import (
             _DOMAINS,
@@ -327,20 +468,6 @@ class _ModularQuery:
             skip_digestion=True,
         )
 
-    def _indices(self, value, size, name):
-        from molsysmt.basic._index_validation import validate_element_indices
-
-        if value is None:
-            return None
-        return validate_element_indices(
-            str(self.file.filename),
-            value,
-            "structure" if name == "structure_indices" else "atom",
-            name,
-            "file:h5msm",
-            count_getter=lambda element: size,
-        )
-
     def state_indices(self, structures):
         self._validate_axes()
         indices = self._indices(structures, self.n_structures, "structure_indices")
@@ -371,23 +498,6 @@ class _ModularQuery:
             0 if states is not None and states.n_chemical_states == 1 else None
             for _ in indices
         ]
-
-    def _resolve_structure_chemical_state_index(self, structures):
-        from molsysmt._private.smonitor import StructuralInconsistencyError
-
-        values = self.state_indices(structures)
-        reason = None
-        if not values:
-            reason = "No structures are available to resolve a chemical state."
-        elif any(value is None for value in values):
-            reason = (
-                "At least one selected structure has no chemical-state association."
-            )
-        elif len(set(values)) != 1:
-            reason = "The selected structures span multiple chemical states and cannot resolve one state-dependent result."
-        if reason:
-            raise StructuralInconsistencyError(reason=reason, caller="file:h5msm")
-        return values[0]
 
     def get(self, name, **kwargs):
         from molsysmt.form import (
