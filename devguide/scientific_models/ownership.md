@@ -11,7 +11,8 @@ a common executable and the use of a GPU each provide weak reasons to add a
 scientific member. The strongest potential gap is **general protein design
 when the identity of the protein is itself an output**. No reviewed contract
 clearly accepts that whole domain. The evidence currently justifies defining
-that boundary before opening a repository.
+that boundary before opening a repository. [ProteinDesignMT](#three-ways-to-organise-design)
+is the working name for that discussion.
 
 The [Rosetta Commons comparison](architecture_review.md) checks this division
 against actual provider code, existing Praxis and Recorda contracts and the
@@ -235,7 +236,7 @@ else:
 | Alternative | What it would own | Assessment |
 | --- | --- | --- |
 | Keep the existing distribution | Each scientific member implements the operation it can validate. Praxis composes methods. | Best fit for known-sequence predictions, association, ensembles and peptide work. Identical parsing needs should be reported to MolSysMT. |
-| Extend PeptideMT | Reuse its design and evaluation concepts for proteins of broader scope. | Strongest existing candidate if the same representation, constraints and evaluation contracts transfer. Broadening the molecular scope requires its owner's agreement. |
+| Extend PeptideMT | Reuse its design and evaluation concepts for proteins of broader scope. | The composition test supports reusing assessment records. Keep the peptide scope while general protein validation remains unresolved. |
 | Extend BindingMT | Generate new identities for association problems. | Conflicts with its current fixed-identity boundary and leaves target-independent design unserved. Keep association assessment reusable. |
 | Extend MolSysMT | Add molecular editing and general construction primitives. | A good fit for applying specified substitutions or completing an existing structure. Generating a new identity under design constraints carries a separate scientific obligation. |
 | Admit a general protein-design member | A standalone scientific result describing new identities, prescribed and variable regions, optional structures, alternatives, uncertainty and origin. | Reconsider if a concrete target-independent protein task and a target-conditioned task need that shared result beyond the peptide contract. BindingMT and PeptideMT would remain independent consumers or collaborators. |
@@ -247,7 +248,7 @@ the [Praxis study](https://git.uibcdf.org/MolI/praxis/issues/4).
 | Record | What a receiving component must preserve | Ownership question |
 | --- | --- | --- |
 | One supplied sequence with two alternative structures | Both coordinates, confidence axes, common input identity and separate candidate IDs after reopening | Can the proposed MolSysMT record cover both without inventing a new sequence? |
-| A proposed alternative sequence for a supplied fold with two alternative structures | Parent and child IDs, changed and unchanged positions, atom correspondence for each structure, unassessed chemistry, rejected alternatives and their reasons | Can PeptideMT represent this result without peptide-specific assumptions or a provider-specific receipt? |
+| A proposed alternative sequence for a supplied fold with two alternative structures | Parent and child IDs, changed and unchanged positions, atom correspondence for each structure, unassessed chemistry, rejected alternatives and their reasons | Which checks belong to the protein design provider and what evidence can other specialists reuse? |
 
 Consider the second question first without a binding partner, then with a
 declared partner. Adding the partner should introduce association evidence
@@ -266,36 +267,52 @@ are the starting points. No component was admitted in this review.
 
 ## Three ways to organise design
 
-The comparison concerns who stands behind a **new molecular identity**.
-All options can use the same external [models and workflow software](design.md#the-proteina-family-and-chaperone).
-In each case, MolSysMT supplies molecular data and correspondence tools.
-BindingMT can evaluate supplied partners, including the pose delivered
-with a proposal. Praxis decides how a study uses those observations.
-Recorda can trace execution independently of the candidate records.
+The [PeptideMT architecture review](https://git.uibcdf.org/MolI/peptidemt/src/commit/f2a0d160b8c7d7b42e03df7ce2535a23f46eab28/devguide/scientific_model_integration_architecture_review_2026_11_11.md)
+places peptide binder design in PeptideMT and leaves general protein design
+open. Keep the name **PeptideMT** in all three options. Its
+[scientific scope](https://git.uibcdf.org/MolI/peptidemt/src/commit/f2a0d160b8c7d7b42e03df7ce2535a23f46eab28/devguide/vision_scope.md)
+allows two independent questions. A user can request a peptide binder for a
+target without requiring any additional activity. A user can also request
+a functional prediction from a supplied peptide sequence using machine
+learning without specifying a binding target. A future filter combining
+both requirements should keep separate evidence for each. An unassessed
+function remains unknown.
 
-| Question | Separate protein design member | Broader PeptideMT | General molecular design member |
+| Proposed addition | Benefit | Cost or ambiguity | Evidence that would justify it |
 | --- | --- | --- | --- |
-| What can users ask for? | A protein proposal with independently checked sequence, structural alternatives and constraints, even without a partner. | Peptide and protein proposals through one set of candidate and assessment tools. | A common design operation across molecular classes, with separate checks for each representation. |
-| What becomes simpler? | Protein methods can evolve independently. PeptideMT retains its specialised scope and release schedule. | Existing occurrence tracking, review, saved selections and peptide records can stay together. No handoff is needed for a miniprotein. | Several specialists could reuse the same scientific rules for relating a proposal to a parent and identifying preserved parts. |
-| What becomes harder? | Two owners could duplicate candidate records, checks and adapters. A miniprotein can need both kinds of evidence. | A broader public remit and distinct molecular validation paths must coexist with published peptide schemas and provider-specific assumptions. | Polymer position maps and small-molecule graph correspondences have different semantics. A common format can silently lose stereochemistry or unsupported constraints. |
-| What would justify the cost? | Independent protein use with and without a partner needs the same result, and peptide users can consume it without reciprocal imports. | Both cases can share a checked result while existing peptide records still reopen and peptide-only rules remain local. | A second molecular class needs the same independently testable operation. Shared files, job submission and logging alone provide little evidence. |
+| One protein specialist | Users have one place to request a new or redesigned protein, with or without a partner. Protein validation can evolve independently of peptide rules. | Candidate records and provider adapters could be duplicated. A miniprotein may need assessments from both specialists. | Two independent uses need the same checked protein proposal. One use works without a partner. Another component can read the result independently. |
+| One general design member, DesignMT | A single scientific operation could serve several classes of molecules. Specialists could delegate that operation while retaining their domain decisions. | Polymer positions and molecular graph edits carry different meanings. A shared format risks losing constraints. The name also suggests experimental or protocol design. | Demonstrate a common check across molecular classes, such as verifying which parts of a parent were preserved, with the same meaning and failure conditions. |
+| Both a protein specialist and a general design member | A reusable operation could evolve separately from protein-specific interpretation and validation. | Two new interfaces, dependency contracts and release cycles. Users could encounter three entry points for a peptide proposal. | Both results have independent users and scientific tests. PeptideMT and the protein specialist can call the general operation without reverse dependencies or forwarding the same request twice. |
 
-**Provisional reading.** Test the PeptideMT extension first on saved data.
-For a miniprotein, hold the proposed identity constant and add a binding
-partner. The sequence ancestry should stay identical. Verify separately
-that an impossible group index fails even in a freshly saved record.
-If only the review machinery transfers and protein proposals have an
-independent scientific contract, the separate protein member becomes
-more attractive. Revisit the general member when a second molecular
-class exposes a concrete common check. A single multi-purpose engine
-does not settle the division of responsibilities.
+### Choosing a name
+
+**ProteinDesignMT** is the working name for the first option. It describes
+the missing operation, proposing and checking a protein identity. It covers
+new proposals and redesign, including cases without a target. It leaves
+fixed-sequence structure prediction and specified molecular edits with
+MolSysMT under the split proposed here. [BindingMT](https://git.uibcdf.org/MolI/bindingmt/src/commit/05deea07f60e890d841bd2d46769301f96da4240/devguide/SCIENTIFIC_SCOPE.md)
+assesses association once the partners are specified. A single
+[external model](design.md#the-proteina-family-and-chaperone) can contribute
+to several of these operations.
+
+**ProteinMT** pairs naturally with PeptideMT and leaves room to grow.
+Remove generation and redesign from the proposal and list the scientific
+results that remain. For example, independent functional prediction for
+supplied proteins could justify a broader remit after reviewing existing
+owners. At present the broader name could lead users to expect structure,
+binding and ensemble analysis in the same package.
+
+**MolecularDesignMT** would make the molecular scope of DesignMT explicit
+if the cross-class case succeeds. A shared runner, model catalogue or
+execution record alone would justify neither name. These are working
+names for discussion ahead of [suite review](https://git.uibcdf.org/MolI/MolSysSuite/src/commit/e0685579f48ba90cfea17d23f1df297fd62957cc/devguide/new_component_starter_kit.md).
 
 ## What the composition test changes
 
-**Recommendation for this review.** Use PeptideMT as the first place
-to test a broader design result on saved data, subject to agreement on
-scope. Leave its current public remit intact. A new repository would have
-to justify a new scientific responsibility beyond the work below.
+The earlier preference for extending PeptideMT rested on its ability to
+track several assessments of one candidate. The test below supports reusing
+that evidence. It leaves the scientific validation of a general protein
+proposal open.
 
 At [PeptideMT f2a0d16](https://git.uibcdf.org/MolI/peptidemt/src/commit/f2a0d160b8c7d7b42e03df7ce2535a23f46eab28/src/peptidemt/assessments.py),
 a controlled test used two occurrences of an identical 120-character
@@ -318,11 +335,12 @@ checks a complete peptide chain on the selected pose. The
 expects a HydrAMP analogue receipt. General validation of a new protein
 identity across several structures remains unproven.
 
-| Decision point | Retain or change direction when this happens |
-| --- | --- |
-| Broader PeptideMT | Reuse its occurrence, assessment and review machinery. Test a saved proposal with two structural samples and an independently permuted atom axis, then add a partner. Require preserved ancestry, separately checked protected positions and an explicit reason for every missing correspondence. Keep peptide-specific rules confined to their stated profiles. |
-| Separate protein design member | Prefer this if both partner-free and partner-associated cases need their own reusable protein validation that would distort the peptide contracts. Require an independent user and test that a specialist can consume the same saved result without reciprocal package requirements. |
-| General molecular design member | Reopen this option when a second molecular class demonstrates a shared scientific check. For instance, preserving a specified substructure across graph edits differs from preserving positions in a polymer. If only file storage, dispatch and retries overlap, review those as technical services. |
+For a saved miniprotein proposal, declare whether the original request
+was for peptide design or general protein design. Retain its origin and
+candidate ID when another specialist adds an assessment. Test two
+structural samples and a permuted atom axis. Check protected positions
+independently and reject an impossible group index even in a freshly
+saved record. Adding a partner must leave the original ancestry intact.
 
 The decisive question is whether the **same checked proposal** can serve
 both uses. A miniprotein can have a peptide-specific assessment and a

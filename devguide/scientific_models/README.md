@@ -16,6 +16,7 @@ models. It confers no API, deployment, license or membership approval.
 | Which implementations, environments, data transfers and result formats matter? | [Execution and evidence](execution.md) |
 | How do AtomWorks, Foundry and Chaperone compare with MolI? | [Architecture review, controls and dependency audit](architecture_review.md) |
 | Can we reopen a scientific result in another process and verify the original atoms and source? | [Reproducible 1VII comparison across four components](continuity.md) |
+| How would ProteinMT, ProteinDesignMT and DesignMT divide the work? | [Names and scope under discussion](ownership.md#three-ways-to-organise-design) |
 | How much of the protein-design problem does PeptideMT already cover? | [Ownership decision and controlled composition test](ownership.md#what-the-composition-test-changes) |
 | Do existing components cover the task? When would another repository help? | [Ownership review and repository inventory](ownership.md) |
 

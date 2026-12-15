@@ -302,11 +302,11 @@ tests with the pair. The scan and import control provide no release waiver.
    existing Praxis bindings. Initially keep evaluation separate from
    generation. A model that uses an assessment during generation and an
    independent assessment have different provenance.
-3. Test the [PeptideMT extension](ownership.md#three-ways-to-organise-design)
-   against the position and copy checks. A separate protein design member
-   gains support if its scientific validation survives removal of any partner
-   and does not fit peptide contracts. A wider molecular design member needs
-   a common scientific operation demonstrated across molecular classes.
+3. Compare the [design responsibilities and names](ownership.md#three-ways-to-organise-design)
+   using a saved protein proposal with and without a partner. Check whether
+   its validation is independently useful. Keep peptide binder design and
+   functional evaluation in PeptideMT. A general molecular design member
+   needs a common scientific operation demonstrated across molecular classes.
 4. Consider an optional runner or shared adapter only when two independent
    owners repeat a concrete technical task. Compare the cost of adapting
    Chaperone against that duplication, including failure recovery and
