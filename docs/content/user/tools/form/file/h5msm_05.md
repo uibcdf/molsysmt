@@ -53,6 +53,12 @@ query when required, rather than once per requested attribute. Their memory
 cost still depends on those static domains. Required associations are checked;
 an ambiguous shared atom axis is rejected.
 
+For one modular H5MSM path, `msm.get(path, element="atom", selection=[2, 0, 2], atom_id=True)`
+reads the two distinct IDs and their missing-value mask, then returns the
+three requested positions in order. This applies to selected combinations
+of `atom_id`, `atom_name`, `atom_type`, `isotope` and optional `atom_index`.
+Adding a hierarchy or chemical field can require a complete static domain.
+
 Numeric selections use axis metadata. MolSysMT selection expressions reuse
 these static domains; spatial expressions may read coordinates for all their
 candidate atoms, but only in the requested structures. External selection

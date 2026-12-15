@@ -1451,6 +1451,15 @@ against `structures/id`. Validate legacy units and preserve the migration
 warning. Close all handles on both success and failure. Never carry a file
 reader or chemical selection from one top-level call into the next.
 
+On one modular path, atom-level selections requesting just `atom_id`,
+`atom_name`, `atom_type` or `isotope` can include `atom_index`. Validate
+the shared axis, topology layout and selected column lengths. Read only
+the requested rows of each value array and null mask, then restore the
+requested order and repetitions. This does not validate unrelated values.
+Use the resident decoder for complete domains, hierarchical queries and
+mixed state-dependent fields. Reuse a decoded topology when the selector
+has already required one.
+
 The [independent checks](../tests/form/_h5msm_bonds.py) read the HDF5
 datasets for 2NZT and 1BRS directly and check every neighbor row and
 every internal group edge in 0.4 and 1.0. The former protein system

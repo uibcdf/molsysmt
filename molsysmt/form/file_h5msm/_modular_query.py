@@ -106,6 +106,27 @@ def route_getter(target, item, **kwargs):
         return _current(item).get(target.__name__, **kwargs)
 
 
+def project_atom_fields(adapter, item, element, indices, attributes):
+    """Read selected labels from a single modular path on a verified atom axis."""
+    if element != "atom" or indices is None or is_all(indices):
+        return None
+    fields = {"atom_id", "atom_name", "atom_type", "isotope"}
+    if not fields.intersection(attributes) or not set(attributes) <= fields | {
+        "atom_index"
+    }:
+        return None
+    readers = current_queries(item)
+    if not readers or not isinstance(readers[0], _ModularQuery):
+        return None
+    reader = readers[0]
+    if "topology" not in reader.file or "topology" in reader._domains:
+        return None
+    from .._h5msm05_topology import read_atom_rows
+
+    selected = reader._indices(indices, reader.n_atoms, "indices")
+    return read_atom_rows(reader.file, attributes, selected)
+
+
 def query_has_attribute(item, attribute, include_none):
     """Dispatch instance availability within the same reader as the query."""
     with query_scope(item):

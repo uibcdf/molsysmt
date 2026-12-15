@@ -119,11 +119,8 @@ def write_independent_topology(root, topology, *, compression="gzip"):
         declared.create_dataset("codes", data=naming["codes"], dtype="u1", **options)
 
 
-def read_independent_topology(root):
-    """Read an optional stable topology without synthesizing chemistry."""
-    if "topology" not in root:
-        return None
-    group = root["topology"]
+def _topology_layout(group):
+    """Check the topology schema before a resident or projected column read."""
     version = schema_version(group, (1, 2, 3, 4), "H5MSM 0.5 topology layer")
     expected = set(_TABLES) | ({"chain_groups"} if version == 2 else set())
     if version == 3:
@@ -138,7 +135,7 @@ def read_independent_topology(root):
     if set(group) != expected:
         raise ValueError("The topology layer has missing or unknown tables.")
 
-    tables = {}
+    sizes = {}
     for name, columns in _TABLES.items():
         table_group = group[name]
         if set(table_group) != set(columns):
@@ -148,26 +145,59 @@ def read_independent_topology(root):
         )
         if n_rows < 0:
             raise ValueError(f"Topology table {name!r} has an invalid row count.")
-        table = pd.DataFrame(index=range(n_rows))
+        sizes[name] = n_rows
+    return version, sizes
+
+
+def _column(group, table, column, size, rows=None):
+    from molsysmt._private.h5msm_storage.indexing import read_rows
+
+    column_group = group[table][column]
+    if set(column_group) != {"values", "null_mask"}:
+        raise ValueError(f"Topology column {table}/{column} has an invalid schema.")
+    values = column_group["values"]
+    mask = column_group["null_mask"]
+    if values.shape != (size,) or mask.shape != (size,):
+        raise ValueError(f"Topology column {table}/{column} has the wrong length.")
+    strings = values.dtype.kind in "OSU"
+    payload = {
+        "dtype": column_group.attrs["dtype"],
+        "values": read_rows(values.asstr() if strings else values, rows),
+        "null_mask": read_rows(mask, rows),
+    }
+    return _decode_series(payload)
+
+
+def read_atom_rows(root, fields, indices):
+    """Decode stable atom labels independently of hierarchy membership."""
+    group = root["topology"]
+    _, sizes = _topology_layout(group)
+    result = {}
+    for name in fields:
+        if name == "atom_index":
+            result[name] = list(indices)
+            continue
+        series = _column(group, "atoms", name, sizes["atoms"], indices)
+        if name == "atom_id":
+            series = series.astype("string")
+        if name == "isotope":
+            result[name] = series.to_numpy(dtype=object, na_value=None).tolist()
+        else:
+            result[name] = series.to_numpy().tolist()
+    return result
+
+
+def read_independent_topology(root):
+    """Read an optional stable topology without synthesizing chemistry."""
+    if "topology" not in root:
+        return None
+    group = root["topology"]
+    version, sizes = _topology_layout(group)
+    tables = {}
+    for name, columns in _TABLES.items():
+        table = pd.DataFrame(index=range(sizes[name]))
         for column in columns:
-            column_group = table_group[column]
-            if set(column_group) != {"values", "null_mask"}:
-                raise ValueError(
-                    f"Topology column {name}/{column} has an invalid schema."
-                )
-            dataset = column_group["values"]
-            values = dataset.asstr()[:] if dataset.dtype.kind in "OSU" else dataset[:]
-            payload = {
-                "dtype": column_group.attrs["dtype"],
-                "values": values,
-                "null_mask": column_group["null_mask"][:],
-            }
-            series = _decode_series(payload)
-            if len(series) != n_rows:
-                raise ValueError(
-                    f"Topology column {name}/{column} has the wrong length."
-                )
-            table[column] = series
+            table[column] = _column(group, name, column, sizes[name])
         tables[name] = table
 
     topology = Topology(

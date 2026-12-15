@@ -17,6 +17,7 @@ bonds_can_be_computed = True
 # The wildcard imports expose the form's getter and setter functions.
 # isort: off
 from .is_form import is_form  # noqa: E402
+from ._modular_query import project_atom_fields as _get_projected_fields  # noqa: E402, F401
 
 from .attributes import attributes  # noqa: E402
 from .has_attribute import has_attribute  # noqa: E402

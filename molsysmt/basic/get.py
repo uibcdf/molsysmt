@@ -174,6 +174,9 @@ def get(
       multiple states are rejected. The stored reference is unchanged.
     - ``structure_indices`` also scopes internal spatial selections and masks;
       they use the requested structures rather than the entire structural axis.
+    - For a single modular H5MSM path, selected atom labels and isotope
+      mass numbers can be read by row. Requests involving hierarchy or
+      chemistry can still require the complete static domains.
     - A native topology with zero groups returns ``None`` for atom-level
       ``group_id``, ``group_name``, and ``group_type`` queries. No group or ligand
       label is invented.
@@ -480,12 +483,14 @@ def _get(
                 skip_digestion=True,
             )
 
-    # A topology conversion may reorder bonds or translate their type labels.
+    # Preserve selected source rows before a full topology conversion.
     if _native is None and len(molecular_system) == 1:
         adapter = _dict_modules[form[0]]
-        read_bonds = getattr(adapter, "_get_bond_fields", None)
-        if read_bonds is not None:
-            fields = read_bonds(
+        project = getattr(adapter, "_get_projected_fields", None) or getattr(
+            adapter, "_get_bond_fields", None
+        )
+        if project is not None:
+            fields = project(
                 adapter, molecular_system[0], element, indices, in_attributes
             )
             if fields:

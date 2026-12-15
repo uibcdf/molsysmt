@@ -224,8 +224,17 @@ opens on 1.0 and from 146 to 3 on 0.4. The modular query reads the same
 The legacy reader emits one migration warning per catalog call, down
 from 27. Both catalogs report 44 available attributes. These figures
 describe this fixture and do not predict elapsed time on other files.
-Inspect the cost of decoding static domains for large atom subsets next.
-Keep migration timing separate from read performance.
+
+The [atom row controls](../tests/form/file_h5msm/test_selected_atom_columns.py)
+also exercise 0.5, 0.6 and 1.0. On the packaged 1.0 files for 1BRS and
+2NZT, requesting atom IDs for positions `[2, 0, 2]` previously made 46
+dataset reads, including static domains with 91,052 and 220,090 values
+respectively. The projected query reads two IDs and two mask entries
+in two dataset operations. A coordinate-only query for the same positions
+still reads six scalars. These are logical reads, not physical disk bytes.
+Mixed chemistry queries still decode the required domains. Next compare
+the cost of adding a hierarchy field and keep migration timing separate
+from read performance.
 
 ## Steric radius sensitivity
 
