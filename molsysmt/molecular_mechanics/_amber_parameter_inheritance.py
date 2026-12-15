@@ -18,6 +18,7 @@ from ._amber_parameter_identity import map_sha256, system_sha256
 
 CALLER = "molsysmt.molecular_mechanics.compare_amber_parameter_inheritance"
 PROFILE = "molsysmt.amber_obc2_ace_model@1"
+POLAR_PROFILE = "molsysmt.amber_obc2_polar_model@1"
 LJ_RTOL = 1e-7
 LJ_ATOL = 1e-13
 ATOL = 1e-12
@@ -33,6 +34,60 @@ def invalid(reason):
     raise StructuralInconsistencyError(reason, caller=CALLER)
 
 
+def _validate_solvent(model, report):
+    """Bind each profile to the compiled OBC2 settings and original ACE System."""
+    import openmm
+    from openmm import unit
+
+    polar = report["schema"] == POLAR_PROFILE
+    coefficient = 0.0 if polar else 2.25936
+    surface_unit = unit.kilojoule_per_mole / unit.nanometer**2
+    effective = report.get("effective")
+    implicit = [f for f in model.getForces() if isinstance(f, openmm.GBSAOBCForce)]
+    if len(implicit) != 1 or not isinstance(effective, dict):
+        invalid("Expected one documented OBC2 force.")
+    gb = implicit[0]
+    group = gb.getForceGroup()
+    if (
+        report.get("gbsa_group") != group
+        or report.get("mm_groups")
+        != [i for i in range(model.getNumForces()) if i != group]
+        or any(f.getForceGroup() != i for i, f in enumerate(model.getForces()))
+        or effective.get("implicit_solvent") != "OBC2"
+        or effective.get("surface_model", "") != (None if polar else "ACE")
+        or effective.get("surface_area_energy_kj_per_mol_nm2")
+        != gb.getSurfaceAreaEnergy().value_in_unit(surface_unit)
+        or not np.isclose(
+            gb.getSurfaceAreaEnergy().value_in_unit(surface_unit),
+            coefficient,
+            rtol=0,
+            atol=1e-10,
+        )
+        or gb.getNonbondedMethod() != gb.NoCutoff
+        or gb.getNumParticles() != model.getNumParticles()
+        or effective.get("n_particles") != model.getNumParticles()
+        or effective.get("inverse_screening_length_per_nm") != 0
+        or (gb.getSoluteDielectric(), gb.getSolventDielectric()) != (1.0, 78.5)
+        or (effective.get("solute_dielectric"), effective.get("solvent_dielectric"))
+        != (1.0, 78.5)
+    ):
+        invalid("The OBC2 model disagrees with its declared solvent profile.")
+    rows = [gb.getParticleParameters(i) for i in range(gb.getNumParticles())]
+    if (
+        effective.get("gb_charge_e")
+        != [q.value_in_unit(unit.elementary_charge) for q, _, _ in rows]
+        or effective.get("gb_radius_nm")
+        != [r.value_in_unit(unit.nanometer) for _, r, _ in rows]
+        or effective.get("gb_screen") != [s for _, _, s in rows]
+    ):
+        invalid("The reported OBC2 particle parameters changed.")
+    if polar:
+        restored = openmm.XmlSerializer.clone(model)
+        restored.getForce(group).setSurfaceAreaEnergy(2.25936 * surface_unit)
+        if system_sha256(restored) != report.get("source_system_sha256"):
+            invalid("Restoring ACE did not reproduce the source System.")
+
+
 def read_model(record, argument):
     import openmm
     import parmed
@@ -43,7 +98,7 @@ def read_model(record, argument):
     if (
         not isinstance(model, openmm.System)
         or not isinstance(report, dict)
-        or report.get("schema") != PROFILE
+        or report.get("schema") not in (PROFILE, POLAR_PROFILE)
     ):
         raise ArgumentError(
             argument, caller=CALLER, message="Supply the result of import_amber_model."
@@ -61,6 +116,7 @@ def read_model(record, argument):
         invalid(
             f"The {argument} or its map changed since import. Reimport the original AMBER file."
         )
+    _validate_solvent(model, report)
     path = Path(record["source_filename"])
     try:
         with path.open("rb") as stream:

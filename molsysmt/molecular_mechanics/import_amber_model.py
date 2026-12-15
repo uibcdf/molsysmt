@@ -10,10 +10,17 @@ from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
+from molsysmt._recorda import (
+    captures_outputs,
+    record_execution,
+    record_selection,
+    recorded_call,
+)
 
 _CALLER = "molsysmt.molecular_mechanics.import_amber_model"
 
 
+@recorded_call("molsysmt.molecular_mechanics.import_amber_model", "molecular_mechanics")
 @signal(tags=["api", "molecular_mechanics"])
 @arg_digest()
 @dep_digest("openmm")
@@ -24,6 +31,7 @@ def import_amber_model(
     *,
     structure_indices="all",
     skip_digestion=False,
+    return_recorda=False,
 ):
     """Importing a mapped dry AMBER parameter file with the OBC2/ACE profile.
 
@@ -41,15 +49,18 @@ def import_amber_model(
         resolve to one known chemical state.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's argument digestion.
+    return_recorda : bool, default=False
+        Whether to return the Recorda operation view alongside the result.
 
     Returns
     -------
-    dict
+    dict or tuple
         The OpenMM ``system``, a detached bidirectional ``atom_map``, the
         absolute ``source_filename`` and a ``report`` with source identity,
         scope, force groups and effective settings. GB particle parameters use elementary charge, nm and
         dimensionless screening factors. The ACE coefficient is in
         kJ/(mol nm²) and inverse screening length is in nm⁻¹.
+        With return_recorda, also return the operation view.
 
     Raises
     ------
@@ -287,6 +298,21 @@ def import_amber_model(
         resources=[f"sha256:{topology_sha256}"],
         configuration="mapped_obc2_ace_import",
     )
+    if captures_outputs():
+        record_selection(
+            "amber_scope", structure_indices=structures, atom_indices=output_to_source
+        )
+        record_execution(
+            "amber_import",
+            **{
+                k: v
+                for k, v in report.items()
+                if k not in ("structure_indices", "effective", "forces")
+            },
+            effective={
+                k: v for k, v in report["effective"].items() if not k.startswith("gb_")
+            },
+        )
     return {
         "system": model,
         "atom_map": mapping,

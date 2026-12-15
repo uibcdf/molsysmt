@@ -27,9 +27,9 @@ cover repeated and empty atom selections on single-model inputs.
 Next compare multiple models and alternate sites.
 
 The [BindingMT follow-ups](development_plan_0_24_0.md#bindingmt-follow-ups-to-the-mapped-amber-profile)
-request a separate polar OBC2 control and matched AMBER partner generation.
-Both extend the existing profile. Retain the combined model and verify the
-new outputs independently.
+now cover partner derivation and polar OBC2 with the p-xylene control.
+Both partner maps and all 60 Reference terms agree. The upstream 181L
+and 187L parameterization and export mapping remain open in Forgejo #752.
 
 Recheck decks built by regrouping native molecules into entities before
 the [entity membership correction](native_queries.md#selection-boundaries).

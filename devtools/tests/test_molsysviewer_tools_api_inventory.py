@@ -15,6 +15,8 @@ _NATIVE_EXPERIMENTS = {
     "molecular_mechanics.get_non_bonded_pair_parameters": "explicit_inputs",
     "molecular_mechanics.get_non_bonded_partition_energies": "explicit_inputs",
     "molecular_mechanics.compare_amber_parameter_inheritance": "explicit_inputs",
+    "molecular_mechanics.derive_amber_partner_models": "primary",
+    "molecular_mechanics.get_amber_polar_model": "explicit_inputs",
     "molecular_mechanics.import_amber_model": "primary",
     "structure.get_alpha_carbon_chirality": "primary",
     "structure.get_circular_statistics": "explicit_inputs",

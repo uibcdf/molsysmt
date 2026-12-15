@@ -11,4 +11,6 @@ from .import_amber_model import import_amber_model
 from .compare_amber_parameter_inheritance import compare_amber_parameter_inheritance
 from .get_non_bonded_pair_parameters import get_non_bonded_pair_parameters
 from .get_non_bonded_partition_energies import get_non_bonded_partition_energies
+from .derive_amber_partner_models import derive_amber_partner_models
+from .get_amber_polar_model import get_amber_polar_model
 # isort: on

@@ -135,3 +135,11 @@ assigned to the carrier structures. It returns an engine model with an
 effective-parameter report. The inheritance comparison checks the compiled
 particle and nonbonded terms and the ordered bonded definitions retained by
 each partner. See {ref}`Mapped AMBER import <Tutorial_Import_Amber_Model>`.
+
+A dry complex can supply two partner parameter files through
+{func}`molsysmt.molecular_mechanics.derive_amber_partner_models`.
+Each model has its own carrier-to-particle map. The independent
+{func}`molsysmt.molecular_mechanics.get_amber_polar_model` result
+keeps this correspondence and removes the ACE surface energy. Retain
+the AMBER files and the effective model reports alongside the carrier.
+H5MSM stores the molecular data used for the evaluation.

@@ -12,6 +12,8 @@ API Molecular Mechanics
    get_engine_forcefield
    get_model_recipe
    import_amber_model
+   derive_amber_partner_models
+   get_amber_polar_model
    compare_amber_parameter_inheritance
    get_forces
    get_non_bonded_pair_parameters

@@ -6,14 +6,24 @@ from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.argdigest.amber_inheritance import DIGEST_OPTIONS
+from molsysmt._recorda import (
+    captures_outputs,
+    record_execution,
+    record_selection,
+    recorded_call,
+)
 
 
+@recorded_call(
+    "molsysmt.molecular_mechanics.compare_amber_parameter_inheritance",
+    "molecular_mechanics",
+)
 @signal(tags=["api", "molecular_mechanics"])
 @arg_digest(**DIGEST_OPTIONS)
 @dep_digest("openmm")
 @dep_digest("parmed")
 def compare_amber_parameter_inheritance(
-    reference_model, partner_model, *, skip_digestion=False
+    reference_model, partner_model, *, skip_digestion=False, return_recorda=False
 ):
     """Comparing a mapped AMBER partner with its parameterized reference.
 
@@ -21,16 +31,20 @@ def compare_amber_parameter_inheritance(
     ----------
     reference_model : dict
         Result of ``import_amber_model`` containing the complete reference
-        parameterized model. The AMBER input must still be readable.
+        parameterized model, or its get_amber_polar_model companion.
+        The AMBER input must still be readable.
     partner_model : dict
         Result of ``import_amber_model`` for the partner mapped onto the same
-        ordered carrier inventory and assigned chemical state.
+        ordered carrier inventory and assigned chemical state. Use the same
+        surface profile for both inputs.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's argument digestion.
+    return_recorda : bool, default=False
+        Whether to return the Recorda operation view alongside the result.
 
     Returns
     -------
-    dict
+    dict or tuple
         JSON-ready evidence with an ``inherited`` verdict, checked counts, both
         topology hashes and a list of differences on the zero-based carrier
         atom axis. Bond parameters are in Å and kcal/(mol Å²), angles in
@@ -38,6 +52,7 @@ def compare_amber_parameter_inheritance(
         and degrees. Effective charges use elementary charge, radii nm and
         masses dalton. Effective LJ coefficients use kJ/mol times nm to the
         twelfth and sixth powers, respectively.
+        With return_recorda, also return the operation view.
 
     Raises
     ------
@@ -92,6 +107,8 @@ def compare_amber_parameter_inheritance(
     partner, partner_report, partner_atoms, partner_parm = read_model(
         partner_model, "partner_model"
     )
+    if reference_report["schema"] != partner_report["schema"]:
+        invalid("Both models must use the same OBC2 surface profile.")
     population = set(partner_atoms)
     if (
         reference_report["carrier_sha256"] != partner_report["carrier_sha256"]
@@ -174,7 +191,7 @@ def compare_amber_parameter_inheritance(
         left_excluded | right_excluded,
     )
     changes.extend(lj_changes)
-    return dict(
+    result = dict(
         schema="molsysmt.amber_parameter_inheritance@1",
         inherited=not changes,
         reference_topology_sha256=reference_report["topology_sha256"],
@@ -217,3 +234,30 @@ def compare_amber_parameter_inheritance(
         ),
         differences=changes,
     )
+    if captures_outputs():
+        from collections import Counter
+
+        record_selection("amber_partner", atom_indices=partner_atoms)
+        record_execution(
+            "amber_inheritance",
+            profile=reference_report["schema"],
+            reference_system_sha256=reference_report["system_sha256"],
+            partner_system_sha256=partner_report["system_sha256"],
+            reference_atom_map_sha256=reference_report["atom_map_sha256"],
+            partner_atom_map_sha256=partner_report["atom_map_sha256"],
+            **{
+                k: result[k]
+                for k in (
+                    "schema",
+                    "inherited",
+                    "reference_topology_sha256",
+                    "partner_topology_sha256",
+                    "carrier_sha256",
+                    "chemical_state_index",
+                    "checked",
+                    "tolerance",
+                )
+            },
+            differences_by_kind=dict(Counter(change["kind"] for change in changes)),
+        )
+    return result

@@ -104,6 +104,8 @@
     }
   },
   "signature_waivers": {
+    "molsysmt/molecular_mechanics/import_amber_model.py:import_amber_model": "MolI/molsysmt#751 and #752 add keyword-only return_recorda=False for the mapped source. The original calling convention and ACE model schema are tested in tests/molecular_mechanics/test_import_amber_model.py.",
+    "molsysmt/molecular_mechanics/compare_amber_parameter_inheritance.py:compare_amber_parameter_inheritance": "MolI/molsysmt#751 and #752 add keyword-only return_recorda=False to retain positive and negative inheritance outcomes. The original calling convention and ordinary report are tested in tests/molecular_mechanics/test_import_amber_model.py.",
     "molsysmt/form/openff_Topology/to_openmm_Topology.py:to_openmm_Topology": "MolI/molsysmt#29 adds keyword-only atom_indices='all' so convert forwards the atom selection. Preserve the positional skip_digestion slot and full inventory by default. Guarded by tests/form/openff_Topology/test_chemical_contract.py.",
     "molsysmt/form/rdkit_Mol/to_openff_Molecule.py:to_openff_Molecule": "MolI/molsysmt#29 adds keyword-only atom_indices='all' and structure_indices='all' so convert forwards the atom and conformer selections. Preserve the positional skip_digestion slot and full inventory by default. Guarded by tests/form/rdkit_Mol/test_openff_bridge.py.",
     "molsysmt/physchem/atoms/protor.py:get_protor_vdw_radius": "MolI/molsysmt#77 adds keyword-only chemical_state, return_report and return_recorda. Ordinary calls still return radii in nm. See tests/physchem/get_atomic_radius/test_protor_report.py.",
@@ -2917,6 +2919,20 @@
       "contract_tests": "tests/molecular_mechanics/test_model_recipe.py"
     },
     "molsysmt.molecular_mechanics.compare_amber_parameter_inheritance": {
+      "stability": "experimental",
+      "introduced": "0.24.0",
+      "owner": "molecular_mechanics",
+      "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
+      "contract_tests": "tests/molecular_mechanics/test_import_amber_model.py"
+    },
+    "molsysmt.molecular_mechanics.derive_amber_partner_models": {
+      "stability": "experimental",
+      "introduced": "0.24.0",
+      "owner": "molecular_mechanics",
+      "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
+      "contract_tests": "tests/molecular_mechanics/test_import_amber_model.py"
+    },
+    "molsysmt.molecular_mechanics.get_amber_polar_model": {
       "stability": "experimental",
       "introduced": "0.24.0",
       "owner": "molecular_mechanics",

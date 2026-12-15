@@ -183,8 +183,70 @@ the report gives the ordered quartet in each file, allowing only full
 reversal when comparing the orders. A covalent cut, a cross-partner
 exception or an unsupported force raises a typed error.
 
+### Deriving partners from one complex
+
+With only the mapped complex, pass the two explicit selections on the
+carrier atom axis to
+{func}`molsysmt.molecular_mechanics.derive_amber_partner_models`. Here the
+archived maps supply the two populations so the result can be checked
+independently. Both selections together must cover exactly the mapped
+complex. Atoms outside that complex stay outside both models.
+
+```python
+mm = msm.molecular_mechanics
+axes = [preparation["atom_maps"][role]["output_to_source_atom_indices"]
+        for role in ("receptor", "ligand")]
+derived = mm.derive_amber_partner_models(
+    carrier, models["complex"], *axes, output_directory="partners",
+)
+receptor, ligand = derived["models"]
+assert all(check["inherited"] for check in derived["report"]["inheritance"])
+for model, expected in zip((receptor, ligand), axes, strict=True):
+    assert model["atom_map"]["output_to_source_atom_indices"].tolist() == expected
+```
+
+Choose a fresh directory with an existing parent. ParmEd removes the
+complement from independent copies. Each output follows the retained
+complex particle order, even for reversed selections. MolSysMT checks
+both projections before delivering `partner_1.prmtop` and
+`partner_2.prmtop`. Keep each `source_filename` available. Its file digest
+is `report["topology_sha256"]`. A covalent or exception cut fails the
+operation. This route starts after chemical preparation and parameterization.
+
+### Separating polar GB and ACE
+
+Use {func}`molsysmt.molecular_mechanics.get_amber_polar_model` to clone
+a complex or partner and zero the surface coefficient. The companion
+keeps the atom map, chemical state, GB parameters and force groups.
+
+```python
+polar = {role: mm.get_amber_polar_model(model) for role, model in models.items()}
+for role, model in polar.items():
+    report = model["report"]
+    assert report["effective"]["surface_model"] is None
+    assert report["source_system_sha256"] == models[role]["report"]["system_sha256"]
+    assert report["system_sha256"] != report["source_system_sha256"]
+for role in ("receptor", "ligand"):
+    assert mm.compare_amber_parameter_inheritance(polar["complex"], polar[role])["inherited"]
+```
+
+The companion uses `molsysmt.amber_obc2_polar_model@1`. Restoring the
+ACE coefficient in a temporary copy must reproduce the original System
+digest. Inheritance requires matching profiles. Create separate OpenMM
+contexts for the two models and set the same mapped positions in both.
+Query `get_potential_energy(context, force_groups=[report["gbsa_group"]])`
+for each. The original group gives GB plus ACE, the companion group gives
+polar GB, and their difference gives ACE. Both total potentials include
+the molecular mechanics terms.
+
+Import, projection, polar isolation and inheritance accept
+`return_recorda=True` to return the result and its Recorda view. Keep the
+full maps and effective particle arrays with the calculation. The journal
+summarizes the scope, digests and comparison outcomes.
+
 From a MolSysMT checkout, the control verifier uses both archives and writes
-the effective parameters and four energy rows to a fresh JSON file.
+the effective parameters, both inheritance controls and the five energy
+terms for all twelve role and structure combinations to a fresh JSON file.
 
 ```bash
 python devtools/scripts/verify_amber_obc2_ace_control.py topologies series amber-report.json

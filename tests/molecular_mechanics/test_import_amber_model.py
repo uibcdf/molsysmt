@@ -253,3 +253,260 @@ def test_parameter_inheritance_refuses_covalent_projection(dry_amber, tmp_path):
     partner = receive(carrier, subset_file, subset_map)
     with pytest.raises(msm.StructuralInconsistencyError, match="cuts a covalent"):
         msm.molecular_mechanics.compare_amber_parameter_inheritance(reference, partner)
+
+
+@pytest.fixture
+def amber_pair(dry_amber, tmp_path):
+    """Two disconnected capped peptides, with a reversed carrier axis."""
+    _, _, _, source = dry_amber
+    path = tmp_path / "complex.prmtop"
+    (source * 2).save(str(path))
+    carrier = msm.convert(path)
+    n = 2 * len(source.atoms)
+    carrier.structures.coordinates = msm.pyunitwizard.quantity(
+        np.zeros((3, n, 3)), "nm"
+    )
+    axis = np.arange(n)[::-1].copy()
+    carrier = msm.permute_atoms(carrier, axis)
+    mapping = dict(
+        schema="molsysmt.atom_map@1",
+        n_source_atoms=n,
+        n_output_atoms=n,
+        output_to_source_atom_indices=axis.copy(),
+        source_to_output_atom_indices=axis.copy(),
+    )
+    parent = msm.molecular_mechanics.import_amber_model(
+        carrier, path, mapping, structure_indices=[2, 0, 2]
+    )
+    return carrier, parent, axis.reshape(2, -1)
+
+
+def test_partner_files_maps_inheritance_and_recorda(amber_pair, tmp_path):
+    from hashlib import sha256
+    from pathlib import Path
+
+    import openmm
+    import recorda
+
+    carrier, parent, axes = amber_pair
+    before = openmm.XmlSerializer.serialize(parent["system"])
+    original = Path(parent["source_filename"]).read_bytes()
+    target = tmp_path / "partners"
+    mm = msm.molecular_mechanics
+    result, view = mm.derive_amber_partner_models(
+        carrier,
+        parent,
+        axes[1][::-1],
+        f"atom_index >= {len(axes[0])}",
+        output_directory=target,
+        return_recorda=True,
+    )
+    assert Path(parent["source_filename"]).read_bytes() == original
+    assert openmm.XmlSerializer.serialize(parent["system"]) == before
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    report = result["report"]
+    facts = view.operations[0]["outputs"]["amber_partner_derivation"]
+    assert facts["source_system_sha256"] == parent["report"]["system_sha256"]
+    assert facts["partner_atom_map_sha256"] == report["partner_atom_map_sha256"]
+    assert len(result["models"]) == len(report["inheritance"]) == 2
+    for i, (partner, expected, check) in enumerate(
+        zip(result["models"], axes[::-1], report["inheritance"], strict=True)
+    ):
+        path = Path(partner["source_filename"])
+        assert path == target / f"partner_{i + 1}.prmtop"
+        assert (
+            sha256(path.read_bytes()).hexdigest()
+            == partner["report"]["topology_sha256"]
+        )
+        assert partner["report"]["structure_indices"] == [2, 0, 2]
+        assert partner["report"]["chemical_state_index"] == 0
+        np.testing.assert_array_equal(
+            partner["atom_map"]["output_to_source_atom_indices"], expected
+        )
+        inverse = np.full(axes.size, -1, dtype=int)
+        inverse[expected] = np.arange(len(expected))
+        np.testing.assert_array_equal(
+            partner["atom_map"]["source_to_output_atom_indices"], inverse
+        )
+        assert mm.compare_amber_parameter_inheritance(parent, partner) == check
+        assert check["inherited"] and not check["differences"]
+        assert check["checked"]["bonded_terms"]["improper"] == 12
+        assert check["checked"]["n_scaled_14"] == 141
+        assert check["checked"]["n_accessible_lj_pairs"] == 1581
+    with pytest.raises(msm.ArgumentError, match="new directory"):
+        mm.derive_amber_partner_models(carrier, parent, *axes, output_directory=target)
+    assert len(list(target.iterdir())) == 2
+
+
+def test_partner_partition_and_source_guards(amber_pair, tmp_path):
+    carrier, parent, (a, b) = amber_pair
+    target = tmp_path / "models"
+
+    def derive(left, right):
+        return msm.molecular_mechanics.derive_amber_partner_models(
+            carrier, parent, left, right, output_directory=target
+        )
+
+    for left, right in (
+        ([], b),
+        (a[:-1], b),
+        (a, np.append(b, a[0])),
+        (np.append(a, a[0]), b),
+        ([True, 1], b),
+        (a.astype(float), b),
+    ):
+        with pytest.raises(msm.ArgumentError):
+            derive(left, right)
+    with pytest.raises(msm.StructuralInconsistencyError, match="cuts a covalent"):
+        derive(a[:-1], np.append(b, a[-1]))
+    msm.set(carrier, element="atom", selection=[0], atom_id=["relabelled"])
+    with pytest.raises(msm.StructuralInconsistencyError, match="carrier"):
+        derive(a, b)
+    assert not target.exists()
+
+
+def test_failed_second_projection_leaves_no_output(amber_pair, tmp_path, monkeypatch):
+    import parmed
+
+    carrier, parent, axes = amber_pair
+    destination = tmp_path / "models"
+    previous = set(tmp_path.iterdir())
+    save = parmed.amber.AmberParm.save
+
+    def corrupt(self, filename, *args, **kwargs):
+        if filename.endswith("partner_2.prmtop"):
+            self.atoms[0].charge += 0.5
+        return save(self, filename, *args, **kwargs)
+
+    monkeypatch.setattr(parmed.amber.AmberParm, "save", corrupt)
+    with pytest.raises(msm.StructuralInconsistencyError, match="Partner 2 changed"):
+        msm.molecular_mechanics.derive_amber_partner_models(
+            carrier, parent, *axes, output_directory=destination
+        )
+    assert previous == set(tmp_path.iterdir())
+
+
+def test_polar_profile_is_detached_and_round_trips(amber_pair, tmp_path):
+    from copy import deepcopy
+
+    import openmm
+    import recorda
+
+    carrier, parent, axes = amber_pair
+    mm = msm.molecular_mechanics
+    partner = mm.derive_amber_partner_models(
+        carrier, parent, *axes, output_directory=tmp_path / "pair"
+    )["models"][0]
+    before = openmm.XmlSerializer.serialize(parent["system"])
+    original = deepcopy(parent["report"])
+    polar, view = mm.get_amber_polar_model(parent, return_recorda=True)
+    child = mm.get_amber_polar_model(partner)
+    report = polar["report"]
+    assert report["schema"] == "molsysmt.amber_obc2_polar_model@1"
+    assert (
+        report["source_system_sha256"]
+        == original["system_sha256"]
+        != report["system_sha256"]
+    )
+    assert report["effective"] == dict(
+        original["effective"],
+        surface_model=None,
+        surface_area_energy_kj_per_mol_nm2=0.0,
+    )
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    assert (
+        view.operations[0]["outputs"]["amber_polar_model"]["system_sha256"]
+        == report["system_sha256"]
+    )
+    assert mm.compare_amber_parameter_inheritance(polar, child)["inherited"]
+    with pytest.raises(msm.StructuralInconsistencyError, match="same OBC2 surface"):
+        mm.compare_amber_parameter_inheritance(parent, child)
+    with pytest.raises(msm.ArgumentError):
+        mm.get_amber_polar_model(polar)
+    report["schema"] = original["schema"]
+    with pytest.raises(msm.StructuralInconsistencyError, match="solvent profile"):
+        mm.compare_amber_parameter_inheritance(polar, partner)
+    polar["atom_map"]["output_to_source_atom_indices"][0] = -1
+    report["effective"]["gb_charge_e"][0] = 999
+    np.testing.assert_array_equal(
+        parent["atom_map"]["output_to_source_atom_indices"], axes.ravel()
+    )
+    assert parent["report"] == original
+    assert openmm.XmlSerializer.serialize(parent["system"]) == before
+
+
+@pytest.mark.parametrize("field", ["gb_charge_e", "gb_radius_nm"])
+def test_polar_particle_changes_cannot_be_hidden_by_refreshing_digest(dry_amber, field):
+    from openmm import unit
+
+    from molsysmt.molecular_mechanics._amber_parameter_identity import system_sha256
+
+    path, carrier, mapping, _ = dry_amber
+    mm = msm.molecular_mechanics
+    parent = mm.import_amber_model(carrier, path, mapping)
+    polar = mm.get_amber_polar_model(parent)
+    changed = mm.get_amber_polar_model(parent)
+    report = changed["report"]
+    gb = changed["system"].getForce(report["gbsa_group"])
+    charge, radius, screen = gb.getParticleParameters(0)
+    if field == "gb_charge_e":
+        charge += 0.1 * unit.elementary_charge
+        report["effective"][field][0] = charge.value_in_unit(unit.elementary_charge)
+    else:
+        radius += 0.01 * unit.nanometer
+        report["effective"][field][0] = radius.value_in_unit(unit.nanometer)
+    gb.setParticleParameters(0, charge, radius, screen)
+    with pytest.raises(msm.StructuralInconsistencyError, match="changed since import"):
+        mm.compare_amber_parameter_inheritance(polar, changed)
+    report["system_sha256"] = system_sha256(changed["system"])
+    with pytest.raises(msm.StructuralInconsistencyError, match="Restoring ACE"):
+        mm.compare_amber_parameter_inheritance(polar, changed)
+
+
+def test_amber_recorda_binds_files_maps_and_negative_outcome(dry_amber, tmp_path):
+    import recorda
+
+    path, carrier, mapping, parameters = dry_amber
+    mm = msm.molecular_mechanics
+    parent, view = mm.import_amber_model(carrier, path, mapping, return_recorda=True)
+    facts = recorda.inspect_operation(view.journal_path, view.operation_id).operations[
+        0
+    ]["outputs"]["amber_import"]
+    assert facts["atom_map_sha256"] == parent["report"]["atom_map_sha256"]
+    assert facts["effective"]["surface_model"] == "ACE"
+    assert "gb_radius_nm" not in facts["effective"]
+    parameters.atoms[0].charge += 0.2
+    other = tmp_path / "changed.prmtop"
+    parameters.save(str(other))
+    changed = mm.import_amber_model(carrier, other, mapping)
+    check, view = mm.compare_amber_parameter_inheritance(
+        parent, changed, return_recorda=True
+    )
+    facts = recorda.inspect_operation(view.journal_path, view.operation_id).operations[
+        0
+    ]["outputs"]["amber_inheritance"]
+    assert not check["inherited"] and not facts["inherited"]
+    assert facts["differences_by_kind"]["particle_parameters"] == 1
+    assert facts["partner_topology_sha256"] == changed["report"]["topology_sha256"]
+
+
+def test_legacy_amber_calls_preserve_keyword_only_options(dry_amber):
+    from inspect import signature
+
+    mm = msm.molecular_mechanics
+    assert str(signature(mm.import_amber_model)) == (
+        "(molecular_system, filename, atom_map, *, structure_indices='all', skip_digestion=False, return_recorda=False)"
+    )
+    assert str(signature(mm.compare_amber_parameter_inheritance)) == (
+        "(reference_model, partner_model, *, skip_digestion=False, return_recorda=False)"
+    )
+    path, carrier, mapping, _ = dry_amber
+    original = mm.import_amber_model(carrier, path, mapping)
+    explicit = mm.import_amber_model(carrier, path, mapping, return_recorda=False)
+    assert original["report"] == explicit["report"]
+    assert original["report"]["schema"] == "molsysmt.amber_obc2_ace_model@1"
+    result = mm.compare_amber_parameter_inheritance(original, explicit)
+    assert result == mm.compare_amber_parameter_inheritance(
+        original, explicit, return_recorda=False
+    )
+    assert result["inherited"]

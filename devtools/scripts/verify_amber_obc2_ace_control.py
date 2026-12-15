@@ -67,6 +67,115 @@ def verify_improper_controls(topologies, atom_maps):
     return observed
 
 
+def _series_energies(row, coords, platform):
+    integrator = mm.VerletIntegrator(0.001 * unit.picosecond)
+    context = mm.Context(row["system"], integrator, platform)
+    mapping = row["atom_map"]["output_to_source_atom_indices"]
+
+    def energy(groups):
+        quantity = msm.molecular_mechanics.get_potential_energy(
+            context, force_groups=groups
+        )
+        return float(msm.pyunitwizard.get_value(quantity, to_unit="kJ/mol"))
+
+    values = []
+    for xyz in coords:
+        context.setPositions(xyz[mapping] * unit.nanometer)
+        values.append(
+            dict(
+                mm=energy(row["report"]["mm_groups"]),
+                gbsa=energy([row["report"]["gbsa_group"]]),
+                total=energy(None),
+            )
+        )
+    return values
+
+
+def verify_partners_and_polar(carrier, imported, coords, reference, platform):
+    """Rebuild partners and check the full Reference rows, including the polar split."""
+    from tempfile import TemporaryDirectory
+
+    mechanics = msm.molecular_mechanics
+    partners = ("receptor", "ligand")
+    axes = [
+        imported[role]["atom_map"]["output_to_source_atom_indices"] for role in partners
+    ]
+    rows = []
+    largest = 0.0
+    with TemporaryDirectory() as tmp:
+        derived = mechanics.derive_amber_partner_models(
+            carrier, imported["complex"], *axes, output_directory=Path(tmp) / "partners"
+        )
+        models = dict(
+            complex=imported["complex"],
+            **dict(zip(partners, derived["models"], strict=True)),
+        )
+        polar = {
+            role: mechanics.get_amber_polar_model(row) for role, row in models.items()
+        }
+        for role, row in models.items():
+            original = imported[role]["report"]
+            companion = polar[role]["report"]
+            assert companion["source_system_sha256"] == row["report"]["system_sha256"]
+            assert companion["effective"]["surface_model"] is None
+            assert original["effective"]["surface_model"] == "ACE"
+            assert row["report"]["topology_sha256"] == digest(
+                Path(row["source_filename"])
+            )
+            for field in (
+                "structure_indices",
+                "chemical_state_index",
+                "atom_map_sha256",
+                "carrier_sha256",
+            ):
+                assert companion[field] == row["report"][field] == original[field]
+            for field in ("gb_charge_e", "gb_radius_nm", "gb_screen"):
+                assert (
+                    companion["effective"][field]
+                    == row["report"]["effective"][field]
+                    == original["effective"][field]
+                )
+            for direction in (
+                "source_to_output_atom_indices",
+                "output_to_source_atom_indices",
+            ):
+                for model in (row, polar[role]):
+                    np.testing.assert_array_equal(
+                        model["atom_map"][direction],
+                        imported[role]["atom_map"][direction],
+                    )
+            if role != "complex":
+                assert mechanics.compare_amber_parameter_inheritance(
+                    polar["complex"], polar[role]
+                )["inherited"]
+            combined = _series_energies(row, coords, platform)
+            polar_only = _series_energies(polar[role], coords, platform)
+            for control, energies, gb in zip(
+                reference["structures"], combined, polar_only, strict=True
+            ):
+                np.testing.assert_allclose(energies["mm"], gb["mm"], atol=1e-8, rtol=0)
+                energies.update(polar_gb=gb["gbsa"], ace=energies["gbsa"] - gb["gbsa"])
+                for term, value in energies.items():
+                    expected = control["roles"][role][term]
+                    np.testing.assert_allclose(
+                        value, expected, rtol=0, atol=1e-6, err_msg=f"{role}/{term}"
+                    )
+                    largest = max(largest, abs(value - expected))
+                rows.append(
+                    dict(
+                        structure_index=control["structure_index"],
+                        role=role,
+                        **energies,
+                    )
+                )
+        return dict(
+            derivation=derived["report"],
+            polar_models={k: v["report"] for k, v in polar.items()},
+            rows=rows,
+            max_abs_reference_error_kj_per_mol=largest,
+        )
+
+
 def main(topologies, series, output):
     carrier = series / "series.h5msm"
     preparation = json.loads((series / "preparation.json").read_text())
@@ -226,6 +335,9 @@ def main(topologies, series, output):
         frames=frames,
         negative_reordered_impropers=independent,
         parameter_inheritance=inheritance,
+        partners_and_polar=verify_partners_and_polar(
+            carrier, imported, coords, reference, platform
+        ),
     )
     with output.open("x", encoding="utf-8") as stream:
         json.dump(receipt, stream, indent=2)

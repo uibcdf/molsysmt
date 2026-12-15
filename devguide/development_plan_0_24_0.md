@@ -284,30 +284,82 @@ and profile-specific losses before retiring a direct converter.
 
 ### BindingMT follow-ups to the mapped AMBER profile
 
-1. [Polar OBC2 control](https://git.uibcdf.org/MolI/molsysmt/issues/751).
-   Keep the combined OBC2/ACE model and its schema unchanged. Distinguish
-   any polar-only companion by its effective surface settings and System
-   digest. Check all three roles in structures `[3, 0, 2, 1]`, atom maps,
-   charges, radii and inheritance against the p-xylene reference. Reject
-   modified charges or radii. BindingMT owns endpoint arithmetic.
-2. [Matched partners](https://git.uibcdf.org/MolI/molsysmt/issues/752).
-   Start with one mapped, dry, parameterized parent and two explicit
-   partitions. Verify ordered partner maps, impropers, exclusions, 1–4,
-   12–6 and GB parameters against the positive and negative controls
-   from [#711](https://git.uibcdf.org/MolI/molsysmt/issues/711).
-   In an initial offline probe, ParmEd 4.3.1 stripped a fresh parent copy
-   per role using a Boolean removal mask in AMBER particle order. The
-   retained source atoms matched both archived maps. Reimport at
-   `[3, 0, 2, 1]` and the public comparison accepted the 2,603-atom
-   receptor and 18-atom ligand with 516 and 6 impropers respectively.
-   Both independently parameterized negative files failed. The probe
-   used the positive and relaxation archives identified in #751.
-   A public operation still needs partition validation, provenance
-   and output ownership checks.
+The [public calls and verifier](../docs/content/user/tools/molecular_mechanics/get_model_recipe.md#importing-a-mapped-obc2ace-model)
+use the two archived controls named in
+[Forgejo #751](https://git.uibcdf.org/MolI/molsysmt/issues/751).
+The parent, partner files and polar models have independent digests.
+Recorda keeps the input identities and bounded outcomes. Save the full
+maps and parameter reports separately.
 
-   Qualify a separate upstream recipe for 181L and 187L with explicit
-   terminal and ligand choices, charge provenance and maps for edits.
-   Keep the chemical decisions with the caller.
+- [Matched partners](https://git.uibcdf.org/MolI/molsysmt/issues/752).
+  `derive_amber_partner_models` reimports each ParmEd projection and runs
+  [#711](https://git.uibcdf.org/MolI/molsysmt/issues/711) before delivering
+  either file. The 2,603-atom receptor and 18-atom ligand match the two
+  archived maps and retain 516 and 6 impropers. Both negative files fail
+  with two reordered impropers each. Tests cover a reversed carrier axis,
+  non-exhaustive, overlapping and covalent partitions, changed carrier IDs,
+  existing destinations and failure while deriving the second partner.
+- [Polar OBC2](https://git.uibcdf.org/MolI/molsysmt/issues/751).
+  `get_amber_polar_model` leaves the combined profile intact. Reinstating
+  ACE in a copy must recover the source System digest. In OpenMM Reference,
+  the complex and both derived partners at structures `[3, 0, 2, 1]`
+  reproduced all 60 archived MM, GBSA, total, polar and ACE values
+  within 1.8 × 10⁻¹⁵ kJ/mol. Inheritance rejects altered GB charges or
+  radii even if both the new digest and effective particle arrays agree
+  with the edit. BindingMT owns the endpoint arithmetic.
+
+#### Preparing a mapped parent for 181L and 187L
+
+The supplied 181L/BNZ and 187L/PXY crystals have zero hydrogen atoms.
+Ligand group index 165 has ID 400 in both structures and contains 6
+and 8 carbon atoms respectively. The deposited sequence has ASN and
+LEU after the observed chain. The following upstream steps still need a
+qualified execution. The mapped dry parent control above starts after them.
+
+1. Archive the source digest and atom IDs. Require explicit choices for the
+   tail, terminal chemistry, retained groups, alternate sites, protonation
+   and each ligand template. Record the selection axes before extraction.
+   Keep the observed carbon-to-template assignment, bond orders, neutral
+   formal charge and hydrogen provenance. Check symmetric assignments
+   against the declared mapping.
+2. Use the reports from `build.add_missing_hydrogens` and, for a native
+   projection, `build.apply_hydrogen_addition` where applicable. Retain
+   the per-occurrence indices from `merge(return_report=True)`. Compose
+   the direct maps with `element.atom.compose_atom_maps` for supported
+   stages. Record removals and additions with missing direct indices
+   (`-1`). Explicitly supply a validated ligand MOL2 with GAFF2 types,
+   AM1-BCC charges and a compatible frcmod. Archive the charge producer,
+   versions, input and output hashes, net charge and atom correspondence.
+3. For a caller choosing ff14SB, GAFF2 and mbondi2, this script uses
+   already prepared protein and ligand inputs in the same coordinates.
+
+```python
+leap = msm.third_party.tleap.TLeap()
+leap.load_parameters("leaprc.protein.ff14SB", "leaprc.gaff2", "ligand.frcmod")
+leap.set_global_parameter(PBRadii="mbondi2")
+leap.load_unit("prot", "protein.pdb")
+leap.load_unit("lig", "ligand.mol2")
+leap.combine("assembly", "prot", "lig")
+leap.check_unit("assembly")
+leap.get_total_charge("assembly")
+leap.save_unit("assembly", "complex.prmtop")
+leap.export_script("parent.leap")
+diagnostics = leap.run(strict=True, return_diagnostics=True)
+```
+
+4. Require an explicit bijection between the prepared carrier and the
+   exported particles. Check every atom, the covalent graph, total and
+   per-atom charges, radii and mapped inpcrd coordinates. Stop for
+   unexpected additions or ambiguous correspondences. TLeap.save_unit
+   supplies no atom map. Never assume that LEaP retained the input order.
+   Store the single assigned state and structures with `h5msm.write`,
+   reopen with `h5msm.read`, verify the axes and import the parent with
+   `import_amber_model`. Keep the source maps, AMBER files and preparation
+   evidence alongside the H5MSM.
+
+Only script generation was checked for this recipe. The active development
+environment lacked tleap, antechamber and parmchk2. Ligand preparation,
+export correspondence and the real parent round trip remain open in #752.
 
 ## Steric radius sensitivity
 

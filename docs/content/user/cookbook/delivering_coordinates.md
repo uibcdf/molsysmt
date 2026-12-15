@@ -272,7 +272,24 @@ Read the structures in the same order supplied during import so each row
 retains its original structure index.
 For a partner supplied as another AMBER file, check parameter inheritance
 against the imported reference model before computing energy differences.
-See {ref}`Mapped AMBER import <Tutorial_Import_Amber_Model>`.
+When starting from one complex, derive the two files before gathering
+coordinates. In the {ref}`mapped AMBER example <Tutorial_Import_Amber_Model>`,
+`derived["models"]` follows the two selections in call order.
+
+```python
+xyz = msm.pyunitwizard.get_value(
+    msm.get(carrier, structure_indices=order, coordinates=True), to_unit="nm"
+)
+for partner in derived["models"]:
+    particles = partner["atom_map"]["output_to_source_atom_indices"]
+    positions_nm = xyz[:, particles, :]
+    companion = msm.molecular_mechanics.get_amber_polar_model(partner)
+    assert positions_nm.shape[1] == companion["system"].getNumParticles()
+    assert (particles == companion["atom_map"]["output_to_source_atom_indices"]).all()
+```
+
+Give the combined and polar contexts the same positions for each structure.
+Their GB force group energies differ by the ACE surface contribution.
 
 ## Testing a mapped torsion
 
