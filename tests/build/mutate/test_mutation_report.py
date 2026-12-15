@@ -61,12 +61,16 @@ def _verify(source, output, report):
             assert np.isnan(second[:, generated]).all()
 
 
+@pytest.mark.parametrize("group_dtype", ["int64", "Int64"])
 def test_proline_preserves_observations_without_matching_regenerated_cb(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, group_dtype
 ):
     recorda = pytest.importorskip("recorda")
     monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
     source = _heavy()
+    source.topology.atoms["group_index"] = source.topology.atoms["group_index"].astype(
+        group_dtype
+    )
     _observations(source)
     before = source.copy()
     result, view = msm.build.mutate(
@@ -249,3 +253,21 @@ def test_nonmonotone_atom_axis_does_not_redirect_a_single_rebuild():
     ordinary = msm.build.mutate(source, {1: "ILE"})
     assert ordinary.topology.groups.group_name.tolist() == expected
     assert not msm.build.get_missing_heavy_atoms(ordinary, selection=[1])
+
+
+def test_retained_atom_label_changes_still_rejected(monkeypatch):
+    from importlib import import_module
+
+    repair = import_module("molsysmt.build.add_missing_heavy_atoms")
+    original = repair.add_missing_heavy_atoms
+
+    def relabel(*args, **kwargs):
+        result = original(*args, **kwargs)
+        result["molecular_system"].topology.atoms.at[0, "atom_id"] = "changed"
+        return result
+
+    monkeypatch.setattr(repair, "add_missing_heavy_atoms", relabel)
+    with pytest.raises(StructuralInconsistencyError, match="Retained atom identities"):
+        msm.build.mutate(
+            _heavy(), {1: "PRO"}, return_report=True, attribute_policy=PRESERVE
+        )

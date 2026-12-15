@@ -16,11 +16,17 @@ def _verify_retained(source, output, forward, keep, policy):
 
     mapped = forward[keep]
     fields = ["group_index", "atom_name", "atom_id"]
-    original = source.topology.atoms.iloc[keep][fields].reset_index(drop=True)
-    final = output.topology.atoms.iloc[mapped][fields].reset_index(drop=True)
-    if len(source.topology.groups) != len(
-        output.topology.groups
-    ) or not original.equals(final):
+    # Extraction can change NumPy int64 to nullable Int64. Compare the
+    # actual values and normalize missing markers without coercing labels.
+    original = source.topology.atoms.iloc[keep][fields].to_numpy(
+        dtype=object, na_value=None
+    )
+    final = output.topology.atoms.iloc[mapped][fields].to_numpy(
+        dtype=object, na_value=None
+    )
+    if len(source.topology.groups) != len(output.topology.groups) or not np.array_equal(
+        original, final
+    ):
         raise StructuralInconsistencyError(
             "Retained atom identities or group occurrences changed during mutation.",
             caller=_CALLER,
