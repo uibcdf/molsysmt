@@ -232,9 +232,50 @@ dataset reads, including static domains with 91,052 and 220,090 values
 respectively. The projected query reads two IDs and two mask entries
 in two dataset operations. A coordinate-only query for the same positions
 still reads six scalars. These are logical reads, not physical disk bytes.
-Mixed chemistry queries still decode the required domains. Next compare
-the cost of adding a hierarchy field and keep migration timing separate
-from read performance.
+Mixed chemistry queries still decode the required domains.
+
+The [hierarchy controls](../tests/form/file_h5msm/test_selected_hierarchy.py)
+on the same two files now read four datasets for a group or chain ID,
+six for a molecule ID and eight for an entity ID, down from 46 for each
+request at `df643b742`. Asking for all four indices and IDs together
+reads 16 datasets. For `[2, 0, 2]` these contain 20 selected values
+including masks. For `list(range(n_atoms - 1, -1, -2)) + [1, 1, 3]`,
+all eight results agree with the resident MolSys over 2,579 positions
+in 1BRS and 6,776 in 2NZT. The two projections read 14,774 and 34,682
+values respectively. Keep migration timing separate from read performance.
+
+### One OpenMM state per joint measurement
+
+A query for coordinates, velocities, time, box and atom count on a Context
+at `df643b742` could read four States. A selected particle count could
+also fail at the atom level. The [runtime controls](../tests/form/openmm_Simulation/test_runtime_exports.py)
+change the live state after the first capture. Check one capture per joint
+measurement, a fresh clock on a subsequent call, no vector request for
+time plus inventory, and a periodic spatial selection where the current
+box differs from the original topology. Use an explicitly captured State
+to keep a common instant across separate calls.
+
+Next compare repeated and empty selections on MDTraj HDF5, PDB and
+mmCIF files with the provider and native routes. Include absent fields,
+nonmonotonic atom and structure axes and per-query reader lifetimes.
+Check profile-specific losses before retiring a direct converter.
+
+### BindingMT follow-ups to the mapped AMBER profile
+
+1. [Polar OBC2 control](https://git.uibcdf.org/MolI/molsysmt/issues/751).
+   Keep the combined OBC2/ACE model and its schema unchanged. Distinguish
+   any polar-only companion by its effective surface settings and System
+   digest. Check all three roles in structures `[3, 0, 2, 1]`, atom maps,
+   charges, radii and inheritance against the p-xylene reference. Reject
+   modified charges or radii. BindingMT owns endpoint arithmetic.
+2. [Matched partners](https://git.uibcdf.org/MolI/molsysmt/issues/752).
+   Start with one mapped, dry, parameterized parent and two explicit
+   partitions. Verify ordered partner maps, impropers, exclusions, 1–4,
+   12–6 and GB parameters against the positive and negative controls
+   from [#711](https://git.uibcdf.org/MolI/molsysmt/issues/711).
+   Qualify a separate upstream recipe for 181L and 187L with explicit
+   terminal and ligand choices, charge provenance and maps for edits.
+   Keep the chemical decisions with the caller.
 
 ## Steric radius sensitivity
 

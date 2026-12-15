@@ -174,9 +174,17 @@ def get(
       multiple states are rejected. The stored reference is unchanged.
     - ``structure_indices`` also scopes internal spatial selections and masks;
       they use the requested structures rather than the entire structural axis.
-    - For a single modular H5MSM path, selected atom labels and isotope
-      mass numbers can be read by row. Requests involving hierarchy or
-      chemistry can still require the complete static domains.
+    - For a single modular H5MSM path, numeric selections can read atom
+      labels, isotope mass numbers and parent fields by row. The parent
+      indices, IDs, names and types keep a missing membership as ``None``.
+      State-dependent and reverse membership queries can still require
+      complete static domains.
+    - In a joint query on one OpenMM Context or Simulation, coordinates,
+      velocities, time and box fields come from one State. Counts and
+      labels stay on their original provider. This covers numeric atom
+      selections and masks. A Simulation also evaluates MolSysMT atom
+      expressions against its topology and that same snapshot. A new
+      call reads the current state again.
     - A native topology with zero groups returns ``None`` for atom-level
       ``group_id``, ``group_name``, and ``group_type`` queries. No group or ligand
       label is invented.
@@ -219,7 +227,7 @@ def get(
       order and repetitions, independently of stored structure IDs. Empty
       selections return ``[]`` and ``structure_indices=None`` returns ``None``.
       Bounds checks, explicit unit validation and deprecation warnings remain
-      active. Public H5MSM 0.5 queries retain their resident-load boundary.
+      active. Full H5MSM conversion loads the selected native domains.
     - Sparse ``alternate_location`` mappings are keyed by integer atom indices
       in the source system. Atom selections filter these keys without renumbering
       them. The outer list follows ``structure_indices``, including repeated
@@ -401,33 +409,41 @@ def _get(
             count_getter=None if _native is None else _native.count,
         )
 
-    # Keep live fields together before grouping a request by element. A text
-    # selection or mask can require the original topology to resolve its rows.
+    captured = None
+    # Split by element only after the provider has captured all live fields.
+    # A spatial expression must resolve against the same coordinates.
     if (
         _native is None
         and len(molecular_system) == 1
-        and len(in_attributes) > 1
         and element in ("atom", "system")
-        and (is_all(selection) or not isinstance(selection, str))
-        and mask is None
         and structure_indices is not None
     ):
-        snapshot = getattr(_dict_modules[form[0]], "_snapshot_for_get", None)
-        if snapshot is not None:
-            source = snapshot(molecular_system[0], in_attributes)
-            if source is not None:
-                molecular_system = [source]
-                form = [get_form(source)]
-                attributes_filter = _dict_modules[form[0]].attributes
+        adapter = _dict_modules[form[0]]
+        if hasattr(adapter, "_snapshot_for_get"):
+            captured, selection, mask = _capture_query(
+                adapter,
+                molecular_system[0],
+                in_attributes,
+                element,
+                selection,
+                structure_indices,
+                mask,
+                syntax,
+                chemical_state,
+            )
 
     attribute_groups = _group_attributes_by_element(element, selection, in_attributes)
 
-    if attribute_groups and (
-        len(attribute_groups) > 1 or element not in attribute_groups
+    if (
+        captured is not None
+        or len(attribute_groups) > 1
+        or element not in attribute_groups
     ):
         output_dictionary = {}
 
-        for target_element, target_attributes in attribute_groups.items():
+        for target_element, provider, target_attributes in _query_groups(
+            attribute_groups, molecular_system, captured
+        ):
             if element == "system" and not is_all(selection):
                 use_requested_selection = target_element == "atom"
             else:
@@ -436,7 +452,7 @@ def _get(
             target_mask = mask if use_requested_selection else None
             output_dictionary.update(
                 query(
-                    molecular_system,
+                    provider,
                     element=target_element,
                     selection=target_selection,
                     structure_indices=structure_indices,
@@ -801,6 +817,53 @@ def _coerce_alternate_location_ids(value):
             new_struct[key] = new_entry
         output.append(new_struct)
     return output
+
+
+def _capture_query(
+    adapter, item, names, element, selection, structures, mask, syntax, chemical_state
+):
+    """Resolve supported atom expressions on the same snapshot as the data."""
+    expressions = [
+        value
+        for value in (selection, mask)
+        if isinstance(value, str) and not is_all(value)
+    ]
+    if expressions:
+        if syntax != "MolSysMT" or (element == "system" and is_all(selection)):
+            return None, selection, mask
+    elif len(names) == 1:
+        return None, selection, mask
+
+    captured = adapter._snapshot_for_get(item, names, expressions=expressions)
+    if captured is None or not expressions:
+        return captured, selection, mask
+
+    from .. import select
+
+    rows = select(
+        adapter._selection_from_snapshot(item, captured[0]),
+        element="atom",
+        selection=selection,
+        structure_indices=structures,
+        chemical_state=chemical_state,
+        mask=mask,
+        syntax=syntax,
+        skip_digestion=True,
+    )
+    return captured, rows, None
+
+
+def _query_groups(groups, molecular_system, captured):
+    """Keep a single snapshot across element groups without moving static fields."""
+    for element, names in groups.items():
+        if captured is None:
+            yield element, molecular_system, names
+            continue
+        snapshot, live = captured
+        if selected := [name for name in names if name in live]:
+            yield element, [snapshot], selected
+        if remaining := [name for name in names if name not in live]:
+            yield element, molecular_system, remaining
 
 
 def _group_attributes_by_element(element, selection, in_attributes):

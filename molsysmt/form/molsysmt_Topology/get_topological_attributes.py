@@ -11,6 +11,7 @@ from molsysmt.native._chain_groups import project_by_group
 from molsysmt.native._chain_groups import (
     uses_declared_hierarchy as _uses_declared_hierarchy,
 )
+from molsysmt.native._group_hierarchy import known_indices as _known_indices
 from molsysmt.native._group_hierarchy import project as _project_hierarchy
 from molsysmt.native._topology_infer import (
     molecule_indices_from_atoms as _molecule_indices_from_atoms,
@@ -138,17 +139,18 @@ def _count_hierarchy_from_atom(item, level, indices):
     return len({value for value in (values or []) if value is not None})
 
 
-def _count_typed_hierarchy_from_atom(item, level, kind, indices):
+def _count_typed_hierarchy(item, level, kind, indices, *, source="atom"):
     """Count distinct declared parents of one type in the selected inventory."""
     table = item.groups if level == "group" else item.molecules
-    values = table[level + "_type"].to_numpy()
+    values = table[level + "_type"]
     if not is_all(indices):
-        mapped = _get_hierarchy_from_atom(item, level, "index", indices)
-        parents = np.asarray(
-            sorted({value for value in (mapped or []) if value is not None}), dtype=int
-        )
-        values = values[parents]
-    return int(np.count_nonzero(values == kind))
+        if source == "atom":
+            mapped = _get_hierarchy_from_atom(item, level, "index", indices)
+        else:
+            mapped = _get_hierarchy_from_parent(item, source, level, "index", indices)
+        parents = _known_indices(mapped or [])
+        values = values.iloc[parents]
+    return int(values.eq(kind).fillna(False).sum())
 
 
 #######################################################################
@@ -345,16 +347,10 @@ def get_group_index_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.atoms["group_index"].to_numpy()
-
-    if indices == "all":
-        output = group_index_from_atom.tolist()
-    else:
-        output = group_index_from_atom[indices].tolist()
-
-    del group_index_from_atom
-
-    return output
+    parents = item.atoms["group_index"]
+    if not is_all(indices):
+        parents = parents.iloc[indices]
+    return _hierarchy_values(item, parents, "group", "index")
 
 
 @arg_digest(form=form)
@@ -1117,7 +1113,7 @@ def get_n_amino_acids_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    return _count_typed_hierarchy_from_atom(item, "group", "amino acid", indices)
+    return _count_typed_hierarchy(item, "group", "amino acid", indices)
 
 
 @arg_digest(form=form)
@@ -1181,7 +1177,7 @@ def get_n_nucleotides_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    return _count_typed_hierarchy_from_atom(item, "group", "nucleotide", indices)
+    return _count_typed_hierarchy(item, "group", "nucleotide", indices)
 
 
 @arg_digest(form=form)
@@ -1245,7 +1241,7 @@ def get_n_ions_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    return _count_typed_hierarchy_from_atom(item, "group", "ion", indices)
+    return _count_typed_hierarchy(item, "group", "ion", indices)
 
 
 @arg_digest(form=form)
@@ -1309,7 +1305,7 @@ def get_n_waters_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    return _count_typed_hierarchy_from_atom(item, "group", "water", indices)
+    return _count_typed_hierarchy(item, "group", "water", indices)
 
 
 @arg_digest(form=form)
@@ -1373,7 +1369,7 @@ def get_n_small_molecules_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    return _count_typed_hierarchy_from_atom(item, "group", "small molecule", indices)
+    return _count_typed_hierarchy(item, "group", "small molecule", indices)
 
 
 @arg_digest(form=form)
@@ -1437,7 +1433,7 @@ def get_n_lipids_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    return _count_typed_hierarchy_from_atom(item, "group", "lipid", indices)
+    return _count_typed_hierarchy(item, "group", "lipid", indices)
 
 
 @arg_digest(form=form)
@@ -1501,7 +1497,7 @@ def get_n_saccharides_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    return _count_typed_hierarchy_from_atom(item, "group", "saccharide", indices)
+    return _count_typed_hierarchy(item, "group", "saccharide", indices)
 
 
 @arg_digest(form=form)
@@ -1565,7 +1561,7 @@ def get_n_peptides_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    return _count_typed_hierarchy_from_atom(item, "molecule", "peptide", indices)
+    return _count_typed_hierarchy(item, "molecule", "peptide", indices)
 
 
 @arg_digest(form=form)
@@ -1629,7 +1625,7 @@ def get_n_proteins_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    return _count_typed_hierarchy_from_atom(item, "molecule", "protein", indices)
+    return _count_typed_hierarchy(item, "molecule", "protein", indices)
 
 
 @arg_digest(form=form)
@@ -1693,7 +1689,7 @@ def get_n_dnas_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    return _count_typed_hierarchy_from_atom(item, "molecule", "dna", indices)
+    return _count_typed_hierarchy(item, "molecule", "dna", indices)
 
 
 @arg_digest(form=form)
@@ -1757,7 +1753,7 @@ def get_n_rnas_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    return _count_typed_hierarchy_from_atom(item, "molecule", "rna", indices)
+    return _count_typed_hierarchy(item, "molecule", "rna", indices)
 
 
 @arg_digest(form=form)
@@ -1821,7 +1817,7 @@ def get_n_polysaccharides_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    return _count_typed_hierarchy_from_atom(item, "molecule", "polysaccharide", indices)
+    return _count_typed_hierarchy(item, "molecule", "polysaccharide", indices)
 
 
 @arg_digest(form=form)
@@ -2696,7 +2692,7 @@ def get_n_molecules_from_group(item, indices="all", skip_digestion=False):
         output = get_molecule_index_from_group(
             item, indices=indices, skip_digestion=True
         )
-        output = np.unique(output).size
+        output = len({value for value in output if value is not None})
 
     return output
 
@@ -2757,7 +2753,7 @@ def get_n_entities_from_group(item, indices="all", skip_digestion=False):
         output = get_n_entities_from_system(item, skip_digestion=True)
     else:
         output = get_entity_index_from_group(item, indices=indices, skip_digestion=True)
-        output = np.unique(output).size
+        output = len({value for value in output if value is not None})
 
     return output
 
@@ -2860,24 +2856,23 @@ def get_total_n_chains_from_group(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_amino_acids_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting n amino acids from group in form molsysmt.Topology.
-
+    """Counting amino acids on the selected group axis.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Native inventory with stored group and molecule assignments.
+    indices : list of int or 'all', default='all'
+        Source group positions to inspect.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int or list of int
+        Count matching group rows in selection order, including repetitions.
+        A group-only inventory or explicit chain-to-group hierarchy
+        returns one count per selected group.
 
     .. versionadded:: 1.0.0
     """
@@ -2919,24 +2914,23 @@ def get_total_n_amino_acids_from_group(item, indices="all", skip_digestion=False
 
 @arg_digest(form=form)
 def get_n_nucleotides_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting n nucleotides from group in form molsysmt.Topology.
-
+    """Counting nucleotides on the selected group axis.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Native inventory with stored group and molecule assignments.
+    indices : list of int or 'all', default='all'
+        Source group positions to inspect.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int or list of int
+        Count matching group rows in selection order, including repetitions.
+        A group-only inventory or explicit chain-to-group hierarchy
+        returns one count per selected group.
 
     .. versionadded:: 1.0.0
     """
@@ -2978,24 +2972,23 @@ def get_total_n_nucleotides_from_group(item, indices="all", skip_digestion=False
 
 @arg_digest(form=form)
 def get_n_ions_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting n ions from group in form molsysmt.Topology.
-
+    """Counting ions on the selected group axis.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Native inventory with stored group and molecule assignments.
+    indices : list of int or 'all', default='all'
+        Source group positions to inspect.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int or list of int
+        Count matching group rows in selection order, including repetitions.
+        A group-only inventory or explicit chain-to-group hierarchy
+        returns one count per selected group.
 
     .. versionadded:: 1.0.0
     """
@@ -3037,24 +3030,23 @@ def get_total_n_ions_from_group(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_waters_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting n waters from group in form molsysmt.Topology.
-
+    """Counting waters on the selected group axis.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Native inventory with stored group and molecule assignments.
+    indices : list of int or 'all', default='all'
+        Source group positions to inspect.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int or list of int
+        Count matching group rows in selection order, including repetitions.
+        A group-only inventory or explicit chain-to-group hierarchy
+        returns one count per selected group.
 
     .. versionadded:: 1.0.0
     """
@@ -3096,24 +3088,23 @@ def get_total_n_waters_from_group(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_small_molecules_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting n small molecules from group in form molsysmt.Topology.
-
+    """Counting small molecules on the selected group axis.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Native inventory with stored group and molecule assignments.
+    indices : list of int or 'all', default='all'
+        Source group positions to inspect.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int or list of int
+        Count matching group rows in selection order, including repetitions.
+        A group-only inventory or explicit chain-to-group hierarchy
+        returns one count per selected group.
 
     .. versionadded:: 1.0.0
     """
@@ -3155,24 +3146,23 @@ def get_total_n_small_molecules_from_group(item, indices="all", skip_digestion=F
 
 @arg_digest(form=form)
 def get_n_lipids_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting n lipids from group in form molsysmt.Topology.
-
+    """Counting lipids on the selected group axis.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Native inventory with stored group and molecule assignments.
+    indices : list of int or 'all', default='all'
+        Source group positions to inspect.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int or list of int
+        Count matching group rows in selection order, including repetitions.
+        A group-only inventory or explicit chain-to-group hierarchy
+        returns one count per selected group.
 
     .. versionadded:: 1.0.0
     """
@@ -3214,24 +3204,23 @@ def get_total_n_lipids_from_group(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_saccharides_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting n saccharides from group in form molsysmt.Topology.
-
+    """Counting saccharides on the selected group axis.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Native inventory with stored group and molecule assignments.
+    indices : list of int or 'all', default='all'
+        Source group positions to inspect.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int or list of int
+        Count matching group rows in selection order, including repetitions.
+        A group-only inventory or explicit chain-to-group hierarchy
+        returns one count per selected group.
 
     .. versionadded:: 1.0.0
     """
@@ -3273,43 +3262,29 @@ def get_total_n_saccharides_from_group(item, indices="all", skip_digestion=False
 
 @arg_digest(form=form)
 def get_n_peptides_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting n peptides from group in form molsysmt.Topology.
-
+    """Counting peptides on the selected group axis.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Native inventory with stored group and molecule assignments.
+    indices : list of int or 'all', default='all'
+        Source group positions to inspect.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int or list of int
+        Count distinct matching molecules among the known parents.
+        A group-only inventory or explicit chain-to-group hierarchy
+        returns one count per selected group.
 
     .. versionadded:: 1.0.0
     """
     if _uses_declared_hierarchy(item):
         return _project_hierarchy(item, "group", "n_peptides", indices)
-
-    if indices == "all":
-        output = get_n_peptides_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("peptide")
-
-    return output
+    return _count_typed_hierarchy(item, "molecule", "peptide", indices, source="group")
 
 
 @arg_digest(form=form)
@@ -3340,43 +3315,29 @@ def get_total_n_peptides_from_group(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_proteins_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting n proteins from group in form molsysmt.Topology.
-
+    """Counting proteins on the selected group axis.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Native inventory with stored group and molecule assignments.
+    indices : list of int or 'all', default='all'
+        Source group positions to inspect.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int or list of int
+        Count distinct matching molecules among the known parents.
+        A group-only inventory or explicit chain-to-group hierarchy
+        returns one count per selected group.
 
     .. versionadded:: 1.0.0
     """
     if _uses_declared_hierarchy(item):
         return _project_hierarchy(item, "group", "n_proteins", indices)
-
-    if indices == "all":
-        output = get_n_proteins_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("protein")
-
-    return output
+    return _count_typed_hierarchy(item, "molecule", "protein", indices, source="group")
 
 
 @arg_digest(form=form)
@@ -3407,43 +3368,29 @@ def get_total_n_proteins_from_group(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_dnas_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting n dnas from group in form molsysmt.Topology.
-
+    """Counting DNA molecules on the selected group axis.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Native inventory with stored group and molecule assignments.
+    indices : list of int or 'all', default='all'
+        Source group positions to inspect.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int or list of int
+        Count distinct matching molecules among the known parents.
+        A group-only inventory or explicit chain-to-group hierarchy
+        returns one count per selected group.
 
     .. versionadded:: 1.0.0
     """
     if _uses_declared_hierarchy(item):
         return _project_hierarchy(item, "group", "n_dnas", indices)
-
-    if indices == "all":
-        output = get_n_dnas_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("dna")
-
-    return output
+    return _count_typed_hierarchy(item, "molecule", "dna", indices, source="group")
 
 
 @arg_digest(form=form)
@@ -3474,43 +3421,29 @@ def get_total_n_dnas_from_group(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_rnas_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting n rnas from group in form molsysmt.Topology.
-
+    """Counting RNA molecules on the selected group axis.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Native inventory with stored group and molecule assignments.
+    indices : list of int or 'all', default='all'
+        Source group positions to inspect.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int or list of int
+        Count distinct matching molecules among the known parents.
+        A group-only inventory or explicit chain-to-group hierarchy
+        returns one count per selected group.
 
     .. versionadded:: 1.0.0
     """
     if _uses_declared_hierarchy(item):
         return _project_hierarchy(item, "group", "n_rnas", indices)
-
-    if indices == "all":
-        output = get_n_rnas_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("rna")
-
-    return output
+    return _count_typed_hierarchy(item, "molecule", "rna", indices, source="group")
 
 
 @arg_digest(form=form)
@@ -3541,43 +3474,31 @@ def get_total_n_rnas_from_group(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_polysaccharides_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting n polysaccharides from group in form molsysmt.Topology.
-
+    """Counting polysaccharides on the selected group axis.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Native inventory with stored group and molecule assignments.
+    indices : list of int or 'all', default='all'
+        Source group positions to inspect.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int or list of int
+        Count distinct matching molecules among the known parents.
+        A group-only inventory or explicit chain-to-group hierarchy
+        returns one count per selected group.
 
     .. versionadded:: 1.0.0
     """
     if _uses_declared_hierarchy(item):
         return _project_hierarchy(item, "group", "n_polysaccharides", indices)
-
-    if indices == "all":
-        output = get_n_polysaccharides_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("polysaccharide")
-
-    return output
+    return _count_typed_hierarchy(
+        item, "molecule", "polysaccharide", indices, source="group"
+    )
 
 
 @arg_digest(form=form)
@@ -4746,7 +4667,7 @@ def get_n_entities_from_molecule(item, indices="all", skip_digestion=False):
         output = get_entity_index_from_molecule(
             item, indices=indices, skip_digestion=True
         )
-        output = np.unique(output).size
+        output = len({value for value in output if value is not None})
 
     return output
 

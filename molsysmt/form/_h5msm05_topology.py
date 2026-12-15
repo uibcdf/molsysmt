@@ -168,12 +168,42 @@ def _column(group, table, column, size, rows=None):
     return _decode_series(payload)
 
 
-def read_atom_rows(root, fields, indices):
-    """Decode stable atom labels independently of hierarchy membership."""
+def _atom_molecules(group, n_atoms):
+    dataset = group["atom_molecules"]
+    if (
+        dataset.shape != (n_atoms,)
+        or dataset.dtype.kind != "i"
+        or dataset.dtype.itemsize != 8
+    ):
+        raise ValueError("Invalid topology atom/molecule membership shape or dtype.")
+    return dataset
+
+
+def read_inventory_rows(root, source, fields, indices):
+    """Read selected labels and their stored hierarchy on the original axes."""
+    from ._h5msm_hierarchy import parent_fields, read_parents
+
     group = root["topology"]
-    _, sizes = _topology_layout(group)
-    result = {}
+    version, sizes = _topology_layout(group)
+    parents = parent_fields(source).intersection(fields)
+    direct = None
+    if source == "atom" and any(
+        key.startswith(("molecule_", "entity_")) for key in parents
+    ):
+        if version in (1, 2) and not sizes["groups"] and sizes["molecules"]:
+            return None
+        if "atom_molecules" in group:
+            direct = _atom_molecules(group, sizes["atoms"])
+
+    def selected_column(table, name, rows):
+        return _column(group, table, name, sizes[table], rows)
+
+    result = read_parents(
+        source, indices, parents, sizes, selected_column, atom_molecules=direct
+    )
     for name in fields:
+        if name in result:
+            continue
         if name == "atom_index":
             result[name] = list(indices)
             continue
@@ -238,15 +268,7 @@ def read_independent_topology(root):
     if version in (3, 4) and "atom_molecules" in group:
         from molsysmt.native._atom_molecules import compact, stored
 
-        dataset = group["atom_molecules"]
-        if (
-            dataset.shape != (topology.n_atoms,)
-            or dataset.dtype.kind != "i"
-            or dataset.dtype.itemsize != 8
-        ):
-            raise ValueError(
-                "Invalid topology atom/molecule membership shape or dtype."
-            )
+        dataset = _atom_molecules(group, topology.n_atoms)
         values = np.asarray(dataset[:], dtype=np.int64)
         topology._atom_molecule_membership = values
         try:

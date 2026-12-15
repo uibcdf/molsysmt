@@ -106,25 +106,39 @@ def route_getter(target, item, **kwargs):
         return _current(item).get(target.__name__, **kwargs)
 
 
-def project_atom_fields(adapter, item, element, indices, attributes):
-    """Read selected labels from a single modular path on a verified atom axis."""
-    if element != "atom" or indices is None or is_all(indices):
+def project_inventory_fields(adapter, item, element, indices, attributes):
+    """Project labels from a single path after the selection has been resolved."""
+    if (
+        element not in {"atom", "group", "molecule"}
+        or indices is None
+        or is_all(indices)
+    ):
         return None
-    fields = {"atom_id", "atom_name", "atom_type", "isotope"}
-    if not fields.intersection(attributes) or not set(attributes) <= fields | {
-        "atom_index"
-    }:
+    from .._h5msm_hierarchy import parent_fields, read_legacy_parents
+
+    requested = set(attributes)
+    parents = parent_fields(element)
+    supported = parents.copy()
+    if element == "atom":
+        supported.update({"atom_id", "atom_name", "atom_type", "isotope", "atom_index"})
+    fields = supported.intersection(requested)
+    if not fields or fields == {"atom_index"} or requested - supported - _STRUCTURAL:
         return None
     readers = current_queries(item)
-    if not readers or not isinstance(readers[0], _ModularQuery):
+    if not readers:
         return None
     reader = readers[0]
+    if isinstance(reader, _LegacyQuery):
+        legacy = fields & parents
+        if len(legacy) < 2:
+            return None
+        return read_legacy_parents(reader.handler, element, indices, legacy)
     if "topology" not in reader.file or "topology" in reader._domains:
         return None
-    from .._h5msm05_topology import read_atom_rows
+    from .._h5msm05_topology import read_inventory_rows
 
-    selected = reader._indices(indices, reader.n_atoms, "indices")
-    return read_atom_rows(reader.file, attributes, selected)
+    reader._validate_axes()
+    return read_inventory_rows(reader.file, element, fields, indices)
 
 
 def query_has_attribute(item, attribute, include_none):

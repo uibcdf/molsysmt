@@ -57,7 +57,12 @@ For one modular H5MSM path, `msm.get(path, element="atom", selection=[2, 0, 2], 
 reads the two distinct IDs and their missing-value mask, then returns the
 three requested positions in order. This applies to selected combinations
 of `atom_id`, `atom_name`, `atom_type`, `isotope` and optional `atom_index`.
-Adding a hierarchy or chemical field can require a complete static domain.
+You can also request coordinates and the group, chain, molecule or entity
+indices, IDs, names and types for those atoms. MolSysMT follows the
+stored links and reads the relevant parent rows. Unknown memberships
+keep their positions as `None`. Atoms can belong directly to a molecule
+when they have no group. Reverse membership and state-dependent fields
+can still require a complete static domain.
 
 Numeric selections use axis metadata. MolSysMT selection expressions reuse
 these static domains; spatial expressions may read coordinates for all their

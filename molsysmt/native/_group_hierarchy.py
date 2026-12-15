@@ -39,7 +39,8 @@ def _clean(value):
     return None if pd.isna(value) else value
 
 
-def _unique(values):
+def known_indices(values):
+    """Project matches to sorted distinct parents, skipping absent memberships."""
     return sorted({int(value) for value in values if not pd.isna(value)})
 
 
@@ -83,7 +84,7 @@ def members(topology, source, index, target, *, context=None):
     if target == "chain":
         if "inverse" not in context:
             context["inverse"] = by_group(topology)
-        return _unique(
+        return known_indices(
             chain for group in groups for chain in context["inverse"][int(group)]
         )
     if target == "molecule":

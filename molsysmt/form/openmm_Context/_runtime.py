@@ -38,22 +38,22 @@ def reuse(item, atom_indices, structure_indices, copy_if_all, form):
     return item
 
 
-def snapshot_for_get(context, requested):
-    """Read compatible live fields together, requesting only needed buffers."""
+def snapshot_for_get(context, requested, *, spatial=False):
+    """Capture compatible live fields once, keeping inventory on its owner."""
     from ..openmm_State import attributes
 
-    if not all(attributes.get(name, False) for name in requested):
-        return None
-    # Particle inventory stays on its original provider. It exists even
-    # when a time-only State has no particle buffers.
-    if "n_atoms" in requested or "atom_index" in requested:
-        return None
+    fields = {
+        name
+        for name in requested
+        if attributes.get(name, False) and name not in {"n_atoms", "atom_index"}
+    }
     if not any(
         name in ("coordinates", "velocities", "time") or name.startswith("box")
-        for name in requested
+        for name in fields
     ):
         return None
-    return context.getState(
-        getPositions="coordinates" in requested,
-        getVelocities="velocities" in requested,
+    state = context.getState(
+        getPositions=spatial or "coordinates" in fields,
+        getVelocities="velocities" in fields,
     )
+    return state, fields

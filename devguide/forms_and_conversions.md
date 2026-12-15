@@ -1312,13 +1312,23 @@ declared support and `msm.get_attributes(item)` for reported presence.
 Inspect a specific field with `msm.has_attribute(item, attribute)`. A
 successful read can still contain missing values for particular atoms.
 
-For a Context or Simulation, a joint query for positions, velocities,
-time and box fields uses one State. The adapter requests only the needed
-vector buffers, before splitting the results by element. This applies
-to a single provider with all particles or a numeric selection and no
-mask. Mixed queries with topology and text selections need their original
+For one Context or Simulation, a joint query for positions, velocities,
+time and box fields uses one State, including when mixed with a particle
+count or topology labels. Keep particle inventory on its original
 provider. A State can provide a cell and time even without any particle
-buffers. A structure index of zero is independent of the simulation step
+buffers. In that case it cannot establish a particle count. On a known
+axis, `n_atoms` counts requested positions including repeats. A mask
+intersects the selection before counting.
+
+Resolve MolSysMT atom expressions on a Simulation using its topology.
+For spatial expressions include the captured State so the selection,
+cell and returned vectors share one instant. For numeric queries request
+only the needed vector buffers. Verify matching particle counts before
+combining a Simulation inventory with vectors. Each new call observes
+the current runtime. This scope excludes external selection languages
+and multiple live providers. See the [Reference tests](../tests/form/openmm_Simulation/test_runtime_exports.py).
+
+A structure index of zero is independent of the simulation step
 and a missing structure ID. A thermostat setting is available only if the
 integrator supplies it. The recognized integrator name remains Langevin.
 
@@ -1451,14 +1461,21 @@ against `structures/id`. Validate legacy units and preserve the migration
 warning. Close all handles on both success and failure. Never carry a file
 reader or chemical selection from one top-level call into the next.
 
-On one modular path, atom-level selections requesting just `atom_id`,
-`atom_name`, `atom_type` or `isotope` can include `atom_index`. Validate
-the shared axis, topology layout and selected column lengths. Read only
-the requested rows of each value array and null mask, then restore the
-requested order and repetitions. This does not validate unrelated values.
-Use the resident decoder for complete domains, hierarchical queries and
-mixed state-dependent fields. Reuse a decoded topology when the selector
-has already required one.
+On one modular path, explicit positions can project atom labels, isotope
+mass numbers and unique parent links together with coordinates. Follow
+atom to group or chain, group to molecule and molecule to entity. Only
+ungrouped atoms may have a separate direct molecule assignment. Validate
+the shared axis, topology layout, requested columns and traversed links.
+Read each referenced value and mask row once per column and restore the
+requested order and repetitions. Check only the selected values. The
+[projection regressions](../tests/form/file_h5msm/test_selected_hierarchy.py)
+also cover negative legacy sentinels and conflicts on the two molecule
+routes.
+
+Use the resident decoder for reverse memberships, a group-free legacy
+inventory requiring component migration, or mixed state-dependent fields.
+Reuse an already decoded topology when a selector has required it.
+These read-only projections introduce no new chemical decision in Recorda.
 
 The [independent checks](../tests/form/_h5msm_bonds.py) read the HDF5
 datasets for 2NZT and 1BRS directly and check every neighbor row and

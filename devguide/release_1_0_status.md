@@ -14,11 +14,17 @@ two engine topologies. The [atom controls](development_plan_0_24_0.md#atom-rows-
 cover formal charges, missing bond labels, repeated and isolated atoms
 and internal edges in H5MSM. The [file query control](development_plan_0_24_0.md#h5msm-attribute-discovery-and-state-resolution)
 measures file opens and verifies non-reference chemical queries against
-stable inventory in H5MSM 0.4 and 1.0. Selected modular atom labels now
-read values and null masks by row. Next check hierarchy queries on large
-subsets and separate live OpenMM reads where concurrent state
-changes could mix measurements. The [joint query](forms_and_conversions.md#querying-live-and-resident-forms)
-now uses one snapshot for compatible fields and numeric selections.
+stable inventory in H5MSM 0.4 and 1.0. Selected labels and parent links
+now read values and masks by row. Recheck old legacy queries that may
+have assigned missing links to the last group or molecule. The
+[joint query](forms_and_conversions.md#querying-live-and-resident-forms)
+uses one State even when combining OpenMM vectors with inventory fields.
+Next compare MDTraj HDF5, PDB and mmCIF queries with their native routes.
+
+The [BindingMT follow-ups](development_plan_0_24_0.md#bindingmt-follow-ups-to-the-mapped-amber-profile)
+request a separate polar OBC2 control and matched AMBER partner generation.
+Both extend the existing profile. Retain the combined model and verify the
+new outputs independently.
 
 Recheck decks built by regrouping native molecules into entities before
 the [entity membership correction](native_queries.md#selection-boundaries).

@@ -10,6 +10,8 @@ from molsysmt._private.variables import is_all
 from molsysmt.form._bond_projection import atom_bond_indices as _atom_bond_indices
 from molsysmt.form._bond_projection import atom_neighbors as _atom_neighbors
 from molsysmt.form._bond_projection import read_one as _read_parent_bond
+from molsysmt.form._h5msm_hierarchy import legacy_parent as _legacy_parent
+from molsysmt.form._h5msm_hierarchy import legacy_typed_count as _legacy_typed_count
 from molsysmt.native._chain_groups import infer_by_group, project_by_group
 
 form = "molsysmt.H5MSMFileHandler"
@@ -644,8 +646,7 @@ def get_group_index_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    dataset = item.file["topology"]["atoms"]["group_index"]
-    return read_rows(dataset, None if is_all(indices) else indices).astype(int).tolist()
+    return _legacy_parent(item, "atom", indices, "group_index")
 
 
 @arg_digest(form=form)
@@ -671,20 +672,7 @@ def get_group_id_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-    group_id_from_group = item.file["topology"]["groups"]["group_id"][:].astype("str")
-
-    if indices == "all":
-        output = group_id_from_group[group_index_from_atom].tolist()
-    else:
-        aux = group_index_from_atom[indices]
-        output = group_id_from_group[aux].tolist()
-
-    del group_index_from_atom, group_id_from_group
-
-    return output
+    return _legacy_parent(item, "atom", indices, "group_id")
 
 
 @arg_digest(form=form)
@@ -710,22 +698,7 @@ def get_group_name_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-    group_name_from_group = item.file["topology"]["groups"]["group_name"][:].astype(
-        "str"
-    )
-
-    if indices == "all":
-        output = group_name_from_group[group_index_from_atom].tolist()
-    else:
-        aux = group_index_from_atom[indices]
-        output = group_name_from_group[aux].tolist()
-
-    del group_index_from_atom, group_name_from_group
-
-    return output
+    return _legacy_parent(item, "atom", indices, "group_name")
 
 
 @arg_digest(form=form)
@@ -751,22 +724,7 @@ def get_group_type_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-    group_type_from_group = item.file["topology"]["groups"]["group_type"][:].astype(
-        "str"
-    )
-
-    if indices == "all":
-        output = group_type_from_group[group_index_from_atom].tolist()
-    else:
-        aux = group_index_from_atom[indices]
-        output = group_type_from_group[aux].tolist()
-
-    del group_index_from_atom, group_type_from_group
-
-    return output
+    return _legacy_parent(item, "atom", indices, "group_type")
 
 
 @arg_digest(form=form)
@@ -792,23 +750,7 @@ def get_molecule_index_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-
-    if indices == "all":
-        output = molecule_index_from_group[group_index_from_atom].tolist()
-    else:
-        aux = group_index_from_atom[indices]
-        output = molecule_index_from_group[aux].tolist()
-        del aux
-
-    del group_index_from_atom, molecule_index_from_group
-
-    return output
+    return _legacy_parent(item, "atom", indices, "molecule_index")
 
 
 @arg_digest(form=form)
@@ -834,28 +776,7 @@ def get_molecule_id_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-    molecule_id_from_molecule = item.file["topology"]["molecules"]["molecule_id"][
-        :
-    ].astype("str")
-
-    if indices == "all":
-        output = molecule_index_from_group[group_index_from_atom]
-    else:
-        aux = group_index_from_atom[indices]
-        output = molecule_index_from_group[aux]
-        del aux
-
-    output = molecule_id_from_molecule[output].tolist()
-
-    del group_index_from_atom, molecule_index_from_group, molecule_id_from_molecule
-
-    return output
+    return _legacy_parent(item, "atom", indices, "molecule_id")
 
 
 @arg_digest(form=form)
@@ -881,28 +802,7 @@ def get_molecule_name_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-    molecule_name_from_molecule = item.file["topology"]["molecules"]["molecule_name"][
-        :
-    ].astype("str")
-
-    if indices == "all":
-        output = molecule_index_from_group[group_index_from_atom]
-    else:
-        aux = group_index_from_atom[indices]
-        output = molecule_index_from_group[aux]
-        del aux
-
-    output = molecule_name_from_molecule[output].tolist()
-
-    del group_index_from_atom, molecule_index_from_group, molecule_name_from_molecule
-
-    return output
+    return _legacy_parent(item, "atom", indices, "molecule_name")
 
 
 @arg_digest(form=form)
@@ -928,28 +828,7 @@ def get_molecule_type_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-    molecule_type_from_molecule = item.file["topology"]["molecules"]["molecule_type"][
-        :
-    ].astype("str")
-
-    if indices == "all":
-        output = molecule_index_from_group[group_index_from_atom]
-    else:
-        aux = group_index_from_atom[indices]
-        output = molecule_index_from_group[aux]
-        del aux
-
-    output = molecule_type_from_molecule[output].tolist()
-
-    del group_index_from_atom, molecule_index_from_group, molecule_type_from_molecule
-
-    return output
+    return _legacy_parent(item, "atom", indices, "molecule_type")
 
 
 @arg_digest(form=form)
@@ -975,28 +854,7 @@ def get_entity_index_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-    entity_index_from_molecule = item.file["topology"]["molecules"]["entity_index"][
-        :
-    ].astype("int")
-
-    if indices == "all":
-        output = molecule_index_from_group[group_index_from_atom]
-    else:
-        aux = group_index_from_atom[indices]
-        output = molecule_index_from_group[aux]
-        del aux
-
-    output = entity_index_from_molecule[output].tolist()
-
-    del group_index_from_atom, molecule_index_from_group, entity_index_from_molecule
-
-    return output
+    return _legacy_parent(item, "atom", indices, "entity_index")
 
 
 @arg_digest(form=form)
@@ -1022,37 +880,7 @@ def get_entity_id_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-    entity_index_from_molecule = item.file["topology"]["molecules"]["entity_index"][
-        :
-    ].astype("int")
-    entity_id_from_entity = item.file["topology"]["entities"]["entity_id"][:].astype(
-        "str"
-    )
-
-    if indices == "all":
-        output = molecule_index_from_group[group_index_from_atom]
-    else:
-        aux = group_index_from_atom[indices]
-        output = molecule_index_from_group[aux]
-        del aux
-
-    output = entity_index_from_molecule[output]
-    output = entity_id_from_entity[output].tolist()
-
-    del (
-        group_index_from_atom,
-        molecule_index_from_group,
-        entity_index_from_molecule,
-        entity_id_from_entity,
-    )
-
-    return output
+    return _legacy_parent(item, "atom", indices, "entity_id")
 
 
 @arg_digest(form=form)
@@ -1078,37 +906,7 @@ def get_entity_name_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-    entity_index_from_molecule = item.file["topology"]["molecules"]["entity_index"][
-        :
-    ].astype("int")
-    entity_name_from_entity = item.file["topology"]["entities"]["entity_name"][
-        :
-    ].astype("str")
-
-    if indices == "all":
-        output = molecule_index_from_group[group_index_from_atom]
-    else:
-        aux = group_index_from_atom[indices]
-        output = molecule_index_from_group[aux]
-        del aux
-
-    output = entity_index_from_molecule[output]
-    output = entity_name_from_entity[output].tolist()
-
-    del (
-        group_index_from_atom,
-        molecule_index_from_group,
-        entity_index_from_molecule,
-        entity_name_from_entity,
-    )
-
-    return output
+    return _legacy_parent(item, "atom", indices, "entity_name")
 
 
 @arg_digest(form=form)
@@ -1134,37 +932,7 @@ def get_entity_type_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.file["topology"]["atoms"]["group_index"][:].astype(
-        "int"
-    )
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-    entity_index_from_molecule = item.file["topology"]["molecules"]["entity_index"][
-        :
-    ].astype("int")
-    entity_type_from_entity = item.file["topology"]["entities"]["entity_type"][
-        :
-    ].astype("str")
-
-    if indices == "all":
-        output = molecule_index_from_group[group_index_from_atom]
-    else:
-        aux = group_index_from_atom[indices]
-        output = molecule_index_from_group[aux]
-        del aux
-
-    output = entity_index_from_molecule[output]
-    output = entity_type_from_entity[output].tolist()
-
-    del (
-        group_index_from_atom,
-        molecule_index_from_group,
-        entity_index_from_molecule,
-        entity_type_from_entity,
-    )
-
-    return output
+    return _legacy_parent(item, "atom", indices, "entity_type")
 
 
 @arg_digest(form=form)
@@ -1340,8 +1108,7 @@ def get_chain_index_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    dataset = item.file["topology"]["atoms"]["chain_index"]
-    return read_rows(dataset, None if is_all(indices) else indices).astype(int).tolist()
+    return _legacy_parent(item, "atom", indices, "chain_index")
 
 
 @arg_digest(form=form)
@@ -1367,20 +1134,7 @@ def get_chain_id_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    chain_index_from_atom = item.file["topology"]["atoms"]["chain_index"][:].astype(
-        "int"
-    )
-    chain_id_from_chain = item.file["topology"]["chains"]["chain_id"][:].astype("str")
-
-    if indices == "all":
-        output = chain_id_from_chain[chain_index_from_atom].tolist()
-    else:
-        aux = chain_index_from_atom[indices]
-        output = chain_id_from_chain[aux].tolist()
-
-    del chain_index_from_atom, chain_id_from_chain
-
-    return output
+    return _legacy_parent(item, "atom", indices, "chain_id")
 
 
 @arg_digest(form=form)
@@ -1406,22 +1160,7 @@ def get_chain_name_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    chain_index_from_atom = item.file["topology"]["atoms"]["chain_index"][:].astype(
-        "int"
-    )
-    chain_name_from_chain = item.file["topology"]["chains"]["chain_name"][:].astype(
-        "str"
-    )
-
-    if indices == "all":
-        output = chain_name_from_chain[chain_index_from_atom].tolist()
-    else:
-        aux = chain_index_from_atom[indices]
-        output = chain_name_from_chain[aux].tolist()
-
-    del chain_index_from_atom, chain_name_from_chain
-
-    return output
+    return _legacy_parent(item, "atom", indices, "chain_name")
 
 
 @arg_digest(form=form)
@@ -1447,22 +1186,7 @@ def get_chain_type_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    chain_index_from_atom = item.file["topology"]["atoms"]["chain_index"][:].astype(
-        "int"
-    )
-    chain_type_from_chain = item.file["topology"]["chains"]["chain_type"][:].astype(
-        "str"
-    )
-
-    if indices == "all":
-        output = chain_type_from_chain[chain_index_from_atom].tolist()
-    else:
-        aux = chain_index_from_atom[indices]
-        output = chain_type_from_chain[aux].tolist()
-
-    del chain_index_from_atom, chain_type_from_chain
-
-    return output
+    return _legacy_parent(item, "atom", indices, "chain_type")
 
 
 @arg_digest(form=form)
@@ -1777,13 +1501,10 @@ def get_n_groups_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_groups_from_system(item, skip_digestion=True)
-    else:
-        output = get_group_index_from_atom(item, indices=indices, skip_digestion=True)
-        output = np.unique(output).size
-
-    return output
+    if is_all(indices):
+        return get_n_groups_from_system(item, skip_digestion=True)
+    values = get_group_index_from_atom(item, indices=indices, skip_digestion=True)
+    return len({value for value in values if value is not None})
 
 
 @arg_digest(form=form)
@@ -1835,15 +1556,10 @@ def get_n_molecules_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_molecules_from_system(item, skip_digestion=True)
-    else:
-        output = get_molecule_index_from_atom(
-            item, indices=indices, skip_digestion=True
-        )
-        output = np.unique(output).size
-
-    return output
+    if is_all(indices):
+        return get_n_molecules_from_system(item, skip_digestion=True)
+    values = get_molecule_index_from_atom(item, indices=indices, skip_digestion=True)
+    return len({value for value in values if value is not None})
 
 
 @arg_digest(form=form)
@@ -1895,13 +1611,10 @@ def get_n_entities_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_entities_from_system(item, skip_digestion=True)
-    else:
-        output = get_entity_index_from_atom(item, indices=indices, skip_digestion=True)
-        output = np.unique(output).size
-
-    return output
+    if is_all(indices):
+        return get_n_entities_from_system(item, skip_digestion=True)
+    values = get_entity_index_from_atom(item, indices=indices, skip_digestion=True)
+    return len({value for value in values if value is not None})
 
 
 @arg_digest(form=form)
@@ -2013,13 +1726,10 @@ def get_n_chains_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_chains_from_system(item, skip_digestion=True)
-    else:
-        output = get_chain_index_from_atom(item, indices=indices, skip_digestion=True)
-        output = np.unique(output).size
-
-    return output
+    if is_all(indices):
+        return get_n_chains_from_system(item, skip_digestion=True)
+    values = get_chain_index_from_atom(item, indices=indices, skip_digestion=True)
+    return len({value for value in values if value is not None})
 
 
 @arg_digest(form=form)
@@ -2203,23 +1913,7 @@ def get_n_amino_acids_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_type_from_groups = item.file["topology"]["groups"]["group_type"][:].astype(
-        "str"
-    )
-
-    if indices == "all":
-        output = int(np.count_nonzero(group_type_from_groups == "amino acid"))
-    else:
-        group_indices_from_atoms = item.file["topology"]["atoms"]["group_index"][
-            :
-        ].astype("int")
-        aux = np.unique(group_indices_from_atoms[indices])
-        output = int(np.count_nonzero(group_type_from_groups[aux] == "amino acid"))
-        del group_indices_from_atoms, aux
-
-    del group_type_from_groups
-
-    return output
+    return _legacy_typed_count(item, "atom", indices, "group", "amino acid")
 
 
 @arg_digest(form=form)
@@ -2271,23 +1965,7 @@ def get_n_nucleotides_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_type_from_groups = item.file["topology"]["groups"]["group_type"][:].astype(
-        "str"
-    )
-
-    if indices == "all":
-        output = int(np.count_nonzero(group_type_from_groups == "nucleotide"))
-    else:
-        group_indices_from_atoms = item.file["topology"]["atoms"]["group_index"][
-            :
-        ].astype("int")
-        aux = np.unique(group_indices_from_atoms[indices])
-        output = int(np.count_nonzero(group_type_from_groups[aux] == "nucleotide"))
-        del group_indices_from_atoms, aux
-
-    del group_type_from_groups
-
-    return output
+    return _legacy_typed_count(item, "atom", indices, "group", "nucleotide")
 
 
 @arg_digest(form=form)
@@ -2339,23 +2017,7 @@ def get_n_ions_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_type_from_groups = item.file["topology"]["groups"]["group_type"][:].astype(
-        "str"
-    )
-
-    if indices == "all":
-        output = int(np.count_nonzero(group_type_from_groups == "ion"))
-    else:
-        group_indices_from_atoms = item.file["topology"]["atoms"]["group_index"][
-            :
-        ].astype("int")
-        aux = np.unique(group_indices_from_atoms[indices])
-        output = int(np.count_nonzero(group_type_from_groups[aux] == "ion"))
-        del group_indices_from_atoms, aux
-
-    del group_type_from_groups
-
-    return output
+    return _legacy_typed_count(item, "atom", indices, "group", "ion")
 
 
 @arg_digest(form=form)
@@ -2407,23 +2069,7 @@ def get_n_waters_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_type_from_groups = item.file["topology"]["groups"]["group_type"][:].astype(
-        "str"
-    )
-
-    if indices == "all":
-        output = int(np.count_nonzero(group_type_from_groups == "water"))
-    else:
-        group_indices_from_atoms = item.file["topology"]["atoms"]["group_index"][
-            :
-        ].astype("int")
-        aux = np.unique(group_indices_from_atoms[indices])
-        output = int(np.count_nonzero(group_type_from_groups[aux] == "water"))
-        del group_indices_from_atoms, aux
-
-    del group_type_from_groups
-
-    return output
+    return _legacy_typed_count(item, "atom", indices, "group", "water")
 
 
 @arg_digest(form=form)
@@ -2475,23 +2121,7 @@ def get_n_small_molecules_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_type_from_groups = item.file["topology"]["groups"]["group_type"][:].astype(
-        "str"
-    )
-
-    if indices == "all":
-        output = int(np.count_nonzero(group_type_from_groups == "small molecule"))
-    else:
-        group_indices_from_atoms = item.file["topology"]["atoms"]["group_index"][
-            :
-        ].astype("int")
-        aux = np.unique(group_indices_from_atoms[indices])
-        output = int(np.count_nonzero(group_type_from_groups[aux] == "small molecule"))
-        del group_indices_from_atoms, aux
-
-    del group_type_from_groups
-
-    return output
+    return _legacy_typed_count(item, "atom", indices, "group", "small molecule")
 
 
 @arg_digest(form=form)
@@ -2543,23 +2173,7 @@ def get_n_lipids_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_type_from_groups = item.file["topology"]["groups"]["group_type"][:].astype(
-        "str"
-    )
-
-    if indices == "all":
-        output = int(np.count_nonzero(group_type_from_groups == "lipid"))
-    else:
-        group_indices_from_atoms = item.file["topology"]["atoms"]["group_index"][
-            :
-        ].astype("int")
-        aux = np.unique(group_indices_from_atoms[indices])
-        output = int(np.count_nonzero(group_type_from_groups[aux] == "lipid"))
-        del group_indices_from_atoms, aux
-
-    del group_type_from_groups
-
-    return output
+    return _legacy_typed_count(item, "atom", indices, "group", "lipid")
 
 
 @arg_digest(form=form)
@@ -2611,23 +2225,7 @@ def get_n_saccharides_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_type_from_groups = item.file["topology"]["groups"]["group_type"][:].astype(
-        "str"
-    )
-
-    if indices == "all":
-        output = int(np.count_nonzero(group_type_from_groups == "saccharide"))
-    else:
-        group_indices_from_atoms = item.file["topology"]["atoms"]["group_index"][
-            :
-        ].astype("int")
-        aux = np.unique(group_indices_from_atoms[indices])
-        output = int(np.count_nonzero(group_type_from_groups[aux] == "saccharide"))
-        del group_indices_from_atoms, aux
-
-    del group_type_from_groups
-
-    return output
+    return _legacy_typed_count(item, "atom", indices, "group", "saccharide")
 
 
 @arg_digest(form=form)
@@ -2679,27 +2277,7 @@ def get_n_peptides_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    molecule_type_from_molecules = item.file["topology"]["molecules"]["molecule_type"][
-        :
-    ].astype("str")
-
-    if indices == "all":
-        output = int(np.count_nonzero(molecule_type_from_molecules == "peptide"))
-    else:
-        group_indices_from_atoms = item.file["topology"]["atoms"]["group_index"][
-            :
-        ].astype("int")
-        molecule_indices_from_groups = item.file["topology"]["groups"][
-            "molecule_index"
-        ][:].astype("int")
-        aux = np.unique(group_indices_from_atoms[indices])
-        aux = np.unique(molecule_indices_from_groups[aux])
-        output = int(np.count_nonzero(molecule_type_from_molecules[aux] == "peptide"))
-        del group_indices_from_atoms, molecule_indices_from_groups, aux
-
-    del molecule_type_from_molecules
-
-    return output
+    return _legacy_typed_count(item, "atom", indices, "molecule", "peptide")
 
 
 @arg_digest(form=form)
@@ -2751,27 +2329,7 @@ def get_n_proteins_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    molecule_type_from_molecules = item.file["topology"]["molecules"]["molecule_type"][
-        :
-    ].astype("str")
-
-    if indices == "all":
-        output = int(np.count_nonzero(molecule_type_from_molecules == "protein"))
-    else:
-        group_indices_from_atoms = item.file["topology"]["atoms"]["group_index"][
-            :
-        ].astype("int")
-        molecule_indices_from_groups = item.file["topology"]["groups"][
-            "molecule_index"
-        ][:].astype("int")
-        aux = np.unique(group_indices_from_atoms[indices])
-        aux = np.unique(molecule_indices_from_groups[aux])
-        output = int(np.count_nonzero(molecule_type_from_molecules[aux] == "protein"))
-        del group_indices_from_atoms, molecule_indices_from_groups, aux
-
-    del molecule_type_from_molecules
-
-    return output
+    return _legacy_typed_count(item, "atom", indices, "molecule", "protein")
 
 
 @arg_digest(form=form)
@@ -2823,27 +2381,7 @@ def get_n_dnas_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    molecule_type_from_molecules = item.file["topology"]["molecules"]["molecule_type"][
-        :
-    ].astype("str")
-
-    if indices == "all":
-        output = int(np.count_nonzero(molecule_type_from_molecules == "dna"))
-    else:
-        group_indices_from_atoms = item.file["topology"]["atoms"]["group_index"][
-            :
-        ].astype("int")
-        molecule_indices_from_groups = item.file["topology"]["groups"][
-            "molecule_index"
-        ][:].astype("int")
-        aux = np.unique(group_indices_from_atoms[indices])
-        aux = np.unique(molecule_indices_from_groups[aux])
-        output = int(np.count_nonzero(molecule_type_from_molecules[aux] == "dna"))
-        del group_indices_from_atoms, molecule_indices_from_groups, aux
-
-    del molecule_type_from_molecules
-
-    return output
+    return _legacy_typed_count(item, "atom", indices, "molecule", "dna")
 
 
 @arg_digest(form=form)
@@ -2895,27 +2433,7 @@ def get_n_rnas_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    molecule_type_from_molecules = item.file["topology"]["molecules"]["molecule_type"][
-        :
-    ].astype("str")
-
-    if indices == "all":
-        output = int(np.count_nonzero(molecule_type_from_molecules == "rna"))
-    else:
-        group_indices_from_atoms = item.file["topology"]["atoms"]["group_index"][
-            :
-        ].astype("int")
-        molecule_indices_from_groups = item.file["topology"]["groups"][
-            "molecule_index"
-        ][:].astype("int")
-        aux = np.unique(group_indices_from_atoms[indices])
-        aux = np.unique(molecule_indices_from_groups[aux])
-        output = int(np.count_nonzero(molecule_type_from_molecules[aux] == "rna"))
-        del group_indices_from_atoms, molecule_indices_from_groups, aux
-
-    del molecule_type_from_molecules
-
-    return output
+    return _legacy_typed_count(item, "atom", indices, "molecule", "rna")
 
 
 @arg_digest(form=form)
@@ -2967,29 +2485,7 @@ def get_n_polysaccharides_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    molecule_type_from_molecules = item.file["topology"]["molecules"]["molecule_type"][
-        :
-    ].astype("str")
-
-    if indices == "all":
-        output = int(np.count_nonzero(molecule_type_from_molecules == "polysaccharide"))
-    else:
-        group_indices_from_atoms = item.file["topology"]["atoms"]["group_index"][
-            :
-        ].astype("int")
-        molecule_indices_from_groups = item.file["topology"]["groups"][
-            "molecule_index"
-        ][:].astype("int")
-        aux = np.unique(group_indices_from_atoms[indices])
-        aux = np.unique(molecule_indices_from_groups[aux])
-        output = int(
-            np.count_nonzero(molecule_type_from_molecules[aux] == "polysaccharide")
-        )
-        del group_indices_from_atoms, molecule_indices_from_groups, aux
-
-    del molecule_type_from_molecules
-
-    return output
+    return _legacy_typed_count(item, "atom", indices, "molecule", "polysaccharide")
 
 
 @arg_digest(form=form)
@@ -3327,18 +2823,7 @@ def get_molecule_index_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-
-    if indices == "all":
-        output = molecule_index_from_group.tolist()
-    else:
-        output = molecule_index_from_group[indices].tolist()
-
-    del molecule_index_from_group
-
-    return output
+    return _legacy_parent(item, "group", indices, "molecule_index")
 
 
 @arg_digest(form=form)
@@ -3364,23 +2849,7 @@ def get_molecule_id_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-    molecule_id_from_molecule = item.file["topology"]["molecules"]["molecule_id"][
-        :
-    ].astype("str")
-
-    if indices == "all":
-        output = molecule_index_from_group
-    else:
-        output = molecule_index_from_group[indices]
-
-    output = molecule_id_from_molecule[output].tolist()
-
-    del molecule_index_from_group, molecule_id_from_molecule
-
-    return output
+    return _legacy_parent(item, "group", indices, "molecule_id")
 
 
 @arg_digest(form=form)
@@ -3406,23 +2875,7 @@ def get_molecule_name_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-    molecule_name_from_molecule = item.file["topology"]["molecules"]["molecule_name"][
-        :
-    ].astype("str")
-
-    if indices == "all":
-        output = molecule_index_from_group
-    else:
-        output = molecule_index_from_group[indices]
-
-    output = molecule_name_from_molecule[output].tolist()
-
-    del molecule_index_from_group, molecule_name_from_molecule
-
-    return output
+    return _legacy_parent(item, "group", indices, "molecule_name")
 
 
 @arg_digest(form=form)
@@ -3448,23 +2901,7 @@ def get_molecule_type_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-    molecule_type_from_molecule = item.file["topology"]["molecules"]["molecule_type"][
-        :
-    ].astype("str")
-
-    if indices == "all":
-        output = molecule_index_from_group
-    else:
-        output = molecule_index_from_group[indices]
-
-    output = molecule_type_from_molecule[output].tolist()
-
-    del molecule_index_from_group, molecule_type_from_molecule
-
-    return output
+    return _legacy_parent(item, "group", indices, "molecule_type")
 
 
 @arg_digest(form=form)
@@ -3490,23 +2927,7 @@ def get_entity_index_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-    entity_index_from_molecule = item.file["topology"]["molecules"]["entity_index"][
-        :
-    ].astype("int")
-
-    if indices == "all":
-        output = molecule_index_from_group
-    else:
-        output = molecule_index_from_group[indices]
-
-    output = entity_index_from_molecule[output].tolist()
-
-    del molecule_index_from_group, entity_index_from_molecule
-
-    return output
+    return _legacy_parent(item, "group", indices, "entity_index")
 
 
 @arg_digest(form=form)
@@ -3532,27 +2953,7 @@ def get_entity_id_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-    entity_index_from_molecule = item.file["topology"]["molecules"]["entity_index"][
-        :
-    ].astype("int")
-    entity_id_from_entity = item.file["topology"]["entities"]["entity_id"][:].astype(
-        "str"
-    )
-
-    if indices == "all":
-        output = molecule_index_from_group
-    else:
-        output = molecule_index_from_group[indices]
-
-    output = entity_index_from_molecule[output]
-    output = entity_id_from_entity[output].tolist()
-
-    del molecule_index_from_group, entity_index_from_molecule, entity_id_from_entity
-
-    return output
+    return _legacy_parent(item, "group", indices, "entity_id")
 
 
 @arg_digest(form=form)
@@ -3578,27 +2979,7 @@ def get_entity_name_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-    entity_index_from_molecule = item.file["topology"]["molecules"]["entity_index"][
-        :
-    ].astype("int")
-    entity_name_from_entity = item.file["topology"]["entities"]["entity_name"][
-        :
-    ].astype("str")
-
-    if indices == "all":
-        output = molecule_index_from_group
-    else:
-        output = molecule_index_from_group[indices]
-
-    output = entity_index_from_molecule[output]
-    output = entity_name_from_entity[output].tolist()
-
-    del molecule_index_from_group, entity_index_from_molecule, entity_name_from_entity
-
-    return output
+    return _legacy_parent(item, "group", indices, "entity_name")
 
 
 @arg_digest(form=form)
@@ -3624,27 +3005,7 @@ def get_entity_type_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    molecule_index_from_group = item.file["topology"]["groups"]["molecule_index"][
-        :
-    ].astype("int")
-    entity_index_from_molecule = item.file["topology"]["molecules"]["entity_index"][
-        :
-    ].astype("int")
-    entity_type_from_entity = item.file["topology"]["entities"]["entity_type"][
-        :
-    ].astype("str")
-
-    if indices == "all":
-        output = molecule_index_from_group
-    else:
-        output = molecule_index_from_group[indices]
-
-    output = entity_index_from_molecule[output]
-    output = entity_type_from_entity[output].tolist()
-
-    del molecule_index_from_group, entity_index_from_molecule, entity_type_from_entity
-
-    return output
+    return _legacy_parent(item, "group", indices, "entity_type")
 
 
 @arg_digest(form=form)
@@ -4365,15 +3726,10 @@ def get_n_molecules_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_molecules_from_system(item, skip_digestion=True)
-    else:
-        output = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        output = np.unique(output).size
-
-    return output
+    if is_all(indices):
+        return get_n_molecules_from_system(item, skip_digestion=True)
+    values = get_molecule_index_from_group(item, indices=indices, skip_digestion=True)
+    return len({value for value in values if value is not None})
 
 
 @arg_digest(form=form)
@@ -4425,13 +3781,10 @@ def get_n_entities_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_entities_from_system(item, skip_digestion=True)
-    else:
-        output = get_entity_index_from_group(item, indices=indices, skip_digestion=True)
-        output = np.unique(output).size
-
-    return output
+    if is_all(indices):
+        return get_n_entities_from_system(item, skip_digestion=True)
+    values = get_entity_index_from_group(item, indices=indices, skip_digestion=True)
+    return len({value for value in values if value is not None})
 
 
 @arg_digest(form=form)
@@ -5139,19 +4492,7 @@ def get_n_peptides_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_peptides_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("peptide")
-
-    return output
+    return _legacy_typed_count(item, "group", indices, "molecule", "peptide")
 
 
 @arg_digest(form=form)
@@ -5203,19 +4544,7 @@ def get_n_proteins_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_proteins_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("protein")
-
-    return output
+    return _legacy_typed_count(item, "group", indices, "molecule", "protein")
 
 
 @arg_digest(form=form)
@@ -5267,19 +4596,7 @@ def get_n_dnas_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_dnas_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("dna")
-
-    return output
+    return _legacy_typed_count(item, "group", indices, "molecule", "dna")
 
 
 @arg_digest(form=form)
@@ -5331,19 +4648,7 @@ def get_n_rnas_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_rnas_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("rna")
-
-    return output
+    return _legacy_typed_count(item, "group", indices, "molecule", "rna")
 
 
 @arg_digest(form=form)
@@ -5395,19 +4700,7 @@ def get_n_polysaccharides_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_polysaccharides_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("polysaccharide")
-
-    return output
+    return _legacy_typed_count(item, "group", indices, "molecule", "polysaccharide")
 
 
 @arg_digest(form=form)
@@ -5952,18 +5245,7 @@ def get_entity_index_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    entity_index_from_molecule = item.file["topology"]["molecules"]["entity_index"][
-        :
-    ].astype("int")
-
-    if indices == "all":
-        output = entity_index_from_molecule.tolist()
-    else:
-        output = entity_index_from_molecule[indices].tolist()
-
-    del entity_index_from_molecule
-
-    return output
+    return _legacy_parent(item, "molecule", indices, "entity_index")
 
 
 @arg_digest(form=form)
@@ -5989,23 +5271,7 @@ def get_entity_id_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    entity_index_from_molecule = item.file["topology"]["molecules"]["entity_index"][
-        :
-    ].astype("int")
-    entity_id_from_entity = item.file["topology"]["entities"]["entity_id"][:].astype(
-        "str"
-    )
-
-    if indices == "all":
-        output = entity_index_from_molecule
-    else:
-        output = entity_index_from_molecule[indices]
-
-    output = entity_id_from_entity[output].tolist()
-
-    del entity_index_from_molecule, entity_id_from_entity
-
-    return output
+    return _legacy_parent(item, "molecule", indices, "entity_id")
 
 
 @arg_digest(form=form)
@@ -6031,23 +5297,7 @@ def get_entity_name_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    entity_index_from_molecule = item.file["topology"]["molecules"]["entity_index"][
-        :
-    ].astype("int")
-    entity_name_from_entity = item.file["topology"]["entities"]["entity_name"][
-        :
-    ].astype("str")
-
-    if indices == "all":
-        output = entity_index_from_molecule
-    else:
-        output = entity_index_from_molecule[indices]
-
-    output = entity_name_from_entity[output].tolist()
-
-    del entity_index_from_molecule, entity_name_from_entity
-
-    return output
+    return _legacy_parent(item, "molecule", indices, "entity_name")
 
 
 @arg_digest(form=form)
@@ -6073,23 +5323,7 @@ def get_entity_type_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    entity_index_from_molecule = item.file["topology"]["molecules"]["entity_index"][
-        :
-    ].astype("int")
-    entity_type_from_entity = item.file["topology"]["entities"]["entity_type"][
-        :
-    ].astype("str")
-
-    if indices == "all":
-        output = entity_index_from_molecule
-    else:
-        output = entity_index_from_molecule[indices]
-
-    output = entity_type_from_entity[output].tolist()
-
-    del entity_index_from_molecule, entity_type_from_entity
-
-    return output
+    return _legacy_parent(item, "molecule", indices, "entity_type")
 
 
 @arg_digest(form=form)
@@ -7027,15 +6261,10 @@ def get_n_entities_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_entities_from_system(item, skip_digestion=True)
-    else:
-        output = get_entity_index_from_molecule(
-            item, indices=indices, skip_digestion=True
-        )
-        output = np.unique(output).size
-
-    return output
+    if is_all(indices):
+        return get_n_entities_from_system(item, skip_digestion=True)
+    values = get_entity_index_from_molecule(item, indices=indices, skip_digestion=True)
+    return len({value for value in values if value is not None})
 
 
 @arg_digest(form=form)

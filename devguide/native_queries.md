@@ -122,6 +122,18 @@ native table. There is no persistent cache of mutable values/counts and no
 whole-system copy/build just to locate an attribute. Explicit indices retain
 order/repetitions; mask intersections retain existing sorted-unique semantics.
 
+When reading a parent on an atom axis, keep every requested position.
+A missing membership returns `None` in that row. An absent group table
+leaves the entire group label field unavailable. When selecting parents
+from atom matches, discard unknown parents before deduplication.
+[Selected type counts](../tests/form/molsysmt_MolSys/test_group_type_counts.py)
+on MolSys delegate to Topology. For an ordinary atom inventory on the
+group axis, group-type counts include repeated group rows. Counts of
+proteins, peptides, DNA, RNA and polysaccharides use distinct known
+molecules. A group-only inventory or explicit chain-to-group hierarchy
+keeps one count per requested group. Preserve this distinction when
+comparing forms.
+
 Group-level chain attributes follow the queried group axis. An all-groups
 query follows native group indices even after an atom permutation. A group
 with several chains reports its memberships in chain-index order, and a group

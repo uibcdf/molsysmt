@@ -11965,6 +11965,23 @@ def get_inner_bond_index_from_system(item, skip_digestion=False):
     return get_bond_index_from_bond(item, skip_digestion=True)
 
 
+def _install_group_counts():
+    """Expose the existing Topology counts on a MolSys without rebuilding it."""
+    from operator import attrgetter
+
+    from molsysmt.form import molsysmt_Topology
+    from molsysmt.form._query_delegation import make_native_getter
+    from molsysmt.native._group_hierarchy import GROUP_TYPES, MOLECULE_TYPES
+
+    for kind in (*GROUP_TYPES, *MOLECULE_TYPES):
+        name = f"get_n_{kind}_from_group"
+        reader = getattr(molsysmt_Topology, name)
+        globals()[name] = make_native_getter(name, reader, form, attrgetter("topology"))
+
+
+_install_group_counts()
+
+
 # List of functions to be imported
 
 

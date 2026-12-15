@@ -101,18 +101,22 @@ state = context.getState(getPositions=True)
 assert "velocities" in msm.form.get_attributes("openmm.State", output_type="list")
 assert "velocities" not in msm.get_attributes(state)
 assert msm.get(state, structure_index=True) == [0]
-xyz, time, cell = msm.get(context, coordinates=True, time=True, box=True)
-assert xyz.shape == (1, 1, 3) and time.shape == (1,) and cell.shape == (1, 3, 3)
+xyz, time, cell, count = msm.get(
+    context, selection=[0, 0], coordinates=True, time=True, box=True, n_atoms=True
+)
+assert count == 2 and xyz.shape == (1, 2, 3)
+assert time.shape == (1,) and cell.shape == (1, 3, 3)
 series = msm.convert(state, to_form="molsysmt.Structures", structure_indices=[0, 0])
 assert series.coordinates.shape == (2, 1, 3)
 assert series.velocities is None
 del context
 ```
 
-A joint query for positions, velocities, time and box uses one State for
-all particles or a numeric selection. It reads only the requested vector
-buffers. Text selections, masks and combinations with topology fields
-follow the usual selection and provider rules.
+The two rows refer to the same particle. A joint query reads the vectors,
+time and cell from one State. You can include atom labels on a Simulation.
+For instance, `msm.get(simulation, selection="all within 0.5 nm of atom_index==0", atom_id=True, coordinates=True, time=True)`
+uses the captured positions to select the atoms. A periodic selection also
+uses the current cell. Each new call observes the current simulation.
 
 Use `context.getState(getPositions=True, getVelocities=True)` for both
 vectors. A conversion to `XYZ` requires positions. A `State` with only
@@ -358,6 +362,23 @@ for issue in report.issues:
 For one molecule the first pose is available by default. To keep its full
 ensemble, convert the OpenFF Molecule itself. A periodic box can be present
 even if positions are absent. Use `strict=True` to reject known losses.
+
+## Matching atoms to their groups
+
+Use an explicit atom selection to keep the correspondence between positions,
+atom IDs and parents in a modular {ref}`H5MSM file <Tutorial_Form_file_h5msm>`.
+
+```python
+rows = msm.get(
+    path, element="atom", selection=[2, 0, 2],
+    atom_id=True, group_index=True, chain_id=True, output_type="dictionary",
+)
+assert rows["group_index"][0] == rows["group_index"][2]
+```
+
+An atom can have a chain and no group. Keep the `None` entry in the
+group index list when matching the rows. For the distinct groups alone,
+use `msm.select(path, "atom_index in [0, 2]", element="group")`.
 
 ## Reading a pose with its chemical assignments
 

@@ -34,7 +34,9 @@ _convert_to = {
 }
 
 
-def _snapshot_for_get(item, requested):
+def _snapshot_for_get(item, requested, *, expressions):
     from ._runtime import snapshot_for_get
 
+    if expressions:
+        return None
     return snapshot_for_get(item, requested)

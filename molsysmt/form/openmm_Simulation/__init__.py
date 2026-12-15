@@ -43,7 +43,18 @@ _convert_to = {
 }
 
 
-def _snapshot_for_get(item, requested):
+def _snapshot_for_get(item, requested, *, expressions):
     from ..openmm_Context._runtime import snapshot_for_get
+    from ._pose import check_particle_count
 
-    return snapshot_for_get(item.context, requested)
+    spatial = any("within" in expression for expression in expressions)
+    if spatial or "coordinates" in requested or "velocities" in requested:
+        check_particle_count(item, "molsysmt.get")
+    return snapshot_for_get(item.context, requested, spatial=spatial)
+
+
+def _selection_from_snapshot(item, state):
+    """Supply stable labels and the same cell and positions used for the result."""
+    if state.getDataTypes() & state.Positions:
+        return [item.topology, state]
+    return item.topology

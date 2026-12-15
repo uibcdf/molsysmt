@@ -39,6 +39,34 @@ def get_atom_index_from_atom(item, indices="all", skip_digestion=False):
 
 
 @arg_digest(form=form)
+def get_n_atoms_from_atom(item, indices="all", skip_digestion=False):
+    """Counting selected particles in an OpenMM State.
+
+    Parameters
+    ----------
+    item : molecular system
+        OpenMM State supplying the particle axis.
+    indices : int, list, tuple, or numpy.ndarray, default='all'
+        Source particle positions. Repeated entries count separately.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    int or None
+        Number of selected positions. Missing particle data leaves the field unavailable.
+
+    .. versionadded:: 1.0.0
+    """
+    from molsysmt._private.variables import is_all
+
+    count = get_n_atoms_from_system(item, skip_digestion=True)
+    if count is None or indices is None:
+        return None
+    return count if is_all(indices) else len(indices)
+
+
+@arg_digest(form=form)
 def get_n_atoms_from_system(item, skip_digestion=False):
     """
     Reading the particle count from an OpenMM State.

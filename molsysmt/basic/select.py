@@ -108,6 +108,8 @@ def select(
       while retaining the original exception as their cause.
       Memory exhaustion retains its original ``MemoryError`` or OS ``ENOMEM``
       exception so callers can handle capacity independently of invalid input.
+    - When projecting atom matches onto a parent element, only known parent
+      indices contribute. Atoms without a parent at that level add no index.
     - An active mask returns the sorted set intersection with selection.
       Repeated indices in either input do not duplicate or introduce members.
     - When using the MolSysMT syntax, numeric comparisons on `*_id` fields (for example,
@@ -294,6 +296,8 @@ def select(
             output_indices = atom_indices
 
         elif element in ["group", "component", "chain", "molecule", "entity"]:
+            from molsysmt.native._group_hierarchy import known_indices
+
             if is_iterable_of_iterables(atom_indices):
                 output_indices = []
 
@@ -305,7 +309,7 @@ def select(
                         skip_digestion=True,
                         **{element + "_index": True},
                     )
-                    output_indices.append(np.unique(temp_output_indices).tolist())
+                    output_indices.append(known_indices(temp_output_indices))
 
             else:
                 output_indices = get(
@@ -315,7 +319,7 @@ def select(
                     skip_digestion=True,
                     **{element + "_index": True},
                 )
-                output_indices = np.unique(output_indices).tolist()
+                output_indices = known_indices(output_indices)
 
         elif element == "bond":
             aux_item, aux_form = where_is_attribute(

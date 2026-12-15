@@ -662,3 +662,190 @@ def test_runtime_charges_follow_live_topology(runtime):
         msm.get(simulation, element="bond", selection=[2, 1, 2], bond_is_aromatic=True)
         == [False] * 3
     )
+
+
+@pytest.mark.parametrize("source", [SIM, CTX])
+def test_live_query_keeps_inventory_and_vectors_on_one_capture(
+    runtime, monkeypatch, source
+):
+    from openmm import unit
+
+    ctx = runtime[CTX]
+    read = ctx.getState
+    calls = []
+
+    def advance_after_read(**kwargs):
+        state = read(**kwargs)
+        calls.append(kwargs)
+        ctx.setTime(12.25)
+        ctx.setPositions((XYZ + 2) * unit.nanometer)
+        ctx.setVelocities((VELOCITIES - 1) * unit.nanometer / unit.picosecond)
+        return state
+
+    monkeypatch.setattr(ctx, "getState", advance_after_read)
+    fields = {"atom_id": True} if source == SIM else {}
+    result = msm.get(
+        runtime[source],
+        selection=[3, 0, 3],
+        structure_indices=[0, 0],
+        atom_index=True,
+        coordinates=True,
+        n_atoms=True,
+        time=True,
+        velocities=True,
+        box=True,
+        output_type="dictionary",
+        **fields,
+    )
+    assert calls == [dict(getPositions=True, getVelocities=True)]
+    assert list(result) == [
+        "atom_index",
+        "coordinates",
+        "n_atoms",
+        "time",
+        "velocities",
+        "box",
+        *fields,
+    ]
+    assert result["atom_index"] == [3, 0, 3]
+    assert result["n_atoms"] == 3
+    if source == SIM:
+        assert result["atom_id"] == ["14", "11", "14"]
+    check_quantity(
+        result["coordinates"], np.repeat(XYZ[None, [3, 0, 3]], 2, axis=0), "nm"
+    )
+    check_quantity(
+        result["velocities"], np.repeat(VELOCITIES[None, [3, 0, 3]], 2, axis=0), "nm/ps"
+    )
+    check_quantity(result["time"], [3.75, 3.75], "ps")
+    check_quantity(result["box"], np.repeat(CELL[None], 2, axis=0), "nm")
+
+    time, count, positions = msm.get(
+        runtime[source], time=True, n_atoms=True, coordinates=True
+    )
+    assert count == 4
+    check_quantity(time, [12.25], "ps")
+    check_quantity(positions, (XYZ + 2)[None], "nm")
+    assert calls[1:] == [dict(getPositions=True, getVelocities=False)]
+
+
+@pytest.mark.parametrize("source", [SIM, CTX])
+def test_live_inventory_does_not_need_vector_buffers(runtime, monkeypatch, source):
+    ctx = runtime[CTX]
+    read = ctx.getState
+    calls = []
+
+    def capture(**kwargs):
+        calls.append(kwargs)
+        return read(**kwargs)
+
+    monkeypatch.setattr(ctx, "getState", capture)
+    indices, count, time, lengths = msm.get(
+        runtime[source],
+        element="atom",
+        selection=[2, 0, 2],
+        mask=[0, 2],
+        atom_index=True,
+        n_atoms=True,
+        time=True,
+        box_lengths=True,
+    )
+    assert indices == [0, 2] and count == 2
+    check_quantity(time, [3.75], "ps")
+    check_quantity(lengths, np.linalg.norm(CELL, axis=1)[None].round(6), "nm")
+    assert calls == [dict(getPositions=False, getVelocities=False)]
+    assert msm.get(runtime[source], selection=[], n_atoms=True) == 0
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("source", SOURCES)
+def test_selected_particle_count_uses_positions_including_repetitions(runtime, source):
+    assert msm.get(runtime[source], selection=[2, 1, 2], n_atoms=True) == 3
+    with pytest.raises(ArgumentError):
+        msm.get(runtime[source], selection=[4], n_atoms=True)
+    assert msm.get(runtime[CTX].getState(), element="atom", n_atoms=True) is None
+
+
+@pytest.mark.parametrize(
+    "selection,mask,expected,spatial",
+    [
+        ('atom_name=="C1"', None, ["12"], False),
+        ("all bonded to atom_index==0", None, ["12"], False),
+        ([1, 0, 2], 'atom_name=="C1"', ["12"], False),
+        ("all within 0.2 nm of atom_index==0", None, ["11"], True),
+        ([0, 1], "all within 0.2 nm of atom_index==0", ["11"], True),
+    ],
+)
+def test_simulation_selection_uses_captured_positions(
+    runtime, monkeypatch, selection, mask, expected, spatial
+):
+    from openmm import unit
+
+    ctx = runtime[CTX]
+    read = ctx.getState
+    calls = []
+
+    def capture(**kwargs):
+        state = read(**kwargs)
+        calls.append(kwargs)
+        ctx.setPositions(np.zeros_like(XYZ) * unit.nanometer)
+        ctx.setTime(10)
+        return state
+
+    monkeypatch.setattr(ctx, "getState", capture)
+    ids, time = msm.get(
+        runtime[SIM],
+        element="atom",
+        selection=selection,
+        mask=mask,
+        atom_id=True,
+        time=True,
+    )
+    assert ids == expected
+    check_quantity(time, [3.75], "ps")
+    assert calls == [dict(getPositions=spatial, getVelocities=False)]
+
+
+def test_simulation_rejects_mismatched_labels_before_capture(runtime, monkeypatch):
+    from openmm import app
+
+    def unexpected(**kwargs):
+        pytest.fail("Read positions before checking the particle axis.")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(runtime[SIM], "topology", app.Topology())
+        patch.setattr(runtime[CTX], "getState", unexpected)
+        with pytest.raises(StructuralInconsistencyError, match="particle counts"):
+            msm.get(runtime[SIM], element="atom", atom_id=True, coordinates=True)
+
+
+def test_simulation_selection_uses_context_cell_instead_of_topology_box(
+    runtime, monkeypatch
+):
+    from openmm import unit
+
+    ctx = runtime[CTX]
+    # Particle 1 is near the original 3 nm boundary, particle 2 near the live 4 nm one.
+    xyz = np.array([[0, 0, 0], [2.91, 0, 0], [3.91, 0, 0], [1.3, 0, 0]])
+    ctx.setPositions(xyz * unit.nanometer)
+    read = ctx.getState
+    calls = []
+
+    def capture(**kwargs):
+        state = read(**kwargs)
+        calls.append(kwargs)
+        ctx.setPeriodicBoxVectors(*(ORIGINAL * unit.nanometer))
+        return state
+
+    monkeypatch.setattr(ctx, "getState", capture)
+    labels, cell, coordinates = msm.get(
+        runtime[SIM],
+        selection="all within 0.2 nm with pbc of atom_index==0",
+        atom_id=True,
+        box=True,
+        coordinates=True,
+    )
+    assert calls == [dict(getPositions=True, getVelocities=False)]
+    assert labels == ["11", "13"]
+    check_quantity(cell, CELL[None], "nm")
+    check_quantity(coordinates, xyz[None, [0, 2]], "nm")
