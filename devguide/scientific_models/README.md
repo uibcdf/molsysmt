@@ -14,6 +14,7 @@ models. It confers no API, deployment, license or membership approval.
 | Where can I find an existing structure, predict a fold or a complex, complete coordinates, predict contacts or obtain an ensemble? | [Structures, contacts and ensembles](structure.md) |
 | Who can propose a new molecular identity or evaluate a proposed one? | [Design and specialised assessment](design.md) |
 | Which implementations, environments, data transfers and result formats matter? | [Execution and evidence](execution.md) |
+| How do AtomWorks, Foundry and Chaperone compare with MolI? | [Architecture review, controls and dependency audit](architecture_review.md) |
 | Do existing components cover the task? When would another repository help? | [Ownership review and repository inventory](ownership.md) |
 
 For a single protein of known sequence, the first comparison is the

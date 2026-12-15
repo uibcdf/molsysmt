@@ -13,6 +13,10 @@ when the identity of the protein is itself an output**. No reviewed contract
 clearly accepts that whole domain. The evidence currently justifies defining
 that boundary before opening a repository.
 
+The [Rosetta Commons comparison](architecture_review.md) checks this division
+against actual provider code, existing Praxis and Recorda contracts and the
+declared dependencies of the suite.
+
 The distinction is observable even for two copies of the same protein.
 Predicting its isolated structure preserves a supplied sequence. Predicting
 its homodimer preserves both copies and estimates their association. Sampling
