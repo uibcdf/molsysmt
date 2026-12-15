@@ -28,6 +28,15 @@ For a conformational distribution, start with
 A measured gap-filling result, a retrieved database model and a new fold
 have different evidence even when all three end up in a MolSys.
 
+## Follow-up from the architecture review
+
+| Finding or decision | Owner and evidence |
+| --- | --- |
+| The 1VII comparison reopens across processes. Fresh requests can still carry inconsistent atom indices. | [Praxis #26](https://git.uibcdf.org/MolI/praxis/issues/26) contains the minimal reproducer. [MolI #7](https://git.uibcdf.org/MolI/MolI/issues/7#issuecomment-15463) covers the distinction between a stored result and its interpretation. |
+| The generated graph agrees with the registry, while the member manifests differ. | [MolSysSuite #141](https://git.uibcdf.org/MolI/MolSysSuite/issues/141) tracks reconciliation and a suggested recurring check. |
+| The core scientific sample runs with MolSysViewer imports blocked. Clean installation and interactive compatibility remain separate questions. | [MolSysSuite #142](https://git.uibcdf.org/MolI/MolSysSuite/issues/142) requests an evaluation of the existing cycle. Both packages remain required. |
+| Candidate origins survive assessment composition. Molecular correspondence needs independent checks. | [PeptideMT #8](https://git.uibcdf.org/MolI/peptidemt/issues/8#issuecomment-15467) and [MolI #16](https://git.uibcdf.org/MolI/MolI/issues/16#issuecomment-15469) carry the scope comparison. |
+
 ## Where to look for evidence in MolI
 
 - **Already exercised.** [MolSysMT and Sabueso](structure.md#retrieval-and-completion)
