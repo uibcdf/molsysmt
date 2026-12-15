@@ -22,7 +22,7 @@ def to_pdbfixer_PDBFixer(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Native system with coordinates and optional periodic cells.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
@@ -35,10 +35,13 @@ def to_pdbfixer_PDBFixer(
     Returns
     -------
     pdbfixer.PDBFixer
-        PDBFixer pose from the first selected structure. For single-location
-        atoms, the source positions replace rounded PDB coordinates after
-        checking the parsed inventory and serial order. The PDB reader still
-        supplies its own connectivity and alternate-location interpretation.
+        Pose with the first selected structure's native periodic cell, if
+        present. For single-location atoms, verified serials and coordinates
+        allow recovery of full-precision positions, atom IDs, known formal
+        charges and representable bond annotations from the exported state.
+        The PDB reader supplies alternate-location interpretation and can
+        infer additional bonds. OpenMM requires periodic vectors in its
+        reduced form.
 
 
     .. versionadded:: 1.0.0
@@ -50,6 +53,7 @@ def to_pdbfixer_PDBFixer(
 
     from molsysmt._private.smonitor import StructuralInconsistencyError
     from molsysmt._recorda import record_conversion_result
+    from molsysmt.form.pdbfixer_PDBFixer._from_openmm import apply_pose_box
 
     from .to_string_pdb_text import to_string_pdb_text
 
@@ -70,32 +74,55 @@ def to_pdbfixer_PDBFixer(
         raise StructuralInconsistencyError(
             reason="PDBFixer changed the selected atom count.", caller=__name__
         )
-    precision = "pdb_alternate_location"
-    if item.structures.alternate_location is None:
-        _restore_positions(item, fixer, atoms)
-        precision = "native_positions"
-    existing = {tuple(sorted((a.index, b.index))) for a, b in fixer.topology.bonds()}
+    box = item.structures.get_box(structure_indices=[0])
+    apply_pose_box(fixer, box, "molsysmt.MolSys", structure_indices)
+    verified = item.structures.alternate_location is None
+    n_charges = _restore_pose(item, fixer, atoms) if verified else 0
+    existing = {
+        tuple(sorted((bond.atom1.index, bond.atom2.index))): bond
+        for bond in fixer.topology.bonds()
+    }
     stored = set()
+    n_annotated = 0
     if item.chemical_states is not None:
-        stored = {
-            tuple(sorted((int(b.atom1_index), int(b.atom2_index))))
-            for b in item.chemical_states._get_chemical_state_bonds().itertuples(
-                index=False
-            )
-        }
-    for i, j in sorted(stored - existing):
-        fixer.topology.addBond(atoms[i], atoms[j])
+        from openmm import app
+
+        from molsysmt.form._engine_bonds import engine_bond
+
+        bonds = item.chemical_states._get_chemical_state_bonds()
+        for bond in bonds.itertuples(index=False):
+            i, j = sorted((int(bond.atom1_index), int(bond.atom2_index)))
+            if (i, j) in stored:
+                continue
+            stored.add((i, j))
+            kind, order = None, None
+            if verified and str(getattr(bond, "bond_type", None)) != "dative":
+                kind, order = engine_bond(bond, app, target="openmm.Topology")
+            annotated = kind is not None or order is not None
+            if (i, j) not in existing:
+                fixer.topology.addBond(atoms[i], atoms[j], type=kind, order=order)
+            elif annotated:
+                parsed = existing[i, j]
+                parsed.type, parsed.order = kind, order
+            n_annotated += int(annotated)
     record_conversion_result(
         "pdbfixer_pose",
-        positions=precision,
+        positions="native_positions" if verified else "pdb_alternate_location",
+        chemical_state_index=(
+            None
+            if item.chemical_states is None
+            else item.chemical_states._resolve_index()
+        ),
+        n_restored_formal_charges=n_charges,
+        n_annotated_bonds=n_annotated,
         n_atoms=len(atoms),
-        n_restored_bonds=len(stored - existing),
-        n_parser_only_bonds=len(existing - stored),
+        n_restored_bonds=len(stored - existing.keys()),
+        n_parser_only_bonds=len(existing.keys() - stored),
     )
     return fixer
 
 
-def _restore_positions(item, fixer, atoms):
+def _restore_pose(item, fixer, atoms):
     import pandas as pd
     from openmm import unit
 
@@ -123,3 +150,14 @@ def _restore_positions(item, fixer, atoms):
     fixer.positions = unit.Quantity(
         np.array(xyz, copy=True, dtype=float), unit.nanometer
     )
+    n_charges = 0
+    if item.chemical_states is not None:
+        charges = item.chemical_states._get_chemical_state_atom_attribute(
+            "formal_charge"
+        )
+        if charges is not None:
+            for atom, charge in zip(atoms, charges, strict=True):
+                if pd.notna(charge):
+                    atom.formalCharge = int(charge)
+                    n_charges += 1
+    return n_charges

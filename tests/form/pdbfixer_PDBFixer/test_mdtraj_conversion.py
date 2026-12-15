@@ -153,8 +153,8 @@ def test_known_bond_order_charge_and_provider_label_limits(fixer, convert, targe
     result = convert(fixer, target, [oxygen.index, carbon.index])
     top = result if target == "mdtraj.Topology" else result.topology
     assert [(a.name, a.serial, a.formal_charge) for a in top.atoms] == [
-        ("C", None, 0),
-        ("O", None, 0),
+        ("C", 57, 0),
+        ("O", 83, 0),
     ]
     assert [(r.resSeq, r.chain.chain_id) for r in top.residues] == [(42, "Z")]
     (bond,) = top.bonds

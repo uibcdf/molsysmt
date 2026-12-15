@@ -25,8 +25,9 @@ def to_mdtraj_Topology(item, atom_indices="all", skip_digestion=False):
     Notes
     -----
     MDTraj's OpenMM importer carries atom names, elements, chain labels,
-    integer residue numbers and represented bond types and orders. It leaves
-    atom serials unset and does not carry OpenMM residue insertion codes.
+    integer residue numbers and represented bond types and orders. MolSysMT
+    restores atom serials from OpenMM atom IDs and residue numbers from
+    residue IDs. OpenMM residue insertion codes do not survive this export.
 
     Examples
     --------
@@ -34,7 +35,8 @@ def to_mdtraj_Topology(item, atom_indices="all", skip_digestion=False):
     >>> from pdbfixer import PDBFixer
     >>> molsys = PDBFixer(filename=str(msm.systems["Trp-Cage"]["1l2y.pdb"]))
     >>> top = msm.convert(molsys, to_form="mdtraj.Topology", selection=[3, 1, 3])
-    >>> [atom.name for atom in top.atoms] == [list(molsys.topology.atoms())[i].name for i in [1, 3]]
+    >>> expected = [list(molsys.topology.atoms())[i] for i in [1, 3]]
+    >>> [(a.name, str(a.serial)) for a in top.atoms] == [(a.name, a.id) for a in expected]
     True
 
     .. versionadded:: 1.0.0

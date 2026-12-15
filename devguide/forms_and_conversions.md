@@ -18,6 +18,11 @@ two-step path through the four domains. MolSys accounted for 159, Topology for
 Reachability leaves required arguments, dependencies, loss and runtime
 behavior untested.
 
+Use `--runtime-bridges --repetitions 5` to check the
+[OpenMM runtime routes](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#openmm-runtime-routes-through-native-domains).
+Distinguish the periodic cell on a Simulation's declared topology from
+the current cell in its Context. A native snapshot has the latter.
+
 Use `--pilot --repetitions 3` to compare public routes from MDTraj. Each
 variant starts from the same original trajectory. Apply the selection on the
 first leg only. The second receives the retained axes. The script measures
@@ -1210,7 +1215,13 @@ defaults to model zero. Retain the original header and trailing CONECT data
 without serializing the selected coordinates. The complete result keeps
 deposited sequence and modification records. An atom subset clears the source
 reference and records tied to the old inventory. The native PDBFixer export
-cannot reconstruct all deposited records.
+cannot reconstruct all deposited records. It restores the first selected
+native cell, subject to OpenMM's reduced basis requirement. For a single
+location per atom, verify parser serials and rounded positions before
+restoring native coordinates, IDs, known formal charges (including zero)
+and representable bond type and order. Retain additional parser edges.
+Recorda reports the original cell index under `companion_box` and the
+state index, position source and chemistry counts under `pdbfixer_pose`.
 
 PDB and OpenMM Modeller conversions to System share a parameterization
 path. Public dispatch resolves the configured water model or implicit
@@ -1676,8 +1687,9 @@ same atom axis, stores float32 coordinates in nm and carries a periodic source
 cell. Selecting `[0, 0]` repeats the pose, cell and the single source index's
 implicit MDTraj time of 0 ps. An empty structure list retains zero rows of a
 periodic cell series. With `None`, only the topology is requested and the
-trajectory has zero structures and no cell. MDTraj's OpenMM importer omits
-source atom serials and residue insertion codes.
+trajectory has zero structures and no cell. The shared OpenMM export
+restores atom serials and residue numbers from their source IDs after
+MDTraj import. The insertion code is lost.
 [MDTraj conversion controls](../tests/form/pdbfixer_PDBFixer/test_mdtraj_conversion.py)
 
 Guards: `tests/form/networkx_Graph/test_unrestricted_extraction.py` and

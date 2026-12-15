@@ -15,8 +15,16 @@ energies](https://git.uibcdf.org/MolI/molsysmt/issues/748) and
 [model identity checks](https://git.uibcdf.org/MolI/molsysmt/issues/749)
 now have independent receipts from TIMs and BindingMT. The
 [hydrogen projection](https://git.uibcdf.org/MolI/molsysmt/issues/747)
-also has a recorded outcome. The next loop experiment needs the same raw
-candidates for each refinement method.
+also has a recorded outcome. The [paired loop replay](development_plan_0_24_0.md#paired-loop-minimization)
+recovered 11 of 12 raw proposals with L-BFGS and 10 with FIRE. Both met
+the force threshold in every case. Test the restrained rescue strategy
+on additional proteins before considering any default change.
+
+The [OpenMM runtime comparison](forms_and_conversions.md#choosing-a-native-route)
+exposed rounded cells, missing formal zeros and lost bond annotations in
+native PDBFixer export. The converter now restores the selected cell and
+verified atom data. Keep the direct Simulation routes for their distinct
+box semantics and insertion codes.
 
 [ProtOr #77](pending_proposals/protor_radii_types_and_provenance_in_one_evaluation.md)
 now supports a combined assignment and heavy-atom scoring. Recheck past

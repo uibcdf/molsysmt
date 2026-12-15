@@ -420,3 +420,50 @@ def test_snapshot_journal_keeps_capture_scope_and_ownership(
         assert result is runtime[target]
         (leg,) = view.operations[0]["outputs"]["conversion_path"]
         assert leg["openmm_access"]["ownership"] == ownership
+
+
+def test_native_pdbfixer_pairs_selected_cell_with_verified_chemistry(
+    runtime, tmp_path, monkeypatch
+):
+    pytest.importorskip("pdbfixer")
+    recorda = pytest.importorskip("recorda")
+    from openmm import app, unit
+
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    sim = runtime[SIM]
+    for atom, charge in zip(sim.topology.atoms(), (0, 0, -1, None), strict=True):
+        atom.formalCharge = charge
+    source = msm.convert(sim, to_form="molsysmt.MolSys", structure_indices=[0, 0])
+    msm.set(source, structure_indices=[0], box=puw.quantity(ORIGINAL[None], "nm"))
+    msm.set(
+        source, structure_indices=[0], coordinates=puw.quantity(XYZ[None] + 1, "nm")
+    )
+
+    fixer, view = msm.convert(
+        source,
+        to_form="pdbfixer.PDBFixer",
+        selection=[3, 1, 2],
+        structure_indices=[1, 0],
+        return_recorda=True,
+    )
+    np.testing.assert_array_equal(
+        fixer.topology.getPeriodicBoxVectors().value_in_unit(unit.nanometer), CELL
+    )
+    np.testing.assert_array_equal(
+        fixer.positions.value_in_unit(unit.nanometer), XYZ[1:]
+    )
+    assert [atom.formalCharge for atom in fixer.topology.atoms()] == [0, -1, None]
+    assert {
+        (bond.atom1.index, bond.atom2.index, bond.type, bond.order)
+        for bond in fixer.topology.bonds()
+    } == {(0, 1, app.Single, 1), (1, 2, app.Single, 1)}
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    (leg,) = view.operations[0]["outputs"]["conversion_path"]
+    assert leg["companion_box"] == {
+        "source_form": "molsysmt.MolSys",
+        "structure_index": 1,
+    }
+    assert leg["pdbfixer_pose"]["chemical_state_index"] == 0
+    assert leg["pdbfixer_pose"]["n_restored_formal_charges"] == 2
+    assert leg["pdbfixer_pose"]["n_annotated_bonds"] == 2
+    check_quantity(source.structures.box, np.stack([ORIGINAL, CELL]), "nm")

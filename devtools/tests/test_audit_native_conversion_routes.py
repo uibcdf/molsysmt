@@ -137,3 +137,68 @@ def test_chemical_bridges_check_charges_graph_and_parent_labels():
             assert row["isomeric_graph_matches"], row
             if row["source"] == "openff.Molecule":
                 assert row["openff_graph_matches"], row
+
+
+def test_runtime_bridges_distinguish_live_cell_from_declared_topology():
+    import numpy as np
+    import pytest
+
+    pytest.importorskip("openmm")
+    pytest.importorskip("pdbfixer")
+    from devtools.scripts.audit_native_conversion_routes import runtime_bridges
+
+    rows = runtime_bridges(1)["rows"]
+    assert len(rows) == 11
+    by_route = {(r["target"], r["via"]): r for r in rows}
+    for hub in (None, "molsysmt.Structures"):
+        assert by_route["XYZ", hub]["coordinates_exact"]
+    for target in (
+        "openmm.Topology",
+        "openmm.Modeller",
+        "pdbfixer.PDBFixer",
+        "file:pdb",
+    ):
+        direct = by_route[target, None]
+        assert direct["labels_match"] and direct["box_matches"]
+        assert direct["insertion_codes"] == ["B"] * 3
+        assert direct["formal_charges"] == [0, -1, None]
+        assert direct["bond_pairs"] == [[0, 1], [1, 2]]
+        if target != "file:pdb":
+            assert direct["serials"] == ["12", "13", "14"]
+            assert direct["bond_orders"] == [1, 1]
+        staged = by_route[target, "molsysmt.MolSys"]
+        assert staged["labels_match"] and staged["bond_pairs"] == direct["bond_pairs"]
+        if target != "file:pdb":
+            assert staged["formal_charges"] == direct["formal_charges"]
+            assert staged["serials"] == direct["serials"]
+            assert staged["bond_orders"] == direct["bond_orders"]
+        if target != "openmm.Topology":
+            assert staged["box_matches"]
+            for row in (direct, staged):
+                assert row["max_error_nm"] <= (
+                    5.01e-5 if target == "file:pdb" else 1e-12
+                )
+    top = by_route["openmm.Topology", None]
+    np.testing.assert_array_equal(top["box_nm"], np.diag([3.0, 3.0, 3.0]))
+    # A topology exported from a live native snapshot legitimately has its current cell.
+    through_pose = by_route["openmm.Topology", "molsysmt.MolSys"]
+    np.testing.assert_array_equal(
+        through_pose["box_nm"], [[4.0, 0, 0], [0.2, 5.0, 0], [0.1, 0.3, 6.0]]
+    )
+    assert not through_pose["box_matches"]
+    assert by_route["openmm.Topology", "molsysmt.Topology"]["labels_match"]
+
+
+def test_cryst1_comparison_checks_lengths_and_angles_separately():
+    import numpy as np
+
+    from devtools.scripts.audit_native_conversion_routes import _matches_cryst1
+
+    expected = np.eye(3)
+    assert _matches_cryst1(expected * 1.000049, expected)
+    assert not _matches_cryst1(expected * 1.000051, expected)
+    for degrees, matches in ((0.0049, True), (0.0051, False)):
+        observed = expected.copy()
+        angle = np.radians(degrees)
+        observed[1] = [np.sin(angle), np.cos(angle), 0]
+        assert _matches_cryst1(observed, expected) is matches

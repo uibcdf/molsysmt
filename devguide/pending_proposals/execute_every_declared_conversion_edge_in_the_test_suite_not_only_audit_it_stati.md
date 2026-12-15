@@ -1416,3 +1416,49 @@ chunks, labels alone, empty selections, missing cells and failed reads.
 In a single-worker pytest-receptor run, 175 MDAnalysis, basic iteration
 and chunked executor tests passed. [The streaming contract](../SCALABILITY.md#mdanalysis-universe-attribute-iteration)
 defines the coverage and ownership boundaries.
+
+### OpenMM runtime routes through native domains
+
+On 14 December 2026 we compared eleven public conversions with OpenMM
+8.6.1 on Linux and Python 3.14.10. Run
+`python devtools/scripts/audit_native_conversion_routes.py --runtime-bridges --repetitions 5`.
+The [probe](../../devtools/scripts/audit_native_conversion_routes.py)
+uses a four-atom ligand in a Reference Context. Its atom IDs start at 11,
+the residue has insertion code B and the declared 3 nm cubic cell differs
+from the live triclinic cell. The query requests atoms 3, 2, 1 and 3.
+The State control also requests structure zero twice. Apply the selection
+only once, on the first leg. Check the source positions, velocities, box,
+time and step again after export.
+
+| Source → target | Direct (ms) | Native intermediate | Via native (ms) | Result |
+| --- | ---: | --- | ---: | --- |
+| State → XYZ | 1.009 | Structures | 2.302 | Both retain all requested rows exactly. |
+| Simulation → OpenMM Topology | 0.762 | Topology | 139.949 | Stable inventory alone lacks the bonds, charges and cell. |
+| Simulation → OpenMM Topology | 0.762 | MolSys | 139.340 | The native snapshot supplies the live cell. Direct export preserves the declared cell. |
+| Simulation → Modeller | 1.015 | MolSys | 159.135 | Positions, live cell, serials, charges and bond orders agree. |
+| Simulation → PDBFixer | 11.228 | MolSys | 152.414 | The same fields agree after restoring native pose data. |
+| Simulation → PDB file | 1.364 | MolSys | 145.593 | Both renumber atoms. Native export writes a blank formal zero. |
+
+These medians follow one warmup. They measure small-call overhead on
+one fixture. The [controls](../../devtools/tests/test_audit_native_conversion_routes.py)
+check correctness independently of timing. All five native inventory or
+pose routes lost the insertion code. Retain the direct Simulation routes.
+The XYZ result suggests a shared coordinate implementation is feasible.
+Check larger series, allocations and missing data before changing dispatch.
+
+In the first run, the native PDBFixer route retained rounded CRYST1
+vectors, dropped a known formal zero and lost two single-bond orders.
+The [selected pose test](../../tests/form/openmm_Simulation/test_runtime_exports.py)
+now checks exact native vectors and positions on the first of two
+reordered structures, the distinction between zero and unknown, bond types
+and orders, and the reopened Recorda counts. The PDB reader can still add
+bonds. An alternate-location selection keeps its parser interpretation.
+
+File delivery has a separate precision contract. Check each length to
+0.00005 nm and each angle to 0.005° against the source CRYST1 parameters.
+Reconstructing the skew cell yielded a maximum vector error of
+0.00038318 nm even though all six fields met those bounds. The largest
+coordinate error was 0.000043211 nm. Neither file retained bond orders.
+PDBFixer export to MDTraj shares the OpenMM identifier restoration from
+`2db436128`. The [downstream controls](../../tests/form/pdbfixer_PDBFixer/test_mdtraj_conversion.py)
+now require both serials 57 and 83 in their source order.

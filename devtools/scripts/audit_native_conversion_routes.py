@@ -717,6 +717,174 @@ def chemical_bridges(repetitions):
     )
 
 
+def _matches_cryst1(observed, expected):
+    """Compare the six independent CRYST1 fields at half a printed digit."""
+    import numpy as np
+
+    def parameters(matrix):
+        lengths = np.linalg.norm(matrix, axis=1)
+        directions = matrix / lengths[:, None]
+        cosines = (directions @ directions.T)[[1, 2, 0], [2, 0, 1]]
+        return lengths, np.degrees(np.arccos(np.clip(cosines, -1.0, 1.0)))
+
+    a, angles = parameters(observed)
+    b, reference = parameters(expected)
+    return bool(
+        np.allclose(a, b, rtol=0, atol=0.000050001)
+        and np.allclose(angles, reference, rtol=0, atol=0.005001)
+    )
+
+
+def _runtime_projection(result, target, xyz, cell):
+    """Compare to the selected atoms of the fixture, including chemistry and cell."""
+    import numpy as np
+    from openmm import app, unit
+
+    if target == "file:pdb":
+        result = app.PDBFile(result)
+    top = result if target == "openmm.Topology" else result.topology
+    atoms = list(top.atoms())
+    box = top.getPeriodicBoxVectors()
+    vectors = None if box is None else np.asarray(box.value_in_unit(unit.nanometer))
+    facts = dict(
+        labels_match=[
+            (a.name, a.residue.name, a.residue.id, a.residue.chain.id) for a in atoms
+        ]
+        == [(name, "LIG", "29", "A") for name in ("C1", "O2", "S3")],
+        serials=[a.id for a in atoms],
+        insertion_codes=[a.residue.insertionCode.strip() for a in atoms],
+        formal_charges=[a.formalCharge for a in atoms],
+        bond_pairs=sorted(sorted((a.index, b.index)) for a, b in top.bonds()),
+        bond_orders=[b.order for b in top.bonds()],
+        box_nm=None if vectors is None else vectors.tolist(),
+        max_box_error_nm=None
+        if vectors is None
+        else float(np.max(np.abs(vectors - cell))),
+        box_matches=vectors is not None
+        and (
+            _matches_cryst1(vectors, cell)
+            if target == "file:pdb"
+            else np.array_equal(vectors, cell)
+        ),
+    )
+    if target != "openmm.Topology":
+        points = np.asarray(result.positions.value_in_unit(unit.nanometer))
+        facts["max_error_nm"] = (
+            float(np.max(np.abs(points - xyz))) if points.shape == xyz.shape else None
+        )
+    return facts
+
+
+def runtime_bridges(repetitions):
+    """Compare public State and Simulation exports with candidate native paths."""
+    from tempfile import TemporaryDirectory
+
+    import numpy as np
+    import openmm as mm
+    from openmm import app, unit
+
+    import molsysmt as msm
+
+    topology = app.Topology()
+    group = topology.addResidue("LIG", topology.addChain("A"), "29", "B")
+    system = mm.System()
+    atoms = []
+    for i, element in enumerate(
+        (
+            app.element.nitrogen,
+            app.element.carbon,
+            app.element.oxygen,
+            app.element.sulfur,
+        )
+    ):
+        atoms.append(
+            topology.addAtom(
+                element.symbol + str(i),
+                element,
+                group,
+                str(i + 11),
+                [0, 0, -1, None][i],
+            )
+        )
+        system.addParticle(element.mass)
+    for left, right in zip(atoms[:-1], atoms[1:], strict=True):
+        topology.addBond(left, right, app.Single, 1)
+    original = np.diag([3.0, 3.0, 3.0])
+    topology.setPeriodicBoxVectors(original * unit.nanometer)
+    simulation = app.Simulation(
+        topology,
+        system,
+        mm.VerletIntegrator(0.001),
+        mm.Platform.getPlatformByName("Reference"),
+    )
+    context = simulation.context
+    xyz = np.arange(12).reshape(4, 3) / 7 + 0.123456789
+    cell = np.array([[4.0, 0, 0], [0.2, 5.0, 0], [0.1, 0.3, 6.0]])
+    context.setPositions(xyz * unit.nanometer)
+    context.setVelocities((0.25 - xyz * 3) * unit.nanometer / unit.picosecond)
+    context.setTime(3.75 * unit.picosecond)
+    context.setStepCount(299)
+    context.setPeriodicBoxVectors(*(cell * unit.nanometer))
+    state = context.getState(getPositions=True, getVelocities=True)
+    selection = [3, 2, 1, 3]
+    targets = {
+        "XYZ": ["molsysmt.Structures"],
+        "openmm.Topology": ["molsysmt.Topology", "molsysmt.MolSys"],
+        "openmm.Modeller": ["molsysmt.MolSys"],
+        "pdbfixer.PDBFixer": ["molsysmt.MolSys"],
+        "file:pdb": ["molsysmt.MolSys"],
+    }
+    rows = []
+    with TemporaryDirectory() as tmp:
+        for target, hubs in targets.items():
+            for hub in [None, *hubs]:
+
+                def run(target=target, hub=hub):
+                    source = state if target == "XYZ" else simulation
+                    options = dict(selection=selection)
+                    if target == "XYZ":
+                        options["structure_indices"] = [0, 0]
+                    if hub is not None:
+                        source = msm.convert(source, to_form=hub, **options)
+                        options = {}
+                    if target == "file:pdb":
+                        options["output_filename"] = str(Path(tmp) / "snapshot.pdb")
+                    return msm.convert(source, to_form=target, **options)
+
+                result, metrics = _measure(run, repetitions)
+                if target == "XYZ":
+                    values = msm.pyunitwizard.get_value(result, to_unit="nm")
+                    facts = {
+                        "coordinates_exact": np.array_equal(
+                            values, np.repeat(xyz[None, selection], 2, axis=0)
+                        )
+                    }
+                else:
+                    expected_cell = original if target == "openmm.Topology" else cell
+                    facts = _runtime_projection(
+                        result, target, xyz[[1, 2, 3]], expected_cell
+                    )
+                rows.append(dict(target=target, via=hub, **facts, **metrics))
+    after = context.getState(getPositions=True, getVelocities=True)
+    for getter, units in (
+        ("getPositions", unit.nanometer),
+        ("getVelocities", unit.nanometer / unit.picosecond),
+        ("getPeriodicBoxVectors", unit.nanometer),
+    ):
+        np.testing.assert_array_equal(
+            getattr(after, getter)(asNumpy=True).value_in_unit(units),
+            getattr(state, getter)(asNumpy=True).value_in_unit(units),
+        )
+    np.testing.assert_array_equal(
+        topology.getPeriodicBoxVectors().value_in_unit(unit.nanometer), original
+    )
+    if context.getStepCount() != 299 or context.getTime() != state.getTime():
+        raise ValueError("Conversion advanced the source Context")
+    return dict(
+        openmm=mm.__version__, selection=selection, repetitions=repetitions, rows=rows
+    )
+
+
 def main():
     if __package__ in (None, ""):
         sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -753,6 +921,11 @@ def main():
         action="store_true",
         help="Check ParmEd, OpenFF and RDKit routes with charges, stereo and conformers.",
     )
+    parser.add_argument(
+        "--runtime-bridges",
+        action="store_true",
+        help="Compare OpenMM Simulation and State exports through native domains.",
+    )
     parser.add_argument("--repetitions", type=int, default=3)
     args = parser.parse_args()
     if args.repetitions < 1:
@@ -766,6 +939,8 @@ def main():
         result["pdb_xtc"] = pdb_xtc_pilot(args.repetitions)
     if args.resident_bridges:
         result["resident_bridges"] = resident_bridges(args.repetitions)
+    if args.runtime_bridges:
+        result["runtime_bridges"] = runtime_bridges(args.repetitions)
     if args.chemical_bridges:
         result["chemical_bridges"] = chemical_bridges(args.repetitions)
     if args.trajectory_metadata:

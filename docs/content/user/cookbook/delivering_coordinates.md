@@ -134,6 +134,14 @@ records have been reordered, read the native MolSys and verify how the
 sites correspond before export. An atom subset or a new PDB generated
 from native coordinates can lose deposited sequence records.
 
+When your source is already a native `MolSys`, the first selected structure
+supplies the positions and periodic cell. Use a reduced cell compatible
+with OpenMM. For atoms without alternate locations, MolSysMT checks the
+parsed atom order and restores the original positions, IDs, known formal
+charges and supported bond annotations. PDBFixer can add inferred bonds.
+Use `return_recorda=True` to inspect the counts in `pdbfixer_pose` on the
+last conversion step. A PDB file still rounds coordinates and cell fields.
+
 ## Selecting atoms from an OpenMM PDB file
 
 For an {ref}`OpenMM PDBFile <Tutorial_Form_openmm_PDBFile>`, choose
