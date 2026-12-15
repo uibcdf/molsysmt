@@ -138,3 +138,22 @@ First demonstrate that a consumer can explain a retained conclusion, its
 limits and a later revision. This is a prioritization recommendation. It
 does not make Nextia, an agent or an additional service a dependency of
 a standalone scientific tool.
+
+## Where the findings are tracked
+
+The following links record the handoffs from this review on 2026-12-15.
+The owning issues carry current status. Filing a study leaves the decision
+to its owner.
+
+| Question to resolve | Owning issue or review comment |
+| --- | --- |
+| Will a comparison reject source rows that disagree with the declared mapping? | [Praxis #26](https://git.uibcdf.org/MolI/praxis/issues/26#issuecomment-15505) |
+| Can a scientist inspect the earlier decision after a correction? | [Nextia #1](https://git.uibcdf.org/MolI/nextia/issues/1#issuecomment-15509) |
+| Which records remain available, which methods can run and who may authorize a new run? | [MolI #7](https://git.uibcdf.org/MolI/MolI/issues/7#issuecomment-15506) |
+| How should independent measurements, missing data and detection limits enter a decision? | [MolI #105](https://git.uibcdf.org/MolI/MolI/issues/105) |
+| Can a finding enter Sabueso independently of a method review in Praxis? | [MolI #3](https://git.uibcdf.org/MolI/MolI/issues/3#issuecomment-15539) and [MolI #106](https://git.uibcdf.org/MolI/MolI/issues/106) |
+| What scientific evidence supports each operation and its intended use? | [MolSysSuite #144](https://git.uibcdf.org/MolI/MolSysSuite/issues/144) and [MolI #23](https://git.uibcdf.org/MolI/MolI/issues/23#issuecomment-15552) |
+| How can interrupted work resume with its costs, partial results and permissions intact? | [MolI #25](https://git.uibcdf.org/MolI/MolI/issues/25#issuecomment-15555) |
+| Can a person decline an agent proposal and verify that nothing ran? | [Moli agent #4](https://git.uibcdf.org/MolI/moli-agent/issues/4) and [MolI #15](https://git.uibcdf.org/MolI/MolI/issues/15#issuecomment-15542) |
+| Do the selected clones, installed distributions and imported providers agree? | [MolI #56](https://git.uibcdf.org/MolI/MolI/issues/56#issuecomment-15511) and [MolI #103](https://git.uibcdf.org/MolI/MolI/issues/103#issuecomment-15559) |
+| What would justify a protein specialist or other shared infrastructure? | [MolSysSuite #145](https://git.uibcdf.org/MolI/MolSysSuite/issues/145) and [MolI #16](https://git.uibcdf.org/MolI/MolI/issues/16#issuecomment-15546) |
