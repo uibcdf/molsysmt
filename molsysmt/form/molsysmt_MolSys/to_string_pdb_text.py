@@ -162,6 +162,9 @@ def to_string_pdb_text(
     An assigned chain with an unknown label retains the writer's ``'A'`` label
     fallback; this does not assign atoms to a previously unknown chain.
     Export partial occupancies and B factors to H5MSM to retain missing values.
+    CONECT lists the neighbors of each bonded site by ascending serial,
+    up to four per line. Each edge appears in both directions. Bond orders
+    are omitted. Alternate sites use their first emitted serial.
     Creator REMARK records use the imported package's cached version, including
     an explicit unknown version. Long versions are continued without truncation
     in records of at most 80 columns. A separate record retains creation time.
@@ -170,6 +173,7 @@ def to_string_pdb_text(
     """
 
     from molsysmt._private.atom_types import element_labels
+    from molsysmt._private.pdb_connectivity import write_conect
 
     if not (is_all(atom_indices) and is_all(structure_indices)):
         item = item.extract(
@@ -284,11 +288,11 @@ def to_string_pdb_text(
         if multiple_models:
             lines.append(f"MODEL     {model_ids[local_structure_index]:>4}\n")
         previous_chain_index = None
-        serial = 1
         for source_atom_index, atom, symbol in zip(
             source_atom_indices, atoms.itertuples(), elements, strict=True
         ):
             source_atom_index = int(source_atom_index)
+            serial = first_serial[source_atom_index]
             if (
                 previous_chain_index is not None
                 and atom.chain_index != previous_chain_index
@@ -371,17 +375,10 @@ def to_string_pdb_text(
         if item.chemical_states is None
         else item.chemical_states._get_chemical_state_bonds()
     )
-    selected_set = set(int(index) for index in source_atom_indices)
-    written = set()
-    for bond in bonds.itertuples():
-        atom1 = int(bond.atom1_index)
-        atom2 = int(bond.atom2_index)
-        if atom1 not in selected_set or atom2 not in selected_set:
-            continue
-        pair = tuple(sorted((first_serial[atom1], first_serial[atom2])))
-        if pair in written:
-            continue
-        written.add(pair)
-        lines.append(f"CONECT{pair[0]:>5}{pair[1]:>5}\n")
+    write_conect(
+        lines.append,
+        ((int(bond.atom1_index), int(bond.atom2_index)) for bond in bonds.itertuples()),
+        {index: f"{serial:5d}" for index, serial in first_serial.items()},
+    )
     lines.append("END\n")
     return "".join(lines)

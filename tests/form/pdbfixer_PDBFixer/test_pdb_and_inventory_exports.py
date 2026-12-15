@@ -111,11 +111,14 @@ def test_written_pdb_reopens_on_the_selected_axes(
         if a.index in written_serial and b.index in written_serial
     }
     text = path.read_text().splitlines()
-    assert {
-        tuple(sorted((int(line[6:11]), int(line[11:16]))))
+    connections = [
+        (int(line[6:11]), int(line[start : start + 5]))
         for line in text
         if line.startswith("CONECT")
-    } == expected
+        for start in range(11, len(line.rstrip()), 5)
+    ]
+    # Include TER gaps and require every direction exactly once.
+    assert connections == sorted(expected | {(b, a) for a, b in expected})
     assert sum(line.startswith("ENDMDL") for line in text) == (n if n > 1 else 0)
 
 

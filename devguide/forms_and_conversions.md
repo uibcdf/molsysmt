@@ -223,6 +223,24 @@ observations. Real off-axis time, velocities or other structural observables
 still warn when no on-axis input can supply them. Incompatible trajectory counts
 remain errors; this distinction changes no coordinate or atom correspondence.
 
+### Native PDB connectivity export
+
+The [writer controls](../tests/form/molsysmt_MolSys/test_pdb_connectivity_export.py)
+check native MolSys to text and file. The MOL2 route delegates to that
+writer. PDBFixer shares the record formatter using OpenMM's serial fields,
+including gaps introduced by TER.
+
+Emit one entry per neighbor in each direction using the first serial
+of each selected canonical site. Reserve the same serial range in every
+model, including when the number of alternate locations differs.
+Sort sources and targets. Continue after four neighbors
+on another line as specified in [PDB 3.3](https://www.wwpdb.org/documentation/file-format-content/format33/sect10.html).
+Recorda keeps edge, record and continuation counts and the omission of bond
+order on the conversion leg. When reading, retain both declaration rows in
+the chemical history. An exact reverse alone adds no bond-order warning.
+Additional repetitions still trigger the adapter limitation. For ligand
+parameterization verify order and charge with a chemical format.
+
 ### CIF primary observations
 
 The shared mmCIF DataContainer converter supplies primary dimensionless occupancy

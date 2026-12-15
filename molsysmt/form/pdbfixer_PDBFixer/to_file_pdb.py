@@ -39,7 +39,8 @@ def to_file_pdb(
     -----
     OpenMM writes the atom records with PDB field precision and assigns file
     serials. Selected chain, residue and atom labels must fit their PDB fields.
-    A CONECT pair records connectivity without chemical bond order.
+    Reciprocal CONECT records group up to four neighbors per line without
+    encoding chemical bond order. Endpoints use the serials assigned by OpenMM.
 
     Examples
     --------
@@ -63,6 +64,7 @@ def to_file_pdb(
     from openmm.app import PDBFile
 
     from molsysmt import pyunitwizard as puw
+    from molsysmt._private.pdb_connectivity import write_conect
     from molsysmt._private.smonitor import ArgumentError, NotCompatibleConversionError
     from molsysmt._private.variables import is_all
     from molsysmt.form.openmm_Topology.extract import extract as extract_topology
@@ -130,8 +132,11 @@ def to_file_pdb(
                 handle.write(records)
                 if count > 1:
                     handle.write("ENDMDL\n")
-            for atom1, atom2 in topology.bonds():
-                handle.write(f"CONECT{serials[atom1.index]}{serials[atom2.index]}\n")
+            write_conect(
+                handle.write,
+                ((a.index, b.index) for a, b in topology.bonds()),
+                serials,
+            )
             handle.write("END\n")
         staged.replace(destination)
     return str(destination)

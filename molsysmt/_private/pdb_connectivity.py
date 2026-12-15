@@ -1,6 +1,38 @@
-"""Retaining reader policy outcomes in the owning chemical-state history."""
+"""Writing PDB connectivity and retaining the reader's chemical-state history."""
+
+from collections import defaultdict
 
 import numpy as np
+
+
+def write_conect(write, atom_pairs, serial_fields):
+    """Emit reciprocal PDB 3.3 lists using the writer's five-column atom fields."""
+    from molsysmt._recorda import captures_outputs, record_conversion_result
+
+    neighbors = defaultdict(set)
+    for atom1, atom2 in atom_pairs:
+        a = serial_fields[atom1]
+        b = serial_fields[atom2]
+        neighbors[a].add(b)
+        neighbors[b].add(a)
+
+    n_records = 0
+    for source in sorted(neighbors):
+        targets = sorted(neighbors[source])
+        for offset in range(0, len(targets), 4):
+            fields = "".join(targets[offset : offset + 4])
+            write(f"CONECT{source}{fields}\n")
+            n_records += 1
+
+    if captures_outputs():
+        record_conversion_result(
+            "pdb_connectivity",
+            method="reciprocal_serial_neighbors",
+            n_bonds=sum(map(len, neighbors.values())) // 2,
+            n_records=n_records,
+            n_continuations=n_records - len(neighbors),
+            bond_order_encoded=False,
+        )
 
 
 def validate_policy(get_missing_bonds, engine):

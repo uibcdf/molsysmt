@@ -63,6 +63,11 @@ or fails. Reading coordinates does not establish complete connectivity, bond
 orders or a protonation state. See {ref}`Tutorial_Form_file_pdb` and
 {ref}`cookbook-pdb-connectivity-policy`.
 
+When exporting a native MolSys, both PDB text and files list each selected
+bond in both directions. Each CONECT record holds up to four neighbors.
+A reader must combine continuation records for sites with more neighbors.
+Use a chemical format such as SDF for ligand bond orders.
+
 The original PDB file and its parsed handler also expose explicit
 crystallographic SMTRY records and unit-cell vectors. Keep the original PDB
 source when you need these crystal-image operators. The biological assembly

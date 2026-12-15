@@ -149,11 +149,12 @@ def test_pdb_selected_columns_reopen_and_no_clobber(source, public, tmp_path):
     atoms = [line for line in lines if line.startswith("ATOM")]
     assert [line[76:78].strip() for line in atoms] == ["C", "C", "C", "N", "O"]
     assert [line[6:11].strip() for line in atoms] == list("12345")
-    assert {
-        (int(line[6:11]) - 1, int(line[11:16]) - 1)
+    # The five selected atoms fit in one record each, including the branch.
+    assert [
+        [int(line[start : start + 5]) - 1 for start in range(6, len(line.rstrip()), 5)]
         for line in lines
         if line.startswith("CONECT")
-    } == set(BONDS)
+    ] == [[0, 1], [1, 0, 2], [2, 1, 3, 4], [3, 2], [4, 2]]
     native = msm.convert(dest, to_form=NATIVE)
     assert native.topology.atoms.atom_name.tolist() == ["C1", "C2", "C3", "N1", "O1"]
     np.testing.assert_allclose(
@@ -199,6 +200,9 @@ def test_recorded_axes_and_reported_losses(source, target, tmp_path, monkeypatch
     assert facts["partial_charges_omitted"] and facts["n_projected_types"] == 5
     assert facts["cell_included"] == (target != MD_TOP)
     assert facts["bonds"] == ("connectivity_only" if target == PDB else "typed")
+    if target == PDB:
+        assert leg["pdb_connectivity"]["n_bonds"] == len(BONDS)
+        assert leg["pdb_connectivity"]["n_records"] == 5
 
 
 def test_strict_preflight_and_empty_file_selection(source, tmp_path):

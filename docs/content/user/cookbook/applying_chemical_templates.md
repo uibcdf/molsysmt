@@ -278,8 +278,12 @@ current indices after extraction. Arrays, original fixed-column text, symmetry
 operators and alternate labels survive H5MSM round trips.
 
 `accepted=True` means that a literal declaration contributes a canonical edge;
-it does not certify a chemically valid bond. Reciprocal/repeated records retain
-one pair without assigning bond order. Known alternate serials map to canonical
+it does not certify a chemically valid bond. The native PDB writer groups up
+to four neighbors per CONECT line and lists both directions. On reopening,
+one declaration and its exact reverse give one bond with unknown order.
+The diagnostics retain both rows and set `repeated_pairs=True`. Additional
+repetition sets `repeated_beyond_reciprocity=True` and the conversion report
+flags the ambiguity. Known alternate serials map to canonical
 sites with `conditional=True`; complete alternate-specific chemistry remains
 unassessed. An absent requested alternate or a nonidentity symmetry image is
 reported without being projected onto a different observed atom. Conflicting

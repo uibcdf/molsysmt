@@ -12,6 +12,10 @@ def to_file_pdb(
     """
     Converting from molsysmt.MolSys to file:pdb.
 
+    The native PDB text writer emits reciprocal CONECT neighbor lists.
+    It omits bond order. Use a suitable chemical format when a downstream
+    program needs that information.
+
 
     Parameters
     ----------

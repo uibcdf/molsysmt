@@ -38,8 +38,11 @@ def resolve(content, canonical_atoms, variants):
                     serial_locations[variant.serial].add(variant.alternate_location)
 
     rows = []
-    pairs = set()
+    # A second CONECT is ordinary reciprocity only for the exact reverse
+    # serials, including when several serials map to one canonical site.
+    pairs = {}
     redundant = False
+    repeated_beyond_reciprocity = False
 
     def add(
         record,
@@ -52,7 +55,7 @@ def resolve(content, canonical_atoms, variants):
         status=None,
         alternates=("", ""),
     ):
-        nonlocal redundant
+        nonlocal redundant, repeated_beyond_reciprocity
         endpoints = [sources, targets]
         indices = [
             next(iter(values)) if len(values) == 1 else -1 for values in endpoints
@@ -88,12 +91,21 @@ def resolve(content, canonical_atoms, variants):
         )
         pair = tuple(sorted(indices))
         if accepted:
+            serials = (
+                (record.source_serial, record.target_serials[target_index])
+                if kind == "CONECT"
+                else None
+            )
             if pair in pairs:
                 redundant = True
                 status = "redundant"
-            elif conditional:
-                status = "conditional"
-            pairs.add(pair)
+                if serials is None or pairs[pair] != serials:
+                    repeated_beyond_reciprocity = True
+                pairs[pair] = None
+            else:
+                pairs[pair] = serials[::-1] if serials else None
+                if conditional:
+                    status = "conditional"
         rows.append(
             dict(
                 record_type=kind,
@@ -232,6 +244,7 @@ def resolve(content, canonical_atoms, variants):
         atom_index_scope="first_model_canonical_sites",
         unresolved=any(not row["accepted"] for row in rows),
         repeated_pairs=redundant,
+        repeated_beyond_reciprocity=repeated_beyond_reciprocity,
         conditional_pairs=any(row["conditional"] for row in rows),
         conflicting_disulfide_partners=bool(conflicts),
         records=table,

@@ -29,13 +29,20 @@ Recorda exposes this distinction. Check reader lifetimes next.
 
 The [BindingMT follow-ups](development_plan_0_24_0.md#bindingmt-follow-ups-to-the-mapped-amber-profile)
 now cover partner derivation and polar OBC2 with the p-xylene control.
-Both partner maps and all 60 Reference terms agree. The upstream 181L
-and 187L parameterization and export mapping remain open in Forgejo #752.
+Both partner maps and all 60 Reference terms agree. The [181L and 187L
+controls](development_plan_0_24_0.md#preparing-a-mapped-parent-for-181l-and-187l)
+also pass readback for residues 1–162 with charged termini and HIP31.
+The study must still assess those choices and its relaxation protocol.
+Recheck older ligand imports by PDB readers that replace neighbor lists
+on each CONECT line. The [native export controls](../tests/form/molsysmt_MolSys/test_pdb_connectivity_export.py)
+check all neighbors and the serials used across multiple models.
+Use explicit ligand bond orders for parameterization.
 
 [Forgejo #753](https://git.uibcdf.org/MolI/molsysmt/issues/753) now has
 a bounded live-Context sampler for the scalar L-BFGS history. The
 [provider controls](../tests/molecular_mechanics/potential_energy_minimization/test_callback_positions.py)
-separate raw and projected positions. TIMs owns the downstream replay.
+separate raw and projected positions. TIMs verified both seeds on
+`6228bfeb7` with identical stage reports and final coordinates.
 
 [Mutation correspondence](development_plan_0_24_0.md#mutation-correspondence)
 now covers original atom axes, occurrence order and opt-in occupancy

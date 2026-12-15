@@ -944,7 +944,7 @@ def _audit_pdb_read(
                     scope="chemical_state",
                 )
             )
-        if declarations["repeated_pairs"]:
+        if declarations["repeated_beyond_reciprocity"]:
             issues.append(
                 ConversionIssue(
                     attribute="bond_order",

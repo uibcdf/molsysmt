@@ -319,8 +319,8 @@ maps and parameter reports separately.
 The supplied 181L/BNZ and 187L/PXY crystals have zero hydrogen atoms.
 Ligand group index 165 has ID 400 in both structures and contains 6
 and 8 carbon atoms respectively. The deposited sequence has ASN and
-LEU after the observed chain. The following upstream steps still need a
-qualified execution. The mapped dry parent control above starts after them.
+LEU after the observed chain. The mapped dry parent control above
+starts after the following preparation steps.
 
 1. Archive the source digest and atom IDs. Require explicit choices for the
    tail, terminal chemistry, retained groups, alternate sites, protonation
@@ -363,9 +363,28 @@ diagnostics = leap.run(strict=True, return_diagnostics=True)
    `import_amber_model`. Keep the source maps, AMBER files and preparation
    evidence alongside the H5MSM.
 
-Only script generation was checked for this recipe. The active development
-environment lacked tleap, antechamber and parmchk2. Ligand preparation,
-export correspondence and the real parent round trip remain open in #752.
+MolSysMT checked script generation. The active development environment
+lacked tleap, antechamber and parmchk2. [BindingMT's receipt](https://git.uibcdf.org/MolI/bindingmt/src/commit/f6904017e48c275e47f6bac83d7242408fbd8dfd/devguide/validation/data/free_energy_execution_2026-12-14/README.md#receiving-mapped-partners-and-polar-obc2)
+covers the mapped control, including permuted axes and the polar companion.
+
+[BindingMT's two observed-chain controls](https://git.uibcdf.org/MolI/bindingmt/src/commit/e9253240f11e463d0b5b3cdff908a1fb77803237/devguide/validation/data/free_energy_parents_2026-12-14/README.md)
+used SDF V2000 with Antechamber's MDL input in an isolated AmberTools 24.8
+environment. The 1–162 charged-terminus trial with HIP31 yielded 2,616
+and 2,622 particles. After checking the 49 hashes, we replayed the linked
+verifier against both shared H5MSM files. All six model reports, four
+inheritance checks and both crossed receptors agreed. Exchanging C1
+and C2 failed in both controls as intended. The terminal choices, HIP31
+and relaxation protocol remain scientific decisions for the study.
+
+Prefer the explicit SDF ligand chemistry. The previous native PDB export
+lost edges when the external reader replaced earlier lists for the same
+serial. For each shared carrier, compose the complex and ligand maps,
+select the ligand on the carrier and export PDB. AmberClassic `656e5c6f`
+function `rpdb` now recovers every neighbor in the corresponding MOL2
+bond table (12 and 18 edges). The MOL2 export and the PDBFixer round
+trip reproduce the same neighbor lists. This checks parsing only. It cannot establish
+atom types, bond orders or assigned charges. Readers replacing previous
+rows still cannot handle continuation records for more than four neighbors.
 
 ### Mutation correspondence
 
@@ -382,7 +401,11 @@ occurrences. The same correction protects ordinary native substitutions.
 
 Preservation remains opt-in. The hydrogenated and PDBFixer paths cannot
 yet supply the requested end-to-end map and reject mapped requests.
-TIMs owns the 17-substitution replay and admission criteria.
+TIMs verified all 17 substitutions on `14d152b4e`. Compare identities
+by value and missingness across nullable and ordinary integer storage.
+The external 1,965 to 1,960 map retained 1,898 atoms, removed 67 and added
+62. After H5MSM reopening, measured values were exact and the 62 new atoms
+had missing occupancy and B factors. Praxis owns the model assessment.
 
 ## Steric radius sensitivity
 
