@@ -235,6 +235,8 @@ validation or the deferred platform matrix.
    cover specific native edits. Check each external reconstruction route
    separately against the [edit contract](CORE_SPECIFICATION.md#mechanical-evidence-and-edits).
 2. **Engine adapters.** Follow the [migration order](#migration-order-and-acceptance).
+   Use the [local minimization example](#local-minimization-responsibilities)
+   when reviewing which decisions a new adapter actually needs to make.
    #760 and #761 are closed. The current Reference tests explicitly
    reconstruct selected terms. General parameter conversions to and from
    OpenMM, ParmEd and OpenFF still need loss checks and numerical controls.
@@ -611,10 +613,10 @@ specific versions.
 The dictionaries keep the engine object, coordinate scope, atom
 correspondence and evidence together. The same keys can describe
 different atom axes and lifetimes.
-[Local minimization](../molsysmt/molecular_mechanics/_local_minimization.py)
+The [OpenMM adapter](../molsysmt/third_party/openmm/_local_model.py)
 checks the periodic profile with both dry inputs before using wet particle
-order. For other models it recognizes dry imports partly by keys or
-delegates to the [mapped OpenMM adapter](../molsysmt/third_party/openmm/_local_model.py).
+order. It recognizes dry imports by schema or the legacy combination of
+source file and map. Both require an independent read of the topology.
 Check the [scope of verification](#local-model-evidence) separately for
 the prepared carrier and a precursor. Matching atom counts alone would
 accept a wrong permutation.
@@ -993,6 +995,51 @@ python -m pytest --receptor=llm --tb=short \
     tests/third_party/openmm/test_rigid_water.py
 ```
 
+### Local minimization responsibilities
+
+Keep each scientific decision in one place. A new producer should explain
+its source, atom correspondence, applicable checks and unsupported cases.
+It should be possible to add that evidence without teaching each
+optimizer to interpret a new dictionary.
+
+| Decision | Owner |
+| --- | --- |
+| Which public options can be combined, what to return and what to capture | [Public operation](../molsysmt/molecular_mechanics/potential_energy_minimization.py) |
+| Which atoms may move, which recipe to use and when to write coordinates | [Local minimization](../molsysmt/molecular_mechanics/_local_minimization.py) |
+| Which model was supplied and how to prepare its working System, particle order and evidence | [OpenMM adapter](../molsysmt/third_party/openmm/_local_model.py) |
+| How to account for L-BFGS iterations and constraint penalties | [L-BFGS implementation](../molsysmt/molecular_mechanics/_openmm_minimization.py) |
+| Which solvent constraints to retain and how to verify the returned box and solute | [Periodic checks](../molsysmt/third_party/openmm/_solvated_minimization.py) |
+
+The private working model lasts for one calculation. Preserve the native
+storage contract and the public producer reports. L-BFGS and FIRE share
+the checks for finite energies, finite coordinates, mobile force RMS and
+exactly fixed particles before updating the native selection.
+
+The [four-particle tests](../tests/molecular_mechanics/potential_energy_minimization/test_local_minimization.py)
+move one fixed coordinate by one representable step after each optimizer
+runs. Both must reject the endpoint and leave the input unchanged.
+For the same unconstrained L-BFGS endpoint, the local RMS divides the
+squared mobile force norm by three before taking the square root. The
+complete Context zeros the three fixed rows and divides by twelve.
+With constraints, keep the objective gradient and the physical mobile
+forces separate, including [when no callback ran](../tests/molecular_mechanics/potential_energy_minimization/test_solvated_amber.py).
+
+On 16 December, the [selection above](#local-model-evidence) with the
+three additional cases and eleven public doctests passed 299 tests on
+Linux in `MolI_dev@3.14`. The AMBER reader emitted 129 OBC2 parameter
+warnings. The four-particle control gave 3.11884 and 1.55942 kJ/(mol nm)
+for the mobile and complete axes respectively. Counting Python requests
+for forces through `Context.getState` showed one call for local
+unconstrained L-BFGS, down from two at `4be8b7fc3`. This count excludes
+the optimizer's internal evaluations.
+
+A separate comparison against that revision used the same topology
+bytes and one CPU thread for the periodic run. The final coordinates,
+report and reopened Recorda outputs agreed in seven short runs covering
+mapped XML, FIRE, a recipe, dry AMBER, periodic solvent, an explicit
+custom model and a live Context. These checks cover bounded executions.
+They do not establish physical convergence or qualify new force fields.
+
 ### Migration order and acceptance
 
 Keeping all current paths minimizes immediate consumer work but leaves
@@ -1014,9 +1061,10 @@ producer at the OpenMM boundary first, then expose its operations there.
    exercise a missing engine, real TIP3P construction and Recorda readback.
 2. **Extend private verification to each engine producer.** The
    [periodic adapter](../molsysmt/third_party/openmm/_solvated_minimization.py)
-   and [mapped XML checks](#local-model-evidence) now cover local minimization.
-   Review dry AMBER dispatch and the independent pair and partition
-   query contracts next. Preserve explicitly mapped local inputs and
+   and [mapped XML checks](#local-model-evidence) now share the local
+   preparation route with dry AMBER. Review the pair and partition
+   queries next. Identify common evidence and keep each observable's
+   physical assumptions explicit. Preserve explicitly mapped local inputs and
    earlier maps separately. Avoid another public model container until
    two providers demonstrate a common representation.
 3. **Shared encodings in use.** The [OpenMM bridge](../molsysmt/third_party/openmm/_system_identity.py)

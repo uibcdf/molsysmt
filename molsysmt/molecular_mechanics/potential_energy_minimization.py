@@ -328,16 +328,8 @@ def potential_energy_minimization(
         )
 
     if engine == "OpenMM":
-        from ._amber_solvation import SCHEMA as solvated_schema
-
-        metadata = prepared_model.get("report") if prepared_model is not None else None
-        solvated = (
-            isinstance(metadata, dict) and metadata.get("schema") == solvated_schema
-        )
-        if (solvated or model_inputs is not None) and (
-            not solvated
-            or model_inputs is None
-            or "source_filename" in prepared_model
+        if model_inputs is not None and (
+            prepared_model is None
             or method != "L-BFGS"
             or mobile_selection is None
             or not max_iterations
@@ -367,39 +359,25 @@ def potential_energy_minimization(
                     caller=__name__,
                     reason="Local minimization writes to a native MolSys.",
                 )
-            mobile, coordinates, report = local_minimize(
+            output, report = local_minimize(
                 molecular_system,
                 mobile_selection,
-                recipe,
-                prepared_model,
-                platform,
-                platform_properties,
-                force_tolerance,
-                max_iterations,
-                history_stride,
-                method=method,
+                recipe=recipe,
+                model=prepared_model,
                 model_inputs=model_inputs,
+                method=method,
+                platform=platform,
+                properties=platform_properties,
+                force_tolerance=force_tolerance,
+                max_iterations=max_iterations,
+                history_stride=history_stride,
+                in_place=in_place,
+                return_report=return_report,
             )
-            if method == "FIRE" and not report["converged"] and not return_report:
-                from molsysmt._private.smonitor import StructuralInconsistencyError
-
-                raise StructuralInconsistencyError(
-                    caller=__name__,
-                    reason=f"FIRE stopped at {report['stop_reason']} above tolerance. "
-                    "Use return_report=True to inspect a partial result.",
-                )
-            target = molecular_system if in_place else molecular_system.copy()
-            target.structures.set_coordinates(
-                indices=mobile, structure_indices=[0], value=coordinates
-            )
-            if solvated:
-                from ._local_minimization import verify_relaxed_pose
-
-                verify_relaxed_pose(target, report)
             if captures_outputs():
                 record_selection(
                     "mobile",
-                    atom_indices=mobile,
+                    atom_indices=report["mobile_atom_indices"],
                     particle_indices=report["mobile_particle_indices"],
                 )
                 _record_minimization(report)
@@ -408,7 +386,6 @@ def potential_energy_minimization(
                     f"Potential Energy before minimization: {report['initial_energy']}"
                 )
                 print(f"Potential Energy after minimization: {report['final_energy']}")
-            output = None if in_place else target
             return (
                 {"molecular_system": output, "report": report}
                 if return_report
@@ -426,7 +403,7 @@ def potential_energy_minimization(
                 reason="Specify mobile_selection to use a local model or its platform properties.",
             )
 
-        from ._openmm_minimization import minimize
+        from ._openmm_minimization import force_tolerance_value, minimize
 
         form_in = get_form(molecular_system)
         source_forms = form_in if isinstance(form_in, (list, tuple)) else [form_in]
@@ -479,9 +456,7 @@ def potential_energy_minimization(
                     platform=context.getPlatform().getName(),
                     max_iterations=max_iterations,
                     converged=None,
-                    force_tolerance_kj_mol_nm=10.0
-                    if force_tolerance is None
-                    else float(puw.get_value(force_tolerance, to_unit="kJ/(mol*nm)")),
+                    force_tolerance_kj_mol_nm=force_tolerance_value(force_tolerance),
                     stop_reason="unobserved",
                 )
         state_post_min = context.getState(getEnergy=verbose, getPositions=True)
@@ -567,6 +542,7 @@ def _record_minimization(report):
         facts["coordinate_history"]["callbacks"] = [
             r["callback"] for r in sample["rows"]
         ]
-    if "solvent_relaxation" in report:
-        record_execution("solvent_relaxation", **report["solvent_relaxation"])
+    for key in ("parameterization_check", "solvent_relaxation"):
+        if key in report:
+            record_execution(key, **report[key])
     record_execution("minimization", **facts)

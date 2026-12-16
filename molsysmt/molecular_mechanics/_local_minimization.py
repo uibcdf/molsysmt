@@ -1,5 +1,7 @@
 """Prepare, optimize and project a fixed-environment OpenMM model."""
 
+from math import sqrt
+
 import numpy as np
 
 from molsysmt import pyunitwizard as puw
@@ -39,45 +41,8 @@ def _mobile_atoms(source, selection):
     return atoms
 
 
-def verify_relaxed_pose(target, report):
-    """Check the actual native writeback against the verified engine result."""
-    facts = report["solvent_relaxation"]
-    xyz = puw.get_value(target.structures.get_coordinates(), to_unit="nm")
-    box = puw.get_value(target.structures.box, to_unit="nm")
-    if coordinates_nm_sha256(xyz) != facts[
-        "final_coordinates_nm_sha256"
-    ] or not np.array_equal(box, [facts["box_nm"]]):
-        raise StructuralInconsistencyError(
-            reason="The returned wet pose differs from the minimized positions or box.",
-            caller=_CALLER,
-        )
-
-
-def local_minimize(
-    source,
-    selection,
-    recipe,
-    model,
-    platform,
-    properties,
-    force_tolerance,
-    max_iterations,
-    history_stride,
-    method="L-BFGS",
-    model_inputs=None,
-):
-    from openmm import Context, VerletIntegrator, unit
-
-    from molsysmt._private.mechanical_model import inspect_system, reject_unsupported
-    from molsysmt.basic import get, has_attribute
+def _coordinates_nm(source):
     from molsysmt.native import MolSys
-    from molsysmt.third_party.openmm import (
-        build_parameterized_system,
-        build_system_with_fixed_particles,
-    )
-    from molsysmt.third_party.openmm.platforms._resolve import resolve_platform
-
-    from ._openmm_minimization import minimize
 
     if (
         not isinstance(source, MolSys)
@@ -101,8 +66,15 @@ def local_minimize(
         raise StructuralInconsistencyError(
             reason="The source coordinates must be finite.", caller=_CALLER
         )
-    mobile = _mobile_atoms(source, selection)
-    if method == "FIRE" and recipe is None and model is None:
+    return coordinates
+
+
+def _resolve_model(source, recipe, model, method):
+    from molsysmt._private.mechanical_model import reject_unsupported
+    from molsysmt.basic import get, has_attribute
+    from molsysmt.third_party.openmm import build_parameterized_system
+
+    if method == "FIRE" and model is None and recipe is None:
         from molsysmt.configure import default_attribute
 
         recipe = {
@@ -117,140 +89,106 @@ def local_minimize(
             caller=_CALLER,
             reason="Supply exactly one physical model.",
         )
-    if recipe is not None:
-        if "forcefield" not in recipe:
-            raise ArgumentError(
-                "recipe", caller=_CALLER, message="Specify the force field explicitly."
-            )
-        if {
-            "skip_digestion",
-            "structure_indices",
-            "atom_maps",
-            "return_recorda",
-        } & recipe.keys():
-            raise ArgumentError(
-                "recipe",
-                caller=_CALLER,
-                message="The recipe must describe this source axis.",
-            )
-        recorded = {
-            name: get(source, **{name: True})
-            for name in _RECIPE_CONTROLS
-            if name not in recipe and has_attribute(source, name)
-        }
-        options = {
-            "group_templates": {},
-            "constraints": None,
-            "rigid_water": False,
-            **recorded,
-            **recipe,
-        }
-        reject_unsupported(
-            source, caller=_CALLER, overrides=options, supported=_RECIPE_CONTROLS
+    if model is not None:
+        return model
+    if "forcefield" not in recipe:
+        raise ArgumentError(
+            "recipe", caller=_CALLER, message="Specify the force field explicitly."
         )
-        try:
-            model = build_parameterized_system(source, **options)
-        except (TypeError, ValueError) as error:
-            raise StructuralInconsistencyError(
-                reason=f"Local model parameterization failed: {error}",
-                caller=_CALLER,
-            ) from error
-    from ._amber_parameter_inheritance import POLAR_PROFILE, PROFILE
+    if {
+        "skip_digestion",
+        "structure_indices",
+        "atom_maps",
+        "return_recorda",
+    } & recipe.keys():
+        raise ArgumentError(
+            "recipe",
+            caller=_CALLER,
+            message="The recipe must describe this source axis.",
+        )
+    recorded = {
+        name: get(source, **{name: True})
+        for name in _RECIPE_CONTROLS
+        if name not in recipe and has_attribute(source, name)
+    }
+    options = {
+        "group_templates": {},
+        "constraints": None,
+        "rigid_water": False,
+        **recorded,
+        **recipe,
+    }
+    reject_unsupported(
+        source, caller=_CALLER, overrides=options, supported=_RECIPE_CONTROLS
+    )
+    try:
+        return build_parameterized_system(source, **options)
+    except (TypeError, ValueError) as error:
+        raise StructuralInconsistencyError(
+            reason=f"Local model parameterization failed: {error}",
+            caller=_CALLER,
+        ) from error
 
-    metadata = model.get("report")
-    imported = (
-        isinstance(metadata, dict)
-        and metadata.get("schema") in (PROFILE, POLAR_PROFILE)
-    ) or ("source_filename" in model and "atom_map" in model)
-    construction_check = None
-    if model_inputs is not None:
-        from molsysmt.third_party.openmm._solvated_minimization import (
-            prepare_solvent_relaxation,
-        )
 
-        positions = coordinates
-        working, atom_map, dry_map, relaxation = prepare_solvent_relaxation(
-            source, model, model_inputs, mobile, positions, _CALLER
-        )
-        system = model["system"]
-    elif imported:
-        from ._amber_parameter_identity import verified_amber_frame
+def _optimize(
+    prepared, method, platform, properties, requested, max_iterations, history_stride
+):
+    from openmm import Context, VerletIntegrator, unit
 
-        if method != "L-BFGS":
-            raise ArgumentConflictError(
-                "method",
-                "prepared_model",
-                caller=_CALLER,
-                reason="The imported AMBER profile supports L-BFGS.",
-            )
-        model, positions = verified_amber_frame(
-            source, model, 0, caller=_CALLER, complete=True
-        )
-        system, atom_map = model["system"], model["atom_map"]
-    else:
-        from molsysmt.third_party.openmm._local_model import mapped_positions
+    from molsysmt.third_party.openmm.platforms._resolve import resolve_platform
 
-        system, atom_map, positions, construction_check = mapped_positions(
-            source, model, mobile, coordinates, _CALLER
-        )
-    forward = atom_map["source_to_output_atom_indices"]
-    mobile_particles = forward[mobile]
-    fixed = np.setdiff1d(np.arange(len(positions)), mobile_particles)
-    if model_inputs is None:
-        if any(
-            system.getParticleMass(int(index)).value_in_unit(unit.dalton) <= 0
-            for index in mobile_particles
-        ):
-            raise ArgumentError(
-                "mobile_selection",
-                caller=_CALLER,
-                message="Each mobile particle needs positive mass.",
-            )
-        working = build_system_with_fixed_particles(system, fixed)
     context = Context(
-        working,
+        prepared.working,
         VerletIntegrator(0.001),
         resolve_platform(platform, _CALLER),
         properties or {},
     )
+    positions = prepared.positions_nm
+    mobile_particles = prepared.mobile_particles
     context.setPositions(positions * unit.nanometer)
     initial = context.getState(getEnergy=True, getPositions=True)
-    requested = (
-        10.0
-        if force_tolerance is None
-        else float(puw.get_value(force_tolerance, to_unit="kJ/(mol*nm)"))
-    )
     if method == "FIRE":
         from ._fire_minimization import minimize_fire
 
-        scaled = puw.quantity(requested, "kJ/(mol*nm)")
+        scaled = requested
         report = minimize_fire(
             context, mobile_particles, requested, max_iterations, history_stride
         )
     else:
-        scaled = puw.quantity(
-            requested * np.sqrt(len(mobile_particles) / len(positions)), "kJ/(mol*nm)"
-        )
-        report = minimize(context, scaled, max_iterations, True, history_stride)
+        from ._openmm_minimization import run_lbfgs
+
+        scaled = requested * sqrt(len(mobile_particles) / len(positions))
+        report = run_lbfgs(context, scaled, max_iterations, True, history_stride)
+    report.update(
+        prepared.report_fields,
+        engine_force_tolerance=puw.quantity(scaled, "kJ/(mol*nm)"),
+    )
+    after = _check_endpoint(prepared, context, initial, report, requested)
+    return after, report
+
+
+def _check_endpoint(prepared, context, initial, report, requested):
+    """Validate the actual engine endpoint before writing any native coordinates."""
+    from openmm import unit
+
     groups = context.getIntegrator().getIntegrationForceGroups()
     final = context.getState(
         getEnergy=True, getForces=True, getPositions=True, groups=groups
     )
+    fixed = prepared.fixed_particles
     before = initial.getPositions(asNumpy=True).value_in_unit(unit.nanometer)
     after = final.getPositions(asNumpy=True).value_in_unit(unit.nanometer)
     forces = final.getForces(asNumpy=True).value_in_unit(
         unit.kilojoule_per_mole / unit.nanometer
     )
-    rms = float(
-        np.linalg.norm(forces[mobile_particles].ravel())
-        / np.sqrt(3 * len(mobile_particles))
-    )
+    mobile_forces = forces[prepared.mobile_particles]
+    rms = float(np.linalg.norm(mobile_forces.ravel()) / np.sqrt(mobile_forces.size))
     energies = [
         float(state.getPotentialEnergy().value_in_unit(unit.kilojoule_per_mole))
         for state in (initial, final)
     ]
     if (
-        not np.array_equal(before[fixed], positions[fixed])
+        not np.array_equal(before[fixed], prepared.positions_nm[fixed])
         or not np.array_equal(after[fixed], before[fixed])
         or not np.isfinite(after).all()
         or not np.isfinite([rms, *energies]).all()
@@ -260,61 +198,16 @@ def local_minimize(
             caller=_CALLER,
         )
     report.update(
-        schema="molsysmt.local_energy_minimization@1",
-        engine_force_tolerance=scaled,
         initial_energy=puw.quantity(energies[0], "kJ/mol"),
         final_energy=puw.quantity(energies[1], "kJ/mol"),
-        mobile_atom_indices=mobile,
-        mobile_particle_indices=mobile_particles,
-        fixed_particle_indices=fixed,
-        omitted_atom_indices=np.flatnonzero(forward < 0),
-        atom_map=atom_map,
-        parameterization={
-            key: value
-            for key, value in model["report"].items()
-            if key not in ("atom_map", "source_atom_map")
-        },
-        physical_model=inspect_system(system),
+        schema="molsysmt.local_energy_minimization@1",
         active_force_groups=groups,
     )
-    if model_inputs is not None or construction_check is not None:
-        from copy import deepcopy
+    if "solvent_relaxation" in report:
+        from molsysmt.third_party.openmm._solvated_minimization import check_relaxation
 
-        report["parameterization"] = deepcopy(report["parameterization"])
-    if construction_check is not None:
-        report["parameterization_check"] = construction_check
-    if model_inputs is not None:
         tolerance = context.getIntegrator().getConstraintTolerance()
-        error = report["final_constraint_error"]
-        if (
-            error is None
-            or not np.isfinite(error)
-            or error > tolerance
-            or not np.array_equal(
-                final.getPeriodicBoxVectors(asNumpy=True).value_in_unit(unit.nanometer),
-                relaxation["box_nm"],
-            )
-        ):
-            raise StructuralInconsistencyError(
-                reason="The relaxed solvent violates the box or water constraints.",
-                caller=_CALLER,
-            )
-        relaxation.update(
-            final_coordinates_nm_sha256=coordinates_nm_sha256(after),
-            max_solute_displacement_nm=float(
-                np.linalg.norm(after[fixed] - positions[fixed], axis=1).max()
-            ),
-            relative_constraint_tolerance=tolerance,
-            requested_mobile_tolerance_kj_mol_nm=requested,
-            final_mobile_physical_force_rms_kj_mol_nm=rms,
-        )
-        report.update(
-            solvent_relaxation=relaxation,
-            dry_atom_map=dry_map,
-            fixed_atom_indices=fixed.copy(),
-            structure_index=0,
-            chemical_state_index=0,
-        )
+        check_relaxation(report, final, tolerance, requested, rms, _CALLER)
     else:
         report.update(
             force_measure="final_mobile_physical_force_rms",
@@ -322,37 +215,79 @@ def local_minimize(
             force_tolerance=puw.quantity(requested, "kJ/(mol*nm)"),
             converged=rms <= requested,
         )
-    if imported:
-        report["fixed_atom_indices"] = np.setdiff1d(np.arange(len(forward)), mobile)
-        report["structure_index"] = 0
-        report["chemical_state_index"] = model["report"]["chemical_state_index"]
+    return after
+
+
+def local_minimize(
+    source,
+    selection,
+    *,
+    recipe,
+    model,
+    model_inputs,
+    method,
+    platform,
+    properties,
+    force_tolerance,
+    max_iterations,
+    history_stride,
+    in_place,
+    return_report,
+):
+    """Prepare once, optimize in particle order and project onto the native source."""
     from molsysmt._recorda import captures_outputs, record_execution
+    from molsysmt.third_party.openmm._local_model import prepare_local_model
 
+    from ._openmm_minimization import force_tolerance_value
+
+    coordinates = _coordinates_nm(source)
+    mobile = _mobile_atoms(source, selection)
+    model = _resolve_model(source, recipe, model, method)
+    prepared = prepare_local_model(
+        source,
+        model,
+        mobile,
+        coordinates,
+        method=method,
+        inputs=model_inputs,
+        caller=_CALLER,
+    )
+    requested = force_tolerance_value(force_tolerance)
+    after, report = _optimize(
+        prepared,
+        method,
+        platform,
+        properties,
+        requested,
+        max_iterations,
+        history_stride,
+    )
+    if method == "FIRE" and not report["converged"] and not return_report:
+        raise StructuralInconsistencyError(
+            caller=_CALLER,
+            reason=f"FIRE stopped at {report['stop_reason']} above tolerance. "
+            "Use return_report=True to inspect a partial result.",
+        )
+    target = source if in_place else source.copy()
+    target.structures.set_coordinates(
+        indices=mobile,
+        structure_indices=[0],
+        value=puw.quantity(after[None, prepared.mobile_particles, :], "nm"),
+    )
+    relaxation = report.get("solvent_relaxation")
+    if relaxation is not None:
+        from molsysmt.third_party.openmm._solvated_minimization import (
+            verify_relaxed_pose,
+        )
+
+        verify_relaxed_pose(target, report, prepared.positions_nm, after, _CALLER)
     if captures_outputs():
-        from molsysmt._private.atom_maps import map_sha256
-        from molsysmt.third_party.openmm._system_identity import system_sha256
-
-        checked = construction_check["observed"] if construction_check else {}
-        if construction_check is not None:
-            record_execution("parameterization_check", **construction_check)
         record_execution(
             "local_model",
-            system_sha256=checked.get("system_sha256") or system_sha256(system),
-            atom_map_sha256=map_sha256(atom_map),
-            initial_positions_nm_sha256=coordinates_nm_sha256(positions),
-            final_positions_nm_sha256=coordinates_nm_sha256(after),
-            n_mobile=len(mobile),
-            n_fixed=len(fixed),
-            n_omitted=int(np.sum(forward < 0)),
-            **(
-                {
-                    "topology_sha256": metadata["topology_sha256"],
-                    "carrier_sha256": metadata["carrier_sha256"],
-                    "structure_index": 0,
-                    "chemical_state_index": metadata["chemical_state_index"],
-                }
-                if imported
-                else {}
-            ),
+            **prepared.recorda_fields,
+            initial_positions_nm_sha256=coordinates_nm_sha256(prepared.positions_nm),
+            final_positions_nm_sha256=relaxation["final_coordinates_nm_sha256"]
+            if relaxation is not None
+            else coordinates_nm_sha256(after),
         )
-    return mobile, puw.quantity(after[None, mobile_particles, :], "nm"), report
+    return (None if in_place else target), report

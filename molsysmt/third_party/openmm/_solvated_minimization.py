@@ -2,7 +2,9 @@
 
 import numpy as np
 
+from molsysmt import pyunitwizard as puw
 from molsysmt._private.atom_maps import SCHEMA, compose, map_sha256
+from molsysmt._private.mechanical_identity import coordinates_nm_sha256
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 
 from .build_system_with_fixed_particles import _fixed_copy
@@ -124,3 +126,49 @@ def prepare_solvent_relaxation(source, model, inputs, mobile, positions, caller)
         box_nm=verification["box_nm"],
     )
     return working, wet_map, dry_map, facts
+
+
+def check_relaxation(report, final, tolerance, requested, rms, caller):
+    """Check the projected solvent without replacing the constrained stopping test."""
+    from openmm import unit
+
+    facts = report["solvent_relaxation"]
+    error = report["final_constraint_error"]
+    box = final.getPeriodicBoxVectors(asNumpy=True).value_in_unit(unit.nanometer)
+    if (
+        error is None
+        or not np.isfinite(error)
+        or error > tolerance
+        or not np.array_equal(box, facts["box_nm"])
+    ):
+        raise StructuralInconsistencyError(
+            reason="The relaxed solvent violates the box or water constraints.",
+            caller=caller,
+        )
+    facts.update(
+        relative_constraint_tolerance=tolerance,
+        requested_mobile_tolerance_kj_mol_nm=requested,
+        final_mobile_physical_force_rms_kj_mol_nm=rms,
+    )
+
+
+def verify_relaxed_pose(target, report, initial_nm, final_nm, caller):
+    """Check the actual native writeback against the verified engine result."""
+    facts = report["solvent_relaxation"]
+    xyz = puw.get_value(target.structures.get_coordinates(), to_unit="nm")
+    box = puw.get_value(target.structures.box, to_unit="nm")
+    final_digest = coordinates_nm_sha256(final_nm)
+    if coordinates_nm_sha256(xyz) != final_digest or not np.array_equal(
+        box, [facts["box_nm"]]
+    ):
+        raise StructuralInconsistencyError(
+            reason="The returned wet pose differs from the minimized positions or box.",
+            caller=caller,
+        )
+    fixed = report["fixed_particle_indices"]
+    facts.update(
+        final_coordinates_nm_sha256=final_digest,
+        max_solute_displacement_nm=float(
+            np.linalg.norm(xyz[0, fixed] - initial_nm[fixed], axis=1).max()
+        ),
+    )

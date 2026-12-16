@@ -1,9 +1,19 @@
-"""Resolve a mapped OpenMM model against the carrier used for minimization."""
+"""Prepare the OpenMM working copy, axes and evidence for local minimization."""
+
+from copy import deepcopy
+from dataclasses import dataclass
 
 import numpy as np
 
 from molsysmt import pyunitwizard as puw
-from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
+from molsysmt._private.atom_maps import map_sha256
+from molsysmt._private.mechanical_model import inspect_system
+from molsysmt._private.smonitor import (
+    ArgumentConflictError,
+    ArgumentError,
+    StructuralInconsistencyError,
+)
+from molsysmt._recorda import captures_outputs
 
 from ._parameterized_identity import (
     DIGESTS,
@@ -11,6 +21,141 @@ from ._parameterized_identity import (
     SCHEMA,
     compare_parameterization,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class _LocalModel:
+    """Inputs to one optimization, with separate report and journal fields."""
+
+    working: object
+    positions_nm: np.ndarray
+    mobile_particles: np.ndarray
+    fixed_particles: np.ndarray
+    report_fields: dict
+    recorda_fields: dict
+
+
+def prepare_local_model(source, model, mobile, coordinates, *, method, inputs, caller):
+    """Resolve the producer once, before entering the common optimizer."""
+    from openmm import unit
+
+    from molsysmt.molecular_mechanics._amber_parameter_inheritance import (
+        POLAR_PROFILE,
+        PROFILE,
+    )
+    from molsysmt.molecular_mechanics._amber_solvation import SCHEMA as SOLVATED
+    from molsysmt.third_party.openmm import build_system_with_fixed_particles
+
+    metadata = model.get("report")
+    schema = metadata.get("schema") if isinstance(metadata, dict) else None
+    solvated = schema == SOLVATED
+    # Legacy imports can embed a second map in the report. They still
+    # require the original topology and a complete carrier correspondence.
+    imported = schema in (PROFILE, POLAR_PROFILE) or (
+        "source_filename" in model and "atom_map" in model
+    )
+    if solvated != (inputs is not None) or (solvated and "source_filename" in model):
+        raise ArgumentConflictError(
+            "prepared_model",
+            "model_inputs",
+            caller=caller,
+            reason="Supply the original periodic model and both dry inputs together.",
+        )
+    fields = {}
+    evidence = {}
+    check = None
+    system_digest = None
+    if solvated:
+        from ._solvated_minimization import prepare_solvent_relaxation
+
+        positions = coordinates
+        working, atom_map, dry_map, relaxation = prepare_solvent_relaxation(
+            source, model, inputs, mobile, positions, caller
+        )
+        fields.update(
+            solvent_relaxation=relaxation, dry_atom_map=dry_map, chemical_state_index=0
+        )
+        system_digest = relaxation["initial_system_sha256"]
+    elif imported:
+        from molsysmt.molecular_mechanics._amber_parameter_identity import (
+            verified_amber_frame,
+        )
+
+        if method != "L-BFGS":
+            raise ArgumentConflictError(
+                "method",
+                "prepared_model",
+                caller=caller,
+                reason="The imported AMBER profile supports L-BFGS.",
+            )
+        model, positions = verified_amber_frame(
+            source, model, 0, caller=caller, complete=True
+        )
+        atom_map = model["atom_map"]
+        metadata = model["report"]
+        fields["chemical_state_index"] = metadata["chemical_state_index"]
+        system_digest = metadata["system_sha256"]
+        evidence.update(
+            structure_index=0,
+            chemical_state_index=metadata["chemical_state_index"],
+            topology_sha256=metadata["topology_sha256"],
+            carrier_sha256=metadata["carrier_sha256"],
+        )
+    else:
+        atom_map, positions, check = _mapped_positions(
+            source, model, mobile, coordinates, caller
+        )
+        if check is not None:
+            fields["parameterization_check"] = check
+            system_digest = check["observed"].get("system_sha256")
+
+    system = model["system"]
+    forward = atom_map["source_to_output_atom_indices"]
+    particles = forward[mobile]
+    fixed = np.setdiff1d(np.arange(len(positions)), particles)
+    if not solvated:
+        if any(
+            system.getParticleMass(int(i)).value_in_unit(unit.dalton) <= 0
+            for i in particles
+        ):
+            raise ArgumentError(
+                "mobile_selection",
+                caller=caller,
+                message="Each mobile particle needs positive mass.",
+            )
+        working = build_system_with_fixed_particles(system, fixed)
+
+    parameterization = {
+        key: value
+        for key, value in metadata.items()
+        if key not in ("atom_map", "source_atom_map")
+    }
+    # Dry imports already have a fresh report from the independent read.
+    if solvated or check is not None:
+        parameterization = deepcopy(parameterization)
+    if imported or solvated:
+        fields["structure_index"] = 0
+        fields["fixed_atom_indices"] = np.setdiff1d(np.arange(len(forward)), mobile)
+    fields.update(
+        atom_map=atom_map,
+        mobile_atom_indices=mobile,
+        mobile_particle_indices=particles,
+        fixed_particle_indices=fixed,
+        omitted_atom_indices=np.flatnonzero(forward < 0),
+        physical_model=inspect_system(system),
+        parameterization=parameterization,
+    )
+    if captures_outputs():
+        from ._system_identity import system_sha256
+
+        evidence.update(
+            system_sha256=system_digest or system_sha256(system),
+            atom_map_sha256=map_sha256(atom_map),
+            n_mobile=len(mobile),
+            n_fixed=len(fixed),
+            n_omitted=len(fields["omitted_atom_indices"]),
+        )
+    return _LocalModel(working, positions, particles, fixed, fields, evidence)
 
 
 def _check_construction(source, model, map_name, caller):
@@ -49,7 +194,7 @@ def _check_construction(source, model, map_name, caller):
     )
 
 
-def mapped_positions(source, model, mobile, coordinates, caller):
+def _mapped_positions(source, model, mobile, coordinates, caller):
     from openmm import System
 
     from molsysmt.element.atom import compose_atom_maps
@@ -152,4 +297,4 @@ def mapped_positions(source, model, mobile, coordinates, caller):
     check = _check_construction(source, model, map_name, caller)
     positions = np.array(positions, dtype=float, copy=True)
     positions[forward[retained]] = coordinates[retained]
-    return system, atom_map, positions, check
+    return atom_map, positions, check

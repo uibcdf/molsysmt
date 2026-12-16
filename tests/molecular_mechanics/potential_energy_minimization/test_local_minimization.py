@@ -32,12 +32,103 @@ def _quartic_model(source, initial):
     )
 
 
-def test_mobile_axis_budget_and_exact_fixed_coordinates():
-    minimize = msm.molecular_mechanics.potential_energy_minimization
+@pytest.fixture
+def quartic_system():
     source = msm.extract(msm.build.build_peptide("Ala"), selection=[0, 1, 2, 3])
     start = np.array([[2.0, 1.0, 0.2], [0, 3, 1], [4, 0, 2], [1, 2, 0]])
     source.structures.set_coordinates(value=puw.quantity(start[None], "nm"))
-    model = _quartic_model(source, start)
+    return source, start, _quartic_model(source, start)
+
+
+@pytest.mark.parametrize("method", ["L-BFGS", "FIRE"])
+def test_rejects_one_ulp_fixed_particle_motion_before_writeback(
+    quartic_system, monkeypatch, method
+):
+    from molsysmt.molecular_mechanics import _fire_minimization, _openmm_minimization
+
+    source, start, model = quartic_system
+    module, name = (
+        (_fire_minimization, "minimize_fire")
+        if method == "FIRE"
+        else (_openmm_minimization, "run_lbfgs")
+    )
+    optimize = getattr(module, name)
+
+    def move_fixed_particle(context, *args, **kwargs):
+        report = optimize(context, *args, **kwargs)
+        state = context.getState(getPositions=True)
+        xyz = state.getPositions(asNumpy=True).value_in_unit(openmm.unit.nanometer)
+        # Atom 0 moves on particle 2. Particle 1 must remain exactly fixed.
+        assert not np.array_equal(xyz[2], start[0])
+        xyz[1, 1] = np.nextafter(xyz[1, 1], np.inf)
+        context.setPositions(xyz * openmm.unit.nanometer)
+        return report
+
+    monkeypatch.setattr(module, name, move_fixed_particle)
+    with pytest.raises(StructuralInconsistencyError, match="changed fixed coordinates"):
+        msm.molecular_mechanics.potential_energy_minimization(
+            source,
+            method=method,
+            mobile_selection=[0],
+            prepared_model=model,
+            max_iterations=1,
+            platform="Reference",
+            in_place=True,
+            return_report=True,
+        )
+    np.testing.assert_array_equal(
+        puw.get_value(source.structures.get_coordinates(), to_unit="nm")[0], start
+    )
+
+
+def test_same_endpoint_uses_distinct_mobile_and_context_rms(quartic_system):
+    source, _, model = quartic_system
+    minimize = msm.molecular_mechanics.potential_energy_minimization
+    options = dict(max_iterations=1, return_report=True, platform="Reference")
+    local = minimize(
+        source,
+        mobile_selection=[0],
+        prepared_model=model,
+        force_tolerance="2 kJ/(mol*nm)",
+        **options,
+    )
+    report = local["report"]
+    system = msm.third_party.openmm.build_system_with_fixed_particles(
+        model["system"], report["fixed_particle_indices"]
+    )
+    context = openmm.Context(
+        system,
+        openmm.VerletIntegrator(0.001),
+        openmm.Platform.getPlatformByName("Reference"),
+    )
+    context.setPositions(
+        puw.get_value(model["coordinates"], to_unit="nm") * openmm.unit.nanometer
+    )
+    full = minimize(
+        context,
+        in_place=True,
+        force_tolerance=report["engine_force_tolerance"],
+        **options,
+    )["report"]
+    state = context.getState(getPositions=True, getForces=True)
+    xyz = state.getPositions(asNumpy=True).value_in_unit(openmm.unit.nanometer)
+    native = puw.get_value(
+        local["molecular_system"].structures.get_coordinates(), to_unit="nm"
+    )
+    np.testing.assert_array_equal(xyz[[2, 1, 0, 3]], native[0])
+    forces = puw.get_value(state.getForces(asNumpy=True), to_unit="kJ/(mol*nm)")
+    # Three nonzero forces on fixed particles must contribute to neither norm.
+    assert np.all(np.linalg.norm(forces[[0, 1, 3]], axis=1) > 0)
+    assert report["force_measure"] == "final_mobile_physical_force_rms"
+    assert full["force_measure"] == "final_physical_force_rms"
+    for result, denominator in ((report, 3), (full, 12)):
+        rms = puw.get_value(result["force_rms"], to_unit="kJ/(mol*nm)")
+        assert rms == pytest.approx(np.linalg.norm(forces[2]) / np.sqrt(denominator))
+
+
+def test_mobile_axis_budget_and_exact_fixed_coordinates(quartic_system):
+    minimize = msm.molecular_mechanics.potential_energy_minimization
+    source, start, model = quartic_system
 
     result = minimize(
         source,
