@@ -96,6 +96,13 @@ to the source. The [reopen control](../tests/native/test_particle_parameters.py)
 compares the recorded loss with the conversion report and the delivered
 subset. A strict refusal never reaches the extraction step.
 
+Atom expansion uses the same evidence when a recorded operation removes
+the particle table or saved sets. For fixed-state H addition, locate the
+operation by its receipt ID. Its journal can also contain a child conversion.
+Compare the source counts with the [expansion control](../tests/build/test_mechanical_inventory_expansion.py).
+Direct terminal attachment supplies `dropped_attributes` in its scientific
+report and preparation history. It has no separate Recorda boundary.
+
 With `return_recorda=True`, inspect the last leg of
 `view.operations[0]["outputs"]["conversion_path"]`. For OpenMM to MDTraj,
 `openmm_inventory` gives the retained atom positions and `mdtraj_topology`

@@ -70,6 +70,9 @@ which positions were transferred. The original atom IDs stay unchanged.
 {ref}`Terminal attachment <Tutorial_Add_Terminal_Atoms>` assigns fresh IDs
 and one single covalent bond per new H. Its observation policy applies.
 The report includes coverage for both occupancy and B factors.
+Check `dropped_attributes` for atom assignments, particle parameters and
+saved sets after attaching H. An empty selection keeps the original model
+on a detached copy. See [mechanical data after attachment](add_terminal_atoms.md#checking-mechanical-data-after-attachment).
 
 The resulting ChemicalStates history contains the terminal attachment and
 the projection with both maps. H5MSM preserves the original operation axes.

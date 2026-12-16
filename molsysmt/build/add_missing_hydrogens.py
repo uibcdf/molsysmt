@@ -60,6 +60,8 @@ def add_missing_hydrogens(
         policy.
     attribute_policy : str or dict, default='intersection'
         Fixed-state intersection drops unsupported fields with a diagnostic.
+        Adding H in this mode invalidates atom parameters, their assignment
+        reports, the working particle table and saved parameter sets.
         Strict rejection is available only in fixed-state mode. A dictionary
         such as {'occupancy': 'preserve', 'b_factor': 'preserve'} retains
         either or both source fields by atom correspondence. Added hydrogens

@@ -95,10 +95,13 @@ and triclinic cells. Coordinate and box values are interpreted in their physical
 length units. Changing the application's standard length unit does not change
 whether the same component is compact or split across images.
 
-With `attribute_policy='intersection'`, unsupported atom-aligned attributes
-(velocities, B-factors and occupancies), system observables and force-field
-parameters are dropped with a diagnostic and named in the report. New values are
-not fabricated. `attribute_policy='strict'` rejects such inputs. Sparse alternate
+With `attribute_policy='intersection'`, adding H drops unsupported
+atom-aligned attributes (velocities, B-factors and occupancies), system
+observables, atom parameters and their reports, particle tables and saved
+parameter sets. Inspect `dropped_attributes` in the report. Independent
+settings such as the requested force field survive. See
+[terminal attachment](add_terminal_atoms.md#checking-mechanical-data-after-attachment).
+`attribute_policy='strict'` rejects these losses. Sparse alternate
 locations for old atoms remain attached to their unchanged indices.
 Named interactions retain provenance but become **unevaluated** on an expanded
 output: adding an H can change interactions even if the old coordinates did not

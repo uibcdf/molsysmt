@@ -8,7 +8,9 @@ replay covers a specific development revision and has no release authority.
 
 The post-handoff [mechanics integrity review](development_plan_0_24_0.md#mechanics-integrity-and-next-checks)
 identified charge-unit loss on direct writes and undisclosed inventory loss
-on subset conversion. Check older assignments against their original units
+on subset conversion. Terminal attachment could also retain a particle
+map for the old atom inventory. Inspect [expanded models](../tests/build/test_mechanical_inventory_expansion.py)
+against their original inputs. Check older assignments against their original units
 and individual values. Reopen stored systems and verify their inventory
 before reusing them as reference inputs. These development checks leave
 release qualification deferred.
@@ -47,8 +49,9 @@ PDB preserves first variants and mmCIF prioritizes known occupancy.
 Recorda exposes this distinction. Check reader lifetimes next.
 
 The [mechanics review](development_plan_0_24_0.md#molecular-mechanics-and-openmm-ownership-review)
-in [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762) covers all 16
-exports. `MolecularMechanics.set_parameters` now validates updates before
+in [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762) covers the 16
+original exports. The experimental [particle charge check](development_plan_0_24_0.md#checking-the-total-particle-charge)
+adds a provider-independent comparison. `MolecularMechanics.set_parameters` now validates updates before
 writing for [#760](https://git.uibcdf.org/MolI/molsysmt/issues/760).
 The native resource methods use the public registry for
 [#761](https://git.uibcdf.org/MolI/molsysmt/issues/761). The

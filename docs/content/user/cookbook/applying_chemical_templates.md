@@ -544,6 +544,12 @@ H generation requires a declared complete isolated graph. The `intersection`
 policy below deliberately accepts reported attribute removal. On observed
 1QKU it removes `b_factor`; choose `strict` to reject that loss instead.
 
+If the complex carries mechanical parameters, keep an original copy.
+Extracting a component loses whole-system particle data. Reinserting H
+also changes the atom inventory of the complex. Inspect `dropped_attributes`
+after [attachment](../tools/build/add_terminal_atoms.md#checking-mechanical-data-after-attachment)
+and parameterize the expanded complex even if its force-field name survives.
+
 ```python
 import numpy as np
 

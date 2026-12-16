@@ -73,6 +73,9 @@ def apply_hydrogen_addition(
     chemistry and geometry before using a projected system. A supplied
     coordinate array must already follow the complete addition order.
     Even an empty selection records the operation on an independent copy.
+    Attaching any H applies the terminal attachment policy to atom
+    assignments, particle parameters and saved sets. Review dropped_attributes
+    and parameterize the expanded inventory before a calculation.
 
     See Also
     --------

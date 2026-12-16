@@ -46,9 +46,13 @@ def attach(source, records, coordinates, attribute_policy, caller):
     from molsysmt import pyunitwizard as puw
     from molsysmt._private.preparation_history import append_report
     from molsysmt.element.atom import is_atom_type
-    from molsysmt.native import MolecularMechanics, MolSys
+    from molsysmt.native import MolSys
     from molsysmt.native._atom_attribute_projection import (
         project_partial_atom_attribute,
+    )
+    from molsysmt.native._mechanical_parameter_sets import (
+        atom_bound_fields,
+        copy_for_expansion,
     )
     from molsysmt.native.molsys import _extend_interaction_atoms
     from molsysmt.native.structures import (
@@ -106,7 +110,7 @@ def attach(source, records, coordinates, attribute_policy, caller):
         return dict(molecular_system=output, report=report)
     preserve = attribute_policy if isinstance(attribute_policy, dict) else {}
     structural_fields = source.structures._frame_payload()
-    dropped = [
+    structural_drops = [
         name
         for name in _ATOM_ALIGNED_ATTRIBUTES + _SYSTEM_LEVEL_OBSERVABLES
         if name != "coordinates"
@@ -114,8 +118,7 @@ def attach(source, records, coordinates, attribute_policy, caller):
         and structural_fields[name] is not None
     ]
     mechanics = source.molecular_mechanics
-    if mechanics is not None and mechanics.atoms_ff is not None:
-        dropped.append("atoms_ff")
+    dropped = structural_drops + atom_bound_fields(mechanics)
     if dropped and attribute_policy == "strict":
         fail(
             "Atom-domain expansion cannot retain these attributes without supplied values: "
@@ -194,9 +197,8 @@ def attach(source, records, coordinates, attribute_policy, caller):
         evidence=["explicit"] * n_new,
     )
     structures = source.structures.copy()
-    for name in dropped:
-        if name != "atoms_ff":
-            setattr(structures, name, None)
+    for name in structural_drops:
+        setattr(structures, name, None)
     for name in preserve:
         values = structural_fields[name]
         if values is not None:
@@ -228,13 +230,7 @@ def attach(source, records, coordinates, attribute_policy, caller):
     )
     links = source._structure_chemical_state_indices
     output._structure_chemical_state_indices = None if links is None else links.copy()
-    output.molecular_mechanics = (
-        MolecularMechanics()
-        if "atoms_ff" in dropped
-        else None
-        if mechanics is None
-        else mechanics.copy()
-    )
+    output.molecular_mechanics = copy_for_expansion(mechanics)
     report = _report(
         n_atoms,
         structures,

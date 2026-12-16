@@ -179,10 +179,13 @@ charge scaling and the choice of engine.
 | Replace the particle table | Validate a complete replacement and its atom axis. Keep saved snapshots independent. |
 | Permute all atoms | Use `permute_atoms` to compose source indices, remap atom columns and transport verified sets. Preserve particle order and term endpoints. |
 | Select a proper subset, add or merge atoms | The original complete-system particle table and saved bindings cannot describe the new inventory. Disclose their removal or reject the operation according to its policy. Apply the assignment-specific projection rules separately. |
+| Attach terminal atoms, project generated H or expand by native repair | Remove atom parameters, their assignment reports, the working particle table and saved sets on expansion. Keep independent requests. Reject declared losses in strict mode. An empty attachment preserves the model. |
+| Merge nonpolar H into a typed parent | Reject working particle models and saved collections. The derived atom charge aggregation supplies no effective potential for a reduced particle inventory. |
 | Compose complementary domains | Verify the shared atom axis first. Reject competing particle tables or saved collections. |
 | Persist or copy | Keep missing evidence distinct from an explicit empty family. Recheck a retrieved set on its parent. See the [transport limits](forms_and_conversions.md#mechanical-parameters-and-complementary-forms). |
 
-Guard these distinctions with the [binding](../tests/native/test_mechanical_parameter_sets.py),
+Guard these distinctions with the [expansion](../tests/build/test_mechanical_inventory_expansion.py),
+[binding](../tests/native/test_mechanical_parameter_sets.py),
 [particle](../tests/native/test_particle_parameters.py) and
 [working-column](../tests/native/test_molecular_mechanics_parameters.py) controls.
 

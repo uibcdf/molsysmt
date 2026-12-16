@@ -401,6 +401,16 @@ def permute_sets(source, output, order):
     output.molecular_mechanics._parameter_sets = tuple(saved)
 
 
+def _record_inventory_drop(domain, fields):
+    record_execution(
+        "mechanical_inventory_drop",
+        fields=fields,
+        n_particles=domain.n_particles,
+        n_parameter_sets=domain.n_parameter_sets,
+        reason="changed_atom_inventory",
+    )
+
+
 def drop_sets(domain, caller):
     """Do not transfer a complete-system binding to a different atom inventory."""
     from molsysmt._private.smonitor import StructuralAttributeDropWarning, warn
@@ -411,13 +421,7 @@ def drop_sets(domain, caller):
             StructuralAttributeDropWarning(attributes=dropped, caller=caller),
             stacklevel=3,
         )
-        record_execution(
-            "mechanical_inventory_drop",
-            fields=dropped,
-            n_particles=domain.n_particles,
-            n_parameter_sets=domain.n_parameter_sets,
-            reason="changed_atom_inventory",
-        )
+        _record_inventory_drop(domain, dropped)
         domain._parameter_sets = None
         domain._particle_parameters = None
 
@@ -430,3 +434,28 @@ def inventory_fields(domain):
     if getattr(domain, "n_particles", None) is not None:
         fields.append("particle_parameters")
     return fields
+
+
+_ATOM_STORAGE = ("atoms_ff", "partial_charge_assignment", "atom_type_assignment")
+
+
+def atom_bound_fields(domain):
+    """Name all stored data tied to the original atom inventory."""
+    fields = [name for name in _ATOM_STORAGE if getattr(domain, name, None) is not None]
+    return fields + inventory_fields(domain)
+
+
+def copy_for_expansion(domain):
+    """Keep independent settings without copying then discarding large atom data."""
+    from ._copy import _clone
+
+    if domain is None:
+        return None
+    excluded = (*_ATOM_STORAGE, "_parameter_sets", "_particle_parameters")
+    output = _clone(domain, {}, exclude=excluded)
+    for name in excluded:
+        setattr(output, name, None)
+    dropped = inventory_fields(domain)
+    if dropped:
+        _record_inventory_drop(domain, dropped)
+    return output

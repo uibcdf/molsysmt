@@ -152,9 +152,10 @@ def add_missing_heavy_atoms(
     and remapped source axes; all occurrences and evaluated coverage are cleared
     because the atom domain changed. Recalculate them on the repaired system.
     Coordinates of observed atoms, time and box are retained. Atom-aligned
-    structural attributes without new values and existing force-field atom
-    parameters are dropped with a diagnostic under intersection policy; strict
-    rejects that loss. No force-field parameters are assigned for new atoms.
+    structural attributes without new values, atom parameters, assignment
+    reports, working particle tables and saved parameter sets are dropped
+    with a diagnostic under intersection policy. Strict rejects that loss.
+    Rebuild the model for the new atoms even if the force-field name survives.
     These preservation guarantees apply to the native result; conversion to
     another form follows that form's supported attributes. PDBFixer is a separate
     reconstruction route with its own capabilities.

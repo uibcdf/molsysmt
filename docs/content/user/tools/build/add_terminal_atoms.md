@@ -42,6 +42,20 @@ unchanged atom indices, and new atoms receive NaN. The report lists each
 field's coverage and missing-entry count in `structural_attributes`. H5MSM
 preserves the arrays and their missing values on reload.
 
+## Checking mechanical data after attachment
+
+Even one new atom changes the inventory. Look in `dropped_attributes` for
+`atoms_ff`, `partial_charge_assignment`, `atom_type_assignment`,
+`particle_parameters` and `parameter_sets`. Each appears only when the
+source carried that data. An old atom-to-particle map cannot identify a
+particle for the new atom. The default policy removes those data from
+the expanded copy. Strict mode refuses the change even when a saved set
+is the only affected field.
+
+A force-field name or cutoff survives as a request. Rebuild the model
+for the expanded system and verify its parameters before calculating
+energies. Keep the original system to recover earlier assignments.
+
 Named analyses become unevaluated after atom expansion. Sparse alternate
 locations retain their old indices. Empty records
 with coordinates of shape `(n_structures, 0, 3)` return an unchanged independent

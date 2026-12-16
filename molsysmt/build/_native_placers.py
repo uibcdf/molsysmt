@@ -22,20 +22,12 @@ import pandas as pd
 
 from molsysmt._private.residue_templates import load_residue_template
 
-_ATOM_MECHANICS_FIELDS = (
-    "atoms_ff",
-    "partial_charge_assignment",
-    "atom_type_assignment",
-)
-
 
 def _check_mechanics_expansion(mechanics, policy, caller):
     if policy == "strict" and mechanics is not None:
-        fields = [
-            name
-            for name in _ATOM_MECHANICS_FIELDS
-            if getattr(mechanics, name) is not None
-        ]
+        from molsysmt.native._mechanical_parameter_sets import atom_bound_fields
+
+        fields = atom_bound_fields(mechanics)
         if fields:
             from molsysmt._private.smonitor import StructuralInconsistencyError
 
@@ -436,6 +428,10 @@ def _assemble_expanded_molsys(
     """Retain independent domains and invalidate observations after atom changes."""
     from molsysmt.native import MolSys
     from molsysmt.native._atom_molecules import transport
+    from molsysmt.native._mechanical_parameter_sets import (
+        atom_bound_fields,
+        copy_for_expansion,
+    )
     from molsysmt.native.molsys import _extend_interaction_atoms
 
     stable_map = np.full(new_topo.n_atoms, -1, dtype=np.int64)
@@ -469,33 +465,18 @@ def _assemble_expanded_molsys(
         None if links is None else links.copy()
     )
     mechanics = native_molsys.molecular_mechanics
-    if mechanics is not None:
-        new_molsys.molecular_mechanics = mechanics.copy()
-        if mechanics.n_parameter_sets or mechanics.n_particles is not None:
-            from molsysmt.native._mechanical_parameter_sets import drop_sets
+    dropped = atom_bound_fields(mechanics)
+    new_molsys.molecular_mechanics = copy_for_expansion(mechanics)
+    if dropped:
+        from molsysmt._private.smonitor import StructuralAttributeDropWarning, warn
 
-            drop_sets(new_molsys.molecular_mechanics, "molsysmt.build")
-        dropped = [
-            name
-            for name in _ATOM_MECHANICS_FIELDS
-            if getattr(mechanics, name) is not None
-        ]
-        if dropped:
-            from warnings import warn
-
-            from molsysmt._private.smonitor import StructuralAttributeDropWarning
-
-            for name in dropped:
-                setattr(new_molsys.molecular_mechanics, name, None)
-            warn(
-                StructuralAttributeDropWarning(
-                    attributes=dropped,
-                    caller="molsysmt.build._native_placers._assemble_expanded_molsys",
-                ),
-                stacklevel=3,
-            )
-    else:
-        new_molsys.molecular_mechanics = None
+        warn(
+            StructuralAttributeDropWarning(
+                attributes=dropped,
+                caller="molsysmt.build._native_placers._assemble_expanded_molsys",
+            ),
+            stacklevel=3,
+        )
 
     return new_molsys
 

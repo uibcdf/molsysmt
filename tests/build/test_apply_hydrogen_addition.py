@@ -8,7 +8,11 @@ import pytest
 
 import molsysmt as msm
 from molsysmt import pyunitwizard as puw
-from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
+from molsysmt._private.smonitor import (
+    ArgumentError,
+    StructuralAttributeDropWarning,
+    StructuralInconsistencyError,
+)
 from tests.native.test_preparation_history import assert_tree
 
 pytest.importorskip("openmm")
@@ -299,6 +303,28 @@ def test_invalid_axes_and_attributes_are_rejected(example, invalid):
     with pytest.raises((ArgumentError, StructuralInconsistencyError)):
         msm.build.apply_hydrogen_addition(source, addition, **kwargs)
     assert_tree(source.chemical_states.get_preparation_history(), before_history)
+
+
+def test_projection_drops_mechanical_inventory_only_when_attaching(example):
+    from tests.build.test_mechanical_inventory_expansion import _prepare
+
+    source, addition = example
+    _prepare(source)
+    n = source.get_n_atoms()
+    unchanged = apply(source, addition, parent_selection=[])
+    assert unchanged["report"]["dropped_attributes"] == []
+    assert (
+        unchanged["molecular_system"].get_mechanical_parameters().n_particles == n + 1
+    )
+    with pytest.warns(StructuralAttributeDropWarning, match="particle_parameters"):
+        result = apply(source, addition, parent_selection=[0])
+    assert set(result["report"]["dropped_attributes"]) == {
+        "particle_parameters",
+        "parameter_sets",
+    }
+    mechanics = result["molecular_system"].molecular_mechanics
+    assert mechanics.n_particles is None and mechanics.n_parameter_sets == 0
+    assert source.get_mechanical_parameters().n_particles == n + 1
 
 
 def test_recorda_receipt_tracks_attachment_without_full_coordinates(

@@ -102,15 +102,44 @@ no general way to infer a stripped unit or recover discarded particles.
 The focused regression for `32407d967` passed 1,130 tests with 12 warnings
 from structural attribute drops and legacy H5MSM inputs. The subsequent
 [charge check](#checking-the-total-particle-charge) adds a separate physical
-comparison to the binding and transport controls.
+comparison to the binding and transport controls. On `820607806`, the
+combined development selection passed 1,287 tests with 13 warnings across
+native mechanics, conversions, H5MSM, charges, pair queries, scientific
+controls, Recorda and API inventories. The selection overlaps the earlier
+run. Nineteen guide examples ran successfully.
+
+A separate two-atom attachment probe produced three atoms while silently
+retaining the two-atom particle map and a saved model, even in strict
+mode. With atom columns present, attachment instead discarded the entire
+mechanical domain, including the force-field request. Native heavy-atom
+and cap repair skipped strict checks for particle-only models. Seven
+[expansion controls](../tests/build/test_mechanical_inventory_expansion.py)
+failed before the fix. The shared [native policy](CORE_SPECIFICATION.md#mechanical-evidence-and-edits)
+now covers terminal attachment, fixed-state H addition, verified H
+projection and native expansion. Review old outputs before reusing them.
+Reproduce these controls with RDKit, OpenMM and Recorda installed.
+
+```bash
+python -m pytest --receptor=llm --tb=short \
+    tests/build/test_mechanical_inventory_expansion.py \
+    tests/build/test_apply_hydrogen_addition.py::test_projection_drops_mechanical_inventory_only_when_attaching
+```
+
+The focused selection passed 11/11, including a methanol check that
+restores the original atom count after charge aggregation. Both derived
+assignment reports stay with the reduced model. The broader repair and
+mechanics selection before adding that last control passed 573 tests with
+187 warnings. Three tests of heavy-atom and cap repair were skipped because
+`tleap` was absent from `PATH`. The warnings include attribute loss and
+unassessed geometry. Inspect that coverage before using a repaired system.
 
 **Development order after the integrity fixes.** Keep the [native evidence
 and edit contract](CORE_SPECIFICATION.md#mechanical-evidence-and-edits)
 as the common reference for [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
 
 1. Check each supported edit against its preserved fields, invalidations
-   and rejected inputs. Extend the matrix to hydrogen projection and
-   reconstruction before certifying their effect on complete particle models.
+   and rejected inputs. For external reconstruction distinguish a topology
+   rebuilt by an engine from an attachment to the original native graph.
 2. Use the experimental whole-inventory charge check when a model has
    a known charge convention and reference. Verify the actual map, individual
    parameters and unknown term coverage separately on each new adapter.
@@ -146,8 +175,9 @@ checkpoint. Keep the original replay pinned.
    dictionary and H5MSM 1.0 transport the same data. Use `msm.get` and
    `msm.set` on the whole particle table. Never infer a partial charge
    assignment from formal charge. See the [charge controls](#checking-the-total-particle-charge).
-   Next, follow a mapped model through hydrogen projection and reconstruction.
-   Check preserved and discarded data against the [edit contract](CORE_SPECIFICATION.md#mechanical-evidence-and-edits).
+   The [expansion controls](../tests/build/test_mechanical_inventory_expansion.py)
+   cover specific native edits. Check each external reconstruction route
+   separately against the [edit contract](CORE_SPECIFICATION.md#mechanical-evidence-and-edits).
 2. **Engine adapters.** Follow the [migration order](#migration-order-and-acceptance).
    #760 and #761 are closed. The current Reference tests explicitly
    reconstruct selected terms. General parameter conversions to and from
@@ -664,7 +694,7 @@ tables may need a different bound justified by their precision.
 
 **Remaining design under [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).**
 
-1. Verify the fate of complete inventories across atom-changing chemistry
+1. Verify the fate of complete inventories across remaining engine-specific
    edits. A charge comparison on a projected subset cannot certify the parent.
 2. Qualify each adapter with round trips, map checks and comparisons of
    effective parameters, energies and forces on the same coordinates.

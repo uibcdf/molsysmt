@@ -68,7 +68,7 @@ def add_missing_terminal_cappings(
         Whether to skip MolSysMT's internal argument digestion mechanism.
     attribute_policy : str or dict, default='intersection'
         Native atom-expansion policy. Intersection drops unsupported structural
-        fields and force-field atom parameters with diagnostics; strict rejects
+    fields and atom-bound mechanical data with diagnostics. Strict rejects
         those losses before publishing a result. PDBFixer supports intersection.
         With a native result, {'occupancy': 'preserve', 'b_factor': 'preserve'}
         carries either or both requested source fields by atom map. Generated
@@ -147,7 +147,8 @@ def add_missing_terminal_cappings(
     retained, but inserted groups can change indices. Named interaction analyses
     retain their definitions and remapped axes while observations and evaluated
     coverage are cleared for recalculation. Unsupported structural attributes
-    and force-field atom parameters are dropped with a diagnostic. Assign and
+    and atom parameters, assignment reports, particle tables and saved
+    parameter sets are dropped with a diagnostic on expansion. Assign and
     validate the intended terminal chemistry separately before further preparation.
 
     Native completion archives a terminal_completion@1 operation record in the

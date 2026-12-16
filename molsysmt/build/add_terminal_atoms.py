@@ -64,6 +64,11 @@ def add_terminal_atoms(
     Named analyses retain provenance but become unevaluated on the returned copy;
     added atoms have no original source index. Failure leaves the source unchanged.
     Empty addition returns an independent unchanged copy with no invalidation.
+    On expansion, the default policy removes atom parameters and their
+    assignment reports, the working particle table and saved parameter sets.
+    Inspect dropped_attributes or use attribute_policy='strict' to reject
+    the loss. Independent settings such as the requested force field survive.
+    Parameterize the expanded system before using it for a calculation.
     Preserved B factors keep their squared-length units and occupancy is
     dimensionless. H5MSM retains both measured and missing entries.
     Successful attachment, including empty addition, archives an independent

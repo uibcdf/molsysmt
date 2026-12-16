@@ -25,6 +25,7 @@ def template_evidence(name, template):
 
 def expansion(source, output, old_to_new, introduced_bonds):
     """Expose the insertion algorithm's map and actual losses on its local axes."""
+    from molsysmt.native._mechanical_parameter_sets import atom_bound_fields
     from molsysmt.native.structures import (
         _ATOM_ALIGNED_ATTRIBUTES,
         _SYSTEM_LEVEL_OBSERVABLES,
@@ -47,13 +48,12 @@ def expansion(source, output, old_to_new, introduced_bonds):
         if getattr(source.structures, name) is not None
         and getattr(output.structures, name) is None
     ]
-    if source.molecular_mechanics is not None:
-        for name in ("atoms_ff", "partial_charge_assignment", "atom_type_assignment"):
-            if getattr(source.molecular_mechanics, name) is not None and (
-                output.molecular_mechanics is None
-                or getattr(output.molecular_mechanics, name) is None
-            ):
-                dropped.append(name)
+    retained_mechanics = atom_bound_fields(output.molecular_mechanics)
+    dropped.extend(
+        name
+        for name in atom_bound_fields(source.molecular_mechanics)
+        if name not in retained_mechanics
+    )
     return dict(
         schema="molsysmt.atom_map@1",
         n_source_atoms=n_source,

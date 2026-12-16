@@ -112,6 +112,12 @@ force field. Keep the original model for unsupported terms and engine
 settings. OpenMM construction from stored settings and
 ParmEd structural export reject a working particle table.
 
+Adding terminal atoms or reconstructing missing atoms with the native
+tools changes the inventory. Working atom parameters, their reports,
+the particle table and saved sets no longer apply. See
+[mechanical data after attachment](../../../tools/build/add_terminal_atoms.md#checking-mechanical-data-after-attachment)
+for the difference between a retained request and a model for the new atoms.
+
 ## Nonbonded pairs
 
 When you know how the model treats ordinary and exceptional pairs, supply
