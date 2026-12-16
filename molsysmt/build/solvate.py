@@ -7,6 +7,7 @@ from smonitor import signal
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import ArgumentError
+from molsysmt._recorda import captures_outputs, record_execution, recorded_call
 
 """
 Solvate Box
@@ -196,6 +197,7 @@ def _place_in_box_origin_convention(item):
     return translate(item, translation=puw.quantity(shift, "nm"), in_place=False)
 
 
+@recorded_call("molsysmt.build.solvate", "molecular_preparation")
 @signal(tags=["build", "solvation"])
 @arg_digest()
 @dep_digest("openmm", when={"engine": "OpenMM"})
@@ -215,6 +217,8 @@ def solvate(
     verbose=False,
     random_seed=None,
     skip_digestion=False,
+    *,
+    return_recorda=False,
 ):
     """
     Solvating a molecular system with explicit water molecules and ions.
@@ -251,7 +255,9 @@ def solvate(
         equal ion pairs after base replacements using the 55.4 molar
         water-count proxy; it does not measure final total ionic strength.
     water_model : str, default='TIP3P'
-        Water model parameter identifier (e.g., 'TIP3P').
+        OpenMM uses the stored model when present and otherwise this
+        request. MolSysMT uses the requested water template. PDBFixer
+        accepts only TIP3P.
     engine : str, default='OpenMM'
         Solvent builder: 'OpenMM', 'PDBFixer' or native 'MolSysMT'. Optional
         providers are loaded only for their selected route.
@@ -265,20 +271,25 @@ def solvate(
         rejects this control because its public solvation API cannot honor it.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    return_recorda : bool, default=False
+        Request a Recorda operation receipt with the ordinary result.
+        Output capture follows the active session policy.
 
     Returns
     -------
-    molecular system
+    molecular system or tuple
         A new solvated molecular system in the form specified by ``to_form`` (or
         in the same form as the input). Component, molecule, and chain metadata
         from the original system are preserved and entity labels are rebuilt.
+        With return_recorda=True, return (system, operation_record).
 
 
     Raises
     ------
     ArgumentError
         If the source does not contain exactly one structure, controls are
-        invalid, or a PDBFixer request includes explicit counts or a seed.
+        invalid, or PDBFixer receives explicit counts, a seed or a water
+        model other than TIP3P.
     StructuralInconsistencyError
         If native replacement cannot place the requested population, or a
         charge-dependent request is inconsistent.
@@ -302,8 +313,15 @@ def solvate(
     indices. These source axes are checked before copying, querying chemistry
     or constructing solvent, including in combined-form inputs.
 
-    The forcefield used for solvation is read from the molecular system when
-    available; otherwise the MolSysMT default forcefield is used.
+    OpenMM reads the force field from the source or uses the MolSysMT
+    default. PDBFixer builds its own force field. Native solvation tiles a
+    water template.
+
+    For a native MolSys input and output, independent mechanical requests
+    survive. A warning identifies discarded atom and particle parameters,
+    assignment reports, saved sets, implicit solvent controls and any
+    conflicting water request. Check the water model and parameterize the
+    complete system before computing energies.
 
     Unseeded default OpenMM neutralization/concentration uses the ordinary
     provider algorithm. Explicit counts or a seed construct water with provider
@@ -359,6 +377,7 @@ def solvate(
 
     from molsysmt.basic import convert, get, get_form
     from molsysmt.build._ion_replacement import scalar_quantity
+    from molsysmt.native.molsys import MolSys
 
     if not isinstance(skip_digestion, bool):
         from molsysmt._private.argdigest.argument.skip_digestion import (
@@ -366,8 +385,15 @@ def solvate(
         )
 
         digest_skip_digestion(skip_digestion, caller="molsysmt.build.solvate")
-    scalar_quantity(clearance, "nm", "clearance", positive=True)
-    scalar_quantity(ionic_strength, "molar", "ionic_strength")
+    clearance_nm = scalar_quantity(clearance, "nm", "clearance", positive=True)
+    concentration = scalar_quantity(ionic_strength, "molar", "ionic_strength")
+    if engine == "PDBFixer" and water_model != "TIP3P":
+        raise ArgumentError(
+            "water_model",
+            value=water_model,
+            caller="molsysmt.build.solvate",
+            message="PDBFixer builds TIP3P water. Select OpenMM or MolSysMT for other models.",
+        )
     if box_shape == "rectangular" and engine != "MolSysMT":
         raise ArgumentError(
             "box_shape",
@@ -404,6 +430,69 @@ def solvate(
 
     if to_form is None:
         to_form = get_form(molecular_system)
+
+    requested_water = water_model
+
+    def finish(output, *, template, history=None, forcefield_files=None):
+        from molsysmt.native._mechanical_parameter_sets import transfer_after_rebuild
+
+        transfer_after_rebuild(
+            molecular_system,
+            output,
+            engine=engine,
+            caller="molsysmt.build.solvate",
+            explicit_water_model=water_model,
+        )
+        if captures_outputs():
+            software = {}
+            if engine in ("OpenMM", "PDBFixer"):
+                import openmm
+
+                software["openmm"] = openmm.__version__
+            if engine == "PDBFixer":
+                from importlib.metadata import PackageNotFoundError, version
+
+                try:
+                    software["pdbfixer"] = version("pdbfixer")
+                except PackageNotFoundError:
+                    software["pdbfixer"] = None
+
+            charge_source = (
+                "pdbfixer_forcefield" if engine == "PDBFixer" else "forcefield"
+            )
+            placement = None
+            if history is not None:
+                charge_source = history["solvation"]["charge_source"]
+                placement = {k: history[k] for k in ("added", "charge", "random")}
+            record_execution(
+                "solvation",
+                engine=engine,
+                software=software,
+                box_shape=box_shape,
+                clearance_nm=clearance_nm,
+                requested_water_model=requested_water,
+                water_model=water_model,
+                water_template=template,
+                forcefield_files=forcefield_files,
+                ion_engine="MolSysMT" if placement is not None else "OpenMM",
+                charge_source=charge_source,
+                ion_request=dict(
+                    cation=cation,
+                    n_cations=n_cations,
+                    anion=anion,
+                    n_anions=n_anions,
+                    ionic_strength_molar=concentration,
+                ),
+                ion_placement=placement,
+                n_source_atoms=molecular_system.get_n_atoms()
+                if isinstance(molecular_system, MolSys)
+                else None,
+                n_output_atoms=output.get_n_atoms()
+                if isinstance(output, MolSys)
+                else None,
+                to_form=to_form,
+            )
+        return output
 
     if engine == "OpenMM":
         from openmm import Vec3
@@ -602,6 +691,7 @@ def solvate(
         tmp_item = _place_in_box_origin_convention(tmp_item)
 
         source_to_output = None
+        history = None
         if native_ions:
             from molsysmt.build.add_ions import add_ions
 
@@ -666,7 +756,12 @@ def solvate(
         restore(tmp_item, source_labels, source_to_output)
         if to_form != "molsysmt.MolSys":
             tmp_item = convert(tmp_item, to_form=to_form)
-        return tmp_item
+        return finish(
+            tmp_item,
+            template=solvent_model,
+            history=history,
+            forcefield_files=list(forcefield),
+        )
 
     elif engine == "PDBFixer":
         from openmm import Vec3
@@ -780,7 +875,7 @@ def solvate(
 
         tmp_item = _place_in_box_origin_convention(tmp_item)
 
-        return tmp_item
+        return finish(tmp_item, template="tip3p")
 
     elif engine == "MolSysMT":
         import math
@@ -864,7 +959,6 @@ def solvate(
         solute = convert(
             molecular_system, to_form="molsysmt.MolSys", skip_digestion=True
         )
-        clearance_nm = puw.get_value(clearance, to_unit="nm")
 
         # ── 2. Compute box matrix ────────────────────────────────────────────
         coords_nm = puw.get_value(solute.structures.coordinates, to_unit="nm")[0]
@@ -992,6 +1086,12 @@ def solvate(
             )
 
         # ── 7. Merge solute + water and set box vectors ───────────────────────
+        # The translated solute is private. Transfer the source requests and
+        # report losses once on the final inventory, after ion replacement.
+        if isinstance(molecular_system, MolSys) and to_form == "molsysmt.MolSys":
+            from molsysmt.native.molecular_mechanics import MolecularMechanics
+
+            solute.molecular_mechanics = MolecularMechanics()
         solvated = merge([solute, all_water], skip_digestion=True)
         del all_water, solute
 
@@ -1086,7 +1186,7 @@ def solvate(
 
         tmp_item = _place_in_box_origin_convention(tmp_item)
 
-        return tmp_item
+        return finish(tmp_item, template=tmpl_info["file"], history=history)
 
     # elif engine=="LEaP":
 

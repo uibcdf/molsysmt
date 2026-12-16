@@ -1050,10 +1050,10 @@ def add_missing_hydrogens(
 
     if engine in ("OpenMM", "PDBFixer"):
         from molsysmt.native._mechanical_parameter_sets import (
-            transfer_after_external_rebuild,
+            transfer_after_rebuild,
         )
 
-        dropped = transfer_after_external_rebuild(
+        dropped = transfer_after_rebuild(
             molecular_system, output_molecular_system, engine=engine, caller=caller
         )
         if return_report:

@@ -64,6 +64,14 @@ calculations that could have used a modified System with an unchanged
 map. A precursor alone allows only a partial check. Existing AMBER
 imports remain in place.
 
+Recheck native systems previously rebuilt through OpenMM or PDBFixer.
+Mechanical requests and model data could disappear silently. The
+[repair and solvation controls](development_plan_0_24_0.md#mechanics-integrity-and-next-checks)
+now distinguish independent settings from data bound to the old inventory.
+PDBFixer used TIP3P even for other water arguments. Verify affected boxes
+before parameterization. Combined inputs and foreign outputs remain outside
+the new transfer checks.
+
 Review earlier [live nonbonded energies](development_plan_0_24_0.md#live-nonbonded-energy)
 computed with OpenMM particle or exception offsets. The copied Context
 could use a default global value or keep offsets on masked terms. Repeat

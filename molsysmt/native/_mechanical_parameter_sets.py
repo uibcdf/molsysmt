@@ -462,7 +462,9 @@ def copy_for_expansion(domain):
     return output
 
 
-def transfer_after_external_rebuild(source, output, *, engine, caller):
+def transfer_after_rebuild(
+    source, output, *, engine, caller, explicit_water_model=None
+):
     """Carry native requests across a rebuilt topology without asserting model identity."""
     from molsysmt._private.smonitor import StructuralAttributeDropWarning, warn
 
@@ -475,8 +477,25 @@ def transfer_after_external_rebuild(source, output, *, engine, caller):
     if domain is None:
         return []
     requests = {name: getattr(domain, name) for name in SETTINGS}
-    output.molecular_mechanics = MolecularMechanics(**deepcopy(requests))
     dropped = atom_bound_fields(domain)
+    reason = "external_topology_rebuild"
+    if explicit_water_model is not None:
+        reason = "explicit_solvation"
+        # These controls belong to the implicit solvent family. In particular,
+        # its salt concentration is independent of the added ions.
+        for name in (
+            "implicit_solvent",
+            "salt_concentration",
+            "kappa",
+            "solute_dielectric",
+            "solvent_dielectric",
+        ):
+            if requests.pop(name) is not None:
+                dropped.append(name)
+        if requests["water_model"] not in (None, explicit_water_model):
+            dropped.append("water_model")
+            del requests["water_model"]
+    output.molecular_mechanics = MolecularMechanics(**deepcopy(requests))
     if dropped:
         # Even a bijection of retained atoms cannot establish parameter inheritance.
         warn(
@@ -488,7 +507,7 @@ def transfer_after_external_rebuild(source, output, *, engine, caller):
         _record_inventory_drop(
             domain,
             dropped,
-            reason="external_topology_rebuild",
+            reason=reason,
             engine=engine,
             n_source_atoms=source.get_n_atoms(),
             n_output_atoms=output.get_n_atoms(),

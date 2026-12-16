@@ -66,6 +66,7 @@ capture policy for inputs, outputs and profiles.
 | `topology.get_sequence_alignment` | `alignment`, `alignment_columns` | The executed Biopython route and the per-column source axes when requested in the scientific report. Non-default profiles include the resolved scores, optimum and software version. Identity delegates its alignment to this operation. |
 | `topology.assess_sequence_alignment_region` | `sequence_axes`, `sequence_alignment_region` | Selected and requested axes, status, provider, budgets, counts and stop reason. Non-default scoring is retained. At most two witnesses are included for regions of up to 128 positions. Larger regions record the witness count and omission flag. |
 | `build.mutate` | `mutation_targets`, `mutation` | Source group indices, engine, policy, up to 32 effective targets, hydrogen completion and map availability. Mapped native edits also report counts, measurement coverage, reconstruction index and SHA-256 of the output-to-source vector encoded as little-endian int64. The native preparation history keeps the complete map. |
+| `build.solvate` | `molecular_preparation` | `solvation` records the water argument, effective model and template, external providers, force-field files used by the OpenMM route, box request, ion engine and charge source. For native ion placement it also carries realized counts and seed. |
 | `build.make_bioassembly` | `molecular_preparation` | The assembly identifier, selected structures and chains, bounded transforms and source/output chain copies. The native report carries full atom maps. |
 | `build.add_missing_residues` | `molecular_preparation` | Source insertion sites, template references, atom counts, junction summary and measurement coverage. The native report carries maps and geometry. |
 | `build.model_terminal_segment` | `molecular_preparation` | Insertion site, flank and compact source labels, fit RMSD, cutoff, attempt budget, count, stopping reason and rotamer library hash when used. Summaries cover the first 16 attempts and first 16 rotamer choices per attempt. All candidate coordinates, contact pairs and geometry stay in the native result. |
@@ -111,6 +112,17 @@ counts and the discarded fields. A rebuild can invalidate the model
 even when both atom counts match. The OpenMM hydrogen report lists
 `dropped_mechanical_attributes` independently of Recorda. Projecting
 zero additions onto the original MolSys preserves its binding.
+
+For [solvation](../tests/build/solvate/test_mechanical_inventory.py) of
+one native MolSys to another, the drop reason is `explicit_solvation`.
+Compare `requested_water_model` with `water_model` and `water_template`.
+Only OpenMM consults a stored water request. PDBFixer uses its own force
+field and OpenMM's default TIP3P template. The external package versions
+appear in `software` when available. `ion_request` uses molar concentration.
+`ion_placement` is null for provider-controlled ions.
+With native placement, it summarizes the observed replacement report.
+Inspect its maps in ChemicalStates. A source charge from the native pH 7
+approximation cannot validate a force-field charge.
 
 With `return_recorda=True`, inspect the last leg of
 `view.operations[0]["outputs"]["conversion_path"]`. For OpenMM to MDTraj,

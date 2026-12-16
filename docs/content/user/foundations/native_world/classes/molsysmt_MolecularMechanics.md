@@ -338,6 +338,23 @@ original graph, {ref}`project the generated positions <Tutorial_Apply_Hydrogen_A
 onto a copy of the original MolSys. An empty projection preserves the
 whole model. Attaching any hydrogen changes the atom inventory.
 
+(Solvation_Mechanics)=
+## Checking a model after adding solvent
+
+An explicit solvent box needs parameters for the whole inventory. When
+you {ref}`solvate a native MolSys <Tutorial_Solvate>` and keep the output
+native, keep the dry source too. Its atom and particle tables, assignment
+reports and saved sets remain there. The new system retains independent
+requests, including the force field. It excludes implicit solvent,
+its screening and dielectric settings and any stored water request that
+conflicts with the builder. A warning lists exclusions. The builder's
+water template alone does not assign a force field to the new system.
+
+For example, a stored OBC2 request must not select an implicit model
+on the hydrated system. Its salt concentration does not request ions
+in the box. Set the added salt with `ionic_strength`. Verify the resulting
+composition, charge and water model before calculating an energy.
+
 ## Updating parameters
 
 ```python

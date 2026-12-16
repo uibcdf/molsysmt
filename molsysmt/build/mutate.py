@@ -219,7 +219,7 @@ def mutate(
     if engine == "PDBFixer":
         from molsysmt.build._mutation_targets import pdbfixer_mutation_arguments
         from molsysmt.native._mechanical_parameter_sets import (
-            transfer_after_external_rebuild,
+            transfer_after_rebuild,
         )
 
         form_in = get_form(molecular_system)
@@ -239,7 +239,7 @@ def mutate(
 
         tmp_molecular_system = convert(tmp_molecular_system, to_form=form_in)
 
-        transfer_after_external_rebuild(
+        transfer_after_rebuild(
             molecular_system,
             tmp_molecular_system,
             engine=engine,

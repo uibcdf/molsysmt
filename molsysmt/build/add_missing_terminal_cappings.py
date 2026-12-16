@@ -469,10 +469,10 @@ def add_missing_terminal_cappings(
             raise NotImplementedError
 
         from molsysmt.native._mechanical_parameter_sets import (
-            transfer_after_external_rebuild,
+            transfer_after_rebuild,
         )
 
-        transfer_after_external_rebuild(
+        transfer_after_rebuild(
             molecular_system,
             output_molecular_system,
             engine=engine,

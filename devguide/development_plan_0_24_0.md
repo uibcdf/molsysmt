@@ -170,13 +170,52 @@ python -m pytest --receptor=llm --tb=short \
     tests/documentation/test_mutation_examples.py
 ```
 
+**Solvent inventory (2026-12-16).** At `45e85140e`, OpenMM and
+PDBFixer discarded mechanical requests, particle parameters and saved
+sets on a native round trip without warning. PDBFixer also accepted a
+TIP4P-EW argument while building TIP3P. All three builders now apply
+the [explicit solvent policy](CORE_SPECIFICATION.md#mechanical-evidence-and-edits)
+once on a final native inventory. PDBFixer rejects other water models.
+Use the [Recorda output](recorda_provenance.md#implemented-coverage)
+to distinguish a stored request from the actual template and ion route.
+The native neutralization estimate remains a pH 7 approximation.
+Recheck earlier boxes before using them for energy or charge comparisons.
+
+The [Module 25 controls](../tests/documentation/test_solvation_examples.py)
+execute six builder calls on a local solute and check water-based rounding
+and the actual cation and anion groups. All four paths previously used an
+unsupported argument. The KCl exercise also left the default sodium ion in
+place. The revised exercises add salt pairs only. Their starting structures
+need separate assembly, pose, charge and parameter checks.
+
+```bash
+python -m pytest --receptor=llm --tb=short \
+    tests/build/solvate tests/build/test_add_ions.py \
+    tests/build/test_preparation_recorda.py \
+    tests/molecular_mechanics/test_solvated_amber_model.py \
+    tests/build/test_mechanical_inventory_expansion.py \
+    tests/documentation/test_solvation_examples.py \
+    --doctest-modules molsysmt/build/solvate.py
+```
+
+The joint local selection for repairs, native parameters, solvation,
+periodic AMBER, documentation examples and five build docstrings passed
+759 tests on Python 3.14.10, OpenMM 8.6.1, PDBFixer 1.12.0 and ParmEd 4.3.1.
+The command above repeats the solvation subset. Of the 107 warnings in
+the joint selection, 79 identified discarded attributes, 26 came from
+OpenMM's OBC2 parameter check and two from pandas. Reassess GB parameters
+before interpreting an implicit solvent calculation. These controls do
+not qualify new force-field profiles.
+
 **Development order after the integrity fixes.** Keep the [native evidence
 and edit contract](CORE_SPECIFICATION.md#mechanical-evidence-and-edits)
 as the common reference for [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
 
-1. Check each supported edit against its preserved fields, invalidations
-   and rejected inputs. For external reconstruction distinguish a topology
-   rebuilt by an engine from an attachment to the original native graph.
+1. Extend the edit audit to combined sources and foreign outputs. The
+   repair and solvation transfer rules above cover a single native MolSys
+   returned as a native MolSys. Check where a complementary source supplies
+   settings, which source owns atom data and which destination can represent
+   them before changing any transfer rule.
 2. Use the experimental whole-inventory charge check when a model has
    a known charge convention and reference. Verify the actual map, individual
    parameters and unknown term coverage separately on each new adapter.
