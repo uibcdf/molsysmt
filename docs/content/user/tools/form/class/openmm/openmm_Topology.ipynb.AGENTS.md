@@ -8,7 +8,7 @@ Governance rules and frozen contracts for `docs/content/user/tools/form/class/op
 2. **Cell 2 (Markdown - Header & Overview)**: Target anchor `(Tutorial_Form_openmm_Topology)=`, clean title `# Topology`, technical metadata, versionadded, collapsible API documentation dropdown, and Overview.
 3. **Cell 3 (Markdown - Supported Attributes)**: Single unified Markdown table listing all 55 declared attributes. No code cells.
 4. **Cell 4 (Markdown - Implemented Operations)**: Table with columns `Function / Module` and `Description` for all public functions/modules in `{mod}`molsysmt.form.openmm_Topology`` plus collapsible `{note}` dropdown.
-5. **Cell 5 (Markdown - Supported Conversions)**: Table with columns `Target Form`, `Form Type`, and `API Documentation` covering all 18 registered direct conversion routes.
+5. **Cell 5 (Markdown - Supported Conversions)**: Table with columns `Target Form`, `Form Type`, and `API Documentation` covering all 17 registered direct conversion routes.
 6. **Cell 6 (Markdown - Related Tools & References)**: Collapsible `{seealso}` dropdown linking to Foundations and Form tools.
 
 

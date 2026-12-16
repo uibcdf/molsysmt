@@ -529,6 +529,21 @@ time plus inventory, and a periodic spatial selection where the current
 box differs from the original topology. Use an explicitly captured State
 to keep a common instant across separate calls.
 
+When changing OpenMM getters, run the [form reference checks](../tests/documentation/test_openmm_form_references.py)
+alongside the runtime checks. At `a32e26879`, five attribute tables
+omitted delivered fields and four links missed the `has_attribute`
+definition. Compare the form declarations with both an empty and a
+partially assigned instance. The [PDBFile control](../tests/form/openmm_PDBFile/test_ensemble_axes.py)
+preserves unknown, zero and positive formal charges on repeated atom
+positions. A successful presence check can describe a partial column.
+
+```bash
+python -m pytest --receptor=llm tests/documentation/test_openmm_form_references.py \
+    tests/form/test_atom_annotation_queries.py tests/form/openmm_PDBFile/test_ensemble_axes.py \
+    tests/form/openmm_Simulation/test_runtime_exports.py tests/form/openmm_Context/test_contract.py \
+    tests/form/openmm_State/test_immutable_positions.py
+```
+
 ### MDTraj HDF5 query comparison
 
 On bundled pentalanine, ask for atom names, coordinates, time and box
@@ -1276,7 +1291,8 @@ python -m pytest --receptor=llm \
 ```
 
 On 16 December, Linux and Python 3.14 with OpenMM 8.6.1 passed 55
-baseline cases, then 189 cases in the expanded selection. The 129
+baseline cases, then 189 cases in the expanded selection at
+[`209044557`](https://git.uibcdf.org/MolI/molsysmt/src/commit/2090445572bfb8278be8c5e3a0441213cdbc4e5a). The 129
 warnings in the latter came from OpenMM's dry OBC2 parameter check.
 The independent developer checks passed 64 cases. In isolated Python
 processes with OpenMM, ParmEd and OpenFF absent from the search path,
