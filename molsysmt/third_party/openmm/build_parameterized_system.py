@@ -10,7 +10,7 @@ from molsysmt._recorda import (
     recorded_call,
 )
 
-from ._parameterized_identity import SCHEMA, fingerprint
+from ._parameterized_identity import MODEL_SCHEMA, SCHEMA, fingerprint
 from ._particle_axis import CALLER, prepare_axis, verify_export
 
 
@@ -249,7 +249,7 @@ def build_parameterized_system(
         topology=topology,
         coordinates=puw.standardize(coordinates),
         report=dict(
-            schema="molsysmt.openmm_parameterization@1",
+            schema=MODEL_SCHEMA,
             atom_map=particle_map,
             source_atom_map=source_atom_map,
             particle_order=particle_order,

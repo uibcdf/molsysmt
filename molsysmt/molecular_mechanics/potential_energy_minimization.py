@@ -111,7 +111,8 @@ def potential_energy_minimization(
         using stored settings and the configured default force field.
     prepared_model : dict or None, default=None
         Supply the output of build_parameterized_system or an equivalent
-        OpenMM System with coordinates and a verified map in its report.
+        OpenMM System with coordinates and an explicit map in its report.
+        The mapped builder's construction digests are checked when present.
         Conflicting direct and preparation maps are rejected. L-BFGS also
         accepts the original OBC2/ACE result of import_amber_model with
         explicit mobile_selection. This requires a complete bijection, the
@@ -167,7 +168,8 @@ def potential_energy_minimization(
 
     StructuralInconsistencyError
         If FIRE stops above tolerance without a requested report, or a local
-        model violates the map, coordinate or fixed-particle contract.
+        model violates the construction evidence, map, coordinate or
+        fixed-particle contract.
     NotImplementedError
         Raised if the requested ``engine`` is not supported.
     NotImplementedMethodError
@@ -216,6 +218,14 @@ def potential_energy_minimization(
     actual model and optimizer stop. Local models exclude virtual sites.
     Only validated mobile positions are written.
 
+    For build_parameterized_system inputs, 'parameterization_check' reports
+    the construction evidence used by local L-BFGS and FIRE. The prepared
+    source permits full verification. With a precursor such as a structure
+    before hydrogen addition, only the export can be checked. The result
+    then lists the unchecked source fields and marks verification partial.
+    Legacy maps without construction digests remain usable with status
+    'unevaluated'. Preserve the original trusted report separately.
+
     The verified periodic profile retains PME and rigid water constraints.
     It omits fixed solute distances only on a working copy so that projection
     preserves the input solute exactly. The report separates the immediate
@@ -245,6 +255,8 @@ def potential_energy_minimization(
     --------
     molsysmt.molecular_mechanics.get_potential_energy
         Comparing energies under the same model before and after optimization.
+    molsysmt.third_party.openmm.verify_parameterized_system
+        Checking the complete prepared source and the exported OpenMM model.
 
     Examples
     --------

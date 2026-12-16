@@ -175,9 +175,8 @@ def test_local_selection_refuses_masked_entries_without_writeback(alanine_molsys
     )
 
 
-def test_local_model_matches_prepared_and_upstream_atoms_after_hydrogenation(
-    alanine_molsys,
-):
+@pytest.fixture
+def hydrogenated(alanine_molsys):
     heavy = msm.remove(alanine_molsys, selection="atom_type == 'H'")
     added = msm.build.add_missing_hydrogens(heavy, return_report=True)
     prepared = added["molecular_system"]
@@ -189,6 +188,13 @@ def test_local_model_matches_prepared_and_upstream_atoms_after_hydrogenation(
         constraints=None,
         rigid_water=False,
     )
+    return heavy, prepared, hydrogen, model
+
+
+def test_local_model_matches_prepared_and_upstream_atoms_after_hydrogenation(
+    hydrogenated,
+):
+    heavy, prepared, hydrogen, model = hydrogenated
     for source, atom, map_name in (
         (prepared, hydrogen, "atom_map"),
         (heavy, 0, "source_atom_map"),
@@ -203,6 +209,23 @@ def test_local_model_matches_prepared_and_upstream_atoms_after_hydrogenation(
             return_report=True,
         )
         assert result["report"]["mobile_particle_indices"].tolist() == [mapping[atom]]
+        checked = result["report"]["parameterization_check"]
+        assert checked["map_name"] == map_name
+        if source is prepared:
+            assert checked["status"] == "verified" and checked["reason"] is None
+            assert checked["unchecked_fields"] == []
+            assert len(checked["observed"]) == 9
+        else:
+            assert checked["status"] == "partial"
+            assert checked["reason"] == "prepared_source_unavailable"
+            assert checked["unchecked_fields"] == [
+                "chemistry_sha256",
+                "source_coordinates_nm_sha256",
+                "scope_sha256",
+            ]
+            assert len(checked["observed"]) == 6
+        for key, value in checked["observed"].items():
+            assert model["report"]["identity"][key] == value
         before = puw.get_value(source.structures.get_coordinates(), to_unit="nm")
         after = puw.get_value(
             result["molecular_system"].structures.get_coordinates(), to_unit="nm"
@@ -210,6 +233,87 @@ def test_local_model_matches_prepared_and_upstream_atoms_after_hydrogenation(
         fixed = np.arange(source.topology.n_atoms) != atom
         np.testing.assert_array_equal(after[:, fixed], before[:, fixed])
         assert not np.array_equal(after[:, atom], before[:, atom])
+
+
+def test_upstream_carrier_cannot_hide_a_moved_generated_atom(hydrogenated):
+    heavy, _, hydrogen, model = hydrogenated
+    xyz = puw.get_value(model["coordinates"], to_unit="nm").copy()
+    particle = model["report"]["atom_map"]["source_to_output_atom_indices"][hydrogen]
+    xyz[0, particle, 0] += 0.01
+    model["coordinates"] = puw.quantity(xyz, "nm")
+    with pytest.raises(StructuralInconsistencyError, match="changed_coordinates_nm"):
+        msm.molecular_mechanics.potential_energy_minimization(
+            heavy,
+            mobile_selection=[0],
+            prepared_model=model,
+            max_iterations=1,
+            platform="Reference",
+        )
+
+
+def test_upstream_carrier_rejects_conflicting_export_state(hydrogenated):
+    heavy, _, _, model = hydrogenated
+    model["report"]["chemical_state_index"] += 1
+    with pytest.raises(StructuralInconsistencyError, match="invalid_export_scope"):
+        msm.molecular_mechanics.potential_energy_minimization(
+            heavy,
+            mobile_selection=[0],
+            prepared_model=model,
+            max_iterations=1,
+            platform="Reference",
+        )
+
+
+def test_local_verification_records_its_actual_scope(
+    hydrogenated, monkeypatch, tmp_path
+):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path / "journal"))
+    heavy, prepared, _, model = hydrogenated
+    for source in (prepared, heavy):
+        result, view = msm.molecular_mechanics.potential_energy_minimization(
+            source,
+            mobile_selection=[0],
+            prepared_model=model,
+            max_iterations=1,
+            platform="Reference",
+            return_report=True,
+            return_recorda=True,
+        )
+        report = result["report"]
+        assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+        outputs = view.operations[0]["outputs"]
+        assert outputs["parameterization_check"] == report["parameterization_check"]
+        assert "parameterization_verification" not in outputs
+        assert (
+            outputs["local_model"]["system_sha256"]
+            == model["report"]["identity"]["system_sha256"]
+        )
+        report["parameterization"]["identity"].clear()
+        assert (
+            msm.third_party.openmm.verify_parameterized_system(prepared, model)[
+                "status"
+            ]
+            == "verified"
+        )
+
+
+def test_legacy_map_without_identity_does_not_claim_verification(alanine_molsys):
+    model = msm.third_party.openmm.build_parameterized_system(
+        alanine_molsys, {}, constraints=None, rigid_water=False
+    )
+    del model["report"]["identity"]
+    result = msm.molecular_mechanics.potential_energy_minimization(
+        alanine_molsys,
+        mobile_selection=[0],
+        prepared_model=model,
+        max_iterations=1,
+        platform="Reference",
+        return_report=True,
+    )
+    check = result["report"]["parameterization_check"]
+    assert check["status"] == "unevaluated" and check["reason"] == "missing_identity"
+    assert check["observed"] == {} and len(check["unchecked_fields"]) == 9
 
 
 def test_local_model_refuses_two_different_maps_for_the_same_input():
@@ -234,4 +338,51 @@ def test_local_model_refuses_two_different_maps_for_the_same_input():
         )
     np.testing.assert_array_equal(
         puw.get_value(source.structures.get_coordinates(), to_unit="nm")[0], start
+    )
+
+
+@pytest.mark.parametrize("method", ["L-BFGS", "FIRE"])
+@pytest.mark.parametrize(
+    "change", ["system", "chemistry", "recipe", "identity", "topology"]
+)
+def test_reject_changed_construction_before_local_minimization(
+    alanine_molsys, method, change, monkeypatch
+):
+    source = alanine_molsys.copy()
+    model = msm.third_party.openmm.build_parameterized_system(
+        source, {}, constraints=None, rigid_water=False
+    )
+    if change == "system":
+        model["system"].setParticleMass(0, 2.5)
+    elif change == "chemistry":
+        source.chemical_states.remove_bonds([0])
+    elif change == "recipe":
+        model["report"]["forcefield"] = "other"
+    elif change == "topology":
+        next(model["topology"].residues()).name = "other"
+    else:
+        model["report"]["identity"] = {}
+    verification = msm.third_party.openmm.verify_parameterized_system(source, model)
+    assert verification["status"] != "verified"
+    before = puw.get_value(source.structures.coordinates, to_unit="nm").copy()
+
+    def forbid(*args, **kwargs):
+        pytest.fail("Changed construction reached the working System.")
+
+    monkeypatch.setattr(
+        msm.third_party.openmm, "build_system_with_fixed_particles", forbid
+    )
+    with pytest.raises(StructuralInconsistencyError, match=verification["reason"]):
+        msm.molecular_mechanics.potential_energy_minimization(
+            source,
+            method=method,
+            mobile_selection=[0],
+            prepared_model=model,
+            in_place=True,
+            return_report=True,
+            max_iterations=1,
+            platform="Reference",
+        )
+    np.testing.assert_array_equal(
+        puw.get_value(source.structures.coordinates, to_unit="nm"), before
     )

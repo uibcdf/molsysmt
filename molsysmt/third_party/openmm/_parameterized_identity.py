@@ -1,5 +1,7 @@
 """Capture the immediate prepared source and the exact OpenMM export separately."""
 
+from re import fullmatch
+
 import numpy as np
 
 from molsysmt import pyunitwizard as puw
@@ -9,14 +11,18 @@ from molsysmt._private.mechanical_identity import (
     coordinates_nm_sha256,
     json_sha256,
 )
+from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 
 from ._system_identity import system_sha256
 
 SCHEMA = "molsysmt.openmm_parameterization_identity@1"
-DIGESTS = (
+MODEL_SCHEMA = "molsysmt.openmm_parameterization@1"
+SOURCE_DIGESTS = (
     "chemistry_sha256",
     "source_coordinates_nm_sha256",
     "scope_sha256",
+)
+EXPORT_DIGESTS = (
     "coordinates_nm_sha256",
     "atom_map_sha256",
     "immediate_map_sha256",
@@ -24,6 +30,7 @@ DIGESTS = (
     "system_sha256",
     "recipe_sha256",
 )
+DIGESTS = SOURCE_DIGESTS + EXPORT_DIGESTS
 
 
 def _recipe(report):
@@ -100,13 +107,6 @@ def _coordinates(value, size):
 
 
 def fingerprint(source, model):
-    from openmm import System
-    from openmm.app import Topology
-
-    if not isinstance(model["system"], System) or not isinstance(
-        model["topology"], Topology
-    ):
-        raise TypeError("Missing OpenMM model.")
     report = model["report"]
     structure = report["structure_index"]
     state = report["chemical_state_index"]
@@ -120,7 +120,6 @@ def fingerprint(source, model):
         dtype=object, na_value=None
     )
     box = source.structures.get_box(structure_indices=[structure])
-    mapping = report["atom_map"]
     return dict(
         chemistry_sha256=chemistry_sha256(source, state),
         source_coordinates_nm_sha256=_coordinates(
@@ -136,6 +135,22 @@ def fingerprint(source, model):
                 box_nm=None if box is None else puw.get_value(box, to_unit="nm"),
             )
         ),
+        **export_fingerprint(model),
+    )
+
+
+def export_fingerprint(model):
+    """Identify the exported model independently of access to its native source."""
+    from openmm import System
+    from openmm.app import Topology
+
+    if not isinstance(model["system"], System) or not isinstance(
+        model["topology"], Topology
+    ):
+        raise TypeError("Missing OpenMM model.")
+    report = model["report"]
+    mapping = report["atom_map"]
+    return dict(
         coordinates_nm_sha256=_coordinates(
             model["coordinates"], model["system"].getNumParticles()
         ),
@@ -152,3 +167,77 @@ def fingerprint(source, model):
         system_sha256=system_sha256(model["system"]),
         recipe_sha256=_recipe(report),
     )
+
+
+def _finish(report, status, reason=None):
+    report.update(status=status, reason=reason)
+    return report
+
+
+def compare_parameterization(molecular_system, prepared_model):
+    """Check the export alone when the immediate prepared carrier is unavailable."""
+    export_only = molecular_system is None
+    report = dict(
+        schema="molsysmt.openmm_parameterization_verification@1",
+        structure_index=None,
+        chemical_state_index=None,
+        expected=None,
+        observed=None,
+        changed_fields=[],
+    )
+    metadata = prepared_model.get("report")
+    if not isinstance(metadata, dict):
+        return _finish(report, "unevaluated", "missing_report")
+    for field in ("structure_index", "chemical_state_index"):
+        if type(metadata.get(field)) is int and metadata[field] >= 0:
+            report[field] = metadata[field]
+    identity = metadata.get("identity")
+    if identity is None:
+        return _finish(report, "unevaluated", "missing_identity")
+    if (
+        not isinstance(identity, dict)
+        or type(identity.get("schema")) is not str
+        or identity["schema"] != SCHEMA
+        or any(
+            type(identity.get(k)) is not str
+            or fullmatch("[0-9a-f]{64}", identity[k]) is None
+            for k in DIGESTS
+        )
+    ):
+        return _finish(report, "unevaluated", "invalid_identity")
+    report["expected"] = {k: identity[k] for k in DIGESTS}
+    try:
+        if export_only and (
+            report["structure_index"] is None
+            or report["chemical_state_index"] is None
+            or report["chemical_state_index"]
+            != prepared_model["topology"]._molsysmt_chemical_state_index
+        ):
+            return _finish(report, "unevaluated", "invalid_export_scope")
+        observed = (
+            export_fingerprint(prepared_model)
+            if export_only
+            else fingerprint(molecular_system, prepared_model)
+        )
+    except (
+        ArgumentError,
+        StructuralInconsistencyError,
+        IndexError,
+        KeyError,
+        TypeError,
+        ValueError,
+        AttributeError,
+        OverflowError,
+    ):
+        return _finish(report, "unevaluated", "invalid_source_or_model")
+    report["observed"] = observed
+    fields = EXPORT_DIGESTS if export_only else DIGESTS
+    changed = [k for k in fields if identity[k] != observed[k]]
+    report["changed_fields"] = changed
+    if changed:
+        return _finish(
+            report, "mismatch", "changed_" + changed[0].removesuffix("_sha256")
+        )
+    if export_only:
+        return _finish(report, "partial", "prepared_source_unavailable")
+    return _finish(report, "verified")

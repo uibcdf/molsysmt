@@ -318,6 +318,35 @@ The record confirms template loading. For a
 {ref}`mapped parameterization <Tutorial_Verify_parameterized_system>`
 keep the exact System, atom correspondence and report with the coordinates.
 
+(Cookbook_Check_Local_Parameterization)=
+## Checking a local minimization against its model
+
+To relax a selected region while keeping its surroundings fixed, save
+the prepared source with the model. Here the same prepared MolSys goes
+to the builder and the minimizer. One iteration exercises the check.
+
+```python
+import molsysmt as msm
+
+source = msm.build.build_peptide("AceAlaNme")
+model = msm.third_party.openmm.build_parameterized_system(
+    source, {}, constraints=None, rigid_water=False,
+)
+trial, operation = msm.molecular_mechanics.potential_energy_minimization(
+    source, mobile_selection=[0, 1], prepared_model=model, platform="Reference",
+    max_iterations=1, return_report=True, return_recorda=True,
+)
+check = trial["report"]["parameterization_check"]
+assert check["status"] == "verified" and not check["unchecked_fields"]
+assert check["observed"]["system_sha256"] == model["report"]["identity"]["system_sha256"]
+assert operation.operations[0]["outputs"]["parameterization_check"] == check
+print(trial["report"]["stop_reason"], trial["report"]["converged"])
+```
+
+The check describes the inputs at the start of minimization. Assess the
+returned geometry and convergence separately. If you only have the
+precursor, inspect the {ref}`limits of the comparison <Tutorial_Local_Parameterization_Check>`.
+
 ## Capturing an OpenMM state
 
 Convert a live {ref}`Context <Tutorial_Form_openmm_Context>` or

@@ -1,22 +1,14 @@
 """Check a mapped parameterization against its construction evidence."""
 
-from re import fullmatch
-
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
+from molsysmt._private.smonitor import ArgumentError
 from molsysmt._recorda import record_execution, recorded_call
 
-from ._parameterized_identity import DIGESTS, SCHEMA, fingerprint
+from ._parameterized_identity import compare_parameterization
 
 _CALLER = "molsysmt.third_party.openmm.verify_parameterized_system"
-
-
-def _finish(report, status, reason=None):
-    report.update(status=status, reason=reason)
-    record_execution("parameterization_verification", **report)
-    return report
 
 
 @recorded_call(_CALLER, "molecular_mechanics")
@@ -89,53 +81,6 @@ def verify_parameterized_system(
         raise ArgumentError("molecular_system", caller=_CALLER)
     if not isinstance(prepared_model, dict):
         raise ArgumentError("prepared_model", caller=_CALLER)
-    report = dict(
-        schema="molsysmt.openmm_parameterization_verification@1",
-        structure_index=None,
-        chemical_state_index=None,
-        expected=None,
-        observed=None,
-        changed_fields=[],
-    )
-    metadata = prepared_model.get("report")
-    if not isinstance(metadata, dict):
-        return _finish(report, "unevaluated", "missing_report")
-    for field in ("structure_index", "chemical_state_index"):
-        if type(metadata.get(field)) is int and metadata[field] >= 0:
-            report[field] = metadata[field]
-    identity = metadata.get("identity")
-    if identity is None:
-        return _finish(report, "unevaluated", "missing_identity")
-    if (
-        not isinstance(identity, dict)
-        or type(identity.get("schema")) is not str
-        or identity["schema"] != SCHEMA
-        or any(
-            type(identity.get(k)) is not str
-            or fullmatch("[0-9a-f]{64}", identity[k]) is None
-            for k in DIGESTS
-        )
-    ):
-        return _finish(report, "unevaluated", "invalid_identity")
-    report["expected"] = {k: identity[k] for k in DIGESTS}
-    try:
-        observed = fingerprint(molecular_system, prepared_model)
-    except (
-        ArgumentError,
-        StructuralInconsistencyError,
-        IndexError,
-        KeyError,
-        TypeError,
-        ValueError,
-        AttributeError,
-        OverflowError,
-    ):
-        return _finish(report, "unevaluated", "invalid_source_or_model")
-    report["observed"] = observed
-    changed = [k for k in DIGESTS if identity[k] != observed[k]]
-    report["changed_fields"] = changed
-    if changed:
-        return _finish(
-            report, "mismatch", "changed_" + changed[0].removesuffix("_sha256")
-        )
-    return _finish(report, "verified")
+    report = compare_parameterization(molecular_system, prepared_model)
+    record_execution("parameterization_verification", **report)
+    return report

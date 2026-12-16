@@ -57,8 +57,11 @@ writing for [#760](https://git.uibcdf.org/MolI/molsysmt/issues/760).
 The native resource methods use the public registry for
 [#761](https://git.uibcdf.org/MolI/molsysmt/issues/761). The
 [regression tests](../tests/native/test_molecular_mechanics_parameters.py)
-cover both fixes and the limits of dictionary persistence. The private
-adapter for verified OpenMM models remains proposed. Existing AMBER
+cover both fixes and the limits of dictionary persistence. The
+[mapped OpenMM adapter](development_plan_0_24_0.md#local-model-evidence)
+now checks construction digests before local minimization. Review older
+calculations that could have used a modified System with an unchanged
+map. A precursor alone allows only a partial check. Existing AMBER
 imports remain in place.
 
 For [#763](https://git.uibcdf.org/MolI/molsysmt/issues/763), separate

@@ -498,6 +498,16 @@ cover fewer atoms for {func}`molsysmt.molecular_mechanics.export_amber_coordinat
 That operation returns the coordinates decoded from the new file in
 particle order. Save the map with the file to recover carrier indices.
 
+## Verifying parameterization
+
+A prepared native MolSys and its exported System supply different
+evidence. The native carrier binds the selected chemistry, atom labels,
+source coordinates and structure association. The exported System binds
+the actual engine parameters. During {ref}`local minimization <Tutorial_Local_Parameterization_Check>`,
+a precursor missing the added hydrogens supports only a partial check.
+Preserve the prepared carrier and original construction report for
+full verification.
+
 ## Observing minimization
 
 The {ref}`OpenMM L-BFGS minimizer <Tutorial_Potential_energy_minimization>`

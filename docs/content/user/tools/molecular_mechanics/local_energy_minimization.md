@@ -45,6 +45,37 @@ copies an OpenMM System and sets the selected masses to zero. For supported
 centroid terms it preserves the original mass weights in the copy. A
 harmonic pin has finite stiffness and can move under an opposing force.
 
+(Tutorial_Local_Parameterization_Check)=
+## Checking a prepared model
+
+A particle mass or charge can change while every atom name and position
+stays the same. For a model from
+{func}`molsysmt.third_party.openmm.build_parameterized_system`, local
+L-BFGS and FIRE compare the available construction evidence before
+creating the working System. A changed digest or an invalid identity
+record stops the operation before coordinate writeback.
+
+Read `result["report"]["parameterization_check"]` to find the selected
+map, the observed SHA-256 values and any unchecked fields.
+
+| Input | Status | What you can establish |
+| --- | --- | --- |
+| Prepared MolSys on `atom_map` | `verified` | Agreement with all nine construction digests, including native chemistry, source positions and selected scope. |
+| Earlier carrier on `source_atom_map` | `partial` | Agreement for the six export digests, including positions of generated particles. The prepared carrier is missing. |
+| Legacy builder result without an identity entry | `unevaluated` | The map and coordinate checks still run. Rebuild with the trusted recipe to obtain construction evidence. |
+
+For example, a structure before hydrogen addition cannot establish the
+chemical assignments of the hydrogenated source. The local operation
+checks the retained atom correspondence and the exported model. Keep the
+original hydrogen addition map separately. It lies outside the builder's
+immediate identity. For a complete check use the prepared structure as
+shown in {ref}`the cookbook <Cookbook_Check_Local_Parameterization>`.
+
+Keep the trusted record separately. A replacement of both a model and
+its record can escape comparison. A custom explicitly mapped System
+without a builder record has its own correspondence checks and receives
+no builder verification claim.
+
 ## Minimizing an imported AMBER complex
 
 For a nonperiodic MolSys with one structure, pass the full OBC2/ACE

@@ -69,6 +69,10 @@ geometry or parameter changes. A matching record establishes continuity
 with the trusted build. It cannot authenticate a jointly replaced model
 and record or decide whether a force field is appropriate.
 
+For {ref}`local minimization <Tutorial_Local_Parameterization_Check>`,
+give the operation the prepared carrier to check all nine fields.
+A precursor can support only a partial comparison.
+
 ### Setting the reaction field
 
 For a mapped system with one standard OpenMM `NonbondedForce`, use

@@ -53,12 +53,10 @@ def _mapping(model, n):
     from openmm.app import Topology
 
     from molsysmt.element.atom import compose_atom_maps
+    from molsysmt.third_party.openmm._parameterized_identity import MODEL_SCHEMA
 
     metadata = model.get("report")
-    if (
-        not isinstance(metadata, dict)
-        or metadata.get("schema") != "molsysmt.openmm_parameterization@1"
-    ):
+    if not isinstance(metadata, dict) or metadata.get("schema") != MODEL_SCHEMA:
         raise ArgumentError(
             "model",
             caller=_CALLER,

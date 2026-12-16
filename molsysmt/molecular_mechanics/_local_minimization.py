@@ -39,114 +39,8 @@ def _mobile_atoms(source, selection):
     return atoms
 
 
-def _mapped_positions(source, model, mobile, coordinates):
-    from openmm import System
-
-    from molsysmt.element.atom import compose_atom_maps
-
-    try:
-        system = model["system"]
-        metadata = model["report"]
-        if not isinstance(system, System):
-            raise TypeError("The prepared model requires an OpenMM System.")
-        maps = [
-            compose_atom_maps([metadata[name]])
-            for name in ("atom_map", "source_atom_map")
-            if metadata.get(name) is not None
-        ]
-        if not maps:
-            raise KeyError("atom_map")
-        positions = np.asarray(puw.get_value(model["coordinates"], to_unit="nm"))
-    except (KeyError, AttributeError, TypeError, ValueError) as error:
-        raise ArgumentError("prepared_model", caller=_CALLER, cause=error) from error
-
-    particles = system.getNumParticles()
-    if positions.shape == (1, particles, 3):
-        positions = positions[0]
-    topology = source.topology.atoms
-    ids = topology["atom_id"].to_numpy()
-    names = topology["atom_name"].to_numpy()
-    candidates = [
-        atom_map
-        for atom_map in maps
-        if atom_map["n_source_atoms"] == len(topology)
-        and atom_map["n_output_atoms"] == particles
-        and np.array_equal(atom_map.get("source_atom_ids"), ids)
-        and (
-            "source_atom_names" not in atom_map
-            or np.array_equal(atom_map["source_atom_names"], names)
-        )
-        and not np.any(atom_map["source_atom_status"] == "merged")
-    ]
-    if (
-        not candidates
-        or positions.shape != (particles, 3)
-        or not np.isfinite(positions).all()
-    ):
-        raise StructuralInconsistencyError(
-            reason="The prepared particle model does not match the source atom axis.",
-            caller=_CALLER,
-        )
-
-    # Accept equivalent unit encodings within floating point roundoff and send
-    # the source values themselves to the context.
-    epsilon = 8 * np.finfo(float).eps
-    forward_key = "source_to_output_atom_indices"
-    matches = []
-    for candidate in candidates:
-        forward = candidate[forward_key]
-        retained = forward >= 0
-        if retained.any() and np.allclose(
-            positions[forward[retained]],
-            coordinates[retained],
-            atol=epsilon,
-            rtol=epsilon,
-        ):
-            matches.append(candidate)
-    if not matches:
-        raise StructuralInconsistencyError(
-            reason="The prepared particle positions do not match the source structure.",
-            caller=_CALLER,
-        )
-    atom_map = matches[0]
-    forward = atom_map[forward_key]
-    if any(not np.array_equal(forward, match[forward_key]) for match in matches[1:]):
-        raise StructuralInconsistencyError(
-            reason="The prepared model has conflicting maps for the source structure.",
-            caller=_CALLER,
-        )
-    if np.any(forward[mobile] < 0):
-        raise StructuralInconsistencyError(
-            reason="The prepared model does not represent every mobile atom.",
-            caller=_CALLER,
-        )
-    retained = forward >= 0
-    if not retained.all():
-        if (
-            source.chemical_states is None
-            or source.chemical_states.n_chemical_states != 1
-        ):
-            raise StructuralInconsistencyError(
-                reason="An omitted atom requires a single source chemical state to verify bonds.",
-                caller=_CALLER,
-            )
-        bonds = source.chemical_states.get_bonds()[
-            ["atom1_index", "atom2_index"]
-        ].to_numpy(dtype=int)
-        endpoints = retained[bonds]
-        if np.any(endpoints[:, 0] != endpoints[:, 1]):
-            raise StructuralInconsistencyError(
-                reason="The prepared particle model cuts a source covalent bond.",
-                caller=_CALLER,
-            )
-    positions = np.array(positions, dtype=float, copy=True)
-    positions[forward[retained]] = coordinates[retained]
-    return system, atom_map, positions
-
-
 def verify_relaxed_pose(target, report):
     """Check the actual native writeback against the verified engine result."""
-
     facts = report["solvent_relaxation"]
     xyz = puw.get_value(target.structures.get_coordinates(), to_unit="nm")
     box = puw.get_value(target.structures.box, to_unit="nm")
@@ -268,6 +162,7 @@ def local_minimize(
         isinstance(metadata, dict)
         and metadata.get("schema") in (PROFILE, POLAR_PROFILE)
     ) or ("source_filename" in model and "atom_map" in model)
+    construction_check = None
     if model_inputs is not None:
         from molsysmt.third_party.openmm._solvated_minimization import (
             prepare_solvent_relaxation,
@@ -293,8 +188,10 @@ def local_minimize(
         )
         system, atom_map = model["system"], model["atom_map"]
     else:
-        system, atom_map, positions = _mapped_positions(
-            source, model, mobile, coordinates
+        from molsysmt.third_party.openmm._local_model import mapped_positions
+
+        system, atom_map, positions, construction_check = mapped_positions(
+            source, model, mobile, coordinates, _CALLER
         )
     forward = atom_map["source_to_output_atom_indices"]
     mobile_particles = forward[mobile]
@@ -380,9 +277,13 @@ def local_minimize(
         physical_model=inspect_system(system),
         active_force_groups=groups,
     )
-    if model_inputs is not None:
+    if model_inputs is not None or construction_check is not None:
         from copy import deepcopy
 
+        report["parameterization"] = deepcopy(report["parameterization"])
+    if construction_check is not None:
+        report["parameterization_check"] = construction_check
+    if model_inputs is not None:
         tolerance = context.getIntegrator().getConstraintTolerance()
         error = report["final_constraint_error"]
         if (
@@ -408,7 +309,6 @@ def local_minimize(
             final_mobile_physical_force_rms_kj_mol_nm=rms,
         )
         report.update(
-            parameterization=deepcopy(report["parameterization"]),
             solvent_relaxation=relaxation,
             dry_atom_map=dry_map,
             fixed_atom_indices=fixed.copy(),
@@ -432,9 +332,12 @@ def local_minimize(
         from molsysmt._private.atom_maps import map_sha256
         from molsysmt.third_party.openmm._system_identity import system_sha256
 
+        checked = construction_check["observed"] if construction_check else {}
+        if construction_check is not None:
+            record_execution("parameterization_check", **construction_check)
         record_execution(
             "local_model",
-            system_sha256=system_sha256(system),
+            system_sha256=checked.get("system_sha256") or system_sha256(system),
             atom_map_sha256=map_sha256(atom_map),
             initial_positions_nm_sha256=coordinates_nm_sha256(positions),
             final_positions_nm_sha256=coordinates_nm_sha256(after),

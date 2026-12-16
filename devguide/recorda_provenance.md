@@ -254,6 +254,16 @@ callback policy, retained indices, omissions and final budget projection.
 Keep the returned unit-bearing array separately. The [callback controls](../tests/molecular_mechanics/potential_energy_minimization/test_callback_positions.py)
 reopen the journal and compare the coordinates against OpenMM.
 
+For mapped OpenMM builder inputs, inspect
+`view.operations[0]["outputs"]["parameterization_check"]`. The minimizer
+owns this comparison. The journal identifies the chosen map, observed
+digests and unchecked fields. `verified` covers all nine fields.
+`partial` covers only the six export fields when the caller supplied a
+precursor. The upstream map remains outside the trusted record.
+`unevaluated` marks legacy models without an identity entry. The
+[local checks](../tests/molecular_mechanics/potential_energy_minimization/test_local_minimization.py)
+reopen the journal on both axes and compare it to the native report.
+
 For [fixed-solute relaxation](development_plan_0_24_0.md#bounded-solvent-relaxation),
 inspect `view.operations[0]["outputs"]["solvent_relaxation"]`. This entry
 binds the verified initial coordinates to the returned wet pose and

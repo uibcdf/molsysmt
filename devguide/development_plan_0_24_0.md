@@ -614,8 +614,10 @@ different atom axes and lifetimes.
 [Local minimization](../molsysmt/molecular_mechanics/_local_minimization.py)
 checks the periodic profile with both dry inputs before using wet particle
 order. For other models it recognizes dry imports partly by keys or
-searches the report for an applicable map. Keep these checks separate.
-Matching atom counts alone would accept a wrong permutation.
+delegates to the [mapped OpenMM adapter](../molsysmt/third_party/openmm/_local_model.py).
+Check the [scope of verification](#local-model-evidence) separately for
+the prepared carrier and a precursor. Matching atom counts alone would
+accept a wrong permutation.
 
 ### Native mechanics interoperation
 
@@ -929,6 +931,68 @@ in its first line. Two fresh writes produced four differences, all
 references to the changed topology file. Keep the entire file in the
 hash, including that line.
 
+### Local model evidence
+
+On `3685b7072`, changing one particle mass by 1 Da in a prepared System
+gave `changed_fields=["system_sha256"]` in the public verifier. Local
+L-BFGS accepted the same model and reached the iteration budget. A
+mass change alone need not alter the potential. It demonstrates that
+the former path compared the coordinates and correspondence without
+checking continuity of the compiled System.
+
+The [mapped adapter](../molsysmt/third_party/openmm/_local_model.py)
+now calls the [same private comparison](../molsysmt/third_party/openmm/_parameterized_identity.py)
+as the public verifier before making the working System. The
+[regression tests](../tests/molecular_mechanics/potential_energy_minimization/test_local_minimization.py)
+exercise both local optimizers. They fail if a modified mass, bond,
+recipe, topology label or invalid identity reaches the working copy.
+The two input roles differ in what a calculation can verify.
+
+| Selected correspondence | Available comparison | Remaining limit |
+| --- | --- | --- |
+| `atom_map` from the prepared carrier | All nine digests | Trust the original construction record independently. |
+| `source_atom_map` from a precursor | Six export digests including the immediate map, full particle positions and System | Native chemistry, source coordinates and scope require the prepared carrier. Validate the upstream map with its own producer. |
+
+Moving only a generated H changes the particle digest even when the
+precursor coordinates still match. This case must stop before optimization.
+[Recorda](recorda_provenance.md) records the comparison in the minimization
+operation. The standalone verifier still requires the prepared carrier.
+
+The [0.24.0 builder](https://git.uibcdf.org/MolI/molsysmt/src/tag/0.24.0/molsysmt/third_party/openmm/build_parameterized_system.py)
+already produced `openmm_parameterization@1` without `identity`.
+Preserve its explicit mapping route with status `unevaluated`. An absent
+entry cannot establish whether the model is old or someone removed its
+record. Require `verified` and a separately trusted identity before
+treating the result as a replay of the complete preparation. An invalid
+entry that is present stops the calculation.
+
+On 16 December, the comparison against `3685b7072` reproduced the
+original acceptance of the changed mass and the new refusal with
+`StructuralInconsistencyError`. With the original mass, all 43 fields
+still agreed after the local checks. The following selection passed
+285 tests on Linux in `MolI_dev@3.14`. All 129 warnings came from
+the dry OBC2 parameter warning in the AMBER reader. The selection
+overlaps the [solvent controls](#bounded-solvent-relaxation).
+
+```bash
+python -m pytest --receptor=llm --tb=short \
+    tests/_private/test_mechanical_identity.py \
+    tests/molecular_mechanics/test_import_amber_model.py \
+    tests/molecular_mechanics/test_solvated_amber_model.py \
+    tests/molecular_mechanics/test_non_bonded_pair_parameters.py \
+    tests/molecular_mechanics/test_non_bonded_partition_energies.py \
+    tests/molecular_mechanics/test_native_non_bonded_pairs.py \
+    tests/third_party/openmm/test_verify_parameterized_system.py \
+    tests/third_party/openmm/test_parameterized_particle_order.py \
+    tests/form/file_prmtop/test_openmm_reader_selection.py \
+    tests/molecular_mechanics/potential_energy_minimization \
+    tests/third_party/openmm/test_build_system_with_fixed_particles.py \
+    tests/third_party/openmm/test_build_parameterized_system.py \
+    tests/_private/argdigest/test_mechanics_digesters.py \
+    tests/molecular_mechanics/test_platform_contract.py \
+    tests/third_party/openmm/test_rigid_water.py
+```
+
 ### Migration order and acceptance
 
 Keeping all current paths minimizes immediate consumer work but leaves
@@ -948,15 +1012,13 @@ producer at the OpenMM boundary first, then expose its operations there.
    registry. Only `to_openmm_ForceField` needs OpenMM to load templates.
    The [native controls](../tests/native/test_molecular_mechanics_parameters.py)
    exercise a missing engine, real TIP3P construction and Recorda readback.
-2. **Extend private verification to each engine producer.** The first
-   [adapter](../molsysmt/third_party/openmm/_solvated_minimization.py)
-   covers the periodic AMBER profile. Check each other producer before exposing the
-   prepared source, positions, periodic box, particle correspondence and
-   an independent working System to a calculation. Preserve earlier maps
-   separately. Reject unsupported or ambiguous profiles before execution.
-   Preserve previously accepted explicitly mapped local inputs.
-   Avoid another public model container
-   until two providers demonstrate a common representation.
+2. **Extend private verification to each engine producer.** The
+   [periodic adapter](../molsysmt/third_party/openmm/_solvated_minimization.py)
+   and [mapped XML checks](#local-model-evidence) now cover local minimization.
+   Review dry AMBER dispatch and the independent pair and partition
+   query contracts next. Preserve explicitly mapped local inputs and
+   earlier maps separately. Avoid another public model container until
+   two providers demonstrate a common representation.
 3. **Shared encodings in use.** The [OpenMM bridge](../molsysmt/third_party/openmm/_system_identity.py)
    hashes exact System XML. [Atom maps](../molsysmt/_private/atom_maps.py)
    use the v1 source size and ordered reverse indices with the original
