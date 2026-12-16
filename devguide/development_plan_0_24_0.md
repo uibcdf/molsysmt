@@ -776,7 +776,7 @@ operation specific to that bridge. AMBER names alone do not decide ownership.
 | Original export in `molecular_mechanics` | Proposed home | Reason and work required |
 | --- | --- | --- |
 | `get_potential_energy` | Keep | The result is energy. Isolate provider-specific force groups and platform checks. |
-| `get_non_bonded_potential_energy` | Keep | A selection-based measurement. Delegate OpenMM force manipulation behind the public operation and preserve the declared periodic method. |
+| `get_non_bonded_potential_energy` | Keep | The [live calculation](#live-nonbonded-energy) uses the current box and global parameters. One OpenMM adapter applies all subset masks. |
 | `get_forces` | Keep | Preserve selection order, structure axes, vector or magnitude and units. |
 | `get_degrees_of_freedom` | Keep | The definition is physical. Isolate OpenMM mass, constraint, virtual-site and centre-of-mass inspection. |
 | `get_engine_forcefield` | Keep | A resource-name lookup across OpenMM and LEaP. Neither engine needs to be loaded to look up names. |
@@ -1073,6 +1073,59 @@ and the outputs of their owning Recorda operations agreed after reopening.
 The partition operation no longer calls the public pair query. Check
 the nested operation count separately from the scientific results.
 
+### Live nonbonded energy
+
+On 16 December the maintainer selected the [current stable OpenMM
+release](https://github.com/openmm/openmm/releases/tag/8.6.1) as the
+development reference. The optional dependency starts at 8.6.1. Use
+the [dependency audit](dependency_contract_audit.md) when revising that
+reference. This choice records the tested release. It makes no claim
+about the earliest version implementing individual methods.
+
+**Reproduced on `8352c972c`.** On OpenMM Reference, place charges +1 and
+−1 e at 0.5 nm with no Lennard-Jones interaction. Give the first particle
+a +1 e offset controlled by a global parameter. Set its default to zero
+and its live value to one. The engine gave −555.74183058 kJ/mol. The
+internal, crossed and partitioned selections returned −277.87091529
+kJ/mol. A charge-product offset on an exception gave the same discrepancy.
+The working Context inherited the default. Masking only the base terms
+also leaves the offsets of omitted particles or exceptions active.
+
+The [public query](../molsysmt/molecular_mechanics/get_non_bonded_potential_energy.py)
+owns selection rules, result shape and units. The [OpenMM calculation](../molsysmt/third_party/openmm/_masked_non_bonded.py)
+uses a private System and copies positions, box and global parameters
+from one State. For each subset it updates changed particles and incident
+exceptions together with their offsets. A zero base charge product and
+epsilon can still describe an active exception when it has offsets.
+The [engine update contract](https://github.com/openmm/openmm/blob/8.6.1/openmmapi/include/openmm/NonbondedForce.h)
+preserves particle identities, exception endpoints and offset targets.
+
+The [live controls](../tests/molecular_mechanics/get_non_bonded_potential_energy/test_get_non_bonded_potential_energy.py)
+compare an isolated pair against the original Context at two parameter
+values on Reference and CPU. They cover a particle offset, an exception
+activated solely by its offset and a pure Lennard-Jones exception.
+Repeated rows and an inert third particle test both restoration and
+removal. The original System XML, coordinates, global value and energy
+must remain unchanged. The mapped partition report still declines
+offsets. A live scalar or matrix has no separate Recorda receipt yet.
+Keep global values with the result until the query capture review.
+
+The combined Linux run in `MolI_dev@3.14` passed 531 tests on 16 December
+with OpenMM 8.6.1. This selection overlaps the nonbonded checks above.
+It covers the two viewer consumers and three public doctests. GPU
+platforms and the full project suite remain outside this result.
+
+```bash
+python -m pytest --receptor=llm --tb=short --doctest-modules \
+    tests/molecular_mechanics/test_{non_bonded_pair_parameters,non_bonded_partition_energies,native_non_bonded_pairs,platform_contract}.py \
+    tests/molecular_mechanics/{get_non_bonded_potential_energy,get_potential_energy} \
+    tests/_private/{test_mechanical_identity,argdigest/test_mechanics_digesters}.py \
+    tests/native/test_{particle_parameters,bonded_terms,particle_geometry}.py \
+    tests/third_party/openmm/test_{build_parameterized_system,verify_parameterized_system,parameterized_particle_order}.py \
+    tests/molsysviewer_molsysmt/test_{molecular_mechanics_tools,nonbonded_energy_tools}.py \
+    molsysmt/molecular_mechanics/get_non_bonded_{pair_parameters,partition_energies,potential_energy}.py
+```
+
 ### Migration order and acceptance
 
 Keeping all current paths minimizes immediate consumer work but leaves
@@ -1096,9 +1149,9 @@ producer at the OpenMM boundary first, then expose its operations there.
    [periodic adapter](../molsysmt/third_party/openmm/_solvated_minimization.py)
    and [mapped XML checks](#local-model-evidence) now share the local
    preparation route with dry AMBER. The [nonbonded queries](#nonbonded-queries)
-   share the force reader. Next, review the live Context energy routes
-   against their own selection and mutation contracts before sharing any
-   of the fixed-geometry calculation. Preserve explicitly mapped local inputs and
+   and [live energy](#live-nonbonded-energy) share parameter readers.
+   Keep the live selection rules separate from the stricter prepared axes.
+   Preserve explicitly mapped local inputs and
    earlier maps separately. Avoid another public model container until
    two providers demonstrate a common representation.
 3. **Shared encodings in use.** The [OpenMM bridge](../molsysmt/third_party/openmm/_system_identity.py)

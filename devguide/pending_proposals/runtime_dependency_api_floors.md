@@ -428,6 +428,16 @@ exact artifacts/import origins, runtime ABI/API values and real calculations;
 a demonstrated mismatch can justify a precise restriction. The bridge is not
 rebuilt or bypassed by this metadata disposition.
 
+## OpenMM reference for live nonbonded energy — 2026-12-16
+
+The maintainer selected [OpenMM 8.6.1](https://github.com/openmm/openmm/releases/tag/8.6.1)
+as the current reference for [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
+The optional requirement in [pyproject.toml](../../pyproject.toml) and
+the development, test and public ArgDigest environments now use
+`openmm>=8.6.1`. [Live nonbonded energy](../development_plan_0_24_0.md#live-nonbonded-energy)
+requires updating particle and exception offsets in a working Context.
+The earlier receiving below records historical coverage.
+
 ## OpenMM receiving and optional-boundary repairs — 2026-11-06
 
 Optional `openmm>=8.2.0` is grounded in the native exporter's unconditional

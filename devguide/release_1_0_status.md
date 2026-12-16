@@ -64,6 +64,13 @@ calculations that could have used a modified System with an unchanged
 map. A precursor alone allows only a partial check. Existing AMBER
 imports remain in place.
 
+Review earlier [live nonbonded energies](development_plan_0_24_0.md#live-nonbonded-energy)
+computed with OpenMM particle or exception offsets. The copied Context
+could use a default global value or keep offsets on masked terms. Repeat
+affected calculations with the original global values, positions and box.
+The [controls](../tests/molecular_mechanics/get_non_bonded_potential_energy/test_get_non_bonded_potential_energy.py)
+cover OpenMM 8.6.1 Reference and CPU. Accelerator qualification remains open.
+
 For [#763](https://git.uibcdf.org/MolI/molsysmt/issues/763), separate
 mechanics settings now reach OpenMM construction. The
 [controls](../tests/basic/convert/mult_to_one/test_composed_openmm_settings.py)

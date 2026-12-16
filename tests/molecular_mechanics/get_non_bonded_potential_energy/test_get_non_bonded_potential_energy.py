@@ -331,6 +331,68 @@ def test_unsupported_nonbonded_force_counts_are_explicit(count):
     assert openmm.XmlSerializer.serialize(system) == before
 
 
+@pytest.mark.parametrize("platform", ["Reference", "CPU"])
+@pytest.mark.parametrize("target", ["particle", "exception", "lj_only"])
+def test_live_offsets_follow_each_subset_without_mutating_the_context(platform, target):
+    system = openmm.System()
+    force = openmm.NonbondedForce()
+    force.setForceGroup(3)
+    for q, sigma, epsilon in [(1, 0.24, 0.15), (-1, 0.3, 0.18), (0, 0.3, 0)]:
+        system.addParticle(12)
+        force.addParticle(q, sigma, epsilon)
+    force.addGlobalParameter("scale", 0.25)
+    if target == "particle":
+        force.addParticleParameterOffset("scale", 0, 1, 0.04, 0.25)
+    elif target == "exception":
+        # Only the live offset activates this otherwise excluded exception.
+        index = force.addException(0, 1, 0, 0.35, 0)
+        force.addExceptionParameterOffset("scale", index, -1, 0.05, 0.3)
+    else:
+        force.addException(0, 1, 0, 0.35, 2)
+    system.addForce(force)
+    context = openmm.Context(
+        system,
+        openmm.VerletIntegrator(0.001),
+        openmm.Platform.getPlatformByName(platform),
+    )
+    xyz = np.array([[0, 0, 0], [0.5, 0, 0], [0, 1, 0]])
+    context.setPositions(xyz * openmm.unit.nanometer)
+    before = openmm.XmlSerializer.serialize(system)
+    energy = msm.molecular_mechanics.get_non_bonded_potential_energy
+    for scale in (1.0, 0.5):
+        context.setParameter("scale", scale)
+        # Particle 2 is inert, so the live engine total isolates exactly (0, 1).
+        expected = (
+            context.getState(getEnergy=True)
+            .getPotentialEnergy()
+            .value_in_unit(openmm.unit.kilojoule_per_mole)
+        )
+        assert abs(expected) > 0.1
+        for left, right, reference in [
+            ([0, 1], None, expected),
+            ([0], [1], expected),
+            ([[0], [2], [0]], [1], [[expected], [0.0], [expected]]),
+            ([1, 2], None, 0.0),
+        ]:
+            result = energy(context, selection=left, selection_2=right)
+            np.testing.assert_allclose(
+                puw.get_value(result, to_unit="kJ/mol"),
+                reference,
+                atol=1e-10,
+                rtol=1e-7,
+            )
+        assert context.getParameter("scale") == scale
+        state = context.getState(getEnergy=True, getPositions=True)
+        assert (
+            state.getPotentialEnergy().value_in_unit(openmm.unit.kilojoule_per_mole)
+            == expected
+        )
+        np.testing.assert_array_equal(
+            state.getPositions(asNumpy=True).value_in_unit(openmm.unit.nanometer), xyz
+        )
+        assert openmm.XmlSerializer.serialize(system) == before
+
+
 def test_periodic_context_keeps_its_current_box_instead_of_system_defaults():
     system = openmm.System()
     force = openmm.NonbondedForce()

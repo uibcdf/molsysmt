@@ -14,7 +14,7 @@ dependencies:
 - networkx >=3.3
 - tqdm >=4.65.0
 - matplotlib >=3.8.4
-- openmm>=8.2.0
+- openmm>=8.6.1
 - pdbfixer>=1.11
 # Supplies the supported PyTraj build as well as the AmberTools executables.
 - ambertools

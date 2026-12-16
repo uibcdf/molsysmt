@@ -61,8 +61,8 @@ soft = [
   "mdtraj>=1.11.0",
   # MDTraj's transitive parser regression; keep Python 3.11 support (#484).
   "pyparsing!=3.3.3",
-  # Native atom exports pass formalCharge, including unknown values (#524).
-  "openmm>=8.2.0",
+  # Reference for live particle and exception offset updates (#762).
+  "openmm>=8.6.1",
   # Public NumPy 2 builds and controlled topology guessing are available in 2.8 (#524).
   "MDAnalysis>=2.8.0",
   # Coordinate export/CIP use Conformer.SetPositions, available since 2024.03.4 (#524).

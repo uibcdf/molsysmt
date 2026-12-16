@@ -808,6 +808,11 @@ checks the prepared source and current export against the builder's record.
 Separate chemistry and position digests let replicas share a chemical
 identity while carrying different positions.
 
+An OpenMM Context can also change a global parameter at fixed coordinates.
+{func}`molsysmt.molecular_mechanics.get_non_bonded_potential_energy`
+uses the live values for particle and exception offsets. A saved native
+structure alone cannot reconstruct those settings.
+
 For a single prepared structure, experimental FIRE in
 {func}`molsysmt.molecular_mechanics.potential_energy_minimization` maps
 mobile forces and positions back to native atoms. The optimizer uses

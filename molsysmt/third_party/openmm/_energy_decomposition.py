@@ -56,6 +56,13 @@ def _independent_context(context, forces, snapshot, openmm):
         force.setForceGroup(index)
         if isinstance(force, openmm.NonbondedForce):
             force.setReciprocalSpaceForceGroup(-1)
+    return context_from_snapshot(context, system, snapshot)
+
+
+def context_from_snapshot(context, system, snapshot):
+    """Use the source platform, execution properties and current State."""
+    import openmm
+
     platform = context.getPlatform()
     properties = {
         name: platform.getPropertyValue(context, name)

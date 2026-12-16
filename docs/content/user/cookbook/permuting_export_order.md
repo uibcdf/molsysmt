@@ -110,6 +110,28 @@ atom map. Only the energy calculation also needs the particle positions.
 Keep the two reports separately when you need both the model-wide
 exceptions and the pairs crossing your selections.
 
+You can check the crossed total with a live OpenMM Context. Map each
+selection to particle indices and keep the same coordinates and force
+settings. If you later change a global parameter, the Context query
+uses its current value.
+
+```python
+import openmm
+
+context = openmm.Context(
+    model["system"], openmm.VerletIntegrator(0.001),
+    openmm.Platform.getPlatformByName("Reference"),
+)
+context.setPositions(positions[0] * openmm.unit.nanometer)
+energy = msm.molecular_mechanics.get_non_bonded_potential_energy(
+    context, selection=to_particle[[0, 1]], selection_2=to_particle[[2, 3]],
+)
+np.testing.assert_allclose(
+    msm.pyunitwizard.get_value(energy, to_unit="kJ/mol"),
+    cross["totals"]["total_kj_mol"], atol=1e-5, rtol=1e-9,
+)
+```
+
 For coordinates read from an OpenMM State with shape `(n_particles, 3)`,
 use `particle_positions[to_particle, :]`. The mapped minimizer performs
 this projection itself. A short optimization illustrates writeback without
