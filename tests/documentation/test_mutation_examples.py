@@ -1,4 +1,4 @@
-"""Execute each course mutation block against a local molecular system."""
+"""Execute the course repair and mutation blocks on local molecular systems."""
 
 import json
 from pathlib import Path
@@ -45,3 +45,26 @@ def test_course_mutation_block_captures_independent_result(
         msm.pyunitwizard.get_value(source.structures.coordinates, to_unit="nm"),
         msm.pyunitwizard.get_value(original.structures.coordinates, to_unit="nm"),
     )
+
+
+@pytest.mark.parametrize("domain", ["Alzheimer", "Antiviral", "Biophysics", "Enzyme"])
+def test_course_repairs_use_both_returned_systems(domain):
+    pytest.importorskip("openmm")
+    source = msm.extract(
+        msm.build.build_peptide("AlaValPro"),
+        selection='atom_type != "H" and not (group_index == 0 and atom_name == "CB")',
+    )
+    source.molecular_mechanics = msm.native.MolecularMechanics(forcefield="AMBER14")
+    path = ROOT / f"docs/content/course/Path_{domain}/23_Structural_Repair.ipynb"
+    namespace = {"msm": msm, "molsys": source}
+    for cell in json.loads(path.read_text())["cells"]:
+        code = "".join(cell["source"])
+        if cell["cell_type"] == "code" and "msm.build.add_missing_" in code:
+            exec(compile(code, str(path), "exec"), namespace)
+    result = namespace["molsys"]
+    assert result is not source
+    assert list(result.topology.atoms["atom_name"]).count("CB") == 3
+    assert "H" in result.topology.atoms["atom_type"].values
+    assert result.molecular_mechanics.forcefield == "AMBER14"
+    assert list(source.topology.atoms["atom_name"]).count("CB") == 2
+    assert "H" not in source.topology.atoms["atom_type"].values

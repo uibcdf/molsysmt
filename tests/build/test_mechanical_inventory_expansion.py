@@ -51,6 +51,150 @@ def _assert_removed(output):
     assert not hasattr(output.structures, "parameter_sets")
 
 
+def _peptide(*, missing_cb=False):
+    selection = 'atom_type != "H"'
+    if missing_cb:
+        selection += ' and atom_name != "CB"'
+    source = msm.extract(
+        msm.build.build_peptide("AlaValPro", engine="MolSysMT"), selection=selection
+    )
+    source.molecular_mechanics = msm.native.MolecularMechanics(
+        forcefield="AMBER14", rigid_water=False, cutoff_distance=q(9.0, "angstrom")
+    )
+    return source
+
+
+@pytest.mark.parametrize(
+    "operation,engine,kwargs,mode",
+    [
+        ("add_missing_hydrogens", "OpenMM", {"random_seed": 17}, "both"),
+        ("add_missing_hydrogens", "PDBFixer", {}, "working"),
+        ("add_missing_heavy_atoms", "PDBFixer", {}, "saved"),
+        (
+            "add_missing_terminal_cappings",
+            "PDBFixer",
+            {"N_terminal": "ACE", "C_terminal": "NME"},
+            "both",
+        ),
+        ("mutate", "PDBFixer", {"mutations": {1: "GLY"}}, "both"),
+    ],
+)
+def test_external_rebuild_reports_source_fields_and_preserves_requests(
+    operation, engine, kwargs, mode, tmp_path, monkeypatch
+):
+    pytest.importorskip("openmm")
+    if engine == "PDBFixer":
+        pytest.importorskip("pdbfixer")
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path / "journals"))
+    source = _peptide(missing_cb=operation == "add_missing_heavy_atoms")
+    n = source.get_n_atoms()
+    expected = set()
+    if mode == "both":
+        source.molecular_mechanics.partial_charge = np.linspace(-0.1, 0.1, n)
+        expected.add("atoms_ff")
+    _prepare(source, mode)
+    if mode != "saved":
+        expected.add("particle_parameters")
+    if mode != "working":
+        expected.add("parameter_sets")
+    with pytest.warns(StructuralAttributeDropWarning) as warnings:
+        output, receipt = getattr(msm.build, operation)(
+            source, engine=engine, return_recorda=True, **kwargs
+        )
+    (warning,) = warnings
+    assert all(field in str(warning.message) for field in expected)
+    assert "strict" not in str(warning.message)
+    assert output.get_n_atoms() != n
+    _assert_removed(output)
+    assert output.molecular_mechanics.forcefield == "AMBER14"
+    assert output.molecular_mechanics.rigid_water is False
+    assert msm.pyunitwizard.get_value(
+        output.molecular_mechanics.cutoff_distance, to_unit="nm"
+    ) == pytest.approx(0.9)
+    output.molecular_mechanics.forcefield = "CHARMM36"
+    assert source.molecular_mechanics.forcefield == "AMBER14"
+    assert source.molecular_mechanics.n_particles == (
+        None if mode == "saved" else n + 1
+    )
+    if mode != "working":
+        assert source.get_mechanical_parameters().n_particles == n + 1
+    journal = recorda.inspect_operation(receipt.journal_path, receipt.operation_id)
+    (parent,) = (op for op in journal.operations if op["id"] == receipt.operation_id)
+    assert parent["name"] == f"molsysmt.build.{operation}"
+    facts = parent["outputs"]["mechanical_inventory_drop"]
+    assert set(facts["fields"]) == expected
+    assert facts["engine"] == engine and facts["reason"] == "external_topology_rebuild"
+    assert (
+        facts["n_source_atoms"] == n and facts["n_output_atoms"] == output.get_n_atoms()
+    )
+    assert facts["n_particles"] == (None if mode == "saved" else n + 1)
+    assert facts["n_parameter_sets"] == int(mode != "working")
+
+
+def test_openmm_rebuilding_the_same_atom_count_is_not_a_native_copy(tmp_path):
+    pytest.importorskip("openmm")
+    source = msm.build.add_missing_hydrogens(_peptide(), random_seed=17)
+    source.molecular_mechanics.forcefield = "AMBER14"
+    _prepare(source)
+    with pytest.warns(StructuralAttributeDropWarning, match="particle_parameters"):
+        addition = msm.build.add_missing_hydrogens(
+            source, random_seed=17, return_report=True
+        )
+    output, report = addition["molecular_system"], addition["report"]
+    assert report["generated_output_atom_indices"].size == 0
+    assert set(report["dropped_mechanical_attributes"]) == {
+        "particle_parameters",
+        "parameter_sets",
+    }
+    path = tmp_path / "rebuilt.h5msm"
+    msm.h5msm.write(output, path)
+    for item in (output, msm.h5msm.read(path)):
+        _assert_removed(item)
+        assert item.molecular_mechanics.forcefield == "AMBER14"
+    # Projecting zero additions onto the original graph really is a copy.
+    copied = msm.build.apply_hydrogen_addition(
+        source, addition, attribute_policy="strict"
+    )
+    assert copied.get_mechanical_parameters().n_particles == source.get_n_atoms() + 1
+    assert copied.molecular_mechanics.n_particles == source.get_n_atoms() + 1
+
+
+@pytest.mark.parametrize(
+    "operation,kwargs",
+    [
+        ("mutate", {"mutations": {}}),
+        ("add_missing_terminal_cappings", {"selection": []}),
+    ],
+)
+def test_empty_pdbfixer_request_skips_the_rebuild(operation, kwargs):
+    import warnings
+
+    pytest.importorskip("pdbfixer")
+    source = _peptide()
+    _prepare(source)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", StructuralAttributeDropWarning)
+        output = getattr(msm.build, operation)(source, engine="PDBFixer", **kwargs)
+    assert output is not source
+    assert output.get_mechanical_parameters().n_particles == source.get_n_atoms() + 1
+    assert output.molecular_mechanics.n_particles == source.get_n_atoms() + 1
+
+
+def test_openmm_requests_alone_survive_without_a_loss_warning():
+    import warnings
+
+    pytest.importorskip("openmm")
+    source = _peptide()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", StructuralAttributeDropWarning)
+        addition = msm.build.add_missing_hydrogens(
+            source, random_seed=17, return_report=True
+        )
+    assert addition["report"]["dropped_mechanical_attributes"] == []
+    assert addition["molecular_system"].molecular_mechanics.forcefield == "AMBER14"
+
+
 @pytest.mark.parametrize(
     "mode,expected",
     [

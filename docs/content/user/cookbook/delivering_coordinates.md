@@ -497,6 +497,40 @@ MOL2 export through ParmEd can include inferred connectivity. Inspect the
 resulting labels, bond orders and charges before using it as chemical input.
 To retain the original MOL2 bytes use a whole-file copy.
 
+## Checking mechanical data after a rebuild
+
+Start with a peptide without hydrogens. Save the force-field request
+against its original chemical state. Use OpenMM to place hydrogens.
+The request remains available on the result. The saved set is bound
+to the original peptide, so expect a warning about `parameter_sets`.
+
+```python
+import molsysmt as msm
+
+source = msm.extract(
+    msm.build.build_peptide("AlaValPro"), selection='atom_type != "H"'
+)
+source.molecular_mechanics = msm.native.MolecularMechanics(forcefield="AMBER14")
+source.save_mechanical_parameters()
+addition, receipt = msm.build.add_missing_hydrogens(
+    source, pH=7.4, random_seed=17, return_report=True, return_recorda=True,
+)
+rebuilt = addition["molecular_system"]
+assert rebuilt.molecular_mechanics.forcefield == "AMBER14"
+assert rebuilt.molecular_mechanics.n_parameter_sets == 0
+assert source.get_mechanical_parameters().forcefield == "AMBER14"
+dropped = addition["report"]["dropped_mechanical_attributes"]
+assert dropped == ["parameter_sets"]
+loss = receipt.operations[0]["outputs"]["mechanical_inventory_drop"]
+assert loss["fields"] == dropped
+assert loss["n_output_atoms"] == rebuilt.get_n_atoms()
+```
+
+The last two checks use Recorda with output capture enabled. The
+{ref}`same model checks <External_Rebuild_Mechanics>` apply when a
+PDBFixer operation rebuilds a native MolSys. Use the Recorda output
+to inspect the losses in that case.
+
 ## Transferring relaxed hydrogen coordinates
 
 After a reported OpenMM pH placement, retain the original system and

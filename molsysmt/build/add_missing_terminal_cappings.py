@@ -68,8 +68,12 @@ def add_missing_terminal_cappings(
         Whether to skip MolSysMT's internal argument digestion mechanism.
     attribute_policy : str or dict, default='intersection'
         Native atom-expansion policy. Intersection drops unsupported structural
-    fields and atom-bound mechanical data with diagnostics. Strict rejects
+        fields and atom-bound mechanical data with diagnostics. Strict rejects
         those losses before publishing a result. PDBFixer supports intersection.
+        On a native MolSys, a PDBFixer rebuild keeps independent mechanical
+        requests and warns about discarded atom parameters, assignment reports,
+        particle parameters and saved sets. An empty selection bypasses the
+        rebuild and copies the source.
         With a native result, {'occupancy': 'preserve', 'b_factor': 'preserve'}
         carries either or both requested source fields by atom map. Generated
         sites receive NaN. Absent fields remain absent. Unlisted fields use
@@ -464,6 +468,16 @@ def add_missing_terminal_cappings(
         if keep_ids:
             raise NotImplementedError
 
+        from molsysmt.native._mechanical_parameter_sets import (
+            transfer_after_external_rebuild,
+        )
+
+        transfer_after_external_rebuild(
+            molecular_system,
+            output_molecular_system,
+            engine=engine,
+            caller="molsysmt.build.add_missing_terminal_cappings",
+        )
         record_execution(
             "terminal_completion", method="PDBFixer", status="returned", exact_map=False
         )

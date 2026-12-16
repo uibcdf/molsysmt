@@ -149,6 +149,27 @@ peptide construction and repair. This gives no evidence for the optional
 LEaP engine. The warnings include attribute loss and unassessed geometry.
 Inspect that coverage before using a repaired system.
 
+**External repairs (2026-12-16).** At `c40959ca4`, seven controls
+exposed silent losses in native round trips through OpenMM pH placement
+and PDBFixer hydrogen placement, heavy-atom repair, terminal capping and
+mutation. These rebuilds now transfer only independent settings and
+disclose losses through SMonitor and optional Recorda. Reopening H5MSM
+after a same-count rebuild confirms that no old particle table or saved
+set is attached. Empty native projections and bypassed PDBFixer requests
+preserve the original binding. See the [edit table](CORE_SPECIFICATION.md#mechanical-evidence-and-edits)
+and [evidence contract](recorda_provenance.md).
+
+All four Module 23 paths ignored the return values from both repairs.
+The following selection passed 27 tests after correcting them. The course
+controls execute the repair and mutation cells on local peptides. They
+do not qualify the full downloaded systems.
+
+```bash
+python -m pytest --receptor=llm --tb=short \
+    tests/build/test_mechanical_inventory_expansion.py \
+    tests/documentation/test_mutation_examples.py
+```
+
 **Development order after the integrity fixes.** Keep the [native evidence
 and edit contract](CORE_SPECIFICATION.md#mechanical-evidence-and-edits)
 as the common reference for [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).

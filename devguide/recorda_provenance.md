@@ -103,6 +103,15 @@ Compare the source counts with the [expansion control](../tests/build/test_mecha
 Direct terminal attachment supplies `dropped_attributes` in its scientific
 report and preparation history. It has no separate Recorda boundary.
 
+When OpenMM pH placement or PDBFixer repair or mutation rebuilds a
+native MolSys, inspect the parent operation's `mechanical_inventory_drop`
+when present. It identifies `external_topology_rebuild`, the engine,
+the source and output atom counts, the source particle and saved-set
+counts and the discarded fields. A rebuild can invalidate the model
+even when both atom counts match. The OpenMM hydrogen report lists
+`dropped_mechanical_attributes` independently of Recorda. Projecting
+zero additions onto the original MolSys preserves its binding.
+
 With `return_recorda=True`, inspect the last leg of
 `view.operations[0]["outputs"]["conversion_path"]`. For OpenMM to MDTraj,
 `openmm_inventory` gives the retained atom positions and `mdtraj_topology`

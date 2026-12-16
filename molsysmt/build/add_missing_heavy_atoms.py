@@ -49,6 +49,10 @@ def add_missing_heavy_atoms(
         Keyword-only native-engine policy for attributes without values for
         added atoms. Intersection drops them with a diagnostic; strict fails
         without changing the source. PDBFixer supports only intersection here.
+        For a native MolSys, PDBFixer rebuilds the topology and keeps
+        independent mechanical requests. A warning lists discarded atom
+        parameters, assignment reports, particle parameters and saved sets,
+        even when the final atom count is unchanged.
         With a native result, {'occupancy': 'preserve', 'b_factor': 'preserve'}
         carries either or both requested source fields by atom map. Generated
         sites receive NaN. Absent fields remain absent. Unlisted fields use
@@ -782,6 +786,16 @@ def add_missing_heavy_atoms(
     else:
         raise NotImplementedMethodError
 
+    from molsysmt.native._mechanical_parameter_sets import (
+        transfer_after_external_rebuild,
+    )
+
+    transfer_after_external_rebuild(
+        molecular_system,
+        output_molecular_system,
+        engine=engine,
+        caller="molsysmt.build.add_missing_heavy_atoms",
+    )
     record_execution(
         "heavy_atom_completion",
         engine=engine,

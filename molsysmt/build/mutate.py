@@ -133,6 +133,10 @@ def mutate(
     PDBFixer requires non-negative integer target IDs and unique integer IDs
     among groups sharing an addressed chain ID; ambiguous addresses are refused.
     Its PDB-text conversion rounds retained coordinates to 0.001 angstrom.
+    For a native MolSys the PDBFixer rebuild retains independent mechanical
+    requests. A warning lists discarded atom parameters, assignment reports,
+    particle parameters and saved sets. A request without target groups
+    returns a copy with the original model.
     PDBFixer heavy-atom repair and hydrogen completion in either engine retain
     their whole-system scope: selection restricts substitutions, not every
     possible repair. Native heavy-atom repair is restricted to target groups.
@@ -214,6 +218,9 @@ def mutate(
 
     if engine == "PDBFixer":
         from molsysmt.build._mutation_targets import pdbfixer_mutation_arguments
+        from molsysmt.native._mechanical_parameter_sets import (
+            transfer_after_external_rebuild,
+        )
 
         form_in = get_form(molecular_system)
         had_h = contains(molecular_system, selection='atom_type=="H"')
@@ -232,6 +239,12 @@ def mutate(
 
         tmp_molecular_system = convert(tmp_molecular_system, to_form=form_in)
 
+        transfer_after_external_rebuild(
+            molecular_system,
+            tmp_molecular_system,
+            engine=engine,
+            caller="molsysmt.build.mutate",
+        )
         record_mutation(engine, targets, attribute_policy, with_hydrogens=had_h)
         return tmp_molecular_system
 

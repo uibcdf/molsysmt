@@ -57,7 +57,8 @@ def add_missing_hydrogens(
         and a native MolSys containing one structure and one chemical state.
         The report records the retained atom map, added hydrogen indices and
         bonded parents, selected group variants, pH and the effective placement
-        policy.
+        policy. For OpenMM, dropped_mechanical_attributes lists the
+        mechanical fields excluded from the rebuilt system.
     attribute_policy : str or dict, default='intersection'
         Fixed-state intersection drops unsupported fields with a diagnostic.
         Adding H in this mode invalidates atom parameters, their assignment
@@ -158,6 +159,13 @@ def add_missing_hydrogens(
     or a certificate after later edits. Import a component's historical records
     explicitly with ChemicalStates.append_preparation_history when reinserting H.
     See :ref:`Tutorial_Fixed_State_Hydrogens` for the experimental contract.
+
+    For a native MolSys, OpenMM and PDBFixer rebuild the topology in pH
+    mode. Independent settings such as the force-field request survive.
+    A warning identifies discarded atom parameters, assignment reports,
+    particle parameters and saved sets. This applies even when no new H
+    appears. Use apply_hydrogen_addition on the original MolSys to transfer
+    just the selected additions. An empty projection keeps the original model.
 
     In legacy pH mode, hydrogen atoms are added based on standard residue templates and general
     rules for protonation. Ionizable side chains (e.g., ASP, GLU, HIS) and both
@@ -1040,6 +1048,16 @@ def add_missing_hydrogens(
     else:
         raise NotImplementedError
 
+    if engine in ("OpenMM", "PDBFixer"):
+        from molsysmt.native._mechanical_parameter_sets import (
+            transfer_after_external_rebuild,
+        )
+
+        dropped = transfer_after_external_rebuild(
+            molecular_system, output_molecular_system, engine=engine, caller=caller
+        )
+        if return_report:
+            report["dropped_mechanical_attributes"] = dropped
     if preserve and captures_outputs():
         from molsysmt.native._atom_attribute_projection import measurement_coverage
 

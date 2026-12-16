@@ -253,7 +253,12 @@ class StructuralAttributeDropWarning(UserMolSysMTWarning):
     catalog_key = "StructuralAttributeDropWarning"
 
     def __init__(
-        self, message=None, *, attributes=None, caller="molsysmt.append_structures"
+        self,
+        message=None,
+        *,
+        attributes=None,
+        caller="molsysmt.append_structures",
+        supports_strict=True,
     ):
         if message is not None:
             # Already rendered: this is a rebuild — `pickle`, `copy.deepcopy`,
@@ -270,7 +275,8 @@ class StructuralAttributeDropWarning(UserMolSysMTWarning):
                 "attribute_drop_hint": (
                     "Keep the input systems to inspect these attributes on their "
                     "original atom axes."
-                    if caller in {"molsysmt.merge", "molsysmt.extract"}
+                    if not supports_strict
+                    or caller in {"molsysmt.merge", "molsysmt.extract"}
                     else "Use attribute_policy='strict' to reject the operation instead."
                 ),
             },

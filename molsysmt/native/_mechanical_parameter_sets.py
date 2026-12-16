@@ -401,13 +401,14 @@ def permute_sets(source, output, order):
     output.molecular_mechanics._parameter_sets = tuple(saved)
 
 
-def _record_inventory_drop(domain, fields):
+def _record_inventory_drop(domain, fields, *, reason="changed_atom_inventory", **scope):
     record_execution(
         "mechanical_inventory_drop",
         fields=fields,
         n_particles=domain.n_particles,
         n_parameter_sets=domain.n_parameter_sets,
-        reason="changed_atom_inventory",
+        reason=reason,
+        **scope,
     )
 
 
@@ -459,3 +460,37 @@ def copy_for_expansion(domain):
     if dropped:
         _record_inventory_drop(domain, dropped)
     return output
+
+
+def transfer_after_external_rebuild(source, output, *, engine, caller):
+    """Carry native requests across a rebuilt topology without asserting model identity."""
+    from molsysmt._private.smonitor import StructuralAttributeDropWarning, warn
+
+    from .molecular_mechanics import MolecularMechanics
+    from .molsys import MolSys
+
+    if not isinstance(source, MolSys) or not isinstance(output, MolSys):
+        return []
+    domain = source.molecular_mechanics
+    if domain is None:
+        return []
+    requests = {name: getattr(domain, name) for name in SETTINGS}
+    output.molecular_mechanics = MolecularMechanics(**deepcopy(requests))
+    dropped = atom_bound_fields(domain)
+    if dropped:
+        # Even a bijection of retained atoms cannot establish parameter inheritance.
+        warn(
+            StructuralAttributeDropWarning(
+                attributes=dropped, caller=caller, supports_strict=False
+            ),
+            stacklevel=3,
+        )
+        _record_inventory_drop(
+            domain,
+            dropped,
+            reason="external_topology_rebuild",
+            engine=engine,
+            n_source_atoms=source.get_n_atoms(),
+            n_output_atoms=output.get_n_atoms(),
+        )
+    return dropped

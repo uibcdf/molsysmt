@@ -317,6 +317,27 @@ The
 [worked example](../../../cookbook/delivering_coordinates.md#checking-a-saved-model-after-a-chemical-edit)
 shows how to inspect a stale set and its Recorda evidence.
 
+(External_Rebuild_Mechanics)=
+## Checking a model after external repair
+
+Keep the original MolSys when you add hydrogens at a given pH with OpenMM
+or PDBFixer. Do the same for PDBFixer heavy-atom repair, terminal capping
+and mutation. These operations rebuild the topology. Even if the atom
+count stays constant, the new chemical graph, labels and parameter
+correspondence need independent verification.
+
+The new MolSys keeps requests such as the force field and cutoff. A
+`StructuralAttributeDropWarning` identifies any discarded atom table,
+charge or type assignment reports, working particle table and saved
+parameter sets. Reparameterize the rebuilt system before evaluating its
+energy. A request is independent of the model used during repair.
+
+With OpenMM, inspect `report["dropped_mechanical_attributes"]` in the
+{ref}`pH placement <Tutorial_Add_missing_hydrogens>`. If you need the
+original graph, {ref}`project the generated positions <Tutorial_Apply_Hydrogen_Addition>`
+onto a copy of the original MolSys. An empty projection preserves the
+whole model. Attaching any hydrogen changes the atom inventory.
+
 ## Updating parameters
 
 ```python
