@@ -151,6 +151,17 @@ Compression controls currently accept only the modular defaults (gzip, level 4);
 non-default requests are refused rather than silently substituted. These are
 writer capabilities, independent of the root and layer schema identities.
 
+## Standalone mechanical parameters
+
+For 1.0 and 0.6, `convert` can write a mechanics object or parameter
+dictionary with an explicit atom vector. All present vectors must agree
+on the axis size. For scalar settings alone, supply `mechanics_n_atoms`
+to `h5msm.write_layers`. Read a standalone layer with `h5msm.read_layers`
+or convert the path to a mechanics form. No synthetic atom inventory
+or chemical state is created. A complete MolSys read keeps chemical and
+legacy mechanical formal-charge columns separate. These routes reuse
+the existing schema. See the [round trips](../tests/form/file_h5msm/test_mechanics_interchange.py).
+
 ## Experimental version 0.6
 
 The existing four domain codecs are reused with optional `molecular_mechanics`

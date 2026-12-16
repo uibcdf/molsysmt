@@ -1,6 +1,5 @@
-from molsysmt import pyunitwizard as puw  # noqa: F401
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.variables import is_all
+from molsysmt._private.mechanics_parameters import assign_vector as _assign_vector
 
 ###### Set
 
@@ -31,13 +30,7 @@ def set_formal_charge_to_atom(
 
     .. versionadded:: 1.0.0
     """
-    if is_all(atom_indices):
-        item["formal_charge"] = value
-
-    else:
-        item["formal_charge"][atom_indices] = value
-
-    pass
+    _assign_vector(item, "formal_charge", atom_indices, value)
 
 
 @arg_digest(form="molsysmt.MolecularMechanicsDict")
@@ -60,13 +53,7 @@ def set_partial_charge_to_atom(
 
     .. versionadded:: 1.0.0
     """
-    if is_all(atom_indices):
-        item["partial_charge"] = value
-
-    else:
-        item["partial_charge"][atom_indices] = value
-
-    pass
+    _assign_vector(item, "partial_charge", atom_indices, value)
 
 
 @arg_digest(form="molsysmt.MolecularMechanicsDict")
@@ -89,13 +76,7 @@ def set_atom_ff_type_to_atom(
 
     .. versionadded:: 1.0.0
     """
-    if is_all(atom_indices):
-        item["atom_ff_type"] = value
-
-    else:
-        item["atom_ff_type"][atom_indices] = value
-
-    pass
+    _assign_vector(item, "atom_ff_type", atom_indices, value)
 
 
 ###

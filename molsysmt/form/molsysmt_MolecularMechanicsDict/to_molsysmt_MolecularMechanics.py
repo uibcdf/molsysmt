@@ -1,5 +1,4 @@
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.variables import is_all
 
 
 @arg_digest(form="molsysmt.MolecularMechanicsDict")
@@ -24,28 +23,18 @@ def to_molsysmt_MolecularMechanics(item, atom_indices="all", skip_digestion=Fals
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.native.molecular_mechanics import (
-        MolecularMechanics as molsysmt_MolecularMechanics,
-    )
+    from molsysmt._private.mechanics_parameters import ATOM_UNITS, SETTING_UNITS
+    from molsysmt.native import MolecularMechanics
+    from molsysmt.native.molecular_mechanics import _normalize_parameter
 
-    if is_all(atom_indices):
-        aux_item = item
+    from .extract import extract
 
-    else:
-        aux_item = item.copy()
-
-        if "formal_charge" in aux_item:
-            if aux_item["formal_charge"] is not None:
-                aux_item["formal_charge"] = item["formal_charge"][atom_indices]
-
-        if "partial_charge" in aux_item:
-            if aux_item["partial_charge"] is not None:
-                aux_item["partial_charge"] = item["partial_charge"][atom_indices]
-
-        if "atom_ff_type" in aux_item:
-            if aux_item["atom_ff_type"] is not None:
-                aux_item["atom_ff_type"] = item["atom_ff_type"][atom_indices]
-
-    tmp_item = molsysmt_MolecularMechanics(**aux_item)
-
-    return tmp_item
+    parameters = extract(item, atom_indices=atom_indices, skip_digestion=True)
+    # Preserve provider-specific labels. Physical values and atom vectors
+    # share the same unit and positional checks as native updates.
+    for name, value in parameters.items():
+        if name in ATOM_UNITS or name in SETTING_UNITS:
+            parameters[name] = _normalize_parameter(
+                name, value, None, "molsysmt.convert"
+            )
+    return MolecularMechanics(**parameters)

@@ -363,6 +363,61 @@ for an applicable map. A fallback that simply looks at one more key could
 apply the dry map to the wet carrier. Matching atom counts alone would also
 accept a wrong permutation.
 
+### Native mechanics interoperation
+
+Use one native system and a shared atom inventory. ChemicalStates owns
+the formal charge and connectivity of a state. Multiple partial-charge
+models and force fields can apply to that same state. Changing a partial
+charge must leave the chemistry intact. Keep [public reads and writes](../tests/basic/test_mechanics_read_write.py)
+consistent across the parent, the native mechanics object and the plain
+dictionary. The current 19 fields include a legacy mechanics formal-charge
+column. H5MSM can preserve a conflicting value there. Its presence neither
+identifies a chemical state nor certifies a parameterization.
+
+The current [conversion controls](../tests/form/molsysmt_MolecularMechanics/test_mechanics_conversions.py)
+check selections, units and explicit loss of assignment reports.
+[Interchange controls](../tests/form/file_h5msm/test_mechanics_interchange.py)
+cover standalone and attached H5MSM storage, ParmEd typing with absent or
+assigned charges, and supplied OpenFF Molecule and Topology charges.
+For [#763](https://git.uibcdf.org/MolI/molsysmt/issues/763) the
+[OpenMM controls](../tests/basic/convert/mult_to_one/test_composed_openmm_settings.py)
+compare actual serialized forces with direct construction. With a separate
+OBC2 request and constraints disabled, alanine dipeptide now has 22 particles,
+zero constraints and a CustomGBForce. The previous route silently built
+12 constraints and omitted that force.
+
+The next design work under [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762)
+should follow these acceptance criteria.
+
+1. Give each parameterization a source chemical-state index, an ordered
+   atom map and a fingerprint of relevant chemical assignments and bonds.
+   A retained copy of source formal charges belongs to the immutable
+   evidence for that model. Detect changes to the source and distinguish
+   stale evidence from absent evidence. Coordinate changes alone preserve
+   the chemistry binding. Require explicit model selection on ambiguity.
+2. Keep public `get` and `set` access to editable inputs and expose derived
+   evidence read-only. Validate replacements before publication. Reuse
+   the chemical domain's conventions for indices, missing values and
+   dictionary projections. Preserve the current flat dictionary for
+   existing callers. Version a richer projection together with its H5MSM
+   layer and test migration against old files. Recorda should identify
+   the actual model, state, map, provider and any omitted fields.
+3. Separate atom and particle axes. Represent masses, charges, Lennard-Jones
+   parameters, ordered bonds, angles and torsions, pair exceptions,
+   constraints and virtual sites with explicit units and scope. A net
+   charge check needs the complete mapped system, including any charged
+   extra particles and the model's charge convention. A partial selection
+   cannot establish charge conservation. Never infer per-atom partial
+   charges from formal charges.
+4. Qualify each adapter with round trips, map checks and comparisons of
+   effective parameters, energies and forces on the same coordinates.
+   OpenMM System inspection alone cannot reconstruct model provenance.
+   For ParmEd, verify parameter tables and exclusions beyond stored labels.
+   For OpenFF, distinguish Toolkit chemistry from Interchange parameter
+   collections. Interchange was unavailable in the receiving environment.
+   Require explicit rejection or a documented loss report for unsupported
+   forces. Keep engine instances out of the portable payload.
+
 ### Ownership of the sixteen exports
 
 Choose the public location by what callers must supply and what the result

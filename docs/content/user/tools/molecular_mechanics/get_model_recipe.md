@@ -23,6 +23,28 @@ its settings. It creates no Context or integrator, chooses no device and
 neither prepares chemistry nor changes coordinates. Parameterization can
 consume provider memory; this is not a metadata-only lookup.
 
+## Applying a separate parameter request
+
+Supply one compatible molecular input and a mechanics object or dictionary.
+The last provider of a stored setting wins. Explicit conversion arguments
+take precedence. Check the effective model before calculating an energy.
+
+```python
+import molsysmt as msm
+
+source = msm.convert(msm.systems["alanine dipeptide"]["alanine_dipeptide.h5msm"])
+settings = {"forcefield": "AMBER14", "implicit_solvent": "OBC2", "constraints": "none"}
+system = msm.convert([source, settings], to_form="openmm.System")
+recipe = msm.molecular_mechanics.get_model_recipe([source, settings])
+assert system.getNumConstraints() == recipe["effective"]["n_constraints"] == 0
+assert "CustomGBForce" in recipe["effective"]["provider_force_types"]
+```
+
+This route builds the requested model with OpenMM templates. Unsupported
+requests such as replacing per-atom charges through that constructor raise
+an error. With `return_recorda=True` on `convert`, `mechanics_composition`
+records the input forms, carrier index and origin of each control.
+
 ## Looking up resources
 
 Given a native `settings` object, `settings.get_openmm_forcefield_names()`

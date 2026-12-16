@@ -46,6 +46,15 @@ cover both fixes and the limits of dictionary persistence. The private
 adapter for verified OpenMM models remains proposed. Existing AMBER
 imports remain in place.
 
+For [#763](https://git.uibcdf.org/MolI/molsysmt/issues/763), separate
+mechanics settings now reach OpenMM construction. The
+[controls](../tests/basic/convert/mult_to_one/test_composed_openmm_settings.py)
+check forces and constraints as well as the reported request. Native
+reads, edits and H5MSM interchange are covered in the
+[mechanics review](development_plan_0_24_0.md#native-mechanics-interoperation).
+Binding multiple parameterizations to their source chemical state remains
+open under #762.
+
 The [BindingMT follow-ups](development_plan_0_24_0.md#bindingmt-follow-ups-to-the-mapped-amber-profile)
 now cover partner derivation and polar OBC2 with the p-xylene control.
 Both partner maps and all 60 Reference terms agree. The [181L and 187L

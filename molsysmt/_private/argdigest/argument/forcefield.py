@@ -1,9 +1,11 @@
 from molsysmt._private.smonitor import ArgumentError
 
-from ._attribute_query import digest_query_flag
+from ._attribute_query import digest_query_flag, is_setting_update
 
 
 def digest_forcefield(forcefield, caller=None):
+    if forcefield is None and is_setting_update(caller, "forcefield"):
+        return None
 
     if forcefield is None and caller in {
         "molsysmt.form.file_pdb.to_openmm_System.to_openmm_System",

@@ -183,6 +183,11 @@ class MolSys(NativeQueries):
     including when the subclass is defined in another module. Ordinary user
     construction does not require skip_digestion.
 
+    The native molecular_mechanics domain holds requested settings, mechanical
+    atom columns and their assignment reports. A new MolSys owns an empty
+    MolecularMechanics instance. H5MSM 1.0 preserves supported stored fields
+    independently of any executable engine model.
+
     Examples
     --------
     >>> molsys = MolSys(n_atoms=3)

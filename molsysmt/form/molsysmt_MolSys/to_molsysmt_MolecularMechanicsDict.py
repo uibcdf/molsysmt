@@ -12,7 +12,7 @@ def to_molsysmt_MolecularMechanicsDict(item, atom_indices="all", skip_digestion=
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atom positions to retain in native inventory order.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -26,11 +26,12 @@ def to_molsysmt_MolecularMechanicsDict(item, atom_indices="all", skip_digestion=
     """
 
     from molsysmt.form.molsysmt_MolecularMechanics.to_molsysmt_MolecularMechanicsDict import (
-        to_molsysmt_MolecularMechanicsDict as molsysmt_MolecularMechanics_to_MolecularMechanicsDict,
+        to_molsysmt_MolecularMechanicsDict as to_dictionary,
     )
 
-    tmp_item = molsysmt_MolecularMechanics_to_MolecularMechanicsDict(
-        item.molecular_mechanics, atom_indices=atom_indices, skip_digestion=True
-    )
+    from .to_molsysmt_MolecularMechanics import to_molsysmt_MolecularMechanics
 
-    return tmp_item
+    selected = to_molsysmt_MolecularMechanics(
+        item, atom_indices=atom_indices, skip_digestion=True
+    )
+    return to_dictionary(selected, skip_digestion=True)

@@ -1765,6 +1765,25 @@ def build_conversion_report(
                 )
     same_form = source_form == target_form
     audited_scopes = get_conversion_audit_scopes(source_form, target_form)
+    if target_form == "molsysmt.MolecularMechanicsDict" and source_form in {
+        "molsysmt.MolSys",
+        "molsysmt.MolecularMechanics",
+    }:
+        mechanics = (
+            source_item.molecular_mechanics
+            if source_form == "molsysmt.MolSys"
+            else source_item
+        )
+        for field in ("partial_charge_assignment", "atom_type_assignment"):
+            if getattr(mechanics, field, None) is not None:
+                issues.append(
+                    ConversionIssue(
+                        attribute=field,
+                        scope="molecular_mechanics",
+                        reason="The parameter dictionary omits the named assignment report.",
+                    )
+                )
+        audited_scopes = tuple(dict.fromkeys((*audited_scopes, "molecular_mechanics")))
     if (
         source_form == "openff.Topology"
         and source_item is not None

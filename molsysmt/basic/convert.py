@@ -21,6 +21,8 @@ def _convert_one_to_one(
     selection="all",
     structure_indices="all",
     syntax="MolSysMT",
+    *,
+    _model_controls=None,
     **kwargs,
 ):
     """Internal helper: convert a single input from one form to another (one-to-one path)."""
@@ -92,16 +94,22 @@ def _convert_one_to_one(
             requested,
         )
 
-        model_defaults = (
-            requested(
+        model_defaults = _model_controls or {}
+        if (
+            _model_controls is None
+            and to_form in CONSTRUCTION_TARGETS
+            and from_form not in PARAMETERIZED
+        ):
+            model_defaults, _ = requested(
                 molecular_system, overrides=kwargs, caller="molsysmt.basic.convert"
-            )[0]
-            if to_form in CONSTRUCTION_TARGETS and from_form not in PARAMETERIZED
-            else {}
-        )
+            )
         stored_mechanics = False
         for missing_argument in missing_arguments:
-            if attributes.get(missing_argument, {}).get(
+            if missing_argument in model_defaults:
+                control = model_defaults[missing_argument]
+                kwargs[missing_argument] = control["value"]
+                stored_mechanics |= control["origin"] == "stored"
+            elif attributes.get(missing_argument, {}).get(
                 "mechanical", False
             ) and has_attribute(
                 molecular_system, missing_argument, skip_digestion=True
@@ -114,11 +122,7 @@ def _convert_one_to_one(
                 )
                 stored_mechanics = True
             elif missing_argument in default_attribute:
-                kwargs[missing_argument] = (
-                    model_defaults[missing_argument]["value"]
-                    if missing_argument in model_defaults
-                    else default_attribute[missing_argument]
-                )
+                kwargs[missing_argument] = default_attribute[missing_argument]
 
         if stored_mechanics:
             # Stored settings are new inputs, not previously validated keywords.
@@ -945,6 +949,31 @@ def _convert_to_h5msm(
         if rewrite_as_v1(molecular_system, output_filename):
             return output_filename
 
+    if from_form in ("molsysmt.MolecularMechanics", "molsysmt.MolecularMechanicsDict"):
+        from molsysmt._private.smonitor import ArgumentError
+
+        mechanics = convert(
+            molecular_system,
+            to_form="molsysmt.MolecularMechanics",
+            selection=selection,
+            structure_indices=structure_indices,
+            syntax=syntax,
+            **options,
+        )
+        if mechanics.atoms_ff is None:
+            raise ArgumentError(
+                "molecular_system",
+                caller="molsysmt.convert",
+                message="Settings without atom vectors need an explicit atom count. "
+                "Use h5msm.write_layers with mechanics_n_atoms or supply a MolSys.",
+            )
+        return h5msm.write_layers(
+            output_filename,
+            molecular_mechanics=mechanics,
+            mechanics_n_atoms=len(mechanics.atoms_ff),
+            format_version=version,
+        )
+
     if isinstance(from_form, str):
         routes = _dict_modules[from_form]._convert_to
         if from_form == "molsysmt.Structures" or (
@@ -1140,6 +1169,15 @@ def convert(
       implicit-solvent request. Newly read source settings pass the adapter's
       argument boundary. This neither edits the source nor certifies support
       for arbitrary mechanics fields absent from that adapter's signature.
+      With a separate MolecularMechanics or MolecularMechanicsDict provider,
+      supported OpenMM constructors receive these settings at construction.
+      The last provider of each stored setting wins. Unsupported fields
+      and ambiguous constructor inputs are rejected.
+    - Standalone mechanics selections use caller order. A MolSys projection
+      follows the selected inventory. A mechanics dictionary omits named
+      assignment reports. Use ``strict=True`` to reject the loss or
+      ``return_report=True`` to inspect it. For mechanics-only H5MSM output
+      supply an atom vector or use ``h5msm.write_layers`` with ``mechanics_n_atoms``.
     - Conversion reports audit stored and explicitly supplied group-name
       declarations as topology metadata. Targets that retain labels alone report
       this loss; strict=True rejects it before creating or replacing a target.
@@ -1218,7 +1256,8 @@ def convert(
       no inferred per-structure assignment. The default result is independent;
       ``copy_if_all=False`` shares native domains only for full-axis conversion.
     - Standalone native Topology, ChemicalStates (or ChemicalStatesDict),
-      Structures and MolecularMechanics providers can compose one system.
+      Structures and MolecularMechanics (or MolecularMechanicsDict)
+      providers can compose one system.
       The chemical provider owns all states; pure Topology supplies stable
       inventory only. Complete atom axes must agree before selection, and
       repeated explicit domains are rejected. Mechanical values,
@@ -1341,7 +1380,7 @@ def convert(
         and not kwargs
     )
     mechanics_only = (
-        to_form == "molsysmt.MolecularMechanics"
+        to_form in ("molsysmt.MolecularMechanics", "molsysmt.MolecularMechanicsDict")
         and not isinstance(molecular_system, (list, tuple))
         and is_all(selection)
         and is_all(structure_indices)
@@ -1422,7 +1461,9 @@ def convert(
 
     from molsysmt._private.mechanical_model import (
         CONSTRUCTION_TARGETS,
+        MECHANICS_FORMS,
         SUPPORTED,
+        construction_carrier,
         reject_unsupported,
     )
 
@@ -1445,26 +1486,59 @@ def convert(
                     reason="Set integration parameters on the supplied integrator.",
                 )
 
+    composite_forms = None
+    model_controls = None
     if to_form in CONSTRUCTION_TARGETS:
         supported = SUPPORTED
         if to_form == "openmm.System" and from_form in ("file:pdb", "openmm.Modeller"):
             # These two adapters explicitly forward the legacy createSystem controls.
             supported += ("rigid_water", "hydrogen_mass", "flexible_constraints")
-        reject_unsupported(
+        controls = reject_unsupported(
             molecular_system,
             caller="molsysmt.basic.convert",
             overrides=kwargs,
             supported=supported,
         )
+        if isinstance(from_form, (list, tuple)) and MECHANICS_FORMS.intersection(
+            from_form
+        ):
+            # Physical controls are inputs to the constructor. The output System
+            # has no setters for applying them after the generic attribute join.
+            carrier = construction_carrier(from_form, to_form)
+            composite_forms = tuple(from_form)
+            molecular_system, from_form = molecular_system[carrier], from_form[carrier]
+            model_controls = controls
+            record_execution(
+                "mechanics_composition",
+                source_forms=list(composite_forms),
+                carrier_index=carrier,
+                origins={key: control["origin"] for key, control in controls.items()},
+            )
 
     # A one-pose reader cannot supply the trajectory's selected structure
     # links, cell or position series. Build those axes before the engine
     # resolves a state, and audit exactly the inventory the engine receives.
-    composite_forms = None
     if isinstance(from_form, (list, tuple)):
-        from molsysmt._private.native_composition import needs_reference_projection
+        from molsysmt._private.native_composition import (
+            compose_mechanics,
+            needs_reference_projection,
+        )
 
-        if needs_reference_projection(molecular_system, from_form, to_form):
+        if to_form in {
+            "molsysmt.MolSys",
+            "parmed.Structure",
+            "file:h5msm",
+            *MECHANICS_FORMS,
+        } or has_h5msm_path(to_form):
+            assembled = compose_mechanics(molecular_system, from_form)
+            if assembled is not None:
+                composite_forms = tuple(from_form)
+                record_conversion(from_form, "molsysmt.MolSys", compose_mechanics, {})
+                molecular_system, from_form = assembled, "molsysmt.MolSys"
+
+        if isinstance(from_form, (list, tuple)) and needs_reference_projection(
+            molecular_system, from_form, to_form
+        ):
             composite_forms = tuple(from_form)
             molecular_system = _convert_multiple_to_one(
                 molecular_system,
@@ -1582,6 +1656,7 @@ def convert(
             structure_indices=structure_indices,
             syntax=syntax,
             skip_digestion=True,
+            _model_controls=model_controls,
             **conversion_options,
         )
 

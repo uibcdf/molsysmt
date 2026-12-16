@@ -1,5 +1,4 @@
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.variables import is_all
 
 
 @arg_digest(form="molsysmt.MolecularMechanics")
@@ -19,21 +18,29 @@ def to_molsysmt_MolecularMechanicsDict(item, atom_indices="all", skip_digestion=
     Returns
     -------
     molsysmt.MolecularMechanicsDict
-        Resulting object in molsysmt.MolecularMechanicsDict form.
+        Detached settings and atom vectors. Named assignment reports stay with the native source.
 
     .. versionadded:: 1.0.0
     """
 
-    tmp_item = item.to_dict()
+    from molsysmt._private.mechanics_parameters import ATOM_UNITS
+    from molsysmt._recorda import record_conversion_result
+    from molsysmt.form.molsysmt_MolecularMechanicsDict.extract import extract
 
-    if not is_all(atom_indices):
-        if tmp_item["formal_charge"] is not None:
-            tmp_item["formal_charge"] = tmp_item["formal_charge"][atom_indices]
-
-        if tmp_item["partial_charge"] is not None:
-            tmp_item["partial_charge"] = tmp_item["partial_charge"][atom_indices]
-
-        if tmp_item["atom_ff_type"] is not None:
-            tmp_item["atom_ff_type"] = tmp_item["atom_ff_type"][atom_indices]
-
-    return tmp_item
+    parameters = item.to_dict()
+    # Native getters return None for an entirely missing column. Keep its
+    # declared atom axis when projecting the stored table.
+    if item.atoms_ff is not None:
+        for name in ATOM_UNITS:
+            if parameters[name] is None and name in item.atoms_ff:
+                parameters[name] = item.atoms_ff[name].to_numpy(dtype=object)
+    output = extract(parameters, atom_indices=atom_indices, skip_digestion=True)
+    record_conversion_result(
+        "mechanics_projection",
+        omitted_reports=[
+            name
+            for name in ("partial_charge_assignment", "atom_type_assignment")
+            if getattr(item, name) is not None
+        ],
+    )
+    return output

@@ -102,6 +102,33 @@ when the selected atoms have assigned mechanical charges. A `bond_type`
 issue can also indicate an omitted dative bond. Check its endpoints in the
 source before using the exported graph.
 
+## Keeping chemical and mechanical charges together
+
+These illustrative values show how to attach a charge model to a shared
+atom inventory and recover both quantities from one file.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import molsysmt as msm
+from molsysmt.native import MolSys
+
+source = MolSys(n_atoms=3)
+msm.set(source, formal_charge=[0, 1, -1])
+parameters = {"partial_charge": [0.25, 0.5, -0.75]}
+with TemporaryDirectory() as directory:
+    path = Path(directory) / "prepared.h5msm"
+    msm.convert([source, parameters], to_form=path)
+    saved = msm.h5msm.read(path)
+    assert list(msm.get(saved, formal_charge=True)) == [0, 1, -1]
+    assert list(msm.get(saved, partial_charge=True)) == [0.25, 0.5, -0.75]
+```
+
+The two sums happen to agree for this whole example. That check alone
+cannot establish which atom received which charge. Preserve the atom map
+and the charge assignment report when available.
+
 ## Preparing OpenMM templates
 
 Before sending coordinates to a new OpenMM model, check which templates

@@ -47,6 +47,26 @@ existing destination. Mechanical model requests, parameter values and original
 assignment reports are persisted as supplied. Reading them preserves their
 assessment status.
 
+## Saving mechanics on its own
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import molsysmt as msm
+
+with TemporaryDirectory() as directory:
+    path = Path(directory) / "parameters.h5msm"
+    msm.convert({"partial_charge": [0.25, -0.25]}, to_form=path)
+    parameters = msm.convert(path, to_form="molsysmt.MolecularMechanics")
+    assert list(msm.get(parameters, partial_charge=True)) == [0.25, -0.25]
+```
+
+Here the vector defines the atom count. With only scalar settings use
+`msm.h5msm.write_layers` and supply `mechanics_n_atoms` explicitly.
+Read the independent domain with `msm.convert` or `msm.h5msm.read_layers`.
+A mechanics-only file lacks the inventory for `msm.h5msm.read` to return
+a `MolSys`. Save the parent system when you need its chemical assignments.
+
 ## Reading layers and index associations
 
 `msm.h5msm.read_layers(path, layers=["structures", "interactions"])` reads

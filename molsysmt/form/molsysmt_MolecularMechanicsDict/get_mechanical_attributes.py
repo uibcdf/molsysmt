@@ -1,10 +1,13 @@
-#######################################################################################
-########### THE FOLLOWING LINES NEED TO BE CUSTOMIZED FOR EVERY CLASS  ################
-#######################################################################################
+from copy import deepcopy
 
 import numpy as np
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.mechanics_parameters import (
+    atom_count,
+    checked_positions,
+    take_vector,
+)
 from molsysmt._private.smonitor import (
     NotImplementedMethodError as NotImplementedMethodError,
 )
@@ -42,7 +45,7 @@ def get_atom_index_from_atom(item, indices="all", skip_digestion=False):
     """
     if is_all(indices):
         n_atoms = get_n_atoms_from_system(item, skip_digestion=True)
-        return np.arange(0, n_atoms)
+        return None if n_atoms is None else np.arange(0, n_atoms)
 
     else:
         return indices
@@ -69,18 +72,20 @@ def get_n_atoms_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = None
+    size = atom_count(item)
+    if is_all(indices) or size is None:
+        return size
+    return len(checked_positions(indices, size))
 
-    if is_all(indices):
-        for attribute in ["formal_charge", "partial_charge", "atom_ff_type"]:
-            if attribute in item:
-                if item[attribute] is not None:
-                    output = len(item[attribute])
-                    break
-    else:
-        output = len(indices)
 
-    return output
+def _read_vector(item, name, indices):
+    size = atom_count(item)
+    value = item.get(name)
+    if value is None:
+        return None
+    if not is_all(indices):
+        value = take_vector(value, checked_positions(indices, size))
+    return deepcopy(value)
 
 
 @arg_digest(form=form)
@@ -104,16 +109,7 @@ def get_formal_charge_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if is_all(indices):
-        try:
-            return item["formal_charge"]
-        except Exception:
-            return None
-    else:
-        try:
-            return item["formal_charge"][indices]
-        except Exception:
-            return None
+    return _read_vector(item, "formal_charge", indices)
 
 
 @arg_digest(form=form)
@@ -137,16 +133,7 @@ def get_partial_charge_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if is_all(indices):
-        try:
-            return item["partial_charge"]
-        except Exception:
-            return None
-    else:
-        try:
-            return item["partial_charge"][indices]
-        except Exception:
-            return None
+    return _read_vector(item, "partial_charge", indices)
 
 
 @arg_digest(form=form)
@@ -170,16 +157,7 @@ def get_atom_ff_type_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if is_all(indices):
-        try:
-            return item["atom_ff_type"]
-        except Exception:
-            return None
-    else:
-        try:
-            return item["atom_ff_type"][indices]
-        except Exception:
-            return None
+    return _read_vector(item, "atom_ff_type", indices)
 
 
 ## From system
@@ -205,6 +183,69 @@ def get_n_atoms_from_system(item, skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     return get_n_atoms_from_atom(item, skip_digestion=True)
+
+
+@arg_digest(form=form)
+def get_partial_charge_from_system(item, skip_digestion=False):
+    """Reading all stored partial charges in elementary charge.
+
+    Parameters
+    ----------
+    item : molsysmt.MolecularMechanicsDict
+        Source of the positional atom vector.
+    skip_digestion : bool, default=False
+        Whether to skip argument digestion for validated inputs.
+
+    Returns
+    -------
+    array-like or None
+        Stored partial charges in elementary charge in atom order, or None when absent.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_partial_charge_from_atom(item, skip_digestion=True)
+
+
+@arg_digest(form=form)
+def get_atom_ff_type_from_system(item, skip_digestion=False):
+    """Reading all stored force-field atom type labels.
+
+    Parameters
+    ----------
+    item : molsysmt.MolecularMechanicsDict
+        Source of the positional atom vector.
+    skip_digestion : bool, default=False
+        Whether to skip argument digestion for validated inputs.
+
+    Returns
+    -------
+    array-like or None
+        Stored force-field atom type labels in atom order, or None when absent.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_atom_ff_type_from_atom(item, skip_digestion=True)
+
+
+@arg_digest(form=form)
+def get_formal_charge_from_system(item, skip_digestion=False):
+    """Reading all stored legacy mechanics formal charges in elementary charge.
+
+    Parameters
+    ----------
+    item : molsysmt.MolecularMechanicsDict
+        Source of the positional atom vector.
+    skip_digestion : bool, default=False
+        Whether to skip argument digestion for validated inputs.
+
+    Returns
+    -------
+    array-like or None
+        Stored legacy mechanics formal charges in elementary charge in atom order, or None when absent.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_formal_charge_from_atom(item, skip_digestion=True)
 
 
 @arg_digest(form=form)

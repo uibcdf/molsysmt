@@ -28,6 +28,89 @@ ATOM_UNITS = {
 }
 
 
+def atom_count(parameters):
+    """Check that every supplied vector uses the same complete atom axis."""
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+
+    sizes = set()
+    for name in ATOM_UNITS:
+        value = parameters.get(name)
+        if value is not None:
+            if isinstance(value, (str, bytes, dict)) or np.ndim(value) != 1:
+                raise StructuralInconsistencyError(
+                    reason=f"Expected one {name} entry per atom."
+                )
+            sizes.add(len(value))
+    if len(sizes) > 1:
+        raise StructuralInconsistencyError(
+            reason="All mechanics vectors must use the same atom axis."
+        )
+    return next(iter(sizes), None)
+
+
+def checked_positions(indices, size):
+    """Validate the complete positional selection before indexing an atom vector."""
+    from molsysmt._private.argdigest.argument._correspondence_axes import flat_axis
+    from molsysmt._private.smonitor import ArgumentError
+
+    caller = "molsysmt.MolecularMechanics"
+    positions = flat_axis(indices, "atom_indices", caller)
+    if positions is None or np.any(positions >= size):
+        raise ArgumentError("atom_indices", value=indices, caller=caller)
+    return positions
+
+
+def assign_vector(item, name, indices, value):
+    """Validate a complete replacement before committing a standalone atom edit."""
+    from molsysmt._private.smonitor import ArgumentError
+    from molsysmt._private.variables import is_all
+    from molsysmt.native.molecular_mechanics import _normalize_parameter
+
+    is_dict = isinstance(item, dict)
+    if is_dict:
+        size = atom_count(item)
+    else:
+        size = None if item.atoms_ff is None else len(item.atoms_ff)
+    caller = "molsysmt.set"
+    if is_all(indices):
+        updated = _normalize_parameter(name, value, size, caller)
+    else:
+        if len(indices) == 0:
+            return
+        if size is None or value is None:
+            raise ArgumentError(
+                "atom_indices",
+                caller=caller,
+                message="A partial edit requires an existing atom axis and supplied values.",
+            )
+        positions = checked_positions(indices, size)
+        incoming = _normalize_parameter(name, value, len(positions), caller)
+        previous = item.get(name) if is_dict else getattr(item, name)
+        updated = _normalize_parameter(
+            name,
+            previous if previous is not None else np.full(size, None),
+            size,
+            caller,
+        )
+        updated[positions] = incoming
+    if is_dict:
+        item[name] = (
+            None if updated is None else updated.to_numpy(dtype=object, na_value=None)
+        )
+    else:
+        # The property setter invalidates provenance for the edited column.
+        setattr(item, name, updated)
+
+
+def take_vector(value, positions):
+    """Gather positions in caller order without interpreting pandas labels."""
+    if isinstance(value, (list, tuple)):
+        return type(value)(value[index] for index in positions)
+    if hasattr(value, "iloc"):
+        return value.iloc[positions].reset_index(drop=True)
+    return value[positions]
+
+
 def validate_setting(name, value):
     """Require an explicit scalar of the declared type and physical dimension."""
     from molsysmt import pyunitwizard as puw

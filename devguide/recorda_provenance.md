@@ -252,6 +252,15 @@ outcome. This confirms template loading. System construction has its own
 evidence. The [native controls](../tests/native/test_molecular_mechanics_parameters.py)
 reopen both records.
 
+When `convert` builds an OpenMM model with a separate mechanics input,
+`mechanics_composition` records the ordered source forms, the constructor's
+carrier index and the origin of each request. Check the resulting forces
+and constraints separately. On conversion to a parameter dictionary,
+inspect `mechanics_projection.omitted_reports` on the conversion path
+for discarded assignment evidence. For a recorded bulk edit use
+`MolecularMechanics.set_parameters`. Ordinary `msm.set` has no separate
+capture boundary for these fields.
+
 For mapped AMBER models, `amber_import` records effective profile settings
 and model, carrier, topology and map identities. `amber_inheritance`
 summarizes checked terms and differences by kind. `amber_partner_derivation`

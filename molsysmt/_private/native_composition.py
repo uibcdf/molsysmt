@@ -156,6 +156,81 @@ def _compose_standalone_domains(items):
         ) from error
 
 
+def compose_mechanics(items, forms):
+    """Attach a complete mechanics domain before selecting or exporting atoms."""
+    from molsysmt._private.mechanical_model import MECHANICS_FORMS
+    from molsysmt._private.mechanics_parameters import ATOM_UNITS, SETTINGS
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+    from molsysmt.native._mechanics_presence import has_stored_mechanics
+
+    if (
+        len(forms) != 2
+        or "molsysmt.MolSys" not in forms
+        or not MECHANICS_FORMS.intersection(forms)
+    ):
+        return None
+    carrier = forms.index("molsysmt.MolSys")
+    source = items[carrier]
+    companion = items[1 - carrier]
+    if forms[1 - carrier] == "molsysmt.MolecularMechanicsDict":
+        from molsysmt.form.molsysmt_MolecularMechanicsDict.to_molsysmt_MolecularMechanics import (
+            to_molsysmt_MolecularMechanics,
+        )
+
+        companion = to_molsysmt_MolecularMechanics(companion)
+    else:
+        companion = companion.copy()
+    size = source._get_n_atoms()
+    for mechanics in (source.molecular_mechanics, companion):
+        if (
+            mechanics is not None
+            and mechanics.atoms_ff is not None
+            and len(mechanics.atoms_ff) != size
+        ):
+            raise StructuralInconsistencyError(
+                reason="Mechanical atom rows must match the complete MolSys atom axis.",
+                caller="molsysmt.convert",
+            )
+    result = source.copy(deep=False)
+    if not has_stored_mechanics(result.molecular_mechanics):
+        result.molecular_mechanics = companion
+        return result
+
+    # The last contributor of a present field wins. A whole column and
+    # the evidence for its origin must always travel together.
+    first, last = (
+        (result.molecular_mechanics, companion)
+        if carrier == 0
+        else (companion, result.molecular_mechanics)
+    )
+    for name in SETTINGS:
+        value = getattr(last, name)
+        if value is not None:
+            setattr(first, name, value)
+    if last.atoms_ff is not None:
+        for name in ATOM_UNITS:
+            if name in last.atoms_ff:
+                setattr(first, name, last.atoms_ff[name].array)
+    for name, column in (
+        ("partial_charge_assignment", "partial_charge"),
+        ("atom_type_assignment", "atom_ff_type"),
+    ):
+        report = getattr(last, name)
+        if report is not None:
+            if (
+                (last.atoms_ff is None or column not in last.atoms_ff)
+                and first.atoms_ff is not None
+                and column in first.atoms_ff
+            ):
+                raise StructuralInconsistencyError(
+                    reason=f"Cannot attach a detached {name} to a different provider's values.",
+                    caller="molsysmt.convert",
+                )
+            setattr(first, name, report)
+    result.molecular_mechanics = first
+    return result
+
+
 def compose_partial_molsys(items):
     """Join declared shared axes before selection, without resolving conflicts.
 
@@ -178,6 +253,26 @@ def compose_partial_molsys(items):
     if isinstance(items, (list, tuple)) and len(items) >= 2:
         chemistry = (ChemicalStates, ChemicalStatesDict)
         standalone = (Topology, *chemistry, Structures, MolecularMechanics)
+        if any(type(item) is dict for item in items) and any(
+            isinstance(item, (Topology, *chemistry, Structures)) for item in items
+        ):
+            from molsysmt.form.molsysmt_MolecularMechanicsDict.is_form import (
+                is_form as is_mechanics_dict,
+            )
+
+            if not all(
+                isinstance(item, standalone) or (is_mechanics_dict(item) and item)
+                for item in items
+            ):
+                return None
+            from molsysmt.form.molsysmt_MolecularMechanicsDict.to_molsysmt_MolecularMechanics import (
+                to_molsysmt_MolecularMechanics,
+            )
+
+            items = [
+                to_molsysmt_MolecularMechanics(item) if type(item) is dict else item
+                for item in items
+            ]
         if all(isinstance(item, standalone) for item in items) and (
             any(isinstance(item, MolecularMechanics) for item in items)
             or (

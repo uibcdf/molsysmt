@@ -20,6 +20,30 @@ particle map, actual force terms, constraints and construction evidence.
 Keep those with the engine model. Two models can use the same atoms
 and different effective parameters.
 
+## Querying and editing individual fields
+
+Use {func}`molsysmt.get` and {func}`molsysmt.set` on the object, a
+parameter dictionary or its parent `MolSys`. The 16 settings apply to
+the system. The three atom fields accept one value per selected atom.
+
+```python
+import molsysmt as msm
+from molsysmt.native import MolecularMechanics
+
+model = MolecularMechanics()
+msm.set(model, hydrogen_mass="3 Da", partial_charge=[0.0, 0.0])
+msm.set(model, selection=[1, 0], partial_charge=[0.25, -0.25])
+assert list(msm.get(model, partial_charge=True)) == [-0.25, 0.25]
+assert msm.pyunitwizard.get_value(msm.get(model, hydrogen_mass=True), to_unit="Da") == 3.0
+```
+
+Partial charges describe this model. Formal charges describe the chemical
+state. An independent `formal_charge` column on a mechanics object is
+supported for compatibility. Its values can differ from the state and
+remain independent after reopening H5MSM. Edit the parent to change the
+chemical assignment. Use the bulk update below when the whole set of
+fields must pass validation together or when you need a Recorda journal.
+
 ## Updating parameters
 
 ```python
@@ -64,6 +88,7 @@ are separate attributes:
 | **`water_model`** | String or `None` | Explicit-water model request, separate from implicit solvation. |
 | **`constraints`** | String or `None` | Stored policy such as `'hbonds'` or `'none'`; container `None` leaves it unset. |
 | **`partial_charge`** | Numerical column | Partial atomic charges for each atom `(n_atoms,)` in elementary charge `e`. |
+| **`formal_charge`** | Legacy integer column | Optional independent values in elementary charge `e`. The parent queries its chemical state. |
 | **`atom_ff_type`** | Label column | Prepared force-field or parameter typing labels on the same atom axis. |
 | **`partial_charge_assignment`**, **`atom_type_assignment`** | Optional reports | Original named-model provenance, cleared when the corresponding property is replaced. |
 | **`non_bonded_method`** | String | Non-bonded interaction method (e.g. `'PME'`, `'NoCutoff'`). |

@@ -1,9 +1,11 @@
 from molsysmt._private.smonitor import ArgumentError
 
-from ._attribute_query import digest_query_flag
+from ._attribute_query import digest_query_flag, is_setting_update
 
 
 def digest_constraints(constraints, caller=None):
+    if constraints is None and is_setting_update(caller, "constraints"):
+        return None
 
     if caller == "molsysmt.basic.get.get":
         return digest_query_flag("constraints", constraints, caller=caller)

@@ -45,7 +45,7 @@ def get_atom_index_from_atom(item, indices="all", skip_digestion=False):
     """
     if is_all(indices):
         n_atoms = get_n_atoms_from_system(item, skip_digestion=True)
-        return np.arange(0, n_atoms)
+        return None if n_atoms is None else np.arange(0, n_atoms)
 
     else:
         return indices
@@ -221,6 +221,69 @@ def get_n_atoms_from_system(item, skip_digestion=False):
 
 
 ## Molecular Mechanics
+
+
+@arg_digest(form=form)
+def get_partial_charge_from_system(item, skip_digestion=False):
+    """Reading all stored partial charges in elementary charge.
+
+    Parameters
+    ----------
+    item : molsysmt.MolecularMechanics
+        Source of the positional atom vector.
+    skip_digestion : bool, default=False
+        Whether to skip argument digestion for validated inputs.
+
+    Returns
+    -------
+    array-like or None
+        Stored partial charges in elementary charge in atom order, or None when absent.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_partial_charge_from_atom(item, skip_digestion=True)
+
+
+@arg_digest(form=form)
+def get_atom_ff_type_from_system(item, skip_digestion=False):
+    """Reading all stored force-field atom type labels.
+
+    Parameters
+    ----------
+    item : molsysmt.MolecularMechanics
+        Source of the positional atom vector.
+    skip_digestion : bool, default=False
+        Whether to skip argument digestion for validated inputs.
+
+    Returns
+    -------
+    array-like or None
+        Stored force-field atom type labels in atom order, or None when absent.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_atom_ff_type_from_atom(item, skip_digestion=True)
+
+
+@arg_digest(form=form)
+def get_formal_charge_from_system(item, skip_digestion=False):
+    """Reading all stored legacy mechanics formal charges in elementary charge.
+
+    Parameters
+    ----------
+    item : molsysmt.MolecularMechanics
+        Source of the positional atom vector.
+    skip_digestion : bool, default=False
+        Whether to skip argument digestion for validated inputs.
+
+    Returns
+    -------
+    array-like or None
+        Stored legacy mechanics formal charges in elementary charge in atom order, or None when absent.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_formal_charge_from_atom(item, skip_digestion=True)
 
 
 @arg_digest(form=form)

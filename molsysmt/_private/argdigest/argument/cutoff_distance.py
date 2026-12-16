@@ -1,11 +1,13 @@
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.smonitor import ArgumentError
 
-from ._attribute_query import digest_query_flag
+from ._attribute_query import digest_query_flag, is_setting_update
 from ._quantity_parsing import parse_quantity_string
 
 
 def digest_cutoff_distance(cutoff_distance, caller=None):
+    if cutoff_distance is None and is_setting_update(caller, "cutoff_distance"):
+        return None
 
     if caller == "molsysmt.basic.get.get":
         return digest_query_flag("cutoff_distance", cutoff_distance, caller=caller)

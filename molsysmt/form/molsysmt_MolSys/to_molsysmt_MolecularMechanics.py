@@ -14,7 +14,7 @@ def to_molsysmt_MolecularMechanics(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atom positions to retain in native inventory order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -23,12 +23,58 @@ def to_molsysmt_MolecularMechanics(
     Returns
     -------
     molsysmt.MolecularMechanics
-        Resulting object in molsysmt.MolecularMechanics form.
+        Independent settings and aligned assignments on the retained inventory.
 
 
     .. versionadded:: 1.0.0
     """
 
-    tmp_item = item.molecular_mechanics.copy()
+    import numpy as np
 
-    return tmp_item
+    from molsysmt._private.mechanics_parameters import checked_positions
+    from molsysmt._private.smonitor import (
+        ArgumentError,
+        NotWithThisFormError,
+        StructuralInconsistencyError,
+    )
+    from molsysmt._private.variables import is_all
+    from molsysmt.form.molsysmt_MolecularMechanics.extract import extract
+
+    mechanics = item.molecular_mechanics
+    if mechanics is None:
+        raise NotWithThisFormError(
+            caller="molsysmt.convert",
+            form="molsysmt.MolSys",
+            requested_attribute="molecular_mechanics",
+        )
+    size = item._get_n_atoms()
+    if mechanics.atoms_ff is not None and len(mechanics.atoms_ff) != size:
+        raise StructuralInconsistencyError(
+            reason="Mechanical atom rows must match the complete MolSys atom axis."
+        )
+    if is_all(atom_indices):
+        return mechanics.copy()
+    if size is None:
+        raise ArgumentError("atom_indices", caller="molsysmt.convert")
+    positions = checked_positions(atom_indices, size)
+    if item.topology is not None:
+        positions.sort()
+        if np.any(positions[1:] == positions[:-1]):
+            raise ArgumentError(
+                "atom_indices",
+                caller="molsysmt.convert",
+                message="Retain each inventory atom at most once.",
+            )
+    if (
+        mechanics.partial_charge_assignment is not None
+        or mechanics.atom_type_assignment is not None
+    ):
+        # Only the parent knows the selected chemical graph and assignment maps.
+        return item.extract(
+            atom_indices=positions,
+            structure_indices=structure_indices,
+            copy_if_all=True,
+        ).molecular_mechanics
+    if mechanics.atoms_ff is None:
+        return mechanics.copy()
+    return extract(mechanics, atom_indices=positions, skip_digestion=True)

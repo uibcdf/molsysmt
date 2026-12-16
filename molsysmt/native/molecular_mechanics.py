@@ -106,7 +106,8 @@ class MolecularMechanics:
     ``partial_charge_assignment`` holds an optional detached named-model report;
     ``atom_type_assignment`` holds optional named chemical typing provenance.
     Replacing either property clears its report. Copying retains producer versions.
-    This experimental domain is not persisted by H5MSM 0.5.
+    H5MSM 1.0 stores this experimental domain on its declared atom axis.
+    The optional 0.6 format also supports it. H5MSM 0.5 excludes it.
 
     ``forcefield`` identifies the solute parameterization separately from
     ``implicit_solvent`` (for example, OBC1 or OBC2). These are physical-model

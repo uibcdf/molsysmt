@@ -96,6 +96,21 @@ declared, resolvable state rather than synthesizing chemistry. Existing state
 labels, reference selection and preparation history survive staging/building.
 The builder stores no named interactions or molecular-mechanics domain.
 
+### 2.6 `molsysmt.native.MolecularMechanics`
+
+One `MolSys` can carry a chemical domain and a mechanical domain on
+the same ordered atom inventory. ChemicalStates owns formal charge for
+each chemical state. MolecularMechanics owns partial charges, force-field
+types, physical requests and associated assignment reports. Both charge
+quantities use elementary charge. They answer different questions.
+
+On `MolSys`, `get` and `set` route each attribute to its owner. The
+standalone legacy `formal_charge` mechanics column survives interchange
+independently. It provides no evidence of which state was used. Never
+promote it to chemical data or synchronize it implicitly. See the
+[mechanics design](development_plan_0_24_0.md#native-mechanics-interoperation)
+for the proposed binding between a state and its parameterizations.
+
 ---
 
 ## 3. Data Standards & Invariants

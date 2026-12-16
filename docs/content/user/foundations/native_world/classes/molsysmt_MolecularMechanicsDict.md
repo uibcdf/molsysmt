@@ -29,6 +29,27 @@ a replacement for H5MSM domain persistence.
 
 ## Applying settings
 
+Start with a recognized key such as `{"forcefield": None}`. An empty
+dictionary does not identify a mechanics provider. Read and edit the same
+settings and atom vectors with {func}`molsysmt.get` and {func}`molsysmt.set`.
+
+```python
+import molsysmt as msm
+
+settings = {"forcefield": "AMBER14"}
+msm.set(settings, partial_charge=[0.25, 0.0, -0.25], rigid_water=True)
+model = msm.convert(settings, to_form="molsysmt.MolecularMechanics")
+subset = msm.convert(model, selection=[2, 0], to_form="molsysmt.MolecularMechanicsDict")
+assert list(msm.get(subset, partial_charge=True)) == [-0.25, 0.25]
+assert msm.get(subset, rigid_water=True)
+```
+
+Standalone vector selections preserve order and repetitions. For a
+`MolSys` with topology, selection retains inventory order and each atom
+once. Project a named assignment through its parent so the chemical
+context and map remain available. Request `return_report=True` to see
+which reports the dictionary omits or `strict=True` to reject that loss.
+
 Pass a dictionary of settings to `mechanics.set_parameters(**parameters)`
 on a {ref}`native container <user-foundations-native-world-classes-molsysmt-molecularmechanics>`.
 The dictionary form recognizes keys. The update additionally validates

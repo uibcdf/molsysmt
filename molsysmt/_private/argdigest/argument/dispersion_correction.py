@@ -1,9 +1,13 @@
 from molsysmt._private.smonitor import ArgumentError
 
-from ._attribute_query import digest_query_flag
+from ._attribute_query import digest_query_flag, is_setting_update
 
 
 def digest_dispersion_correction(dispersion_correction, caller=None):
+    if dispersion_correction is None and is_setting_update(
+        caller, "dispersion_correction"
+    ):
+        return None
 
     if caller == "molsysmt.basic.get.get":
         return digest_query_flag(

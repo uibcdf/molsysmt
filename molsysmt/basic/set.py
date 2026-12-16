@@ -106,7 +106,12 @@ def set(
     coordinate series can define a previously undeclared atom axis; None clears
     the complete series while preserving other declared domains and series.
 
-    Native MolecularMechanics atom assignments accept one-dimensional string
+    MolSys, MolecularMechanics and MolecularMechanicsDict accept system
+    mechanics settings. Pass None to clear a setting. On MolSys, formal
+    charge belongs to the selected chemical state. Editing the standalone
+    mechanics formal-charge column has no effect on that state.
+
+    Native MolecularMechanics and MolecularMechanicsDict atom assignments accept one-dimensional string
     atom_ff_type labels or explicit partial-charge vectors. Values follow the
     selected atom order. A subset requires an existing mechanical atom axis;
     invalid lengths fail before mutation. Manual replacement clears the named
@@ -307,7 +312,11 @@ def set(
             set_function = _attribute_setter(
                 _dict_modules[form], in_attribute, element, form
             )
-            if form == "molsysmt.MolecularMechanics" and "indices" in dict_indices:
+            if (
+                form
+                in {"molsysmt.MolecularMechanics", "molsysmt.MolecularMechanicsDict"}
+                and "indices" in dict_indices
+            ):
                 dict_indices["atom_indices"] = dict_indices.pop("indices")
             set_function(item, **dict_indices, value=in_value)
 
@@ -348,7 +357,11 @@ def set(
             set_function = _attribute_setter(
                 _dict_modules[form], in_attribute, element, form
             )
-            if form == "molsysmt.MolecularMechanics" and "indices" in dict_indices:
+            if (
+                form
+                in {"molsysmt.MolecularMechanics", "molsysmt.MolecularMechanicsDict"}
+                and "indices" in dict_indices
+            ):
                 dict_indices["atom_indices"] = dict_indices.pop("indices")
             set_function(item, **dict_indices, value=in_value)
 

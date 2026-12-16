@@ -28,6 +28,7 @@ UNSUPPORTED = (
 )
 PARAMETERIZED = {"openmm.System", "openmm.Context", "openmm.Simulation"}
 CONSTRUCTION_TARGETS = {"openmm.System", "openmm.Context", "openmm.Simulation"}
+MECHANICS_FORMS = {"molsysmt.MolecularMechanics", "molsysmt.MolecularMechanicsDict"}
 
 
 def forms(source):
@@ -41,7 +42,8 @@ def reject_unsupported(source, *, caller, overrides=None, supported=SUPPORTED):
     from molsysmt.basic import has_attribute
     from molsysmt.native import MolecularMechanics, MolSys
 
-    if PARAMETERIZED.intersection(forms(source)):
+    source_forms = forms(source)
+    if PARAMETERIZED.intersection(source_forms):
         return
     overrides = overrides or {}
     unsupported = [
@@ -53,7 +55,13 @@ def reject_unsupported(source, *, caller, overrides=None, supported=SUPPORTED):
             or has_attribute(source, name)
         )
     ]
-    for part in source if isinstance(source, (list, tuple)) else [source]:
+    parts = source if isinstance(source, (list, tuple)) else [source]
+    for part, form in zip(parts, source_forms, strict=True):
+        if (
+            form == "molsysmt.MolecularMechanicsDict"
+            and part.get("formal_charge") is not None
+        ):
+            unsupported.append("MolecularMechanicsDict.formal_charge")
         mechanics = (
             part.molecular_mechanics
             if isinstance(part, MolSys)
@@ -68,7 +76,36 @@ def reject_unsupported(source, *, caller, overrides=None, supported=SUPPORTED):
             method="physical model construction", arguments=unsupported, caller=caller
         )
 
-    requested(source, overrides=overrides, caller=caller)
+    return requested(source, overrides=overrides, caller=caller)[0]
+
+
+def construction_carrier(source_forms, target):
+    """Find a direct constructor that can consume the whole physical request."""
+    from inspect import signature
+
+    from molsysmt._private.smonitor import NotCompatibleConversionError
+    from molsysmt.form import _dict_modules, load_converter
+
+    carriers = [i for i, form in enumerate(source_forms) if form not in MECHANICS_FORMS]
+    if len(carriers) == 1:
+        form = source_forms[carriers[0]]
+        module = _dict_modules[form]
+        adapter = module._convert_to.get(target)
+        if adapter is not None and form not in PARAMETERIZED:
+            parameters = signature(load_converter(module, adapter)).parameters
+            if set(SUPPORTED) <= parameters.keys():
+                return carriers[0]
+    raise NotCompatibleConversionError(
+        source_forms,
+        target,
+        {"molecular_mechanics"},
+        caller="molsysmt.convert",
+        message=(
+            "Supply one molecular source with a compatible model constructor "
+            "alongside the mechanics settings. An existing parameterized model "
+            "cannot consume a second physical request."
+        ),
+    )
 
 
 def requested(

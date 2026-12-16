@@ -1822,6 +1822,22 @@ contract is unchanged. Stable-format freeze and installed-candidate receiving
 remain under uibcdf/molsysmt#256 and #334. See the
 [checkpoint guide](../docs/content/user/foundations/native_world/classes/molsysmt_MolSysDict.md#native-checkpoints).
 
+## Mechanical parameters and complementary forms
+
+Check all supplied atom counts before subsetting. Standalone parameter
+vectors use positional gathers in caller order, including repeats.
+Selections through a MolSys use its inventory order and the parent's
+assignment projection. Require the parent to project named evidence.
+Converting to MolecularMechanicsDict drops assignment reports. List those
+omissions with `return_report=True` and reject them with `strict=True`.
+
+When attaching settings to a MolSys, the last populated field wins.
+Carry the evidence with its column. With one eligible OpenMM constructor,
+apply supported settings during construction. Explicit options take
+precedence, including an explicit `None`. Reject unsupported fields
+and ambiguous inputs. The [interoperation plan](development_plan_0_24_0.md#native-mechanics-interoperation)
+defines what remains to be verified for full parameter interchange.
+
 ## Public modular H5MSM operations
 
 `h5msm.write`, `write_layers` and general `convert` default to 1.0, including

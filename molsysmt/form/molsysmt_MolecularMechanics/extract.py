@@ -1,4 +1,5 @@
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.mechanics_parameters import checked_positions
 from molsysmt._private.smonitor import NotWithThisFormError
 from molsysmt._private.variables import is_all
 
@@ -56,6 +57,17 @@ def extract(
             message=f"Form {form!r} has no per-atom parameters to extract.",
         )
 
+    positions = checked_positions(atom_indices, len(item.atoms_ff))
+    if (
+        item.partial_charge_assignment is not None
+        or item.atom_type_assignment is not None
+    ):
+        from molsysmt._private.smonitor import StructuralInconsistencyError
+
+        if positions.tolist() != list(range(len(item.atoms_ff))):
+            raise StructuralInconsistencyError(
+                reason="Project named assignments on their parent MolSys to retain the chemical context."
+            )
     output = item.copy()
-    output.atoms_ff = output.atoms_ff.iloc[atom_indices].reset_index(drop=True)
+    output.atoms_ff = output.atoms_ff.iloc[positions].reset_index(drop=True)
     return output
