@@ -2,8 +2,10 @@
 
 [Scientific model census](README.md) · Operational review, 2026-12-15.
 The [ownership review](ownership.md) distinguishes current responsibilities
-from candidate placements. Here **single** means a supplied isolated sequence
-in MolSysMT. **Joint** means declared partners and copy counts in BindingMT.
+from candidate placements. Here **single** means a supplied isolated sequence.
+**Joint** means declared partners and copy counts in BindingMT. The
+[ModelMT proposal](architecture_review.md#structural-prediction-and-assessment)
+considers a shared predictor implementation for both tasks.
 A joint prediction may move every participant. It can represent a hypothesis
 even when an independent binding measurement is unavailable.
 

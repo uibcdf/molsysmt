@@ -23,7 +23,7 @@ has been approved.
 | User request | Scientific responsibility |
 | --- | --- |
 | What does a source say about this protein, domain or substitution? | Sabueso retrieves the record and preserves its assertions, including externally computed predictions. |
-| Which positions, atoms and structures correspond? What does this structure show? | MolSysMT owns sequence projection, alignment, molecular correspondence and geometric measurements. The [single-chain prediction proposal](../development_plan_0_24_0.md#full-chain-structure-prediction-proposal) also keeps structure generation for a supplied sequence here. |
+| Which positions, atoms and structures correspond? What does this structure show? | MolSysMT owns sequence projection, alignment, molecular correspondence and geometric measurements. The [prediction review](architecture_review.md#structural-prediction-and-assessment) considers a separate owner for structural inference from a supplied sequence. |
 | What functions or protein properties does a model infer for this supplied sequence? | Candidate ProteinMT remit. Report the task, input coverage, prediction, evidence and limits. A sequence without a database identity is a valid starting point. |
 | What is the predicted effect of a supplied variant? | Name the endpoint first. General protein sequence compatibility and folding stability fit the proposed remit. Binding changes go to BindingMT. Allosteric response belongs to AlloMT. |
 | Should the project advance this candidate? | A developability assessment belongs to ViableMT within its qualified scope. Praxis owns study methodology. Nextia can retain the decision and evidence. |

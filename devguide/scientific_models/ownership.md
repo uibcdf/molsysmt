@@ -76,7 +76,7 @@ The historical numbers can refer to different work on Forgejo.
 
 | MolSysSuite member | Relevant responsibility | Consequence for this census |
 | --- | --- | --- |
-| MolSysMT | Molecular data, transformations, preparation, correspondence, generic structure and interaction analysis | Natural home for fixed-sequence monomers, local reconstruction and reusable input/output mappings. [#755](https://git.uibcdf.org/MolI/molsysmt/issues/755) is proposed. |
+| MolSysMT | Molecular data, transformations, preparation, correspondence, generic structure and interaction analysis | Local reconstruction, reusable mappings and the experimental [#755](https://git.uibcdf.org/MolI/molsysmt/issues/755) archive reader. Full-chain inference is under [separate review](architecture_review.md#structural-prediction-and-assessment). |
 | BindingMT | Association of declared partners, docking, complex prediction and refinement, interfaces and binding endpoints | Includes homomers, heteromers and protein–ligand complexes. [Source at 05deea07](https://git.uibcdf.org/MolI/bindingmt/src/commit/05deea07f60e890d841bd2d46769301f96da4240/bindingmt/template_complex.py) implements template placement. [#55](https://git.uibcdf.org/MolI/bindingmt/issues/55) preserves an earlier Boltz-2 proposal. General sequence generation lies outside the stated scope. |
 | LandscapeMT | Conformational distributions, landscape statistics, kinetics and reweighting | Best fit for BioEmu2 ensemble analysis and any separately justified time interpretation. See [LandscapeMT #1](https://git.uibcdf.org/MolI/landscapemt/issues/1) and [suite #129](https://git.uibcdf.org/MolI/MolSysSuite/issues/129). |
 | PeptideMT | Peptide generation, redesign, constraints and peptide-specific evaluation | Owns peptide design, including target-directed cases. Its [existing review](https://git.uibcdf.org/MolI/peptidemt/issues/8) and [public surface](https://git.uibcdf.org/MolI/peptidemt/src/commit/f2a0d160b8c7d7b42e03df7ce2535a23f46eab28/src/peptidemt/__init__.py) are the closest precedent for general design. |
@@ -289,8 +289,8 @@ function remains unknown.
 **ProteinDesignMT** describes the narrower responsibility of proposing
 and checking a protein identity. It covers
 new proposals and redesign, including cases without a target. It leaves
-fixed-sequence structure prediction and specified molecular edits with
-MolSysMT under the split proposed here. [BindingMT](https://git.uibcdf.org/MolI/bindingmt/src/commit/05deea07f60e890d841bd2d46769301f96da4240/devguide/SCIENTIFIC_SCOPE.md)
+specified molecular edits with MolSysMT. The [prediction review](architecture_review.md#structural-prediction-and-assessment)
+considers who generates structures for supplied identities. [BindingMT](https://git.uibcdf.org/MolI/bindingmt/src/commit/05deea07f60e890d841bd2d46769301f96da4240/devguide/SCIENTIFIC_SCOPE.md)
 assesses association once the partners are specified. A single
 [external model](design.md#the-proteina-family-and-chaperone) can contribute
 to several of these operations.

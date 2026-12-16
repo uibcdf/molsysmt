@@ -133,7 +133,7 @@ file constant and change the scientific question.
 
 | Saved case | Meaning and owner | A control that should change the outcome |
 | --- | --- | --- |
-| Two predicted structures for supplied sequence S | One supplied identity, two samples. MolSysMT [#755](https://git.uibcdf.org/MolI/molsysmt/issues/755) is the proposed monomer route. | Reorder the sample table. Resolve by recorded identity and output index. A mismatch at a mapped position requires a discrepancy, even with high confidence. |
+| Two predicted structures for supplied sequence S | One supplied identity, two samples. MolSysMT [#755](https://git.uibcdf.org/MolI/molsysmt/issues/755) provides an experimental archive reader. | Reorder the sample table. Resolve by recorded identity and output index. A mismatch at a mapped position requires a discrepancy, even with high confidence. |
 | A proposal T derived from S with two alternative structures | One proposed child and two samples. PeptideMT owns the peptide case. General protein ownership is open. | Reuse the first file with a different parent or change a protected position. A fresh checksum can still describe an invalid proposal. Check parent, actual differences and constraints independently. |
 | Add a supplied partner to the second case | An association hypothesis about the declared copies. BindingMT can assess that hypothesis without taking ownership of the proposed sequence. | Exchange two labelled copies with identical sequence. Verify their occurrence maps. Keep a proposed pose separate from an independent assessment. |
 | Reinterpret the two structures as a population | LandscapeMT would need evidence for sampling, weights and any time interpretation. | Duplicating a saved proposal must not become evidence of increased population. Candidate rank alone supplies no population measure. |
@@ -182,9 +182,10 @@ remains outside the tested scope.
 ## Does prediction output need its own component?
 
 **Assessment, 15 December 2026.** Give prediction results an explicit
-identity. Investigate [model assessment](#scientific-role-for-model-assessment)
-as an independent scientific activity. Defer a repository for shared readers
-until a second scientific task demonstrates which operations it would use. This assessment
+identity. Shared readers alone provide a weak case for a new member.
+Compare [assessment alone](#scientific-role-for-model-assessment) with
+[prediction and assessment together](#structural-prediction-and-assessment).
+The latter is the preferred direction for investigation. This assessment
 informs [MolI #16](https://git.uibcdf.org/MolI/MolI/issues/16) and
 [MolSysMT #755](https://git.uibcdf.org/MolI/molsysmt/issues/755).
 Neither a new member nor a shared schema has been approved.
@@ -268,8 +269,8 @@ Use existing authorized files. No live execution is needed.
 
 ## Scientific role for model assessment
 
-**Working proposal, 15 December 2026.** Evaluate **ModelQualityMT** as
-a working name for a scientific member of MolSysSuite. Its question would
+**Assessment-only option, 15 December 2026.** Consider **ModelQualityMT**
+as a working name for this narrower scope. Its question would
 be *which aspects of a structural model are supported by the available
 evidence, over which molecular scope, and with what uncertainty?* A user
 could bring a predicted monomer, a comparative model, a repaired structure
@@ -345,6 +346,100 @@ testable assessment beyond raw measurements. If the only common output
 is a converted molecular system, retain the existing form route. If the
 only common work is file verification, prefer the smaller support-library
 option. Keep any claim of calibrated accuracy pending independent evaluation.
+
+## Structural prediction and assessment
+
+**Preferred design for review, 15 December 2026.** Use **ModelMT** as a
+working name for a scientific component that generates structural models
+of supplied molecular identities and evaluates structural models from any
+source. Its two questions are *which structures does this method propose
+for these inputs?* and *what evidence supports each part of a model?*
+Either operation should be useful independently. The second can also
+apply to a structure repaired in MolSysMT. This is a proposal under
+[MolI #16](https://git.uibcdf.org/MolI/MolI/issues/16) and
+[MolSysMT #755](https://git.uibcdf.org/MolI/molsysmt/issues/755).
+The names below illustrate the design. No package or API has been approved.
+
+### One implementation per technology
+
+| Entry point under consideration | Responsibility |
+| --- | --- |
+| `modelmt.predict_structure` | Accept a supplied sequence or molecular input and an explicit engine. Check support for the requested task before dispatch. |
+| `modelmt.boltz`, `modelmt.alphafold` | Offer versioned, technology-specific operations for checking inputs, running supported predictors and reading their native outputs. Preserve settings and evidence that have no equivalent in other technologies. |
+| `modelmt.open_prediction` | Reopen a saved prediction, verify its artifacts and resolve each candidate without running a predictor. |
+| `modelmt.assess`, `modelmt.compare` | Evaluate a declared scope, compare matched alternatives and retain the evidence for each assessment independently of generation. |
+
+The common call delegates to the same implementation used by a specialist
+call. Matching requests must resolve to the same effective settings. Reject
+an unsupported option before execution and explain which capability is
+missing. Distinguish reading a format, running a specific implementation
+with identified weights and supporting a particular molecular input.
+An AlphaFold DB identifier resolves a deposited prediction. It says
+nothing about the availability of local AlphaFold inference.
+
+**One result with several uses.** Both routes would return a prediction
+record with candidate identities, maps, attempts, original scores and
+references to native files. Keep a candidate's coordinates and evidence
+together even after sorting. A caller could request a native MolSys by
+candidate ID, or project several compatible candidates onto the structure
+axis. A failed slot stays addressable without inventing coordinates.
+Retain whole-model scores with the original candidate and expose mapped
+observations only where their scope remains valid. A different reference
+creates another assessment of that candidate. It requires no new inference.
+
+### One joint prediction used twice
+
+Consider two copies of the same supplied protein. BindingMT defines the
+partner occurrences and asks the provider for a joint model. ModelMT runs
+the selected predictor once and preserves the correspondence from each
+input occurrence to the output groups, atoms and confidence axes. BindingMT
+uses that record to study the interface. A second consumer can compare the
+two copies to a reference using the same candidate, even after a chain
+reorder. Keep the provider's own interface score identifiable in both
+analyses. Reusing it twice supplies just one source of evidence.
+
+ModelMT would depend on the public MolSysMT API for molecular representation,
+conversion, correspondence and measurements. BindingMT could opt into
+ModelMT and continue to own complex prediction as a binding operation,
+including partner roles, placement evaluation and affinity interpretation.
+Keep this dependency direction even when providing convenience calls.
+ProteinMT and PeptideMT retain proposals of new identities and functional
+judgements. LandscapeMT interprets populations. MolSysMT retains local
+reconstruction on an existing structure, including PATCHR. A shared engine
+name alone gives no reason to move those operations.
+
+Sabueso supplies external records. Praxis chooses protocols and admission
+criteria. Use optional Recorda capture to distinguish an observed run, an
+import, a projection and a subsequent assessment. Link them by stable IDs
+and digests. A common call delegating to a specialist must record just one
+inference. Keep engine imports optional and local to execution. Reading
+saved files must work offline without predictor weights. Never initiate
+downloads, remote sequence submission or a fallback run as part of a read.
+
+### First checks before committing to the boundary
+
+1. Reuse the [single-chain archive controls](../../tests/build/test_load_structure_prediction.py)
+   to compare common and specialist readback. Match candidate IDs, missing
+   slots, coordinates, maps and directed confidence data after relocation.
+   Keep the existing MolSysMT reader usable throughout this comparison.
+2. Check an independent technology's saved output. Require explicit score
+   axes and scales. A missing metric must stay unavailable. Demonstrate a
+   provider-specific field surviving common readback without reinterpretation.
+3. Exercise the two-copy case with BindingMT. Switch a declared occurrence
+   map while holding the original atom mapping fixed. Reject the discrepancy
+   even when the sequences match. If evidence cannot distinguish copies,
+   report the ambiguity. Recover both assessments after moving
+   the archive and count the original run only if there is execution evidence.
+4. Test dispatch with a recording substitute. Check that equivalent requests
+   reach the same implementation once per call and unsupported options never
+   start it. Qualify live inference separately under the
+   [first provider profile](../development_plan_0_24_0.md#feasibility-and-acceptance).
+
+The main maintenance risk is divergence between the common API and each
+technology module. Keep provider-specific controls in their modules. Promote
+an option only when its meaning and failure cases are explicit across the
+supported profiles. Central scheduling, general machine-learning runtimes
+and every other use of the same external software remain separate concerns.
 
 ## Check the installation boundary separately
 

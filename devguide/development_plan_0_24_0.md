@@ -454,9 +454,11 @@ sequence design across the suite.
 **Offline reader implemented on 15 December 2026.** [MolI/molsysmt#755](https://git.uibcdf.org/MolI/molsysmt/issues/755)
 serves [Praxis #25](https://git.uibcdf.org/MolI/praxis/issues/25).
 The inference call remains proposed. No prediction has been run for this work.
-The [native design review](#a-molecular-system-as-the-result) takes priority
-over adding an engine. Revisit orchestration after testing confidence through
-native selection, editing and persistence.
+The [expanded ownership proposal](scientific_models/architecture_review.md#structural-prediction-and-assessment)
+would place full-chain inference and provider-specific APIs in a separate
+scientific component provisionally called ModelMT. Keep the existing
+archive reader usable. Test the [molecular projection](#a-molecular-system-as-the-result)
+before introducing a live engine or changing any public return value.
 The goal is to retain every candidate for a supplied monomer when no
 suitable structure or template is available. Sabueso owns reference identity
 and published model discovery. Praxis chooses when to predict and reviews
@@ -501,12 +503,12 @@ empty. Keep this archive contract readable during the design review.
 
 ### A molecular system as the result
 
-**Design direction, 15 December 2026.** A known sequence is already a
+**Molecular projection, 15 December 2026.** A known sequence is already a
 molecular system. Both `amino_acids_1:AAG` and a single FASTA record with
 those letters convert to three groups, zero atoms and zero structures.
-Prediction would construct a new system with coordinates and leave the
-source intact. One or several compatible predictions would give **one
-MolSys**. The user could inspect, select, extract, compare and save it
+Projecting a prediction would construct a new system with coordinates
+and leave the source intact. One or several compatible candidates would
+give **one MolSys**. The user could inspect, select, extract, compare and save it
 through existing operations. The full prediction record has a wider scope.
 
 **Contract-tested building blocks.** The [two-candidate control](../tests/build/test_load_structure_prediction.py)
@@ -540,18 +542,19 @@ can supply atom pLDDT and separate chain and whole-model pTM. The
 [Boltz profile](https://github.com/jwohlwend/boltz/blob/v2.2.1/docs/prediction.md)
 uses token pLDDT. Never infer an axis or aggregation solely from the metric name.
 
-**Open ownership question.** A failed attempt can have files and diagnostics
+**Archive boundary.** A failed attempt can have files and diagnostics
 without producing a structure. A result archive must keep all slots,
 provider-specific outputs, attempts and mappings independently of any one
 molecular projection. Recorda can reference these records. Compare the same
-offline operation across two scientific owners before proposing a shared
-component. Test whether one implementation can verify artifacts, relocate
-an archive and resolve candidates without interpreting the science. Include
+offline operation across two scientific owners before moving a reader
+or requiring a shared dependency. Test whether one implementation can
+verify artifacts, relocate an archive and resolve candidates without
+interpreting the science. Include
 two independent predictions with identical coordinates, one missing slot
 and a later reassessment. They must retain separate origins. See the
 [ownership comparison and TcTIM evidence](scientific_models/architecture_review.md#does-prediction-output-need-its-own-component).
 
-**Proposed attribute contract for the current single-chain profile.**
+**Alternative under review for the single-chain profile.**
 Evaluate a named model-quality query alongside direct keywords. Both would
 need to resolve the source, scope and applicability unambiguously, including
 when two assessments apply to the same structure. Reuse the
@@ -578,7 +581,7 @@ from repeated names, file IDs or atom counts would break correspondence.
 Keep the extension small and test it with a second, non-prediction observable
 before generalizing storage.
 
-**Implementation order and acceptance checks**
+**Acceptance checks if native attributes are pursued**
 
 1. Prototype a typed scalar through `msm.get` and `msm.has_attribute` on
    MolSys and H5MSM. Compare it with explicit retrieval of the source
@@ -613,12 +616,19 @@ cannot establish how the provider actually executed.
 
 ### Proposed inference and shared evidence
 
+**Design sketch only.** The earlier `msm.build.predict_structure` proposal
+combined inference and molecular projection. Under the expanded proposal,
+the predictor would return a complete prediction record. An explicit
+projection would return the native molecular system. The names illustrate
+the two boundaries and are unavailable today.
+
 ```python
-result, operation = msm.build.predict_structure(
+prediction, operation = modelmt.predict_structure(
     molecular_system, engine="Boltz-2", msa=local_a3m, output_directory=new_directory,
     n_candidates=1, seed=711, max_seconds=300,
-    return_report=True, return_recorda=True,
+    return_recorda=True,
 )
+result = prediction.to_molsys(return_report=True)
 molsys = result["molecular_system"]
 ```
 
@@ -631,7 +641,8 @@ or newline, alongside separate original input and MSA hashes. Record parsing
 and case normalization. Reject gaps or ambiguous letters in the target,
 multiple records and remote inputs before starting the worker.
 
-- Return the native MolSys directly by default. With `return_report=True`,
+- The projection would return a native MolSys by default.
+  With `return_report=True`,
   follow [other build operations](../molsysmt/build/add_missing_residues.py)
   and return `molecular_system` and `report`. The JSON
   `result["report"]["candidates"]` has one row per requested slot, even
@@ -686,8 +697,9 @@ on observed flanks. Reuse the current-interpreter worker pattern and
 verification. Its gap recovery evidence does not qualify whole-chain inference.
 [Boltz 2.2.1](https://github.com/jwohlwend/boltz/blob/v2.2.1/pyproject.toml)
 requires Python below 3.13 and NumPy below 2. Evaluate a single Python 3.12
-environment containing MolSysMT and this optional provider. Check which
-distribution owns the `boltz` import, since PATCHR uses that name too.
+environment containing MolSysMT, the proposed component and this optional
+provider. Check which distribution owns the `boltz` import, since PATCHR
+uses that name too.
 Keep the Python 3.14 development environment available for the loader.
 
 The [provider entry point](https://github.com/jwohlwend/boltz/blob/v2.2.1/src/boltz/main.py)
@@ -701,7 +713,7 @@ live route, ArgDigest at both public boundaries and SMonitor for diagnostics.
 Distinguish unsupported input, missing engine, import failure, absent or
 mismatched assets, timeout, execution failure and unreadable results.
 Preflight errors retain their typed diagnostics. Once a run starts, preserve
-all requested slots even on failure. For the proposed build operation, test
+all requested slots even on failure. For the proposed projection, test
 `molecular_system=None` with diagnostic rows when no common system can be
 returned. Without a report, fail explicitly and identify the retained manifest.
 
