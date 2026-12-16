@@ -35,6 +35,14 @@ cover repeated and empty selections and multi-model alternate sites.
 PDB preserves first variants and mmCIF prioritizes known occupancy.
 Recorda exposes this distinction. Check reader lifetimes next.
 
+The [mechanics review](development_plan_0_24_0.md#molecular-mechanics-and-openmm-ownership-review)
+in [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762) covers all 16
+exports. [#760](https://git.uibcdf.org/MolI/molsysmt/issues/760) identifies
+a partial write on failure in `MolecularMechanics.set_parameters`.
+[#761](https://git.uibcdf.org/MolI/molsysmt/issues/761) covers three
+native methods that call a removed lookup. Repair the failure paths
+before extending the native API. Existing AMBER imports remain in place.
+
 The [BindingMT follow-ups](development_plan_0_24_0.md#bindingmt-follow-ups-to-the-mapped-amber-profile)
 now cover partner derivation and polar OBC2 with the p-xylene control.
 Both partner maps and all 60 Reference terms agree. The [181L and 187L
@@ -45,9 +53,10 @@ use the 164-residue variant. BindingMT owns the protocol and scientific
 interpretation of comparisons between engines.
 The [periodic model checks](development_plan_0_24_0.md#verifying-the-periodic-amber-model)
 for [Forgejo #758](https://git.uibcdf.org/MolI/molsysmt/issues/758)
-passed on both full complexes. They cover solute inheritance, the initial
-TIP3P box, inverse maps and Recorda readback. Independent reception in
-BindingMT remains pending.
+passed on both full complexes, including [independent reception](https://git.uibcdf.org/MolI/molsysmt/issues/758#issuecomment-15660).
+[#759](https://git.uibcdf.org/MolI/molsysmt/issues/759) requires
+[separate maps and constraint handling](development_plan_0_24_0.md#a-concrete-failure-with-fixed-solute-atoms)
+before minimizing the generated solvent with all solute atoms fixed.
 Recheck older ligand imports by PDB readers that replace neighbor lists
 on each CONECT line. The [native export controls](../tests/form/molsysmt_MolSys/test_pdb_connectivity_export.py)
 check all neighbors and the serials used across multiple models.
