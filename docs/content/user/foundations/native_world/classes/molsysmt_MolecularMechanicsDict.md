@@ -37,7 +37,11 @@ assert list(combined.get_mechanical_parameters(second).partial_charge) == [0.2, 
 ```
 
 The wrapper can also hold [particle parameters](molsysmt_MolecularMechanics.md#particle-parameters)
-in the working domain and in individual snapshots. An older reader that
+in the working domain and in individual snapshots. Each table preserves
+its own [combining rule and exceptions](molsysmt_MolecularMechanics.md#nonbonded-pairs)
+when supplied. Pass the typed wrapper directly to
+{func}`molsysmt.molecular_mechanics.get_non_bonded_pair_parameters` to
+inspect its working table without compiling a model. An older reader that
 does not recognize this extension will reject the payload. A flat dictionary
 cannot carry this table. Use `strict=True` when converting to catch that loss.
 

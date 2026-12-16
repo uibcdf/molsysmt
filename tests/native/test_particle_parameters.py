@@ -36,6 +36,127 @@ def _source():
     return system
 
 
+def _pairs():
+    return _values() | dict(
+        combining_rule="geometric",
+        exceptions=dict(
+            particle_pairs=[[1, 2], [2, 0]],
+            charge_product=puw.quantity([0.0, -0.25], "elementary_charge**2"),
+            sigma=puw.quantity([0.1, 0.25], "nm"),
+            epsilon=puw.quantity([0.0, 0.75], "kJ/mol"),
+        ),
+    )
+
+
+@pytest.mark.parametrize("kind", ["native", "parent", "typed"])
+def test_rules_and_exceptions_are_one_detached_writable_value(kind):
+    item = {
+        "native": MolecularMechanics(),
+        "parent": MolSys(n_atoms=2),
+        "typed": _typed(MolecularMechanics()),
+    }[kind]
+    table = _pairs()
+    msm.set(item, particle_parameters=table)
+    table["exceptions"]["particle_pairs"][0].reverse()
+    table["exceptions"]["sigma"][1] = puw.quantity(1.0, "nm")
+    read = msm.get(item, particle_parameters=True)
+    msm.set(item, particle_parameters=read)
+    read["exceptions"]["particle_pairs"].fill(0)
+    read["exceptions"]["sigma"][0] = puw.quantity(2.0, "nm")
+    for obj in (item, msm.copy(item)):
+        values = msm.get(obj, particle_parameters=True)
+        assert values["combining_rule"] == "geometric"
+        exc = values["exceptions"]
+        np.testing.assert_array_equal(exc["particle_pairs"], [[1, 2], [2, 0]])
+        np.testing.assert_array_equal(
+            puw.get_value(exc["sigma"], to_unit="nm"), [0.1, 0.25]
+        )
+    msm.set(item, particle_parameters=_values())
+    assert "exceptions" not in msm.get(item, particle_parameters=True)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda t: t.pop("combining_rule"),
+        lambda t: t.pop("exceptions"),
+        lambda t: t.update(combining_rule="unknown"),
+        lambda t: t.update(exceptions=None),
+        lambda t: t["exceptions"].pop("charge_product"),
+        lambda t: t["exceptions"].update(scale=0.5),
+        lambda t: t["exceptions"].update(particle_pairs=[[1, 2], [2, 1]]),
+        lambda t: t["exceptions"].update(particle_pairs=[[1, 2], [1, 2]]),
+        lambda t: t["exceptions"].update(particle_pairs=[[1, 1], [0, 2]]),
+        lambda t: t["exceptions"].update(particle_pairs=[[1, 3], [0, 2]]),
+        lambda t: t["exceptions"].update(particle_pairs=[[1, -1], [0, 2]]),
+        lambda t: t["exceptions"].update(particle_pairs=[[True, 2], [0, 2]]),
+        lambda t: t["exceptions"].update(particle_pairs=[[1.0, 2.0], [0, 2]]),
+        lambda t: t["exceptions"].update(particle_pairs=[[1, 2]]),
+        lambda t: t["exceptions"].update(
+            charge_product=puw.quantity([1, 2], "elementary_charge")
+        ),
+        lambda t: t["exceptions"].update(
+            charge_product=puw.quantity([1, np.inf], "elementary_charge**2")
+        ),
+        lambda t: t["exceptions"].update(sigma=puw.quantity([1, -1], "nm")),
+        lambda t: t["exceptions"].update(epsilon=puw.quantity([1, -1], "kJ/mol")),
+        lambda t: t["exceptions"].update(epsilon=puw.quantity([1, np.nan], "kJ/mol")),
+        lambda t: t["exceptions"].update(epsilon=[1.0, 2.0]),
+    ],
+)
+def test_invalid_exception_replacement_is_atomic(change):
+    domain = MolecularMechanics(particle_parameters=_values())
+    table = _pairs()
+    change(table)
+    with pytest.raises(msm.ArgumentError):
+        domain.set_parameters(rigid_water=True, particle_parameters=table)
+    assert domain.rigid_water is None
+    assert "combining_rule" not in domain.particle_parameters
+    _check(domain)
+
+
+def test_stored_exceptions_have_a_versioned_contract_and_bound_digest():
+    parent = _source()
+    msm.set(parent, particle_parameters=_pairs())
+    parent.save_mechanical_parameters()
+    typed = _typed(parent.molecular_mechanics)
+    assert (
+        typed.data["particle_parameters"]["schema"] == "molsysmt.particle_parameters@2"
+    )
+    for change in (
+        lambda t: t.update(schema="molsysmt.particle_parameters@1"),
+        lambda t: t["exceptions"]["units"].update(charge_product="elementary_charge"),
+        lambda t: t["exceptions"].update(particle_pairs=np.array([[1, 2], [2, 1]])),
+        lambda t: t["exceptions"].update(
+            particle_pairs=np.array([[1.0, 2.0], [2.0, 0.0]])
+        ),
+        lambda t: t["exceptions"].update(epsilon=np.array([-1.0, 0.0])),
+    ):
+        bad = typed.copy()
+        change(bad.data["particle_parameters"])
+        with pytest.raises(ValueError):
+            msm.convert(bad, to_form=NATIVE)
+        with pytest.raises(ValueError):
+            msm.molecular_mechanics.get_non_bonded_pair_parameters(bad)
+    for field in (
+        "combining_rule",
+        "particle_pairs",
+        "charge_product",
+        "epsilon",
+        "sigma",
+    ):
+        bad = typed.copy()
+        table = bad.data["parameter_sets"][0]["parameters"]["particle_parameters"]
+        if field == "combining_rule":
+            table[field] = "lorentz-berthelot"
+        elif field == "particle_pairs":
+            table["exceptions"][field][0] = [2, 1]
+        else:
+            table["exceptions"][field][0] += 0.125
+        with pytest.raises(ValueError, match="digest"):
+            msm.convert(bad, to_form=NATIVE)
+
+
 def _typed(source):
     return msm.convert(source, to_form=DICT, format_version="1.0", strict=True)
 

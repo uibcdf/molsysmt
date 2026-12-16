@@ -1880,9 +1880,32 @@ indices. The inverse is derived with `-1` for extra particles. Check any
 supplied inverse. Derive `n_particles` from the working table. Absence
 returns None even if saved sets include particles.
 
+Admit `combining_rule` and `exceptions` together as the optional pair
+extension. Require `lorentz-berthelot` (arithmetic sigma) or `geometric`
+(geometric sigma). Both multiply charges and mix epsilon geometrically.
+The complete exception table uses zero-based int64 `particle_pairs` of
+shape `(n_exceptions, 2)`. Endpoints must differ and be in range. Reject
+repeated unordered pairs. Retain input orientation and row order. Require
+finite float64 quantity vectors for `charge_product` (squared elementary
+charge), `sigma` (nm) and `epsilon` (kJ/mol). The latter two must be
+nonnegative. Each exception replaces the three values. Accept `{}` as
+explicitly empty and normalize it to a zero-row table.
+
+`get_non_bonded_pair_parameters` inspects working values and explicit
+retrieved snapshots. It never infers missing exceptions from bonds.
+`molsysmt.native_non_bonded_pair_parameters@1` retains ordered requests
+on one axis with both sets of indices. Keep all excluded and modified
+particle pairs, project only fully mapped pairs onto atoms and count
+the rest. An explicit exception is excluded exactly when its charge
+product and epsilon are both zero. A zero ordinary pair stays normal.
+Missing data yield `unevaluated` and null inventories. Keep the mapped
+OpenMM report compatible for prepared-atom requests. Do not extend the
+partition energy contract without explicit force and cutoff support.
+
 Treat a replacement as one validated edit. Reject partial edits. Copies
-and saved sets detach both the vectors and their map. Complete atom
-permutations compose the forward map while preserving particle order.
+and saved sets detach vectors, maps and exceptions. Complete atom
+permutations compose the forward map while preserving particle order
+and every exception endpoint.
 Subset, merge and atom addition invalidate this whole-inventory field.
 Reject two competing working particle tables during composition. The
 flat dictionary omits the field and strict conversion rejects this loss.

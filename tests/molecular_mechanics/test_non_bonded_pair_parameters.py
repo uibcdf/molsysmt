@@ -171,6 +171,72 @@ def test_invalid_atom_axes_are_rejected(prepared):
             inspect_pairs(prepared, [pair])
 
 
+def test_particle_axis_agrees_with_nonidentity_prepared_map(prepared):
+    inverse = prepared["report"]["atom_map"]["output_to_source_atom_indices"]
+    pairs = [[0, 1], [3, 1], [1, 3]]
+    atoms = [[int(inverse[i]), int(inverse[j])] for i, j in pairs]
+    assert atoms != pairs
+    default = inspect_pairs(prepared, atoms)
+    assert "requested_axis" not in default
+    assert inspect_pairs(prepared, particle_pairs=pairs) == {
+        **default,
+        "requested_axis": "particle_index",
+    }
+    with pytest.raises(msm.ArgumentError):
+        inspect_pairs(prepared, particle_pairs=[[0, len(inverse)]])
+
+
+def test_native_pairs_match_every_prepared_peptide_pair(prepared):
+    """Transfer only the standard nonbonded table for this controlled fixture."""
+    from itertools import combinations
+
+    from molsysmt.native import MolecularMechanics
+
+    force = _force(prepared)
+    system = prepared["system"]
+    n = system.getNumParticles()
+    forward = prepared["report"]["atom_map"]["source_to_output_atom_indices"]
+    assert not np.array_equal(forward, np.arange(n))
+    particles = [force.getParticleParameters(i) for i in range(n)]
+    exceptions = [
+        force.getExceptionParameters(i) for i in range(force.getNumExceptions())
+    ]
+    q = msm.pyunitwizard.quantity
+
+    def column(rows, index, source_unit, unit_name):
+        return q([row[index].value_in_unit(source_unit) for row in rows], unit_name)
+
+    native = MolecularMechanics(
+        particle_parameters=dict(
+            atom_to_particle=forward,
+            mass=q(
+                [
+                    system.getParticleMass(i).value_in_unit(unit.dalton)
+                    for i in range(n)
+                ],
+                "Da",
+            ),
+            charge=column(particles, 0, E, "elementary_charge"),
+            sigma=column(particles, 1, unit.nanometer, "nm"),
+            epsilon=column(particles, 2, KJ, "kJ/mol"),
+            combining_rule="lorentz-berthelot",
+            exceptions=dict(
+                particle_pairs=[row[:2] for row in exceptions],
+                charge_product=column(exceptions, 2, E**2, "elementary_charge**2"),
+                sigma=column(exceptions, 3, unit.nanometer, "nm"),
+                epsilon=column(exceptions, 4, KJ, "kJ/mol"),
+            ),
+        )
+    )
+    pairs = list(combinations(range(n), 2))
+    direct = inspect_pairs(prepared, atom_pairs=pairs)
+    restored = inspect_pairs(native, atom_pairs=pairs)
+    assert restored["status"] == direct["status"] == "evaluated"
+    assert len(restored["pairs"]) == n * (n - 1) // 2
+    for name in ("pairs", "excluded_pairs", "exception_pairs", "n_exceptions"):
+        assert restored[name] == direct[name]
+
+
 def test_reference_lj_differences_for_each_class(prepared):
     """Isolate two particles with native LJ parameters and no electrostatics."""
     force = _force(prepared)

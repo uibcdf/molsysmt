@@ -274,6 +274,15 @@ and extra particle counts and a digest covering the four vectors and the
 atom map. The arrays stay in the mechanical domain. Saved set digests
 also bind these fields. See the [journal checks](../tests/native/test_particle_parameters.py).
 
+When a pair model is present both summaries include `combining_rule`
+and `n_exceptions`. The particle digest includes the rule and all ordered
+replacement parameters. In `get_non_bonded_pair_parameters` record
+`requested_pairs` on the supplied axis and `non_bonded_pairs` with the
+status, reason, model evidence and digest of the complete report. Native
+reports distinguish the mapped atom counts from `n_unmapped_exceptions`.
+The journal omits both sets of inventories and the per-pair output rows.
+See the [reopen control](../tests/molecular_mechanics/test_native_non_bonded_pairs.py).
+
 The native `save_mechanical_parameters` and `get_mechanical_parameters`
 operations record `mechanical_parameter_set`. It includes the action,
 index, outcome, available source and parameter digests and the reason

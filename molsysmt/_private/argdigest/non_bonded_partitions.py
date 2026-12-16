@@ -5,7 +5,9 @@ import numpy as np
 from molsysmt._private.smonitor import ArgumentError
 
 from .argument._correspondence_axes import flat_axis
-from .non_bonded_pairs import ARGUMENT_DIGESTERS as _PAIR_DIGESTERS
+from .argument.return_recorda import digest_return_recorda
+from .argument.skip_digestion import digest_skip_digestion
+from .non_bonded_pairs import _openmm_model
 
 DIGEST_OPTIONS = dict(
     digestion_source=__name__, digestion_style="registry", strictness="error"
@@ -60,7 +62,9 @@ def _cell_coverage(return_cell_coverage, caller=None):
 
 ARGUMENT_DIGESTERS = {
     "return_cell_coverage": _cell_coverage,
-    **{k: _PAIR_DIGESTERS[k] for k in ("model", "return_recorda", "skip_digestion")},
+    "model": _openmm_model,
+    "return_recorda": digest_return_recorda,
+    "skip_digestion": digest_skip_digestion,
     "selection": _rows,
     "selection_2": _columns,
 }

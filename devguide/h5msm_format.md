@@ -203,6 +203,20 @@ name, length as eight little-endian bytes and canonical little-endian
 array bytes. Tables and maps are validated before computing the digest.
 Snapshots without particle parameters keep their previous digest.
 
+When a snapshot declares a pair model, use the nested schema
+`molsysmt.particle_parameters@2` in the same layer. Require both
+`combining_rule` and `exceptions` in addition to the original fields.
+The exception table contains `units`, `particle_pairs`, `charge_product`,
+`sigma` and `epsilon`. Preserve an empty pair matrix with shape `(0, 2)`.
+See [mechanical particle tables](forms_and_conversions.md#mechanical-particle-tables)
+for validation. Start the digest with the actual schema. After the
+original ordered fields append the ASCII rule and the four named
+exception arrays in the order above, using element counts and C-order
+bytes. Bind the rule and exception count alongside the particle counts
+and digest in a saved set. Old tables keep their `@1` digest. A single
+file can contain both versions in different snapshots. Reject unknown
+schemas and fields that disagree with the declared version.
+
 ## Experimental version 0.6
 
 The existing four domain codecs are reused with optional `molecular_mechanics`

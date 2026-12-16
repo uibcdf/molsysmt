@@ -115,6 +115,7 @@ class MolecularMechanics:
     ``n_parameter_sets`` counts them separately from the working fields.
     ``particle_parameters`` optionally maps each atom to a distinct particle
     and holds the complete particle mass, charge, sigma and epsilon vectors.
+    It can include an explicit combining rule and effective pair exceptions.
     Additional particles can carry charge. These vectors are independent of
     atom masses, partial-charge assignments and the current chemical state.
     The flat ``to_dict()`` projection omits both particles and saved sets.
@@ -358,6 +359,14 @@ class MolecularMechanics:
         the inverse must agree. All vectors use particle order. Mass (Da),
         charge (elementary charge), Lennard-Jones sigma (nm) and epsilon
         (kJ/mol) require finite quantities. Only charges can be negative.
+
+        Supply ``combining_rule`` and ``exceptions`` together for pair queries.
+        Use ``"lorentz-berthelot"`` or ``"geometric"``. A complete exception
+        table contains unique unordered ``particle_pairs`` and aligned
+        quantities ``charge_product`` (squared elementary charge), ``sigma``
+        (nm) and ``epsilon`` (kJ/mol). Each row replaces the three mixed
+        values. Use an empty dictionary for a known absence of exceptions.
+        Omit both fields when the pair model is unknown.
         """
         from ._particle_parameters import public_values
 
@@ -460,7 +469,8 @@ class MolecularMechanics:
             vectors for charges (in elementary charge) and atom types. None
             clears a field. Supply ``particle_parameters`` as a complete
             atom-to-particle map with four quantity vectors, as shown in the
-            class example. Unknown keys are left unprocessed.
+            class example. Include any combining rule and exceptions in the
+            same replacement. Unknown keys are left unprocessed.
 
         Returns
         -------

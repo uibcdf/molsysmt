@@ -151,6 +151,13 @@ msm.set(source, particle_parameters={
     "charge": q([0.4, -0.8, 0.4], "elementary_charge"),
     "sigma": q([0., 0., 0.3], "nm"),
     "epsilon": q([0., 0., 0.5], "kJ/mol"),
+    "combining_rule": "geometric",
+    "exceptions": {
+        "particle_pairs": [[2, 0]],
+        "charge_product": q([0.08], "elementary_charge**2"),
+        "sigma": q([0.2], "nm"),
+        "epsilon": q([0.], "kJ/mol"),
+    },
 })
 index = source.save_mechanical_parameters()
 permuted = msm.permute_atoms(source, [1, 0])
@@ -164,7 +171,16 @@ assert table["particle_to_atom"].tolist() == [0, -1, 1]
 charges = msm.pyunitwizard.get_value(table["charge"], to_unit="elementary_charge")
 np.testing.assert_array_equal(charges, [0.4, -0.8, 0.4])
 assert charges.sum() == 0.0
+inspect_pairs = msm.molecular_mechanics.get_non_bonded_pair_parameters
+pair = inspect_pairs(saved, atom_pairs=[[1, 0]])["pairs"][0]
+assert pair["particle_indices"] == [2, 0]
+assert pair["classification"] == "modified"
+assert pair["charge_product_e2"] == 0.08
 ```
+
+The original atom 0 moved to position 1. The exception still refers to
+particles 2 and 0. Using the ordinary charge product here would give 0.16
+instead of the stored 0.08 in squared elementary charges.
 
 ## Checking a saved model after a chemical edit
 

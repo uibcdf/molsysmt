@@ -436,9 +436,22 @@ OpenMM Reference after H5MSM and dictionary transport. The test constructs
 the two isolated nonbonded systems explicitly. It qualifies the values
 for that control only. General engine conversion remains open.
 
+The [native pair controls](../tests/molecular_mechanics/test_native_non_bonded_pairs.py)
+cover Lorentz-Berthelot and geometric mixing, direct pair replacements,
+excluded pairs and a charged extra particle. The public pair inspector
+accepts atom or particle requests. The native route needs no OpenMM
+installation and preserves unknown coverage for old particle tables.
+Two independent four-particle Reference controls compare energy and
+Cartesian forces after typed dictionary and H5MSM transport. They cover
+all six pairs in isolation without cutoffs or periodic corrections.
+The [prepared peptide check](../tests/molecular_mechanics/test_non_bonded_pair_parameters.py)
+copies the standard nonbonded terms of AceAlaNme onto a nonidentity map.
+All 231 pair rows match the OpenMM query exactly, including 57 exclusions
+and 41 modified exceptions. This test copies the terms explicitly.
+
 **Remaining design under [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).**
 
-1. Add mixing rules, pair exceptions, ordered bonds, angles and torsions,
+1. Add ordered bonds, angles and torsions,
    constraints and virtual sites with explicit units and scope. A net
    charge check needs the complete mapped system, including any charged
    extra particles and the model's charge convention. A partial selection

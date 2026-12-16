@@ -87,9 +87,30 @@ Use {func}`molsysmt.permute_atoms` to change the atom order and compose the
 map. A proper subset or merge discards the table with a warning. A flat
 dictionary also omits it. Use the [typed dictionary](molsysmt_MolecularMechanicsDict.md#preserving-a-collection)
 or H5MSM 1.0 for transport. The table alone cannot define an executable
-force field. Pair exceptions, mixing rules and virtual-site definitions
-still require the original model. OpenMM construction from stored settings
-and ParmEd structural export reject a working particle table.
+force field. Keep the original model for bonded terms, constraints and
+virtual-site definitions. OpenMM construction from stored settings and
+ParmEd structural export reject a working particle table.
+
+## Nonbonded pairs
+
+When you know how the model treats ordinary and exceptional pairs, supply
+`combining_rule` and `exceptions` together inside `particle_parameters`.
+Both supported rules multiply the particle charges and take the geometric
+mean of epsilon. `"lorentz-berthelot"` uses the arithmetic mean of sigma.
+`"geometric"` uses its geometric mean.
+
+Each exception replaces all three mixed values. Use `particle_pairs` with
+one row per unordered pair of distinct **particles**. In the same row order,
+supply `charge_product` in squared elementary charges, `sigma` in nm and
+`epsilon` in kJ/mol, or compatible quantities. The product can be negative.
+Supply the effective values after any scaling. MolSysMT preserves the
+original row order and orientation and rejects duplicates in either order.
+
+Use `exceptions={}` when you know there are no exceptions. Reading this
+table returns empty arrays. Omit both fields when the pair model is
+unknown, as in the preceding example. No exceptions are inferred from the
+chemical bonds. See [Inspecting native pairs](../../../tools/molecular_mechanics/get_non_bonded_pair_parameters.md#inspecting-native-pairs)
+for an example that also queries an extra particle.
 
 ## Saving several parameter sets
 

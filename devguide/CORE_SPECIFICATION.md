@@ -113,7 +113,10 @@ promote it to chemical data or synchronize it implicitly.
 axis. Each atom maps to exactly one distinct particle. Extra particles
 have no associated atom. Charge on this axis belongs to the mechanical
 model. Never synchronize it with an atom partial charge or a state formal
-charge. Particle masses may differ from atom masses. The
+charge. Particle masses may differ from atom masses. Effective nonbonded
+exceptions belong to particle pairs and travel with their combining rule.
+They replace mixed parameters independently of the chemical bond inventory.
+An undeclared pair model cannot establish an empty exception list. The
 [particle contract](forms_and_conversions.md#mechanical-particle-tables)
 defines the typed values, maps and inventory transformations.
 

@@ -27,7 +27,8 @@ class MolecularMechanicsDict(NativeQueries):
     -----
     A snapshot can include a versioned particle table with a distinct
     particle axis and a complete atom map. Use ``get`` to read the derived
-    inverse, which marks extra particles with -1.
+    inverse, which marks extra particles with -1. A table can also carry
+    its combining rule and ordered pair exceptions in particle order.
     The payload contains arrays and quantities. Use H5MSM for file storage.
     Working queries do not check the chemical compatibility of saved sets.
     Retrieve those on the associated MolSys. Direct edits to data bypass validation.
