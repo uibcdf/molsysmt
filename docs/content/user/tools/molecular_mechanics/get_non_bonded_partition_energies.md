@@ -66,6 +66,11 @@ direct electrostatics. The calculation omits bonded terms. Periodic
 methods, implicit solvent, virtual sites, offsets and extra unsupported
 forces are outside this profile.
 
+Check the energy report's own `status`. For example, you can inspect
+pair parameters for a standard PME force while its partition energy
+remains unevaluated. The pair inventory alone cannot assign the
+reciprocal-space contribution to your cells.
+
 ## Checking a calculation
 
 Coordinates have shape `(1, n_particles, 3)` with length units, in particle
@@ -83,4 +88,7 @@ tested profile. Cancellation can affect a difference of large energies.
 A crossed potential at fixed coordinates does not establish a binding free
 energy. With `return_recorda=True`, the accompanying operation records
 `partition_energies` with coverage, totals, input identities and a report
-digest. Keep the complete matrices in the scientific report.
+digest. Keep the complete matrices in the scientific report. If you also
+need a record of the full exception inventory, call
+{func}`molsysmt.molecular_mechanics.get_non_bonded_pair_parameters`
+separately with `return_recorda=True`.

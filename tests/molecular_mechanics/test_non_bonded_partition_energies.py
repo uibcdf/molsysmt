@@ -74,6 +74,9 @@ def test_crossed_total_and_both_axes_match_reference(
         for i, j in result["excluded_pairs"] + result["exception_pairs"]
     )
     assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    assert [op["name"] for op in view.operations] == [
+        "molsysmt.molecular_mechanics.get_non_bonded_partition_energies"
+    ]
     assert (
         view.operations[0]["outputs"]["partition_energies"]["totals"]
         == result["totals"]
@@ -125,6 +128,66 @@ def _four_atoms(model):
     xyz[0, order[:4]] = [[0, 0, 0], [0, 2, 0], [0, 3, 0], [0.8, 0, 0]]
     model["coordinates"] = puw.quantity(10 * xyz, "angstroms")
     return order
+
+
+def test_one_exception_read_per_entry_with_crossed_terms(model, monkeypatch):
+    force = _force(model)
+    left, right = [[11, 1], [3, 2, 7]], [[10, 0, 4], [13], [5, 6, 8]]
+    reference = _reference(model, np.concatenate(left), np.concatenate(right))
+    reads = []
+    read = mm.NonbondedForce.getExceptionParameters
+
+    def observe(self, index):
+        reads.append(index)
+        return read(self, index)
+
+    monkeypatch.setattr(mm.NonbondedForce, "getExceptionParameters", observe)
+    result = energy(model, left, right)
+    assert sorted(reads) == list(range(force.getNumExceptions()))
+    assert result["coverage"]["n_excluded"] > 0
+    assert result["coverage"]["n_modified"] > 0
+    assert result["totals"]["total_kj_mol"] == pytest.approx(reference, abs=1e-6)
+
+
+@pytest.mark.parametrize(
+    "reason",
+    ["unsupported_non_bonded_method", "direct_space_disabled", "virtual_sites"],
+)
+def test_readable_parameters_do_not_imply_a_supported_energy(model, reason):
+    order = _four_atoms(model)
+    force = _force(model)
+    if reason == "unsupported_non_bonded_method":
+        force.setNonbondedMethod(force.PME)
+    elif reason == "direct_space_disabled":
+        force.setIncludeDirectSpace(False)
+    else:
+        site = int(order[4])
+        model["system"].setParticleMass(site, 0)
+        model["system"].setVirtualSite(
+            site, mm.TwoParticleAverageSite(int(order[0]), int(order[1]), 0.5, 0.5)
+        )
+    pairs = msm.molecular_mechanics.get_non_bonded_pair_parameters(model, [[1, 3]])
+    assert pairs["status"] == "evaluated"
+    assert pairs["pairs"][0]["charge_product_e2"] == -0.5
+    result = energy(model, [1], [3], return_cell_coverage=True)
+    assert result["system_sha256"] == pairs["system_sha256"]
+    assert result["atom_map_sha256"] == pairs["atom_map_sha256"]
+    assert result["status"] == "unevaluated" and result["reason"] == reason
+    assert result["cell_coverage"] is result["energies"] is result["totals"] is None
+    assert result["coverage"]["n_unassessed"] == 1
+
+
+def test_invalid_exception_outside_partitions_still_rejects_model(model):
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+
+    order = _four_atoms(model)
+    force = _force(model)
+    # The requested pair (1, 3) is valid. The unrelated (0, 2) has negative sigma.
+    force.setExceptionParameters(0, int(order[0]), int(order[2]), 0, -0.1, 0)
+    with pytest.raises(StructuralInconsistencyError, match="Invalid nonbonded"):
+        energy(model, [1], [3])
+    with pytest.raises(StructuralInconsistencyError, match="Invalid nonbonded"):
+        msm.molecular_mechanics.get_non_bonded_pair_parameters(model, [[1, 3]])
 
 
 def test_cutoff_switch_and_modified_exception_beyond_cutoff(model):

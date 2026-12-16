@@ -95,6 +95,8 @@ cross = msm.molecular_mechanics.get_non_bonded_partition_energies(
     model, selection=[[0], [1]], selection_2=[2, 3], return_cell_coverage=True
 )
 assert cross["status"] == "evaluated" and cross["shape"] == [2, 1]
+for digest in ("system_sha256", "atom_map_sha256"):
+    assert pairs[digest] == cross[digest]
 for name, counts in cross["cell_coverage"].items():
     assert np.sum(counts) == cross["coverage"][name]
 for digest in ("system_sha256", "coordinates_nm_sha256", "atom_map_sha256"):
@@ -102,6 +104,11 @@ for digest in ("system_sha256", "coordinates_nm_sha256", "atom_map_sha256"):
 np.testing.assert_allclose(sum(sum(row) for row in cross["energies"]["total_kj_mol"]),
                            cross["totals"]["total_kj_mol"])
 ```
+
+These checks establish that both queries used the same System and
+atom map. Only the energy calculation also needs the particle positions.
+Keep the two reports separately when you need both the model-wide
+exceptions and the pairs crossing your selections.
 
 For coordinates read from an OpenMM State with shape `(n_particles, 3)`,
 use `particle_positions[to_particle, :]`. The mapped minimizer performs

@@ -11,6 +11,13 @@ def coordinates_nm_sha256(values):
     return sha256(np.asarray(values, dtype="<f8").tobytes()).hexdigest()
 
 
+def report_sha256(report):
+    """Preserve the original JSON spacing of nonbonded report digests."""
+    return sha256(
+        json.dumps(report, sort_keys=True, allow_nan=False).encode()
+    ).hexdigest()
+
+
 def _json_value(value):
     if isinstance(value, np.generic):
         return value.item()

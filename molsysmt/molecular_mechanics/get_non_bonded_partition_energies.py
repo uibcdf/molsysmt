@@ -1,18 +1,15 @@
 """Decompose one mapped nonperiodic OpenMM force into crossed partitions."""
 
-import json
-from hashlib import sha256
-
 import numpy as np
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.argdigest.non_bonded_partitions import DIGEST_OPTIONS
-from molsysmt._private.mechanical_identity import coordinates_nm_sha256
+from molsysmt._private.mechanical_identity import coordinates_nm_sha256, report_sha256
 from molsysmt._private.smonitor import ArgumentConflictError, ArgumentError
 from molsysmt._recorda import captures_outputs, record_execution, recorded_call
 
-from .get_non_bonded_pair_parameters import get_non_bonded_pair_parameters
+from ._pair_parameters import classify_exceptions, mix
 
 _CALLER = "molsysmt.molecular_mechanics.get_non_bonded_partition_energies"
 # OpenMM 8.6 Reference, SimTKOpenMMRealType.h (kJ nm per mol e^2).
@@ -45,9 +42,7 @@ def _finish(report, reason=None):
         record_execution(
             "partition_energies",
             **facts,
-            report_sha256=sha256(
-                json.dumps(report, sort_keys=True, allow_nan=False).encode()
-            ).hexdigest(),
+            report_sha256=report_sha256(report),
         )
     return report
 
@@ -71,92 +66,26 @@ def _axis(rows):
     return atoms, bins
 
 
-def _crossed(pairs, left, right):
-    result = []
-    for i, j in pairs:
-        if i in left and j in right:
-            result.append([i, j])
-        elif j in left and i in right:
-            result.append([j, i])
-    return sorted(result)
-
-
-def _recipe(force, method, forcefield):
-    from openmm import unit
-
-    cutoff = dielectric = switch = None
-    if method == "cutoff_nonperiodic":
-        cutoff = force.getCutoffDistance().value_in_unit(unit.nanometer)
-        dielectric = force.getReactionFieldDielectric()
-        if (
-            not np.isfinite([cutoff, dielectric]).all()
-            or cutoff <= 0
-            or dielectric <= 0
-        ):
-            raise ArgumentError(
-                "model", caller=_CALLER, message="Invalid reaction field or cutoff."
-            )
-        if force.getUseSwitchingFunction():
-            switch = force.getSwitchingDistance().value_in_unit(unit.nanometer)
-            if not 0 <= switch < cutoff:
-                raise ArgumentError(
-                    "model", caller=_CALLER, message="Invalid switching distance."
-                )
-    return dict(
-        forcefield=forcefield,
-        non_bonded_method=method,
-        cutoff_distance_nm=cutoff,
-        reaction_field_dielectric=dielectric,
-        switching_distance_nm=switch,
-    )
-
-
-def _parameters(force, n):
-    from openmm import unit
-
-    values = np.empty((n, 3))
-    for i in range(n):
-        q, s, e = force.getParticleParameters(i)
-        values[i] = (
-            q.value_in_unit(unit.elementary_charge),
-            s.value_in_unit(unit.nanometer),
-            e.value_in_unit(unit.kilojoule_per_mole),
-        )
-    if not np.isfinite(values).all() or np.any(values[:, 1:] < 0):
-        raise ArgumentError(
-            "model", caller=_CALLER, message="Invalid particle parameters."
-        )
-    return values
-
-
-def _exceptions(force, inverse, left, right, excluded, modified):
-    from openmm import unit
-
-    # Remove all exception pairs from ordinary tiles before evaluating distances.
+def _crossed_exceptions(exceptions, inverse, a, b):
+    """Validate all exceptions and retain only those crossing the two axes."""
+    left, right = ({int(atom): i for i, atom in enumerate(axis)} for axis in (a, b))
     tiles = {}
-    for a, b in excluded + modified:
-        i, j = left[a], right[b]
+    excluded, modified, replacements = [], [], []
+    for first, second, silent, values in classify_exceptions(exceptions, _CALLER):
+        x, y = int(inverse[first]), int(inverse[second])
+        if x in right:
+            x, y = y, x
+        if x not in left or y not in right:
+            continue
+        i, j = left[x], right[y]
+        # Both kinds replace the ordinary pair before computing its distance.
         tiles.setdefault((i // _TILE, j // _TILE), []).append((i % _TILE, j % _TILE))
-    replacements = []
-    if modified:
-        wanted = {tuple(sorted((a, b))): (left[a], right[b]) for a, b in modified}
-        for index in range(force.getNumExceptions()):
-            a, b, q, s, e = force.getExceptionParameters(index)
-            key = tuple(sorted((inverse[a], inverse[b])))
-            if key in wanted:
-                replacements.append(
-                    (
-                        *wanted.pop(key),
-                        q.value_in_unit(unit.elementary_charge**2),
-                        s.value_in_unit(unit.nanometer),
-                        e.value_in_unit(unit.kilojoule_per_mole),
-                    )
-                )
-        if wanted:
-            raise ArgumentError(
-                "model", caller=_CALLER, message="Incomplete exception mapping."
-            )
-    return tiles, replacements
+        if silent:
+            excluded.append([x, y])
+        else:
+            modified.append([x, y])
+            replacements.append((i, j, *values))
+    return sorted(excluded), sorted(modified), tiles, replacements
 
 
 def _terms(distance, charge, sigma, epsilon, recipe=None):
@@ -219,19 +148,8 @@ def _accumulate(report, xyz, parameters, axes, tiles, replacements):
             r = np.sqrt(d2[i, j])
             i += u
             j += v
-            qa, sa, ea = parameters[a[i]].T
-            qb, sb, eb = parameters[b[j]].T
-            add(
-                i,
-                j,
-                _terms(
-                    r,
-                    qa * qb,
-                    0.5 * (sa + sb),
-                    np.sqrt(ea) * np.sqrt(eb),
-                    report["recipe"],
-                ),
-            )
+            ordinary = mix(parameters[a[i]].T, parameters[b[j]].T)
+            add(i, j, _terms(r, *ordinary, report["recipe"]))
             n_normal += len(i)
 
     if replacements:
@@ -303,6 +221,8 @@ def get_non_bonded_partition_energies(
         Omit the key by default. An unevaluated request returns None for it.
     return_recorda : bool, default=False
         Return the Recorda operation view alongside the scientific report.
+        The partition operation records its own coverage, totals and report
+        digest. Request a separate pair query for a full inventory.
     skip_digestion : bool, default=False
         Skip argument digestion for already validated arguments.
 
@@ -320,6 +240,9 @@ def get_non_bonded_partition_energies(
         Invalid model, coordinates, partition axis or more than one million cells.
     ArgumentConflictError
         An atom appears on both axes.
+    StructuralInconsistencyError
+        An exception has invalid particle indices or parameters, even if it
+        lies outside the requested partitions.
 
     Notes
     -----
@@ -333,6 +256,7 @@ def get_non_bonded_partition_energies(
     may have a positive evaluated count. Ordinary pairs at the cutoff
     count as outside. Counts have the same orientation as the energies.
     Unsupported force types, offsets and periodic methods are unevaluated.
+    An evaluated pair-parameter report alone cannot establish energy support.
     This is a fixed-geometry energy decomposition, without binding interpretation.
 
     See Also
@@ -356,7 +280,12 @@ def get_non_bonded_partition_energies(
 
     .. versionadded:: Unreleased
     """
-    import openmm as mm
+    from molsysmt.third_party.openmm._non_bonded import (
+        exception_parameters,
+        inspect_force,
+        particle_table,
+        partition_recipe,
+    )
 
     axes = (_axis(selection), _axis(selection_2))
     a, b = (axis[0] for axis in axes)
@@ -373,8 +302,8 @@ def get_non_bonded_partition_energies(
             caller=_CALLER,
             message="Request at most one million partition cells.",
         )
-    inventory = get_non_bonded_pair_parameters(model)
-    n = inventory["n_particles"]
+    facts, mapping, force = inspect_force(model, _CALLER)
+    n = facts["n_particles"]
     if max(a.max(), b.max()) >= n:
         raise ArgumentError(
             "selection",
@@ -384,7 +313,7 @@ def get_non_bonded_partition_energies(
     xyz = _coordinates(model, n)
     pairs = len(a) * len(b)
     report = {
-        k: inventory.get(k)
+        k: facts.get(k)
         for k in (
             "openmm_version",
             "system_sha256",
@@ -422,30 +351,20 @@ def get_non_bonded_partition_energies(
     )
     if return_cell_coverage:
         report["cell_coverage"] = None
-    if inventory["status"] != "evaluated":
-        return _finish(report, inventory["reason"])
-    system = model["system"]
-    force = system.getForce(inventory["force_index"])
-    method = inventory["non_bonded_method"]
-    if force.getNonbondedMethod() not in (
-        mm.NonbondedForce.NoCutoff,
-        mm.NonbondedForce.CutoffNonPeriodic,
-    ):
-        return _finish(report, "unsupported_non_bonded_method")
-    if not force.getIncludeDirectSpace():
-        return _finish(report, "direct_space_disabled")
-    if any(system.isVirtualSite(i) for i in range(n)):
-        return _finish(report, "virtual_sites")
-    report["recipe"] = _recipe(force, method, model["report"].get("forcefield"))
-    left, right = ({int(atom): i for i, atom in enumerate(axis)} for axis in (a, b))
-    excluded = _crossed(inventory["excluded_pairs"], left, right)
-    modified = _crossed(inventory["exception_pairs"], left, right)
-    report.update(excluded_pairs=excluded, exception_pairs=modified)
-    mapping = model["report"]["atom_map"]
-    forward = np.asarray(mapping["source_to_output_atom_indices"], dtype=int)
-    inverse = np.asarray(mapping["output_to_source_atom_indices"], dtype=int)
-    tiles, replacements = _exceptions(force, inverse, left, right, excluded, modified)
-    params = _parameters(force, n)
+    if force is None:
+        return _finish(report, facts["reason"])
+    excluded, modified, tiles, replacements = _crossed_exceptions(
+        exception_parameters(force, _CALLER),
+        mapping["output_to_source_atom_indices"],
+        a,
+        b,
+    )
+    recipe, reason = partition_recipe(model, force, facts, _CALLER)
+    if reason is not None:
+        return _finish(report, reason)
+    report.update(recipe=recipe, excluded_pairs=excluded, exception_pairs=modified)
+    forward = mapping["source_to_output_atom_indices"]
+    params = particle_table(force, _CALLER)
     try:
         with np.errstate(invalid="raise", divide="raise", over="raise"):
             _accumulate(

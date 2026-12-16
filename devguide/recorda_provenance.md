@@ -376,6 +376,10 @@ the full oriented report. With `return_cell_coverage=True`, the receipt
 sets `cell_coverage_requested` and the digest also covers the per-cell
 counts. Retain energy and count matrices separately. An unsupported
 model supplies null totals and a reason.
+The partition query records one operation. It reads the mapped force
+directly through the shared adapter. Older journals can also contain a
+nested pair query. Request the pair operation explicitly when a protocol
+requires an independent record of the whole inventory.
 
 For `molecular_mechanics.get_non_bonded_pair_parameters`, `requested_pairs`
 keeps both ordered columns on the immediate prepared axis, subject to the

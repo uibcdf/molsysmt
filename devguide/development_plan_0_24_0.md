@@ -783,7 +783,7 @@ operation specific to that bridge. AMBER names alone do not decide ownership.
 | `get_model_recipe` | Keep | Distinguish requested settings from inspected ones. Retain unknown construction provenance for supplied engine objects. |
 | `potential_energy_minimization` | Keep | The input selection, physical result and stopping evidence belong here. Let the adapter verify the execution model and prepare a working copy. |
 | `get_non_bonded_pair_parameters` | Keep with an adapter | The [native route](../molsysmt/molecular_mechanics/get_non_bonded_pair_parameters.py) reads stored parameters. The OpenMM route requires the XML builder's tagged topology and immediate map. |
-| `get_non_bonded_partition_energies` | Keep with an adapter | Share the validated pair inventory. Preserve supported methods, exclusions, modified pairs, coverage and units. A verified PME model alone does not establish that pair decomposition is supported. |
+| `get_non_bonded_partition_energies` | Keep with an adapter | Share the [mapped force checks](#nonbonded-queries) and retain only crossed exceptions. A verified PME model alone does not establish that pair decomposition is supported. |
 | `import_amber_model` | `third_party.openmm` | Produces an OpenMM System with a specific OBC2/ACE profile, force groups and XML digest. |
 | `get_amber_polar_model` | `third_party.openmm` | Alters the surface term of an OpenMM GBSAOBCForce in a copy. |
 | `build_solvated_amber_model` | `third_party.openmm` | Constructs a separate constrained PME System. Keep geometry and ion placement in `build.solvate`. |
@@ -1040,6 +1040,39 @@ mapped XML, FIRE, a recipe, dry AMBER, periodic solvent, an explicit
 custom model and a live Context. These checks cover bounded executions.
 They do not establish physical convergence or qualify new force fields.
 
+### Nonbonded queries
+
+The [OpenMM adapter](../molsysmt/third_party/openmm/_non_bonded.py)
+reads the supplied System, immediate atom map and standard nonbonded force.
+Use the [construction verifier](../molsysmt/third_party/openmm/verify_parameterized_system.py)
+separately when the original preparation matters. A caller can change
+coordinates or force settings for a new measurement. The query reports
+identify the current inputs.
+
+The [pair rules](../molsysmt/molecular_mechanics/_pair_parameters.py)
+apply to scalar pairs and blocks. Only an explicit exception with zero
+charge product and zero epsilon excludes a pair. The
+[pair query](../molsysmt/molecular_mechanics/get_non_bonded_pair_parameters.py)
+returns the complete inventory. The
+[partition query](../molsysmt/molecular_mechanics/get_non_bonded_partition_energies.py)
+checks every exception once and keeps the crossed terms in force order for
+summation. It reports oriented sorted pairs. Each query owns its
+[Recorda output](recorda_provenance.md).
+
+On 16 December the [permuted peptide control](../tests/molecular_mechanics/test_non_bonded_partition_energies.py)
+read 98 exceptions through OpenMM's Python API, down from 196 at
+`142cfa1d7`. Its 35 crossed pairs included 15 exclusions and 8 modified
+interactions. The total was −114.3659588252637 kJ/mol. The control also
+checks the Reference energy. An invalid exception outside the selections
+still rejects the model. PME, disabled direct space and virtual sites
+can allow parameter inspection while leaving partition energies unevaluated.
+
+The Linux Python 3.14 selection passed 289 tests including both public
+doctests. In a separate comparison with `142cfa1d7`, all 19 JSON reports
+and the outputs of their owning Recorda operations agreed after reopening.
+The partition operation no longer calls the public pair query. Check
+the nested operation count separately from the scientific results.
+
 ### Migration order and acceptance
 
 Keeping all current paths minimizes immediate consumer work but leaves
@@ -1062,9 +1095,10 @@ producer at the OpenMM boundary first, then expose its operations there.
 2. **Extend private verification to each engine producer.** The
    [periodic adapter](../molsysmt/third_party/openmm/_solvated_minimization.py)
    and [mapped XML checks](#local-model-evidence) now share the local
-   preparation route with dry AMBER. Review the pair and partition
-   queries next. Identify common evidence and keep each observable's
-   physical assumptions explicit. Preserve explicitly mapped local inputs and
+   preparation route with dry AMBER. The [nonbonded queries](#nonbonded-queries)
+   share the force reader. Next, review the live Context energy routes
+   against their own selection and mutation contracts before sharing any
+   of the fixed-geometry calculation. Preserve explicitly mapped local inputs and
    earlier maps separately. Avoid another public model container until
    two providers demonstrate a common representation.
 3. **Shared encodings in use.** The [OpenMM bridge](../molsysmt/third_party/openmm/_system_identity.py)

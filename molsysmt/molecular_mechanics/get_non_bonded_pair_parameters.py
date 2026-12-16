@@ -1,16 +1,10 @@
 """Inspect native particle tables and mapped OpenMM nonbonded forces."""
 
-import json
-from hashlib import sha256
-from math import isfinite, sqrt
-from numbers import Integral
-
-import numpy as np
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.argdigest.non_bonded_pairs import DIGEST_OPTIONS
-from molsysmt._private.atom_maps import map_sha256
+from molsysmt._private.mechanical_identity import report_sha256
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 from molsysmt._recorda import (
     captures_outputs,
@@ -18,6 +12,8 @@ from molsysmt._recorda import (
     record_selection,
     recorded_call,
 )
+
+from ._pair_parameters import classify_exceptions, mix, validate_terms
 
 _CALLER = "molsysmt.molecular_mechanics.get_non_bonded_pair_parameters"
 
@@ -42,93 +38,19 @@ def _finish(report, reason=None):
             },
             n_excluded=len(report["excluded_pairs"]) if reason is None else None,
             n_modified=len(report["exception_pairs"]) if reason is None else None,
-            report_sha256=sha256(
-                json.dumps(report, sort_keys=True, allow_nan=False).encode()
-            ).hexdigest(),
+            report_sha256=report_sha256(report),
         )
     return report
 
 
-def _mapping(model, n):
-    from openmm.app import Topology
-
-    from molsysmt.element.atom import compose_atom_maps
-    from molsysmt.third_party.openmm._parameterized_identity import MODEL_SCHEMA
-
-    metadata = model.get("report")
-    if not isinstance(metadata, dict) or metadata.get("schema") != MODEL_SCHEMA:
-        raise ArgumentError(
-            "model",
-            caller=_CALLER,
-            message="Supply the complete result of build_parameterized_system.",
-        )
-    raw = metadata.get("atom_map")
-    if not isinstance(raw, dict) or np.size(metadata.get("omitted_atom_indices")) != 0:
-        return None
-    if any(
-        not isinstance(metadata.get(name), Integral)
-        or isinstance(metadata[name], bool)
-        or metadata[name] < 0
-        for name in ("structure_index", "chemical_state_index")
-    ):
-        return None
-    try:
-        mapping = compose_atom_maps([raw])
-    except (
-        ArgumentError,
-        StructuralInconsistencyError,
-        TypeError,
-        ValueError,
-        KeyError,
-    ):
-        return None
-    if (
-        mapping["n_source_atoms"] != n
-        or mapping["n_output_atoms"] != n
-        or np.any(mapping["source_to_output_atom_indices"] < 0)
-    ):
-        return None
-    top = model.get("topology")
-    if (
-        not isinstance(top, Topology)
-        or top.getNumAtoms() != n
-        or metadata["chemical_state_index"]
-        != getattr(top, "_molsysmt_chemical_state_index", None)
-    ):
-        return None
-    inverse = mapping["output_to_source_atom_indices"]
-    for j, atom in enumerate(top.atoms()):
-        if atom.index != j:
-            return None
-        for key, value in (("ids", atom.id), ("names", atom.name)):
-            for axis, i in (("output", j), ("source", inverse[j])):
-                labels = raw.get(f"{axis}_atom_{key}")
-                if labels is None or labels[i] != value:
-                    return None
-    return mapping
-
-
-def _parameters(product, sigma, epsilon):
-    if not all(map(isfinite, (product, sigma, epsilon))) or sigma < 0 or epsilon < 0:
-        raise StructuralInconsistencyError(
-            reason="Invalid nonbonded pair parameters.", caller=_CALLER
-        )
-    return dict(
-        charge_product_e2=float(product),
-        sigma_nm=float(sigma),
-        epsilon_kj_mol=float(epsilon),
-    )
-
-
 def _ordinary(first, second, rule):
-    q1, s1, e1 = first
-    q2, s2, e2 = second
-    if min(e1, e2, s1, s2) < 0:
+    if min(*first[1:], *second[1:]) < 0:
         raise StructuralInconsistencyError(
             reason="Negative particle sigma or epsilon.", caller=_CALLER
         )
-    sigma = (s1 + s2) / 2 if rule == "lorentz-berthelot" else sqrt(s1) * sqrt(s2)
-    return _parameters(q1 * q2, sigma, sqrt(e1) * sqrt(e2))
+    values = mix(first, second, rule)
+    validate_terms(*values, caller=_CALLER)
+    return values
 
 
 def _classify(
@@ -144,9 +66,10 @@ def _classify(
     excluded, modified = [], []
     excluded_particles, modified_particles = [], []
     unmapped = 0
-    for index, (a, b, values) in enumerate(exceptions):
+    for index, (a, b, silent, values) in enumerate(
+        classify_exceptions(exceptions, _CALLER)
+    ):
         key = tuple(sorted((a, b)))
-        silent = values["charge_product_e2"] == 0 and values["epsilon_kj_mol"] == 0
         if native:
             (excluded_particles if silent else modified_particles).append(list(key))
         i, j = int(inverse[a]), int(inverse[b])
@@ -155,26 +78,23 @@ def _classify(
         else:
             (excluded if silent else modified).append(sorted((i, j)))
         if key in requested:
-            replacements[key] = dict(
-                exception_index=index,
-                classification="excluded" if silent else "modified",
-                **values,
-            )
+            replacements[key] = (index, "excluded" if silent else "modified", values)
     rows = []
     for pair in pairs:
         a, b = particles(*pair)
         entry = replacements.get(tuple(sorted((a, b))))
         if entry is None:
-            entry = dict(
-                exception_index=None,
-                classification="normal",
-                **_ordinary(particle(a), particle(b), rule),
-            )
+            entry = (None, "normal", _ordinary(particle(a), particle(b), rule))
+        index, classification, (product, sigma, epsilon) = entry
         rows.append(
             dict(
                 atom_indices=[int(inverse[a]), int(inverse[b])],
                 particle_indices=[a, b],
-                **entry,
+                exception_index=index,
+                classification=classification,
+                charge_product_e2=float(product),
+                sigma_nm=float(sigma),
+                epsilon_kj_mol=float(epsilon),
             )
         )
     result = dict(
@@ -189,33 +109,6 @@ def _classify(
     return result
 
 
-def _openmm_exceptions(force, n):
-    from openmm import unit
-
-    seen = set()
-    for index in range(force.getNumExceptions()):
-        a, b, q, s, e = force.getExceptionParameters(index)
-        if min(a, b) < 0 or max(a, b) >= n or a == b:
-            raise StructuralInconsistencyError(
-                reason="Invalid OpenMM exception particle indices.", caller=_CALLER
-            )
-        key = tuple(sorted((a, b)))
-        if key in seen:
-            raise StructuralInconsistencyError(
-                reason="Duplicate OpenMM exception pair.", caller=_CALLER
-            )
-        seen.add(key)
-        yield (
-            a,
-            b,
-            _parameters(
-                q.value_in_unit(unit.elementary_charge**2),
-                s.value_in_unit(unit.nanometer),
-                e.value_in_unit(unit.kilojoule_per_mole),
-            ),
-        )
-
-
 def _native_exceptions(table):
     for (a, b), q, s, e in zip(
         table["particle_pairs"],
@@ -224,7 +117,7 @@ def _native_exceptions(table):
         table["epsilon"],
         strict=True,
     ):
-        yield int(a), int(b), _parameters(q, s, e)
+        yield int(a), int(b), q, s, e
 
 
 def _check_bounds(pairs, by_particle, size):
@@ -407,97 +300,35 @@ def get_non_bonded_pair_parameters(
 
 @dep_digest("openmm")
 def _openmm_report(model, pairs, by_particle):
-    import openmm as mm
+    from molsysmt.third_party.openmm._non_bonded import (
+        exception_parameters,
+        inspect_force,
+        particle_parameters,
+    )
 
-    from molsysmt import pyunitwizard as puw
-    from molsysmt._private.mechanical_model import inspect_system
-    from molsysmt.third_party.openmm._system_identity import system_sha256
-
-    system = model.get("system")
-    if not isinstance(system, mm.System):
-        raise ArgumentError("model", caller=_CALLER)
-    n = system.getNumParticles()
-    _check_bounds(pairs, by_particle, n)
+    facts, mapping, force = inspect_force(model, _CALLER)
+    _check_bounds(pairs, by_particle, facts["n_particles"])
     report = dict(
         schema="molsysmt.non_bonded_pair_parameters@1",
         axis="prepared_atom_index",
-        n_particles=n,
         n_requested=len(pairs),
         pairs=None,
         excluded_pairs=None,
         exception_pairs=None,
-        openmm_version=mm.__version__,
-        system_sha256=system_sha256(system),
+        **facts,
     )
     if by_particle:
         report["requested_axis"] = "particle_index"
-    mapping = _mapping(model, n)
-    if mapping is None:
-        return _finish(report, "incomplete_atom_map")
-    report.update(
-        n_source_atoms=mapping["n_source_atoms"],
-        atom_map_sha256=map_sha256(mapping),
-        structure_index=int(model["report"]["structure_index"]),
-        chemical_state_index=int(model["report"]["chemical_state_index"]),
-    )
-    forces = list(system.getForces())
-    indices = [i for i, f in enumerate(forces) if isinstance(f, mm.NonbondedForce)]
-    report["non_bonded_force_indices"] = indices
-    if len(indices) > 1:
-        return _finish(report, "multiple_non_bonded_forces")
-    allowed = (
-        mm.NonbondedForce,
-        mm.HarmonicBondForce,
-        mm.HarmonicAngleForce,
-        mm.PeriodicTorsionForce,
-        mm.RBTorsionForce,
-        mm.CMMotionRemover,
-    )
-    unsupported = sorted(
-        {type(f).__name__ for f in forces if not isinstance(f, allowed)}
-    )
-    if unsupported:
-        report["unsupported_force_types"] = unsupported
-        return _finish(report, "unsupported_force")
-    if not indices:
-        return _finish(report, "missing_non_bonded_force")
-    force = forces[indices[0]]
-    settings = inspect_system(system)["nonbonded"][0]
-    cutoff = settings["cutoff_distance"]
-    report.update(
-        force_index=indices[0],
-        force_name=force.getName(),
-        force_group=force.getForceGroup(),
-        non_bonded_method=settings["method"],
-        cutoff_distance_nm=None
-        if cutoff is None
-        else float(puw.get_value(cutoff, to_unit="nm")),
-        n_exceptions=force.getNumExceptions(),
-    )
-    if force.getNumParticles() != n:
-        return _finish(report, "incomplete_particle_axis")
-    if (
-        force.getNumParticleParameterOffsets()
-        or force.getNumExceptionParameterOffsets()
-    ):
-        return _finish(report, "parameter_offsets")
-
-    def particle(index):
-        q, s, e = force.getParticleParameters(index)
-        return (
-            q.value_in_unit(mm.unit.elementary_charge),
-            s.value_in_unit(mm.unit.nanometer),
-            e.value_in_unit(mm.unit.kilojoule_per_mole),
-        )
-
+    if force is None:
+        return _finish(report, facts["reason"])
     report.update(
         _classify(
             mapping["source_to_output_atom_indices"],
             mapping["output_to_source_atom_indices"],
             pairs,
             by_particle,
-            _openmm_exceptions(force, n),
-            particle,
+            exception_parameters(force, _CALLER),
+            lambda index: particle_parameters(force, index),
             "lorentz-berthelot",
             native=False,
         )
