@@ -35,10 +35,12 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-The **MolSysMT 0.24.0** source tag is published. Start with the
-[5 December re-entry plan](development_plan_0_24_0.md#resume-after-the-5-december-pause)
-for the verified development baseline and the next conversion, loop
-modelling and installed Jupyter checks.
+Start with the [16 December handoff](development_plan_0_24_0.md#resume-on-16-december-2026).
+It identifies the tested source, the isolated replay, the next mechanics
+decision and the outstanding work with other components. The published
+**MolSysMT 0.24.0** source tag predates the current development work.
+Check the [shared inventory](shared_development_data.md#checking-the-complete-inventory)
+before repeating a data-dependent campaign.
 
 For the deferred 1.0 coordination, the
 [execution ledger](release_1_0_status.md#resume-from-here) retains its

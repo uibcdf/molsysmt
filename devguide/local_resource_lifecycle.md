@@ -67,3 +67,29 @@ or Conda archive can often replace an entire finished environment. Inspect
 old directories by exact path and check for links from retained environments
 to a cache before removing it. For worktrees, preserve local changes and
 required receipts, then use Git's worktree commands.
+
+### Ixtlilton review on 16 December 2026
+
+The maintainer's existing MolSysMT checkout had about 63 GiB under
+`sandbox/`, including about 60 GiB in `sandbox/.cache/`. Conda package
+hard links affect the amount that can be reclaimed. The directory also
+contains tracked files. Preserve them. The [mechanics replay](development_plan_0_24_0.md#first-check-from-an-independent-checkout)
+runs without this directory. A new checkout needs none of these prefixes.
+
+The original run owner is responsible for the following cleanup review.
+Paths are relative to that checkout. Check job completion, external
+references and retained evidence before retiring individual prefixes.
+
+| Location | Purpose | Retirement condition |
+| --- | --- | --- |
+| `sandbox/.cache/loop-integration-689.eud556/clean-profiles.4sFeo0` | Loop provider environments and test receipts | Keep necessary logs, manifests and scientific controls. Check the shared loop inputs before retiring environments and package caches. |
+| `sandbox/.cache/qualify-024.L65vhmER/conda-pair-6ed2cbec9.mb7m5llu` | Earlier Conda comparison | Preserve the comparison, exact archives still needed and their provenance before removing disposable build trees. The source tag alone requires no Conda prefix. |
+| `sandbox/.cache/imp-689.ETeewO` and `sandbox/.molsysmt-689-promod3.9MFOeA` | Optional provider trials | Confirm that no current provider run or receipt needs either prefix. |
+| `sandbox/.cache/molsysmt-jupyter-wheels-694` | Installed-pair receiver | Coordinate with [PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696) before removing this worktree. |
+
+The nine linked worktrees under `sandbox/.cache/` had clean Git status.
+The detached preview at `loop-integration-689.eud556/combined` had one
+local merge commit (`fa78691b5`) beyond the remote refs. Check whether
+that exact preview must be retained before removing it. Review ignored
+receipts separately from Git status. This audit moved and deleted none
+of the historical trees.

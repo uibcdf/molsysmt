@@ -7,6 +7,119 @@ and measurements after saving and reopening it. The second aim is to extend
 what can be measured or modelled with a known accuracy and resource cost.
 The Studio add-on and the coordinated 1.0 review are deferred.
 
+## Resume on 16 December 2026
+
+Continue on Forgejo `MolI/molsysmt` from `main`. The latest product
+revision at this handoff is [`a3bbbc188`](https://git.uibcdf.org/MolI/molsysmt/src/commit/a3bbbc18878ffee42a2d6d591dca02378197f078).
+The published source tag `0.24.0` points to `600e76ad4`. The December 5
+pause below describes an earlier baseline. No new release, package build
+or full qualification is scheduled here.
+
+### First check from an independent checkout
+
+Run from the repository root on Linux x86-64 with the Python 3.14
+development dependencies. Use the Ixtlilton `MolI_dev@3.14` interpreter
+if available. Keep ordinary clones of `MolI/recorda`, `MolI/smonitor`,
+`MolI/argdigest`, `MolI/depdigest`, `MolI/pyunitwizard`, `MolI/ackredit`
+and `MolI/pytest-receptor` beside `molsysmt`. The [replay](../devtools/scripts/replay_mechanics_20261216.py)
+pins all eight Git revisions. Fetch the corresponding history if a shallow
+clone lacks an object. The only extra MolSysMT input is the
+[verified Linux wheel](shared_development_data.md#available-inputs).
+Use a private temporary directory and allow about 300 MiB for extraction.
+
+```bash
+python -IBS devtools/scripts/replay_mechanics_20261216.py
+```
+
+This command exports committed code to a temporary tree. It bypasses
+editable installation hooks and checks imported module paths. It takes
+only `_rust.abi3.so` from the older wheel after checking the wheel, the
+binary and the matching Rust source tree. It runs pytest-receptor and
+requires 247 passing tests with no skips. It needs no GPU or network.
+It never installs the wheel or changes the active checkout. It always
+tests the pinned revision, even after local edits.
+
+**Observed on 16 December.** The replay passed 247/247 with 1,926 module
+origins inspected, including Recorda and SMonitor from Git independently
+of uncommitted changes in sibling clones. Repeating the command with
+eight local clones created with `git clone --shared --no-checkout`
+gave the same result using the exported Git objects and the shared
+extension. All seven sibling revisions were available from Forgejo.
+The interpreter supplied Python 3.14.10,
+NumPy 2.5.5, pandas 3.1.1, h5py 3.16.0 and OpenMM 8.6.1. The broader
+working-tree regression selection passed 1,911 tests with 19 warnings.
+Fourteen guide examples ran successfully. This covers the selected
+mechanics paths. A new environment solve, full test matrix, other
+platforms and a run by a second account remain unverified.
+
+To test **your edits**, use your own development environment. Start from
+the [development specification](../devtools/conda-envs/development_env.yaml)
+and [Rust toolchain](../rust-toolchain.toml). Include Recorda to exercise
+journal assertions. Build the local extension and verify import paths
+before interpreting any result. Avoid repointing another developer's
+editable installation. Run the following in your own checkout and prefix.
+
+```bash
+python -m pip install --editable --no-deps .
+python - <<'PY'
+from pathlib import Path
+import molsysmt, molsysmt._rust, recorda, smonitor
+for module in (molsysmt, molsysmt._rust, recorda, smonitor):
+    print(module.__file__)
+for module in (molsysmt, molsysmt._rust):
+    assert Path(module.__file__).resolve().is_relative_to(Path.cwd() / "molsysmt")
+PY
+python -m pytest --receptor=llm --tb=short \
+    tests/native/test_mechanical_parameter_sets.py \
+    tests/native/test_particle_parameters.py tests/native/test_bonded_terms.py \
+    tests/native/test_particle_geometry.py tests/form/file_h5msm/test_saved_parameter_sets.py \
+    tests/basic/test_mechanics_read_write.py tests/third_party/openmm/test_rigid_water.py
+```
+
+### Work to resume
+
+1. **Native mechanics, [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).**
+   Read the [native contract and remaining design](#native-mechanics-interoperation)
+   and the [ownership table](#ownership-of-the-sixteen-exports).
+   `ChemicalStates` owns formal charge and bonds. `MolecularMechanics`
+   owns model parameters, including charge on extra particles. The typed
+   dictionary and H5MSM 1.0 transport the same data. Use `msm.get` and
+   `msm.set` on the whole particle table. Never infer a partial charge
+   assignment from formal charge. The next decision is how to check
+   total charge for a specified convention and a complete inventory.
+   Test a charged extra particle, a permutation, an incomplete map,
+   missing formal assignments and a genuine discrepancy. Distinguish
+   unavailable evidence from disagreement in the report and Recorda.
+2. **Engine adapters.** Follow the [migration order](#migration-order-and-acceptance).
+   #760 and #761 are closed. The current Reference tests explicitly
+   reconstruct selected terms. General parameter conversions to and from
+   OpenMM, ParmEd and OpenFF still need loss checks and numerical controls.
+   OpenFF Toolkit is available. Interchange was absent. For
+   [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759), start with
+   the [fixed solute reproducer](#a-concrete-failure-with-fixed-solute-atoms).
+   BindingMT verified the [initial boxes](#verifying-the-periodic-amber-model).
+   Solvent-only minimization remains open. Preserve both maps and the
+   starting System. Keep fixed–fixed constraint removal on a working
+   copy and reject mixed constraints.
+3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
+   and compare direct conversions against native routes before retiring
+   adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
+   and [#746](https://git.uibcdf.org/MolI/molsysmt/issues/746) have
+   [paired loop](#paired-loop-minimization) and [steric radius](#steric-radius-sensitivity)
+   inputs for CPU replay. [#755](#full-chain-structure-prediction-proposal)
+   needs an original prediction archive and a consumer replay. Keep live
+   inference with ModelMT under review. [#723](https://git.uibcdf.org/MolI/molsysmt/issues/723)
+   still needs a published Praxis revision. [PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696)
+   is a draft for installed MolSysViewer checks, separate from the
+   mechanics work. Check live [issues](https://git.uibcdf.org/MolI/molsysmt/issues)
+   and [pull requests](https://git.uibcdf.org/MolI/molsysmt/pulls)
+   before resuming. This list is a work order for the handoff.
+
+At the next pause, update the [entry point](README.md#start-here),
+tested revision, results, unverified cases, next decision and open
+consumer handoffs together. Verify any new [external inputs](shared_development_data.md)
+and [retire scratch resources](local_resource_lifecycle.md#at-the-end-of-a-run).
+
 ## Consolidation after the 11 December audit
 
 The audit of `5e7703e57` found a silent atom correspondence error on apparently
@@ -1317,6 +1430,9 @@ Compare the inventories with geometric exclusions on matching structures
 and chemical states. A per-pair energy diagnostic remains separate.
 
 ## Resume after the 5 December pause
+
+Historical baseline. For current development use the
+[16 December handoff](#resume-on-16-december-2026).
 
 Use Forgejo `main` as the development baseline. At the pause, the verified
 product revision is `50406ff996b022605bd458fa054b077127b75f59`. The editable

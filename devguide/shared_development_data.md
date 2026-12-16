@@ -25,6 +25,79 @@ SHA-256 of each dataset manifest.
 | `providers/boltz2-patchr-6c161b15` | The Boltz-2 confidence checkpoint and molecular dictionary archive used by the PATCHR benchmark. Both files match the distributor's SHA-256 values. The directory retains the MIT license. [Boltz-2 model distribution](https://huggingface.co/boltz-community/boltz-2) |
 | `qualification/0.24/installed-pair-600e76ad4` | The exact MolSysMT Linux ABI3 wheel used for the installed Jupyter checks and its provenance. The receipt identifies the matching wheel in the MolSysViewer shared directory and the receiver commit. [MolSysMT #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696) |
 
+## Checking the complete inventory
+
+From the repository root, use Python 3.11 or later. This reads every
+pinned file, including the large provider checkpoint. It verifies the
+manifest before trusting the listed digests and reports unexpected
+files or symbolic links. Run it with the receiving user's normal access.
+
+```bash
+python - <<'PY'
+from hashlib import file_digest
+from pathlib import Path
+import os
+
+site = Path(os.environ.get("MOLI_DATA_ROOT", "/fast_data_2/MolI"))
+root = site / "molsysmt/local_data"
+pins = Path("devtools/data/shared_development_data.sha256")
+seen = set()
+
+def verify(manifest, base):
+    files = []
+    for line in manifest.read_text().splitlines():
+        digest, name = line.split("  ", 1)
+        path = base / name
+        if (not path.resolve().is_relative_to(base.resolve())
+                or path.is_symlink() or path in seen or not path.is_file()):
+            raise ValueError(path)
+        with path.open("rb") as stream:
+            if file_digest(stream, "sha256").hexdigest() != digest:
+                raise ValueError(f"Digest mismatch for {path}")
+        seen.add(path)
+        files.append(path)
+    if not files:
+        raise ValueError(f"Empty manifest {manifest}")
+    return files
+
+manifests = verify(pins, root)
+for manifest in manifests:
+    members = verify(manifest, manifest.parent)
+    print(manifest.parent.relative_to(root), len(members))
+for entry in root.rglob("*"):
+    if entry.is_symlink() or (not entry.is_dir() and entry not in seen):
+        raise ValueError(f"Unregistered entry {entry}")
+print(len(manifests), "datasets,", len(seen) - len(manifests), "payload files")
+PY
+```
+
+**Observed on 16 December 2026.** All seven pinned dataset manifests
+and 126 payload files matched, with no additional files or symlinks.
+Two upstream `SHA256SUMS` files inside the AMBER controls count as
+payload. The local tree occupied about 4 GiB. All 34 directories used
+mode `2770` and the 133 files used `0640` or `0660`, all under
+`moli-users`. The site and component parent directories allowed group
+traversal. These checks establish the group permissions on Ixtlilton.
+The replay ran under the original developer account.
+
+### Inputs owned by other components
+
+Use the provider's `local_data` directory under the same site root.
+Keep the data with its owner. The December 16 review independently
+checked the following inputs.
+
+| Owner | Relative location | Evidence |
+| --- | --- | --- |
+| BindingMT | `mmgbsa-terminal-controls-20261214` | All 49 files matched the [dry input manifest](development_plan_0_24_0.md#verifying-the-periodic-amber-model). |
+| BindingMT | `mmgbsa-solvated-181l-187l-20261215` | All 11 files matched the [initial model receipt](https://git.uibcdf.org/MolI/bindingmt/src/commit/de20049f73cdd905bb04e244480a4bed2febc125/devguide/validation/data/free_energy_solvated_2026-12-15/README.md). |
+| MolSysViewer | `qualification/0.25/wheels/installed-pair` | The wheel at `2a85400f` matched the SHA-256 in `wheel-provenance.json` for the earlier installed pair. |
+
+The [mechanics handoff](development_plan_0_24_0.md#resume-on-16-december-2026)
+can run without these three inputs. Historical external replays may need
+additional provider data, permissions or published consumer code. The
+inventory check covers registered MolSysMT datasets. It cannot certify
+every historical experiment or unpublished work in sibling repositories.
+
 ## Verifying and using a dataset
 
 Run these commands from the repository root. Set `MOLI_DATA_ROOT` if your site

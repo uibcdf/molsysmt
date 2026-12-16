@@ -2,6 +2,10 @@
 
 ## Resume from here
 
+For current development use the [16 December handoff](development_plan_0_24_0.md#resume-on-16-december-2026).
+This ledger retains the deferred 1.0 decisions. The isolated mechanics
+replay covers a specific development revision and has no release authority.
+
 The [offline prediction reader](development_plan_0_24_0.md#full-chain-structure-prediction-proposal)
 for [Forgejo #755](https://git.uibcdf.org/MolI/molsysmt/issues/755) has
 synthetic transport controls. A complete original Boltz-2 monomer output
@@ -9702,7 +9706,7 @@ gates. Release tag and GitHub Release approval remain separate.
 ## Next version checkpoint: 0.23.0 — 2026-10-06
 
 The maintainer selects **0.23.0**, rather than 1.0.0, for the next pre-1.0
-package checkpoint. The [frozen scope](release_1_0_scope.md#pre-10-version-checkpoint)
+package checkpoint. The [frozen scope](release_1_0_scope.md)
 continues to admit stabilization fixes and required qualification only.
 Use this version to validate packages and the MolSysViewer integration; decide
 on 1.0.0 after reviewing that evidence and the remaining acceptance criteria.
