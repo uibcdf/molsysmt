@@ -97,8 +97,10 @@ while reporting an exhaustive exact conversion. The
 now check both individual values. The
 [inventory controls](../tests/native/test_particle_parameters.py) compare
 the proposed loss with the actual subset and guard existing destinations.
-Review affected historical files against the original inputs. There is
-no general way to infer a stripped unit or recover discarded particles.
+[Forgejo #764](https://git.uibcdf.org/MolI/molsysmt/issues/764) tracks
+the historical charge audit. Compare each particle with the original
+unit-bearing source even when the total agrees. There is no general way
+to infer a stripped unit or recover discarded particles.
 
 Check the original magnitudes before unit scaling as well. A boolean
 vector in coulombs became a floating-point vector during conversion.

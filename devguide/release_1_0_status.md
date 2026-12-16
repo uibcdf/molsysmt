@@ -10,7 +10,8 @@ The post-handoff [mechanics integrity review](development_plan_0_24_0.md#mechani
 identified charge-unit loss on direct writes and undisclosed inventory loss
 on subset conversion. Terminal attachment could also retain a particle
 map for the old atom inventory. Inspect [expanded models](../tests/build/test_mechanical_inventory_expansion.py)
-against their original inputs. Check older assignments against their original units
+against their original inputs. [Forgejo #764](https://git.uibcdf.org/MolI/molsysmt/issues/764)
+tracks the comparison of older assignments with their original units
 and individual values. Reopen stored systems and verify their inventory
 before reusing them as reference inputs. These development checks leave
 release qualification deferred.
