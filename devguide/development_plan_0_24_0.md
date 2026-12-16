@@ -10,7 +10,8 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 ## Resume on 16 December 2026
 
 For the subsequent corrections and revised order, see
-[Mechanics integrity and next checks](#mechanics-integrity-and-next-checks).
+[Mechanics integrity and next checks](#mechanics-integrity-and-next-checks)
+and the [development regression](#repeating-the-mechanics-regression).
 
 Continue on Forgejo `MolI/molsysmt` from `main`. The latest product
 revision at this handoff is [`a3bbbc188`](https://git.uibcdf.org/MolI/molsysmt/src/commit/a3bbbc18878ffee42a2d6d591dca02378197f078).
@@ -138,9 +139,13 @@ The focused selection passed 11/11, including a methanol check that
 restores the original atom count after charge aggregation. Both derived
 assignment reports stay with the reduced model. The broader repair and
 mechanics selection before adding that last control passed 573 tests with
-187 warnings. Three tests of heavy-atom and cap repair were skipped because
-`tleap` was absent from `PATH`. The warnings include attribute loss and
-unassessed geometry. Inspect that coverage before using a repaired system.
+187 warnings. Three [heavy-atom](../tests/build/add_missing_heavy_atoms/test_add_missing_heavy_atoms_molsysmt_MolSys.py)
+and [cap](../tests/build/add_missing_terminal_cappings/test_add_missing_terminal_cappings.py)
+tests initially skipped on a missing `tleap` executable. All three passed
+separately after removing the obsolete requirement. They exercise native
+peptide construction and repair. This gives no evidence for the optional
+LEaP engine. The warnings include attribute loss and unassessed geometry.
+Inspect that coverage before using a repaired system.
 
 **Development order after the integrity fixes.** Keep the [native evidence
 and edit contract](CORE_SPECIFICATION.md#mechanical-evidence-and-edits)
@@ -173,6 +178,47 @@ conversion routes on affected forms. Test errors, journals, documentation
 examples and course exercises with the implementation. Review incoming
 consumer requests and the independent loop and getter work below at each
 checkpoint. Keep the original replay pinned.
+
+### Repeating the mechanics regression
+
+Use the product revision [`f6900dce7`](https://git.uibcdf.org/MolI/molsysmt/src/commit/f6900dce754eed9fb616e7b2d6c702d1967385f9)
+for these development checks. It includes the integrity fixes, the
+experimental charge comparison and the expansion policy from `fc217c60f`.
+Use the import-path check above with your own extension and the Linux
+Python 3.14 development environment. This command uses Bash brace expansion
+and explicitly loads pytest-receptor. Use a fresh [run directory](local_resource_lifecycle.md)
+for temporary files and caches. Clear any local `PYTEST_ADDOPTS`.
+
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 OPENMM_CPU_THREADS=1 OPENMM_DEFAULT_PLATFORM=CPU \
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+    NUMEXPR_NUM_THREADS=1 RAYON_NUM_THREADS=1 CUDA_VISIBLE_DEVICES="" \
+    python -B -m pytest -p pytest_receptor.plugin -p no:cacheprovider \
+    --receptor=llm --tb=short -m "not network and not heavy" \
+    tests/native/test_{molecular_mechanics_parameters,molsys_mechanics_setters,mechanical_parameter_sets}.py \
+    tests/native/test_{particle_parameters,bonded_terms,particle_geometry}.py \
+    tests/form/molsysmt_{MolecularMechanics,MolecularMechanicsDict} \
+    tests/form/file_h5msm/test_{saved_parameter_sets,mechanics_interchange}.py \
+    tests/basic/test_{set_partial_charge,set_formal_charge,mechanics_read_write}.py \
+    tests/build/test_{assign_partial_charges,assign_autodock_atom_types,add_ions}.py \
+    tests/build/test_{merge_nonpolar_hydrogens,mechanical_inventory_expansion,apply_hydrogen_addition}.py \
+    tests/physchem/test_get_partial_charges.py \
+    tests/molecular_mechanics/test_{native_non_bonded_pairs,check_particle_charge}.py \
+    tests/scientific_truth/molecular_mechanics tests/_private/argdigest \
+    tests/conversion_truth/test_molsysdict_conversion_report.py \
+    tests/basic/test_get_conversion_report.py \
+    tests/basic/convert/mult_to_one/test_convert_complementary_h5msm_domains.py \
+    molsysmt/native/molecular_mechanics.py molsysmt/molecular_mechanics/check_particle_charge.py \
+    molsysmt/form/molsysmt_MolSys/set.py molsysmt/basic/{convert,get_conversion_report,set}.py \
+    molsysmt/build/{add_terminal_atoms,add_missing_hydrogens,apply_hydrogen_addition}.py \
+    molsysmt/build/{add_missing_heavy_atoms,add_missing_terminal_cappings}.py
+```
+
+**Observed on 16 December in `MolI_dev@3.14`.** The command passed
+1,515 tests with no skips. Three warnings reported loss of atom parameters
+and one reported a legacy H5MSM 0.4 input. The [isolated replay](#first-check-from-an-independent-checkout)
+still exports `a3bbbc188`. Neither selection replaces installed-package
+validation or the deferred platform matrix.
 
 ### Work to resume
 

@@ -1,20 +1,8 @@
-"""
-Unit and regression test for the add_terminal_cappings of the molsysmt package.
-"""
-
-# Import package, test suite, and other packages as needed
-import shutil
+"""Check terminal completion on a peptide built with the native defaults."""
 
 import numpy as np
-import pytest
 
 import molsysmt as msm
-
-pytestmark = pytest.mark.skipif(
-    shutil.which("tleap") is None, reason="tleap is not available in PATH"
-)
-
-# Distance between atoms in space and time
 
 
 def test_add_missing_terminal_cappings_molsysmt_MolSys_1():
