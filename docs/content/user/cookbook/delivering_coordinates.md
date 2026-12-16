@@ -129,6 +129,43 @@ The two sums happen to agree for this whole example. That check alone
 cannot establish which atom received which charge. Preserve the atom map
 and the charge assignment report when available.
 
+## Checking particle order after changing atom order
+
+In this small example the extra particle carries a charge of −0.8 elementary
+charge. Summing just the two atom-associated charges would miss it. We
+check the map and the stored charge vector after a permutation and a file
+round trip. The example supplies no site construction rule.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import numpy as np
+import molsysmt as msm
+from molsysmt.native import MolSys
+
+source = MolSys(n_atoms=2)
+q = msm.pyunitwizard.quantity
+msm.set(source, particle_parameters={
+    "atom_to_particle": [2, 0],
+    "mass": q([1., 0., 16.], "Da"),
+    "charge": q([0.4, -0.8, 0.4], "elementary_charge"),
+    "sigma": q([0., 0., 0.3], "nm"),
+    "epsilon": q([0., 0., 0.5], "kJ/mol"),
+})
+index = source.save_mechanical_parameters()
+permuted = msm.permute_atoms(source, [1, 0])
+with TemporaryDirectory() as directory:
+    path = Path(directory) / "permuted.h5msm"
+    msm.convert(permuted, to_form=path)
+    saved = msm.h5msm.read(path).get_mechanical_parameters(index)
+table = msm.get(saved, particle_parameters=True)
+assert table["atom_to_particle"].tolist() == [0, 2]
+assert table["particle_to_atom"].tolist() == [0, -1, 1]
+charges = msm.pyunitwizard.get_value(table["charge"], to_unit="elementary_charge")
+np.testing.assert_array_equal(charges, [0.4, -0.8, 0.4])
+assert charges.sum() == 0.0
+```
+
 ## Checking a saved model after a chemical edit
 
 Two formal-charge assignments can have the same total charge and

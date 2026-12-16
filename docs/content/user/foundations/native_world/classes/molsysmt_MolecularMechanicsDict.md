@@ -36,6 +36,11 @@ assert list(combined.get_mechanical_parameters(first).partial_charge) == [0.1, -
 assert list(combined.get_mechanical_parameters(second).partial_charge) == [0.2, -0.2]
 ```
 
+The wrapper can also hold [particle parameters](molsysmt_MolecularMechanics.md#particle-parameters)
+in the working domain and in individual snapshots. An older reader that
+does not recognize this extension will reject the payload. A flat dictionary
+cannot carry this table. Use `strict=True` when converting to catch that loss.
+
 `payload.to_dict()` copies the typed data, including units, column dtypes,
 missing-value codes, named assignment reports and the original bindings.
 Rewrap that data with `msm.MolecularMechanicsDict(data)`. Convert the wrapper

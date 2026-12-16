@@ -45,6 +45,52 @@ remain independent after reopening H5MSM. Edit the parent to change the
 chemical assignment. Use the bulk update below when the whole set of
 fields must pass validation together or when you need a Recorda journal.
 
+## Particle parameters
+
+The experimental `particle_parameters` field holds a complete table of
+mechanical particles. Each atom maps to a distinct particle. An extra
+particle may have charge and no associated atom. The map in this example
+puts the first atom at particle 2 and the second at particle 0.
+
+```python
+import molsysmt as msm
+from molsysmt.native import MolSys
+
+q = msm.pyunitwizard.quantity
+source = MolSys(n_atoms=2)
+msm.set(source, particle_parameters={
+    "atom_to_particle": [2, 0],
+    "mass": q([1., 0., 16.], "Da"),
+    "charge": q([0.4, -0.8, 0.4], "elementary_charge"),
+    "sigma": q([0., 0., 3.], "angstrom"),
+    "epsilon": q([0., 0., 0.5], "kJ/mol"),
+})
+assert msm.get(source, n_atoms=True, n_particles=True) == [2, 3]
+particles = msm.get(source, particle_parameters=True)
+assert particles["particle_to_atom"].tolist() == [1, -1, 0]
+assert msm.get(source, partial_charge=True) is None
+```
+
+`mass`, `charge`, `sigma` and `epsilon` are quantities in particle order.
+Readback uses Da, elementary charge, nm and kJ/mol. Sigma is the distance
+where the ordinary Lennard-Jones potential crosses zero. Epsilon is its
+well depth. Values must be finite. Only charges can be negative.
+Zero mass alone does not identify a virtual site.
+
+The returned arrays are independent. Edit them and pass the complete
+dictionary back with `msm.set(source, particle_parameters=particles)`.
+If you change `atom_to_particle`, remove or update `particle_to_atom`.
+The derived inverse uses `-1` for each particle without an atom. Clear
+the working table with `particle_parameters=None`. Saved sets stay intact.
+
+Use {func}`molsysmt.permute_atoms` to change the atom order and compose the
+map. A proper subset or merge discards the table with a warning. A flat
+dictionary also omits it. Use the [typed dictionary](molsysmt_MolecularMechanicsDict.md#preserving-a-collection)
+or H5MSM 1.0 for transport. The table alone cannot define an executable
+force field. Pair exceptions, mixing rules and virtual-site definitions
+still require the original model. OpenMM construction from stored settings
+and ParmEd structural export reject a working particle table.
+
 ## Saving several parameter sets
 
 Each `MolSys` has one editable set of working fields. Capture those fields
@@ -210,8 +256,8 @@ independent. This does not add mechanics persistence to H5MSM 0.5.
   policy. {func}`molsysmt.build.assign_partial_charges` does not require a charge
   presentation standard and preserves the caller's policy. The quantity-returning
   {func}`molsysmt.physchem.get_partial_charges` requires that standard.
-  Atom masses in `Da` are obtained through public atom attributes; they
-  are not stored in this container.
+  Use public atom attributes for atom masses in Da. The optional mechanical
+  particle masses belong to a different axis and may reflect mass repartitioning.
 - Merging concatenates prepared columns in input and selected atom order.
   Columns missing from a contributing input are cleared with a warning. Empty
   selections contribute nothing. Scalar settings come from the first input.

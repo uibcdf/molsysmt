@@ -421,3 +421,22 @@ def set_kappa_to_system(item, value=None, skip_digestion=False):
     _assign(item, "kappa", value)
 
     pass
+
+
+@arg_digest(form="molsysmt.MolecularMechanicsDict")
+def set_particle_parameters_to_system(item, value=None, skip_digestion=False):
+    """Replacing the entire working particle table and its map together.
+
+    Parameters
+    ----------
+    item : molsysmt.MolecularMechanicsDict
+        System receiving the complete particle table.
+    value : dict or None, default=None
+        Atom-to-particle positions and unit-bearing mass, charge, sigma and
+        epsilon vectors. None clears the working particles.
+    skip_digestion : bool, default=False
+        Skip argument digestion only for validated inputs.
+
+    .. versionadded:: 1.0.0
+    """
+    _assign(item, "particle_parameters", value)

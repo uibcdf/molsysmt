@@ -57,6 +57,8 @@ state each. [Storage checks](../tests/form/file_h5msm/test_saved_parameter_sets.
 cover H5MSM 1.0 mechanical layer schemas 1 and 2. Older readers cannot
 decode saved collections. The opt-in [typed dictionary](forms_and_conversions.md#mechanical-parameters-and-complementary-forms)
 now preserves working and saved sets with their original evidence.
+[Mapped particle parameters](h5msm_format.md#mechanical-particle-parameters)
+use mechanical layer schema 3. Earlier readers reject that layer.
 A complete engine-independent force model and
 the OpenMM ownership review remain open under #762.
 

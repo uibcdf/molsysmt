@@ -25,6 +25,9 @@ class MolecularMechanicsDict(NativeQueries):
 
     Notes
     -----
+    A snapshot can include a versioned particle table with a distinct
+    particle axis and a complete atom map. Use ``get`` to read the derived
+    inverse, which marks extra particles with -1.
     The payload contains arrays and quantities. Use H5MSM for file storage.
     Working queries do not check the chemical compatibility of saved sets.
     Retrieve those on the associated MolSys. Direct edits to data bypass validation.
@@ -50,9 +53,11 @@ class MolecularMechanicsDict(NativeQueries):
         from ._repr import size, summary
 
         data = self.data if isinstance(self.data, dict) else {}
+        block = data.get("particle_parameters")
         return summary(
             self,
             n_atoms=data.get("n_atoms"),
+            n_particles=size(block.get("mass")) if isinstance(block, dict) else None,
             n_parameter_sets=size(data.get("parameter_sets")),
         )
 
@@ -125,7 +130,7 @@ def _header(item):
     data = item.data
     if (
         type(data) is not dict
-        or set(data)
+        or set(data) - {"particle_parameters"}
         != _HEADER
         | {
             "settings",
@@ -140,7 +145,11 @@ def _header(item):
         or data["version"] != 1
         or not isinstance(data["parameter_sets"], list)
         or (data["n_atoms"] is None)
-        != (data["atoms_ff"] is None and not data["parameter_sets"])
+        != (
+            data["atoms_ff"] is None
+            and not data["parameter_sets"]
+            and "particle_parameters" not in data
+        )
     ):
         raise ValueError(
             "Invalid MolecularMechanicsDict schema, version or atom domain."

@@ -81,7 +81,11 @@ def _update_evidence(changes):
     for name, value in changes.items():
         if value is None:
             continue
-        if name in ATOM_UNITS:
+        if name == "particle_parameters":
+            from ._particle_parameters import evidence
+
+            settings[name] = evidence(value, None)
+        elif name in ATOM_UNITS:
             coverage[name] = int(value.size - value.isna().sum())
         elif name in SETTING_UNITS:
             settings[name] = puw.QuantityRecord.from_quantity(
@@ -109,8 +113,15 @@ class MolecularMechanics:
     H5MSM 1.0 stores this experimental domain on its declared atom axis.
     A parent MolSys can save multiple sets against chemical states.
     ``n_parameter_sets`` counts them separately from the working fields.
-    H5MSM 0.6 supports working fields alone. H5MSM 0.5 excludes mechanics.
+    ``particle_parameters`` optionally maps each atom to a distinct particle
+    and holds the complete particle mass, charge, sigma and epsilon vectors.
+    Additional particles can carry charge. These vectors are independent of
+    atom masses, partial-charge assignments and the current chemical state.
+    The flat ``to_dict()`` projection omits both particles and saved sets.
+    H5MSM 1.0 preserves both. H5MSM 0.6 supports legacy working fields alone.
 
+    Notes
+    -----
     ``forcefield`` identifies the solute parameterization separately from
     ``implicit_solvent`` (for example, OBC1 or OBC2). These are physical-model
     requests, independent of a simulation engine. An execution adapter selects
@@ -121,16 +132,42 @@ class MolecularMechanics:
     construction adapter rejects unsupported nonempty tuning/per-atom requests
     rather than dropping them. Use molecular_mechanics.get_model_recipe for
     requested/default origins and inspected compiled settings.
+
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> from molsysmt.native import MolecularMechanics
+    >>> q = msm.pyunitwizard.quantity
+    >>> model = MolecularMechanics(particle_parameters={
+    ...     "atom_to_particle": [2, 0],
+    ...     "mass": q([1., 0., 16.], "Da"),
+    ...     "charge": q([0.4, -0.8, 0.4], "elementary_charge"),
+    ...     "sigma": q([0., 0., 0.3], "nm"),
+    ...     "epsilon": q([0., 0., 0.5], "kJ/mol"),
+    ... })
+    >>> msm.get(model, n_atoms=True, n_particles=True)
+    [2, 3]
+    >>> model.particle_parameters["particle_to_atom"].tolist()
+    [1, -1, 0]
     """
 
     def __repr__(self):
         """Summarizing stored metadata without reading or rendering payloads."""
         from ._repr import size, summary
 
+        data = vars(self)
+        block = data.get("_particle_parameters") or {}
+        atoms = size(data.get("atoms_ff"))
+        if atoms is None:
+            atoms = size(block.get("atom_to_particle"))
+        if atoms is None and data.get("_parameter_sets"):
+            atoms = data["_parameter_sets"][0][0]["n_atoms"]
         return summary(
             self,
-            n_atoms=size(vars(self).get("atoms_ff")),
-            forcefield=vars(self).get("forcefield") is not None,
+            n_atoms=atoms,
+            n_particles=size(block.get("mass")),
+            n_parameter_sets=size(data.get("_parameter_sets")) or 0,
+            forcefield=data.get("forcefield") is not None,
         )
 
     def __init__(
@@ -154,6 +191,8 @@ class MolecularMechanics:
         formal_charge=None,
         partial_charge=None,
         atom_ff_type=None,
+        *,
+        particle_parameters=None,
     ):
         """Initialize molecular mechanics parameters."""
 
@@ -172,6 +211,7 @@ class MolecularMechanics:
         # Per-atom FF parameters: stored in atoms_ff DataFrame
         self.atoms_ff = None
         self._parameter_sets = None
+        self._particle_parameters = None
         self.partial_charge_assignment = None
         self.atom_type_assignment = None
         if formal_charge is not None:
@@ -181,6 +221,8 @@ class MolecularMechanics:
         if atom_ff_type is not None:
             self.atom_ff_type = atom_ff_type
 
+        if particle_parameters is not None:
+            self.particle_parameters = particle_parameters
         self.forcefield = forcefield
 
         self.non_bonded_method = non_bonded_method
@@ -243,6 +285,8 @@ class MolecularMechanics:
             return len(self.atoms_ff)
         if self._parameter_sets:
             return self._parameter_sets[0][0]["n_atoms"]
+        if self._particle_parameters is not None:
+            return len(self._particle_parameters["atom_to_particle"])
         return None
 
     def _get_atoms_ff_column(self, column):
@@ -298,12 +342,40 @@ class MolecularMechanics:
     # ------------------------------------------------------------------
 
     @property
+    def n_particles(self):
+        """Counting the working particles, including those without an atom."""
+        if self._particle_parameters is None:
+            return None
+        return len(self._particle_parameters["mass"])
+
+    @property
+    def particle_parameters(self):
+        """Returning the complete working particle table or None.
+
+        Read and replace all fields together. ``atom_to_particle`` gives
+        distinct zero-based particle positions in atom order. The derived
+        ``particle_to_atom`` uses -1 for an extra particle. When supplied,
+        the inverse must agree. All vectors use particle order. Mass (Da),
+        charge (elementary charge), Lennard-Jones sigma (nm) and epsilon
+        (kJ/mol) require finite quantities. Only charges can be negative.
+        """
+        from ._particle_parameters import public_values
+
+        return public_values(self._particle_parameters)
+
+    @particle_parameters.setter
+    def particle_parameters(self, value):
+        from ._particle_parameters import normalize
+
+        self._particle_parameters = normalize(value, self._atom_count(), _CALLER)
+
+    @property
     def n_parameter_sets(self):
         """Returning the number of saved parameter sets, excluding working values."""
         return len(self._parameter_sets or ())
 
     def to_dict(self):
-        """Return a dictionary representation of the parameters."""
+        """Projecting the legacy working fields without particle data or saved sets."""
 
         tmp_dict = {
             "formal_charge": self.formal_charge,
@@ -386,7 +458,9 @@ class MolecularMechanics:
             Case-insensitive MolecularMechanicsDict fields. Supply unit-bearing
             quantities or quantity strings for physical settings. Use positional
             vectors for charges (in elementary charge) and atom types. None
-            clears a field. Unknown keys are left unprocessed.
+            clears a field. Supply ``particle_parameters`` as a complete
+            atom-to-particle map with four quantity vectors, as shown in the
+            class example. Unknown keys are left unprocessed.
 
         Returns
         -------
@@ -431,13 +505,23 @@ class MolecularMechanics:
         size = self._atom_count()
         for key, value in kwargs.items():
             name = key.lower()
-            if name not in molecular_mechanics_parameters:
+            if (
+                name not in molecular_mechanics_parameters
+                and name != "particle_parameters"
+            ):
                 remaining[key] = value
                 continue
             if name in changes:
                 raise ArgumentError(
                     name, caller=caller, message="Repeated mechanics setting."
                 )
+            if name == "particle_parameters":
+                from ._particle_parameters import normalize
+
+                changes[name] = normalize(value, size, caller)
+                if value is not None:
+                    size = len(changes[name]["atom_to_particle"])
+                continue
             changes[name] = _normalize_parameter(name, value, size, caller)
             if name in ATOM_UNITS and value is not None and size is None:
                 size = len(changes[name])
@@ -449,7 +533,10 @@ class MolecularMechanics:
         if self.atoms_ff is not None and changes.keys() & ATOM_UNITS.keys():
             staged.atoms_ff = self.atoms_ff.copy(deep=True)
         for name, value in changes.items():
-            setattr(staged, name, value)
+            if name == "particle_parameters":
+                staged._particle_parameters = value
+            else:
+                setattr(staged, name, value)
         if captures_outputs():
             settings, coverage = _update_evidence(changes)
             record_execution(
@@ -463,7 +550,7 @@ class MolecularMechanics:
                     for key in ("partial_charge_assignment", "atom_type_assignment")
                     if getattr(self, key) is not None and getattr(staged, key) is None
                 ],
-                n_atoms=None if staged.atoms_ff is None else len(staged.atoms_ff),
+                n_atoms=staged._atom_count(),
                 n_unprocessed=len(remaining),
             )
         vars(self).update(vars(staged))

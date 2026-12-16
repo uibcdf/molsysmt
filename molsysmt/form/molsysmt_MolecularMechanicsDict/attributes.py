@@ -7,6 +7,8 @@ _supported = molecular_mechanics_parameters | {
     "atom_index",
     "n_atoms",
     "n_parameter_sets",
+    "n_particles",
+    "particle_parameters",
 }
 attributes = {name: name in _supported for name in _all_attributes}
 del _all_attributes

@@ -1196,6 +1196,22 @@ add_attribute(
 )
 
 add_attribute(
+    "particle_parameters",
+    mechanical=True,
+    get_from=["system"],
+    set_to="system",
+    domain="system",
+)
+
+add_attribute(
+    "n_particles",
+    mechanical=True,
+    get_from=["system"],
+    domain="system",
+    dtype="int",
+)
+
+add_attribute(
     "n_parameter_sets",
     mechanical=True,
     get_from=["system"],

@@ -53,7 +53,7 @@ at that checkpoint were:
 | chemical_states | 1, 2 |
 | structures | 1 |
 | interactions collection | 1; result payloads 1 and 2, with current writers emitting 2 |
-| molecular_mechanics | 1 for working values, 2 with saved parameter sets in 1.0 |
+| molecular_mechanics | 1 for working values, 2 with saved sets, 3 with particle parameters in H5MSM 1.0 |
 | associations | 1 |
 
 The existing codecs are retained; this decision introduces no new encoding.
@@ -175,8 +175,8 @@ use the same typed records as working values.
 
 The [typed dictionary](forms_and_conversions.md#mechanical-parameters-and-complementary-forms)
 uses the same snapshot codec. Its version 1 always includes the list.
-Writing an empty list to H5MSM omits that key and uses mechanical layer
-schema 1. A nonempty list requires layer schema 2. The dictionary version
+Without particle data, writing an empty list omits that key and uses
+mechanical layer schema 1. A nonempty list uses schema 2. The dictionary version
 does not determine the file version.
 
 Readers validate the payload and binding digest independently of the
@@ -184,6 +184,24 @@ current chemical graph. Retrieval on the parent checks the graph.
 Schema 1 readers cannot decode schema 2. Requesting 0.6 with saved
 sets fails before publication. The [storage controls](../tests/form/file_h5msm/test_saved_parameter_sets.py)
 exercise both schemas, altered payloads and standalone reassociation.
+
+### Mechanical particle parameters
+
+Mechanical layer schema 3 requires H5MSM 1.0 and at least one
+`particle_parameters` block in the working snapshot or a saved snapshot.
+Always include `parameter_sets`, possibly empty. Keep the root atom count
+independent of the particle count of each snapshot. Reject mismatches
+between the layer schema and the presence of particle data.
+
+The typed dictionary and layer share `molsysmt.particle_parameters@1`.
+Store `schema`, a `units` mapping, `atom_to_particle` (int64) and the
+[four particle vectors](forms_and_conversions.md#mechanical-particle-tables).
+Compute the reverse map on demand. The saved parameter digest incorporates
+the particle counts and the SHA-256 of the schema and ordered fields
+(map, mass, charge, sigma, epsilon). Each field contributes its ASCII
+name, length as eight little-endian bytes and canonical little-endian
+array bytes. Tables and maps are validated before computing the digest.
+Snapshots without particle parameters keep their previous digest.
 
 ## Experimental version 0.6
 

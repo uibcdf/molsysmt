@@ -75,25 +75,26 @@ def _merged_molecular_mechanics(target, source, attribute_policy, atom_indices="
         StructuralInconsistencyError,
     )
 
+    from ._mechanical_parameter_sets import inventory_fields
     from .molecular_mechanics import MolecularMechanics
 
-    if any(getattr(item, "n_parameter_sets", 0) for item in (target, source)):
+    dropped = sorted(set(inventory_fields(target) + inventory_fields(source)))
+    if dropped:
         if attribute_policy == "strict":
             raise StructuralInconsistencyError(
-                reason="Separate saved parameter sets cannot describe a merged inventory.",
+                reason=f"Separate saved parameter sets or particle parameters cannot describe a merged inventory ({dropped}).",
                 caller="molsysmt.native.MolSys.add",
             )
         from molsysmt._private.smonitor import warn
 
         warn(
-            StructuralAttributeDropWarning(
-                attributes=["parameter_sets"], caller="molsysmt.add"
-            ),
+            StructuralAttributeDropWarning(attributes=dropped, caller="molsysmt.add"),
             stacklevel=2,
         )
         if target is not None:
             target = target.copy()
             target._parameter_sets = None
+            target._particle_parameters = None
 
     target_ff = None if target is None else target.atoms_ff
     source_ff = None if source is None else source.atoms_ff
@@ -1166,10 +1167,8 @@ class MolSys(NativeQueries):
                     },
                 )
                 extracted.molecular_mechanics = self.molecular_mechanics.copy()
-                if (
-                    extracted.molecular_mechanics.n_parameter_sets
-                    and not is_all(atom_indices)
-                    and not np.array_equal(atom_indices, np.arange(self._get_n_atoms()))
+                if not is_all(atom_indices) and not np.array_equal(
+                    atom_indices, np.arange(self._get_n_atoms())
                 ):
                     from ._mechanical_parameter_sets import drop_sets
 
@@ -1245,10 +1244,8 @@ class MolSys(NativeQueries):
                 if self.molecular_mechanics is None
                 else self.molecular_mechanics.copy()
             )
-            if (
-                getattr(tmp_item.molecular_mechanics, "n_parameter_sets", 0)
-                and not is_all(atom_indices)
-                and not np.array_equal(atom_indices, np.arange(self._get_n_atoms()))
+            if not is_all(atom_indices) and not np.array_equal(
+                atom_indices, np.arange(self._get_n_atoms())
             ):
                 from ._mechanical_parameter_sets import drop_sets
 

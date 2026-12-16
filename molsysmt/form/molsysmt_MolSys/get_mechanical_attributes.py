@@ -596,6 +596,49 @@ def get_kappa_from_system(item, skip_digestion=False):
 # List of functions to be imported
 
 
+@arg_digest(form=form)
+def get_n_particles_from_system(item, skip_digestion=False):
+    """Counting working particles, including those with no atom counterpart.
+
+    Parameters
+    ----------
+    item : molsysmt.MolSys
+        System holding the working mechanical domain.
+    skip_digestion : bool, default=False
+        Skip argument digestion only for validated inputs.
+
+    Returns
+    -------
+    int or None
+        Particle count, or None when no working particle table is stored.
+
+    .. versionadded:: 1.0.0
+    """
+    return getattr(item.molecular_mechanics, "n_particles", None)
+
+
+@arg_digest(form=form)
+def get_particle_parameters_from_system(item, skip_digestion=False):
+    """Reading all particle parameters and both directions of the atom map.
+
+    Parameters
+    ----------
+    item : molsysmt.MolSys
+        System holding the working mechanical domain.
+    skip_digestion : bool, default=False
+        Skip argument digestion only for validated inputs.
+
+    Returns
+    -------
+    dict or None
+        Detached mass (Da), charge (elementary charge), sigma (nm) and epsilon
+        (kJ/mol) quantities with positional maps, or None when absent.
+
+    .. versionadded:: 1.0.0
+    """
+    return getattr(item.molecular_mechanics, "particle_parameters", None)
+
+
 __all__ = [
     name
     for name, obj in globals().items()

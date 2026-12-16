@@ -266,6 +266,14 @@ checks these bounded fields in the journal. For a recorded bulk edit use
 `MolecularMechanics.set_parameters`. Ordinary `msm.set` has no separate
 capture boundary for these fields.
 
+For a particle replacement with `set_parameters` inspect
+`mechanics_update.settings.particle_parameters`. The conversion path
+records `mechanics_projection.source_particles` and `omitted_particles`
+when projecting a working particle table. Both summaries give the total
+and extra particle counts and a digest covering the four vectors and the
+atom map. The arrays stay in the mechanical domain. Saved set digests
+also bind these fields. See the [journal checks](../tests/native/test_particle_parameters.py).
+
 The native `save_mechanical_parameters` and `get_mechanical_parameters`
 operations record `mechanical_parameter_set`. It includes the action,
 index, outcome, available source and parameter digests and the reason

@@ -17,7 +17,7 @@ def to_molsysmt_MolecularMechanicsDict(
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
     format_version : str or None, default=None
-        Use "1.0" for typed columns, named reports and saved parameter sets.
+        Use "1.0" for typed columns, particles, named reports and saved sets.
         By default preserve the dictionary representation of an existing
         dictionary or export working values to a flat dictionary.
 
@@ -64,11 +64,23 @@ def _flat_dictionary(item, atom_indices):
 
 
 def _record_projection(item, retained):
-    from molsysmt._recorda import record_conversion_result
+    from molsysmt._recorda import captures_outputs, record_conversion_result
+
+    if not captures_outputs():
+        return
 
     count = retained.n_parameter_sets if retained is not None else 0
+    facts = {}
+    if item.n_particles is not None:
+        from molsysmt.native._particle_parameters import evidence
+
+        facts["source_particles"] = evidence(
+            item._particle_parameters, item._atom_count()
+        )
+        facts["omitted_particles"] = retained is None or retained.n_particles is None
     record_conversion_result(
         "mechanics_projection",
+        **facts,
         format_version="1.0" if retained is not None else None,
         n_parameter_sets=count,
         omitted_parameter_sets=item.n_parameter_sets - count,

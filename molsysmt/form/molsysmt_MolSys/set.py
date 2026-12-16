@@ -4128,3 +4128,30 @@ def _get_molecule_index_for_component(item):
             bridge[ci] = int(mol_idx_arr[int(group_idx[ai])])
             seen[ci] = True
     return bridge
+
+
+@arg_digest(form="molsysmt.MolSys")
+def set_particle_parameters_to_system(item, value=None, skip_digestion=False):
+    """Replacing the entire working particle table and its map together.
+
+    Parameters
+    ----------
+    item : molsysmt.MolSys
+        System receiving the complete particle table.
+    value : dict or None, default=None
+        Atom-to-particle positions and unit-bearing mass, charge, sigma and
+        epsilon vectors. None clears the working particles.
+    skip_digestion : bool, default=False
+        Skip argument digestion only for validated inputs.
+
+    .. versionadded:: 1.0.0
+    """
+    from molsysmt.native._particle_parameters import normalize
+
+    count = item._get_n_atoms()
+    domain = item.molecular_mechanics
+    if domain is None or count is None or domain._atom_count() not in (None, count):
+        raise StructuralInconsistencyError(
+            reason="Particle parameters require a common declared MolSys atom axis."
+        )
+    domain._particle_parameters = normalize(value, count, "molsysmt.set")

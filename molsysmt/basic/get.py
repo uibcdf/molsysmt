@@ -86,6 +86,13 @@ def get(
 
     Notes
     -----
+    ``particle_parameters=True`` reads a complete detached mechanical table
+    in particle order. It includes ``atom_to_particle`` and ``particle_to_atom``
+    (-1 for an extra particle), mass in Da, charge in elementary charge,
+    Lennard-Jones sigma in nm and epsilon in kJ/mol. ``n_particles=True``
+    counts working particles, including extra ones. Both return None if
+    only archived sets or no particle data are available.
+
     XYZ length quantities expose coordinates at the atom level. Use
     ``element='atom'`` explicitly: the default ``element='system'`` has no XYZ
     coordinate getter and raises NotWithThisFormError. Atom-level results have

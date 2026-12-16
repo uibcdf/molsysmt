@@ -24,6 +24,7 @@ def to_molsysmt_MolecularMechanics(
     -------
     molsysmt.MolecularMechanics
         Independent settings and aligned assignments on the retained inventory.
+        Saved sets and mapped particle parameters require the full inventory.
 
 
     .. versionadded:: 1.0.0
@@ -67,6 +68,7 @@ def to_molsysmt_MolecularMechanics(
             )
     if (
         mechanics.n_parameter_sets
+        or mechanics.n_particles is not None
         or mechanics.partial_charge_assignment is not None
         or mechanics.atom_type_assignment is not None
     ):

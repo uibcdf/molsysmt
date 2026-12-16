@@ -25,6 +25,7 @@ UNSUPPORTED = (
     "solvent_dielectric",
     "partial_charge",
     "atom_ff_type",
+    "particle_parameters",
 )
 PARAMETERIZED = {"openmm.System", "openmm.Context", "openmm.Simulation"}
 CONSTRUCTION_TARGETS = {"openmm.System", "openmm.Context", "openmm.Simulation"}

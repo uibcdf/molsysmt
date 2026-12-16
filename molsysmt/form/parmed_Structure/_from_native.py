@@ -103,7 +103,16 @@ def export_limitations(
                 "topology",
             )
         )
-    group_sequence = topology.atoms["group_index"].tolist()
+    group_indices = topology.atoms["group_index"]
+    if group_indices.isna().any():
+        issues.append(
+            (
+                "group_index",
+                "ParmEd requires a group assignment for every atom.",
+                "topology",
+            )
+        )
+    group_sequence = group_indices.dropna().tolist()
     runs = [
         value
         for index, value in enumerate(group_sequence)
@@ -211,6 +220,14 @@ def export_limitations(
                 )
                 break
     if molecular_mechanics is not None:
+        if molecular_mechanics.n_particles is not None:
+            issues.append(
+                (
+                    "particle_parameters",
+                    "The ParmEd structure export cannot preserve an explicit mechanical particle table and map.",
+                    "molecular_mechanics",
+                )
+            )
         atoms_ff = molecular_mechanics.atoms_ff
         charges = (
             None

@@ -6,6 +6,7 @@ import numpy as np
 from molsysmt._private.mechanics_parameters import SETTING_UNITS as _UNITS
 from molsysmt._private.mechanics_payload import (
     _atom_count,
+    contains_particles,
     decode_payload,
     encode_payload,
 )
@@ -24,7 +25,9 @@ def _quantity_field(path):
 
 def _prepare_mechanics(mechanics, n_atoms):
     payload = encode_payload(mechanics, _atom_count(n_atoms))
-    version = 2 if payload["parameter_sets"] else 1
+    version = (
+        3 if contains_particles(payload) else 2 if payload["parameter_sets"] else 1
+    )
     if version == 1:
         del payload["parameter_sets"]
     return version, _prepare_tree(payload, quantity_field=_quantity_field)
@@ -47,8 +50,10 @@ def _write_prepared_mechanics(root, prepared, *, n_atoms):
     _validate_destination(root)
     n_atoms = _atom_count(n_atoms)
     version, tree = prepared
-    if version == 2 and root.attrs.get("version") in ("0.6", b"0.6"):
-        raise ValueError("Saved mechanical parameter sets require H5MSM 1.0.")
+    if version >= 2 and root.attrs.get("version") in ("0.6", b"0.6"):
+        raise ValueError(
+            "Saved mechanical parameter sets require H5MSM 1.0. Particle parameters also require 1.0."
+        )
     group = root.create_group("molecular_mechanics")
     group.attrs["schema_version"] = version
     group.attrs["n_atoms"] = n_atoms
@@ -73,7 +78,7 @@ def read_mechanics(root, *, n_atoms=None):
         or set(group.attrs) != {"schema_version", "n_atoms"}
         or np.asarray(group.attrs["schema_version"]).shape != ()
         or np.asarray(group.attrs["schema_version"]).dtype.kind not in "iu"
-        or group.attrs["schema_version"] not in (1, 2)
+        or group.attrs["schema_version"] not in (1, 2, 3)
         or set(group) != {"snapshot"}
     ):
         raise ValueError("Unsupported molecular mechanics layer schema.")
@@ -83,14 +88,20 @@ def read_mechanics(root, *, n_atoms=None):
             "Mechanical atom count does not match its declared association."
         )
     payload = _read_tree(group["snapshot"], quantity_field=_quantity_field)
-    if group.attrs["schema_version"] == 2:
+    version = group.attrs["schema_version"]
+    if version >= 2:
         if root.attrs.get("version") in ("0.6", b"0.6"):
-            raise ValueError("Saved mechanical parameter sets require H5MSM 1.0.")
+            raise ValueError(
+                "Saved mechanical parameter sets require H5MSM 1.0. Particle parameters also require 1.0."
+            )
         entries = payload.get("parameter_sets") if isinstance(payload, dict) else None
-        if not isinstance(entries, list) or not entries:
-            raise ValueError("Missing mechanical parameter sets in schema 2.")
+        if not isinstance(entries, list) or (version == 2 and not entries):
+            raise ValueError(f"Missing mechanical parameter sets in schema {version}.")
     elif isinstance(payload, dict) and "parameter_sets" not in payload:
         payload["parameter_sets"] = []
     else:
         raise ValueError("Unsupported mechanics snapshot fields.")
-    return decode_payload(payload, count)
+    restored = decode_payload(payload, count)
+    if contains_particles(payload) != (version == 3):
+        raise ValueError("Particle parameters require mechanical layer schema 3.")
+    return restored

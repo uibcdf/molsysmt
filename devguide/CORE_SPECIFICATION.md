@@ -109,6 +109,14 @@ standalone legacy `formal_charge` mechanics column survives interchange
 independently. It provides no evidence of which state was used. Never
 promote it to chemical data or synchronize it implicitly.
 
+`particle_parameters` is a whole-system field with a distinct particle
+axis. Each atom maps to exactly one distinct particle. Extra particles
+have no associated atom. Charge on this axis belongs to the mechanical
+model. Never synchronize it with an atom partial charge or a state formal
+charge. Particle masses may differ from atom masses. The
+[particle contract](forms_and_conversions.md#mechanical-particle-tables)
+defines the typed values, maps and inventory transformations.
+
 `MolSys.save_mechanical_parameters` appends an independent copy of the
 working values and assignment reports. `MolSys.get_mechanical_parameters`
 returns a detached copy after verifying the specific source state. Each

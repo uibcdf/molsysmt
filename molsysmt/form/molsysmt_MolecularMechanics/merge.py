@@ -89,6 +89,9 @@ def merge(items, atom_indices="all", skip_digestion=False):
     # The first input's row count cannot constrain the combined atom axis.
     output.atoms_ff = None
     dropped = []
+    if any(item.n_particles is not None for item in items):
+        dropped.append("particle_parameters")
+        output._particle_parameters = None
     if any(item.n_parameter_sets for item in items):
         dropped.append("parameter_sets")
         output._parameter_sets = None

@@ -203,6 +203,13 @@ def compose_mechanics(items, forms):
         if carrier == 0
         else (companion, result.molecular_mechanics)
     )
+    if last.n_particles is not None:
+        if first.n_particles is not None:
+            raise StructuralInconsistencyError(
+                reason="Two particle parameter tables require an explicit choice.",
+                caller="molsysmt.convert",
+            )
+        first._particle_parameters = last._particle_parameters
     if last.n_parameter_sets:
         if first.n_parameter_sets:
             raise StructuralInconsistencyError(

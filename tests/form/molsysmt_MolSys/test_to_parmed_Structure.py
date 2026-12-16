@@ -327,3 +327,25 @@ def test_empty_native_export_is_an_empty_parmed_structure(inventory_only):
     coordinates = exported.get_coordinates("all")
     assert coordinates is None or coordinates.size == 0
     assert exported.get_box("all") is None
+
+
+def test_missing_group_membership_is_a_conversion_limitation(source):
+    source.topology.atoms.loc[1, "group_index"] = pd.NA
+    with pytest.raises(msm.NotCompatibleConversionError, match="group assignment"):
+        msm.convert(source, to_form="parmed.Structure")
+
+
+def test_parmed_rejects_particle_data_on_an_otherwise_exportable_system(source):
+    assert len(msm.convert(source, to_form="parmed.Structure").atoms) == 4
+    msm.set(
+        source,
+        particle_parameters={
+            "atom_to_particle": [3, 0, 2, 1],
+            "mass": puw.quantity([12.0, 16.0, 12.0, 14.0], "Da"),
+            "charge": puw.quantity([0.2, 0.0, -0.3, 0.1], "elementary_charge"),
+            "sigma": puw.quantity([0.3] * 4, "nm"),
+            "epsilon": puw.quantity([0.1] * 4, "kJ/mol"),
+        },
+    )
+    with pytest.raises(msm.NotCompatibleConversionError, match="particle table"):
+        msm.convert(source, to_form="parmed.Structure")

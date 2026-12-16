@@ -238,10 +238,12 @@ def write_modular_file(
     )
     if (
         prepared_mechanics is not None
-        and prepared_mechanics[0] == 2
+        and prepared_mechanics[0] >= 2
         and format_version != "1.0"
     ):
-        raise ValueError("Saved mechanical parameter sets require H5MSM 1.0.")
+        raise ValueError(
+            "Saved mechanical parameter sets require H5MSM 1.0. Particle parameters also require 1.0."
+        )
     links = normalize_associations(
         associations, _sizes(payload, mechanics_n_atoms), layers=_DOMAINS
     )

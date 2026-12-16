@@ -1354,10 +1354,12 @@ def _audit_mechanics_transfer(source, target_form, selection, syntax, options):
 
         count = _header(mechanics)
         saved = len(mechanics.data["parameter_sets"])
+        particles = "particle_parameters" in mechanics.data
     else:
         saved = getattr(mechanics, "n_parameter_sets", 0)
-        count = mechanics._atom_count() if saved else None
-    if saved and not flat and not is_all(selection):
+        particles = getattr(mechanics, "n_particles", None) is not None
+        count = mechanics._atom_count() if saved or particles else None
+    if (saved or particles) and not flat and not is_all(selection):
         from molsysmt.basic import select
 
         selected = list(
@@ -1368,6 +1370,12 @@ def _audit_mechanics_transfer(source, target_form, selection, syntax, options):
         subset = selected != list(range(count))
     else:
         subset = False
+    if particles and (flat or subset):
+        yield ConversionIssue(
+            attribute="particle_parameters",
+            scope="molecular_mechanics",
+            reason="A flat projection or a changed atom inventory cannot carry a complete particle table.",
+        )
     if saved and (flat or subset):
         yield ConversionIssue(
             attribute="parameter_sets",

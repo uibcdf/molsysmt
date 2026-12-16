@@ -42,6 +42,8 @@ def to_parmed_Structure(
 
     Notes
     -----
+    Explicit particle tables require a mapped force-field export and are
+    rejected by this structural adapter.
     Unknown formal charges and atom aromaticity remain unknown. Reference-state
     chemistry is exported once; the target does not store a chemical-state
     collection. Use ``molsysmt.convert(..., strict=True)`` or ``return_report=True``

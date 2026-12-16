@@ -119,6 +119,13 @@ def set(
     MolecularMechanicsDict each edit validates the payload before replacing
     the working field. Saved parameter sets retain their original values.
 
+    Set ``particle_parameters`` on the full system with an explicit
+    ``atom_to_particle`` vector and quantity vectors ``mass`` (Da), ``charge``
+    (elementary charge), ``sigma`` (nm) and ``epsilon`` (kJ/mol) in particle
+    order. Use None to clear the whole table. The reverse ``particle_to_atom``
+    map is optional on input and checked if present. Atom charges remain
+    independent. A plain dictionary cannot hold this table.
+
     On a native MolSys, ``atom_ff_type`` writes its MolecularMechanics domain.
     A first subset assignment allocates the complete system atom axis, leaving
     unselected labels unknown. None clears only the full type column; an empty
@@ -261,6 +268,14 @@ def set(
     # selection
 
     in_attributes = value_of_in_attribute.keys()
+    if "particle_parameters" in in_attributes and not is_all(selection):
+        from molsysmt._private.smonitor import ArgumentError
+
+        raise ArgumentError(
+            "selection",
+            caller="molsysmt.set",
+            message="Replace particle_parameters on the full atom axis with selection='all'.",
+        )
 
     if any(
         attributes[in_attribute]["runs_on_structures"] for in_attribute in in_attributes

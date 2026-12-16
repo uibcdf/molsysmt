@@ -28,6 +28,14 @@ def read(item, name):
     count = _header(item)
     if name == "n_parameter_sets":
         return len(item.data["parameter_sets"])
+    if name in {"n_particles", "particle_parameters"}:
+        from molsysmt.native._particle_parameters import public_values, validate
+
+        if "particle_parameters" not in item.data:
+            return None
+        block = item.data["particle_parameters"]
+        size = validate(block, count)
+        return size if name == "n_particles" else public_values(block)
     if name in ATOM_UNITS:
         from molsysmt._private.mechanics_payload import _read_table
 
@@ -45,7 +53,17 @@ def assign(item, name, value, indices="all"):
 
     typed = isinstance(item, MolecularMechanicsDict)
     staged = _decode_mechanics(item) if typed else item
-    if name in ATOM_UNITS:
+    if name == "particle_parameters":
+        if not typed:
+            from molsysmt._private.smonitor import ArgumentError
+
+            raise ArgumentError(
+                name,
+                caller="molsysmt.set",
+                message="Upgrade to format_version='1.0' before attaching particles.",
+            )
+        staged.particle_parameters = value
+    elif name in ATOM_UNITS:
         assign_vector(staged, name, indices, value)
     elif typed:
         setattr(staged, name, _normalize_parameter(name, value, None, "molsysmt.set"))

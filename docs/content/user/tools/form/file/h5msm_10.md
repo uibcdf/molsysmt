@@ -99,10 +99,11 @@ with TemporaryDirectory() as directory:
     assert binding["binding_sha256"] == report["binding_sha256"]
 ```
 
-Files with saved sets require mechanical layer schema 2 in H5MSM 1.0.
-Older readers supporting only mechanical layer schema 1 cannot read
-that layer. Files without saved sets continue to use schema 1. Explicit
-0.6 output refuses a saved collection. A file can retain the evidence
+Files with [particle parameters](../../../foundations/native_world/classes/molsysmt_MolecularMechanics.md#particle-parameters)
+use mechanical layer schema 3 in H5MSM 1.0, including when only a saved set
+contains particles. Without particles, saved sets use schema 2 and working
+values alone use schema 1. Older readers reject unsupported schemas.
+Explicit 0.6 output refuses both saved sets and particles. A file can retain the evidence
 of an earlier chemical state. Retrieve each set on its parent to check
 that it still applies.
 

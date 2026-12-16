@@ -278,7 +278,7 @@ def _snapshot(mechanics, n_atoms):
 
     if type(mechanics) is not MolecularMechanics or set(
         vars(mechanics)
-    ) != _SETTINGS | _REPORTS | {"atoms_ff", "_parameter_sets"}:
+    ) != _SETTINGS | _REPORTS | {"atoms_ff", "_parameter_sets", "_particle_parameters"}:
         raise ValueError("Unsupported MolecularMechanics implementation or extension.")
     settings = {name: getattr(mechanics, name) for name in sorted(_SETTINGS)}
     _validate_settings(settings)
@@ -290,7 +290,20 @@ def _snapshot(mechanics, n_atoms):
         "atoms_ff": _prepare_table(mechanics.atoms_ff, n_atoms),
         **reports,
     }
+    if mechanics._particle_parameters is not None:
+        from molsysmt.native._particle_parameters import validate
+
+        validate(mechanics._particle_parameters, n_atoms)
+        payload["particle_parameters"] = mechanics._particle_parameters
     return payload
+
+
+def contains_particles(payload):
+    """Identify the particle extension in working or saved parameters."""
+    return "particle_parameters" in payload or any(
+        "particle_parameters" in entry["parameters"]
+        for entry in payload["parameter_sets"]
+    )
 
 
 def encode_payload(mechanics, n_atoms):
@@ -337,7 +350,7 @@ def decode_payload(payload, count):
 def _restore_snapshot(payload, count):
     from molsysmt.native.molecular_mechanics import MolecularMechanics
 
-    if not isinstance(payload, dict) or set(payload) != {
+    if not isinstance(payload, dict) or set(payload) - {"particle_parameters"} != {
         "settings",
         "atoms_ff",
         *_REPORTS,
@@ -353,6 +366,13 @@ def _restore_snapshot(payload, count):
     for name, value in payload["settings"].items():
         setattr(restored, name, value)
     restored.atoms_ff = _read_table(payload["atoms_ff"], count)
+    if "particle_parameters" in payload:
+        from molsysmt.native._particle_parameters import validate
+
+        if count is None:
+            raise ValueError("Particle parameters require a declared atom axis.")
+        validate(payload["particle_parameters"], count)
+        restored._particle_parameters = payload["particle_parameters"]
     for name in _REPORTS:
         setattr(restored, name, payload[name])
     return restored

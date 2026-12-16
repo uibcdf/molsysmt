@@ -81,6 +81,10 @@ def _values_digest(parameters, count):
                 name, table[name].to_numpy(dtype=object), count, _SAVE
             )
             values[name] = column.to_numpy(dtype=object, na_value=None).tolist()
+    if parameters._particle_parameters is not None:
+        from ._particle_parameters import evidence
+
+        values["particle_parameters"] = evidence(parameters._particle_parameters, count)
     return _hash(values)
 
 
@@ -221,7 +225,7 @@ def save(source, chemical_state):
     index = states._resolve_index(
         None if chemical_state == "reference" else chemical_state
     )
-    if not any(
+    if domain._particle_parameters is None and not any(
         value is not None
         for name, value in domain.to_dict().items()
         if name != "formal_charge"
@@ -340,6 +344,8 @@ def permute_sets(source, output, order):
     )
     from molsysmt._private.partial_charges import project_assignment as project_charges
 
+    from ._particle_parameters import permute
+
     saved = []
     for binding, parameters in source.molecular_mechanics._parameter_sets:
         status, reason = _compare(source, binding, parameters)
@@ -349,6 +355,7 @@ def permute_sets(source, output, order):
                 caller="molsysmt.permute_atoms",
             )
         transported = parameters.copy()
+        permute(transported, order)
         if parameters.atoms_ff is not None:
             transported.atoms_ff = parameters.atoms_ff.iloc[order].reset_index(
                 drop=True
@@ -371,11 +378,21 @@ def drop_sets(domain, caller):
     """Do not transfer a complete-system binding to a different atom inventory."""
     from molsysmt._private.smonitor import StructuralAttributeDropWarning, warn
 
-    if getattr(domain, "n_parameter_sets", 0):
+    dropped = inventory_fields(domain)
+    if dropped:
         warn(
-            StructuralAttributeDropWarning(
-                attributes=["parameter_sets"], caller=caller
-            ),
+            StructuralAttributeDropWarning(attributes=dropped, caller=caller),
             stacklevel=3,
         )
         domain._parameter_sets = None
+        domain._particle_parameters = None
+
+
+def inventory_fields(domain):
+    """Identify whole-inventory data that require an explicit joint model."""
+    fields = []
+    if getattr(domain, "n_parameter_sets", 0):
+        fields.append("parameter_sets")
+    if getattr(domain, "n_particles", None) is not None:
+        fields.append("particle_parameters")
+    return fields

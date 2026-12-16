@@ -21,7 +21,7 @@ _FIELDS = {
     "Structures": "_b_factor _box _coordinates _kinetic_energy _molsys_owner_ref _occupancy _potential_energy _structure_columns _temperature _time _time_step _velocities alternate_location bioassembly constant_box constant_id_step constant_time_step id_step structure_id",
     "ChemicalStates": "_molsys_owner_ref _n_atoms _reference_index _states",
     "_ChemicalStateStorage": "_component_completeness _component_evidence _connectivity_completeness _preparation_history _provenance_index atom_attributes bonds component_indices components state_id",
-    "MolecularMechanics": "_parameter_sets atom_type_assignment atoms_ff constraints cutoff_distance dispersion_correction ewald_error_tolerance flexible_constraints forcefield hydrogen_mass implicit_solvent kappa non_bonded_method partial_charge_assignment rigid_water salt_concentration solute_dielectric solvent_dielectric switch_distance water_model",
+    "MolecularMechanics": "_parameter_sets _particle_parameters atom_type_assignment atoms_ff constraints cutoff_distance dispersion_correction ewald_error_tolerance flexible_constraints forcefield hydrogen_mass implicit_solvent kappa non_bonded_method partial_charge_assignment rigid_water salt_concentration solute_dielectric solvent_dielectric switch_distance water_model",
 }
 
 
@@ -192,6 +192,7 @@ def _validate(source, n_atoms):
                     "partial_charge_assignment",
                     "atom_type_assignment",
                     "_parameter_sets",
+                    "_particle_parameters",
                 )
                 or value is None
             ):
@@ -399,6 +400,9 @@ def permute(source, atom_indices, *, return_report=False):
     from molsysmt._private.partial_charges import project_assignment as project_charge
 
     if source.molecular_mechanics is not None:
+        from ._particle_parameters import permute
+
+        permute(output.molecular_mechanics, order)
         if source.molecular_mechanics.n_parameter_sets and not identity:
             from ._mechanical_parameter_sets import permute_sets
 

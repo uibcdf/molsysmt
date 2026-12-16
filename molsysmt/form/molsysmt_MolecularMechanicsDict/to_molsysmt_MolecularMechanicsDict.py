@@ -24,7 +24,7 @@ def to_molsysmt_MolecularMechanicsDict(
     atom_indices : int, list, tuple or numpy.ndarray, default='all'
         Atom positions in output order. A selection owns independent values.
     format_version : str or None, default=None
-        Use "1.0" for typed columns, named reports and saved parameter sets.
+        Use "1.0" for typed columns, particles, named reports and saved sets.
         By default preserve the dictionary representation of an existing
         dictionary or export working values to a flat dictionary.
 

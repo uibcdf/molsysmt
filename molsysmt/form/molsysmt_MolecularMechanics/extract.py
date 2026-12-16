@@ -70,7 +70,7 @@ def extract(
                 reason="Project named assignments on their parent MolSys to retain the chemical context."
             )
     output = item.copy()
-    if item.n_parameter_sets and positions.tolist() != list(range(size)):
+    if positions.tolist() != list(range(size)):
         from molsysmt.native._mechanical_parameter_sets import drop_sets
 
         drop_sets(output, "molsysmt.extract")

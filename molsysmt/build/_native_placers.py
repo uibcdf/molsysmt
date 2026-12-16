@@ -471,7 +471,7 @@ def _assemble_expanded_molsys(
     mechanics = native_molsys.molecular_mechanics
     if mechanics is not None:
         new_molsys.molecular_mechanics = mechanics.copy()
-        if mechanics.n_parameter_sets:
+        if mechanics.n_parameter_sets or mechanics.n_particles is not None:
             from molsysmt.native._mechanical_parameter_sets import drop_sets
 
             drop_sets(new_molsys.molecular_mechanics, "molsysmt.build")

@@ -1868,6 +1868,28 @@ precedence, including an explicit `None`. Reject unsupported fields
 and ambiguous inputs. The [interoperation plan](development_plan_0_24_0.md#native-mechanics-interoperation)
 defines what remains to be verified for full parameter interchange.
 
+### Mechanical particle tables
+
+`particle_parameters` is an optional whole-system value on MolecularMechanics,
+MolSys and the typed MolecularMechanicsDict. Its four quantity vectors share
+a nonempty particle axis. Store finite float64 mass (Da), charge (elementary
+charge), Lennard-Jones sigma (nm) and epsilon (kJ/mol). Mass, sigma and
+epsilon must be nonnegative. Require a nonempty, one-dimensional integer
+`atom_to_particle` map covering each atom once with distinct particle
+indices. The inverse is derived with `-1` for extra particles. Check any
+supplied inverse. Derive `n_particles` from the working table. Absence
+returns None even if saved sets include particles.
+
+Treat a replacement as one validated edit. Reject partial edits. Copies
+and saved sets detach both the vectors and their map. Complete atom
+permutations compose the forward map while preserving particle order.
+Subset, merge and atom addition invalidate this whole-inventory field.
+Reject two competing working particle tables during composition. The
+flat dictionary omits the field and strict conversion rejects this loss.
+Reject unsupported particle data in the ParmEd structural exporter and
+OpenMM settings constructor. The [receiving controls](../tests/native/test_particle_parameters.py)
+include an isolated energy and force comparison with OpenMM Reference.
+
 ## Public modular H5MSM operations
 
 `h5msm.write`, `write_layers` and general `convert` default to 1.0, including

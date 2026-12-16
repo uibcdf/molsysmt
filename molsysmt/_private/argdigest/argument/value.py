@@ -12,6 +12,11 @@ def digest_value(value, caller=None):
     if caller is None:
         raise ArgumentError("value", value=value, caller=caller, message=None)
 
+    if caller.endswith(".set_particle_parameters_to_system"):
+        from .particle_parameters import digest_particle_parameters
+
+        return digest_particle_parameters(value, caller=caller)
+
     if caller == "molsysmt.native.structures.set_coordinates":
         from .coordinates import digest_coordinates
 

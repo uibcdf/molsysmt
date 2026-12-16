@@ -399,7 +399,7 @@ one or several sets. Retrieving one never selects a model for a simulation.
 | `source_atom_indices` | For each current atom, its position at first capture. Identity initially, composed through complete permutations. |
 | `source_formal_charge` | Original formal charges in current atom order, in elementary charge. A missing column and missing entries remain distinct from zero. Known legacy values must agree at capture. |
 | `chemical_graph_sha256` and `atom_ids_sha256` | Ordered elements, isotope assignments, chemical atom columns, bond data except bond labels, completeness, atom and group template inputs and ordered atom IDs. Coordinates are outside this binding. |
-| `parameters_sha256` | Working scalar settings in canonical units and the stored atom columns. Named assignment reports keep their own validators. |
+| `parameters_sha256` | Working scalar settings in canonical units, stored atom columns and any mapped particle table. Named assignment reports keep their own validators. |
 | `binding_sha256` | Digest of this binding, including its ordered map and parameter digest. The checks detect accidental inconsistency. They do not authenticate a producer. |
 
 `matched` returns a verified copy. `stale` means the source changed,
@@ -428,10 +428,17 @@ native mechanics. Strict conversion rejects the loss of a saved collection.
 The [form contract](forms_and_conversions.md#mechanical-parameters-and-complementary-forms)
 distinguishes the file schema from the dictionary schema.
 
+The [particle controls](../tests/native/test_particle_parameters.py)
+cover distinct atom and particle axes, mass, charge, Lennard-Jones sigma
+and epsilon, nonidentity maps and a charged extra particle. A synthetic
+three-particle control compares potential energy and Cartesian forces in
+OpenMM Reference after H5MSM and dictionary transport. The test constructs
+the two isolated nonbonded systems explicitly. It qualifies the values
+for that control only. General engine conversion remains open.
+
 **Remaining design under [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).**
 
-1. Separate atom and particle axes. Represent masses, charges, Lennard-Jones
-   parameters, ordered bonds, angles and torsions, pair exceptions,
+1. Add mixing rules, pair exceptions, ordered bonds, angles and torsions,
    constraints and virtual sites with explicit units and scope. A net
    charge check needs the complete mapped system, including any charged
    extra particles and the model's charge convention. A partial selection
