@@ -67,6 +67,34 @@ Read the independent domain with `msm.convert` or `msm.h5msm.read_layers`.
 A mechanics-only file lacks the inventory for `msm.h5msm.read` to return
 a `MolSys`. Save the parent system when you need its chemical assignments.
 
+## Reopening state-bound parameters
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import molsysmt as msm
+from molsysmt.native import MolSys
+
+source = MolSys(n_atoms=2)
+msm.set(source, formal_charge=[0, 0], partial_charge=[0.1, -0.1])
+index = source.save_mechanical_parameters(chemical_state=0)
+with TemporaryDirectory() as directory:
+    path = Path(directory) / "bound.h5msm"
+    msm.convert(source, to_form=path)
+    assert msm.get(path, n_parameter_sets=True) == 1
+    restored = msm.h5msm.read(path)
+    parameters, report = restored.get_mechanical_parameters(index, return_report=True)
+    assert report["status"] == "matched"
+    assert list(msm.get(parameters, partial_charge=True)) == [0.1, -0.1]
+```
+
+Files with saved sets require mechanical layer schema 2 in H5MSM 1.0.
+Older readers supporting only mechanical layer schema 1 cannot read
+that layer. Files without saved sets continue to use schema 1. Explicit
+0.6 output refuses a saved collection. A file can retain the evidence
+of an earlier chemical state. Retrieve each set on its parent to check
+that it still applies.
+
 ## Reading layers and index associations
 
 `msm.h5msm.read_layers(path, layers=["structures", "interactions"])` reads

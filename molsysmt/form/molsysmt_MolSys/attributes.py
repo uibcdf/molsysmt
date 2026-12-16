@@ -126,6 +126,7 @@ attributes["switch_distance"] = True
 attributes["dispersion_correction"] = True
 attributes["ewald_error_tolerance"] = True
 attributes["hydrogen_mass"] = True
+attributes["n_parameter_sets"] = True
 attributes["constraints"] = True
 attributes["flexible_constraints"] = True
 attributes["water_model"] = True

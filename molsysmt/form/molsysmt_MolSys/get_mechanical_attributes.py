@@ -125,6 +125,27 @@ def get_atom_ff_type_from_system(item, skip_digestion=False):
 
 
 @arg_digest(form=form)
+def get_n_parameter_sets_from_system(item, skip_digestion=False):
+    """Counting saved mechanical parameter sets independently of working values.
+
+    Parameters
+    ----------
+    item : molsysmt.MolSys
+        System carrying the mechanical parameter sets.
+    skip_digestion : bool, default=False
+        Whether to skip internal argument validation.
+
+    Returns
+    -------
+    int or None
+        Number of saved sets, including stale ones, or None for an absent domain.
+
+    .. versionadded:: 1.0.0
+    """
+    return getattr(item.molecular_mechanics, "n_parameter_sets", None)
+
+
+@arg_digest(form=form)
 def get_forcefield_from_system(item, skip_digestion=False):
     """
     Getting forcefield from system in form molsysmt.MolSys.

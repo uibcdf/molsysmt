@@ -23,9 +23,10 @@ Per-atom parameter arrays share one atom-index axis.
 | `implicit_solvent`, `solute_dielectric`, `solvent_dielectric` | Solvent name and dimensionless values | Implicit-solvent settings. |
 | `salt_concentration`, `kappa` | Concentration and inverse-length quantities | Salt and screening settings. |
 
-There are no generic `charge` or `mass` keys. This parameter projection does not
-carry the complete named assignment reports of `MolecularMechanics` and is not
-a replacement for H5MSM domain persistence.
+There are no generic `charge` or `mass` keys. This projection carries the
+working fields alone. H5MSM 1.0 retains named assignment reports and
+saved parameter sets. Converting a native collection with `return_report=True`
+identifies the `parameter_sets` omission. Use `strict=True` to reject it.
 
 ## Applying settings
 

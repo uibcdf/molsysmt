@@ -960,7 +960,7 @@ def _convert_to_h5msm(
             syntax=syntax,
             **options,
         )
-        if mechanics.atoms_ff is None:
+        if mechanics._atom_count() is None:
             raise ArgumentError(
                 "molecular_system",
                 caller="molsysmt.convert",
@@ -970,7 +970,7 @@ def _convert_to_h5msm(
         return h5msm.write_layers(
             output_filename,
             molecular_mechanics=mechanics,
-            mechanics_n_atoms=len(mechanics.atoms_ff),
+            mechanics_n_atoms=mechanics._atom_count(),
             format_version=version,
         )
 
@@ -1379,9 +1379,12 @@ def convert(
         and from_naming_scheme is None
         and not kwargs
     )
+    mechanics_target = to_form in (
+        "molsysmt.MolecularMechanics",
+        "molsysmt.MolecularMechanicsDict",
+    ) and not isinstance(molecular_system, (list, tuple))
     mechanics_only = (
-        to_form in ("molsysmt.MolecularMechanics", "molsysmt.MolecularMechanicsDict")
-        and not isinstance(molecular_system, (list, tuple))
+        mechanics_target
         and is_all(selection)
         and is_all(structure_indices)
         and syntax == "MolSysMT"
@@ -1408,7 +1411,10 @@ def convert(
     )
     if not independent_h5msm_write:
         molecular_system = maybe_read_modular_h5msm(
-            molecular_system, topology_only=topology_only, mechanics_only=mechanics_only
+            molecular_system,
+            topology_only=topology_only,
+            mechanics_only=mechanics_only,
+            allow_standalone_mechanics=mechanics_target,
         )
     fresh_file_result = molecular_system is not incoming_system and not isinstance(
         incoming_system, (list, tuple)

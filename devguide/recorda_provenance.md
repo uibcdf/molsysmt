@@ -261,6 +261,13 @@ for discarded assignment evidence. For a recorded bulk edit use
 `MolecularMechanics.set_parameters`. Ordinary `msm.set` has no separate
 capture boundary for these fields.
 
+The native `save_mechanical_parameters` and `get_mechanical_parameters`
+operations record `mechanical_parameter_set`. It includes the action,
+index, outcome, available source and parameter digests and the reason
+for withholding a result. Full charge vectors and atom maps stay in the
+native report and H5MSM. The [reopen control](../tests/native/test_mechanical_parameter_sets.py)
+matches an initial capture and a stale retrieval through the binding digest.
+
 For mapped AMBER models, `amber_import` records effective profile settings
 and model, carrier, topology and map identities. `amber_inheritance`
 summarizes checked terms and differences by kind. `amber_partner_derivation`

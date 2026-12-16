@@ -107,7 +107,9 @@ class MolecularMechanics:
     ``atom_type_assignment`` holds optional named chemical typing provenance.
     Replacing either property clears its report. Copying retains producer versions.
     H5MSM 1.0 stores this experimental domain on its declared atom axis.
-    The optional 0.6 format also supports it. H5MSM 0.5 excludes it.
+    A parent MolSys can save multiple sets against chemical states.
+    ``n_parameter_sets`` counts them separately from the working fields.
+    H5MSM 0.6 supports working fields alone. H5MSM 0.5 excludes mechanics.
 
     ``forcefield`` identifies the solute parameterization separately from
     ``implicit_solvent`` (for example, OBC1 or OBC2). These are physical-model
@@ -169,6 +171,7 @@ class MolecularMechanics:
 
         # Per-atom FF parameters: stored in atoms_ff DataFrame
         self.atoms_ff = None
+        self._parameter_sets = None
         self.partial_charge_assignment = None
         self.atom_type_assignment = None
         if formal_charge is not None:
@@ -234,6 +237,14 @@ class MolecularMechanics:
         if self.atoms_ff is None:
             self.atoms_ff = pd.DataFrame(index=range(n_atoms))
 
+    def _atom_count(self):
+        """Return the shared positional axis even after clearing working columns."""
+        if self.atoms_ff is not None:
+            return len(self.atoms_ff)
+        if self._parameter_sets:
+            return self._parameter_sets[0][0]["n_atoms"]
+        return None
+
     def _get_atoms_ff_column(self, column):
         """Return the column values, or None if absent/all-null."""
         if self.atoms_ff is None or column not in self.atoms_ff.columns:
@@ -285,6 +296,11 @@ class MolecularMechanics:
         self.atom_type_assignment = None
 
     # ------------------------------------------------------------------
+
+    @property
+    def n_parameter_sets(self):
+        """Returning the number of saved parameter sets, excluding working values."""
+        return len(self._parameter_sets or ())
 
     def to_dict(self):
         """Return a dictionary representation of the parameters."""
@@ -412,7 +428,7 @@ class MolecularMechanics:
         # This method also partitions mixed keyword dictionaries. Unknown keys
         # must survive digestion so that the caller can pass them on unchanged.
         changes, remaining = {}, {}
-        size = None if self.atoms_ff is None else len(self.atoms_ff)
+        size = self._atom_count()
         for key, value in kwargs.items():
             name = key.lower()
             if name not in molecular_mechanics_parameters:

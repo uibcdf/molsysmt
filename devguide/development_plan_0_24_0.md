@@ -386,30 +386,53 @@ OBC2 request and constraints disabled, alanine dipeptide now has 22 particles,
 zero constraints and a CustomGBForce. The previous route silently built
 12 constraints and omitted that force.
 
-The next design work under [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762)
-should follow these acceptance criteria.
+**Implemented experimental contract.** The [native controls](../tests/native/test_mechanical_parameter_sets.py)
+and [H5MSM controls](../tests/form/file_h5msm/test_saved_parameter_sets.py)
+exercise `molsysmt.mechanical_parameter_set@1`. One working domain
+remains editable through `get` and `set`. Its saved sets form an ordered
+collection with independent zero-based indices. A state can have zero,
+one or several sets. Retrieving one never selects a model for a simulation.
 
-1. Give each parameterization a source chemical-state index, an ordered
-   atom map and a fingerprint of relevant chemical assignments and bonds.
-   A retained copy of source formal charges belongs to the immutable
-   evidence for that model. Detect changes to the source and distinguish
-   stale evidence from absent evidence. Coordinate changes alone preserve
-   the chemistry binding. Require explicit model selection on ambiguity.
-2. Keep public `get` and `set` access to editable inputs and expose derived
-   evidence read-only. Validate replacements before publication. Reuse
-   the chemical domain's conventions for indices, missing values and
-   dictionary projections. Preserve the current flat dictionary for
-   existing callers. Version a richer projection together with its H5MSM
-   layer and test migration against old files. Recorda should identify
-   the actual model, state, map, provider and any omitted fields.
-3. Separate atom and particle axes. Represent masses, charges, Lennard-Jones
+| Evidence | Meaning and verification |
+| --- | --- |
+| `chemical_state_index`, `chemical_state_id` | Resolve the state once on save and check that position and label on read. Changing the reference alone leaves the saved choice intact. |
+| `source_atom_indices` | For each current atom, its position at first capture. Identity initially, composed through complete permutations. |
+| `source_formal_charge` | Original formal charges in current atom order, in elementary charge. A missing column and missing entries remain distinct from zero. Known legacy values must agree at capture. |
+| `chemical_graph_sha256` and `atom_ids_sha256` | Ordered elements, isotope assignments, chemical atom columns, bond data except bond labels, completeness, atom and group template inputs and ordered atom IDs. Coordinates are outside this binding. |
+| `parameters_sha256` | Working scalar settings in canonical units and the stored atom columns. Named assignment reports keep their own validators. |
+| `binding_sha256` | Digest of this binding, including its ordered map and parameter digest. The checks detect accidental inconsistency. They do not authenticate a producer. |
+
+`matched` returns a verified copy. `stale` means the source changed,
+`unavailable` covers absent evidence or source domains, and `invalid`
+signals inconsistent stored data. A report can explain a withheld result.
+Ambiguous or out-of-range parameter indices raise an argument error.
+H5MSM rejects malformed binding data on decoding and preserves a valid
+snapshot of earlier chemistry even if it has since become stale. Parameter
+sets carry the declared settings and any existing assignments. Saving a
+request alone proves neither complete parameterization nor physical validity.
+
+The [OpenMM receiving test](../tests/basic/convert/mult_to_one/test_composed_openmm_settings.py)
+saves two settings for chemical state 0 of alanine dipeptide. After a
+complete H5MSM round trip, retrieving each set and supplying it last to
+`convert` reproduces the entire serialized System of an explicit request.
+Both have 22 particles. The `none` variant has zero constraints and
+`hbonds` has 12. The parent's working value remains `hbonds`.
+
+**Remaining design under [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).**
+
+1. Keep the flat 19-field dictionary as a working-value projection. A
+   richer dictionary needs explicit schema identification, an ordered
+   list of the bindings above, typed units and null masks, complete
+   assignment reports and a round trip through the mechanical layer.
+   Require old-reader tests and loss reports before exposing this form.
+2. Separate atom and particle axes. Represent masses, charges, Lennard-Jones
    parameters, ordered bonds, angles and torsions, pair exceptions,
    constraints and virtual sites with explicit units and scope. A net
    charge check needs the complete mapped system, including any charged
    extra particles and the model's charge convention. A partial selection
    cannot establish charge conservation. Never infer per-atom partial
    charges from formal charges.
-4. Qualify each adapter with round trips, map checks and comparisons of
+3. Qualify each adapter with round trips, map checks and comparisons of
    effective parameters, energies and forces on the same coordinates.
    OpenMM System inspection alone cannot reconstruct model provenance.
    For ParmEd, verify parameter tables and exclusions beyond stored labels.

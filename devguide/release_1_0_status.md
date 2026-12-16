@@ -52,8 +52,11 @@ mechanics settings now reach OpenMM construction. The
 check forces and constraints as well as the reported request. Native
 reads, edits and H5MSM interchange are covered in the
 [mechanics review](development_plan_0_24_0.md#native-mechanics-interoperation).
-Binding multiple parameterizations to their source chemical state remains
-open under #762.
+Experimental native parameter sets now bind to one source chemical
+state each. [Storage checks](../tests/form/file_h5msm/test_saved_parameter_sets.py)
+cover H5MSM 1.0 mechanical layer schemas 1 and 2. Older readers cannot
+decode saved collections. A complete engine-independent force model and
+the OpenMM ownership review remain open under #762.
 
 The [BindingMT follow-ups](development_plan_0_24_0.md#bindingmt-follow-ups-to-the-mapped-amber-profile)
 now cover partner derivation and polar OBC2 with the p-xylene control.

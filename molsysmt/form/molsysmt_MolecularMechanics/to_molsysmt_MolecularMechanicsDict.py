@@ -37,6 +37,7 @@ def to_molsysmt_MolecularMechanicsDict(item, atom_indices="all", skip_digestion=
     output = extract(parameters, atom_indices=atom_indices, skip_digestion=True)
     record_conversion_result(
         "mechanics_projection",
+        omitted_parameter_sets=item.n_parameter_sets,
         omitted_reports=[
             name
             for name in ("partial_charge_assignment", "atom_type_assignment")

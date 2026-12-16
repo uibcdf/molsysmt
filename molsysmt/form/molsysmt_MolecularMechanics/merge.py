@@ -89,6 +89,9 @@ def merge(items, atom_indices="all", skip_digestion=False):
     # The first input's row count cannot constrain the combined atom axis.
     output.atoms_ff = None
     dropped = []
+    if any(item.n_parameter_sets for item in items):
+        dropped.append("parameter_sets")
+        output._parameter_sets = None
     for name, columns in (
         ("formal_charge", list_formal_charge),
         ("partial_charge", list_partial_charge),

@@ -1195,6 +1195,15 @@ add_attribute(
     set_to="atom",
 )
 
+add_attribute(
+    "n_parameter_sets",
+    mechanical=True,
+    get_from=["system"],
+    domain="system",
+    dtype="int",
+    nullable=False,
+)
+
 ## forcefield
 add_attribute(
     "forcefield",

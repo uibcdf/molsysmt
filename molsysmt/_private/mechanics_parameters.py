@@ -70,7 +70,7 @@ def assign_vector(item, name, indices, value):
     if is_dict:
         size = atom_count(item)
     else:
-        size = None if item.atoms_ff is None else len(item.atoms_ff)
+        size = item._atom_count()
     caller = "molsysmt.set"
     if is_all(indices):
         updated = _normalize_parameter(name, value, size, caller)

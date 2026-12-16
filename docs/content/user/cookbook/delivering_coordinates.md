@@ -129,6 +129,34 @@ The two sums happen to agree for this whole example. That check alone
 cannot establish which atom received which charge. Preserve the atom map
 and the charge assignment report when available.
 
+## Checking a saved model after a chemical edit
+
+Two formal-charge assignments can have the same total charge and
+different positions. This example exchanges the positions and checks
+why the stored values are withheld. It requires Recorda.
+
+```python
+import molsysmt as msm
+from molsysmt.native import MolSys
+
+source = MolSys(n_atoms=3)
+msm.set(source, formal_charge=[0, 1, -1], partial_charge=[0.0, 0.25, -0.25])
+index = source.save_mechanical_parameters()
+msm.set(source, formal_charge=[0, -1, 1])
+(parameters, report), operation = source.get_mechanical_parameters(
+    index, return_report=True, return_recorda=True
+)
+assert parameters is None
+assert report["reason"] == "changed_formal_charge"
+assert report["source_formal_charge"] == (0, 1, -1)
+evidence = operation.operations[0]["outputs"]["mechanical_parameter_set"]
+assert evidence["status"] == "stale"
+assert evidence["binding_sha256"] == report["binding_sha256"]
+```
+
+Working values remain available for inspection. Recalculate or replace
+the affected assignments before saving a new set.
+
 ## Preparing OpenMM templates
 
 Before sending coordinates to a new OpenMM model, check which templates

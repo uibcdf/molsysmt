@@ -140,9 +140,9 @@ def _compose_standalone_domains(items):
                 )
         result = MolSys._from_partial_domains(**domains)
         if mechanics is not None:
-            if mechanics.atoms_ff is not None:
+            if mechanics._atom_count() is not None:
                 n_atoms = result._get_n_atoms()
-                if n_atoms is None or len(mechanics.atoms_ff) != n_atoms:
+                if n_atoms is None or mechanics._atom_count() != n_atoms:
                     raise ValueError(
                         "MolecularMechanics atom rows must match the complete declared atom domain."
                     )
@@ -184,8 +184,8 @@ def compose_mechanics(items, forms):
     for mechanics in (source.molecular_mechanics, companion):
         if (
             mechanics is not None
-            and mechanics.atoms_ff is not None
-            and len(mechanics.atoms_ff) != size
+            and mechanics._atom_count() is not None
+            and mechanics._atom_count() != size
         ):
             raise StructuralInconsistencyError(
                 reason="Mechanical atom rows must match the complete MolSys atom axis.",
@@ -203,6 +203,13 @@ def compose_mechanics(items, forms):
         if carrier == 0
         else (companion, result.molecular_mechanics)
     )
+    if last.n_parameter_sets:
+        if first.n_parameter_sets:
+            raise StructuralInconsistencyError(
+                reason="Two parameter set collections require an explicit choice.",
+                caller="molsysmt.convert",
+            )
+        first._parameter_sets = last._parameter_sets
     for name in SETTINGS:
         value = getattr(last, name)
         if value is not None:

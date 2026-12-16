@@ -1824,6 +1824,14 @@ remain under uibcdf/molsysmt#256 and #334. See the
 
 ## Mechanical parameters and complementary forms
 
+`n_parameter_sets` counts the saved sets on native objects and modular
+H5MSM with a mechanical layer. A plain MolecularMechanicsDict contains
+working values only. Conversion reports identify omitted parameter sets
+and strict projection refuses them. A complete atom permutation transports
+verified sets and composes maps. A proper subset or a merge changes the
+inventory and drops these sets with a warning. A stale set cannot be
+certified through a permutation. See the [mechanical layer](h5msm_format.md#saved-parameter-sets).
+
 Check all supplied atom counts before subsetting. Standalone parameter
 vectors use positional gathers in caller order, including repeats.
 Selections through a MolSys use its inventory order and the parent's

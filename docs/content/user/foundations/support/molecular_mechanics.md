@@ -17,6 +17,14 @@ model to measure the original potential.
 
 ---
 
+## Saved working values
+
+`msm.get(system, n_parameter_sets=True)` counts all saved sets, including
+those whose original chemistry has changed. This count is read-only.
+The editable settings remain separate from saved copies. See
+{ref}`user-foundations-native-world-classes-molsysmt-molecularmechanics`
+for selection, verification and storage.
+
 ## Forcefields and Water Models
 
 Recognized forcefield architectures, explicit water models, and atom-level parameter attributes:

@@ -48,7 +48,7 @@ def to_molsysmt_MolecularMechanics(
             requested_attribute="molecular_mechanics",
         )
     size = item._get_n_atoms()
-    if mechanics.atoms_ff is not None and len(mechanics.atoms_ff) != size:
+    if mechanics._atom_count() is not None and mechanics._atom_count() != size:
         raise StructuralInconsistencyError(
             reason="Mechanical atom rows must match the complete MolSys atom axis."
         )
@@ -66,7 +66,8 @@ def to_molsysmt_MolecularMechanics(
                 message="Retain each inventory atom at most once.",
             )
     if (
-        mechanics.partial_charge_assignment is not None
+        mechanics.n_parameter_sets
+        or mechanics.partial_charge_assignment is not None
         or mechanics.atom_type_assignment is not None
     ):
         # Only the parent knows the selected chemical graph and assignment maps.

@@ -53,7 +53,7 @@ at that checkpoint were:
 | chemical_states | 1, 2 |
 | structures | 1 |
 | interactions collection | 1; result payloads 1 and 2, with current writers emitting 2 |
-| molecular_mechanics | 1 |
+| molecular_mechanics | 1 for working values, 2 with saved parameter sets in 1.0 |
 | associations | 1 |
 
 The existing codecs are retained; this decision introduces no new encoding.
@@ -161,6 +161,23 @@ or convert the path to a mechanics form. No synthetic atom inventory
 or chemical state is created. A complete MolSys read keeps chemical and
 legacy mechanical formal-charge columns separate. These routes reuse
 the existing schema. See the [round trips](../tests/form/file_h5msm/test_mechanics_interchange.py).
+
+### Saved parameter sets
+
+H5MSM 1.0 uses mechanical layer schema 2 only after an explicit
+`MolSys.save_mechanical_parameters`. The schema 1 snapshot gains one
+required, nonempty `parameter_sets` list. Each entry has a `binding`
+following the [native contract](development_plan_0_24_0.md#native-mechanics-interoperation)
+and a `parameters` mapping with the original schema 1 fields. Nested
+collections are forbidden. The binding map is a complete permutation
+of the declared atom axis. All saved tables share that axis. Quantities
+use the same typed records as working values.
+
+Readers validate the payload and binding digest independently of the
+current chemical graph. Retrieval on the parent checks the graph.
+Schema 1 readers cannot decode schema 2. Requesting 0.6 with saved
+sets fails before publication. The [storage controls](../tests/form/file_h5msm/test_saved_parameter_sets.py)
+exercise both schemas, altered payloads and standalone reassociation.
 
 ## Experimental version 0.6
 

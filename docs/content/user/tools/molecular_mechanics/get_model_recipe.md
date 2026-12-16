@@ -45,6 +45,32 @@ requests such as replacing per-atom charges through that constructor raise
 an error. With `return_recorda=True` on `convert`, `mechanics_composition`
 records the input forms, carrier index and origin of each control.
 
+## Comparing two saved requests
+
+This example uses one chemical state. Each saved set supplies the
+settings for a separate OpenMM construction. The parent retains its
+last working choice throughout the comparison.
+
+```python
+import molsysmt as msm
+
+source = msm.convert(msm.systems["alanine dipeptide"]["alanine_dipeptide.h5msm"])
+for control in ("none", "hbonds"):
+    msm.set(source, forcefield="AMBER14", constraints=control)
+    source.save_mechanical_parameters(chemical_state=0)
+
+counts = []
+for index in range(msm.get(source, n_parameter_sets=True)):
+    request = source.get_mechanical_parameters(index)
+    recipe = msm.molecular_mechanics.get_model_recipe([source, request])
+    counts.append(recipe["effective"]["n_constraints"])
+assert counts == [0, 12]
+assert msm.get(source, constraints=True) == "hbonds"
+```
+
+Only supplied settings override the parent's values. Check the full
+recipe when other settings differ, especially for multi-state inputs.
+
 ## Looking up resources
 
 Given a native `settings` object, `settings.get_openmm_forcefield_names()`

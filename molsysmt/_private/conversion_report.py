@@ -534,6 +534,12 @@ def _audit_native_molsys_to_dict(item):
     issues = []
     if item.molecular_mechanics is None:
         return issues
+    if item.molecular_mechanics.n_parameter_sets:
+        issues.append(
+            _schema_limitation(
+                "parameter_sets", target_form, scope="molecular_mechanics"
+            )
+        )
     for attribute in (
         "partial_charge",
         "atom_ff_type",
@@ -603,6 +609,13 @@ def _audit_declared_capability_projection(item, source_form, target_form):
             continue
         if not _instance_has(source_module, item, attribute, source_form):
             continue
+        if attribute == "n_parameter_sets":
+            # A queryable zero is informative but carries no stored sets to lose.
+            if not source_module.get_n_parameter_sets_from_system(
+                item, skip_digestion=True
+            ):
+                continue
+            attribute = "parameter_sets"
         issues.append(
             ConversionIssue(
                 attribute=attribute,
@@ -611,7 +624,9 @@ def _audit_declared_capability_projection(item, source_form, target_form):
                     f"{attribute} semantics."
                 ),
                 kind="unsupported",
-                scope=_attribute_scope(attribute),
+                scope="molecular_mechanics"
+                if attribute == "parameter_sets"
+                else _attribute_scope(attribute),
             )
         )
 
@@ -1774,6 +1789,14 @@ def build_conversion_report(
             if source_form == "molsysmt.MolSys"
             else source_item
         )
+        if getattr(mechanics, "n_parameter_sets", 0):
+            issues.append(
+                ConversionIssue(
+                    attribute="parameter_sets",
+                    scope="molecular_mechanics",
+                    reason="The flat dictionary carries working values only.",
+                )
+            )
         for field in ("partial_charge_assignment", "atom_type_assignment"):
             if getattr(mechanics, field, None) is not None:
                 issues.append(

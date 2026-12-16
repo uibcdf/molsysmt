@@ -126,12 +126,17 @@ def modular_h5msm_dimensions(item):
     return n_atoms, sizes.get(("structures", None, "structure"), 0)
 
 
-def maybe_read_modular_h5msm(item, *, topology_only=False, mechanics_only=False):
+def maybe_read_modular_h5msm(
+    item, *, topology_only=False, mechanics_only=False, allow_standalone_mechanics=False
+):
     """Read an admitted topology projection or the ordinary resident domains."""
     if isinstance(item, (list, tuple)):
         converted = [
             maybe_read_modular_h5msm(
-                part, topology_only=topology_only, mechanics_only=mechanics_only
+                part,
+                topology_only=topology_only,
+                mechanics_only=mechanics_only,
+                allow_standalone_mechanics=allow_standalone_mechanics,
             )
             for part in item
         ]
@@ -148,6 +153,10 @@ def maybe_read_modular_h5msm(item, *, topology_only=False, mechanics_only=False)
 
     with h5py.File(path, "r") as file:
         version = file.attrs.get("version")
+        # A standalone layer can be audited directly. Keep all parent domains
+        # when a conversion report must also account for the chemical graph.
+        if allow_standalone_mechanics and set(file) == {"molecular_mechanics"}:
+            mechanics_only = True
     if isinstance(version, bytes):
         version = version.decode()
     if version not in MODULAR_VERSIONS:

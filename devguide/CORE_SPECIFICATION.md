@@ -107,9 +107,16 @@ quantities use elementary charge. They answer different questions.
 On `MolSys`, `get` and `set` route each attribute to its owner. The
 standalone legacy `formal_charge` mechanics column survives interchange
 independently. It provides no evidence of which state was used. Never
-promote it to chemical data or synchronize it implicitly. See the
-[mechanics design](development_plan_0_24_0.md#native-mechanics-interoperation)
-for the proposed binding between a state and its parameterizations.
+promote it to chemical data or synchronize it implicitly.
+
+`MolSys.save_mechanical_parameters` appends an independent copy of the
+working values and assignment reports. `MolSys.get_mechanical_parameters`
+returns a detached copy after verifying the specific source state. Each
+set belongs to one complete ordered atom inventory. Its index is local
+to the collection. `n_parameter_sets` includes stale entries. Saving
+and retrieving leave the working fields unchanged. Neither changes the
+chemical reference or the state associated with any structure.
+See the [binding contract](development_plan_0_24_0.md#native-mechanics-interoperation).
 
 ---
 

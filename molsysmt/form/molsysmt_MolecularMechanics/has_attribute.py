@@ -34,5 +34,5 @@ def has_attribute(
     if not attributes[attribute] or include_none:
         return attributes[attribute]
     if attribute in {"atom_index", "n_atoms"}:
-        return molecular_system.atoms_ff is not None
+        return molecular_system._atom_count() is not None
     return getattr(molecular_system, attribute) is not None

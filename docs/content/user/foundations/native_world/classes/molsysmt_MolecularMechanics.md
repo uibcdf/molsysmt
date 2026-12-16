@@ -44,6 +44,62 @@ remain independent after reopening H5MSM. Edit the parent to change the
 chemical assignment. Use the bulk update below when the whole set of
 fields must pass validation together or when you need a Recorda journal.
 
+## Saving several parameter sets
+
+Each `MolSys` has one editable set of working fields. Capture those fields
+when you want to keep several alternatives for a chemical state. The
+experimental collection belongs to `molecular_mechanics`. A saved set
+contains the requested settings, atom columns and any assignment reports
+present at capture. The example uses illustrative charges in elementary charge.
+
+```python
+import molsysmt as msm
+from molsysmt.native import MolSys
+
+system = MolSys(n_atoms=2)
+msm.set(system, formal_charge=[0, 0])
+msm.set(system, partial_charge=[0.2, -0.2])
+first = system.save_mechanical_parameters(chemical_state=0)
+msm.set(system, partial_charge=[0.3, -0.3])
+second = system.save_mechanical_parameters(chemical_state=0)
+assert msm.get(system, n_parameter_sets=True) == 2
+saved, report = system.get_mechanical_parameters(first, return_report=True)
+assert report["status"] == "matched"
+assert list(msm.get(saved, partial_charge=True)) == [0.2, -0.2]
+assert list(msm.get(system, partial_charge=True)) == [0.3, -0.3]
+```
+
+`first` and `second` are positions in the saved collection. Each records
+its source chemical-state index. Use that distinction when one chemical
+state has several models. Pass the desired position explicitly when there
+is more than one saved set. Retrieval returns an independent copy. You
+can use `msm.get` and `msm.set` on it without modifying the saved values.
+Engine calls continue to use their usual working inputs.
+
+Verification checks the stored graph, template names, atom IDs, formal
+charges and mechanical values. Moving atoms leaves this check unchanged.
+An edit to the selected chemical state can make a set stale. Without
+`return_report=True`, retrieving an unverified set raises an error.
+With the report, only `matched` returns parameters.
+
+| Status | Interpretation |
+| --- | --- |
+| `matched` | The saved fields agree with their source binding. The chosen engine may still need to construct a model. |
+| `stale` | The source has changed. Check `reason` and review the original assignments. |
+| `unavailable` | No saved set or required source domain is available. |
+| `invalid` | The stored snapshot or assignment evidence is inconsistent. |
+
+`source_atom_indices` maps current rows to positions at capture.
+`source_formal_charge` retains the corresponding original values in
+current row order. Both belong to the report. A full permutation remaps
+verified sets. Subsetting the inventory or merging systems drops the
+complete sets with a warning. Save the original system first.
+
+Use {ref}`user-tools-form-h5msm-10` for persistent sets. The flat
+dictionary projection carries only the working values. The
+[worked example](../../../cookbook/delivering_coordinates.md#checking-a-saved-model-after-a-chemical-edit)
+shows how to inspect a stale set and its Recorda evidence.
+
 ## Updating parameters
 
 ```python

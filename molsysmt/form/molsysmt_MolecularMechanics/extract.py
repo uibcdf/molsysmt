@@ -49,7 +49,8 @@ def extract(
     if is_all(atom_indices):
         return item.copy() if copy_if_all else item
 
-    if item.atoms_ff is None:
+    size = item._atom_count()
+    if size is None:
         raise NotWithThisFormError(
             caller="molsysmt.extract",
             form=form,
@@ -57,17 +58,22 @@ def extract(
             message=f"Form {form!r} has no per-atom parameters to extract.",
         )
 
-    positions = checked_positions(atom_indices, len(item.atoms_ff))
+    positions = checked_positions(atom_indices, size)
     if (
         item.partial_charge_assignment is not None
         or item.atom_type_assignment is not None
     ):
         from molsysmt._private.smonitor import StructuralInconsistencyError
 
-        if positions.tolist() != list(range(len(item.atoms_ff))):
+        if positions.tolist() != list(range(size)):
             raise StructuralInconsistencyError(
                 reason="Project named assignments on their parent MolSys to retain the chemical context."
             )
     output = item.copy()
-    output.atoms_ff = output.atoms_ff.iloc[positions].reset_index(drop=True)
+    if item.n_parameter_sets and positions.tolist() != list(range(size)):
+        from molsysmt.native._mechanical_parameter_sets import drop_sets
+
+        drop_sets(output, "molsysmt.extract")
+    if output.atoms_ff is not None:
+        output.atoms_ff = output.atoms_ff.iloc[positions].reset_index(drop=True)
     return output

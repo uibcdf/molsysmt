@@ -17,6 +17,29 @@ def _forces(system):
     return sorted(openmm.XmlSerializer.serialize(f) for f in system.getForces())
 
 
+def test_reopened_parameter_sets_reproduce_both_explicit_openmm_systems(
+    source, tmp_path
+):
+    for control in ("none", "hbonds"):
+        msm.set(source, forcefield="AMBER14", constraints=control)
+        source.save_mechanical_parameters(chemical_state=0)
+    path = tmp_path / "two-models.h5msm"
+    msm.convert(source, to_form=path)
+    parent = msm.h5msm.read(path)
+    for index, (control, expected) in enumerate([("none", 0), ("hbonds", 12)]):
+        params = parent.get_mechanical_parameters(index)
+        system = msm.convert([parent, params], to_form="openmm.System")
+        direct = msm.convert(
+            parent, to_form="openmm.System", forcefield="AMBER14", constraints=control
+        )
+        assert system.getNumParticles() == 22
+        assert system.getNumConstraints() == expected
+        assert openmm.XmlSerializer.serialize(system) == openmm.XmlSerializer.serialize(
+            direct
+        )
+        assert msm.get(parent, constraints=True) == "hbonds"
+
+
 @pytest.mark.parametrize("dictionary", [False, True])
 @pytest.mark.parametrize("topology_first", [False, True])
 @pytest.mark.parametrize("topology", [False, True])

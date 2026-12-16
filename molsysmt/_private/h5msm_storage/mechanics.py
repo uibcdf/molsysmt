@@ -1,4 +1,4 @@
-"""Private schema-1 snapshots of stored native mechanics, without rebinding."""
+"""Store working mechanics and optional state-bound snapshots without rebinding."""
 
 import numbers
 
@@ -39,6 +39,8 @@ def _atom_count(value):
 
 
 def _quantity_field(path):
+    if len(path) == 5 and path[0] == "parameter_sets" and path[2] == "parameters":
+        path = path[3:]
     if len(path) != 2 or path[0] != "settings" or path[1] not in _UNITS:
         raise ValueError("A mechanics quantity is outside the declared settings.")
     name = path[1]
@@ -286,13 +288,13 @@ def _read_table(payload, n_atoms):
     return table
 
 
-def _prepare_mechanics(mechanics, n_atoms):
+def _snapshot(mechanics, n_atoms):
     from molsysmt.native.molecular_mechanics import MolecularMechanics
 
     n_atoms = _atom_count(n_atoms)
     if type(mechanics) is not MolecularMechanics or set(
         vars(mechanics)
-    ) != _SETTINGS | _REPORTS | {"atoms_ff"}:
+    ) != _SETTINGS | _REPORTS | {"atoms_ff", "_parameter_sets"}:
         raise ValueError("Unsupported MolecularMechanics implementation or extension.")
     settings = {name: getattr(mechanics, name) for name in sorted(_SETTINGS)}
     _validate_settings(settings)
@@ -304,7 +306,28 @@ def _prepare_mechanics(mechanics, n_atoms):
         "atoms_ff": _prepare_table(mechanics.atoms_ff, n_atoms),
         **reports,
     }
-    return _prepare_tree(payload, quantity_field=_quantity_field)
+    return payload
+
+
+def _prepare_mechanics(mechanics, n_atoms):
+    from molsysmt.native._mechanical_parameter_sets import validate_snapshot
+
+    payload = _snapshot(mechanics, n_atoms)
+    version = 1
+    if mechanics._parameter_sets is not None:
+        if (
+            type(mechanics._parameter_sets) is not tuple
+            or not mechanics._parameter_sets
+        ):
+            raise ValueError("Expected a nonempty tuple of saved parameter sets.")
+        version = 2
+        payload["parameter_sets"] = []
+        for binding, parameters in mechanics._parameter_sets:
+            validate_snapshot(binding, parameters, n_atoms)
+            payload["parameter_sets"].append(
+                {"binding": binding, "parameters": _snapshot(parameters, n_atoms)}
+            )
+    return version, _prepare_tree(payload, quantity_field=_quantity_field)
 
 
 def _validate_destination(root):
@@ -323,10 +346,13 @@ def _validate_destination(root):
 def _write_prepared_mechanics(root, prepared, *, n_atoms):
     _validate_destination(root)
     n_atoms = _atom_count(n_atoms)
+    version, tree = prepared
+    if version == 2 and root.attrs.get("version") in ("0.6", b"0.6"):
+        raise ValueError("Saved mechanical parameter sets require H5MSM 1.0.")
     group = root.create_group("molecular_mechanics")
-    group.attrs["schema_version"] = 1
+    group.attrs["schema_version"] = version
     group.attrs["n_atoms"] = n_atoms
-    _write_tree(group, "snapshot", prepared)
+    _write_tree(group, "snapshot", tree)
 
 
 def write_mechanics(root, mechanics, *, n_atoms):
@@ -339,7 +365,7 @@ def write_mechanics(root, mechanics, *, n_atoms):
 
 def read_mechanics(root, *, n_atoms=None):
     """Restore stored evidence without calculation, repair, migration or binding."""
-    from molsysmt.native.molecular_mechanics import MolecularMechanics
+    from molsysmt.native._mechanical_parameter_sets import validate_snapshot
 
     if "molecular_mechanics" not in root:
         return None
@@ -349,7 +375,7 @@ def read_mechanics(root, *, n_atoms=None):
         or set(group.attrs) != {"schema_version", "n_atoms"}
         or np.asarray(group.attrs["schema_version"]).shape != ()
         or np.asarray(group.attrs["schema_version"]).dtype.kind not in "iu"
-        or group.attrs["schema_version"] != 1
+        or group.attrs["schema_version"] not in (1, 2)
         or set(group) != {"snapshot"}
     ):
         raise ValueError("Unsupported molecular mechanics layer schema.")
@@ -359,6 +385,29 @@ def read_mechanics(root, *, n_atoms=None):
             "Mechanical atom count does not match its declared association."
         )
     payload = _read_tree(group["snapshot"], quantity_field=_quantity_field)
+    saved = []
+    if group.attrs["schema_version"] == 2:
+        if root.attrs.get("version") in ("0.6", b"0.6"):
+            raise ValueError("Saved mechanical parameter sets require H5MSM 1.0.")
+        entries = (
+            payload.pop("parameter_sets", None) if isinstance(payload, dict) else None
+        )
+        if not isinstance(entries, list) or not entries:
+            raise ValueError("Missing mechanical parameter sets in schema 2.")
+        for entry in entries:
+            if type(entry) is not dict or set(entry) != {"parameters", "binding"}:
+                raise ValueError("Invalid mechanical parameter set.")
+            parameters = _restore_snapshot(entry["parameters"], count)
+            validate_snapshot(entry["binding"], parameters, count)
+            saved.append((entry["binding"], parameters))
+    restored = _restore_snapshot(payload, count)
+    restored._parameter_sets = tuple(saved) or None
+    return restored
+
+
+def _restore_snapshot(payload, count):
+    from molsysmt.native.molecular_mechanics import MolecularMechanics
+
     if not isinstance(payload, dict) or set(payload) != {
         "settings",
         "atoms_ff",

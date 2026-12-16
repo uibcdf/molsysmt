@@ -331,14 +331,15 @@ The native container exposes these domains:
 | **`structures`** | `molsysmt.Structures` | Structural container holding 3D coordinates `(n_structures, n_atoms, 3)`, periodic box matrices `(n_structures, 3, 3)`, and structure timestamps. |
 | **`chemical_states`** | `molsysmt.ChemicalStates` | State-dependent covalent bonds and atom-level chemical assignments. |
 | **`interactions`** | Named `molsysmt.Interactions` results | Sparse observations with declared atom and structure index domains. |
-| **`molecular_mechanics`** | `molsysmt.MolecularMechanics` | Physical settings, partial charges, force-field types and assignment reports. |
+| **`molecular_mechanics`** | `molsysmt.MolecularMechanics` | Physical settings, partial charges, force-field types, assignment reports and optional saved parameter sets. |
 
 Formal charge is an assignment in a chemical state. Partial charge depends
 on the charge model. On a `MolSys`, `msm.get` and `msm.set` route
 `formal_charge` to `chemical_states` and `partial_charge` to
 `molecular_mechanics`. Both use elementary charge. A state can be
-parameterized in several ways. Keep each model's origin when comparing
-the results. See {ref}`user-foundations-native-world-classes-molsysmt-molecularmechanics`.
+parameterized in several ways. Use `molsys.save_mechanical_parameters`
+to keep each set and `molsys.get_mechanical_parameters` to check its
+source state before retrieval. See {ref}`user-foundations-native-world-classes-molsysmt-molecularmechanics`.
 
 An H5MSM 0.5 file may load as a partial `MolSys` without topology. If it
 contains only named interactions, those results supply the atom and structure

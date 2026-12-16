@@ -7,6 +7,7 @@ from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
+from molsysmt._recorda import recorded_call
 
 from .queries import NativeQueries
 
@@ -75,6 +76,24 @@ def _merged_molecular_mechanics(target, source, attribute_policy, atom_indices="
     )
 
     from .molecular_mechanics import MolecularMechanics
+
+    if any(getattr(item, "n_parameter_sets", 0) for item in (target, source)):
+        if attribute_policy == "strict":
+            raise StructuralInconsistencyError(
+                reason="Separate saved parameter sets cannot describe a merged inventory.",
+                caller="molsysmt.native.MolSys.add",
+            )
+        from molsysmt._private.smonitor import warn
+
+        warn(
+            StructuralAttributeDropWarning(
+                attributes=["parameter_sets"], caller="molsysmt.add"
+            ),
+            stacklevel=2,
+        )
+        if target is not None:
+            target = target.copy()
+            target._parameter_sets = None
 
     target_ff = None if target is None else target.atoms_ff
     source_ff = None if source is None else source.atoms_ff
@@ -187,6 +206,8 @@ class MolSys(NativeQueries):
     atom columns and their assignment reports. A new MolSys owns an empty
     MolecularMechanics instance. H5MSM 1.0 preserves supported stored fields
     independently of any executable engine model.
+    Use ``save_mechanical_parameters`` and ``get_mechanical_parameters``
+    to retain and verify sets of working values for specific chemical states.
 
     Examples
     --------
@@ -713,6 +734,121 @@ class MolSys(NativeQueries):
             owner.__dict__.pop("_legacy_partial_charge", None)
         self._validate_interactions(self._interactions)
 
+    @recorded_call(
+        "molsysmt.native.MolSys.save_mechanical_parameters", "molecular_mechanics"
+    )
+    @arg_digest(native_chemical_state=True)
+    def save_mechanical_parameters(
+        self, chemical_state="reference", *, return_recorda=False
+    ):
+        """Saving a detached set of working parameters against one chemical state.
+
+        Parameters
+        ----------
+        chemical_state : int or {'reference'}, default='reference'
+            Index of the state supplying the ordered chemical graph and formal charges.
+        return_recorda : bool, default=False
+            Return the operation record alongside the index.
+
+        Returns
+        -------
+        int or tuple
+            Zero-based position of the saved set, optionally paired with a Recorda view.
+
+        Raises
+        ------
+        StructuralInconsistencyError
+            If the inventory, state, settings or assignment evidence are incompatible.
+
+        Notes
+        -----
+        The snapshot covers the complete atom inventory. A saved force-field
+        request alone does not establish engine parameterization. Editing working
+        values leaves all saved sets unchanged.
+
+        See Also
+        --------
+        get_mechanical_parameters
+
+        Examples
+        --------
+        >>> import molsysmt as msm
+        >>> system = MolSys(n_atoms=2)
+        >>> msm.set(system, formal_charge=[0, 0], partial_charge=[0.1, -0.1])
+        >>> system.save_mechanical_parameters()
+        0
+
+        .. admonition:: User guide
+
+           See :ref:`user-foundations-native-world-classes-molsysmt-molecularmechanics`.
+
+        .. versionadded:: 1.0.0
+        """
+        from ._mechanical_parameter_sets import save
+
+        return save(self, chemical_state)
+
+    @recorded_call(
+        "molsysmt.native.MolSys.get_mechanical_parameters", "molecular_mechanics"
+    )
+    @arg_digest()
+    def get_mechanical_parameters(
+        self, parameter_set_index=None, *, return_report=False, return_recorda=False
+    ):
+        """Retrieving saved mechanical parameters after checking their source chemistry.
+
+        Parameters
+        ----------
+        parameter_set_index : int or None, default=None
+            Position of the saved set. Omit only when the choice is unambiguous.
+        return_report : bool, default=False
+            Include the comparison, atom map and original formal charges in elementary
+            charge. An unavailable or stale set then yields None with the report.
+        return_recorda : bool, default=False
+            Return the operation record alongside the ordinary result.
+
+        Returns
+        -------
+        MolecularMechanics or tuple
+            Independent working values, optionally paired with the report and
+            then with a Recorda view. Reading leaves the current settings intact.
+
+        Raises
+        ------
+        ArgumentError
+            If the requested position is invalid or ambiguous.
+        StructuralInconsistencyError
+            If no verified parameters are available and no report was requested.
+
+        Notes
+        -----
+        Coordinates and the current reference choice do not enter the comparison.
+        The stored state index determines the graph to check.
+
+        See Also
+        --------
+        save_mechanical_parameters
+
+        Examples
+        --------
+        >>> import molsysmt as msm
+        >>> system = MolSys(n_atoms=2)
+        >>> msm.set(system, partial_charge=[0.2, -0.2])
+        >>> index = system.save_mechanical_parameters()
+        >>> saved, report = system.get_mechanical_parameters(index, return_report=True)
+        >>> report["status"], msm.get(saved, partial_charge=True).tolist()
+        ('matched', [0.2, -0.2])
+
+        .. admonition:: User guide
+
+           See :ref:`user-foundations-native-world-classes-molsysmt-molecularmechanics`.
+
+        .. versionadded:: 1.0.0
+        """
+        from ._mechanical_parameter_sets import retrieve
+
+        return retrieve(self, parameter_set_index, return_report)
+
     def _get_structure_chemical_state_indices(
         self, structure_indices="all", resolved=True
     ):
@@ -1031,6 +1167,14 @@ class MolSys(NativeQueries):
                 )
                 extracted.molecular_mechanics = self.molecular_mechanics.copy()
                 if (
+                    extracted.molecular_mechanics.n_parameter_sets
+                    and not is_all(atom_indices)
+                    and not np.array_equal(atom_indices, np.arange(self._get_n_atoms()))
+                ):
+                    from ._mechanical_parameter_sets import drop_sets
+
+                    drop_sets(extracted.molecular_mechanics, "molsysmt.extract")
+                if (
                     not is_all(atom_indices)
                     and extracted.molecular_mechanics.atoms_ff is not None
                 ):
@@ -1101,6 +1245,14 @@ class MolSys(NativeQueries):
                 if self.molecular_mechanics is None
                 else self.molecular_mechanics.copy()
             )
+            if (
+                getattr(tmp_item.molecular_mechanics, "n_parameter_sets", 0)
+                and not is_all(atom_indices)
+                and not np.array_equal(atom_indices, np.arange(self._get_n_atoms()))
+            ):
+                from ._mechanical_parameter_sets import drop_sets
+
+                drop_sets(tmp_item.molecular_mechanics, "molsysmt.extract")
             if (
                 not is_all(atom_indices)
                 and tmp_item.molecular_mechanics is not None

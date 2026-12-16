@@ -75,8 +75,7 @@ def get_n_atoms_from_atom(item, indices="all", skip_digestion=False):
     output = None
 
     if is_all(indices):
-        if item.atoms_ff is not None:
-            output = len(item.atoms_ff)
+        output = item._atom_count()
 
     else:
         output = len(indices)
@@ -284,6 +283,27 @@ def get_formal_charge_from_system(item, skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     return get_formal_charge_from_atom(item, skip_digestion=True)
+
+
+@arg_digest(form=form)
+def get_n_parameter_sets_from_system(item, skip_digestion=False):
+    """Counting saved mechanical parameter sets independently of working values.
+
+    Parameters
+    ----------
+    item : molsysmt.MolecularMechanics
+        System carrying the mechanical parameter sets.
+    skip_digestion : bool, default=False
+        Whether to skip internal argument validation.
+
+    Returns
+    -------
+    int or None
+        Number of saved sets, including stale ones, or None for an absent domain.
+
+    .. versionadded:: 1.0.0
+    """
+    return item.n_parameter_sets
 
 
 @arg_digest(form=form)

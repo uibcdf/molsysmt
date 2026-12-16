@@ -471,6 +471,10 @@ def _assemble_expanded_molsys(
     mechanics = native_molsys.molecular_mechanics
     if mechanics is not None:
         new_molsys.molecular_mechanics = mechanics.copy()
+        if mechanics.n_parameter_sets:
+            from molsysmt.native._mechanical_parameter_sets import drop_sets
+
+            drop_sets(new_molsys.molecular_mechanics, "molsysmt.build")
         dropped = [
             name
             for name in _ATOM_MECHANICS_FIELDS
