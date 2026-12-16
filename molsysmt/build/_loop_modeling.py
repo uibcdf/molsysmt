@@ -174,7 +174,9 @@ def _screen_geometry(system, geometry, generated):
     angle_ok = (lower <= angles) & (angles <= upper)
     omega_ok = np.minimum(omega, np.abs(np.pi - omega)) <= _OMEGA_MAX_DEVIATION
     generated_groups = np.unique(system.topology.atoms.group_index.iloc[generated])
-    chirality = get_alpha_carbon_chirality(system, generated_groups, structure_indices=0)
+    chirality = get_alpha_carbon_chirality(
+        system, generated_groups, structure_indices=0
+    )
     non_l_centers = generated_groups[
         ~np.isin(chirality["status"][0], ("l_like", "achiral_glycine"))
     ]

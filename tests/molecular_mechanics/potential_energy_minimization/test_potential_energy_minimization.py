@@ -97,9 +97,9 @@ def test_minimization_reports_constrained_budget_and_preserves_distance():
             context, in_place=True, history_stride=7
         )
     np.testing.assert_array_equal(
-        context.getState(getPositions=True).getPositions(asNumpy=True).value_in_unit(
-            unit.nanometer
-        ),
+        context.getState(getPositions=True)
+        .getPositions(asNumpy=True)
+        .value_in_unit(unit.nanometer),
         [[2.0, 0.0, 0.0], [2.2, 0.0, 0.0]],
     )
     result = msm.molecular_mechanics.potential_energy_minimization(

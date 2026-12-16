@@ -179,6 +179,9 @@ def test_recorda_keeps_tpo_template_decisions_and_opt_out(tmp_path, monkeypatch)
     with recorda.session("cif-import", path=tmp_path / "session.jsonl") as session:
         assert msm.get(msm.convert(normal), n_bonds=True) == 5
     (operation,) = session.record.operations
-    assert operation["outputs"]["conversion_path"][0]["cif_connectivity"][
-        "inference_enabled"
-    ] is True
+    assert (
+        operation["outputs"]["conversion_path"][0]["cif_connectivity"][
+            "inference_enabled"
+        ]
+        is True
+    )

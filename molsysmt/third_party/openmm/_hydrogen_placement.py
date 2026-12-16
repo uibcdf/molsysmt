@@ -55,11 +55,15 @@ def add_hydrogens(modeller, pH, random_seed):
     try:
         cpu = Platform.getPlatformByName("CPU")
     except OpenMMException as error:
-        raise _unsupported("Seeded hydrogen placement requires OpenMM's CPU platform.") from error
+        raise _unsupported(
+            "Seeded hydrogen placement requires OpenMM's CPU platform."
+        ) from error
     properties = {"Threads": "1"}
     available = cpu.getPropertyNames()
     if "Threads" not in available:
-        raise _unsupported("Seeded hydrogen placement requires a per-context CPU Threads setting.")
+        raise _unsupported(
+            "Seeded hydrogen placement requires a per-context CPU Threads setting."
+        )
     if "DeterministicForces" in available:
         properties["DeterministicForces"] = "true"
     effective = {}
@@ -68,17 +72,24 @@ def add_hydrogens(modeller, pH, random_seed):
         context = Context(system, integrator, platform, properties)
         actual_platform = context.getPlatform()
         effective.update(
-            (name, actual_platform.getPropertyValue(context, name)) for name in properties
+            (name, actual_platform.getPropertyValue(context, name))
+            for name in properties
         )
         if actual_platform.getName() != cpu.getName() or effective != properties:
-            raise _unsupported("OpenMM did not apply the seeded placement context settings.")
+            raise _unsupported(
+                "OpenMM did not apply the seeded placement context settings."
+            )
         return context
 
     # Bind only this invocation. Modeller's module, Python random, and the
     # OpenMM platform defaults remain shared with other code in the process.
     seeded = FunctionType(
         method.__code__,
-        dict(method.__globals__, random=random.Random(random_seed), Context=create_context),
+        dict(
+            method.__globals__,
+            random=random.Random(random_seed),
+            Context=create_context,
+        ),
         method.__name__,
         method.__defaults__,
         method.__closure__,

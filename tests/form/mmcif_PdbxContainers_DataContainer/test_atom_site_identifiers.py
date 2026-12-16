@@ -125,5 +125,7 @@ def test_missing_both_names_identifies_atom_site_and_fields(field, remove_column
         else:
             sites.setValue(missing, name, 0)
 
-    with pytest.raises(FormatError, match=rf"_atom_site.id '1'.*auth_{field}.*label_{field}"):
+    with pytest.raises(
+        FormatError, match=rf"_atom_site.id '1'.*auth_{field}.*label_{field}"
+    ):
         msm.convert(source, to_form="molsysmt.MolSys")
