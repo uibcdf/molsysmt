@@ -369,6 +369,50 @@ and reason, with the recomputed evidence on success. Keep the original
 report, particle maps, coordinates and topology alongside the journal.
 The verification operation checks the initial configuration only.
 
+For the four queries below, request `return_recorda=True` and inspect
+`operation.operations[0]["outputs"]` when the `molecular_mechanics`
+profile and outputs are enabled. The [query tests](../tests/molecular_mechanics/test_query_recorda.py)
+compare the evidence with the live model and reopen each journal.
+
+- `get_model_recipe` records `model_recipe` with the OpenMM version,
+  System XML digest, construction provenance, source structure positions,
+  control origins, resources and compiled counts. The first eight
+  nonbonded settings use nm. Retain the full recipe for all forces,
+  requested values and the default box.
+- `get_degrees_of_freedom` records `degrees_of_freedom` with the same
+  System identity, conversion arguments when constructing a model,
+  mobile and virtual particle counts, total and mobile constraints,
+  momentum remover presence, definition, correction and count. Both
+  static inspections leave the Context state unread. The count assumes
+  independent mobile constraints.
+- `get_potential_energy` records `potential_energy` with the actual
+  platform, position digest, box, global parameters, model scope,
+  requested groups and measured kJ/mol. A null group selection reads
+  all groups. An empty list selects none. For a constructed subsystem,
+  consult the nested conversion for source indices when its profile is
+  enabled. In a decomposition, `isolated_copy` indicates regrouping on
+  a private System. The values follow the returned dictionary order.
+  Keep that dictionary for the labels. Hash the ordered keys as compact
+  JSON and the ordered kJ/mol values as little-endian float64. Above
+  32 terms only the count and digests remain.
+- `get_forces` records `force_axes` and `potential_forces`. Axis digests
+  use ordered little-endian int64 indices. The result digest uses the
+  C-ordered little-endian float64 array in kJ/(mol nm), after selection
+  and any magnitude calculation. Empty axes give a typed empty output
+  without a `force_model`. Otherwise that entry describes the complete
+  input model. A repeated live structure reads one State. The
+  [streaming adapter](../molsysmt/third_party/openmm/_potential_forces.py)
+  hashes all submitted positions in nm and the periodic boxes in nm,
+  in evaluation order across chunk boundaries. See the [H5MSM tests](../tests/molecular_mechanics/get_forces/test_native_contract.py).
+
+For total energy and force queries on an existing Context or Simulation,
+`system_sha256` identifies the XML exposed by `Context.getSystem()`.
+The engine can still be evaluating an earlier force definition.
+`parameter_synchronization="unverified"` keeps this distinction explicit.
+Retain the synchronized model and its construction history. For instance,
+changing a custom force expression after initialization leaves the original
+energy in the live Context until the change takes effect there.
+
 For `molecular_mechanics.get_non_bonded_potential_energy`, inspect
 `operation.operations[0]["outputs"]` under the `molecular_mechanics`
 profile. The [viewer method](../molsysviewer_molsysmt/_molecular_mechanics.py)

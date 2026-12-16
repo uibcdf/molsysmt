@@ -3,8 +3,10 @@ from depdigest import dep_digest
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
+from molsysmt._recorda import recorded_call
 
 
+@recorded_call(__name__, "molecular_mechanics")
 @arg_digest()
 @dep_digest("openmm", when={"engine": "OpenMM"})
 def get_potential_energy(
@@ -17,6 +19,7 @@ def get_potential_energy(
     skip_digestion=False,
     *,
     force_groups=None,
+    return_recorda=False,
 ):
     """
     Calculating the potential energy of a molecular system or selected subsystem.
@@ -32,7 +35,9 @@ def get_potential_energy(
     molecular_system : molecular system
         Molecular system in any supported MolSysMT format.
     selection : str, list, tuple, or numpy.ndarray, default='all'
-        Selection string or boolean/integer array specifying elements.
+        Selection for subsystem construction. A live OpenMM Context or
+        Simulation requires 'all'. Use a separately parameterized subsystem
+        to measure a selected total energy.
     decomposition : bool, default=False
         Return one potential-energy contribution per force.
     platform : str, default='CPU'
@@ -53,15 +58,18 @@ def get_potential_energy(
         One scalar energy sums contributions from the requested groups.
         Repeated indices count once and an empty collection returns zero.
         None requests the total. Requires selection='all' and decomposition=False.
+    return_recorda : bool, default=False
+        Request the Recorda operation view for this call. Requires Recorda
+        and respects the active session's capture policy.
 
     Returns
     -------
-    quantity or dict
+    quantity or dict or tuple
         Total potential energy, or a dictionary of force labels to scalar energies.
         Quantities follow the active PyUnitWizard energy policy. Unique force
         names are kept. A repeated name includes its zero-based force index as
         ``Name [force i]``. A suffix is repeated if it collides with a literal name.
-
+        With return_recorda=True, return (result, operation_record).
 
     Raises
     ------
@@ -76,7 +84,8 @@ def get_potential_energy(
     LibraryNotFoundError
         If the selected execution engine is not installed.
     NotImplementedMethodError
-        If per-force evaluation cannot isolate the forces in a supplied OpenMM
+        If a live model is restricted to an atom selection, or if
+        per-force evaluation cannot isolate the forces in a supplied OpenMM
         Context or Simulation, or needs more than 32 groups in a constructed model.
     StructuralInconsistencyError
         If the decomposed energies cannot reproduce the finite total.
@@ -93,6 +102,9 @@ def get_potential_energy(
     can use a separate evaluation Context when their groups overlap.
 
     Explicit force-group queries use the initialized Context directly.
+    For live inputs, a recorded System digest describes the exposed model.
+    Only edits synchronized with the Context affect its measured energy.
+
     Multiple forces can contribute to a group. Reciprocal-space terms count
     in the group assigned by OpenMM, including a separate reciprocal group
     when configured. The query preserves the model, its active state and
@@ -101,92 +113,65 @@ def get_potential_energy(
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt import convert, get_form
+    from molsysmt import get_form
+    from molsysmt._private.smonitor import (
+        ArgumentConflictError,
+        ArgumentError,
+        NotImplementedMethodError,
+    )
 
-    if engine == "OpenMM":
-        form_in = get_form(molecular_system)
+    if engine != "OpenMM":
+        raise NotImplementedMethodError(method=engine, caller=__name__)
 
-        if force_groups is not None:
-            from molsysmt._private.smonitor import ArgumentConflictError, ArgumentError
+    from molsysmt.third_party.openmm._energy_decomposition import potential_energy
+    from molsysmt.third_party.openmm._system_inspection import live_context
 
-            caller = "molsysmt.molecular_mechanics.get_potential_energy"
-            if form_in not in ("openmm.Context", "openmm.Simulation"):
-                raise ArgumentError(
-                    "force_groups",
-                    value=force_groups,
-                    caller=caller,
-                    message="force_groups requires a live OpenMM Context or Simulation.",
-                )
-            if decomposition:
-                raise ArgumentConflictError(
-                    "force_groups",
-                    "decomposition",
-                    caller=caller,
-                    reason="Force-group selection returns one energy for the requested groups.",
-                )
-            if not is_all(selection):
-                raise ArgumentConflictError(
-                    "force_groups",
-                    "selection",
-                    caller=caller,
-                    reason="Force-group selection reads the complete live atom inventory.",
-                )
-            context = (
-                molecular_system
-                if form_in == "openmm.Context"
-                else molecular_system.context
+    form = get_form(molecular_system)
+    context = live_context(molecular_system, form)
+    if force_groups is not None:
+        if context is None:
+            raise ArgumentError(
+                "force_groups",
+                value=force_groups,
+                caller=__name__,
+                message="force_groups requires a live OpenMM Context or Simulation.",
             )
-            state = context.getState(getEnergy=True, groups=force_groups or 0)
-            return puw.standardize(state.getPotentialEnergy())
-
-        if form_in == "openmm.Context":
-            if is_all(selection):
-                context = molecular_system
-            else:
-                from molsysmt.form.openmm_Context import extract
-
-                context = extract(molecular_system, selection=selection, syntax=syntax)
-
-        elif form_in == "openmm.Simulation":
-            if is_all(selection):
-                context = molecular_system.context
-            else:
-                from molsysmt.form.openmm_Simulation import extract
-
-                context = extract(molecular_system, selection=selection, syntax=syntax)
-
-        else:
-            from molsysmt._private.mechanical_model import context_defaults
-
-            extra_conversion_arguments = context_defaults(molecular_system)
-
-            context = convert(
-                molecular_system,
-                to_form="openmm.Context",
-                selection=selection,
-                syntax=syntax,
-                **extra_conversion_arguments,
-                platform=platform,
-            )
-
         if decomposition:
-            from molsysmt.third_party.openmm._energy_decomposition import (
-                decompose_potential_energy,
+            raise ArgumentConflictError(
+                "force_groups",
+                "decomposition",
+                caller=__name__,
+                reason="Force-group selection returns one energy for the requested groups.",
+            )
+        if not is_all(selection):
+            raise ArgumentConflictError(
+                "force_groups",
+                "selection",
+                caller=__name__,
+                reason="Force-group selection reads the complete live atom inventory.",
             )
 
-            source_forms = [form_in] if isinstance(form_in, str) else form_in
-            supplied = {"openmm.Context", "openmm.Simulation"}.intersection(
-                source_forms
-            )
-            energies = decompose_potential_energy(context, constructed=not supplied)
-            output = {key: puw.standardize(value) for key, value in energies.items()}
+    if context is None:
+        from molsysmt._private.mechanical_model import construct_context
 
-        else:
-            state = context.getState(getEnergy=True)
-            output = state.getPotentialEnergy()
-            output = puw.standardize(output)
+        context = construct_context(
+            molecular_system, selection=selection, syntax=syntax, platform=platform
+        )
+    elif not is_all(selection):
+        raise NotImplementedMethodError(
+            method="total energy for a subset of a live OpenMM model",
+            caller=__name__,
+            message="A live OpenMM Context or Simulation requires selection='all'. "
+            "Supply a separately parameterized subsystem for a selected total energy.",
+        )
 
-        return output
-
-    else:
-        raise NotImplementedError
+    result = potential_energy(
+        context,
+        form=form,
+        selected=not is_all(selection),
+        decomposition=decomposition,
+        force_groups=force_groups,
+    )
+    if decomposition:
+        return {key: puw.standardize(value) for key, value in result.items()}
+    return puw.standardize(result)

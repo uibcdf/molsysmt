@@ -2,8 +2,10 @@ from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import StructuralInconsistencyError
+from molsysmt._recorda import captures_outputs, record_execution, recorded_call
 
 
+@recorded_call(__name__, "molecular_mechanics")
 @arg_digest()
 @dep_digest("openmm")
 def get_degrees_of_freedom(
@@ -14,6 +16,7 @@ def get_degrees_of_freedom(
     skip_digestion=False,
     *,
     definition="mechanical",
+    return_recorda=False,
 ):
     """Counting degrees of freedom of a parameterized molecular system.
 
@@ -34,11 +37,15 @@ def get_degrees_of_freedom(
         Count independent mobile Cartesian coordinates minus the declared
         independent distance constraints. 'kinetic_temperature' also subtracts
         three dimensions when OpenMM removes center-of-mass momentum.
+    return_recorda : bool, default=False
+        Request the Recorda operation view for this call. Requires Recorda
+        and respects the active session's capture policy.
 
     Returns
     -------
-    int
+    int or tuple
         Number of degrees of freedom under the requested definition.
+        With return_recorda=True, return (result, operation_record).
 
     Raises
     ------
@@ -81,18 +88,14 @@ def get_degrees_of_freedom(
 
     .. versionadded:: 1.0.0
     """
-    from openmm import CMMotionRemover, unit
-
     from molsysmt.basic import convert, get_form
+    from molsysmt.third_party.openmm._system_identity import system_sha256
+    from molsysmt.third_party.openmm._system_inspection import mobility, supplied_system
 
     form = get_form(molecular_system)
-    if form == "openmm.System":
-        system = molecular_system
-    elif form == "openmm.Context":
-        system = molecular_system.getSystem()
-    elif form == "openmm.Simulation":
-        system = molecular_system.context.getSystem()
-    else:
+    system = supplied_system(molecular_system, form)
+    constructed = system is None
+    if constructed:
         model_options = {
             name: value
             for name, value in (
@@ -104,27 +107,31 @@ def get_degrees_of_freedom(
         }
         system = convert(molecular_system, to_form="openmm.System", **model_options)
 
-    mobile = [
-        not system.isVirtualSite(index)
-        and system.getParticleMass(index).value_in_unit(unit.dalton) > 0
-        for index in range(system.getNumParticles())
-    ]
-    n_mobile = sum(mobile)
-    count = 3 * n_mobile
-    for number in range(system.getNumConstraints()):
-        first, second, _ = system.getConstraintParameters(number)
-        if mobile[first] or mobile[second]:
-            count -= 1
-
-    if (
+    facts = mobility(system)
+    remove_momentum = (
         definition == "kinetic_temperature"
-        and n_mobile
-        and any(isinstance(force, CMMotionRemover) for force in system.getForces())
-    ):
-        count -= 3
+        and facts["n_mobile"] > 0
+        and facts["removes_center_of_mass"]
+    )
+    correction = 3 if remove_momentum else 0
+    count = 3 * facts["n_mobile"] - facts["n_mobile_constraints"] - correction
     if count < 0:
         raise StructuralInconsistencyError(
             reason="The declared constraints and momentum removal give a negative degree-of-freedom count.",
             caller="molsysmt.molecular_mechanics.get_degrees_of_freedom",
+        )
+    if captures_outputs():
+        import openmm
+
+        record_execution(
+            "degrees_of_freedom",
+            **facts,
+            definition=definition,
+            momentum_correction=correction,
+            count=count,
+            system_source="converted" if constructed else form,
+            construction_arguments=model_options if constructed else {},
+            openmm_version=openmm.__version__,
+            system_sha256=system_sha256(system),
         )
     return count

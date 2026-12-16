@@ -154,6 +154,38 @@ np.testing.assert_allclose(measured["scalar_kj_mol"], cross["totals"]["total_kj_
                            atol=1e-5, rtol=1e-9)
 ```
 
+You can now check whether four other measurements refer to this model.
+Read the recipe and count from the supplied System. For energy and forces
+use its initialized Context. Both evaluations cover the whole model even
+though we keep the forces on only two particles.
+
+```{code-block} python
+:caption: Comparing model and state evidence with Recorda
+
+mechanics = msm.molecular_mechanics
+recipe, model_op = mechanics.get_model_recipe(model["system"], return_recorda=True)
+count, count_op = mechanics.get_degrees_of_freedom(model["system"], return_recorda=True)
+total, energy_op = mechanics.get_potential_energy(context, return_recorda=True)
+forces, force_op = mechanics.get_forces(
+    context, selection=to_particle[[0, 1]], return_recorda=True,
+)
+declared = model_op.operations[0]["outputs"]["model_recipe"]
+degrees = count_op.operations[0]["outputs"]["degrees_of_freedom"]
+potential = energy_op.operations[0]["outputs"]["potential_energy"]
+force_model = force_op.operations[0]["outputs"]["force_model"]
+assert count == degrees["count"]
+for evidence in (declared, degrees, potential, force_model):
+    assert evidence["system_sha256"] == live["system_sha256"]
+for key in ("coordinates_nm_sha256", "box_nm", "global_parameters_sha256"):
+    assert potential[key] == force_model[key]
+```
+
+These checks can detect different inputs. They cannot establish whether
+every edit to a force has reached an existing Context. After editing the
+System, synchronize the Context before
+comparing results. The two live measurements report
+`parameter_synchronization="unverified"`.
+
 For coordinates read from an OpenMM State with shape `(n_particles, 3)`,
 use `particle_positions[to_particle, :]`. The mapped minimizer performs
 this projection itself. A short optimization illustrates writeback without

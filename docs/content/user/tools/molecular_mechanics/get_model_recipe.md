@@ -140,6 +140,15 @@ controls, force-field names and resources remain unknown rather than being
 inferred from particle counts. A compact report cannot recreate arbitrary
 custom forces; retain the original parameterized model for exact reproduction.
 
+With {ref}`Recorda <Cookbook_Recording_Molecular_Operations>` installed, add
+`return_recorda=True` and unpack `recipe, operation`. When outputs are
+enabled, inspect `operation.operations[0]["outputs"]["model_recipe"]`.
+It identifies the System XML, the selected source structure, the origins
+of requested controls and up to eight compiled nonbonded forces. Distances
+in this summary use nm. The recipe retains all inspected settings and
+unit-bearing lengths. A supplied Context provides its declared System
+without measuring the active energy or reading coordinates.
+
 `software`, `resources` and detached `attribution` identify the adapter and
 versions used now. OBC construction credits the actual variant and
 [Onufriev, Bashford and Case (2004)](https://doi.org/10.1002/prot.20033), separately

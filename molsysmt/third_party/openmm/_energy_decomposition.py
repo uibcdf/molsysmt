@@ -4,10 +4,14 @@ from collections import Counter
 from copy import copy
 from math import fsum, isclose, isfinite
 
+from molsysmt._private.mechanical_identity import float64_sha256, json_sha256
 from molsysmt._private.smonitor import (
     NotImplementedMethodError,
     StructuralInconsistencyError,
 )
+from molsysmt._recorda import captures_outputs, record_execution
+
+from ._system_identity import state_facts
 
 _CALLER = "molsysmt.molecular_mechanics.get_potential_energy"
 
@@ -75,30 +79,72 @@ def context_from_snapshot(context, system, snapshot):
     return evaluation
 
 
-def decompose_potential_energy(context, *, constructed):
-    """Read per-force energies from the live context or an isolated new model."""
+def potential_energy(context, *, form, selected, decomposition, force_groups):
+    """Evaluate one requested group mask or a verified per-force breakdown."""
     import openmm
-    from openmm import unit
 
-    forces = context.getSystem().getForces()
-    groups = [_groups(force, openmm.NonbondedForce) for force in forces]
-    if _isolated(groups):
-        snapshot = context.getState(getEnergy=True)
+    forms = [form] if isinstance(form, str) else form
+    supplied = bool({"openmm.Context", "openmm.Simulation"}.intersection(forms))
+    isolate = False
+    if decomposition:
+        forces = context.getSystem().getForces()
+        groups = [_groups(force, openmm.NonbondedForce) for force in forces]
+        isolate = not _isolated(groups)
+        if isolate and supplied:
+            raise NotImplementedMethodError(
+                method="OpenMM per-force energy decomposition",
+                message="Per-force decomposition is unavailable with overlapping force "
+                "groups in the live OpenMM Context. Assign each force distinct groups "
+                "before constructing the Context or request the total potential energy.",
+                caller=_CALLER,
+            )
+
+    capture = captures_outputs()
+    snapshot = context.getState(
+        getEnergy=True,
+        groups=-1 if force_groups is None else force_groups or 0,
+        getPositions=isolate or capture,
+        getParameters=isolate or capture,
+    )
+    total = snapshot.getPotentialEnergy()
+    if decomposition:
         evaluation = context
-    elif constructed:
-        snapshot = context.getState(
-            getPositions=True, getParameters=True, getEnergy=True
-        )
-        evaluation = _independent_context(context, forces, snapshot, openmm)
-        groups = [{index} for index in range(len(forces))]
+        if isolate:
+            evaluation = _independent_context(context, forces, snapshot, openmm)
+            groups = [{i} for i in range(len(forces))]
+        result, terms = _terms(evaluation, forces, groups, total)
     else:
-        raise NotImplementedMethodError(
-            method="OpenMM per-force energy decomposition",
-            message="Per-force decomposition is unavailable with overlapping force "
-            "groups in the live OpenMM Context. Assign each force distinct groups "
-            "before constructing the Context or request the total potential energy.",
-            caller=_CALLER,
+        result = total
+    if capture:
+        from openmm import unit
+
+        value = total.value_in_unit(unit.kilojoule_per_mole)
+        facts = dict(
+            **state_facts(context, snapshot),
+            context_source=form if isinstance(form, str) and supplied else "converted",
+            parameter_synchronization="unverified" if supplied else "constructed",
+            scope="selected_subsystem" if selected else "complete_model",
+            force_groups=None if force_groups is None else sorted(force_groups),
+            status="evaluated" if isfinite(value) else "nonfinite",
+            energy_kj_mol=value if isfinite(value) else None,
+            decomposition=decomposition,
         )
+        if decomposition:
+            names = list(result)
+            facts.update(
+                isolated_copy=isolate,
+                n_terms=len(terms),
+                term_names_sha256=json_sha256(names),
+                terms_kj_mol_sha256=float64_sha256(terms),
+                terms_kj_mol=terms if len(terms) <= 32 else None,
+                n_omitted_terms=len(terms) if len(terms) > 32 else 0,
+            )
+        record_execution("potential_energy", **facts)
+    return result
+
+
+def _terms(evaluation, forces, groups, total_energy):
+    from openmm import unit
 
     zero = 0.0 * unit.kilojoule_per_mole
     energies = {
@@ -109,7 +155,7 @@ def decompose_potential_energy(context, *, constructed):
         )
         for key, mask in zip(_force_keys(forces), groups, strict=True)
     }
-    total = snapshot.getPotentialEnergy().value_in_unit(unit.kilojoule_per_mole)
+    total = total_energy.value_in_unit(unit.kilojoule_per_mole)
     terms = [
         energy.value_in_unit(unit.kilojoule_per_mole) for energy in energies.values()
     ]
@@ -124,4 +170,4 @@ def decompose_potential_energy(context, *, constructed):
             "model and the platform supports their independent evaluation.",
             caller=_CALLER,
         )
-    return energies
+    return energies, terms

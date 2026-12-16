@@ -4,8 +4,10 @@ from depdigest import dep_digest
 from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._recorda import recorded_call
 
 
+@recorded_call(__name__, "molecular_mechanics")
 @signal(tags=["api", "molecular_mechanics"])
 @arg_digest()
 @dep_digest("openmm", when={"engine": "OpenMM"})
@@ -14,6 +16,8 @@ def get_model_recipe(
     structure_indices=None,
     engine="OpenMM",
     skip_digestion=False,
+    *,
+    return_recorda=False,
 ):
     """Inspecting the effective recipe of a molecular-mechanics model.
 
@@ -34,15 +38,19 @@ def get_model_recipe(
         model controls remain named independently of its constructor keywords.
     skip_digestion : bool, default=False
         Whether to skip argument digestion for already validated inputs.
+    return_recorda : bool, default=False
+        Request the Recorda operation view for this call. Requires Recorda
+        and respects the active session's capture policy.
 
     Returns
     -------
-    dict
+    dict or tuple
         Detached molsysmt.model_recipe@1 record with requested values/origins,
         consumed controls, actual compiled nonbonded settings and constraint
         count, periodic box rows, engine/version, resource names and attribution. Length quantities
         use the active PyUnitWizard policy. Supplied parameterized models retain
         unknown construction provenance rather than inventing a force field.
+        With return_recorda=True, return (result, operation_record).
 
     Raises
     ------

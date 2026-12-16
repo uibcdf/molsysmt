@@ -298,7 +298,7 @@ def test_unsupported_stored_model_overrides_are_not_discarded(native, setting, v
 
 
 def test_native_selection_uses_one_complete_context(native, monkeypatch):
-    from molsysmt._private.molecular_forces import _ForceReducer
+    from molsysmt.third_party.openmm._potential_forces import _ForceReducer
 
     original = msm.convert
     original_consume = _ForceReducer.consume
@@ -667,3 +667,75 @@ def test_failed_force_evaluation_preserves_native_coordinates(native):
     np.testing.assert_array_equal(
         puw.get_value(native.get(coordinates=True), to_unit="nm"), invalid
     )
+
+
+@pytest.mark.parametrize("periodic", [False, True])
+def test_recorda_accumulates_complete_inputs_in_structure_order(
+    native, tmp_path, monkeypatch, periodic
+):
+    from hashlib import sha256
+
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    order = [2, 1, 0, 1]
+    boxes = np.array([np.eye(3) * length for length in (3.0, 3.2, 4.0)])
+    if periodic:
+        msm.set(native, box=puw.quantity(boxes, "nm"))
+        native.molecular_mechanics.non_bonded_method = "PME"
+    coordinates = puw.get_value(native.get(coordinates=True), to_unit="nm")
+    path = tmp_path / "forces.h5msm"
+    msm.h5msm.write(native, path)
+
+    def digest(values):
+        return sha256(np.asarray(values, dtype="<f8").tobytes()).hexdigest()
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Recording a force query must keep the bounded H5MSM route")
+
+    from molsysmt._private.h5msm_storage import modular
+
+    monkeypatch.setattr(modular, "read_molsys_file", forbidden)
+    monkeypatch.setattr(modular, "read_named_analyses", forbidden)
+    for chunk_size in (1, 3):
+        monkeypatch.setattr(msm.configure, "chunk_size", chunk_size)
+        forces, view = msm.molecular_mechanics.get_forces(
+            str(path),
+            selection=[7, 0, 7],
+            magnitude=True,
+            structure_indices=order,
+            platform="Reference",
+            return_recorda=True,
+        )
+        operation = recorda.inspect_operation(
+            view.journal_path, view.operation_id
+        ).operations[0]
+        outputs = operation["outputs"]
+        model = outputs["force_model"]
+        assert model["context_source"] == "converted" and model[
+            "n_states_evaluated"
+        ] == len(order)
+        assert model["coordinates_nm_sha256"] == digest(coordinates[order])
+        assert model["boxes_nm_sha256"] == (digest(boxes[order]) if periodic else None)
+        result = outputs["potential_forces"]
+        assert result["shape"] == [4, 3] and result["magnitude"]
+        assert result["forces_kj_mol_nm_sha256"] == digest(
+            puw.get_value(forces, to_unit=FORCE_UNIT)
+        )
+        assert outputs["force_axes"]["structure_indices"] == order
+
+
+def test_recorda_empty_axis_avoids_model_work_and_limits_indices(
+    native, tmp_path, monkeypatch
+):
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    _, view = msm.molecular_mechanics.get_forces(
+        native, selection=[0] * 300, structure_indices=[], return_recorda=True
+    )
+    outputs = view.operations[0]["outputs"]
+    assert "force_model" not in outputs
+    assert outputs["force_axes"]["atom_indices"] == dict(
+        count=300, status="omitted_by_size"
+    )
+    assert outputs["potential_forces"]["status"] == "empty_selection"
+    assert outputs["potential_forces"]["shape"] == [0, 300, 3]

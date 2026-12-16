@@ -1002,3 +1002,36 @@ def test_model_recipe_reads_actual_parameters_without_scene_or_source_changes(
         msm.pyunitwizard.get_value(model_before.structures.coordinates, to_unit="nm"),
     )
     assert result["effective"]["n_particles"] == msm.get(view.molsys, n_atoms=True)
+
+
+@pytest.mark.parametrize(
+    "name, field",
+    [
+        ("get_model_recipe", "model_recipe"),
+        ("get_degrees_of_freedom", "degrees_of_freedom"),
+        ("get_potential_energy", "potential_energy"),
+        ("get_forces", "potential_forces"),
+    ],
+)
+def test_recorda_forwards_the_native_operation_without_scene_changes(
+    view, energy_engine, name, field, monkeypatch, tmp_path
+):
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    before = snapshot(view)
+    read = getattr(view.addons.molsysmt.molecular_mechanics, name)
+    result, operation = read(return_recorda=True)
+    root = operation.operations[0]
+    assert root["name"] == "molsysmt.molecular_mechanics." + name
+    facts = root["outputs"][field]
+    if name == "get_model_recipe":
+        assert facts["n_particles"] == result["effective"]["n_particles"]
+    elif name == "get_degrees_of_freedom":
+        assert facts["count"] == result
+    elif name == "get_forces":
+        assert facts["shape"] == list(result.shape)
+    else:
+        assert facts["energy_kj_mol"] == msm.pyunitwizard.get_value(
+            result, to_unit="kJ/mol"
+        )
+    unchanged(view, before)

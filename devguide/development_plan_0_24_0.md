@@ -1117,13 +1117,45 @@ uses the same State read. The [Cookbook check](../tests/documentation/test_chemi
 compares the live model and position digests with the mapped report before
 comparing energies on a reordered peptide.
 
-On 16 December the first Linux run below passed 540 tests in
-`MolI_dev@3.14` with OpenMM 8.6.1 and Recorda 0.3.3. It includes the
-earlier 531 checks, both viewer consumers and three public doctests.
-The second run passed 61 tests. The chemical template recipe emitted
-one `StructuralAttributeDropWarning` for `atoms_ff` during terminal
-reconstruction under the intersection policy. GPU platforms and the
-full project suite remain outside these results.
+### Inspecting models and measuring live states
+
+The four remaining model queries and their viewer methods now share the
+[Recorda contract](recorda_provenance.md#inspecting-openmm-conversions).
+The [OpenMM inspection code](../molsysmt/third_party/openmm/_system_inspection.py)
+reads a supplied System, including one attached to a live Context. It
+provides the compiled settings for conversion, model recipes, minimization
+and nonbonded inspection. Degree counting uses its particle mobility and
+constraint counts. The public query applies the requested physical definition.
+
+Total energy, nonbonded energy and potential forces share
+[Context construction](../molsysmt/_private/mechanical_model.py).
+Total energy can parameterize a selected subsystem. Nonbonded energy
+masks subsets on a complete copy. Atomic force selection filters the
+complete result. On a supplied Context or Simulation, restricting the
+total energy to a subset previously forwarded `selection` to an extract
+adapter that accepts only indices and has no subset implementation.
+The [live check](../tests/molecular_mechanics/get_potential_energy/test_get_potential_energy.py)
+now requires an explicit unsupported-operation diagnostic.
+
+Changing a custom bond expression from `scale*r` to `scale*r+100` after
+initialization reproduces a limitation of the XML evidence. At scale 8
+and 0.25 nm the live Context still returns 2 kJ/mol. The
+[journal check](../tests/molecular_mechanics/test_query_recorda.py)
+requires that observation and flags synchronization as unverified.
+For [H5MSM force calculations](../tests/molecular_mechanics/get_forces/test_native_contract.py),
+one- and three-structure blocks give the same ordered input digests,
+including repeated structures and changing periodic boxes.
+
+On 16 December the first Linux run below passed 796 cases in
+`MolI_dev@3.14` with OpenMM 8.6.1 and Recorda 0.3.3. These include
+the earlier 540 checks of the nonbonded queries and viewer consumers.
+The second command passed its 61 cases, including the expanded
+[Cookbook comparison](../docs/content/user/cookbook/permuting_export_order.md).
+The chemical template recipe emitted one `StructuralAttributeDropWarning`
+for `atoms_ff` during terminal reconstruction under the intersection policy.
+The three query notebooks and the first three recipe examples also ran on
+the bundled systems. These runs cover CPU and Reference. GPU platforms
+and the full project suite remain outside this result.
 
 ```bash
 python -m pytest --receptor=llm --tb=short --doctest-modules \
@@ -1133,7 +1165,14 @@ python -m pytest --receptor=llm --tb=short --doctest-modules \
     tests/native/test_{particle_parameters,bonded_terms,particle_geometry}.py \
     tests/third_party/openmm/test_{build_parameterized_system,verify_parameterized_system,parameterized_particle_order}.py \
     tests/molsysviewer_molsysmt/test_{molecular_mechanics_tools,nonbonded_energy_tools}.py \
-    molsysmt/molecular_mechanics/get_non_bonded_{pair_parameters,partition_energies,potential_energy}.py
+    molsysmt/molecular_mechanics/get_non_bonded_{pair_parameters,partition_energies,potential_energy}.py \
+    tests/molecular_mechanics/test_{query_recorda,model_recipe}.py \
+    tests/molecular_mechanics/{get_degrees_of_freedom,get_forces} \
+    molsysmt/molecular_mechanics/get_{model_recipe,degrees_of_freedom,forces,potential_energy}.py \
+    tests/form/openmm_Topology/test_{nonbonded_options,implicit_solvent}.py \
+    tests/form/file_pdb/test_openmm_exports.py \
+    tests/molecular_mechanics/potential_energy_minimization/test_local_minimization.py \
+    tests/third_party/openmm/test_reaction_field_dielectric.py
 python -m pytest --receptor=llm --tb=short \
     tests/documentation/test_chemical_workflow_recipes.py \
     tests/basic/test_recorda_call_provenance.py \
@@ -1186,12 +1225,10 @@ producer at the OpenMM boundary first, then expose its operations there.
    have switched and replayed. Before promotion, [classify the target
    paths](api_surface.md) explicitly. The bridge lacks the exact member
    tracking of `molecular_mechanics`.
-5. **Check evidence and documentation.** Twelve of the seventeen exports have
+5. **Check evidence and documentation.** Sixteen of the seventeen exports have
    an explicit `return_recorda` argument, including all seven AMBER
-   operations. Review the four engine-backed queries without it (total
-   energy, forces, degrees of freedom and model recipe) against
-   the [Recorda contract](recorda_provenance.md). The fifth is a metadata
-   lookup. A signature alone cannot show which facts a journal captures.
+   operations. The remaining export, `get_engine_forcefield`, looks up
+   resource names. A signature alone cannot show which facts a journal captures.
    Verify one bounded record per requested operation. Update the registry,
    API reference, tutorials, course and MolSysViewer inventory together.
 

@@ -6,8 +6,8 @@ import numpy as np
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.atom_maps import compose, map_sha256
-from molsysmt._private.mechanical_model import inspect_system
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
+from molsysmt.third_party.openmm._system_inspection import inspect_system
 
 from ._parameterized_identity import MODEL_SCHEMA
 from ._system_identity import system_sha256

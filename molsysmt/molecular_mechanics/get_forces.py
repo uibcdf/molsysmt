@@ -1,8 +1,10 @@
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._recorda import recorded_call
 
 
+@recorded_call(__name__, "molecular_mechanics")
 @arg_digest()
 @dep_digest("openmm", when={"engine": "OpenMM"})
 def get_forces(
@@ -16,6 +18,7 @@ def get_forces(
     *,
     structure_indices=None,
     platform="CPU",
+    return_recorda=False,
 ):
     """Calculating atomic potential forces in the complete molecular environment.
 
@@ -63,15 +66,19 @@ def get_forces(
         Keyword-only execution platform for newly constructed contexts. Existing
         Context/Simulation inputs keep their actual platform and parameters.
         Engine platform validation is delegated to the existing adapter.
+    return_recorda : bool, default=False
+        Request the Recorda operation view for this call. Requires Recorda
+        and respects the active session's capture policy.
 
     Returns
     -------
-    quantity
+    quantity or tuple
         Forces in the application's PyUnitWizard standard units, normally
         kJ/(mol*nm). With structure_indices=None, vector shape is (n_atoms, 3)
         and magnitude shape is (n_atoms,). An explicit structure selection gives
         (n_structures, n_atoms, 3) or (n_structures, n_atoms), respectively.
         Result arrays are detached from the molecular system and engine state.
+        With return_recorda=True, return (result, operation_record).
 
     Raises
     ------

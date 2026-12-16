@@ -4,45 +4,26 @@ from collections import defaultdict
 
 import numpy as np
 
-from molsysmt._private.mechanical_identity import coordinates_nm_sha256, json_sha256
 from molsysmt._private.smonitor import NotImplementedMethodError
 from molsysmt._recorda import captures_outputs, record_execution
 
 from ._energy_decomposition import context_from_snapshot
 from ._non_bonded import exception_parameters, force_summary, particle_table
-from ._system_identity import system_sha256
+from ._system_identity import state_facts
 
 
 def _record_model(context, system, index, force, snapshot):
     """Identify the unmasked model and the State copied into the evaluation."""
-    import openmm
-
-    nm = openmm.unit.nanometer
-    positions = snapshot.getPositions(asNumpy=True).value_in_unit(nm)
-    box = snapshot.getPeriodicBoxVectors(asNumpy=True).value_in_unit(nm)
-    parameters = snapshot.getParameters()
-    values = {}
-    for i in range(force.getNumGlobalParameters()):
-        name = force.getGlobalParameterName(i)
-        value = parameters[name]
-        values[name] = value if np.isfinite(value) else str(value)
-    include = len(values) <= 32 and all(0 < len(key) <= 128 for key in values)
+    names = (
+        force.getGlobalParameterName(i) for i in range(force.getNumGlobalParameters())
+    )
     record_execution(
         "non_bonded_model",
-        openmm_version=openmm.__version__,
-        platform=context.getPlatform().getName(),
-        system_sha256=system_sha256(system),
-        n_particles=system.getNumParticles(),
+        **state_facts(context, snapshot, parameter_names=names),
         n_other_forces=system.getNumForces() - 1,
         **force_summary(system, index, force),
         n_particle_offsets=force.getNumParticleParameterOffsets(),
         n_exception_offsets=force.getNumExceptionParameterOffsets(),
-        n_global_parameters=len(values),
-        global_parameters=values if include else None,
-        global_parameters_status="included" if include else "omitted_by_size",
-        global_parameters_sha256=json_sha256(values),
-        coordinates_nm_sha256=coordinates_nm_sha256(positions),
-        box_nm=box.tolist(),
     )
 
 

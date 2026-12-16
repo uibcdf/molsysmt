@@ -189,6 +189,8 @@ class _MolecularMechanicsTools:
         structure_indices=None,
         engine="OpenMM",
         skip_digestion=False,
+        *,
+        return_recorda=False,
     ):
         from molsysmt.molecular_mechanics import get_model_recipe
 
@@ -197,6 +199,7 @@ class _MolecularMechanicsTools:
             {
                 "structure_indices": structure_indices,
                 "engine": engine,
+                "return_recorda": return_recorda,
                 "skip_digestion": skip_digestion,
             },
         )
@@ -212,6 +215,7 @@ class _MolecularMechanicsTools:
         skip_digestion=False,
         *,
         definition="mechanical",
+        return_recorda=False,
     ):
         from molsysmt.molecular_mechanics import get_degrees_of_freedom
 
@@ -222,6 +226,7 @@ class _MolecularMechanicsTools:
                 "water_model": water_model,
                 "implicit_solvent": implicit_solvent,
                 "definition": definition,
+                "return_recorda": return_recorda,
                 "skip_digestion": skip_digestion,
             },
         )
@@ -240,6 +245,7 @@ class _MolecularMechanicsTools:
         *,
         structure_indices=None,
         platform="CPU",
+        return_recorda=False,
     ):
         from molsysmt.molecular_mechanics import get_forces
 
@@ -251,6 +257,7 @@ class _MolecularMechanicsTools:
                 "magnitude": magnitude,
                 "engine": engine,
                 "syntax": syntax,
+                "return_recorda": return_recorda,
                 "skip_digestion": skip_digestion,
                 "structure_indices": structure_indices,
                 "platform": platform,
@@ -270,6 +277,7 @@ class _MolecularMechanicsTools:
         skip_digestion=False,
         *,
         force_groups=None,
+        return_recorda=False,
     ):
         from molsysmt.molecular_mechanics import get_potential_energy
 
@@ -281,6 +289,7 @@ class _MolecularMechanicsTools:
                 "platform": platform,
                 "engine": engine,
                 "syntax": syntax,
+                "return_recorda": return_recorda,
                 "skip_digestion": skip_digestion,
                 "force_groups": force_groups,
             },

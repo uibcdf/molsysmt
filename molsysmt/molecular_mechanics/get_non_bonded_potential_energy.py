@@ -140,7 +140,7 @@ def get_non_bonded_potential_energy(
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt import convert, get_form, select
+    from molsysmt import get_form, select
 
     atom_indices = select(molecular_system, selection=selection, syntax=syntax)
     partitions_1, nested_1 = _normalize_atom_partitions(atom_indices, "selection")
@@ -171,26 +171,14 @@ def get_non_bonded_potential_energy(
 
     if engine == "OpenMM":
         from molsysmt.third_party.openmm._masked_non_bonded import masked_energy
+        from molsysmt.third_party.openmm._system_inspection import live_context
 
         form_in = get_form(molecular_system)
+        context = live_context(molecular_system, form_in)
+        if context is None:
+            from molsysmt._private.mechanical_model import construct_context
 
-        if form_in == "openmm.Context":
-            context = molecular_system
-
-        elif form_in == "openmm.Simulation":
-            context = molecular_system.context
-
-        else:
-            from molsysmt._private.mechanical_model import context_defaults
-
-            extra_conversion_arguments = context_defaults(molecular_system)
-
-            context = convert(
-                molecular_system,
-                to_form="openmm.Context",
-                **extra_conversion_arguments,
-                platform=platform,
-            )
+            context = construct_context(molecular_system, platform=platform)
 
         values = masked_energy(context, partitions_1, partitions_2, caller=__name__)
         if partitions_2 is not None and not (nested_1 or nested_2):

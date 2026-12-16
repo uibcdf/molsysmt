@@ -1,10 +1,12 @@
 """Read full-model engine forces through bounded coordinate blocks."""
 
+from hashlib import sha256
+
 import numpy as np
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest.argument._correspondence_axes import flat_axis
-from molsysmt._private.execution.reducer import Reducer
+from molsysmt._private.mechanical_identity import float64_sha256
 from molsysmt._private.smonitor import (
     ArgumentConflictError,
     ArgumentError,
@@ -15,6 +17,7 @@ from molsysmt._private.smonitor import (
     UnsupportedHeavyOperationError,
 )
 from molsysmt._private.variables import is_all
+from molsysmt._recorda import captures_outputs, record_execution, record_selection
 
 CALLER = "molsysmt.molecular_mechanics.get_forces"
 FORCE_UNIT = "kJ/(mol*nm)"
@@ -63,73 +66,6 @@ def _budget(shape, n_atoms, n_selected):
     return available, per_structure
 
 
-def _read(context, atoms, magnitude):
-    from openmm import unit
-
-    values = (
-        context.getState(getForces=True)
-        .getForces(asNumpy=True)
-        .value_in_unit(unit.kilojoule_per_mole / unit.nanometer)
-    )
-    values = np.asarray(values, dtype=np.float64)[atoms]
-    if not np.all(np.isfinite(values)):
-        raise StructuralInconsistencyError(
-            reason="The engine returned nonfinite potential forces.", caller=CALLER
-        )
-    return np.linalg.norm(values, axis=-1) if magnitude else values
-
-
-class _ForceReducer(Reducer):
-    def __init__(self, context, atoms, n_atoms, magnitude, *, model_box=False):
-        self.context = context
-        self.atoms = atoms
-        self.n_atoms = n_atoms
-        self.magnitude = magnitude
-        self.model_box = model_box
-        self.periodic = context.getSystem().usesPeriodicBoundaryConditions()
-
-    def initialize(self, metadata):
-        shape = (metadata["n_structures"], len(self.atoms))
-        self.output = np.empty(
-            shape if self.magnitude else (*shape, 3), dtype=np.float64
-        )
-        self.offset = 0
-
-    def consume(self, chunk):
-        from openmm import unit
-
-        from molsysmt._private.pbc_validation import validate_box_array
-
-        coordinates = chunk["coordinates"]
-        if (
-            coordinates is None
-            or coordinates.ndim != 3
-            or coordinates.shape[1:] != (self.n_atoms, 3)
-            or not np.all(np.isfinite(coordinates))
-        ):
-            raise StructuralInconsistencyError(
-                reason="Force coordinates must be finite and span the complete atom axis.",
-                caller=CALLER,
-            )
-        boxes = chunk["box"]
-        if self.periodic and not (boxes is None and self.model_box):
-            boxes = validate_box_array(boxes, len(coordinates), caller=CALLER)
-        for index, xyz in enumerate(coordinates):
-            if self.periodic and boxes is not None:
-                self.context.setPeriodicBoxVectors(*(boxes[index] * unit.nanometer))
-            self.context.setPositions(xyz * unit.nanometer)
-            self.output[self.offset] = _read(self.context, self.atoms, self.magnitude)
-            self.offset += 1
-
-    def finalize(self):
-        if self.offset != len(self.output):
-            raise StructuralInconsistencyError(
-                reason="Not every requested force structure was evaluated.",
-                caller=CALLER,
-            )
-        return self.output
-
-
 def _check_reference_state(source, frames):
     from molsysmt.basic import get, has_attribute
 
@@ -149,45 +85,25 @@ def _check_reference_state(source, frames):
         )
 
 
-def _construct(source, frames, platform, forms):
-    from molsysmt.basic import convert
-
-    parameterized = "openmm.System" in forms
-    if not parameterized:
-        from molsysmt._private.mechanical_model import reject_unsupported
-
-        reject_unsupported(source, caller=CALLER)
-    from molsysmt._private.mechanical_model import context_defaults
-
-    missing = context_defaults(source)
-    return convert(
-        source,
-        to_form="openmm.Context",
-        selection="all",
-        structure_indices=[int(frames[0])],
-        platform=platform,
-        **missing,
-    )
-
-
-def _quantity(values, legacy):
+def _quantity(values, legacy, atoms, frames, magnitude):
     if legacy:
         values = values[0]
+    if captures_outputs():
+        record_selection("force_axes", atom_indices=atoms, structure_indices=frames)
+        record_execution(
+            "potential_forces",
+            status="evaluated" if values.size else "empty_selection",
+            magnitude=magnitude,
+            shape=list(values.shape),
+            atom_indices_sha256=sha256(
+                np.ascontiguousarray(atoms, dtype="<i8")
+            ).hexdigest(),
+            structure_indices_sha256=sha256(
+                np.ascontiguousarray(frames, dtype="<i8")
+            ).hexdigest(),
+            forces_kj_mol_nm_sha256=float64_sha256(values),
+        )
     return puw.standardize(puw.quantity(values, FORCE_UNIT))
-
-
-def _credit():
-    import openmm
-
-    from molsysmt._private.scientific_attribution import credit_executed_software
-
-    credit_executed_software(
-        "openmm",
-        openmm.__version__,
-        CALLER,
-        observable="potential_forces",
-        environment="complete_model",
-    )
 
 
 def _project_modular(source, selection, structure_indices, syntax, *, parameterized):
@@ -321,23 +237,31 @@ def calculate(source, *, selection, structure_indices, magnitude, platform, synt
     from molsysmt._private.execution import ChunkedExecutor
     from molsysmt.basic import get, get_form, has_attribute, where_is_attribute
     from molsysmt.form import _dict_modules
+    from molsysmt.third_party.openmm._potential_forces import (
+        _ForceReducer,
+        credit,
+        live_forces,
+    )
+    from molsysmt.third_party.openmm._system_inspection import live_context
 
     form = get_form(source)
     forms = [form] if isinstance(form, str) else form
     legacy = structure_indices is None
     engine_forms = {"openmm.Context", "openmm.Simulation"}
-    if isinstance(form, str) and form in engine_forms:
-        context = source if form == "openmm.Context" else source.context
+    context = live_context(source, form)
+    if context is not None:
         n_atoms = context.getSystem().getNumParticles()
         atoms = _atoms(source, selection, n_atoms, syntax)
         frames = _indices(structure_indices, 1, "structure_indices", default_first=True)
         shape = (len(frames), len(atoms)) + (() if magnitude else (3,))
         if not len(frames) or not len(atoms):
-            return _quantity(np.empty(shape), legacy)
+            return _quantity(np.empty(shape), legacy, atoms, frames, magnitude)
         _budget(shape, n_atoms, len(atoms))
-        values = np.repeat(_read(context, atoms, magnitude)[None], len(frames), axis=0)
-        _credit()
-        return _quantity(values, legacy)
+        values = np.repeat(
+            live_forces(context, atoms, magnitude, form)[None], len(frames), axis=0
+        )
+        credit()
+        return _quantity(values, legacy, atoms, frames, magnitude)
     if any(item in engine_forms for item in forms):
         raise NotImplementedMethodError(
             method="get_forces",
@@ -369,12 +293,17 @@ def calculate(source, *, selection, structure_indices, magnitude, platform, synt
         coordinate_form = "file:h5msm"
     shape = (len(frames), len(atoms)) + (() if magnitude else (3,))
     if not len(frames) or not len(atoms):
-        return _quantity(np.empty(shape), legacy)
+        return _quantity(np.empty(shape), legacy, atoms, frames, magnitude)
     available, per_structure = _budget(shape, n_atoms, len(atoms))
-    if projection is None and "openmm.System" not in forms:
-        _check_reference_state(source, frames)
-    context = _construct(
-        model_source, frames if projection is None else np.array([0]), platform, forms
+    from molsysmt._private.mechanical_model import construct_context, reject_unsupported
+
+    if "openmm.System" not in forms:
+        if projection is None:
+            _check_reference_state(source, frames)
+        reject_unsupported(model_source, caller=CALLER)
+    first = int(frames[0]) if projection is None else 0
+    context = construct_context(
+        model_source, platform=platform, structure_indices=[first]
     )
     if context.getSystem().getNumParticles() != n_atoms:
         raise StructuralInconsistencyError(
@@ -449,5 +378,5 @@ def calculate(source, *, selection, structure_indices, magnitude, platform, synt
     finally:
         reducer.context = None
         del context
-    _credit()
-    return _quantity(values, legacy)
+    credit()
+    return _quantity(values, legacy, atoms, frames, magnitude)

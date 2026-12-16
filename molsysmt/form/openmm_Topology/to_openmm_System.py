@@ -315,18 +315,12 @@ def _parameterize_topology(
     from molsysmt._recorda import captures_outputs, record_conversion_result
 
     if captures_outputs():
-        from molsysmt import pyunitwizard as puw
-        from molsysmt._private.mechanical_model import inspect_system
+        from molsysmt.third_party.openmm._system_inspection import (
+            inspect_system,
+            nonbonded_settings_nm,
+        )
 
         effective = inspect_system(system)
-        # Keep the compiled settings portable across unit providers and
-        # never include per-particle tables or caller-supplied XML contents.
-        for settings in effective["nonbonded"]:
-            for name in ("cutoff_distance", "switch_distance"):
-                value = settings.pop(name)
-                settings[name + "_nm"] = (
-                    None if value is None else float(puw.get_value(value, to_unit="nm"))
-                )
         record_conversion_result(
             "openmm_parameterization",
             openmm_version=openmm.__version__,
@@ -338,7 +332,7 @@ def _parameterize_topology(
             n_particles=effective["n_particles"],
             n_constraints=effective["n_constraints"],
             periodic=effective["periodic"],
-            nonbonded=effective["nonbonded"],
+            nonbonded=nonbonded_settings_nm(effective["nonbonded"]),
         )
 
     credit_implicit_solvent(

@@ -162,69 +162,20 @@ def context_defaults(source):
     return missing
 
 
-def inspect_system(system):
-    import numpy as np
-    import openmm
+def construct_context(
+    source, *, platform, selection="all", syntax="MolSysMT", structure_indices="all"
+):
+    """Construct an evaluation Context using the caller's physical and structure scope."""
+    from molsysmt.basic import convert
 
-    from molsysmt import pyunitwizard as puw
-
-    methods = {
-        openmm.NonbondedForce.NoCutoff: "no_cutoff",
-        openmm.NonbondedForce.CutoffNonPeriodic: "cutoff_nonperiodic",
-        openmm.NonbondedForce.CutoffPeriodic: "cutoff_periodic",
-        openmm.NonbondedForce.Ewald: "ewald",
-        openmm.NonbondedForce.PME: "particle_mesh_ewald",
-        openmm.NonbondedForce.LJPME: "lennard_jones_particle_mesh_ewald",
-    }
-
-    def length(value):
-        return puw.standardize(puw.quantity(puw.get_value(value, to_unit="nm"), "nm"))
-
-    nonbonded = []
-    force_types = []
-    for force in system.getForces():
-        force_types.append(type(force).__name__)
-        if isinstance(force, openmm.NonbondedForce):
-            method = methods[force.getNonbondedMethod()]
-            switched = force.getUseSwitchingFunction()
-            nonbonded.append(
-                dict(
-                    method=method,
-                    cutoff_distance=None
-                    if method == "no_cutoff"
-                    else length(force.getCutoffDistance()),
-                    switching_enabled=switched,
-                    switch_distance=length(force.getSwitchingDistance())
-                    if switched
-                    else None,
-                    dispersion_correction=force.getUseDispersionCorrection(),
-                    ewald_error_tolerance=force.getEwaldErrorTolerance(),
-                    reaction_field_dielectric=force.getReactionFieldDielectric(),
-                )
-            )
-    periodic = system.usesPeriodicBoundaryConditions()
-    box = None
-    if periodic:
-        from openmm import unit
-
-        box = puw.standardize(
-            puw.quantity(
-                np.asarray(
-                    [
-                        row.value_in_unit(unit.nanometer)
-                        for row in system.getDefaultPeriodicBoxVectors()
-                    ]
-                ),
-                "nm",
-            )
-        )
-    return dict(
-        n_particles=system.getNumParticles(),
-        n_constraints=system.getNumConstraints(),
-        periodic=periodic,
-        default_box=box,
-        nonbonded=nonbonded,
-        provider_force_types=force_types,
+    return convert(
+        source,
+        to_form="openmm.Context",
+        selection=selection,
+        syntax=syntax,
+        structure_indices=structure_indices,
+        platform=platform,
+        **context_defaults(source),
     )
 
 
@@ -312,6 +263,14 @@ def make_recipe(molecular_system, structure_indices, engine):
     import numpy as np
     import openmm
 
+    from molsysmt._recorda import captures_outputs, record_execution
+    from molsysmt.third_party.openmm._system_identity import system_sha256
+    from molsysmt.third_party.openmm._system_inspection import (
+        inspect_system,
+        nonbonded_settings_nm,
+        supplied_system,
+    )
+
     source_forms = forms(molecular_system)
     parameterized = PARAMETERIZED.intersection(source_forms)
     if parameterized:
@@ -323,12 +282,7 @@ def make_recipe(molecular_system, structure_indices, engine):
             raise NotImplementedMethodError(
                 method="composite parameterized model inspection", caller=caller
             )
-        if source_forms[0] == "openmm.Context":
-            system = molecular_system.getSystem()
-        elif source_forms[0] == "openmm.Simulation":
-            system = molecular_system.context.getSystem()
-        else:
-            system = molecular_system
+        system = supplied_system(molecular_system, source_forms[0])
         controls, resources, consumed = {}, [], []
         source_frames = []
         provenance = "provided_parameterized_model"
@@ -385,4 +339,22 @@ def make_recipe(molecular_system, structure_indices, engine):
             schema="molsysmt.scientific_attribution@1", target=caller, items=items
         ),
     )
+    if captures_outputs():
+        effective = result["effective"]
+        forces = effective["nonbonded"]
+        record_execution(
+            "model_recipe",
+            provenance=provenance,
+            source_structure_indices=result["source_structure_indices"].tolist(),
+            control_origins={key: entry["origin"] for key, entry in controls.items()},
+            resources=resources,
+            openmm_version=openmm.__version__,
+            system_sha256=system_sha256(system),
+            n_particles=effective["n_particles"],
+            n_constraints=effective["n_constraints"],
+            periodic=effective["periodic"],
+            n_nonbonded_forces=len(forces),
+            nonbonded=nonbonded_settings_nm(forces[:8]),
+            n_omitted_nonbonded_forces=max(0, len(forces) - 8),
+        )
     return result

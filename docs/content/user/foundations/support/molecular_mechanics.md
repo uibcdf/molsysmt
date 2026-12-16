@@ -3,6 +3,14 @@
 
 MolSysMT standardizes molecular mechanics forcefields, implicit solvent models, non-bonded interaction parameters, and constraint options across simulation engines.
 
+An OpenMM System declares particles, constraints and force definitions.
+The active Context carries the current positions, box and global parameters.
+Two measurements with identical System XML can therefore give different
+results. A change to a force definition can also leave an existing Context
+using its previous parameters. Keep the model and the state used for the
+measurement together. The {ref}`Recorda example <Cookbook_Permuting_Export_Order>`
+shows how to compare the available evidence.
+
 Fixed-environment minimization uses a verified physical model and an explicit
 mobile atom selection. A harmonic restraint contributes a potential energy
 term and permits displacement. Zero mass holds a particle fixed for the

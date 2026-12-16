@@ -281,3 +281,24 @@ def test_decomposition_refuses_a_context_with_unassigned_live_energy():
     assert puw.get_value(
         msm.molecular_mechanics.get_potential_energy(context), to_unit="kJ/mol"
     ) == pytest.approx(2)
+
+
+def test_live_subset_requires_a_separately_parameterized_subsystem():
+    import molsysmt as msm
+    from molsysmt._private.smonitor import NotImplementedMethodError
+
+    mm = pytest.importorskip("openmm")
+    from openmm import app
+
+    simulation = app.Simulation(
+        app.Topology(),
+        _two_particles(mm),
+        mm.VerletIntegrator(0.001),
+        mm.Platform.getPlatformByName("Reference"),
+    )
+    simulation.context.setPositions([[0, 0, 0], [0.25, 0, 0]])
+    for source in (simulation, simulation.context):
+        with pytest.raises(
+            NotImplementedMethodError, match="separately parameterized subsystem"
+        ):
+            msm.molecular_mechanics.get_potential_energy(source, selection=[0])

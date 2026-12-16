@@ -1224,11 +1224,19 @@ This MolSysMT guide owns the capabilities and use of the MolSysMT tools addon.
 
 ## Inspecting mechanical resources and calculating energy
 
-Five queries and a minimizer are available under `tools.molecular_mechanics`. Resource lookup keeps
+Six queries and a minimizer are available under `tools.molecular_mechanics`. Resource lookup keeps
 its explicit inputs and works before loading a system. Degree counting and energy read
 the current primary through the same serialized reader as the other scientific
 queries. These queries do not change the scene, adopt an OpenMM object or add an
 `update_view` control.
+
+The five model queries forward `return_recorda=True`. Unpack
+`result, operation` and inspect `operation.operations[0]["outputs"]`
+when output capture is enabled. For example, compare `model_recipe`
+and `degrees_of_freedom` by System digest. For `potential_energy` and
+`force_model`, compare the positions and platform too. Force selections
+filter the complete model's results. An energy selection can construct a
+different subsystem. See {ref}`Cookbook_Permuting_Export_Order`.
 
 ```python
 import molsysviewer as msv
