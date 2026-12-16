@@ -353,6 +353,13 @@ for withholding a result. Full charge vectors and atom maps stay in the
 native report and H5MSM. The [reopen control](../tests/native/test_mechanical_parameter_sets.py)
 matches an initial capture and a stale retrieval through the binding digest.
 
+The seven mapped AMBER operations live in `molsysmt.third_party.openmm.amber`.
+Both public paths share the original `molecular_mechanics` capture profile
+and `molsysmt.molecular_mechanics.<operation>` identities. Preserve one
+capture boundary per call. The [import tests](../tests/third_party/openmm/test_amber_namespace.py)
+also reopen a rejected request through each path and check for duplicate
+records.
+
 For mapped AMBER models, `amber_import` records effective profile settings
 and model, carrier, topology and map identities. `amber_inheritance`
 summarizes checked terms and differences by kind. `amber_partner_derivation`

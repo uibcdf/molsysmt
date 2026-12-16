@@ -298,8 +298,8 @@ def test_partner_files_maps_inheritance_and_recorda(amber_pair, tmp_path):
     before = openmm.XmlSerializer.serialize(parent["system"])
     original = Path(parent["source_filename"]).read_bytes()
     target = tmp_path / "partners"
-    mm = msm.molecular_mechanics
-    result, view = mm.derive_amber_partner_models(
+    amber = msm.third_party.openmm.amber
+    result, view = amber.derive_amber_partner_models(
         carrier,
         parent,
         axes[1][::-1],
@@ -311,6 +311,11 @@ def test_partner_files_maps_inheritance_and_recorda(amber_pair, tmp_path):
     assert openmm.XmlSerializer.serialize(parent["system"]) == before
     assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
     report = result["report"]
+    assert (
+        view.operations[0]["name"]
+        == "molsysmt.molecular_mechanics.derive_amber_partner_models"
+    )
+    assert report["schema"] == "molsysmt.amber_partner_derivation@1"
     facts = view.operations[0]["outputs"]["amber_partner_derivation"]
     assert facts["source_system_sha256"] == parent["report"]["system_sha256"]
     assert facts["partner_atom_map_sha256"] == report["partner_atom_map_sha256"]
@@ -334,13 +339,15 @@ def test_partner_files_maps_inheritance_and_recorda(amber_pair, tmp_path):
         np.testing.assert_array_equal(
             partner["atom_map"]["source_to_output_atom_indices"], inverse
         )
-        assert mm.compare_amber_parameter_inheritance(parent, partner) == check
+        assert amber.compare_amber_parameter_inheritance(parent, partner) == check
         assert check["inherited"] and not check["differences"]
         assert check["checked"]["bonded_terms"]["improper"] == 12
         assert check["checked"]["n_scaled_14"] == 141
         assert check["checked"]["n_accessible_lj_pairs"] == 1581
     with pytest.raises(msm.ArgumentError, match="new directory"):
-        mm.derive_amber_partner_models(carrier, parent, *axes, output_directory=target)
+        amber.derive_amber_partner_models(
+            carrier, parent, *axes, output_directory=target
+        )
     assert len(list(target.iterdir())) == 2
 
 
@@ -399,15 +406,19 @@ def test_polar_profile_is_detached_and_round_trips(amber_pair, tmp_path):
     import recorda
 
     carrier, parent, axes = amber_pair
-    mm = msm.molecular_mechanics
-    partner = mm.derive_amber_partner_models(
+    amber = msm.third_party.openmm.amber
+    partner = amber.derive_amber_partner_models(
         carrier, parent, *axes, output_directory=tmp_path / "pair"
     )["models"][0]
     before = openmm.XmlSerializer.serialize(parent["system"])
     original = deepcopy(parent["report"])
-    polar, view = mm.get_amber_polar_model(parent, return_recorda=True)
-    child = mm.get_amber_polar_model(partner)
+    polar, view = amber.get_amber_polar_model(parent, return_recorda=True)
+    child = amber.get_amber_polar_model(partner)
     report = polar["report"]
+    assert (
+        view.operations[0]["name"]
+        == "molsysmt.molecular_mechanics.get_amber_polar_model"
+    )
     assert report["schema"] == "molsysmt.amber_obc2_polar_model@1"
     assert (
         report["source_system_sha256"]
@@ -424,14 +435,14 @@ def test_polar_profile_is_detached_and_round_trips(amber_pair, tmp_path):
         view.operations[0]["outputs"]["amber_polar_model"]["system_sha256"]
         == report["system_sha256"]
     )
-    assert mm.compare_amber_parameter_inheritance(polar, child)["inherited"]
+    assert amber.compare_amber_parameter_inheritance(polar, child)["inherited"]
     with pytest.raises(msm.StructuralInconsistencyError, match="same OBC2 surface"):
-        mm.compare_amber_parameter_inheritance(parent, child)
+        amber.compare_amber_parameter_inheritance(parent, child)
     with pytest.raises(msm.ArgumentError):
-        mm.get_amber_polar_model(polar)
+        amber.get_amber_polar_model(polar)
     report["schema"] = original["schema"]
     with pytest.raises(msm.StructuralInconsistencyError, match="solvent profile"):
-        mm.compare_amber_parameter_inheritance(polar, partner)
+        amber.compare_amber_parameter_inheritance(polar, partner)
     polar["atom_map"]["output_to_source_atom_indices"][0] = -1
     report["effective"]["gb_charge_e"][0] = 999
     np.testing.assert_array_equal(
@@ -473,8 +484,12 @@ def test_amber_recorda_binds_files_maps_and_negative_outcome(dry_amber, tmp_path
     import recorda
 
     path, carrier, mapping, parameters = dry_amber
-    mm = msm.molecular_mechanics
-    parent, view = mm.import_amber_model(carrier, path, mapping, return_recorda=True)
+    amber = msm.third_party.openmm.amber
+    parent, view = amber.import_amber_model(carrier, path, mapping, return_recorda=True)
+    assert (
+        view.operations[0]["name"] == "molsysmt.molecular_mechanics.import_amber_model"
+    )
+    assert parent["report"]["schema"] == "molsysmt.amber_obc2_ace_model@1"
     assert view.journal_path.parent == tmp_path / "journals"
     facts = recorda.inspect_operation(view.journal_path, view.operation_id).operations[
         0
@@ -485,13 +500,18 @@ def test_amber_recorda_binds_files_maps_and_negative_outcome(dry_amber, tmp_path
     parameters.atoms[0].charge += 0.2
     other = tmp_path / "changed.prmtop"
     parameters.save(str(other))
-    changed = mm.import_amber_model(carrier, other, mapping)
-    check, view = mm.compare_amber_parameter_inheritance(
+    changed = amber.import_amber_model(carrier, other, mapping)
+    check, view = amber.compare_amber_parameter_inheritance(
         parent, changed, return_recorda=True
     )
     facts = recorda.inspect_operation(view.journal_path, view.operation_id).operations[
         0
     ]["outputs"]["amber_inheritance"]
+    assert (
+        view.operations[0]["name"]
+        == "molsysmt.molecular_mechanics.compare_amber_parameter_inheritance"
+    )
+    assert check["schema"] == "molsysmt.amber_parameter_inheritance@1"
     assert not check["inherited"] and not facts["inherited"]
     assert facts["differences_by_kind"]["particle_parameters"] == 1
     assert facts["partner_topology_sha256"] == changed["report"]["topology_sha256"]
@@ -650,8 +670,8 @@ def test_export_decoded_amber_partners_in_particle_order(amber_pair, tmp_path):
     import recorda
 
     carrier, model, axis = amber_pair
-    mm = msm.molecular_mechanics
-    partners = mm.derive_amber_partner_models(
+    amber = msm.third_party.openmm.amber
+    partners = amber.derive_amber_partner_models(
         carrier, model, axis[0], axis[1], output_directory=tmp_path / "partners"
     )["models"]
     original = np.linspace(-1.278912345, 2.6171234567, 9 * axis.size).reshape(
@@ -663,11 +683,16 @@ def test_export_decoded_amber_partners_in_particle_order(amber_pair, tmp_path):
         zip([model, *partners], [axis.ravel(), *axis], strict=True)
     ):
         target = tmp_path / f"role{i}.inpcrd"
-        out, view = mm.export_amber_coordinates(
+        out, view = amber.export_amber_coordinates(
             carrier, m, target, structure_index=2, return_recorda=True
         )
         report = out["report"]
         json.dumps(report, allow_nan=False)
+        assert (
+            view.operations[0]["name"]
+            == "molsysmt.molecular_mechanics.export_amber_coordinates"
+        )
+        assert report["schema"] == "molsysmt.amber_coordinates@1"
         observed = msm.pyunitwizard.get_value(out["coordinates"], to_unit="nm")
         assert observed.shape == (1, len(indices), 3)
         expected = original[2:3, indices]
@@ -702,15 +727,15 @@ def test_export_decoded_amber_partners_in_particle_order(amber_pair, tmp_path):
         original,
     )
     with pytest.raises(msm.StructuralInconsistencyError, match="scope"):
-        mm.export_amber_coordinates(
+        amber.export_amber_coordinates(
             carrier, model, tmp_path / "outside.inpcrd", structure_index=1
         )
     with pytest.raises(msm.StructuralInconsistencyError, match="complete AMBER"):
         single = msm.extract(carrier, structure_indices=[0])
-        partner = mm.import_amber_model(
+        partner = amber.import_amber_model(
             single, partners[0]["source_filename"], partners[0]["atom_map"]
         )
-        mm.potential_energy_minimization(
+        msm.molecular_mechanics.potential_energy_minimization(
             single, prepared_model=partner, mobile_selection=axis[0], max_iterations=1
         )
 
@@ -787,7 +812,7 @@ def test_inpcrd_atomic_publication_and_readback_guard(dry_amber, tmp_path, monke
     import importlib
 
     writer = importlib.import_module(
-        "molsysmt.molecular_mechanics.export_amber_coordinates"
+        "molsysmt.third_party.openmm.amber.export_amber_coordinates"
     )
     carrier, model = _one_amber_pose(dry_amber)
     dest = tmp_path / "result.inpcrd"

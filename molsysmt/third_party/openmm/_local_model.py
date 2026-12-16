@@ -39,12 +39,13 @@ def prepare_local_model(source, model, mobile, coordinates, *, method, inputs, c
     """Resolve the producer once, before entering the common optimizer."""
     from openmm import unit
 
-    from molsysmt.molecular_mechanics._amber_parameter_inheritance import (
+    from molsysmt.third_party.openmm import build_system_with_fixed_particles
+
+    from .amber._amber_parameter_inheritance import (
         POLAR_PROFILE,
         PROFILE,
     )
-    from molsysmt.molecular_mechanics._amber_solvation import SCHEMA as SOLVATED
-    from molsysmt.third_party.openmm import build_system_with_fixed_particles
+    from .amber._amber_solvation import SCHEMA as SOLVATED
 
     metadata = model.get("report")
     schema = metadata.get("schema") if isinstance(metadata, dict) else None
@@ -77,7 +78,7 @@ def prepare_local_model(source, model, mobile, coordinates, *, method, inputs, c
         )
         system_digest = relaxation["initial_system_sha256"]
     elif imported:
-        from molsysmt.molecular_mechanics._amber_parameter_identity import (
+        from .amber._amber_parameter_identity import (
             verified_amber_frame,
         )
 

@@ -7,3 +7,16 @@ from .build_parameterized_system import build_parameterized_system
 from .build_system_with_fixed_particles import build_system_with_fixed_particles
 from .verify_parameterized_system import verify_parameterized_system
 # isort: on
+
+
+def __getattr__(name):
+    """Keep AMBER implementation imports out of the XML and platform paths."""
+    if name == "amber":
+        from importlib import import_module
+
+        return import_module(f"{__name__}.amber")
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__():
+    return sorted(set(globals()) | {"amber"})

@@ -462,8 +462,8 @@ compiled settings without a Context, records origins and refuses unsupported
 requests. It does not add independent dielectric/screening tuning. Supplied
 parameterized models retain unknown construction provenance.
 
-For dry AMBER files with known particle correspondence, use the mapped
-OBC2/ACE import. This operation takes the particle parameters from the
+For dry AMBER files with known particle correspondence, use
+{func}`molsysmt.third_party.openmm.amber.import_amber_model`. This operation takes the particle parameters from the
 `.prmtop` and checks mapped identity and connectivity against the state
 assigned to the carrier structures. It returns an engine model with an
 effective-parameter report. The inheritance comparison checks the compiled
@@ -471,17 +471,17 @@ particle and nonbonded terms and the ordered bonded definitions retained by
 each partner. See {ref}`Mapped AMBER import <Tutorial_Import_Amber_Model>`.
 
 A dry complex can supply two partner parameter files through
-{func}`molsysmt.molecular_mechanics.derive_amber_partner_models`.
+{func}`molsysmt.third_party.openmm.amber.derive_amber_partner_models`.
 Each model has its own carrier-to-particle map. The independent
-{func}`molsysmt.molecular_mechanics.get_amber_polar_model` result
+{func}`molsysmt.third_party.openmm.amber.get_amber_polar_model` result
 keeps this correspondence and removes the ACE surface energy. Retain
 the AMBER files and the effective model reports alongside the carrier.
 H5MSM stores the molecular data used for the evaluation.
 
-{func}`molsysmt.molecular_mechanics.build_solvated_amber_model` creates a
+{func}`molsysmt.third_party.openmm.amber.build_solvated_amber_model` creates a
 separate periodic OpenMM System with explicit water. The dry carrier,
 dry import and solvated model have distinct roles. Keep all three for
-{func}`molsysmt.molecular_mechanics.verify_solvated_amber_model`. Its
+{func}`molsysmt.third_party.openmm.amber.verify_solvated_amber_model`. Its
 verification covers the initial box and the inherited solute parameters.
 The coordinates and atom table alone cannot certify that inheritance.
 See {ref}`the explicit profile <Tutorial_Build_Solvated_Amber_Model>`.
@@ -494,7 +494,7 @@ the original periodic System unchanged.
 
 One imported OBC2/ACE model can receive multiple poses. A full particle
 bijection supports L-BFGS on a single native structure. A partner may
-cover fewer atoms for {func}`molsysmt.molecular_mechanics.export_amber_coordinates`.
+cover fewer atoms for {func}`molsysmt.third_party.openmm.amber.export_amber_coordinates`.
 That operation returns the coordinates decoded from the new file in
 particle order. Save the map with the file to recover carrier indices.
 

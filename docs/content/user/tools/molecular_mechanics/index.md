@@ -6,6 +6,9 @@ MolSysMT provides a unified Pythonic interface for molecular mechanics operation
 Native particle charge checks and pair inspection can run directly on stored parameters. Energy and force calculations use simulation engines such as **OpenMM**. Verify that the selected adapter supports your model before executing a calculation.
 :::
 
+For AMBER files with a known particle map, see
+{ref}`mapped models in the OpenMM bridge <Tutorial_Import_Amber_Model>`.
+
 |      |      |
 | :--- | :--- |
 | [Get degrees of freedom](get_degrees_of_freedom.ipynb) | Calculating mechanical degrees of freedom for parameterized systems |

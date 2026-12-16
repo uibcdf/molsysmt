@@ -3,6 +3,10 @@
 API Molecular Mechanics
 =======================
 
+For mapped AMBER models use :doc:`the OpenMM bridge <../third_party/openmm/api_openmm>`.
+The seven AMBER names below refer to the same functions. Energy queries,
+forces and minimization remain in ``molsysmt.molecular_mechanics``.
+
 .. currentmodule:: molsysmt.molecular_mechanics
 
 .. autosummary::

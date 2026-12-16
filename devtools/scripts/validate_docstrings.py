@@ -224,6 +224,7 @@ def validate() -> int:
         "molsysmt.form": msm.form,
         "molsysmt.third_party": msm.third_party,
         "molsysmt.third_party.openmm": msm.third_party.openmm,
+        "molsysmt.third_party.openmm.amber": msm.third_party.openmm.amber,
         "molsysmt.third_party.openmm.forces": msm.third_party.openmm.forces,
         "molsysmt.third_party.openmm.platforms": msm.third_party.openmm.platforms,
         "molsysmt.third_party.openmm.reporters": msm.third_party.openmm.reporters,

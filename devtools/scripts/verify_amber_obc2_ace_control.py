@@ -1,4 +1,4 @@
-"""Reproduce the supplied four-frame AMBER control with MolSysMT's public importer."""
+"""Reproduce the supplied four-structure AMBER control with MolSysMT's public importer."""
 
 import argparse
 import hashlib
@@ -95,7 +95,7 @@ def verify_partners_and_polar(carrier, imported, coords, reference, platform):
     """Rebuild partners and check the full Reference rows, including the polar split."""
     from tempfile import TemporaryDirectory
 
-    mechanics = msm.molecular_mechanics
+    amber = msm.third_party.openmm.amber
     partners = ("receptor", "ligand")
     axes = [
         imported[role]["atom_map"]["output_to_source_atom_indices"] for role in partners
@@ -103,16 +103,14 @@ def verify_partners_and_polar(carrier, imported, coords, reference, platform):
     rows = []
     largest = 0.0
     with TemporaryDirectory() as tmp:
-        derived = mechanics.derive_amber_partner_models(
+        derived = amber.derive_amber_partner_models(
             carrier, imported["complex"], *axes, output_directory=Path(tmp) / "partners"
         )
         models = dict(
             complex=imported["complex"],
             **dict(zip(partners, derived["models"], strict=True)),
         )
-        polar = {
-            role: mechanics.get_amber_polar_model(row) for role, row in models.items()
-        }
+        polar = {role: amber.get_amber_polar_model(row) for role, row in models.items()}
         for role, row in models.items():
             original = imported[role]["report"]
             companion = polar[role]["report"]
@@ -145,7 +143,7 @@ def verify_partners_and_polar(carrier, imported, coords, reference, platform):
                         imported[role]["atom_map"][direction],
                     )
             if role != "complex":
-                assert mechanics.compare_amber_parameter_inheritance(
+                assert amber.compare_amber_parameter_inheritance(
                     polar["complex"], polar[role]
                 )["inherited"]
             combined = _series_energies(row, coords, platform)
@@ -177,6 +175,7 @@ def verify_partners_and_polar(carrier, imported, coords, reference, platform):
 
 
 def main(topologies, series, output):
+    amber = msm.third_party.openmm.amber
     carrier = series / "series.h5msm"
     preparation = json.loads((series / "preparation.json").read_text())
     reference = json.loads((series / "reference-frames.json").read_text())
@@ -218,7 +217,7 @@ def main(topologies, series, output):
             == reference["topology_sha256"][role]
             == preparation["input_sha256"][role]
         )
-        row = msm.molecular_mechanics.import_amber_model(
+        row = amber.import_amber_model(
             carrier,
             path,
             preparation["atom_maps"][role],
@@ -303,16 +302,19 @@ def main(topologies, series, output):
     independent = verify_improper_controls(topologies, preparation["atom_maps"])
     inheritance = {}
     for role, oracle in independent.items():
-        compare = msm.molecular_mechanics.compare_amber_parameter_inheritance
-        positive = compare(imported["complex"], imported[role])
+        positive = amber.compare_amber_parameter_inheritance(
+            imported["complex"], imported[role]
+        )
         assert positive["inherited"]
-        original = msm.molecular_mechanics.import_amber_model(
+        original = amber.import_amber_model(
             carrier,
             topologies / "negative" / f"{role}.prmtop",
             preparation["atom_maps"][role],
             structure_indices=structure_indices,
         )
-        negative = compare(imported["complex"], original)
+        negative = amber.compare_amber_parameter_inheritance(
+            imported["complex"], original
+        )
         assert not negative["inherited"]
         observed = set()
         for difference in negative["differences"]:

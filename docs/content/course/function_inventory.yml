@@ -76,17 +76,47 @@ molsysmt.molecular_mechanics.get_engine_forcefield:
   summary: "Returns independent engine resource metadata, distinct from the requested physical model and actual engine parameterization."
   doc_ref: "{func}`molsysmt.molecular_mechanics.get_engine_forcefield`"
 
-molsysmt.molecular_mechanics.import_amber_model:
-  name: "msm.molecular_mechanics.import_amber_model"
+molsysmt.third_party.openmm.amber.import_amber_model:
+  name: "msm.third_party.openmm.amber.import_amber_model"
   first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"
   summary: "Receives a dry AMBER parameter file, checks its declared particle map and reports the compiled OBC2/ACE settings."
-  doc_ref: "{func}`molsysmt.molecular_mechanics.import_amber_model`"
+  doc_ref: "{func}`molsysmt.third_party.openmm.amber.import_amber_model`"
 
-molsysmt.molecular_mechanics.compare_amber_parameter_inheritance:
-  name: "msm.molecular_mechanics.compare_amber_parameter_inheritance"
+molsysmt.third_party.openmm.amber.compare_amber_parameter_inheritance:
+  name: "msm.third_party.openmm.amber.compare_amber_parameter_inheritance"
   first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"
   summary: "Compares parameters of a mapped AMBER partner and the corresponding population in its reference model."
-  doc_ref: "{func}`molsysmt.molecular_mechanics.compare_amber_parameter_inheritance`"
+  doc_ref: "{func}`molsysmt.third_party.openmm.amber.compare_amber_parameter_inheritance`"
+
+molsysmt.third_party.openmm.amber.derive_amber_partner_models:
+  name: "msm.third_party.openmm.amber.derive_amber_partner_models"
+  first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"
+  summary: "Derives two AMBER partners and checks the parameters inherited from the complex."
+  doc_ref: "{func}`molsysmt.third_party.openmm.amber.derive_amber_partner_models`"
+
+molsysmt.third_party.openmm.amber.get_amber_polar_model:
+  name: "msm.third_party.openmm.amber.get_amber_polar_model"
+  first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"
+  summary: "Removes the ACE term in a copy to isolate polar GB at the same positions."
+  doc_ref: "{func}`molsysmt.third_party.openmm.amber.get_amber_polar_model`"
+
+molsysmt.third_party.openmm.amber.export_amber_coordinates:
+  name: "msm.third_party.openmm.amber.export_amber_coordinates"
+  first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"
+  summary: "Writes and reads back one pose in verified AMBER particle order."
+  doc_ref: "{func}`molsysmt.third_party.openmm.amber.export_amber_coordinates`"
+
+molsysmt.third_party.openmm.amber.build_solvated_amber_model:
+  name: "msm.third_party.openmm.amber.build_solvated_amber_model"
+  first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"
+  summary: "Builds a periodic OpenMM system with a mapped solute and explicit water."
+  doc_ref: "{func}`molsysmt.third_party.openmm.amber.build_solvated_amber_model`"
+
+molsysmt.third_party.openmm.amber.verify_solvated_amber_model:
+  name: "msm.third_party.openmm.amber.verify_solvated_amber_model"
+  first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"
+  summary: "Checks the initial box and solute parameters against the original dry model."
+  doc_ref: "{func}`molsysmt.third_party.openmm.amber.verify_solvated_amber_model`"
 
 molsysmt.molecular_dynamics.run_steps:
   name: "msm.molecular_dynamics.run_steps"

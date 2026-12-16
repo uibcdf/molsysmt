@@ -528,7 +528,7 @@ xyz = msm.pyunitwizard.get_value(
 for partner in derived["models"]:
     particles = partner["atom_map"]["output_to_source_atom_indices"]
     positions_nm = xyz[:, particles, :]
-    companion = msm.molecular_mechanics.get_amber_polar_model(partner)
+    companion = msm.third_party.openmm.amber.get_amber_polar_model(partner)
     assert positions_nm.shape[1] == companion["system"].getNumParticles()
     assert (particles == companion["atom_map"]["output_to_source_atom_indices"]).all()
 ```
@@ -544,7 +544,7 @@ native = msm.h5msm.read(str(carrier))
 directory = Path("amber-poses")
 directory.mkdir()
 exports = {
-    role: msm.molecular_mechanics.export_amber_coordinates(
+    role: msm.third_party.openmm.amber.export_amber_coordinates(
         native, model, directory / f"{role}.inpcrd", structure_index=order[0],
     )
     for role, model in models.items()
@@ -575,7 +575,7 @@ different atom order.
 ```python
 import numpy as np
 
-check = msm.molecular_mechanics.verify_solvated_amber_model(molsys, dry, periodic)
+check = msm.third_party.openmm.amber.verify_solvated_amber_model(molsys, dry, periodic)
 if check["status"] != "verified":
     raise ValueError(check["reason"])
 

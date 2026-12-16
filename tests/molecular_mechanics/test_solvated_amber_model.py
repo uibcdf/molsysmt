@@ -12,7 +12,7 @@ import molsysmt as msm
 mm = pytest.importorskip("openmm")
 pmd = pytest.importorskip("parmed")
 unit = mm.unit
-mc = msm.molecular_mechanics
+amber = msm.third_party.openmm.amber
 puw = msm.pyunitwizard
 
 
@@ -49,7 +49,9 @@ def _fixture(directory, charge, *, standard=True):
         source_to_output_atom_indices=order,
         output_to_source_atom_indices=np.argsort(order),
     )
-    return source, mc.import_amber_model(source, path, atom_map, structure_indices=[1])
+    return source, amber.import_amber_model(
+        source, path, atom_map, structure_indices=[1]
+    )
 
 
 def _force(system, kind):
@@ -62,7 +64,7 @@ def _sha(system):
 
 
 def _build(source, parent, **kwargs):
-    return mc.build_solvated_amber_model(
+    return amber.build_solvated_amber_model(
         source,
         parent,
         structure_index=1,
@@ -83,6 +85,11 @@ def test_mapped_constrained_complex_and_solvation_receipts(tmp_path):
     model, record = _build(source, parent, n_anions=1, return_recorda=True)
     assert recorda.inspect_operation(record.journal_path, record.operation_id) == record
     report = model["report"]
+    assert (
+        record.operations[0]["name"]
+        == "molsysmt.molecular_mechanics.build_solvated_amber_model"
+    )
+    assert report["schema"] == "molsysmt.solvated_amber_model@1"
     assert (
         record.operations[0]["outputs"]["solvated_amber_model"]["system_sha256"]
         == report["system_sha256"]
@@ -182,9 +189,14 @@ def test_mapped_constrained_complex_and_solvation_receipts(tmp_path):
         .value_in_unit(unit.kilojoule_per_mole)
     )
     del context
-    verified, check = mc.verify_solvated_amber_model(
+    verified, check = amber.verify_solvated_amber_model(
         source, parent, model, return_recorda=True
     )
+    assert (
+        check.operations[0]["name"]
+        == "molsysmt.molecular_mechanics.verify_solvated_amber_model"
+    )
+    assert verified["schema"] == "molsysmt.solvated_amber_verification@1"
     assert verified["status"] == "verified"
     assert verified["inheritance"]["n_ordered_torsions"] > 0
     assert recorda.inspect_operation(check.journal_path, check.operation_id) == check
@@ -196,7 +208,9 @@ def test_mapped_constrained_complex_and_solvation_receipts(tmp_path):
 def test_changes_cannot_be_hidden_by_refreshing_the_system_digest(tmp_path):
     source, parent = _fixture(tmp_path, 0.0)
     wet = _build(source, parent)
-    assert mc.verify_solvated_amber_model(source, parent, wet)["status"] == "verified"
+    assert (
+        amber.verify_solvated_amber_model(source, parent, wet)["status"] == "verified"
+    )
     assert wet["report"]["effective"]["n_anions"] == 0
     for change in (
         "exception",
@@ -229,7 +243,7 @@ def test_changes_cannot_be_hidden_by_refreshing_the_system_digest(tmp_path):
             "system": system,
             "report": {**wet["report"], "system_sha256": _sha(system)},
         }
-        check = mc.verify_solvated_amber_model(source, parent, edited)
+        check = amber.verify_solvated_amber_model(source, parent, edited)
         assert (
             check["status"] == "mismatch" and "system_sha256" in check["changed_fields"]
         )
@@ -238,49 +252,57 @@ def test_changes_cannot_be_hidden_by_refreshing_the_system_digest(tmp_path):
 def test_scope_chemistry_geometry_and_stale_maps(tmp_path):
     source, parent = _fixture(tmp_path, 1.0)
     model = _build(source, parent)
-    assert mc.verify_solvated_amber_model(source, parent, {})["status"] == "unevaluated"
+    assert (
+        amber.verify_solvated_amber_model(source, parent, {})["status"] == "unevaluated"
+    )
     stale = deepcopy(model["atom_map"])
     stale["source_to_output_atom_indices"][[1, 2]] = stale[
         "source_to_output_atom_indices"
     ][[2, 1]]
     assert (
-        mc.verify_solvated_amber_model(source, parent, dict(model, atom_map=stale))[
+        amber.verify_solvated_amber_model(source, parent, dict(model, atom_map=stale))[
             "status"
         ]
         == "mismatch"
     )
     stale = deepcopy(model["atom_map"])
     stale["generated_output_atom_indices"][0] = 0
-    check = mc.verify_solvated_amber_model(source, parent, dict(model, atom_map=stale))
+    check = amber.verify_solvated_amber_model(
+        source, parent, dict(model, atom_map=stale)
+    )
     assert (check["status"], check["reason"]) == ("mismatch", "changed_atom_map")
     unboxed = msm.copy(model["molecular_system"])
     unboxed.structures.box = None
-    check = mc.verify_solvated_amber_model(
+    check = amber.verify_solvated_amber_model(
         source, parent, dict(model, molecular_system=unboxed)
     )
     assert (check["status"], check["reason"]) == ("mismatch", "missing_box")
     report = deepcopy(model["report"])
     report["request"]["random_seed"] = 5
     assert (
-        mc.verify_solvated_amber_model(source, parent, dict(model, report=report))[
+        amber.verify_solvated_amber_model(source, parent, dict(model, report=report))[
             "status"
         ]
         == "mismatch"
     )
     old = source.topology.groups.at[0, "group_id"]
     source.topology.groups.at[0, "group_id"] = "edited"
-    assert mc.verify_solvated_amber_model(source, parent, model)["status"] == "mismatch"
+    assert (
+        amber.verify_solvated_amber_model(source, parent, model)["status"] == "mismatch"
+    )
     source.topology.groups.at[0, "group_id"] = old
     saved = source.structures.coordinates.copy()
     source.structures.coordinates = saved + puw.quantity(0.1, "nm")
-    assert mc.verify_solvated_amber_model(source, parent, model)["status"] == "mismatch"
+    assert (
+        amber.verify_solvated_amber_model(source, parent, model)["status"] == "mismatch"
+    )
     source.structures.coordinates = saved
     wet = model["molecular_system"]
     xyz = puw.get_value(wet.structures.coordinates).copy()
     xyz[0, -1, 0] += 0.01
     wet.structures.coordinates = puw.quantity(xyz, "nm")
     assert (
-        mc.verify_solvated_amber_model(
+        amber.verify_solvated_amber_model(
             source, parent, dict(model, coordinates=wet.structures.coordinates)
         )["status"]
         == "mismatch"
@@ -307,11 +329,13 @@ def test_reject_before_native_placement(tmp_path, monkeypatch):
         {"structure_index": True},
     ):
         with pytest.raises(msm.ArgumentError):
-            mc.build_solvated_amber_model(
+            amber.build_solvated_amber_model(
                 source, parent, **{"structure_index": 1, "random_seed": 732, **kwargs}
             )
     with pytest.raises(msm.StructuralInconsistencyError):
-        mc.build_solvated_amber_model(source, parent, structure_index=0, random_seed=0)
+        amber.build_solvated_amber_model(
+            source, parent, structure_index=0, random_seed=0
+        )
     source, parent = _fixture(tmp_path / "tabulated", 0.0, standard=False)
     with pytest.raises(msm.ArgumentError, match="standard AMBER"):
         _build(source, parent)

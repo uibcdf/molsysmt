@@ -245,6 +245,10 @@ validation or the deferred platform matrix.
    verified the [initial boxes](#verifying-the-periodic-amber-model).
    The [one-iteration provider controls](#bounded-solvent-relaxation)
    now pass on both. Keep consumer protocol decisions with BindingMT.
+   Use the [mapped AMBER bridge](#mapped-amber-operations-in-openmm) for
+   new code. Check remaining engine-specific edits for mechanical data
+   loss before extending parameter conversion. Keep the current imports
+   available to consumers during that work.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -606,9 +610,9 @@ specific versions.
 | Report schema | Source of positions | Atom correspondence | Verification boundary |
 | --- | --- | --- | --- |
 | [`openmm_parameterization@1`](../molsysmt/third_party/openmm/build_parameterized_system.py) | Selected prepared structure and exported coordinates | `report.atom_map` maps prepared atoms to particles. Optional `report.source_atom_map` composes earlier edits. | [`verify_parameterized_system`](../molsysmt/third_party/openmm/verify_parameterized_system.py) checks the immediate source and compiled model. The upstream map needs separate evidence. |
-| [`amber_obc2_ace_model@1`](../molsysmt/molecular_mechanics/import_amber_model.py) | The dry carrier supplies a pose in the imported scope when needed. | Top-level `atom_map` maps carrier atoms to particles. A partner can omit carrier atoms. | Re-read the original topology and compare labels, graph, state, parameters and System. A complete bijection is required for dry local minimization. |
-| [`amber_obc2_polar_model@1`](../molsysmt/molecular_mechanics/get_amber_polar_model.py) | Same pose source as the dry parent | Detached carrier map | Check the parent and modified System identities and the removal of the surface term. Do not infer support for dry minimization from matching keys. |
-| [`solvated_amber_model@1`](../molsysmt/molecular_mechanics/_amber_solvation.py) | Initial periodic MolSys in particle order | Top-level `atom_map` maps **dry** atoms to particles. Water and ion particles have reverse index −1. | [`verify_solvated_amber_model`](../molsysmt/molecular_mechanics/verify_solvated_amber_model.py) needs both dry inputs, the original file and the initial periodic result. The construction record covers only the initial positions. |
+| [`amber_obc2_ace_model@1`](../molsysmt/third_party/openmm/amber/import_amber_model.py) | The dry carrier supplies a pose in the imported scope when needed. | Top-level `atom_map` maps carrier atoms to particles. A partner can omit carrier atoms. | Re-read the original topology and compare labels, graph, state, parameters and System. A complete bijection is required for dry local minimization. |
+| [`amber_obc2_polar_model@1`](../molsysmt/third_party/openmm/amber/get_amber_polar_model.py) | Same pose source as the dry parent | Detached carrier map | Check the parent and modified System identities and the removal of the surface term. Do not infer support for dry minimization from matching keys. |
+| [`solvated_amber_model@1`](../molsysmt/third_party/openmm/amber/_amber_solvation.py) | Initial periodic MolSys in particle order | Top-level `atom_map` maps **dry** atoms to particles. Water and ion particles have reverse index −1. | [`verify_solvated_amber_model`](../molsysmt/third_party/openmm/amber/verify_solvated_amber_model.py) needs both dry inputs, the original file and the initial periodic result. The construction record covers only the initial positions. |
 
 The dictionaries keep the engine object, coordinate scope, atom
 correspondence and evidence together. The same keys can describe
@@ -773,7 +777,7 @@ promises. A single implemented engine can deliver a general measurement.
 A required OpenMM type, force class or serialization format makes an
 operation specific to that bridge. AMBER names alone do not decide ownership.
 
-| Original export in `molecular_mechanics` | Proposed home | Reason and work required |
+| Original export in `molecular_mechanics` | Public home | Reason and work required |
 | --- | --- | --- |
 | `get_potential_energy` | Keep | The result is energy. Isolate provider-specific force groups and platform checks. |
 | `get_non_bonded_potential_energy` | Keep | The [live calculation](#live-nonbonded-energy) uses the current box and global parameters. One OpenMM adapter applies all subset masks. |
@@ -784,13 +788,13 @@ operation specific to that bridge. AMBER names alone do not decide ownership.
 | `potential_energy_minimization` | Keep | The input selection, physical result and stopping evidence belong here. Let the adapter verify the execution model and prepare a working copy. |
 | `get_non_bonded_pair_parameters` | Keep with an adapter | The [native route](../molsysmt/molecular_mechanics/get_non_bonded_pair_parameters.py) reads stored parameters. The OpenMM route requires the XML builder's tagged topology and immediate map. |
 | `get_non_bonded_partition_energies` | Keep with an adapter | Share the [mapped force checks](#nonbonded-queries) and retain only crossed exceptions. A verified PME model alone does not establish that pair decomposition is supported. |
-| `import_amber_model` | `third_party.openmm` | Produces an OpenMM System with a specific OBC2/ACE profile, force groups and XML digest. |
-| `get_amber_polar_model` | `third_party.openmm` | Alters the surface term of an OpenMM GBSAOBCForce in a copy. |
-| `build_solvated_amber_model` | `third_party.openmm` | Constructs a separate constrained PME System. Keep geometry and ion placement in `build.solvate`. |
-| `verify_solvated_amber_model` | `third_party.openmm` | Recompiles and compares OpenMM terms and serialization against the dry inputs. Keep it with its producer. |
-| `derive_amber_partner_models` | `third_party.openmm` for the current contract | Uses ParmEd to derive topologies, then imports and verifies OpenMM models. A standalone file projection would have a narrower contract. |
-| `compare_amber_parameter_inheritance` | `third_party.openmm` for the current contract | The comparison combines original ParmEd terms with effective OpenMM parameters. Preserve ordered impropers, pair exceptions and the reported axes. |
-| `export_amber_coordinates` | `third_party.openmm` for the current contract | Verifies the imported System and gathers a mapped pose before file publication and readback. Independent coordinate encoding belongs with [file adapters](../molsysmt/form/file_inpcrd/). |
+| `import_amber_model` | `third_party.openmm.amber` | Produces an OpenMM System with a specific OBC2/ACE profile, force groups and XML digest. |
+| `get_amber_polar_model` | `third_party.openmm.amber` | Alters the surface term of an OpenMM GBSAOBCForce in a copy. |
+| `build_solvated_amber_model` | `third_party.openmm.amber` | Constructs a separate constrained PME System. Keep geometry and ion placement in `build.solvate`. |
+| `verify_solvated_amber_model` | `third_party.openmm.amber` | Recompiles and compares OpenMM terms and serialization against the dry inputs. Keep it with its producer. |
+| `derive_amber_partner_models` | `third_party.openmm.amber` for the current contract | Uses ParmEd to derive topologies, then imports and verifies OpenMM models. A standalone file projection would have a narrower contract. |
+| `compare_amber_parameter_inheritance` | `third_party.openmm.amber` for the current contract | The comparison combines original ParmEd terms with effective OpenMM parameters. Preserve ordered impropers, pair exceptions and the reported axes. |
+| `export_amber_coordinates` | `third_party.openmm.amber` for the current contract | Verifies the imported System and gathers a mapped pose before file publication and readback. Independent coordinate encoding belongs with [file adapters](../molsysmt/form/file_inpcrd/). |
 
 ### A concrete failure with fixed solute atoms
 
@@ -1216,15 +1220,11 @@ producer at the OpenMM boundary first, then expose its operations there.
    little-endian float64. Keep the dry carrier graph, file bytes, XML
    topology, complete immediate mapping and recipe specific to their
    schemas. See [the compatibility checks](#identity-compatibility).
-4. **Coordinate the public paths.** Prefer one implementation in
-   `third_party.openmm` with the existing exports referring to the same
-   functions during migration. A second wrapper can double-count Recorda
-   operations or change argument digestion. Guard identity, signatures,
-   argument errors, original operation names, report schemas and lazy
-   imports in a fresh interpreter. Keep the current paths until consumers
-   have switched and replayed. Before promotion, [classify the target
-   paths](api_surface.md) explicitly. The bridge lacks the exact member
-   tracking of `molecular_mechanics`.
+4. **Use one implementation per mapped AMBER operation.** The
+   [OpenMM AMBER package](#mapped-amber-operations-in-openmm) now owns
+   all seven. Keep the existing exports while consumers replay their
+   workflows. Require unchanged argument checks, reports and Recorda
+   identities across the two namespaces.
 5. **Check evidence and documentation.** Sixteen of the seventeen exports have
    an explicit `return_recorda` argument, including all seven AMBER
    operations. The remaining export, `get_engine_forcefield`, looks up
@@ -1232,21 +1232,79 @@ producer at the OpenMM boundary first, then expose its operations there.
    Verify one bounded record per requested operation. Update the registry,
    API reference, tutorials, course and MolSysViewer inventory together.
 
-The [0.24.0 exports](https://git.uibcdf.org/MolI/molsysmt/src/tag/0.24.0/molsysmt/molecular_mechanics/__init__.py)
-already include the recipe, dry import and inheritance check. Derivation,
-polar control and mapped coordinate export arrived later despite their
-0.24.0 labels. Reconcile the registry and docstrings against source tags
-before announcing new paths. A version label cannot establish availability.
+#### Mapped AMBER operations in OpenMM
 
-**Consumer evidence.** BindingMT `6adac575` [checks the exact names](https://git.uibcdf.org/MolI/bindingmt/src/commit/6adac5755f153fa18f81b3d619276d5e357dfb32/bindingmt/free_energy/_preparation.py)
-of import and inheritance and verifies both map directions.
-[Interface energies](https://git.uibcdf.org/MolI/bindingmt/src/commit/6adac5755f153fa18f81b3d619276d5e357dfb32/bindingmt/interface_energies.py)
-use the XML verifier and the partition query. Repeat [the periodic receipt](https://git.uibcdf.org/MolI/molsysmt/issues/758#issuecomment-15660)
-and the mapped partner and polar controls before retiring any route.
-[Praxis main](https://git.uibcdf.org/MolI/praxis/src/commit/34f6c23ef485d294a06fc2aaba0aa5e8609cad85/src/praxis/_protein_relaxation.py)
-uses minimization. A separate unpublished checkout inspected on 15 December
-also constructs XML models, pins particles and queries energies and forces.
-The local inspection establishes potential impact only.
+For a model bound to an OpenMM System, force groups and a particle map,
+use [`msm.third_party.openmm.amber`](../molsysmt/third_party/openmm/amber/__init__.py).
+Import the model before verification or export. Keep general energy,
+force and minimization calls in `msm.molecular_mechanics`. All seven
+[Experimental names](api_surface.md) have exact inventory coverage.
+The previous namespace and its individual modules bind the same function
+objects. The signature checker sees removal of the old definitions. The migration
+waivers cover only the forwarding files. The
+[namespace controls](../tests/third_party/openmm/test_amber_namespace.py)
+check each signature against `a32e26879` and reopen a failed Recorda call
+through each route. Keep the original [journal identities](recorda_provenance.md).
+
+The [0.24.0 exports](https://git.uibcdf.org/MolI/molsysmt/src/tag/0.24.0/molsysmt/molecular_mechanics/__init__.py)
+include the recipe, dry import and inheritance check. Derivation and
+polar control arrived in `f4aec301e`, export in `26aa3071d` and the
+periodic operations in `e2fbd869b`. Those five functions and the new
+namespace are unreleased. The registry uses `pre-1.0` for them.
+
+**Reproduce the migration checks.** In the development environment,
+use Bash from the repository root. For the baseline at `a32e26879`,
+run the first four test files and the BindingMT selection. Run all
+three commands after the move.
+
+```bash
+python -m pytest --receptor=llm \
+    tests/molecular_mechanics/test_{import_amber_model,solvated_amber_model}.py \
+    tests/molecular_mechanics/potential_energy_minimization/test_solvated_amber.py \
+    tests/_private/test_mechanical_identity.py \
+    tests/third_party/openmm/test_amber_namespace.py \
+    tests/molecular_mechanics/potential_energy_minimization/test_local_minimization.py \
+    tests/third_party/openmm/test_{build,verify}_parameterized_system.py \
+    tests/molecular_mechanics/test_{model_recipe,non_bonded_partition_energies,query_recorda}.py \
+    --doctest-modules molsysmt/third_party/openmm/amber/[a-z]*.py \
+    molsysmt/molecular_mechanics/get_model_recipe.py
+python -m pytest --receptor=llm ../bindingmt/tests/test_mm_gbsa.py \
+    -k 'evaluated_amber or estimator_requires_public_inheritance_check or live_molsysmt_components'
+python -m pytest --receptor=llm \
+    devtools/tests/test_{smoke_addon_test_command,molsysviewer_tools_api_inventory,native_viewer_integration}.py \
+    devtools/tests/test_validate_{public_api,api}_stability.py
+```
+
+On 16 December, Linux and Python 3.14 with OpenMM 8.6.1 passed 55
+baseline cases, then 189 cases in the expanded selection. The 129
+warnings in the latter came from OpenMM's dry OBC2 parameter check.
+The independent developer checks passed 64 cases. In isolated Python
+processes with OpenMM, ParmEd and OpenFF absent from the search path,
+both source trees resolved the XML builder, all seven operations and
+the AMBER14/TIP3P resource names. This used the [checkpoint extension](#first-check-from-an-independent-checkout)
+with the same Rust tree. A new wheel still requires installed validation.
+
+**Energy and inheritance controls.** Run the [control verifier](../devtools/scripts/verify_amber_obc2_ace_control.py)
+with the two archives in the [mapped model tutorial](../docs/content/user/tools/molecular_mechanics/get_model_recipe.md#importing-a-mapped-obc2ace-model).
+With both public paths the largest absolute error against OpenMM Reference
+across the three roles and four structures was zero for the original import
+and 1.78 × 10⁻¹⁵ kJ/mol for the derived and polar controls. Each negative
+partner exposed two reordered impropers. The largest signed-energy
+difference against archived CUDA double was 0.000181 kJ/mol at a
+0.01 kJ/mol tolerance. The replay used Reference only.
+
+**Consumer evidence.** [BindingMT at `5d3dcfb9`](https://git.uibcdf.org/MolI/bindingmt/src/commit/5d3dcfb946a296bf442a23c47557de44314820c8/bindingmt/free_energy/_preparation.py)
+still resolves the existing dry import and inheritance names. Six selected
+tests passed before and after the move. [Praxis at `34f6c23`](https://git.uibcdf.org/MolI/praxis/src/commit/34f6c23ef485d294a06fc2aaba0aa5e8609cad85/src/praxis/_protein_relaxation.py)
+uses general minimization. Pass its `relax` helper the first structure of
+the bundled alanine dipeptide and a hydrogen-only mobile mask. Both CPU
+runs converged in eight iterations with 12 mobile and 10 fixed atoms.
+Fixed positions agreed with the input within 10⁻⁷ nm. This checks the
+helper only. Before retiring any import, confirm consumer adoption and
+repeat [the periodic receipt](https://git.uibcdf.org/MolI/molsysmt/issues/758#issuecomment-15660)
+and the mapped partner and polar controls.
+
+#### Earlier provider evidence
 
 **Provider checks.** On Linux with Python 3.14 and OpenMM 8.6.1,
 pytest-receptor reported 520 distinct passing cases in two runs at
@@ -1370,7 +1428,7 @@ rows still cannot handle continuation records for more than four neighbors.
 
 [MolI/molsysmt#756](https://git.uibcdf.org/MolI/molsysmt/issues/756)
 and [#757](https://git.uibcdf.org/MolI/molsysmt/issues/757) share the
-[AMBER import verification](../molsysmt/molecular_mechanics/_amber_parameter_identity.py).
+[AMBER import verification](../molsysmt/third_party/openmm/amber/_amber_parameter_identity.py).
 The OBC2/ACE import report stays at version 1. Reimport the original prmtop
 and check the supplied System digest, mapping, labels, assigned graph,
 state and effective settings before creating a Context or writing a file.

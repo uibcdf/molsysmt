@@ -101,6 +101,10 @@
     "molsysmt.element.group.amino_acid": {
       "source": "molsysmt/element/group/amino_acid/__init__.py",
       "discovery": "package-init"
+    },
+    "molsysmt.third_party.openmm.amber": {
+      "source": "molsysmt/third_party/openmm/amber/__init__.py",
+      "discovery": "package-init"
     }
   },
   "signature_waivers": {
@@ -110,8 +114,8 @@
     "molsysmt/form/molsysmt_MolSys/to_molsysmt_MolecularMechanicsDict.py:to_molsysmt_MolecularMechanicsDict": "MolI/molsysmt#762 adds optional keyword-only format_version while preserving positional arguments and the default flat projection. Guarded by tests/form/molsysmt_MolecularMechanicsDict/test_versioned.py and tests/form/molsysmt_MolecularMechanics/test_mechanics_conversions.py.",
     "molsysmt/form/molsysmt_MolecularMechanics/to_molsysmt_MolecularMechanicsDict.py:to_molsysmt_MolecularMechanicsDict": "MolI/molsysmt#762 adds optional keyword-only format_version while preserving positional arguments and the default flat projection. Guarded by tests/form/molsysmt_MolecularMechanicsDict/test_versioned.py and tests/form/molsysmt_MolecularMechanics/test_mechanics_conversions.py.",
     "molsysmt/form/molsysmt_MolecularMechanicsDict/to_molsysmt_MolecularMechanicsDict.py:to_molsysmt_MolecularMechanicsDict": "MolI/molsysmt#762 adds optional keyword-only atom_indices and format_version while preserving the original positional arguments and the full-copy default. Guarded by tests/form/molsysmt_MolecularMechanicsDict/test_versioned.py and tests/form/molsysmt_MolecularMechanics/test_mechanics_conversions.py.",
-    "molsysmt/molecular_mechanics/import_amber_model.py:import_amber_model": "MolI/molsysmt#751 and #752 add keyword-only return_recorda=False for the mapped source. The original calling convention and ACE model schema are tested in tests/molecular_mechanics/test_import_amber_model.py.",
-    "molsysmt/molecular_mechanics/compare_amber_parameter_inheritance.py:compare_amber_parameter_inheritance": "MolI/molsysmt#751 and #752 add keyword-only return_recorda=False to retain positive and negative inheritance outcomes. The original calling convention and ordinary report are tested in tests/molecular_mechanics/test_import_amber_model.py.",
+    "molsysmt/molecular_mechanics/import_amber_model.py:import_amber_model": "MolI/molsysmt#751 and #752 add keyword-only return_recorda=False for the mapped source. The original calling convention and ACE model schema are tested in tests/molecular_mechanics/test_import_amber_model.py. MolI/molsysmt#762 moves the implementation to molsysmt.third_party.openmm.amber.import_amber_model. The existing module re-exports the same callable. Identity and the previous signature are checked in tests/third_party/openmm/test_amber_namespace.py.",
+    "molsysmt/molecular_mechanics/compare_amber_parameter_inheritance.py:compare_amber_parameter_inheritance": "MolI/molsysmt#751 and #752 add keyword-only return_recorda=False to retain positive and negative inheritance outcomes. The original calling convention and ordinary report are tested in tests/molecular_mechanics/test_import_amber_model.py. MolI/molsysmt#762 moves the implementation to molsysmt.third_party.openmm.amber.compare_amber_parameter_inheritance. The existing module re-exports the same callable. Identity and the previous signature are checked in tests/third_party/openmm/test_amber_namespace.py.",
     "molsysmt/form/openff_Topology/to_openmm_Topology.py:to_openmm_Topology": "MolI/molsysmt#29 adds keyword-only atom_indices='all' so convert forwards the atom selection. Preserve the positional skip_digestion slot and full inventory by default. Guarded by tests/form/openff_Topology/test_chemical_contract.py.",
     "molsysmt/form/rdkit_Mol/to_openff_Molecule.py:to_openff_Molecule": "MolI/molsysmt#29 adds keyword-only atom_indices='all' and structure_indices='all' so convert forwards the atom and conformer selections. Preserve the positional skip_digestion slot and full inventory by default. Guarded by tests/form/rdkit_Mol/test_openff_bridge.py.",
     "molsysmt/physchem/atoms/protor.py:get_protor_vdw_radius": "MolI/molsysmt#77 adds keyword-only chemical_state, return_report and return_recorda. Ordinary calls still return radii in nm. See tests/physchem/get_atomic_radius/test_protor_report.py.",
@@ -579,7 +583,12 @@
     "molsysmt/form/string_pdb_id/to_molsysmt_Topology.py:to_molsysmt_Topology": "Maintainer-authorized ordered resolution of uibcdf/molsysmt#304: add keyword-only get_missing_bonds to transmit the existing explicit-only reader policy before native CIF/BCIF reconstruction. Preserve all previous positional parameters and defaults. Guard: tests/form/mmcif_PdbxContainers_DataContainer/test_connectivity_policy.py.",
     "molsysmt/form/mmcif_PdbxContainers_DataContainer/to_molsysmt_MolSys.py:to_molsysmt_MolSys": "Maintainer-authorized ordered resolution of uibcdf/molsysmt#304: add keyword-only get_missing_bonds to transmit the existing explicit-only reader policy before native CIF/BCIF reconstruction. Preserve all previous positional parameters and defaults. Guard: tests/form/mmcif_PdbxContainers_DataContainer/test_connectivity_policy.py.",
     "molsysmt/molecular_mechanics/get_forces.py:get_forces": "Maintainer-authorized native force support under uibcdf/molsysmt#572: add keyword-only structure_indices=None and platform=CPU while retaining every prior positional argument/default and the legacy no-structure-axis result for None. Explicit indices retain a structure axis; selection filters complete-model forces, and existing contexts remain read-only. Guard: tests/molecular_mechanics/get_forces/test_native_contract.py. MolI/molsysmt#762 adds keyword-only return_recorda=False, checked by tests/molecular_mechanics/test_query_recorda.py.",
-    "molsysmt/build/get_missing_terminal_cappings.py:get_missing_terminal_cappings": "Add keyword-only skip_digestion=False while preserving original positional arguments; public validation and stored-backbone recognition receive #686 together. Guard: tests/chemical_states/test_get_peptide_termini.py."
+    "molsysmt/build/get_missing_terminal_cappings.py:get_missing_terminal_cappings": "Add keyword-only skip_digestion=False while preserving original positional arguments; public validation and stored-backbone recognition receive #686 together. Guard: tests/chemical_states/test_get_peptide_termini.py.",
+    "molsysmt/molecular_mechanics/build_solvated_amber_model.py:build_solvated_amber_model": "MolI/molsysmt#762 moves the implementation to molsysmt.third_party.openmm.amber.build_solvated_amber_model. The existing module re-exports the same callable. Identity and the previous signature are checked in tests/third_party/openmm/test_amber_namespace.py.",
+    "molsysmt/molecular_mechanics/derive_amber_partner_models.py:derive_amber_partner_models": "MolI/molsysmt#762 moves the implementation to molsysmt.third_party.openmm.amber.derive_amber_partner_models. The existing module re-exports the same callable. Identity and the previous signature are checked in tests/third_party/openmm/test_amber_namespace.py.",
+    "molsysmt/molecular_mechanics/export_amber_coordinates.py:export_amber_coordinates": "MolI/molsysmt#762 moves the implementation to molsysmt.third_party.openmm.amber.export_amber_coordinates. The existing module re-exports the same callable. Identity and the previous signature are checked in tests/third_party/openmm/test_amber_namespace.py.",
+    "molsysmt/molecular_mechanics/get_amber_polar_model.py:get_amber_polar_model": "MolI/molsysmt#762 moves the implementation to molsysmt.third_party.openmm.amber.get_amber_polar_model. The existing module re-exports the same callable. Identity and the previous signature are checked in tests/third_party/openmm/test_amber_namespace.py.",
+    "molsysmt/molecular_mechanics/verify_solvated_amber_model.py:verify_solvated_amber_model": "MolI/molsysmt#762 moves the implementation to molsysmt.third_party.openmm.amber.verify_solvated_amber_model. The existing module re-exports the same callable. Identity and the previous signature are checked in tests/third_party/openmm/test_amber_namespace.py."
   },
   "symbols": {
     "molsysmt.ArgumentChoiceError": {
@@ -2943,7 +2952,7 @@
     },
     "molsysmt.molecular_mechanics.get_model_recipe": {
       "stability": "experimental",
-      "introduced": "1.0.0",
+      "introduced": "0.24.0",
       "owner": "molecular_mechanics",
       "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
       "contract_tests": "tests/molecular_mechanics/test_model_recipe.py"
@@ -2964,21 +2973,21 @@
     },
     "molsysmt.molecular_mechanics.derive_amber_partner_models": {
       "stability": "experimental",
-      "introduced": "0.24.0",
+      "introduced": "pre-1.0",
       "owner": "molecular_mechanics",
       "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
       "contract_tests": "tests/molecular_mechanics/test_import_amber_model.py"
     },
     "molsysmt.molecular_mechanics.export_amber_coordinates": {
       "stability": "experimental",
-      "introduced": "0.24.0",
+      "introduced": "pre-1.0",
       "owner": "molecular_mechanics",
       "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
       "contract_tests": "tests/molecular_mechanics/test_import_amber_model.py"
     },
     "molsysmt.molecular_mechanics.get_amber_polar_model": {
       "stability": "experimental",
-      "introduced": "0.24.0",
+      "introduced": "pre-1.0",
       "owner": "molecular_mechanics",
       "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
       "contract_tests": "tests/molecular_mechanics/test_import_amber_model.py"
@@ -3038,6 +3047,55 @@
       "owner": "diagnostics",
       "documentation": "docs/content/user/tools/structure/get_neighbors.ipynb",
       "contract_tests": "tests/structure/get_neighbors/test_allocation_bounds.py"
+    },
+    "molsysmt.third_party.openmm.amber.build_solvated_amber_model": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "third_party.openmm.amber",
+      "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
+      "contract_tests": "tests/molecular_mechanics/test_solvated_amber_model.py"
+    },
+    "molsysmt.third_party.openmm.amber.compare_amber_parameter_inheritance": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "third_party.openmm.amber",
+      "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
+      "contract_tests": "tests/molecular_mechanics/test_import_amber_model.py"
+    },
+    "molsysmt.third_party.openmm.amber.derive_amber_partner_models": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "third_party.openmm.amber",
+      "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
+      "contract_tests": "tests/molecular_mechanics/test_import_amber_model.py"
+    },
+    "molsysmt.third_party.openmm.amber.export_amber_coordinates": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "third_party.openmm.amber",
+      "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
+      "contract_tests": "tests/molecular_mechanics/test_import_amber_model.py"
+    },
+    "molsysmt.third_party.openmm.amber.get_amber_polar_model": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "third_party.openmm.amber",
+      "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
+      "contract_tests": "tests/molecular_mechanics/test_import_amber_model.py"
+    },
+    "molsysmt.third_party.openmm.amber.import_amber_model": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "third_party.openmm.amber",
+      "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
+      "contract_tests": "tests/molecular_mechanics/test_import_amber_model.py"
+    },
+    "molsysmt.third_party.openmm.amber.verify_solvated_amber_model": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "third_party.openmm.amber",
+      "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
+      "contract_tests": "tests/molecular_mechanics/test_solvated_amber_model.py"
     }
   },
   "pre_1_0_namespace_moves": {

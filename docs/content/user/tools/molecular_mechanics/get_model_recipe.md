@@ -169,7 +169,13 @@ See {ref}`user-foundations-support-molecular-mechanics` and
 (Tutorial_Import_Amber_Model)=
 ## Importing a mapped OBC2/ACE model
 
-Use {func}`molsysmt.molecular_mechanics.import_amber_model` when you already
+In the development version, use `msm.third_party.openmm.amber` for the
+seven operations below. The corresponding `msm.molecular_mechanics` names
+call the same functions. Both paths keep the existing Recorda operation
+names and reports. Use `msm.molecular_mechanics` for energies, forces and
+minimization.
+
+Use {func}`molsysmt.third_party.openmm.amber.import_amber_model` when you already
 have a dry, nonperiodic AMBER topology and a carrier with an assigned chemical
 state. The carrier supplies the atom axis. The input `molsysmt.atom_map@1`
 record identifies the carrier atom for each particle in the original AMBER
@@ -193,7 +199,7 @@ carrier = series / "series.h5msm"
 preparation = json.loads((series / "preparation.json").read_text())
 order = [3, 0, 2, 1]
 models = {
-    role: msm.molecular_mechanics.import_amber_model(
+    role: msm.third_party.openmm.amber.import_amber_model(
         carrier, topologies / f"{role}.prmtop",
         preparation["atom_maps"][role], structure_indices=order,
     )
@@ -210,9 +216,16 @@ structure, gather the coordinates in
 in a Context for that model. Each result describes its own imported
 parameters.
 
+OpenMM may warn about non-optimal GB parameters for OBC2. Inspect
+`report["effective"]["gb_radius_nm"]` and `report["effective"]["gb_screen"]`
+against the topology and your solvent prescription. The reader can retain
+the file values even when they differ from the OBC2 defaults. Matching
+the source establishes which parameters were used. Their suitability
+for your system requires a separate assessment.
+
 ### Exporting one pose in particle order
 
-Use {func}`molsysmt.molecular_mechanics.export_amber_coordinates` with
+Use {func}`molsysmt.third_party.openmm.amber.export_amber_coordinates` with
 the original OBC2/ACE import and a native, nonperiodic MolSys. Keep the
 complete carrier for all roles. Choose one original structure index from
 the imported scope, even if the import order has repetitions. The writer
@@ -222,7 +235,7 @@ particle's own carrier index. This can include a permutation.
 
 ```python
 native = msm.h5msm.read(str(carrier))
-exported, operation = msm.molecular_mechanics.export_amber_coordinates(
+exported, operation = msm.third_party.openmm.amber.export_amber_coordinates(
     native, models["complex"], "complex.inpcrd",
     structure_index=3, return_recorda=True,
 )
@@ -242,17 +255,17 @@ Coordinate digests use little-endian float64 triples in nm in particle order.
 (Tutorial_Build_Solvated_Amber_Model)=
 ### Building a periodic model
 
-{func}`molsysmt.molecular_mechanics.build_solvated_amber_model` accepts
+{func}`molsysmt.third_party.openmm.amber.build_solvated_amber_model` accepts
 a native nonperiodic MolSys with a single chemical state, no solvent or
-ions, and a complete {func}`molsysmt.molecular_mechanics.import_amber_model`
+ions, and a complete {func}`molsysmt.third_party.openmm.amber.import_amber_model`
 result with its original file. Select one structure in the imported scope.
 The following example assumes a dry complex neutralized by nine chlorides.
 For other compatible complexes, omit `n_anions` to derive the count from
 the actual imported charges.
 
 ```python
-mm = msm.molecular_mechanics
-periodic, operation = mm.build_solvated_amber_model(
+amber = msm.third_party.openmm.amber
+periodic, operation = amber.build_solvated_amber_model(
     molsys, dry, structure_index=0, random_seed=732, clearance="1.2 nm",
     n_anions=9, cutoff_distance="1 nm", return_recorda=True,
 )
@@ -286,14 +299,14 @@ The returned initial coordinates have yet to undergo constraint projection.
 ### Checking a periodic model
 
 ```python
-check, verification = mm.verify_solvated_amber_model(
+check, verification = amber.verify_solvated_amber_model(
     molsys, dry, periodic, return_recorda=True,
 )
 print(check["status"], check["reason"])
 print(verification.operations[0]["outputs"]["solvated_amber_verification"]["status"])
 ```
 
-{func}`molsysmt.molecular_mechanics.verify_solvated_amber_model` checks
+{func}`molsysmt.third_party.openmm.amber.verify_solvated_amber_model` checks
 the initial configuration against its trusted construction report.
 It reimports the original dry parameters, checks the selected state,
 solute, solvent, maps and translation, and rebuilds the expected System.
@@ -333,13 +346,13 @@ its source parameters still requires the original import.
 ### Checking inherited parameters
 
 Pass the imported complex and each partner to
-{func}`molsysmt.molecular_mechanics.compare_amber_parameter_inheritance`.
+{func}`molsysmt.third_party.openmm.amber.compare_amber_parameter_inheritance`.
 Use the original AMBER files and the maps returned by import. Run this
 check before changing the compiled Systems or their force groups.
 
 ```python
 inheritance = {
-    role: msm.molecular_mechanics.compare_amber_parameter_inheritance(
+    role: msm.third_party.openmm.amber.compare_amber_parameter_inheritance(
         models["complex"], models[role],
     )
     for role in ("receptor", "ligand")
@@ -359,16 +372,16 @@ exception or an unsupported force raises a typed error.
 
 With only the mapped complex, pass the two explicit selections on the
 carrier atom axis to
-{func}`molsysmt.molecular_mechanics.derive_amber_partner_models`. Here the
+{func}`molsysmt.third_party.openmm.amber.derive_amber_partner_models`. Here the
 archived maps supply the two populations so the result can be checked
 independently. Both selections together must cover exactly the mapped
 complex. Atoms outside that complex stay outside both models.
 
 ```python
-mm = msm.molecular_mechanics
+amber = msm.third_party.openmm.amber
 axes = [preparation["atom_maps"][role]["output_to_source_atom_indices"]
         for role in ("receptor", "ligand")]
-derived = mm.derive_amber_partner_models(
+derived = amber.derive_amber_partner_models(
     carrier, models["complex"], *axes, output_directory="partners",
 )
 receptor, ligand = derived["models"]
@@ -387,19 +400,19 @@ operation. This route starts after chemical preparation and parameterization.
 
 ### Separating polar GB and ACE
 
-Use {func}`molsysmt.molecular_mechanics.get_amber_polar_model` to clone
+Use {func}`molsysmt.third_party.openmm.amber.get_amber_polar_model` to clone
 a complex or partner and zero the surface coefficient. The companion
 keeps the atom map, chemical state, GB parameters and force groups.
 
 ```python
-polar = {role: mm.get_amber_polar_model(model) for role, model in models.items()}
+polar = {role: amber.get_amber_polar_model(model) for role, model in models.items()}
 for role, model in polar.items():
     report = model["report"]
     assert report["effective"]["surface_model"] is None
     assert report["source_system_sha256"] == models[role]["report"]["system_sha256"]
     assert report["system_sha256"] != report["source_system_sha256"]
 for role in ("receptor", "ligand"):
-    assert mm.compare_amber_parameter_inheritance(polar["complex"], polar[role])["inherited"]
+    assert amber.compare_amber_parameter_inheritance(polar["complex"], polar[role])["inherited"]
 ```
 
 The companion uses `molsysmt.amber_obc2_polar_model@1`. Restoring the
@@ -425,4 +438,9 @@ python devtools/scripts/verify_amber_obc2_ace_control.py topologies series amber
 ```
 
 :::{versionadded} 0.24.0
+This release includes `get_model_recipe`, `import_amber_model` and
+`compare_amber_parameter_inheritance` in `msm.molecular_mechanics`.
+Partner derivation, polar isolation, coordinate export, periodic model
+construction and verification, and the `msm.third_party.openmm.amber`
+namespace are available in the development version.
 :::

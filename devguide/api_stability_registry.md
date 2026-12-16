@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 209 |
+| experimental | 216 |
 | outside-contract | 13 |
 | deprecated lifecycle | 0 |
 
@@ -317,13 +317,13 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.molecular_mechanics.build_solvated_amber_model` | experimental | active | pre-1.0 |
 | `molsysmt.molecular_mechanics.check_particle_charge` | experimental | active | pre-1.0 |
 | `molsysmt.molecular_mechanics.compare_amber_parameter_inheritance` | experimental | active | 0.24.0 |
-| `molsysmt.molecular_mechanics.derive_amber_partner_models` | experimental | active | 0.24.0 |
-| `molsysmt.molecular_mechanics.export_amber_coordinates` | experimental | active | 0.24.0 |
-| `molsysmt.molecular_mechanics.get_amber_polar_model` | experimental | active | 0.24.0 |
+| `molsysmt.molecular_mechanics.derive_amber_partner_models` | experimental | active | pre-1.0 |
+| `molsysmt.molecular_mechanics.export_amber_coordinates` | experimental | active | pre-1.0 |
+| `molsysmt.molecular_mechanics.get_amber_polar_model` | experimental | active | pre-1.0 |
 | `molsysmt.molecular_mechanics.get_degrees_of_freedom` | outside-contract | active | pre-1.0 |
 | `molsysmt.molecular_mechanics.get_engine_forcefield` | outside-contract | active | pre-1.0 |
 | `molsysmt.molecular_mechanics.get_forces` | outside-contract | active | pre-1.0 |
-| `molsysmt.molecular_mechanics.get_model_recipe` | experimental | active | 1.0.0 |
+| `molsysmt.molecular_mechanics.get_model_recipe` | experimental | active | 0.24.0 |
 | `molsysmt.molecular_mechanics.get_non_bonded_pair_parameters` | experimental | active | pre-1.0 |
 | `molsysmt.molecular_mechanics.get_non_bonded_partition_energies` | experimental | active | pre-1.0 |
 | `molsysmt.molecular_mechanics.get_non_bonded_potential_energy` | outside-contract | active | pre-1.0 |
@@ -487,6 +487,18 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.element.group.amino_acid.get_standard_name` | experimental | active | pre-1.0 |
 | `molsysmt.element.group.amino_acid.group_names` | experimental | active | pre-1.0 |
 | `molsysmt.element.group.amino_acid.is_amino_acid` | experimental | active | pre-1.0 |
+
+### `molsysmt.third_party.openmm.amber`
+
+| Symbol | Stability | Lifecycle | Introduced |
+| --- | --- | --- | --- |
+| `molsysmt.third_party.openmm.amber.build_solvated_amber_model` | experimental | active | pre-1.0 |
+| `molsysmt.third_party.openmm.amber.compare_amber_parameter_inheritance` | experimental | active | pre-1.0 |
+| `molsysmt.third_party.openmm.amber.derive_amber_partner_models` | experimental | active | pre-1.0 |
+| `molsysmt.third_party.openmm.amber.export_amber_coordinates` | experimental | active | pre-1.0 |
+| `molsysmt.third_party.openmm.amber.get_amber_polar_model` | experimental | active | pre-1.0 |
+| `molsysmt.third_party.openmm.amber.import_amber_model` | experimental | active | pre-1.0 |
+| `molsysmt.third_party.openmm.amber.verify_solvated_amber_model` | experimental | active | pre-1.0 |
 
 ## Approved pre-1.0 namespace moves
 

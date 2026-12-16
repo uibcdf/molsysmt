@@ -2,6 +2,23 @@
 
 MolSysMT provides zero-friction interoperability bridges, custom simulation forces, hardware platform diagnostics, and specialized trajectory reporters for the OpenMM molecular dynamics engine.
 
+## Working with mapped AMBER models
+
+If you have a dry AMBER topology and a particle map, start with
+{func}`molsysmt.third_party.openmm.amber.import_amber_model`. The carrier
+supplies the chemical state and coordinates. The topology supplies the
+parameters for the OpenMM OBC2/ACE model.
+
+Use the {ref}`mapped AMBER tutorial <Tutorial_Import_Amber_Model>` to
+check parameter inheritance, derive partners, isolate polar GB or export
+coordinates in particle order. For a periodic model, build and verify
+the initial solvated system before moving any particles. Keep the dry
+carrier, topology and maps for those checks.
+
+Use `msm.molecular_mechanics` for energy, force and minimization calls.
+If your input is prepared chemistry and XML templates, use the builder
+below.
+
 ## Building a mapped model from prepared chemistry
 
 Use {func}`molsysmt.third_party.openmm.build_parameterized_system` when a

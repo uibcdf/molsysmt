@@ -63,9 +63,17 @@ class Absent(importlib.abc.MetaPathFinder):
 
 sys.meta_path.insert(0, Absent())
 from molsysmt.third_party.openmm import build_parameterized_system, verify_parameterized_system
-assert not any(name.startswith("molsysmt.molecular_mechanics._amber") for name in sys.modules)
-from molsysmt.molecular_mechanics import import_amber_model
-assert all(callable(f) for f in (build_parameterized_system, verify_parameterized_system, import_amber_model))
+import molsysmt as msm
+assert callable(build_parameterized_system) and callable(verify_parameterized_system)
+assert "amber" in dir(msm.third_party.openmm)
+assert not any(name.startswith(("molsysmt.molecular_mechanics._amber",
+                                "molsysmt.third_party.openmm.amber")) for name in sys.modules)
+amber = msm.third_party.openmm.amber
+for name in ("import_amber_model", "compare_amber_parameter_inheritance",
+             "derive_amber_partner_models", "get_amber_polar_model", "export_amber_coordinates",
+             "build_solvated_amber_model", "verify_solvated_amber_model"):
+    assert callable(getattr(amber, name))
+    assert getattr(msm.molecular_mechanics, name) is getattr(amber, name)
 assert not {"openmm", "parmed", "openff"}.intersection(sys.modules)
 """
     run = subprocess.run(

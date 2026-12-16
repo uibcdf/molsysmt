@@ -108,7 +108,7 @@ def get_model_recipe(
 
        See :ref:`Tutorial_Get_model_recipe` for construction and provenance limits.
 
-    .. versionadded:: 1.0.0
+    .. versionadded:: 0.24.0
     """
     from molsysmt import _ackredit
     from molsysmt._private.mechanical_model import make_recipe

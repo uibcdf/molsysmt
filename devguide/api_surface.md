@@ -33,8 +33,8 @@ when a registered export disappears, or when the generated table is stale.
 
 The exact member inventories currently tracked are `molsysmt`, `basic`,
 `structure`, `build`, `pbc`, `physchem`, `topology`, `chemical_states`, `hbonds`, `element.atom`,
-`interactions`, `interactions.hbonds`, `interactions.disulfides`, `interactions.ionic`, and
-`molecular_mechanics`. Group and amino-acid exports under `element.group` are
+`interactions`, `interactions.hbonds`, `interactions.disulfides`, `interactions.ionic`,
+`molecular_mechanics` and `third_party.openmm.amber`. Group and amino-acid exports under `element.group` are
 also tracked exactly and retain Experimental status. The canonical hydrogen-bond functions live under
 `interactions.hbonds`; `hbonds` retains the same function objects as an
 experimental compatibility path. Disulfide candidate observations live under
@@ -42,6 +42,14 @@ experimental compatibility path. Disulfide candidate observations live under
 `build.get_disulfide_bonds` retains its single-structure entry point. Other root namespaces have an explicit subtree policy:
 their members inherit the namespace's Experimental or Outside-contract status
 until that namespace is promoted into exact member tracking.
+
+The seven [mapped AMBER operations](../molsysmt/third_party/openmm/amber/__init__.py)
+are Experimental. Their contracts require the specific OpenMM model,
+including force groups, parameter identity or serialization. This exact
+inventory applies only to the AMBER package within the bridge. The
+`molecular_mechanics` names and their individual modules re-export the
+same callables. The [import tests](../tests/third_party/openmm/test_amber_namespace.py)
+guard identity and signatures across all three routes.
 
 The method criteria, result shapes, and scientific evidence level of these
 families are specified in [Interaction Analysis API](interactions_api.md).

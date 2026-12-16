@@ -47,9 +47,8 @@ def _partition_constraints(system, fixed, positions, caller):
 def prepare_solvent_relaxation(source, model, inputs, mobile, positions, caller):
     from openmm import unit
 
-    from molsysmt.molecular_mechanics import verify_solvated_amber_model
-
     from ._system_identity import system_sha256
+    from .amber import verify_solvated_amber_model
 
     if model.get("molecular_system") is not source:
         raise ArgumentError(

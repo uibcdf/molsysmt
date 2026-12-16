@@ -39,7 +39,9 @@ Start with the [mechanics integrity review](development_plan_0_24_0.md#mechanics
 and the [16 December handoff](development_plan_0_24_0.md#resume-on-16-december-2026).
 Use the isolated replay for the historical baseline and the
 [development regression](development_plan_0_24_0.md#repeating-the-mechanics-regression)
-to check the revised code. The published
+to check the revised code. For the current engine boundary and consumer
+checks, see [mapped AMBER operations in OpenMM](development_plan_0_24_0.md#mapped-amber-operations-in-openmm).
+The published
 **MolSysMT 0.24.0** source tag predates the current development work.
 Check the [shared inventory](shared_development_data.md#checking-the-complete-inventory)
 before repeating a data-dependent campaign.
