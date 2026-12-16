@@ -17,6 +17,7 @@ license or membership approval.
 | What would justify ProteinMT if all design work were removed? | [Two predictions for 1S3P](protein.md#two-predictions-for-one-protein) and [the ProteinGym metadata check](protein.md#one-sequence-under-several-measurements) |
 | Which implementations, environments, data transfers and result formats matter? | [Execution and evidence](execution.md) |
 | How do AtomWorks, Foundry and Chaperone compare with MolI? | [Architecture review, controls and dependency audit](architecture_review.md) |
+| Should prediction results have a shared component? | [Three ownership options and the TcTIM comparison](architecture_review.md#does-prediction-output-need-its-own-component) |
 | Can we reopen a scientific result in another process and verify the original atoms and source? | [Reproducible 1VII comparison across four components](continuity.md) |
 | Can MolI carry a result through to a reproducible project decision? | [Platform review and remaining gaps](platform_review.md) |
 | How would ProteinMT, ProteinDesignMT and DesignMT divide the work? | [Names and scope under discussion](ownership.md#three-ways-to-organise-design) |

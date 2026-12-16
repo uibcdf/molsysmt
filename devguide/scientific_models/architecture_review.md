@@ -179,6 +179,92 @@ exercise](ownership.md#what-the-composition-test-changes) tests preservation
 of distinct candidate origins. A project decision spanning both exercises
 remains outside the tested scope.
 
+## Does prediction output need its own component?
+
+**Assessment, 15 December 2026.** Give prediction results an explicit
+identity. Defer a new repository until a second scientific task can
+demonstrate which operations it would actually share. This assessment
+informs [MolI #16](https://git.uibcdf.org/MolI/MolI/issues/16) and
+[MolSysMT #755](https://git.uibcdf.org/MolI/molsysmt/issues/755).
+Neither a new member nor a shared schema has been approved.
+
+### What survives projection
+
+A researcher opening three requested candidates might obtain two compatible
+structures and one diagnostic. One MolSys can expose the two structures,
+their mappings and applicable quality measurements. A separate record
+must still explain the missing candidate. Conversely, reading one saved
+structure twice should produce two requested rows while preserving one
+candidate identity. The [native control](../development_plan_0_24_0.md#a-molecular-system-as-the-result)
+exercises both cases. Neither the structure count nor a file hash can
+recover the number of independent predictions.
+
+**Local observation with a deposited result.** On Linux and Python 3.14.10,
+MolSysMT `f69589ef8` and [Sabueso `8cc326d0`](https://git.uibcdf.org/MolI/sabueso/src/commit/8cc326d07cc713e67739223aa19ea3027d3b23b0/sabueso/core/prediction_confidence.py)
+read the same TcTIM AlphaFold DB model, AF-P52270-F1 v6. The three input
+hashes matched the [Sabueso receipt](https://git.uibcdf.org/MolI/sabueso/src/commit/8cc326d07cc713e67739223aa19ea3027d3b23b0/devguide/evidence/prediction_confidence_receiving_20261211.md).
+Google DeepMind and EMBL-EBI provide the [AlphaFold DB data](https://alphafold.ebi.ac.uk/entry/P52270).
+
+1. Read the local ModelCIF and PAE with `sab.get_prediction_confidence`.
+   Read the same CIF with `msm.convert(path, to_form="molsysmt.MolSys",
+   get_missing_bonds=False)`. Verify the target letters against the saved API
+   entry and verify chain A and the ordered group labels 1 through 251.
+2. Map the original `tile.plddt("A")` positions to atoms by group membership.
+   The generic reader's `b_factor` values expressed in Å² match these
+   dimensionless scores numerically on all 1,925 atoms within 1e-9.
+   The ModelCIF declares the local metric explicitly. The generic import
+   alone would invite a mistaken interpretation as physical displacement.
+   Preserve original fields and inspect the declared model and source
+   convention before interpreting them. A numeric range or equality test
+   alone cannot establish a field's meaning.
+3. The ModelCIF global metric is 97.32. The saved API record gives 97.31.
+   Preserve both source assertions. This comparison does not establish
+   the cause of the discrepancy or a model performance difference.
+
+The same Sabueso receipt records 372 tokens in an AlphaFold Server example.
+Two modified residues have several tokens each. A universal one-score-per-group
+reader would lose information there. Check mappings before exposing a
+projection and preserve the original arrays when no lossless projection exists.
+
+### Compare three ownership choices
+
+| Choice | Benefit | Cost and failure mode |
+| --- | --- | --- |
+| Each member owns its results and uses MolSysMT for molecular exchange | Shortest dependency path. The scientific owner can validate the output and evolve its API independently. | Multiple teams may maintain the same format revisions, rank rules, file associations and offline checks. |
+| A MolSysSuite support library reads and verifies saved prediction results | One place to test provider revisions, candidate identities, linked files, original score definitions and axes. Lightweight readers can outlive engine installations. | Adds packaging, compatibility and maintenance work. A common schema can erase method-specific information. Avoid a dependency cycle by letting the library expose data and references, with molecular conversion in MolSysMT. |
+| One component owns engines, execution and results across scientific tasks | A single operator interface could manage compatible runtimes, assets and execution policies. | Couples installation and releases across unrelated engines, risks pulling heavy dependencies into readback and duplicates parts of Praxis and Recorda. A common engine cannot validate every task it serves. |
+
+There is already overlapping work. [BindingMT](https://git.uibcdf.org/MolI/bindingmt/src/commit/6adac5755f153fa18f81b3d619276d5e357dfb32/bindingmt/site_ensemble.py)
+checks manifests for existing site ensembles. Its
+[Boltz complex proposal](https://git.uibcdf.org/MolI/bindingmt/issues/55)
+is a possible second consumer, still pending. [PeptideMT](ownership.md#what-peptidemt-can-already-represent)
+has working assessment records. [ProteinMT](https://git.uibcdf.org/MolI/proteinmt/src/commit/0b56c8602e88171e16e6b5d0641393984a907cf4/devguide/records.md)
+specifies evidence needs. Sharing a checksum routine alone would be weak
+justification for a prediction-specific package.
+
+### Decision experiment
+
+Compare a saved single-chain result with a saved complex from the same
+provider and a second provider's archive. Include a result that has no
+coordinates, such as a PeptideMT assessment, to test the proposed boundary.
+Verify relocation, duplicate and missing candidates, reordered files,
+mixed score axes, a changed artifact and a reassessment of unchanged data.
+Use existing authorized files. No live execution is needed.
+
+- If the shared work ends at structure and confidence conversion, extend
+  MolSysMT's form adapters. Sabueso retains external assertions.
+- If two scientific members can use the same independent reader for
+  candidate identity, raw evidence and verification, test it as a support
+  library with engine imports blocked. Compare the provider-specific code
+  and dependencies each member would shed against the new integration cost.
+  Keep [Recorda references](https://git.uibcdf.org/MolI/recorda/src/commit/90017534c0d4019111f143f5b25c0301a901bb5a/README.md)
+  for actual calls and preserve each owner's scientific decisions.
+- Reconsider a scientific component if it would answer an independent
+  question such as how well a confidence measure predicts observed error
+  across providers on matched references. That needs its own validation
+  data, uncertainty estimates and scope limits. Reading scores alone gives
+  no evidence of calibration or comparability.
+
 ## Check the installation boundary separately
 
 **Manifest comparison only.** Evaluated the declared AtomWorks requirements

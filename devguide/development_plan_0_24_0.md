@@ -454,6 +454,9 @@ sequence design across the suite.
 **Offline reader implemented on 15 December 2026.** [MolI/molsysmt#755](https://git.uibcdf.org/MolI/molsysmt/issues/755)
 serves [Praxis #25](https://git.uibcdf.org/MolI/praxis/issues/25).
 The inference call remains proposed. No prediction has been run for this work.
+The [native design review](#a-molecular-system-as-the-result) takes priority
+over adding an engine. Revisit orchestration after testing confidence through
+native selection, editing and persistence.
 The goal is to retain every candidate for a supplied monomer when no
 suitable structure or template is available. Sabueso owns reference identity
 and published model discovery. Praxis chooses when to predict and reviews
@@ -491,16 +494,132 @@ labels, asymmetric PAE and a missing first slot. They include a clean process
 with blocked runtime imports and monitored network attempts, resealed
 inconsistent maps, substituted H5MSM coordinates and Recorda journal readback.
 These checks qualify neither a provider version nor model accuracy.
-Keep the next checkpoint on an archived original before live execution.
+The experimental reader currently returns parallel `candidates` and
+`confidence` lists. Its report uses `output_index` to address both lists.
+When every slot fails, the report mode preserves the rows and both lists are
+empty. Keep this archive contract readable during the design review.
+
+### A molecular system as the result
+
+**Design direction, 15 December 2026.** A known sequence is already a
+molecular system. Both `amino_acids_1:AAG` and a single FASTA record with
+those letters convert to three groups, zero atoms and zero structures.
+Prediction would construct a new system with coordinates and leave the
+source intact. One or several compatible predictions would give **one
+MolSys**. The user could inspect, select, extract, compare and save it
+through existing operations. The full prediction record has a wider scope.
+
+**Contract-tested building blocks.** The [two-candidate control](../tests/build/test_load_structure_prediction.py)
+manually attaches candidate IDs and pTM using existing scalar columns,
+then calls `msm.append_structures` with strict retention. The first slot is
+missing. The two valid rows carry scores 0.83 and 0.51. After H5MSM readback
+in order `[1, 0, 1]`, scores are `[0.51, 0.83, 0.51]` and IDs and coordinates
+follow the same order. Changing just the last copy makes only its score
+historical. Extracting two groups makes the whole-chain scores historical.
+Permuting the atom inventory of just one input prevents a direct append.
+The reader itself still returns the individual candidates. The control
+chooses `depends_on_geometry=True` explicitly. This tests one conservative
+policy for edits. It leaves the definition of metric validity open.
+
+**What belongs to the molecular system?** An attribute can describe a
+particular observation or model. Identify the subject and scope of each
+value before deciding how to expose it. In a local check at `f69589ef8`,
+extracting `group_index in [0, 2]` from the bundled TcTIM `1tcd.pdb`
+retained all 18 [atomic B factors](https://mmcif.wwpdb.org/dictionaries/mmcif_pdbx_v50.dic/Items/_atom_site.B_iso_or_equiv.html)
+exactly from the 3,983 source sites. Each value still describes a retained
+site in the source model. Whole-model pTM has no equivalent subset operation.
+The question "what score did the original model receive?" remains answerable
+even when "what score applies to this fragment?" has no answer.
+
+[ModelCIF global](https://mmcif.wwpdb.org/dictionaries/mmcif_ma.dic/Categories/ma_qa_metric_global.html),
+[local](https://mmcif.wwpdb.org/dictionaries/mmcif_ma.dic/Categories/ma_qa_metric_local.html)
+and [pairwise](https://mmcif.wwpdb.org/dictionaries/mmcif_ma.dic/Categories/ma_qa_metric_local_pairwise.html)
+quality metrics offer a useful precedent. Preserve the source axes.
+[AlphaFold 3](https://github.com/google-deepmind/alphafold3/blob/main/docs/output.md)
+can supply atom pLDDT and separate chain and whole-model pTM. The
+[Boltz profile](https://github.com/jwohlwend/boltz/blob/v2.2.1/docs/prediction.md)
+uses token pLDDT. Never infer an axis or aggregation solely from the metric name.
+
+**Open ownership question.** A failed attempt can have files and diagnostics
+without producing a structure. A result archive must keep all slots,
+provider-specific outputs, attempts and mappings independently of any one
+molecular projection. Recorda can reference these records. Compare the same
+offline operation across two scientific owners before proposing a shared
+component. Test whether one implementation can verify artifacts, relocate
+an archive and resolve candidates without interpreting the science. Include
+two independent predictions with identical coordinates, one missing slot
+and a later reassessment. They must retain separate origins. See the
+[ownership comparison and TcTIM evidence](scientific_models/architecture_review.md#does-prediction-output-need-its-own-component).
+
+**Proposed attribute contract for the current single-chain profile.**
+Evaluate a named model-quality query alongside direct keywords. Both would
+need to resolve the source, scope and applicability unambiguously, including
+when two assessments apply to the same structure. Reuse the
+[attribute catalogue](../molsysmt/_private/attribute_catalog.py)
+and instance-aware availability checks. A named column alone does not
+register a query keyword. An arbitrary column called `ptm` cannot certify
+the meaning or scale of a stored score. Require a recognized declaration
+and a real delivery path before advertising any of the following attributes.
+
+| Information | Axes for a single standard chain | Scope after extraction |
+| --- | --- | --- |
+| Candidate ID and provider rank | structure | Preserve source identity even when a structure occurs twice. |
+| pTM | structure | Preserve the original score and scope. Never present it as a score for a fragment or a merged complex. |
+| pLDDT | structure, group | Project by the actual group map. Keep a partial group's source score distinguishable from a new assessment. |
+| PAE | structure, alignment group, evaluated group | Project each axis independently. Keep direction, units and missing values. |
+
+Use the [scalar column contract](h5msm_format.md#named-structure-columns--2026-11-28)
+for the first prototype. Today it only accepts one-dimensional values.
+For group data, `Topology` owns the group axis and `MolSys` can pass the
+actual [source indices](../molsysmt/native/topology.py) to the structural
+data during projection. Standalone `Structures` can lack a topology. Require
+declared axes and check alignment when composing forms. Deriving groups
+from repeated names, file IDs or atom counts would break correspondence.
+Keep the extension small and test it with a second, non-prediction observable
+before generalizing storage.
+
+**Implementation order and acceptance checks**
+
+1. Prototype a typed scalar through `msm.get` and `msm.has_attribute` on
+   MolSys and H5MSM. Compare it with explicit retrieval of the source
+   assessment before fixing public names. Distinguish absent, uncovered,
+   current and historical observations. Preserve a real zero. Exercise
+   copy, strict append, edits, incompatible source declarations and
+   conversion loss reporting. Keep original evidence separate from new values.
+2. Add a group observation. With a verified one-token-per-group map, test
+   projecting Boltz pLDDT from [0, 1] to the [template convention](../molsysmt/build/_residue_template_transfer.py)
+   of [0, 100]. Record the conversion and retain the source scale.
+   Test `msm.get` and threshold selection on one explicit structure before
+   deciding how multi-structure selections combine. Never silently average.
+3. Add ordered pair data. For a source PAE of `[[0,1,2],[3,4,5],[6,7,8]]`
+   in Å, querying both group axes in order `[2,0]` should give
+   `[[8,6],[2,0]]` in Å. An extraction must instead follow the actual
+   output inventory. Exercise sparse coverage across merged components,
+   repeated structures, empty selections and selected H5MSM reads without
+   loading the full matrix. Version the Structures layer when its schema changes.
+4. Route verified existing prediction files through `msm.convert`. Start
+   with the unambiguous manifest schema. Reuse the reader's integrity checks
+   and the native conversion hub. Evaluate provider directories and ModelCIF
+   against original files before adding forms. Avoid interpreting an arbitrary
+   JSON, directory or CIF as a prediction. Preserve the existing conversion
+   report convention and the separate AlphaFold DB identifier route.
+   Reconsider the experimental loader once conversion can preserve all
+   diagnostics, including failed slots and a caller-supplied digest.
+
+Check Recorda at conversion and construction boundaries. Preserve the source
+and output axes, effective units, omissions and evidence references without
+copying dense matrices or sequences into the journal. A read of a prior run
+cannot establish how the provider actually executed.
 
 ### Proposed inference and shared evidence
 
 ```python
 result, operation = msm.build.predict_structure(
-    sequence, engine="Boltz-2", msa=local_a3m, output_directory=new_directory,
+    molecular_system, engine="Boltz-2", msa=local_a3m, output_directory=new_directory,
     n_candidates=1, seed=711, max_seconds=300,
     return_report=True, return_recorda=True,
 )
+molsys = result["molecular_system"]
 ```
 
 The counts, seed and deadline illustrate an explicit request. Accept a
@@ -512,15 +631,19 @@ or newline, alongside separate original input and MSA hashes. Record parsing
 and case normalization. Reject gaps or ambiguous letters in the target,
 multiple records and remote inputs before starting the worker.
 
-- The ordinary return contains `manifest`, `candidates` and `confidence`.
-  The last two lists contain valid native MolSys objects and their matching
-  confidence data in the same order. With `return_report=True`, the JSON
+- Return the native MolSys directly by default. With `return_report=True`,
+  follow [other build operations](../molsysmt/build/add_missing_residues.py)
+  and return `molecular_system` and `report`. The JSON
   `result["report"]["candidates"]` has one row per requested slot, even
   when no model passes. A row carries `candidate_id`, `requested_rank`,
-  `source_rank`, `output_index`, `status`, `reasons`, maps and artifact
+  `source_rank`, `structure_index`, `status`, `reasons`, maps and artifact
   references. Use `status` values `valid`, `invalid`, `missing` or `failed`
-  for technical checks. Only `output_index` addresses the returned objects. Missing
-  ranks retain a null source rank. Unusable slots have null output indices.
+  for technical checks. Map the archive's `output_index` to the initial native
+  `structure_index` explicitly. Subsequent extractions can reorder and repeat
+  candidate IDs. Missing slots retain a null source rank. Unusable slots
+  have a null structure index. Before appending, check the ordered stable
+  inventory and chemical states. On incompatibility preserve all originals
+  and diagnose the mismatch. Never pick one compatible subset silently.
   Preserve the provider's zero-based model suffix independently of the
   zero-based requested rank. Neither proves diffusion order. Reject duplicate
   or mismatched artifacts without renumbering the remaining models.
@@ -578,9 +701,9 @@ live route, ArgDigest at both public boundaries and SMonitor for diagnostics.
 Distinguish unsupported input, missing engine, import failure, absent or
 mismatched assets, timeout, execution failure and unreadable results.
 Preflight errors retain their typed diagnostics. Once a run starts, preserve
-all requested slots even on failure. With a report, zero usable candidates
-give two empty lists and the diagnostic rows. Without one, fail explicitly
-and identify the retained manifest when no candidate is usable.
+all requested slots even on failure. For the proposed build operation, test
+`molecular_system=None` with diagnostic rows when no common system can be
+returned. Without a report, fail explicitly and identify the retained manifest.
 
 Start with a pinned archived result, engine imports blocked and network
 attempts monitored. Check sequence and confidence mismatches, missing

@@ -11,7 +11,11 @@ import numpy as np
 import pytest
 
 import molsysmt as msm
-from molsysmt._private.smonitor import ArgumentError, FormatError
+from molsysmt._private.smonitor import (
+    ArgumentError,
+    FormatError,
+    StructuralInconsistencyError,
+)
 from molsysmt.build._prediction_archive import archive_outputs
 
 CIF_HEADER = """data_fixture
@@ -160,6 +164,60 @@ def test_moving_reordering_and_addressing_by_output_index(tmp_path, source):
         np.testing.assert_array_equal(confidence["plddt"], [0.8, 0.7, 0.9])
         pae = msm.pyunitwizard.get_value(confidence["pae"], to_unit="nm")
         np.testing.assert_allclose(pae, np.arange(9.0).reshape(3, 3) / 10)
+
+
+def test_compatible_candidates_share_one_native_structure_axis(tmp_path, source):
+    """Probe the native representation with the current reader and scalar columns."""
+    populate(source, 2, 100)
+    (source / "confidence_demo_model_2.json").write_text('{"ptm":0.51}')
+    path = pack(tmp_path, count=3)
+    data = json.loads(path.read_text())
+    data["candidates"].reverse()
+    path.write_text(json.dumps(data))
+    result = msm.build.load_structure_prediction(path, return_report=True)
+    rows = result["report"]["candidates"]
+    assert rows[-1]["status"] == "missing" and rows[-1]["output_index"] is None
+    for row in rows:
+        index = row["output_index"]
+        if index is None:
+            continue
+        structures = result["candidates"][index].structures
+        structures.set_column("candidate_id", [row["candidate_id"]])
+        structures.set_column(
+            "ptm",
+            [result["confidence"][index]["ptm"]],
+            source={"manifest_sha256": result["manifest_sha256"]},
+            depends_on_geometry=True,
+        )
+
+    first, second = result["candidates"]
+    reordered = msm.permute_atoms(second, [1, 0, *range(2, 14)])
+    with pytest.raises(StructuralInconsistencyError, match="ordered inventory"):
+        msm.append_structures(first, reordered, attribute_policy="strict")
+    molsys = msm.append_structures(first, second, attribute_policy="strict")
+    assert msm.get(molsys, n_structures=True) == 2
+    destination = str(tmp_path / "ensemble.h5msm")
+    msm.convert(molsys, to_form=destination)
+    restored = msm.convert(
+        destination, to_form="molsysmt.MolSys", structure_indices=[1, 0, 1]
+    )
+    columns = restored.structures
+    assert columns.get_column("candidate_id")["values"].tolist() == [
+        rows[i]["candidate_id"] for i in (0, 1, 0)
+    ]
+    scores = columns.get_column("ptm")
+    assert scores["source"]["manifest_sha256"] == result["manifest_sha256"]
+    assert scores["values"].tolist() == [0.51, 0.83, 0.51]
+    assert scores["current"].tolist() == [True, True, True]
+    xyz = msm.pyunitwizard.get_value(msm.get(restored, coordinates=True), to_unit="nm")
+    np.testing.assert_allclose(xyz[:, 0, 0], [10.125, 0.125, 10.125])
+
+    subset = msm.extract(restored, selection="group_index in [0, 2]")
+    assert subset.structures.get_column("ptm")["current"].tolist() == [False] * 3
+    coordinates = msm.get(restored, structure_indices=[2], coordinates=True)
+    msm.set(restored, structure_indices=[2], coordinates=1.05 * coordinates)
+    assert columns.get_column("ptm")["current"].tolist() == [True, True, False]
+    assert columns.get_column("candidate_id")["current"].tolist() == [True] * 3
 
 
 def test_ordinary_return_without_optional_files(tmp_path):
