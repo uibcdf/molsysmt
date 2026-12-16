@@ -1107,13 +1107,23 @@ activated solely by its offset and a pure Lennard-Jones exception.
 Repeated rows and an inert third particle test both restoration and
 removal. The original System XML, coordinates, global value and energy
 must remain unchanged. The mapped partition report still declines
-offsets. A live scalar or matrix has no separate Recorda receipt yet.
-Keep global values with the result until the query capture review.
+offsets.
 
-The combined Linux run in `MolI_dev@3.14` passed 531 tests on 16 December
-with OpenMM 8.6.1. This selection overlaps the nonbonded checks above.
-It covers the two viewer consumers and three public doctests. GPU
-platforms and the full project suite remain outside this result.
+The live query and its MolSysViewer method now accept `return_recorda=True`.
+The [Recorda contract](recorda_provenance.md#inspecting-openmm-conversions)
+separates the unmasked System and current State from the selected particle
+axes and energy. The controls reopen the journal and verify that capture
+uses the same State read. The [Cookbook check](../tests/documentation/test_chemical_workflow_recipes.py)
+compares the live model and position digests with the mapped report before
+comparing energies on a reordered peptide.
+
+On 16 December the first Linux run below passed 540 tests in
+`MolI_dev@3.14` with OpenMM 8.6.1 and Recorda 0.3.3. It includes the
+earlier 531 checks, both viewer consumers and three public doctests.
+The second run passed 61 tests. The chemical template recipe emitted
+one `StructuralAttributeDropWarning` for `atoms_ff` during terminal
+reconstruction under the intersection policy. GPU platforms and the
+full project suite remain outside these results.
 
 ```bash
 python -m pytest --receptor=llm --tb=short --doctest-modules \
@@ -1124,6 +1134,10 @@ python -m pytest --receptor=llm --tb=short --doctest-modules \
     tests/third_party/openmm/test_{build_parameterized_system,verify_parameterized_system,parameterized_particle_order}.py \
     tests/molsysviewer_molsysmt/test_{molecular_mechanics_tools,nonbonded_energy_tools}.py \
     molsysmt/molecular_mechanics/get_non_bonded_{pair_parameters,partition_energies,potential_energy}.py
+python -m pytest --receptor=llm --tb=short \
+    tests/documentation/test_chemical_workflow_recipes.py \
+    tests/basic/test_recorda_call_provenance.py \
+    devtools/tests/test_{smoke_addon_test_command,molsysviewer_tools_api_inventory,native_viewer_integration}.py
 ```
 
 ### Migration order and acceptance
@@ -1172,11 +1186,11 @@ producer at the OpenMM boundary first, then expose its operations there.
    have switched and replayed. Before promotion, [classify the target
    paths](api_surface.md) explicitly. The bridge lacks the exact member
    tracking of `molecular_mechanics`.
-5. **Check evidence and documentation.** Eleven of the seventeen exports have
+5. **Check evidence and documentation.** Twelve of the seventeen exports have
    an explicit `return_recorda` argument, including all seven AMBER
-   operations. Review the five engine-backed queries without it (energy,
-   nonbonded energy, forces, degrees of freedom and model recipe) against
-   the [Recorda contract](recorda_provenance.md). The sixth is a metadata
+   operations. Review the four engine-backed queries without it (total
+   energy, forces, degrees of freedom and model recipe) against
+   the [Recorda contract](recorda_provenance.md). The fifth is a metadata
    lookup. A signature alone cannot show which facts a journal captures.
    Verify one bounded record per requested operation. Update the registry,
    API reference, tutorials, course and MolSysViewer inventory together.

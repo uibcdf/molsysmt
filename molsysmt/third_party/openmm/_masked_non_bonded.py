@@ -4,10 +4,46 @@ from collections import defaultdict
 
 import numpy as np
 
+from molsysmt._private.mechanical_identity import coordinates_nm_sha256, json_sha256
 from molsysmt._private.smonitor import NotImplementedMethodError
+from molsysmt._recorda import captures_outputs, record_execution
 
 from ._energy_decomposition import context_from_snapshot
-from ._non_bonded import exception_parameters, particle_table
+from ._non_bonded import exception_parameters, force_summary, particle_table
+from ._system_identity import system_sha256
+
+
+def _record_model(context, system, index, force, snapshot):
+    """Identify the unmasked model and the State copied into the evaluation."""
+    import openmm
+
+    nm = openmm.unit.nanometer
+    positions = snapshot.getPositions(asNumpy=True).value_in_unit(nm)
+    box = snapshot.getPeriodicBoxVectors(asNumpy=True).value_in_unit(nm)
+    parameters = snapshot.getParameters()
+    values = {}
+    for i in range(force.getNumGlobalParameters()):
+        name = force.getGlobalParameterName(i)
+        value = parameters[name]
+        values[name] = value if np.isfinite(value) else str(value)
+    include = len(values) <= 32 and all(0 < len(key) <= 128 for key in values)
+    record_execution(
+        "non_bonded_model",
+        openmm_version=openmm.__version__,
+        platform=context.getPlatform().getName(),
+        system_sha256=system_sha256(system),
+        n_particles=system.getNumParticles(),
+        n_other_forces=system.getNumForces() - 1,
+        **force_summary(system, index, force),
+        n_particle_offsets=force.getNumParticleParameterOffsets(),
+        n_exception_offsets=force.getNumExceptionParameterOffsets(),
+        n_global_parameters=len(values),
+        global_parameters=values if include else None,
+        global_parameters_status="included" if include else "omitted_by_size",
+        global_parameters_sha256=json_sha256(values),
+        coordinates_nm_sha256=coordinates_nm_sha256(positions),
+        box_nm=box.tolist(),
+    )
 
 
 def _working_context(context, caller):
@@ -17,19 +53,21 @@ def _working_context(context, caller):
 
     system = copy(context.getSystem())
     forces = system.getForces()
-    standard = [f for f in forces if isinstance(f, NonbondedForce)]
+    standard = [i for i, f in enumerate(forces) if isinstance(f, NonbondedForce)]
     if len(standard) != 1:
         raise NotImplementedMethodError(
             method="nonbonded decomposition with exactly one OpenMM NonbondedForce",
             arguments={"n_nonbonded_forces": len(standard)},
             caller=caller,
         )
-    for force in forces:
-        force.setForceGroup(1)
-    force = standard[0]
+    force = forces[standard[0]]
+    snapshot = context.getState(getPositions=True, getParameters=True)
+    if captures_outputs():
+        _record_model(context, system, standard[0], force, snapshot)
+    for other in forces:
+        other.setForceGroup(1)
     force.setForceGroup(0)
     force.setReciprocalSpaceForceGroup(0)
-    snapshot = context.getState(getPositions=True, getParameters=True)
     system.setDefaultPeriodicBoxVectors(*snapshot.getPeriodicBoxVectors())
     return context_from_snapshot(context, system, snapshot), force
 

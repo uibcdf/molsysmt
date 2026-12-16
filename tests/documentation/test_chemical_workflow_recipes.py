@@ -17,9 +17,14 @@ ROOT = Path(__file__).resolve().parents[2]
 COOKBOOK = ROOT / "docs/content/user/cookbook"
 
 
-def _blocks(name):
+def _blocks(name, *, include_recorda=False):
     page = COOKBOOK / (name + ".md")
-    return page, re.findall(r"^```python\n(.*?)^```", page.read_text(), re.M | re.S)
+    language = "python"
+    if include_recorda:
+        language = r"(?:python|\{code-block\} python\n:caption: [^\n]*Recorda[^\n]*)"
+    return page, re.findall(
+        rf"^```{language}\n(.*?)^```", page.read_text(), re.M | re.S
+    )
 
 
 def _execute(page, blocks, namespace=None):
@@ -188,6 +193,18 @@ def test_export_order_recipe_restores_correspondence_and_both_h5msm_profiles(
         msm.pyunitwizard.get_value(source.structures.coordinates, to_unit="nm"),
     )
     assert versions == ["1.0", "0.5"]
+
+
+def test_export_order_recipe_matches_the_live_record_to_the_prepared_model(
+    monkeypatch, tmp_path
+):
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    page, blocks = _blocks("permuting_export_order", include_recorda=True)
+    namespace = _execute(page, blocks)
+    assert namespace["measured"]["columns"]["particle_indices"] == [
+        namespace["to_particle"][[2, 3]].tolist()
+    ]
 
 
 def test_sequence_source_groups_recipe_preserves_order_without_invented_atoms():

@@ -132,6 +132,28 @@ np.testing.assert_allclose(
 )
 ```
 
+With {ref}`Recorda <Cookbook_Recording_Molecular_Operations>` installed and
+output capture enabled, you can replace the energy call above with the
+following check. Verify the System and positions before comparing the
+energies. The recorded selections refer to the particles in the Context.
+
+```{code-block} python
+:caption: Checking the live measurement with Recorda
+
+energy, operation = msm.molecular_mechanics.get_non_bonded_potential_energy(
+    context, selection=to_particle[[0, 1]], selection_2=to_particle[[2, 3]],
+    return_recorda=True,
+)
+outputs = operation.operations[0]["outputs"]
+live = outputs["non_bonded_model"]
+for key in ("system_sha256", "coordinates_nm_sha256"):
+    assert live[key] == cross[key]
+measured = outputs["non_bonded_energy"]
+assert measured["rows"]["particle_indices"] == [to_particle[[0, 1]].tolist()]
+np.testing.assert_allclose(measured["scalar_kj_mol"], cross["totals"]["total_kj_mol"],
+                           atol=1e-5, rtol=1e-9)
+```
+
 For coordinates read from an OpenMM State with shape `(n_particles, 3)`,
 use `particle_positions[to_particle, :]`. The mapped minimizer performs
 this projection itself. A short optimization illustrates writeback without

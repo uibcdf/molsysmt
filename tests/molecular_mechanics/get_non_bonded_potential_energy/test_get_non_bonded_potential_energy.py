@@ -1,6 +1,9 @@
 """Check nonbonded partition orientation, scalar parity and source ownership."""
 
 import copy
+import inspect
+from hashlib import sha256
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -331,9 +334,7 @@ def test_unsupported_nonbonded_force_counts_are_explicit(count):
     assert openmm.XmlSerializer.serialize(system) == before
 
 
-@pytest.mark.parametrize("platform", ["Reference", "CPU"])
-@pytest.mark.parametrize("target", ["particle", "exception", "lj_only"])
-def test_live_offsets_follow_each_subset_without_mutating_the_context(platform, target):
+def _offset_context(target, platform="Reference"):
     system = openmm.System()
     force = openmm.NonbondedForce()
     force.setForceGroup(3)
@@ -357,6 +358,13 @@ def test_live_offsets_follow_each_subset_without_mutating_the_context(platform, 
     )
     xyz = np.array([[0, 0, 0], [0.5, 0, 0], [0, 1, 0]])
     context.setPositions(xyz * openmm.unit.nanometer)
+    return context, system, xyz
+
+
+@pytest.mark.parametrize("platform", ["Reference", "CPU"])
+@pytest.mark.parametrize("target", ["particle", "exception", "lj_only"])
+def test_live_offsets_follow_each_subset_without_mutating_the_context(platform, target):
+    context, system, xyz = _offset_context(target, platform)
     before = openmm.XmlSerializer.serialize(system)
     energy = msm.molecular_mechanics.get_non_bonded_potential_energy
     for scale in (1.0, 0.5):
@@ -391,6 +399,205 @@ def test_live_offsets_follow_each_subset_without_mutating_the_context(platform, 
             state.getPositions(asNumpy=True).value_in_unit(openmm.unit.nanometer), xyz
         )
         assert openmm.XmlSerializer.serialize(system) == before
+
+
+@pytest.fixture
+def provenance(tmp_path, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    return recorda
+
+
+def test_recorda_reopens_the_live_snapshot_and_effective_axes(provenance, monkeypatch):
+    context, system, xyz = _offset_context("exception")
+    context.setParameter("scale", 0.5)
+    context.setPeriodicBoxVectors(*np.eye(3) * 3.0 * openmm.unit.nanometer)
+    read = Mock(wraps=context.getState)
+    monkeypatch.setattr(context, "getState", read)
+    energy, view = msm.molecular_mechanics.get_non_bonded_potential_energy(
+        context, [[0, 0], [], [0]], [1], platform="CPU", return_recorda=True
+    )
+    read.assert_called_once_with(getPositions=True, getParameters=True)
+    reopened = provenance.inspect_operation(view.journal_path, view.operation_id)
+    assert reopened == view
+    operation = reopened.operations[0]
+    assert (
+        operation["name"]
+        == "molsysmt.molecular_mechanics.get_non_bonded_potential_energy"
+    )
+    model = operation["outputs"]["non_bonded_model"]
+    assert model["openmm_version"] == openmm.__version__
+    assert model["platform"] == "Reference"
+    assert (
+        model["system_sha256"]
+        == sha256(openmm.XmlSerializer.serialize(system).encode()).hexdigest()
+    )
+    assert (
+        model["coordinates_nm_sha256"]
+        == sha256(xyz.astype("<f8").tobytes()).hexdigest()
+    )
+    assert model["box_nm"] == (np.eye(3) * 3).tolist()
+    assert model["global_parameters"] == {"scale": 0.5}
+    assert model["force_group"] == 3 and model["non_bonded_method"] == "no_cutoff"
+    assert model["n_exception_offsets"] == 1 and model["n_particle_offsets"] == 0
+    result = operation["outputs"]["non_bonded_energy"]
+    assert result["context_source"] == "openmm.Context"
+    assert result["mode"] == "crossed" and result["shape"] == [3, 1]
+    assert result["rows"]["particle_indices"] == [[0], [], [0]]
+    assert result["rows"]["sha256"] == sha256(b"[[0],[],[0]]").hexdigest()
+    assert result["columns"]["particle_indices"] == [[1]]
+    values = puw.get_value(energy, to_unit="kJ/mol")
+    assert (
+        result["energy_kj_mol_sha256"]
+        == sha256(values.astype("<f8").tobytes()).hexdigest()
+    )
+    assert result["scalar_kj_mol"] is None and result["status"] == "evaluated"
+
+
+def test_recorda_tracks_live_changes_in_canonical_units(provenance):
+    context, _, _ = _offset_context("particle")
+    query = msm.molecular_mechanics.get_non_bonded_potential_energy
+    with puw.context(
+        standard_units=["angstrom", "ps", "kcal/mol", "e", "K", "radians"]
+    ):
+        for scale in (0.5, 1.0):
+            context.setParameter("scale", scale)
+            energy, view = query(context, selection=[0, 1], return_recorda=True)
+            outputs = view.operations[0]["outputs"]
+            assert outputs["non_bonded_model"]["global_parameters"] == {"scale": scale}
+            result = outputs["non_bonded_energy"]
+            assert result["mode"] == "internal" and result["columns"] is None
+            assert result["shape"] == []
+            assert puw.get_unit(energy) == puw.unit("kcal/mol")
+            assert result["scalar_kj_mol"] == pytest.approx(
+                puw.get_value(energy, to_unit="kJ/mol")
+            )
+
+
+def test_recorda_limits_the_axis_even_for_empty_partitions(provenance):
+    context, _, _ = _offset_context("particle")
+    energy, view = msm.molecular_mechanics.get_non_bonded_potential_energy(
+        context, [[]] * 300, [1], return_recorda=True
+    )
+    result = view.operations[0]["outputs"]["non_bonded_energy"]
+    assert result["rows"] == dict(
+        n_partitions=300,
+        n_indices=0,
+        status="omitted_by_size",
+        sha256=sha256(b"[" + b",".join([b"[]"] * 300) + b"]").hexdigest(),
+    )
+    assert result["shape"] == [300, 1] and energy.shape == (300, 1)
+    assert result["energy_kj_mol_sha256"] == sha256(bytes(300 * 8)).hexdigest()
+
+
+def test_recorda_session_scopes_globals_to_the_selected_force(
+    provenance, tmp_path, alanine_molsys
+):
+    simulation = msm.convert(
+        alanine_molsys,
+        to_form="openmm.Simulation",
+        structure_indices=0,
+        platform="Reference",
+    )
+    system = simulation.context.getSystem()
+    other = openmm.CustomExternalForce("unrelated")
+    other.addGlobalParameter("unrelated", 12)
+    other.addParticle(0, [])
+    system.addForce(other)
+    force = next(f for f in system.getForces() if isinstance(f, openmm.NonbondedForce))
+    force.addGlobalParameter("scale", 0.25)
+    simulation.context.reinitialize(preserveState=True)
+    simulation.context.setParameter("scale", 0.75)
+    path = tmp_path / "session.jsonl"
+    with provenance.session("simulation", path=path):
+        energy = msm.molecular_mechanics.get_non_bonded_potential_energy(
+            simulation, [0, 1]
+        )
+    outputs = provenance.inspect(path).operations[0]["outputs"]
+    model = outputs["non_bonded_model"]
+    assert model["n_other_forces"] == system.getNumForces() - 1
+    assert model["global_parameters"] == {"scale": 0.75}
+    assert outputs["non_bonded_energy"]["context_source"] == "openmm.Simulation"
+    assert outputs["non_bonded_energy"]["scalar_kj_mol"] == puw.get_value(
+        energy, to_unit="kJ/mol"
+    )
+
+
+def test_recorda_large_parameter_digest_changes_with_the_live_value(provenance):
+    context, system, _ = _offset_context("particle")
+    force = system.getForce(0)
+    for i in range(32):
+        force.addGlobalParameter(f"parameter_{i}", 0)
+    context.reinitialize(preserveState=True)
+    digests = set()
+    for scale in (0.25, 0.5):
+        context.setParameter("scale", scale)
+        _, view = msm.molecular_mechanics.get_non_bonded_potential_energy(
+            context, [0, 1], return_recorda=True
+        )
+        model = view.operations[0]["outputs"]["non_bonded_model"]
+        assert model["n_global_parameters"] == 33
+        assert model["global_parameters_status"] == "omitted_by_size"
+        assert model["global_parameters"] is None
+        digests.add(model["global_parameters_sha256"])
+    assert len(digests) == 2
+
+
+def test_recorda_preserves_nonfinite_engine_outcomes(provenance):
+    context, _, xyz = _offset_context("particle")
+    xyz[1] = xyz[0]
+    context.setPositions(xyz * openmm.unit.nanometer)
+    energy, view = msm.molecular_mechanics.get_non_bonded_potential_energy(
+        context, [0, 1], return_recorda=True
+    )
+    assert not np.isfinite(puw.get_value(energy, to_unit="kJ/mol"))
+    result = view.operations[0]["outputs"]["non_bonded_energy"]
+    assert result["status"] == "nonfinite" and result["n_nonfinite"] == 1
+    assert result["scalar_kj_mol"] is None
+
+
+def test_recorda_respects_disabled_capture(provenance, tmp_path, monkeypatch):
+    from molsysmt.third_party.openmm import _masked_non_bonded
+
+    context, _, _ = _offset_context("particle")
+    query = msm.molecular_mechanics.get_non_bonded_potential_energy
+    monkeypatch.setattr(
+        _masked_non_bonded,
+        "_record_model",
+        lambda *args: pytest.fail("unexpected capture"),
+    )
+    baseline = query(context, [0, 1], None, "CPU", "OpenMM", "MolSysMT", False)
+    flag = inspect.signature(query).parameters["return_recorda"]
+    assert flag.kind == inspect.Parameter.KEYWORD_ONLY and flag.default is False
+    with pytest.raises(msm.ArgumentError):
+        query(context, [0, 1], return_recorda="yes")
+    assert not list(tmp_path.glob("*.jsonl"))
+    policy = provenance.CapturePolicy(profiles=["molecular_mechanics"], outputs=False)
+    with provenance.session(
+        "limited", path=tmp_path / "limited.jsonl", capture_policy=policy
+    ):
+        energy, view = query(context, [0, 1], return_recorda=True)
+    assert energy == baseline
+    assert view.operations[0]["outputs"] == {}
+    assert view.operations[0]["capture"]["outputs"] == "omitted_by_policy"
+    policy = provenance.CapturePolicy(profiles=["molecular_conversion"])
+    with provenance.session(
+        "exclude", path=tmp_path / "exclude.jsonl", capture_policy=policy
+    ):
+        energy, view = query(context, [0, 1], return_recorda=True)
+    assert energy == baseline
+    assert view.status == "excluded_by_policy" and view.operations == []
+
+
+def test_recorda_keeps_the_native_error_for_overlapping_axes(provenance, tmp_path):
+    context, _, _ = _offset_context("particle")
+    with pytest.raises(msm.ArgumentConflictError):
+        msm.molecular_mechanics.get_non_bonded_potential_energy(
+            context, [0, 1], [1], return_recorda=True
+        )
+    (journal,) = tmp_path.glob("*.jsonl")
+    operation = provenance.inspect(journal).operations[0]
+    assert operation["status"] == "failed" and operation["outputs"] == {}
 
 
 def test_periodic_context_keeps_its_current_box_instead_of_system_defaults():

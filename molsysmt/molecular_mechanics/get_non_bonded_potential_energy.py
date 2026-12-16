@@ -5,13 +5,16 @@ from depdigest import dep_digest
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.mechanical_identity import float64_sha256, json_sha256
 from molsysmt._private.smonitor import (
     ArgumentConflictError,
     ArgumentError,
 )
 from molsysmt._private.variables import is_iterable_of_iterables
+from molsysmt._recorda import captures_outputs, record_execution, recorded_call
 
 
+@recorded_call(__name__, "molecular_mechanics")
 @arg_digest()
 @dep_digest("openmm", when={"engine": "OpenMM"})
 def get_non_bonded_potential_energy(
@@ -22,6 +25,8 @@ def get_non_bonded_potential_energy(
     engine="OpenMM",
     syntax="MolSysMT",
     skip_digestion=False,
+    *,
+    return_recorda=False,
 ):
     """
     Calculating non-bonded potential energy within or between atom selections.
@@ -62,16 +67,19 @@ def get_non_bonded_potential_energy(
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    return_recorda : bool, default=False
+        Request the Recorda operation view for this calculation. Requires
+        Recorda and respects the active session's capture policy.
 
     Returns
     -------
-    quantity
+    quantity or tuple
         Scalar energy for flat/flat inputs or an internal energy request.
         If either input is partitioned, shape is (n_rows, n_columns), including
         a singleton axis for a flat input. Units follow the active PyUnitWizard
         policy (kJ/mol by default). Empty sets give exact typed zero entries;
         [] is one flat empty set and [[], []] defines two empty partitions.
-
+        With return_recorda=True, return (energy, operation_record).
 
     Raises
     ------
@@ -80,7 +88,7 @@ def get_non_bonded_potential_energy(
     ArgumentChoiceError
         If a requested platform name is unknown to the selected engine.
     LibraryNotFoundError
-        If the selected execution engine is not installed.
+        If the engine or explicitly requested Recorda provider is unavailable.
     ArgumentConflictError
         If the axes share atoms or a partitioned input has no second selection.
     ArgumentError
@@ -102,6 +110,11 @@ def get_non_bonded_potential_energy(
     box and global parameters. Each subset retains the offsets on its particles
     and on exceptions with both endpoints in that subset. Synchronize edits
     to the System with the Context before calling.
+
+    Recorda identifies the unmasked System, live state, particle selections
+    and energy in kJ/mol. Keep the source model, coordinates, selections
+    and matrix separately for replay. The journal stores digests for large
+    selections and matrices.
 
     See Also
     --------
@@ -182,10 +195,44 @@ def get_non_bonded_potential_energy(
         values = masked_energy(context, partitions_1, partitions_2, caller=__name__)
         if partitions_2 is not None and not (nested_1 or nested_2):
             values = values[0, 0]
+        if captures_outputs():
+            _record_energy(form_in, partitions_1, partitions_2, values)
         return puw.standardize(puw.quantity(values, "kJ/mol"))
 
     else:
         raise NotImplementedError
+
+
+def _axis_summary(partitions):
+    count = sum(map(len, partitions))
+    summary = dict(
+        n_partitions=len(partitions), n_indices=count, sha256=json_sha256(partitions)
+    )
+    if len(partitions) <= 32 and count <= 256:
+        summary["particle_indices"] = [list(map(int, row)) for row in partitions]
+    else:
+        summary["status"] = "omitted_by_size"
+    return summary
+
+
+def _record_energy(form, rows, columns, values):
+    """Describe exactly the axes and kJ/mol values delivered by the engine."""
+    values = np.asarray(values)
+    n_nonfinite = int(values.size - np.count_nonzero(np.isfinite(values)))
+    record_execution(
+        "non_bonded_energy",
+        context_source=form
+        if form in ("openmm.Context", "openmm.Simulation")
+        else "converted",
+        mode="internal" if columns is None else "crossed",
+        rows=_axis_summary(rows),
+        columns=None if columns is None else _axis_summary(columns),
+        shape=list(values.shape),
+        status="nonfinite" if n_nonfinite else "evaluated",
+        n_nonfinite=n_nonfinite,
+        scalar_kj_mol=float(values) if values.ndim == 0 and not n_nonfinite else None,
+        energy_kj_mol_sha256=float64_sha256(values),
+    )
 
 
 def _normalize_atom_partitions(atom_indices, argument):

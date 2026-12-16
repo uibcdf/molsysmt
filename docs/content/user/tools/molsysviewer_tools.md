@@ -1331,6 +1331,11 @@ internal nonbonded energy of the selected atoms. Two disjoint atom sets give
 their cross contribution; two group partitions give a matrix whose axes follow
 the native selection order. Standard Coulomb, Lennard-Jones and scaled/excluded
 exception terms retain the selected native force field's definitions.
+With `return_recorda=True` the bound method returns `(energy, operation)`.
+When output capture is enabled, inspect
+`operation.operations[0]["outputs"]["non_bonded_model"]` for the System
+and platform used to evaluate the current molecular data. See
+{ref}`Tutorial_Get_non_bonded_potential_energy` for the recorded particle axes.
 
 ```python
 import molsysviewer as msv

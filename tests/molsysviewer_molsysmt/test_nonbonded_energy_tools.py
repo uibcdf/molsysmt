@@ -85,6 +85,23 @@ def method(view):
     return getattr(view.addons.molsysmt.molecular_mechanics, NAME)
 
 
+def test_recorda_identifies_the_model_built_from_the_view(
+    view, engine, monkeypatch, tmp_path
+):
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    before = snapshot(view)
+    energy, receipt = method(view)(
+        [0, 1], [2, 3], platform="Reference", return_recorda=True
+    )
+    outputs = receipt.operations[0]["outputs"]
+    assert outputs["non_bonded_model"]["platform"] == "Reference"
+    result = outputs["non_bonded_energy"]
+    assert result["context_source"] == "converted"
+    assert result["scalar_kj_mol"] == puw.get_value(energy, to_unit="kJ/mol")
+    unchanged(view, before)
+
+
 def test_native_signature_help_discovery_and_expert_controls():
     native = inspect.signature(getattr(msm.molecular_mechanics, NAME))
     with msv.new_view() as view:

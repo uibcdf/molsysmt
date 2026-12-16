@@ -297,6 +297,8 @@ class _MolecularMechanicsTools:
         engine="OpenMM",
         syntax="MolSysMT",
         skip_digestion=False,
+        *,
+        return_recorda=False,
     ):
         from molsysmt.molecular_mechanics import get_non_bonded_potential_energy
 
@@ -309,6 +311,7 @@ class _MolecularMechanicsTools:
                 "engine": engine,
                 "syntax": syntax,
                 "skip_digestion": skip_digestion,
+                "return_recorda": return_recorda,
             },
         )
 

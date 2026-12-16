@@ -118,18 +118,7 @@ def inspect_force(model, caller):
     if not indices:
         return unavailable("missing_non_bonded_force")
     force = forces[indices[0]]
-    settings = inspect_system(system)["nonbonded"][0]
-    cutoff = settings["cutoff_distance"]
-    facts.update(
-        force_index=indices[0],
-        force_name=force.getName(),
-        force_group=force.getForceGroup(),
-        non_bonded_method=settings["method"],
-        cutoff_distance_nm=None
-        if cutoff is None
-        else float(puw.get_value(cutoff, to_unit="nm")),
-        n_exceptions=force.getNumExceptions(),
-    )
+    facts.update(force_summary(system, indices[0], force), force_name=force.getName())
     if force.getNumParticles() != n:
         return unavailable("incomplete_particle_axis")
     if (
@@ -139,6 +128,21 @@ def inspect_force(model, caller):
         return unavailable("parameter_offsets")
 
     return facts, mapping, force
+
+
+def force_summary(system, index, force):
+    """Describe the single standard force before any subset masking."""
+    settings = inspect_system(system)["nonbonded"][0]
+    cutoff = settings["cutoff_distance"]
+    return dict(
+        force_index=index,
+        force_group=force.getForceGroup(),
+        non_bonded_method=settings["method"],
+        cutoff_distance_nm=None
+        if cutoff is None
+        else float(puw.get_value(cutoff, to_unit="nm")),
+        n_exceptions=force.getNumExceptions(),
+    )
 
 
 def particle_parameters(force, index):

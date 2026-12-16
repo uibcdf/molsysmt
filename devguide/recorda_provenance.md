@@ -369,6 +369,38 @@ and reason, with the recomputed evidence on success. Keep the original
 report, particle maps, coordinates and topology alongside the journal.
 The verification operation checks the initial configuration only.
 
+For `molecular_mechanics.get_non_bonded_potential_energy`, inspect
+`operation.operations[0]["outputs"]` under the `molecular_mechanics`
+profile. The [viewer method](../molsysviewer_molsysmt/_molecular_mechanics.py)
+forwards the same operation. Both entries below describe one calculation.
+
+- `non_bonded_model` identifies the unmasked System XML, OpenMM version,
+  actual platform, standard force, offset counts and number of other forces.
+  The positions digest, box in nm and current global parameters come from
+  the same State used to initialize the working Context. Only globals
+  declared by this force contribute. Keep up to 32 values with names of
+  1 to 128 characters, subject to provider redaction. Larger sets retain
+  their count, omission status and digest. Encode nonfinite globals as
+  strings before hashing.
+- `non_bonded_energy` distinguishes an existing Context or Simulation
+  from a converted input. Internal energies have no columns. Crossed
+  queries preserve the effective particle rows and columns, including
+  repeated and empty sets. Each axis retains up to 32 partitions and
+  256 indices in total. Its digest always covers all ordered lists after
+  deduplication within each set. Axis and parameter digests use the
+  [compact sorted JSON encoding](../molsysmt/_private/mechanical_identity.py).
+  The result records shape, nonfinite count and a finite scalar when
+  available. Hash the C-ordered little-endian float64 values in kJ/mol
+  before applying the display unit policy. A scalar has shape `[]`.
+
+Retain the model, current positions, parameters, complete selections,
+particle map and energy matrix for replay. Matching System and position
+digests alone allow different global parameter values and boxes. The
+[live tests](../tests/molecular_mechanics/get_non_bonded_potential_energy/test_get_non_bonded_potential_energy.py)
+check one source State read, private and shared journals, filtered calls,
+nonfinite results and failed selections. The [export recipe](../docs/content/user/cookbook/permuting_export_order.md)
+compares a live measurement with the mapped calculation.
+
 For `molecular_mechanics.get_non_bonded_partition_energies`, the
 `partition_energies` output captures the effective force settings,
 system, map and coordinate digests, coverage, totals and the digest of

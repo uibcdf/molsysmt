@@ -811,7 +811,11 @@ identity while carrying different positions.
 An OpenMM Context can also change a global parameter at fixed coordinates.
 {func}`molsysmt.molecular_mechanics.get_non_bonded_potential_energy`
 uses the live values for particle and exception offsets. A saved native
-structure alone cannot reconstruct those settings.
+structure alone cannot reconstruct those settings. If you request
+`return_recorda=True`, compare the System, coordinate and global parameter
+digests in `operation.operations[0]["outputs"]["non_bonded_model"]`.
+Keep the particle map with the model so you can relate the recorded
+selections to the prepared atoms. See {ref}`Tutorial_Get_non_bonded_potential_energy`.
 
 For a single prepared structure, experimental FIRE in
 {func}`molsysmt.molecular_mechanics.potential_energy_minimization` maps

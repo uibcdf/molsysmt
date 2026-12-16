@@ -6,9 +6,14 @@ from hashlib import sha256
 import numpy as np
 
 
+def float64_sha256(values):
+    """Hash the C-ordered little-endian float64 stream without encoding shape."""
+    return sha256(np.ascontiguousarray(values, dtype="<f8")).hexdigest()
+
+
 def coordinates_nm_sha256(values):
     """Hash validated Cartesian values in nm, in their supplied axis order."""
-    return sha256(np.asarray(values, dtype="<f8").tobytes()).hexdigest()
+    return float64_sha256(values)
 
 
 def report_sha256(report):
