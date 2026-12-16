@@ -99,6 +99,15 @@ the proposed loss with the actual subset and guard existing destinations.
 Review affected historical files against the original inputs. There is
 no general way to infer a stripped unit or recover discarded particles.
 
+Check the original magnitudes before unit scaling as well. A boolean
+vector in coulombs became a floating-point vector during conversion.
+Direct mechanical assignment could also expose values behind a mask.
+The [charge input checks](../molsysmt/_private/argdigest/argument/_quantity_parsing.py)
+reject those inputs on atom assignments, declared totals and tolerances.
+The [formal](../tests/basic/test_set_formal_charge.py) and
+[partial](../tests/basic/test_set_partial_charge.py) controls check that
+a refusal leaves the previous state intact.
+
 The focused regression for `32407d967` passed 1,130 tests with 12 warnings
 from structural attribute drops and legacy H5MSM inputs. The subsequent
 [charge check](#checking-the-total-particle-charge) adds a separate physical

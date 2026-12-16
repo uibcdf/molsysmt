@@ -99,7 +99,8 @@ def check_particle_charge(
     Raises
     ------
     ArgumentError
-        If the input, convention, units or state and saved-set choices conflict.
+        If the input, convention, units or state and saved-set choices conflict,
+        or a charge reference or tolerance has a masked or boolean magnitude.
 
     Notes
     -----

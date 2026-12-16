@@ -27,6 +27,7 @@ def _fail(reason):
 def _charge_value(value, *, caller=_CALLER):
     """Normalize a declared scalar charge, never an unlabelled floating value."""
     from molsysmt import pyunitwizard as puw
+    from molsysmt._private.argdigest.argument._quantity_parsing import charge_magnitude
 
     if value is None:
         return None
@@ -37,16 +38,15 @@ def _charge_value(value, *, caller=_CALLER):
             return float(value)
         if not puw.is_quantity(value):
             raise ValueError("A charge quantity or an integer is required.")
-        number = np.asanyarray(puw.get_value(value, to_unit="elementary_charge"))
+        number = np.asarray(charge_magnitude(value))
         if (
             number.shape != ()
             or number.dtype.kind not in "iuf"
-            or np.ma.isMaskedArray(number)
-            or not np.isfinite(number)
+            or not np.isfinite(float(number))
         ):
             raise ValueError("A finite scalar charge is required.")
         return float(number)
-    except Exception as error:
+    except (TypeError, ValueError, OverflowError) as error:
         raise ArgumentError(
             "expected_total_charge",
             value=value,

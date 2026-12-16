@@ -25,10 +25,13 @@ def digest_partial_charge(partial_charge, caller=None):
             import numpy as np
 
             from molsysmt import pyunitwizard as puw
+            from molsysmt._private.argdigest.argument._quantity_parsing import (
+                charge_magnitude,
+            )
 
             try:
                 values = (
-                    puw.get_value(partial_charge, to_unit="elementary_charge")
+                    charge_magnitude(partial_charge)
                     if puw.is_quantity(partial_charge)
                     else partial_charge
                 )
@@ -46,7 +49,7 @@ def digest_partial_charge(partial_charge, caller=None):
                     and np.isfinite(values).all()
                 ):
                     return values.astype(np.float64, copy=False)
-            except Exception:
+            except (TypeError, ValueError, OverflowError):
                 pass
 
     raise ArgumentError(

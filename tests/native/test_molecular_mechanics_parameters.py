@@ -61,6 +61,27 @@ def test_direct_column_edits_are_positional_and_validate_before_invalidation():
 
 
 @pytest.mark.parametrize(
+    "raw",
+    [
+        np.ma.array([1.0, -1.0], mask=[False, True]),
+        np.array([True, False]),
+        np.array([True, 0.1], dtype=object),
+    ],
+)
+@pytest.mark.parametrize("field", ["partial_charge", "formal_charge"])
+def test_invalid_magnitudes_are_rejected_before_unit_scaling(raw, field):
+    value = puw.quantity(raw, "coulomb")
+    model = MolecularMechanics(partial_charge=[0.1, -0.1], formal_charge=[1, -1])
+    before = model.atoms_ff.copy()
+    with pytest.raises(msm.ArgumentError):
+        setattr(model, field, value)
+    with pytest.raises(msm.ArgumentError):
+        model.set_parameters(forcefield="AMBER14", **{field: value})
+    pd.testing.assert_frame_equal(model.atoms_ff, before)
+    assert model.forcefield is None
+
+
+@pytest.mark.parametrize(
     "field,value", [("partial_charge", [1, "x"]), ("atom_ff_type", ["C", 2])]
 )
 def test_rejected_parent_edit_does_not_create_an_empty_mechanics_table(field, value):

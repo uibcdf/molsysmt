@@ -54,6 +54,7 @@ def states(charge_policy):
         True,
         [1.5],
         np.array(1.5),
+        np.ma.array([1], mask=[True]),
     ],
 )
 def test_invalid_nonquantity_charge_has_public_diagnostic_and_no_mutation(
@@ -65,6 +66,16 @@ def test_invalid_nonquantity_charge_has_public_diagnostic_and_no_mutation(
     assert refusal.value.extra["argument"] == "formal_charge"
     assert refusal.value.extra["caller"] == "molsysmt.basic.set.set"
     assert msm.get(states, element="atom", formal_charge=True) == before
+
+
+@pytest.mark.parametrize("raw", [np.ma.array([1], mask=[True]), np.array([True])])
+def test_invalid_quantity_preserves_charge_and_reports_the_public_caller(states, raw):
+    value = puw.quantity(raw, "elementary_charge")
+    with pytest.raises(msm.ArgumentError) as refusal:
+        msm.set(states, selection=[0], formal_charge=value)
+    assert refusal.value.extra["argument"] == "formal_charge"
+    assert refusal.value.extra["caller"] == "molsysmt.basic.set.set"
+    assert msm.get(states, formal_charge=True) == [-1, 0, 1]
 
 
 @pytest.mark.parametrize("value", [2, np.int64(-2)])

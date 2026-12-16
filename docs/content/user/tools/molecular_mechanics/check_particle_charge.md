@@ -59,6 +59,8 @@ for example a scaled charge. Supply that target as an integer in elementary
 charge or a scalar charge quantity. For a known target of 0.75 elementary
 charge, use `expected_total_charge=q(0.75, "elementary_charge")`. A formal
 charge alone cannot establish the scale.
+Use unmasked numeric magnitudes for both the reference and the tolerance.
+When the reference is unknown, omit it. A boolean cannot express a charge.
 
 The signed residual is the sum of all particle charges minus the reference.
 The absolute tolerance defaults to 0.000001 elementary charge. This is a

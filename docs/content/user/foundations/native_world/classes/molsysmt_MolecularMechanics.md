@@ -51,6 +51,9 @@ that unit. Supply values in atom order, even for a pandas Series with its
 own index. An existing particle map or saved set fixes the number of atoms
 even if all working atom columns are empty. A rejected column replacement
 leaves its previous values and assignment report intact.
+Use unmasked numeric charge quantities. For a partially known vector
+you can assign bare numbers in elementary charge with `None` entries.
+Boolean magnitudes and masked arrays are rejected before scaling.
 
 If older code passed charges in other units directly to the constructor or
 property, compare individual values against the original input. An earlier

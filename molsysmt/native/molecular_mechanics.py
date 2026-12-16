@@ -25,11 +25,15 @@ def _atom_values(name, value, size):
     if np.ma.isMaskedArray(value):
         raise ValueError("Supply explicit missing entries instead of a masked array.")
     if name != "atom_ff_type" and puw.is_quantity(value):
+        from molsysmt._private.argdigest.argument._quantity_parsing import (
+            charge_magnitude,
+        )
+
         if puw.get_dimensionality(value) != puw.get_dimensionality(
             puw.quantity(1.0, ATOM_UNITS[name])
         ):
             raise ValueError("Supply an array of charges.")
-        value = puw.get_value(value, to_unit=ATOM_UNITS[name])
+        value = charge_magnitude(value)
     array = np.asarray(value, dtype=object)
     if array.ndim != 1 or (size is not None and len(array) != size):
         raise ValueError("Supply one value per atom on the current axis.")
@@ -108,7 +112,9 @@ class MolecularMechanics:
     atom position (0..n_atoms-1).  The DataFrame is None when no per-atom
     FF data has been assigned. The constructor and property setters convert
     charge quantities to elementary charge and interpret bare numbers in that
-    unit. Columns follow input order and must match any existing atom axis,
+    unit. Supply unmasked numeric magnitudes. Use explicit missing entries
+    in a bare vector for an incomplete assignment. Columns follow input
+    order and must match any existing atom axis,
     including the atom map of a particle table or a saved set.
     ``partial_charge_assignment`` holds an optional detached named-model report.
     ``atom_type_assignment`` holds optional named chemical typing provenance.

@@ -132,6 +132,9 @@ and the charge assignment report when available.
 When importing a charge vector, check the individual magnitudes in elementary
 charge. These two opposite charges would still sum to zero if a reader lost
 the conversion factor.
+Check for missing or masked entries before import. If only some values
+are known, use `msm.set` with the corresponding atom indices. Preserve the
+unknowns until a complete model is available.
 
 ```python
 import numpy as np

@@ -6,6 +6,7 @@ import numpy as np
 
 from molsysmt._private.smonitor import ArgumentError
 
+from .argument._quantity_parsing import charge_magnitude
 from .argument.chemical_state import digest_chemical_state
 from .argument.parameter_set_index import digest_parameter_set_index
 from .argument.return_recorda import digest_return_recorda
@@ -58,10 +59,8 @@ def _tolerance(charge_tolerance, caller=None):
 
     try:
         if puw.is_quantity(charge_tolerance):
-            value = np.asanyarray(
-                puw.get_value(charge_tolerance, to_unit="elementary_charge")
-            )
-            if value.ndim or np.ma.isMaskedArray(value):
+            value = np.asarray(charge_magnitude(charge_tolerance))
+            if value.ndim:
                 raise ValueError
             charge_tolerance = value.item()
         if isinstance(charge_tolerance, Real) and not isinstance(

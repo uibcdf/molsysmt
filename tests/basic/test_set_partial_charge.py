@@ -76,7 +76,13 @@ def test_empty_selection_does_not_change_a_known_assignment(source):
 
 
 @pytest.mark.parametrize(
-    "invalid", [[True, 0.1], np.ma.array([0.5, -0.5], mask=[True, False])]
+    "invalid",
+    [
+        [True, 0.1],
+        np.ma.array([0.5, -0.5], mask=[True, False]),
+        puw.quantity(np.array([True, False]), "coulomb"),
+        puw.quantity(np.ma.array([0.5, -0.5], mask=[True, False]), "coulomb"),
+    ],
 )
 def test_public_edit_does_not_coerce_boolean_or_masked_values(source, invalid):
     with pytest.raises(ArgumentError):

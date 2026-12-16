@@ -30,6 +30,9 @@ def digest_formal_charge(formal_charge, caller=None):
     if formal_charge is None or formal_charge is pd.NA:
         return None
 
+    if np.ma.isMaskedArray(formal_charge):
+        raise ArgumentError("formal_charge", value=formal_charge, caller=caller)
+
     if isinstance(formal_charge, (int, np.integer)):
         if (
             not isinstance(formal_charge, (bool, np.bool_))
@@ -64,7 +67,14 @@ def digest_formal_charge(formal_charge, caller=None):
     if not puw.is_quantity(formal_charge):
         raise ArgumentError("formal_charge", value=formal_charge, caller=caller)
 
-    value = puw.get_value(formal_charge)
+    from molsysmt._private.argdigest.argument._quantity_parsing import charge_magnitude
+
+    try:
+        value = charge_magnitude(formal_charge, to_elementary=False)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise ArgumentError(
+            "formal_charge", value=formal_charge, caller=caller, cause=error
+        ) from error
     unit = puw.get_unit(formal_charge)
 
     if not puw.check(unit, dimensionality={"[T]": 1, "[A]": 1}):

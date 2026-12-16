@@ -142,9 +142,11 @@ def set(
     - If the attribute runs over structures, `structure_indices` must be defined accordingly.
     - Setting ``formal_charge``, atom aromaticity, radical state,
       implicit-hydrogen semantics, atom stereochemistry, components, or bonds on
-      a native Topology or MolSys writes the state selected by
+      a native MolSys writes the ChemicalStates state selected by
       ``chemical_state``. Formal charge accepts integer counts or quantities
-      compatible with elementary charge.
+      compatible with elementary charge. Use an aligned nullable integer
+      vector for missing assignments. Charge inputs reject masked arrays
+      and boolean magnitudes before unit conversion.
     - Standalone ``ChemicalStates`` supports those seven atom assignments and
       the twelve rich bond fields through the same state selector. Values follow
       unique selected positions; None assigns unknown values. No state or graph
@@ -169,8 +171,8 @@ def set(
       stereochemistry and reference atoms, direction, component participation,
       and evidence are independent attributes; setting one does not infer the
       others.
-    - Explicit integer state selection currently requires a native ChemicalStates,
-      Topology or MolSys. Convert external forms before editing a non-reference state.
+    - Explicit integer state selection requires native ChemicalStates or
+      MolSys. Convert external forms before editing a non-reference state.
     - ``structure_chemical_state_index`` sets the nullable MolSys association
       aligned to `structure_indices`; it does not change the topology reference.
     - Editing coordinates or box through a native MolSys invalidates every
