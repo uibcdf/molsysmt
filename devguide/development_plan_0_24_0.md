@@ -77,12 +77,25 @@ conversion. A form can supply a getter from an in-memory component, a derived
 quantity or another form. The same attribute can be absent on a particular
 instance or apply to just one element level.
 
-The [14 December inventory](../devtools/data/form_attribute_routes_20261214.csv)
-covers 96 registered forms and 3,668 declared form/attribute pairs. For each
-declaration, count a direct getter first (2,223), then a registered derivation
-(129), then a conversion path (1,316). These counts measure structural
+The [15 December inventory](../devtools/data/form_attribute_routes_20261215.csv)
+at `121648d18` covers 96 registered forms and 3,668 declared form/attribute
+pairs. For each declaration, count a direct getter first (2,223), then a
+registered derivation (129), then a conversion path (1,316). These counts measure structural
 reachability in the Linux development profile. They include methods that
 may fail or decline a request at runtime. No declaration lacks every route.
+
+Compared with the [14 December inventory](../devtools/data/form_attribute_routes_20261214.csv),
+263 declarations gained coverage at the group level across 22 forms.
+The [native group counts](../tests/form/molsysmt_MolSys/test_group_type_counts.py)
+added in `9b3d9b845` explain the difference. In a fresh process, temporarily
+mask the twelve `get_n_<kind>_from_group` callables for the group and molecule
+types in [the hierarchy](../molsysmt/native/_group_hierarchy.py) on
+`molsysmt.MolSys`, `file:molsys_yaml`, `molsysmt.MolSysDict`,
+`molsysmt.TopologyDict` and `molsysviewer.MolSysView`. Running the inventory
+with these names set to `None` reproduced all 96 previous rows. Restoring
+them left 251 partial declarations, down from 514. Shared routes explain
+why one native change reaches multiple forms. The native tests check values
+on MolSys and Topology. External conversions still need their own controls.
 
 The [OpenFF Topology review](pending_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md)
 adds 15 declarations through native routes. The
@@ -98,7 +111,7 @@ requires extra inputs, conversion or an external lookup. Keep network
 access explicit. For the other 91 forms there are two overlapping queues
 for review.
 
-- 514 declarations across 69 forms lack at least one element level listed
+- 251 declarations across 48 forms lack at least one element level listed
   in the global catalog. Determine whether each level has a meaningful
   interpretation. For example, the stable Topology does not own chemical
   components. XYZ explicitly supports atom-level coordinate queries.
@@ -195,9 +208,9 @@ At `9efd6b385`, Modeller, PDBFixer and MDTraj trajectories returned
 `None` for a standalone formal charge query despite supplying the stored
 list with `atom_name=True`. The [regression](../tests/form/test_atom_annotation_queries.py)
 now checks both routes against known zero, missing and signed values.
-The 3,653 declarations include 11 additions. Four previous conversion
-routes on the raw topologies now have direct getters. The structural
-inventory has 130 unadvertised candidates and 514 partial declarations.
+At `67c86d158`, the 3,653 declarations included 11 additions. Four previous
+conversion routes on the raw topologies gained direct getters. The structural
+inventory then had 130 unadvertised candidates and 514 partial declarations.
 
 The [neighbor checks](forms_and_conversions.md#neighbors-and-legacy-h5msm)
 cover isolated and repeated atoms plus internal edges between selected
@@ -424,6 +437,22 @@ and 4.92804 kJ/(mol nm) in 181L and 187L respectively. All 1,312 and
 1,314 heavy atoms remained fixed. A one-iteration all-atom run on
 each hydrogen-relaxed pose reported `iteration_budget`.
 
+#### Next check for the mapped complex
+
+[BindingMT received the dry profile](https://git.uibcdf.org/MolI/molsysmt/issues/757#issuecomment-15397)
+on `26aa3071d`. [Forgejo #758](https://git.uibcdf.org/MolI/molsysmt/issues/758)
+requests a separate periodic model and an independent verification of the
+solute map, geometry, parameter inheritance and explicit solvent additions.
+The public AMBER importer retains its dry contract. A solvated coordinate
+set alone cannot establish that the solute kept its parameters.
+
+On 15 December, all 49 files in the BindingMT shared receipt
+`mmgbsa-terminal-controls-20261214` matched the pinned manifest for
+[the two full complexes](https://git.uibcdf.org/MolI/bindingmt/src/commit/9d2a37c6bd6e5738270fff9d0bbb89feedfdb847/devguide/validation/data/free_energy_tail_2026-12-14/README.md).
+The installed OpenMM 8.6.1 `amber14/tip3p.xml` matched the digest in #758.
+These checks establish input availability only. Construction and verification
+remain pending. BindingMT owns any subsequent sampling protocol.
+
 ### Mutation correspondence
 
 [Forgejo #754](https://git.uibcdf.org/MolI/molsysmt/issues/754) extends
@@ -455,8 +484,11 @@ sequence design across the suite.
 serves [Praxis #25](https://git.uibcdf.org/MolI/praxis/issues/25).
 The inference call remains proposed. No prediction has been run for this work.
 The [expanded ownership proposal](scientific_models/architecture_review.md#structural-prediction-and-assessment)
-would place full-chain inference and provider-specific APIs in a separate
-scientific component provisionally called ModelMT. Keep the existing
+would place full-chain inference and provider-specific APIs in ModelMT.
+The [ModelMT design](https://git.uibcdf.org/MolI/modelmt/src/commit/015ea4a9242e400b73d633b535f29cb1e19b6dde/devguide/native_objects.md)
+now separates prediction records and assessments from molecular projections.
+[MolSysSuite #146](https://git.uibcdf.org/MolI/MolSysSuite/issues/146) tracks
+admission. ModelMT has no installable implementation yet. Keep the existing
 archive reader usable. Test the [molecular projection](#a-molecular-system-as-the-result)
 before introducing a live engine or changing any public return value.
 The goal is to retain every candidate for a supplied monomer when no

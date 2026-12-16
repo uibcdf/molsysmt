@@ -5,12 +5,15 @@
 The [offline prediction reader](development_plan_0_24_0.md#full-chain-structure-prediction-proposal)
 for [Forgejo #755](https://git.uibcdf.org/MolI/molsysmt/issues/755) has
 synthetic transport controls. A complete original Boltz-2 monomer output
-and consumer readback are still needed. Local inference remains proposed.
+and consumer readback are still needed. The proposed ModelMT component
+would own inference and model assessment under
+[MolSysSuite #146](https://git.uibcdf.org/MolI/MolSysSuite/issues/146).
+Keep the existing MolSysMT reader available during review.
 
 The [attribute inventory](development_plan_0_24_0.md#getter-and-attribute-review-by-form)
-tracks 514 form/attribute pairs with partial element coverage and 130
-unadvertised candidates. Test them against provider data before changing
-declarations. [OpenFF Topology](pending_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md)
+on 15 December tracks 251 form/attribute pairs with partial element
+coverage and 130 unadvertised candidates. Test them against provider data
+before changing declarations. [OpenFF Topology](pending_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md)
 now delivers a single pose and independent box with explicit consent for
 multi-molecule placement. Provider floor testing remains separate.
 The [bond queries](forms_and_conversions.md#bond-queries-on-resident-topologies)
@@ -40,6 +43,10 @@ also pass readback for residues 1–162 with charged termini and HIP31.
 The [full complex minimization and mapped coordinate controls](development_plan_0_24_0.md#using-the-imported-model-for-a-new-pose)
 use the 164-residue variant. BindingMT owns the protocol and scientific
 interpretation of comparisons between engines.
+The [next periodic model check](development_plan_0_24_0.md#next-check-for-the-mapped-complex)
+has verified inputs for both complexes. The public construction and
+verification operations requested in [Forgejo #758](https://git.uibcdf.org/MolI/molsysmt/issues/758)
+are still pending.
 Recheck older ligand imports by PDB readers that replace neighbor lists
 on each CONECT line. The [native export controls](../tests/form/molsysmt_MolSys/test_pdb_connectivity_export.py)
 check all neighbors and the serials used across multiple models.
