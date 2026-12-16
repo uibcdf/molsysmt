@@ -12,7 +12,43 @@ See {ref}`user-tools-form-h5msm-10` for the versioned storage contract.
 
 ## Overview and Role
 
-As a user, `molsysmt.native.MolecularMechanics` is the object holding physical mechanics parameters required for energy evaluations, molecular dynamics simulations, or electrostatics calculations.
+Use `molsysmt.native.MolecularMechanics` to share settings and atom-aligned
+assignments across operations. The corresponding
+{ref}`dictionary form <user-foundations-native-world-classes-molsysmt-molecularmechanicsdict>`
+projects the parameter values. A prepared engine model also needs its
+particle map, actual force terms, constraints and construction evidence.
+Keep those with the engine model. Two models can use the same atoms
+and different effective parameters.
+
+## Updating parameters
+
+```python
+from molsysmt.native import MolecularMechanics
+
+settings = MolecularMechanics()
+other = settings.set_parameters(
+    return_non_processed=True, forcefield="AMBER14", water_model="TIP3P",
+    rigid_water=True, cutoff_distance="10 angstroms", platform="CPU",
+)
+assert other == {"platform": "CPU"}
+assert settings.get_openmm_forcefield_names() == ["amber14-all.xml", "amber14/tip3p.xml"]
+```
+
+`set_parameters` checks all recognized fields before applying any of them.
+It matches names without case sensitivity and rejects duplicate spellings.
+Unknown options remain unapplied. Request `return_non_processed=True` and
+inspect the result when forwarding mixed options. A supplied `None` clears
+a field. Use a single text label per model, booleans for flags and explicit
+units for physical settings. Lengths use nm, hydrogen mass uses Da, salt
+concentration uses mol/L and inverse screening length uses nm⁻¹.
+
+Supply one entry per atom in positional order. In a standalone container
+the first vector establishes the table size. For a selection on a parent
+MolSys use {func}`molsysmt.set` with its atom axis. A manual update to
+`partial_charge` or `atom_ff_type` clears that column's assignment report.
+The legacy mechanics field `formal_charge` leaves ChemicalStates unchanged.
+With `return_recorda=True`, the second result records the fields updated,
+fields cleared, invalidated reports and the number of unprocessed keys.
 
 ---
 

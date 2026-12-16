@@ -1,11 +1,99 @@
+from numbers import Real
+
+import numpy as np
 import pandas as pd
 from depdigest import dep_digest
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.mechanics_parameters import (
+    ATOM_UNITS,
+    SETTING_UNITS,
+    validate_setting,
+)
 
 # Preserve the legacy native mechanics module namespace.
 from molsysmt._private.smonitor import *  # noqa: F403
+from molsysmt._private.smonitor import ArgumentError
+from molsysmt._recorda import captures_outputs, record_execution, recorded_call
+
+_CALLER = "molsysmt.native.MolecularMechanics"
+
+
+def _atom_values(name, value, size):
+    """Check the positional axis before pandas can align or broadcast values."""
+    if np.ma.isMaskedArray(value):
+        raise ValueError("Supply explicit missing entries instead of a masked array.")
+    if name != "atom_ff_type" and puw.is_quantity(value):
+        if puw.get_dimensionality(value) != puw.get_dimensionality(
+            puw.quantity(1.0, ATOM_UNITS[name])
+        ):
+            raise ValueError("Supply an array of charges.")
+        value = puw.get_value(value, to_unit=ATOM_UNITS[name])
+    array = np.asarray(value, dtype=object)
+    if array.ndim != 1 or (size is not None and len(array) != size):
+        raise ValueError("Supply one value per atom on the current axis.")
+    present = array[~pd.isna(array)]
+    if name == "atom_ff_type":
+        if any(not isinstance(v, str) for v in present):
+            raise ValueError("Force-field types must be text or missing.")
+        return pd.array(array, dtype="string[python]", copy=True)
+    if any(not isinstance(v, Real) or isinstance(v, (bool, np.bool_)) for v in present):
+        raise ValueError("Charges must be numbers or missing.")
+    if not np.isfinite(present.astype(float)).all():
+        raise ValueError("Charges must be finite or missing.")
+    if name == "formal_charge" and any(int(v) != v for v in present):
+        raise ValueError("Formal charges must be integral.")
+    dtype = "Int64" if name == "formal_charge" else "Float64"
+    return pd.array(array, dtype=dtype, copy=True)
+
+
+def _normalize_parameter(name, value, size, caller):
+    if value is None:
+        return None
+    try:
+        if name in ATOM_UNITS:
+            return _atom_values(name, value, size)
+        if name in SETTING_UNITS and isinstance(value, str):
+            from molsysmt._private.argdigest.argument._quantity_parsing import (
+                parse_quantity_string,
+            )
+
+            value = parse_quantity_string(name, value, caller)
+        validate_setting(name, value)
+        if name in SETTING_UNITS:
+            unit = SETTING_UNITS[name]
+            return puw.quantity(float(puw.get_value(value, to_unit=unit)), unit)
+        if isinstance(value, str) and not value.strip():
+            raise ValueError("Supply a nonempty name or None.")
+        return value.item() if isinstance(value, np.generic) else value
+    except ArgumentError:
+        raise
+    except (TypeError, ValueError, OverflowError) as error:
+        raise ArgumentError(
+            name, caller=caller, cause=error, message=str(error)
+        ) from error
+
+
+def _update_evidence(changes):
+    """Keep the actual scalar requests and bounded per-column coverage."""
+    settings, coverage = {}, {}
+    for name, value in changes.items():
+        if value is None:
+            continue
+        if name in ATOM_UNITS:
+            coverage[name] = int(value.size - value.isna().sum())
+        elif name in SETTING_UNITS:
+            settings[name] = puw.QuantityRecord.from_quantity(
+                value,
+                field=f"molsysmt.MolecularMechanics/{name}",
+                unit=SETTING_UNITS[name],
+            ).to_dict()
+        elif isinstance(value, str) and len(value) > 256:
+            settings[name] = {"status": "omitted_by_size"}
+        else:
+            settings[name] = value
+    return settings, coverage
 
 
 class MolecularMechanics:
@@ -264,58 +352,228 @@ class MolecularMechanics:
 
         return _copy_independently(self, skip_digestion)
 
-    def set_parameters(self, return_non_processed=False, **kwargs):
-        """Standardize and set available parameters from keyword arguments."""
+    @recorded_call(_CALLER + ".set_parameters", "molecular_mechanics")
+    @arg_digest(digestion_source=None, strictness="ignore")
+    def set_parameters(
+        self, return_non_processed=False, *, return_recorda=False, **kwargs
+    ):
+        """Updating stored mechanics fields together after validating the complete request.
 
-        for argument, value in kwargs.items():
-            if argument.lower() in self.__dict__.keys():
-                self.__dict__[argument] = puw.standardize(value)
-                del kwargs[argument.lower()]
+        Parameters
+        ----------
+        return_non_processed : bool, default=False
+            Return unrecognized keywords with their original spelling and values.
+        return_recorda : bool, default=False
+            Return the operation record alongside the ordinary result.
+        **kwargs : dict
+            Case-insensitive MolecularMechanicsDict fields. Supply unit-bearing
+            quantities or quantity strings for physical settings. Use positional
+            vectors for charges (in elementary charge) and atom types. None
+            clears a field. Unknown keys are left unprocessed.
 
-        if return_non_processed:
-            return kwargs
-        else:
-            pass
+        Returns
+        -------
+        None, dict or tuple
+            None or the unprocessed keywords, optionally paired with a Recorda view.
 
+        Raises
+        ------
+        ArgumentError
+            If a field is repeated, has incompatible units or type, or uses
+            a different atom axis. A failed validation leaves the object intact.
+
+        Notes
+        -----
+        The first per-atom vector defines the axis of an empty table. Manual
+        changes to partial charges or atom types invalidate their own assignment
+        reports. The legacy formal_charge column does not edit ChemicalStates.
+        Resource and engine support are checked at lookup or construction.
+
+        Examples
+        --------
+        >>> from molsysmt.native import MolecularMechanics
+        >>> settings = MolecularMechanics()
+        >>> settings.set_parameters(forcefield="AMBER14", cutoff_distance="10 angstroms")
+        >>> settings.set_parameters(True, rigid_water=True, platform="CPU")
+        {'platform': 'CPU'}
+
+        .. admonition:: User guide
+
+           See :ref:`user-foundations-native-world-classes-molsysmt-molecularmechanics`.
+
+        .. versionadded:: 1.0.0
+        """
+        from .molecular_mechanics_dict import molecular_mechanics_parameters
+
+        caller = _CALLER + ".set_parameters"
+        if type(return_non_processed) is not bool:
+            raise ArgumentError("return_non_processed", caller=caller)
+        # This method also partitions mixed keyword dictionaries. Unknown keys
+        # must survive digestion so that the caller can pass them on unchanged.
+        changes, remaining = {}, {}
+        size = None if self.atoms_ff is None else len(self.atoms_ff)
+        for key, value in kwargs.items():
+            name = key.lower()
+            if name not in molecular_mechanics_parameters:
+                remaining[key] = value
+                continue
+            if name in changes:
+                raise ArgumentError(
+                    name, caller=caller, message="Repeated mechanics setting."
+                )
+            changes[name] = _normalize_parameter(name, value, size, caller)
+            if name in ATOM_UNITS and value is not None and size is None:
+                size = len(changes[name])
+
+        # Stage column setters on a detached table. Other attributes, including
+        # unchanged assignment reports, are only read during this operation.
+        staged = MolecularMechanics()
+        vars(staged).update(vars(self))
+        if self.atoms_ff is not None and changes.keys() & ATOM_UNITS.keys():
+            staged.atoms_ff = self.atoms_ff.copy(deep=True)
+        for name, value in changes.items():
+            setattr(staged, name, value)
+        if captures_outputs():
+            settings, coverage = _update_evidence(changes)
+            record_execution(
+                "mechanics_update",
+                settings=settings,
+                n_present_by_column=coverage,
+                assigned=sorted(k for k, v in changes.items() if v is not None),
+                cleared=sorted(k for k, v in changes.items() if v is None),
+                invalidated_reports=[
+                    key
+                    for key in ("partial_charge_assignment", "atom_type_assignment")
+                    if getattr(self, key) is not None and getattr(staged, key) is None
+                ],
+                n_atoms=None if staged.atoms_ff is None else len(staged.atoms_ff),
+                n_unprocessed=len(remaining),
+            )
+        vars(self).update(vars(staged))
+        return remaining if return_non_processed else None
+
+    def _resources(self, engine):
+        from molsysmt.molecular_mechanics import get_engine_forcefield
+
+        return get_engine_forcefield(
+            self.forcefield,
+            engine=engine,
+            water_model=self.water_model,
+            implicit_solvent=self.implicit_solvent,
+        )
+
+    @arg_digest()
     def get_leap_parameters(self):
-        """Get parameter names for LEaP-compatible force fields."""
+        """Looking up the registered LEaP resources for the stored settings.
 
-        from molsysmt.molecular_mechanics.forcefields import get_forcefield_names
+        Returns
+        -------
+        dict
+            Independent list of leaprc names under forcefield, together with
+            the stored water_model and implicit_solvent requests.
 
-        parameters = {}
+        Notes
+        -----
+        This lookup does not run LEaP or set a simulation's implicit solvent.
 
-        parameters["forcefield"] = get_forcefield_names(
-            self.forcefield,
-            "LEaP",
+        Examples
+        --------
+        >>> from molsysmt.native import MolecularMechanics
+        >>> MolecularMechanics(forcefield="AMBER14").get_leap_parameters()["forcefield"]
+        ['leaprc.protein.ff14SB']
+
+        .. admonition:: User guide
+
+           See :ref:`Tutorial_Get_engine_forcefield` for available resources.
+
+        .. versionadded:: 1.0.0
+        """
+        return dict(
+            forcefield=self._resources("LEaP"),
             water_model=self.water_model,
             implicit_solvent=self.implicit_solvent,
         )
-        parameters["water_model"] = self.water_model
-        parameters["implicit_solvent"] = self.implicit_solvent
 
-        return parameters
-
+    @arg_digest()
     def get_openmm_forcefield_names(self):
-        """Resolve OpenMM force field names for the configured options."""
+        """Looking up OpenMM XML resources without importing OpenMM.
 
-        from molsysmt.molecular_mechanics.forcefields import get_forcefield_names
+        Returns
+        -------
+        list of str
+            Independent resource names in loading order. A stored implicit
+            model takes precedence over a water model.
 
-        return get_forcefield_names(
-            self.forcefield,
-            "OpenMM",
+        Examples
+        --------
+        >>> from molsysmt.native import MolecularMechanics
+        >>> settings = MolecularMechanics(forcefield="AMBER14", water_model="TIP3P")
+        >>> settings.get_openmm_forcefield_names()
+        ['amber14-all.xml', 'amber14/tip3p.xml']
+
+        .. admonition:: User guide
+
+           See :ref:`Tutorial_Get_engine_forcefield` for the registry.
+
+        .. versionadded:: 1.0.0
+        """
+        return self._resources("OpenMM")
+
+    @recorded_call(_CALLER + ".to_openmm_ForceField", "molecular_mechanics")
+    @arg_digest()
+    @dep_digest("openmm")
+    def to_openmm_ForceField(self, *, return_recorda=False):
+        """Loading an independent OpenMM ForceField from the stored request.
+
+        Parameters
+        ----------
+        return_recorda : bool, default=False
+            Return the operation record alongside the loaded force field.
+
+        Returns
+        -------
+        openmm.app.ForceField or tuple
+            Loaded templates, optionally paired with the Recorda view. A
+            topology and a separate construction step are needed for a System.
+
+        Examples
+        --------
+        >>> from molsysmt.native import MolecularMechanics
+        >>> from openmm.app import ForceField
+        >>> settings = MolecularMechanics(forcefield="AMBER14")
+        >>> isinstance(settings.to_openmm_ForceField(), ForceField)
+        True
+
+        .. admonition:: User guide
+
+           See :ref:`Tutorial_Get_engine_forcefield` for loading resources.
+
+        .. versionadded:: 1.0.0
+        """
+        from openmm import app, version
+
+        from molsysmt._private.scientific_attribution import credit_executed_software
+
+        names = self.get_openmm_forcefield_names()
+        field = app.ForceField(*names)
+        credit_executed_software(
+            "openmm",
+            version.version,
+            _CALLER + ".to_openmm_ForceField",
+            method="ForceField",
+            recipe_files=names,
+        )
+        record_execution(
+            "forcefield_resources",
+            engine="OpenMM",
+            version=version.version,
+            resources=names,
+            forcefield=self.forcefield,
             water_model=self.water_model,
             implicit_solvent=self.implicit_solvent,
+            outcome="templates_loaded",
         )
-
-    def to_openmm_ForceField(self):
-        """Instantiate an OpenMM ForceField object."""
-
-        from openmm.app import ForceField
-
-        forcefield_names = self.get_openmm_forcefield_names()
-        forcefield = ForceField(*forcefield_names)
-
-        return forcefield
+        return field
 
     @arg_digest()
     @dep_digest("openmm")

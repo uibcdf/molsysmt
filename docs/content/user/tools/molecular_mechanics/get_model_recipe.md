@@ -23,6 +23,22 @@ its settings. It creates no Context or integrator, chooses no device and
 neither prepares chemistry nor changes coordinates. Parameterization can
 consume provider memory; this is not a metadata-only lookup.
 
+## Looking up resources
+
+Given a native `settings` object, `settings.get_openmm_forcefield_names()`
+and `settings.get_leap_parameters()` use the
+{ref}`resource registry <Tutorial_Get_engine_forcefield>`. The former
+returns an ordered XML list. The latter returns a dictionary with the
+`forcefield` list of leaprc files and the stored `water_model` and
+`implicit_solvent` labels. Both work without loading either engine.
+Unsupported combinations raise a diagnostic. Resource lookup prioritizes
+an implicit model over water when both are supplied.
+
+`settings.to_openmm_ForceField()` loads a new OpenMM template collection.
+Use `return_recorda=True` to inspect which resources loaded. A separate
+construction step applies those templates to a topology. Use
+`get_model_recipe` on the resulting System to read its effective settings.
+
 ## Requested and effective settings
 
 `requested` distinguishes stored values, explicit conversion arguments and

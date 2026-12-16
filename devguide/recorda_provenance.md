@@ -240,6 +240,18 @@ callback policy, retained indices, omissions and final budget projection.
 Keep the returned unit-bearing array separately. The [callback controls](../tests/molecular_mechanics/potential_energy_minimization/test_callback_positions.py)
 reopen the journal and compare the coordinates against OpenMM.
 
+For `MolecularMechanics.set_parameters`, inspect
+`operation.operations[0]["outputs"]["mechanics_update"]` after requesting
+`return_recorda=True`. It records normalized settings with units, assigned
+and cleared fields, invalidated assignment reports, the count of unprocessed
+keywords and coverage per updated atom column. Keep the native table for
+the values themselves. Looking up resource names requires no engine.
+`MolecularMechanics.to_openmm_ForceField` records `forcefield_resources`
+with the chosen labels, ordered XML files, OpenMM version and loading
+outcome. This confirms template loading. System construction has its own
+evidence. The [native controls](../tests/native/test_molecular_mechanics_parameters.py)
+reopen both records.
+
 For mapped AMBER models, `amber_import` records effective profile settings
 and model, carrier, topology and map identities. `amber_inheritance`
 summarizes checked terms and differences by kind. `amber_partner_derivation`

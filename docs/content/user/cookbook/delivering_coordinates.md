@@ -102,6 +102,29 @@ when the selected atoms have assigned mechanical charges. A `bond_type`
 issue can also indicate an omitted dative bond. Check its endpoints in the
 source before using the exported graph.
 
+## Preparing OpenMM templates
+
+Before sending coordinates to a new OpenMM model, check which templates
+the stored settings select. This example requires OpenMM and Recorda.
+
+```python
+import molsysmt as msm
+from molsysmt.native import MolecularMechanics
+
+settings = MolecularMechanics()
+settings.set_parameters(forcefield="AMBER14", water_model="TIP3P")
+parameters = msm.convert(settings, to_form="molsysmt.MolecularMechanicsDict")
+assert parameters["water_model"] == "TIP3P"
+files = settings.get_openmm_forcefield_names()
+field, operation = settings.to_openmm_ForceField(return_recorda=True)
+evidence = operation.operations[0]["outputs"]["forcefield_resources"]
+assert evidence["resources"] == files
+```
+
+The record confirms template loading. For a
+{ref}`mapped parameterization <Tutorial_Verify_parameterized_system>`
+keep the exact System, atom correspondence and report with the coordinates.
+
 ## Capturing an OpenMM state
 
 Convert a live {ref}`Context <Tutorial_Form_openmm_Context>` or

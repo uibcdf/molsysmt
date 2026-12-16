@@ -27,6 +27,17 @@ There are no generic `charge` or `mass` keys. This parameter projection does not
 carry the complete named assignment reports of `MolecularMechanics` and is not
 a replacement for H5MSM domain persistence.
 
+## Applying settings
+
+Pass a dictionary of settings to `mechanics.set_parameters(**parameters)`
+on a {ref}`native container <user-foundations-native-world-classes-molsysmt-molecularmechanics>`.
+The dictionary form recognizes keys. The update additionally validates
+values and requires a single text label for each model. A list of XML
+filenames can be copied in a dictionary but cannot serve as that label.
+Omit a key to keep its previous value. Applying a full `to_dict()` projection
+also applies its `None` values and replaces any included atom assignments.
+Keep a copy of the native domain when the original assignment reports matter.
+
 ## Independent Copies
 
 Python `parameters.copy()` and `copy.copy(parameters)` retain references to

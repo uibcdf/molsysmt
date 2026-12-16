@@ -6,31 +6,22 @@ import h5py
 import numpy as np
 import pandas as pd
 
+from molsysmt._private.mechanics_parameters import (
+    ATOM_UNITS as _COLUMNS,
+)
+from molsysmt._private.mechanics_parameters import (
+    SETTING_UNITS as _UNITS,
+)
+from molsysmt._private.mechanics_parameters import (
+    SETTINGS as _SETTINGS,
+)
+from molsysmt._private.mechanics_parameters import (
+    validate_setting,
+)
+
 from .metadata import _prepare_tree, _read_tree, _write_tree
 
-_TEXT = {
-    "forcefield",
-    "non_bonded_method",
-    "constraints",
-    "water_model",
-    "implicit_solvent",
-}
-_BOOLEAN = {"dispersion_correction", "flexible_constraints", "rigid_water"}
-_NUMBER = {"ewald_error_tolerance", "solute_dielectric", "solvent_dielectric"}
-_UNITS = {
-    "cutoff_distance": "nm",
-    "switch_distance": "nm",
-    "hydrogen_mass": "Da",
-    "salt_concentration": "mole/liter",
-    "kappa": "1/nm",
-}
-_SETTINGS = _TEXT | _BOOLEAN | _NUMBER | set(_UNITS)
 _REPORTS = {"partial_charge_assignment", "atom_type_assignment"}
-_COLUMNS = {
-    "partial_charge": "elementary_charge",
-    "formal_charge": "elementary_charge",
-    "atom_ff_type": None,
-}
 _NULLABLE = {
     f"{kind}{bits}" for kind in ("Int", "UInt") for bits in (8, 16, 32, 64)
 } | {"Float32", "Float64"}
@@ -55,45 +46,10 @@ def _quantity_field(path):
 
 
 def _validate_settings(settings):
-    from molsysmt import pyunitwizard as puw
-
     if not isinstance(settings, dict) or set(settings) != _SETTINGS:
         raise ValueError("Unsupported or incomplete mechanics settings.")
     for name, value in settings.items():
-        if value is None:
-            continue
-        if name in _TEXT:
-            valid = isinstance(value, str)
-        elif name in _BOOLEAN:
-            valid = isinstance(value, (bool, np.bool_))
-        elif name in _NUMBER:
-            valid = isinstance(value, numbers.Real) and not isinstance(
-                value, (bool, np.bool_)
-            )
-            if valid:
-                try:
-                    valid = bool(np.isfinite(value))
-                except TypeError:
-                    valid = False
-        else:
-            valid = not isinstance(
-                value, (str, bool, numbers.Number, np.ndarray)
-            ) and puw.is_quantity(value)
-            if valid:
-                valid = puw.get_dimensionality(value) == puw.get_dimensionality(
-                    puw.quantity(1.0, _UNITS[name])
-                )
-            if valid:
-                magnitude = np.asarray(puw.get_value(value, to_unit=_UNITS[name]))
-                valid = (
-                    magnitude.shape == ()
-                    and magnitude.dtype.kind in "iuf"
-                    and bool(np.isfinite(magnitude))
-                )
-        if not valid:
-            raise ValueError(
-                f"Unsupported mechanics setting {name!r}: explicit scalar type and units are required."
-            )
+        validate_setting(name, value)
 
 
 def _dtype_descriptor(dtype):

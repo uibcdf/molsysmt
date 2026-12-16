@@ -37,11 +37,14 @@ Recorda exposes this distinction. Check reader lifetimes next.
 
 The [mechanics review](development_plan_0_24_0.md#molecular-mechanics-and-openmm-ownership-review)
 in [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762) covers all 16
-exports. [#760](https://git.uibcdf.org/MolI/molsysmt/issues/760) identifies
-a partial write on failure in `MolecularMechanics.set_parameters`.
-[#761](https://git.uibcdf.org/MolI/molsysmt/issues/761) covers three
-native methods that call a removed lookup. Repair the failure paths
-before extending the native API. Existing AMBER imports remain in place.
+exports. `MolecularMechanics.set_parameters` now validates updates before
+writing for [#760](https://git.uibcdf.org/MolI/molsysmt/issues/760).
+The native resource methods use the public registry for
+[#761](https://git.uibcdf.org/MolI/molsysmt/issues/761). The
+[regression tests](../tests/native/test_molecular_mechanics_parameters.py)
+cover both fixes and the limits of dictionary persistence. The private
+adapter for verified OpenMM models remains proposed. Existing AMBER
+imports remain in place.
 
 The [BindingMT follow-ups](development_plan_0_24_0.md#bindingmt-follow-ups-to-the-mapped-amber-profile)
 now cover partner derivation and polar OBC2 with the p-xylene control.

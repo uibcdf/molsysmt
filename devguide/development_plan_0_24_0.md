@@ -319,6 +319,22 @@ terms, constraints and possibly a periodic box. Saving the native carrier
 alone cannot recreate those terms. Several legitimate models can share
 one carrier, including OBC2 with and without ACE.
 
+Reuse `MolSys.molecular_mechanics` as the common source of declared
+settings. Its [dictionary form](../molsysmt/native/molecular_mechanics_dict.py)
+is a Python dictionary with up to 19 recognized keys. The
+[native round trip](../tests/native/test_molecular_mechanics_parameters.py)
+retains charge values through that projection. Assignment reports survive
+the H5MSM 1.0 round trip and are absent from the dictionary. Keep the
+native domain when the origin of an assignment matters.
+
+For calculations on existing models, the proposed private adapter in
+`third_party.openmm` would verify each producer's result against its
+inputs. It would give the calculation a working System, the chosen
+structure and chemical state, particle positions, box, immediate map and
+verification evidence. A dry-to-particle map remains distinct from the
+map for the complete solvated system. This approach preserves the public
+model dictionaries and keeps engine objects outside native storage.
+
 On both [verified periodic controls](#verifying-the-periodic-amber-model)
 the dry and wet carriers had no populated fields in
 `molecular_mechanics.to_dict()`. Querying `get_model_recipe(wet["system"])`
@@ -435,14 +451,15 @@ portable definitions for every force, exclusion and constraint as well
 as migration of stored data. The least disruptive option is to verify each
 producer at the OpenMM boundary first, then expose its operations there.
 
-1. **Repair the native entry points.** [#760](https://git.uibcdf.org/MolI/molsysmt/issues/760)
-   reproduces a partial write in `set_parameters`. A 10 Å input stores
-   1 nm and then raises `RuntimeError`. Labels and booleans enter unit
-   parsing. [#761](https://git.uibcdf.org/MolI/molsysmt/issues/761)
-   reproduces a missing helper import in `get_leap_parameters`,
-   `get_openmm_forcefield_names` and `to_openmm_ForceField`. The public
-   resource lookup already works. Preserve atomic updates and reuse the
-   lookup before adding any other engine helper to the native class.
+1. **Native entry points repaired.** [#760](https://git.uibcdf.org/MolI/molsysmt/issues/760)
+   now validates all recognized fields before updating any of them.
+   A 10 Å cutoff becomes 1 nm. If a later field fails, the stored settings,
+   atom table and assignment reports stay intact. For
+   [#761](https://git.uibcdf.org/MolI/molsysmt/issues/761),
+   `get_leap_parameters` and `get_openmm_forcefield_names` use the public
+   registry. Only `to_openmm_ForceField` needs OpenMM to load templates.
+   The [native controls](../tests/native/test_molecular_mechanics_parameters.py)
+   exercise a missing engine, real TIP3P construction and Recorda readback.
 2. **Define the private adapter between operations and engine models.**
    Validate each producer's schema and trust boundary before exposing the
    prepared source, positions, periodic box, particle correspondence and
