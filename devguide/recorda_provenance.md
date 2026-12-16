@@ -247,6 +247,15 @@ links the two validated projections to the parent. `amber_polar_model`
 links the original and polar System digests. Retain the per-particle data
 and files alongside the models. See the [AMBER checks](../tests/molecular_mechanics/test_import_amber_model.py).
 
+For the [periodic AMBER controls](development_plan_0_24_0.md#verifying-the-periodic-amber-model),
+`solvation_request` records the structure, seed, requested chloride count
+and lengths in nm. `solvated_amber_model` links dry and periodic identities
+to the effective PME settings, added particle ranges, translation, charge
+and inherited term counts. `solvated_amber_verification` records the status
+and reason, with the recomputed evidence on success. Keep the original
+report, particle maps, coordinates and topology alongside the journal.
+The verification operation checks the initial configuration only.
+
 For `molecular_mechanics.get_non_bonded_partition_energies`, the
 `partition_energies` output captures the effective force settings,
 system, map and coordinate digests, coverage, totals and the digest of

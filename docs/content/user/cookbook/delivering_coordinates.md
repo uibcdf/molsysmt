@@ -319,6 +319,44 @@ for role in ("receptor", "ligand"):
 Give the combined and polar contexts the same positions for each structure.
 Their GB force group energies differ by the ACE surface contribution.
 
+(Cookbook_Recover_Amber_Solute)=
+## Recovering the dry solute
+
+Start with the {ref}`periodic model <Tutorial_Build_Solvated_Amber_Model>`,
+the original `molsys` and its complete dry AMBER import `dry`. The periodic
+MolSys and its System share particle order. The dry carrier may use a
+different atom order.
+
+```python
+import numpy as np
+
+check = msm.molecular_mechanics.verify_solvated_amber_model(molsys, dry, periodic)
+if check["status"] != "verified":
+    raise ValueError(check["reason"])
+
+mapping = periodic["atom_map"]
+forward = mapping["source_to_output_atom_indices"]
+reverse = mapping["output_to_source_atom_indices"]
+np.testing.assert_array_equal(reverse[forward], np.arange(len(forward)))
+added = np.flatnonzero(reverse == -1)
+np.testing.assert_array_equal(added, mapping["generated_output_atom_indices"])
+xyz = msm.pyunitwizard.get_value(periodic["coordinates"], to_unit="nm")
+recovered = xyz[0, forward] - check["translation_nm"]
+initial = msm.get(
+    molsys, element="atom", structure_indices=[check["structure_index"]], coordinates=True,
+)
+np.testing.assert_allclose(
+    recovered, msm.pyunitwizard.get_value(initial, to_unit="nm")[0],
+    rtol=0, atol=check["solute_tolerance_nm"],
+)
+```
+
+The forward map returns solute positions in carrier order. Every added
+water or ion particle has reverse index `-1`. The two ranges in
+`check["additions"]` have inclusive starts and exclusive stops. Use the
+recorded translation only for this initial box. A later periodic trajectory
+requires its own imaging and reconstruction decisions.
+
 ## Testing a mapped torsion
 
 In this small example an atom permutation puts hydrogens last. The peptide

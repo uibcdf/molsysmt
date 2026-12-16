@@ -437,21 +437,70 @@ and 4.92804 kJ/(mol nm) in 181L and 187L respectively. All 1,312 and
 1,314 heavy atoms remained fixed. A one-iteration all-atom run on
 each hydrogen-relaxed pose reported `iteration_budget`.
 
-#### Next check for the mapped complex
+#### Verifying the periodic AMBER model
 
 [BindingMT received the dry profile](https://git.uibcdf.org/MolI/molsysmt/issues/757#issuecomment-15397)
 on `26aa3071d`. [Forgejo #758](https://git.uibcdf.org/MolI/molsysmt/issues/758)
-requests a separate periodic model and an independent verification of the
-solute map, geometry, parameter inheritance and explicit solvent additions.
-The public AMBER importer retains its dry contract. A solvated coordinate
-set alone cannot establish that the solute kept its parameters.
+adds [two experimental operations](../docs/content/user/tools/molecular_mechanics/get_model_recipe.md#building-a-periodic-model)
+for the initial periodic configuration. The importer retains its dry contract.
+Use the complete dry complex, its original file and the hydrogen-relaxed
+carrier. The new System keeps the AMBER solute in particle order.
 
 On 15 December, all 49 files in the BindingMT shared receipt
 `mmgbsa-terminal-controls-20261214` matched the pinned manifest for
 [the two full complexes](https://git.uibcdf.org/MolI/bindingmt/src/commit/9d2a37c6bd6e5738270fff9d0bbb89feedfdb847/devguide/validation/data/free_energy_tail_2026-12-14/README.md).
 The installed OpenMM 8.6.1 `amber14/tip3p.xml` matched the digest in #758.
-These checks establish input availability only. Construction and verification
-remain pending. BindingMT owns any subsequent sampling protocol.
+The SHA-256 of `SHA256SUMS` was
+`7d1d25ece7eb0af2983eb5e086cfc001e545ded97b8716803a83bfabf87bf31a`.
+Set `root` to the shared receipt directory and run this check on Linux
+with Python 3.14 and OpenMM 8.6.1.
+
+```python
+from pathlib import Path
+import json
+import molsysmt as msm
+import recorda
+
+mm = msm.molecular_mechanics
+for code in ("181L", "187L"):
+    parent = Path(root) / "parents" / code
+    molsys = msm.h5msm.read(str(Path(root) / "hydrogen/full" / code / "hydrogens.h5msm"))
+    maps = json.loads((parent / "preparation.json").read_text())["atom_maps"]
+    dry = mm.import_amber_model(
+        molsys, parent / "complex.prmtop", maps["complex"], structure_indices=[0],
+    )
+    periodic, build = mm.build_solvated_amber_model(
+        molsys, dry, random_seed=732, n_anions=9, return_recorda=True,
+    )
+    check, review = mm.verify_solvated_amber_model(molsys, dry, periodic, return_recorda=True)
+    assert check["status"] == "verified", check
+    for view in (build, review):
+        assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    print(code, check["effective"], check["inheritance"], check["system_sha256"])
+```
+
+Both controls passed, including [recovery in carrier order](../docs/content/user/cookbook/delivering_coordinates.md#recovering-the-dry-solute).
+The largest absolute Cartesian error after removing the translation was
+8.88 × 10⁻¹⁶ nm. The source coordinates, dry report and dry System digest
+were unchanged. All original charge, Lennard-Jones and exception parameters
+matched exactly. Both models kept the input charge rounding within 3 × 10⁻⁶ e.
+
+| Input | Solute particles | Waters | Total particles | Solute H constraints | Ordered torsions | Solute exceptions | Cubic edge (nm) | Net charge (e) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 181L | 2649 | 11902 | 38364 | 1337 | 11740 | 14410 | 7.34973176 | −6.421 × 10⁻⁸ |
+| 187L | 2655 | 11872 | 38280 | 1341 | 11752 | 14440 | 7.34649488 | −2.064 × 10⁻⁶ |
+
+| Input | SHA-256 of the OpenMM System XML |
+| --- | --- |
+| 181L | `9d8b70edb05453bb6937527f0048965d87f3af36df786574bbb5b135a95dac50` |
+| 187L | `fb51805617c95bed73134bd977c77ba74aa7b255dd7e3030d8b5503394388287` |
+
+The [small controls](../tests/molecular_mechanics/test_solvated_amber_model.py)
+use a permuted carrier and exercise the Reference platform. They reject
+changed terms even after recomputing the submitted System digest. The
+verifier rebuilds the expected mechanics and checks the saved initial
+coordinates against the construction record. Preserve that record separately.
+BindingMT owns independent reception and any subsequent sampling protocol.
 
 ### Mutation correspondence
 

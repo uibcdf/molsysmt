@@ -20,6 +20,8 @@ _NATIVE_EXPERIMENTS = {
     "molecular_mechanics.export_amber_coordinates": "primary",
     "molecular_mechanics.get_amber_polar_model": "explicit_inputs",
     "molecular_mechanics.import_amber_model": "primary",
+    "molecular_mechanics.build_solvated_amber_model": "primary",
+    "molecular_mechanics.verify_solvated_amber_model": "primary",
     "structure.get_alpha_carbon_chirality": "primary",
     "structure.get_circular_statistics": "explicit_inputs",
     "structure.get_steric_overlaps": "primary",

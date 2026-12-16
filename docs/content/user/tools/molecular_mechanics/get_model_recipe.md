@@ -166,6 +166,74 @@ records the structure and chemical state indices, output-to-source indices,
 rounding error and hashes for the file, model and both coordinate arrays.
 Coordinate digests use little-endian float64 triples in nm in particle order.
 
+(Tutorial_Build_Solvated_Amber_Model)=
+### Building a periodic model
+
+{func}`molsysmt.molecular_mechanics.build_solvated_amber_model` accepts
+a native nonperiodic MolSys with a single chemical state, no solvent or
+ions, and a complete {func}`molsysmt.molecular_mechanics.import_amber_model`
+result with its original file. Select one structure in the imported scope.
+The following example assumes a dry complex neutralized by nine chlorides.
+For other compatible complexes, omit `n_anions` to derive the count from
+the actual imported charges.
+
+```python
+mm = msm.molecular_mechanics
+periodic, operation = mm.build_solvated_amber_model(
+    molsys, dry, structure_index=0, random_seed=732, clearance="1.2 nm",
+    n_anions=9, cutoff_distance="1 nm", return_recorda=True,
+)
+report = periodic["report"]
+print(report["effective"]["net_charge_e"])
+print(operation.operations[0]["outputs"]["solvated_amber_model"]["system_sha256"])
+```
+
+The seed controls native ion placement. The cubic edge spans the greatest
+solute extent plus twice the clearance. The cutoff must be strictly below
+half that edge. The experimental profile fixes rigid TIP3P, Joung–Cheatham
+chloride, no added salt and a net charge tolerance of 3 × 10⁻⁶ e. Charges
+remain unchanged. The pinned `amber14/tip3p.xml` supplies the added particles
+only. The dry topology must use ordinary AMBER bonded and 12–6 terms.
+Custom nonbonded tables and virtual sites are unsupported.
+
+Use `periodic["system"]` for the force parameters. The native MolSys
+provides the particle inventory and positions. Merging solvent can drop
+optional columns such as `atom_ff_type` when the two inventories differ.
+Keep the dry carrier to look up these labels through the inverse map.
+
+The new System uses PME with dispersion correction, switching disabled,
+and no implicit solvent, surface term or centre-of-mass remover. The report
+gives the Ewald tolerance. Zero alpha and grid dimensions request automatic
+selection when OpenMM creates a Context. The builder creates no Context.
+HBonds replaces bonds involving hydrogen with constraints at the original
+equilibrium lengths. Each rigid water contributes three constraints.
+The returned initial coordinates have yet to undergo constraint projection.
+
+(Tutorial_Verify_Solvated_Amber_Model)=
+### Checking a periodic model
+
+```python
+check, verification = mm.verify_solvated_amber_model(
+    molsys, dry, periodic, return_recorda=True,
+)
+print(check["status"], check["reason"])
+print(verification.operations[0]["outputs"]["solvated_amber_verification"]["status"])
+```
+
+{func}`molsysmt.molecular_mechanics.verify_solvated_amber_model` checks
+the initial configuration against its trusted construction report.
+It reimports the original dry parameters, checks the selected state,
+solute, solvent, maps and translation, and rebuilds the expected System.
+It compares complete ordered torsions, including impropers, and checks
+charges, Lennard-Jones parameters and exceptions. The status must be
+`verified`. Treat `mismatch` and `unevaluated` as unverified. Invalid
+call arguments can raise an exception before this comparison.
+
+Keep the original report separately. Verification cannot authenticate a
+wholly substituted record. It checks the saved solvent coordinates and
+placement history without resampling. Verify before changing any position.
+See {ref}`the inverse map example <Cookbook_Recover_Amber_Solute>`.
+
 ### Checking a stored map without OpenMM
 
 In `molsysmt.amber_obc2_ace_model@1`, `atom_map_sha256` is the lowercase

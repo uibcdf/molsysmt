@@ -127,7 +127,7 @@ def verified_amber_frame(source, model, index, *, caller, complete=False):
         or np.any(mapping["source_to_output_atom_indices"] < 0)
     ):
         raise StructuralInconsistencyError(
-            "Minimization requires a complete AMBER complex map.", caller=caller
+            "This operation requires a complete AMBER complex map.", caller=caller
         )
     xyz = source.structures.get_coordinates(structure_indices=[int(index)])
     if xyz is None or xyz.shape != (1, source.topology.n_atoms, 3):

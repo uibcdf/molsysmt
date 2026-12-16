@@ -43,10 +43,11 @@ also pass readback for residues 1–162 with charged termini and HIP31.
 The [full complex minimization and mapped coordinate controls](development_plan_0_24_0.md#using-the-imported-model-for-a-new-pose)
 use the 164-residue variant. BindingMT owns the protocol and scientific
 interpretation of comparisons between engines.
-The [next periodic model check](development_plan_0_24_0.md#next-check-for-the-mapped-complex)
-has verified inputs for both complexes. The public construction and
-verification operations requested in [Forgejo #758](https://git.uibcdf.org/MolI/molsysmt/issues/758)
-are still pending.
+The [periodic model checks](development_plan_0_24_0.md#verifying-the-periodic-amber-model)
+for [Forgejo #758](https://git.uibcdf.org/MolI/molsysmt/issues/758)
+passed on both full complexes. They cover solute inheritance, the initial
+TIP3P box, inverse maps and Recorda readback. Independent reception in
+BindingMT remains pending.
 Recheck older ligand imports by PDB readers that replace neighbor lists
 on each CONECT line. The [native export controls](../tests/form/molsysmt_MolSys/test_pdb_connectivity_export.py)
 check all neighbors and the serials used across multiple models.

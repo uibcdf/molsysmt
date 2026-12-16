@@ -12,6 +12,8 @@ API Molecular Mechanics
    get_engine_forcefield
    get_model_recipe
    import_amber_model
+   build_solvated_amber_model
+   verify_solvated_amber_model
    derive_amber_partner_models
    export_amber_coordinates
    get_amber_polar_model

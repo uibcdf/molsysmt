@@ -87,6 +87,7 @@ needs to check before moving a path into the exposed inventory.
 | `molecular_mechanics.get_non_bonded_partition_energies` | Use the complete parameterized model and prepared axes explicitly. Preserve signed totals and unsupported profiles. |
 | `molecular_mechanics.get_non_bonded_pair_parameters` | Preserve the supplied model, prepared axes, exception inventories and unevaluated reasons without inserting the bound system. |
 | `molecular_mechanics.export_amber_coordinates` | Verify the carrier, imported map and structure index. Preserve new-file ownership and independent readback results. |
+| `molecular_mechanics.build_solvated_amber_model`, `molecular_mechanics.verify_solvated_amber_model` | Keep the dry carrier and model explicit. Check particle correspondence, detached periodic output and the verification status before exposing either operation through the add-on. |
 | `molecular_mechanics.derive_amber_partner_models`, `molecular_mechanics.get_amber_polar_model` | Review selection axes, output directory ownership, immutable source models and profile-specific receipts before adding a facade. |
 | `molecular_mechanics.import_amber_model`, `molecular_mechanics.compare_amber_parameter_inheritance` | Check the source carrier on import, explicit models on comparison, map identity, parameter mismatches and optional engines. |
 

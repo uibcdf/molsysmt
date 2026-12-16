@@ -14,4 +14,6 @@ from .get_non_bonded_partition_energies import get_non_bonded_partition_energies
 from .derive_amber_partner_models import derive_amber_partner_models
 from .get_amber_polar_model import get_amber_polar_model
 from .export_amber_coordinates import export_amber_coordinates
+from .build_solvated_amber_model import build_solvated_amber_model
+from .verify_solvated_amber_model import verify_solvated_amber_model
 # isort: on

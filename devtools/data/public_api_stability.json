@@ -2925,6 +2925,13 @@
       "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
       "contract_tests": "tests/molecular_mechanics/test_model_recipe.py"
     },
+    "molsysmt.molecular_mechanics.build_solvated_amber_model": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "molecular_mechanics",
+      "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
+      "contract_tests": "tests/molecular_mechanics/test_solvated_amber_model.py"
+    },
     "molsysmt.molecular_mechanics.compare_amber_parameter_inheritance": {
       "stability": "experimental",
       "introduced": "0.24.0",
@@ -2959,6 +2966,13 @@
       "owner": "molecular_mechanics",
       "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
       "contract_tests": "tests/molecular_mechanics/test_import_amber_model.py"
+    },
+    "molsysmt.molecular_mechanics.verify_solvated_amber_model": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "molecular_mechanics",
+      "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
+      "contract_tests": "tests/molecular_mechanics/test_solvated_amber_model.py"
     },
     "molsysmt.molecular_dynamics": {
       "stability": "experimental",

@@ -144,6 +144,14 @@ keeps this correspondence and removes the ACE surface energy. Retain
 the AMBER files and the effective model reports alongside the carrier.
 H5MSM stores the molecular data used for the evaluation.
 
+{func}`molsysmt.molecular_mechanics.build_solvated_amber_model` creates a
+separate periodic OpenMM System with explicit water. The dry carrier,
+dry import and solvated model have distinct roles. Keep all three for
+{func}`molsysmt.molecular_mechanics.verify_solvated_amber_model`. Its
+verification covers the initial box and the inherited solute parameters.
+The coordinates and atom table alone cannot certify that inheritance.
+See {ref}`the explicit profile <Tutorial_Build_Solvated_Amber_Model>`.
+
 One imported OBC2/ACE model can receive multiple poses. A full particle
 bijection supports L-BFGS on a single native structure. A partner may
 cover fewer atoms for {func}`molsysmt.molecular_mechanics.export_amber_coordinates`.
