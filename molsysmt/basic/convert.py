@@ -1174,9 +1174,11 @@ def convert(
       The last provider of each stored setting wins. Unsupported fields
       and ambiguous constructor inputs are rejected.
     - Standalone mechanics selections use caller order. A MolSys projection
-      follows the selected inventory. A mechanics dictionary omits named
-      assignment reports. Use ``strict=True`` to reject the loss or
-      ``return_report=True`` to inspect it. For mechanics-only H5MSM output
+      follows the selected inventory. Changing the atom inventory drops
+      whole-system particle tables and saved parameter sets, even for a
+      MolSys-to-MolSys conversion or H5MSM output. A flat mechanics dictionary
+      also omits named reports. Use ``strict=True`` to reject detected losses
+      before writing or ``return_report=True`` to inspect them. For mechanics-only H5MSM output
       supply an atom vector or use ``h5msm.write_layers`` with ``mechanics_n_atoms``.
     - Conversion reports audit stored and explicitly supplied group-name
       declarations as topology metadata. Targets that retain labels alone report
@@ -1538,17 +1540,11 @@ def convert(
             needs_reference_projection,
         )
 
-        if to_form in {
-            "molsysmt.MolSys",
-            "parmed.Structure",
-            "file:h5msm",
-            *MECHANICS_FORMS,
-        } or has_h5msm_path(to_form):
-            assembled = compose_mechanics(molecular_system, from_form)
-            if assembled is not None:
-                composite_forms = tuple(from_form)
-                record_conversion(from_form, "molsysmt.MolSys", compose_mechanics, {})
-                molecular_system, from_form = assembled, "molsysmt.MolSys"
+        assembled = compose_mechanics(molecular_system, from_form, to_form)
+        if assembled is not None:
+            composite_forms = tuple(from_form)
+            record_conversion(from_form, "molsysmt.MolSys", compose_mechanics, {})
+            molecular_system, from_form = assembled, "molsysmt.MolSys"
 
         if isinstance(from_form, (list, tuple)) and needs_reference_projection(
             molecular_system, from_form, to_form

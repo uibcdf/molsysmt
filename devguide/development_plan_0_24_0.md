@@ -9,6 +9,9 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 
 ## Resume on 16 December 2026
 
+For the subsequent corrections and revised order, see
+[Mechanics integrity and next checks](#mechanics-integrity-and-next-checks).
+
 Continue on Forgejo `MolI/molsysmt` from `main`. The latest product
 revision at this handoff is [`a3bbbc188`](https://git.uibcdf.org/MolI/molsysmt/src/commit/a3bbbc18878ffee42a2d6d591dca02378197f078).
 The published source tag `0.24.0` points to `600e76ad4`. The December 5
@@ -75,6 +78,58 @@ python -m pytest --receptor=llm --tb=short \
     tests/native/test_particle_geometry.py tests/form/file_h5msm/test_saved_parameter_sets.py \
     tests/basic/test_mechanics_read_write.py tests/third_party/openmm/test_rigid_water.py
 ```
+
+### Mechanics integrity and next checks
+
+**Observed after `32de0190f`.** The isolated replay passed 247/247 on
+Linux in `MolI_dev@3.14` with the installed ParmEd 4.3.1. The replay
+verified 1,913 module origins. The separate seven-file regression passed
+127/127 after installation of OpenFF Toolkit 0.19.1 and OpenFF Units 0.4.0,
+including both OpenFF charge transfers. Those runs predate the fixes below.
+
+Two independent failures escaped that selection. Direct assignment of
+±1.602176634e−19 C kept the magnitudes in a column interpreted as elementary
+charge. The saved set still matched after reopening. Subsetting a two-atom
+parent with three particles and one saved set discarded both inventories
+while reporting an exhaustive exact conversion. The
+[unit controls](../tests/native/test_molecular_mechanics_parameters.py)
+now check both individual values. The
+[inventory controls](../tests/native/test_particle_parameters.py) compare
+the proposed loss with the actual subset and guard existing destinations.
+Review affected historical files against the original inputs. There is
+no general way to infer a stripped unit or recover discarded particles.
+
+**Development order after the integrity fixes.** Keep the [native evidence
+and edit contract](CORE_SPECIFICATION.md#mechanical-evidence-and-edits)
+as the common reference for [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
+
+1. Check each supported edit against its preserved fields, invalidations
+   and rejected inputs. Extend the matrix to hydrogen projection and
+   reconstruction before certifying their effect on complete particle models.
+2. Check total particle charge against an explicit convention and supported
+   reference. Include an independent analytic control and reopen Recorda.
+   Retain unknown coverage for missing physical terms.
+3. In parallel, implement the minimum verified OpenMM adapter needed for
+   [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759). Use the
+   [fixed-solute control](#a-concrete-failure-with-fixed-solute-atoms)
+   before the two BindingMT systems. Preserve both maps and the original System.
+4. Qualify bounded effective-parameter profiles in order, starting with
+   OpenMM, then ParmEd and OpenFF. Compare energies and Cartesian forces
+   at multiple poses against independent references. Test exclusions,
+   constraints, virtual-site parents and refusals for unsupported forces.
+5. Follow the [migration order](#migration-order-and-acceptance) only on
+   verified routes. Retain consumer paths until replayed. Keep the flat
+   dictionary default and file schemas compatible during this work.
+6. Measure memory, time and precision on representative inputs before
+   changing default routes. Keep the compact rules and sparse exceptions
+   proportional to the stored inventory. Run installed and independent
+   checks separately from the deferred release decision.
+
+At each step compare individual and joint getters, selectors and
+conversion routes on affected forms. Test errors, journals, documentation
+examples and course exercises with the implementation. Review incoming
+consumer requests and the independent loop and getter work below at each
+checkpoint. Keep the original replay pinned.
 
 ### Work to resume
 

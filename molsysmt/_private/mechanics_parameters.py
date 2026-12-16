@@ -60,9 +60,9 @@ def checked_positions(indices, size):
     return positions
 
 
-def assign_vector(item, name, indices, value):
-    """Validate a complete replacement before committing a standalone atom edit."""
-    from molsysmt._private.smonitor import ArgumentError
+def assign_vector(item, name, indices, value, *, parent_size=None):
+    """Validate a replacement on the existing or supplied parent atom axis."""
+    from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
     from molsysmt._private.variables import is_all
     from molsysmt.native.molecular_mechanics import _normalize_parameter
 
@@ -71,6 +71,12 @@ def assign_vector(item, name, indices, value):
         size = atom_count(item)
     else:
         size = item._atom_count()
+    if parent_size is not None:
+        if size is not None and size != parent_size:
+            raise StructuralInconsistencyError(
+                reason="Mechanical editing requires a consistent MolSys atom axis."
+            )
+        size = parent_size
     caller = "molsysmt.set"
     if is_all(indices):
         updated = _normalize_parameter(name, value, size, caller)
@@ -98,8 +104,7 @@ def assign_vector(item, name, indices, value):
             None if updated is None else updated.to_numpy(dtype=object, na_value=None)
         )
     else:
-        # The property setter invalidates provenance for the edited column.
-        setattr(item, name, updated)
+        item._store_atom_column(name, updated)
 
 
 def take_vector(value, positions):

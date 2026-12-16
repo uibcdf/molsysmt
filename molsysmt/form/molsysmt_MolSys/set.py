@@ -35,23 +35,17 @@ def set_partial_charge_to_atom(item, indices="all", value=None, skip_digestion=F
 
     .. versionadded:: 1.0.0
     """
-    import numpy as np
-
-    from molsysmt._private.smonitor import ArgumentError
-    from molsysmt.form.molsysmt_MolecularMechanics.set import (
-        set_partial_charge_to_atom as assign,
-    )
+    from molsysmt._private.mechanics_parameters import assign_vector
 
     if not is_all(indices) and not len(indices):
         return
     n_atoms = item.get_n_atoms()
-    expected = n_atoms if is_all(indices) else len(indices)
-    if value is not None and np.shape(value) != (expected,):
-        raise ArgumentError("value", value=value, caller="set_partial_charge_to_atom")
-    if value is not None:
-        item.molecular_mechanics._ensure_atoms_ff(n_atoms)
-    assign(
-        item.molecular_mechanics, atom_indices=indices, value=value, skip_digestion=True
+    if n_atoms is None:
+        raise StructuralInconsistencyError(
+            reason="Partial-charge editing requires a MolSys atom axis."
+        )
+    assign_vector(
+        item.molecular_mechanics, "partial_charge", indices, value, parent_size=n_atoms
     )
 
 
@@ -111,13 +105,9 @@ def set_atom_ff_type_to_atom(item, indices="all", value=None, skip_digestion=Fal
 
     .. versionadded:: 1.0.0
     """
-    import numpy as np
-
+    from molsysmt._private.mechanics_parameters import assign_vector
     from molsysmt._private.smonitor import ArgumentError
     from molsysmt.basic._index_validation import validate_element_indices
-    from molsysmt.form.molsysmt_MolecularMechanics.set import (
-        set_atom_ff_type_to_atom as assign,
-    )
 
     caller = __name__ + ".set_atom_ff_type_to_atom"
     indices = validate_element_indices(item, indices, "atom", "indices", caller)
@@ -126,20 +116,12 @@ def set_atom_ff_type_to_atom(item, indices="all", value=None, skip_digestion=Fal
     if not is_all(indices) and not len(indices):
         return
     n_atoms = item.get_n_atoms()
-    table = item.molecular_mechanics.atoms_ff
-    if n_atoms is None or (table is not None and len(table) != n_atoms):
+    if n_atoms is None:
         raise StructuralInconsistencyError(
-            "Mechanical type editing requires a consistent MolSys atom axis."
+            reason="Mechanical type editing requires a MolSys atom axis."
         )
-    expected = n_atoms if is_all(indices) else len(indices)
-    if (value is None and not is_all(indices)) or (
-        value is not None and np.shape(value) != (expected,)
-    ):
-        raise ArgumentError("value", value=value, caller=caller)
-    if value is not None:
-        item.molecular_mechanics._ensure_atoms_ff(n_atoms)
-    assign(
-        item.molecular_mechanics, atom_indices=indices, value=value, skip_digestion=True
+    assign_vector(
+        item.molecular_mechanics, "atom_ff_type", indices, value, parent_size=n_atoms
     )
 
 

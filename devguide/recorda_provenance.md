@@ -89,6 +89,13 @@ The proposals for common contributor guidance and wider adoption are
 
 ### Reading resident conversion decisions
 
+When native extraction discards an inventory, the operation that executes
+the extraction records `mechanical_inventory_drop` in its outputs. Inspect
+`fields`, `n_particles`, `n_parameter_sets` and `reason`. The counts refer
+to the source. The [reopen control](../tests/native/test_particle_parameters.py)
+compares the recorded loss with the conversion report and the delivered
+subset. A strict refusal never reaches the extraction step.
+
 With `return_recorda=True`, inspect the last leg of
 `view.operations[0]["outputs"]["conversion_path"]`. For OpenMM to MDTraj,
 `openmm_inventory` gives the retained atom positions and `mdtraj_topology`

@@ -1,4 +1,4 @@
-"""Receive a private mechanics layer; public H5MSM writing remains version 0.5."""
+"""Check the mechanics layer independently of the public H5MSM writer."""
 
 import json
 import os
@@ -230,7 +230,11 @@ def test_unsupported_state_is_rejected_before_creating_a_layer(tmp_path, damage)
                 "float16"
             )
         else:
-            source.formal_charge = [0.0, 0.5, 1.0]
+            with pytest.raises(msm.ArgumentError, match="integral"):
+                source.formal_charge = [0.0, 0.5, 1.0]
+            assert source.formal_charge is None
+            # Simulate damaged input independently of the public setter guard.
+            source.atoms_ff["formal_charge"] = [0.0, 0.5, 1.0]
     elif damage == "quantity_shape":
         source.cutoff_distance = msm.pyunitwizard.quantity([1.0], "nm")
     elif damage == "bare_quantity":

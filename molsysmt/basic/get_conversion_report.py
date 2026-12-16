@@ -64,6 +64,9 @@ def get_conversion_report(
     unchanged declarations or unselected coverage do not invent this loss.
     A report without detected losses is a preservation guarantee only within
     its audited scopes. Check is_exhaustive before drawing broader conclusions.
+    A subset of a parameterized MolSys can lose ``particle_parameters`` or
+    ``parameter_sets`` even when the destination is another MolSys. Inspect
+    the same selection and complementary domains that you plan to convert.
     This is not a test of converter availability, dependency availability or
     successful writing. It does not accept converter-specific options such as
     ctfile_version or discard_properties; these remain arguments of convert.
@@ -96,10 +99,15 @@ def get_conversion_report(
     .. versionadded:: 1.0.0
     """
 
+    from dataclasses import replace
     from os import PathLike
 
     from molsysmt._private.conversion_report import build_conversion_report
     from molsysmt._private.h5msm import maybe_read_modular_h5msm
+    from molsysmt._private.native_composition import (
+        compose_mechanics,
+        compose_partial_molsys,
+    )
 
     from ._index_validation import validate_structure_indices
     from .get_form import get_form
@@ -112,23 +120,30 @@ def get_conversion_report(
             caller=__name__,
             message="Supply a target form or filename, or a flat list of targets.",
         )
-    molecular_system = maybe_read_modular_h5msm(molecular_system)
+    molecular_system = compose_partial_molsys(
+        maybe_read_modular_h5msm(molecular_system)
+    )
     from_form = get_form(molecular_system)
     if isinstance(from_form, (list, tuple)) and len(from_form) == 1:
         molecular_system, from_form = molecular_system[0], from_form[0]
     structure_indices = validate_structure_indices(
         molecular_system, structure_indices, __name__
     )
-    reports = [
-        build_conversion_report(
-            molecular_system,
-            from_form,
+    reports = []
+    for target in targets:
+        assembled = None
+        if isinstance(from_form, (list, tuple)):
+            assembled = compose_mechanics(molecular_system, from_form, target)
+        report = build_conversion_report(
+            molecular_system if assembled is None else assembled,
+            from_form if assembled is None else "molsysmt.MolSys",
             target,
             selection=selection,
             structure_indices=structure_indices,
             syntax=syntax,
             from_naming_scheme=from_naming_scheme,
         )
-        for target in targets
-    ]
+        if assembled is not None:
+            report = replace(report, from_form=tuple(from_form))
+        reports.append(report)
     return reports if isinstance(to_form, (list, tuple)) else reports[0]

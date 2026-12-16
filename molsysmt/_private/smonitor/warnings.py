@@ -248,7 +248,7 @@ class UnassessedResidueWarning(UserMolSysMTWarning):
 
 
 class StructuralAttributeDropWarning(UserMolSysMTWarning):
-    """Warning about one-sided structural series discarded by intersection."""
+    """Warning about molecular attributes lost when combining or selecting data."""
 
     catalog_key = "StructuralAttributeDropWarning"
 
@@ -270,7 +270,7 @@ class StructuralAttributeDropWarning(UserMolSysMTWarning):
                 "attribute_drop_hint": (
                     "Keep the input systems to inspect these attributes on their "
                     "original atom axes."
-                    if caller == "molsysmt.merge"
+                    if caller in {"molsysmt.merge", "molsysmt.extract"}
                     else "Use attribute_policy='strict' to reject the operation instead."
                 ),
             },

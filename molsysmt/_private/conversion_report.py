@@ -195,8 +195,11 @@ _MOLSYS_TO_MOLSYS_DICT_PROFILE = {
         **_TOPOLOGY_TO_TOPOLOGY_DICT_PROFILE["covered_by_dependencies"],
         "n_bioassemblies": "bioassembly",
         "total_energy": ("potential_energy", "kinetic_energy"),
+        "n_particles": "particle_parameters",
     },
     "loss_candidates": (
+        "n_parameter_sets",
+        "particle_parameters",
         "partial_charge",
         "atom_ff_type",
         "forcefield",
@@ -451,10 +454,14 @@ def _audit_parmed_export(item, source_form, selection, structure_indices, syntax
 
 
 def _canonical_target_form(to_form):
+    from molsysmt._private.h5msm import has_h5msm_path
     from molsysmt.form import _dict_modules
 
     if to_form in _dict_modules:
         return to_form
+    # Match the writer without opening a pre-existing destination as an input.
+    if has_h5msm_path(to_form):
+        return "file:h5msm"
     from molsysmt.basic import get_form
 
     return get_form(to_form)
@@ -530,46 +537,29 @@ def _audit_native_topology_to_dict(item, target_form="molsysmt.TopologyDict"):
 
 def _audit_native_molsys_to_dict(item):
     """Report mechanical data outside the independent schema 0.2 domains."""
-    target_form = "molsysmt.MolSysDict"
-    issues = []
-    if item.molecular_mechanics is None:
-        return issues
-    if item.molecular_mechanics.n_parameter_sets:
-        issues.append(
-            _schema_limitation(
-                "parameter_sets", target_form, scope="molecular_mechanics"
-            )
-        )
-    for attribute in (
-        "partial_charge",
-        "atom_ff_type",
-        "forcefield",
-        "non_bonded_method",
-        "cutoff_distance",
-        "switch_distance",
-        "dispersion_correction",
-        "ewald_error_tolerance",
-        "hydrogen_mass",
-        "constraints",
-        "flexible_constraints",
-        "water_model",
-        "rigid_water",
-        "implicit_solvent",
-        "solute_dielectric",
-        "solvent_dielectric",
-        "salt_concentration",
-        "kappa",
-    ):
-        if getattr(item.molecular_mechanics, attribute) is not None:
-            issues.append(
-                _schema_limitation(
-                    attribute,
-                    target_form,
-                    scope="molecular_mechanics",
-                )
-            )
+    from molsysmt.native._mechanical_parameter_sets import inventory_fields
+    from molsysmt.native._mechanics_presence import has_stored_mechanics
 
-    return issues
+    target_form = "molsysmt.MolSysDict"
+    mechanics = item.molecular_mechanics
+    if not has_stored_mechanics(mechanics):
+        return []
+    fields = inventory_fields(mechanics)
+    for name in _MOLSYS_TO_MOLSYS_DICT_PROFILE["loss_candidates"]:
+        # Check inventory presence without copying the complete particle table.
+        if (
+            name not in {"n_parameter_sets", "particle_parameters"}
+            and getattr(mechanics, name, None) is not None
+        ):
+            fields.append(name)
+    for name in ("partial_charge_assignment", "atom_type_assignment"):
+        if getattr(mechanics, name, None) is not None:
+            fields.append(name)
+    # The writer also refuses empty stored tables, legacy columns and extensions.
+    return [
+        _schema_limitation(name, target_form, scope="molecular_mechanics")
+        for name in fields or ["molecular_mechanics"]
+    ]
 
 
 def _audit_native_builder_to_dict(item):
@@ -1342,6 +1332,7 @@ def _engine_topology_issues(item, source, selection, syntax, state_index):
 def _audit_mechanics_transfer(source, target_form, selection, syntax, options):
     from molsysmt._private.variables import is_all
     from molsysmt.native import MolecularMechanicsDict, MolSys
+    from molsysmt.native._mechanical_parameter_sets import inventory_fields
 
     mechanics = source.molecular_mechanics if isinstance(source, MolSys) else source
     flat = (
@@ -1353,13 +1344,15 @@ def _audit_mechanics_transfer(source, target_form, selection, syntax, options):
         from molsysmt.native.molecular_mechanics_dict import _header
 
         count = _header(mechanics)
-        saved = len(mechanics.data["parameter_sets"])
-        particles = "particle_parameters" in mechanics.data
+        fields = []
+        if mechanics.data["parameter_sets"]:
+            fields.append("parameter_sets")
+        if "particle_parameters" in mechanics.data:
+            fields.append("particle_parameters")
     else:
-        saved = getattr(mechanics, "n_parameter_sets", 0)
-        particles = getattr(mechanics, "n_particles", None) is not None
-        count = mechanics._atom_count() if saved or particles else None
-    if (saved or particles) and not flat and not is_all(selection):
+        fields = inventory_fields(mechanics)
+        count = mechanics._atom_count() if fields else None
+    if fields and not flat and not is_all(selection):
         from molsysmt.basic import select
 
         selected = list(
@@ -1370,20 +1363,15 @@ def _audit_mechanics_transfer(source, target_form, selection, syntax, options):
         subset = selected != list(range(count))
     else:
         subset = False
-    if particles and (flat or subset):
-        yield ConversionIssue(
-            attribute="particle_parameters",
-            scope="molecular_mechanics",
-            reason="A flat projection or a changed atom inventory cannot carry a complete particle table.",
-        )
-    if saved and (flat or subset):
-        yield ConversionIssue(
-            attribute="parameter_sets",
-            scope="molecular_mechanics",
-            reason="The flat dictionary carries working values only."
-            if flat
-            else "Saved sets require the full ordered atom domain.",
-        )
+    if flat or subset:
+        for field in fields:
+            yield ConversionIssue(
+                attribute=field,
+                scope="molecular_mechanics",
+                reason="The flat dictionary carries only working atom columns and settings."
+                if flat
+                else "This parameter inventory requires the complete ordered atom domain.",
+            )
     if flat:
         for field in ("partial_charge_assignment", "atom_type_assignment"):
             if getattr(mechanics, field, None) is not None:
@@ -1838,6 +1826,8 @@ def build_conversion_report(
     if target_form in {
         "molsysmt.MolecularMechanicsDict",
         "molsysmt.MolecularMechanics",
+        "molsysmt.MolSys",
+        "file:h5msm",
     } and source_form in {
         "molsysmt.MolSys",
         "molsysmt.MolecularMechanics",

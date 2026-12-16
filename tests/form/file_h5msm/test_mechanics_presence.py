@@ -63,10 +63,15 @@ def test_report_only_mechanics_is_refused_before_transport(
     # This remains a parameter projection, not the complete stored domain.
     assert all(value is None for value in source.molecular_mechanics.to_dict().values())
     path = tmp_path / "refused.h5msm"
+    preflight = msm.get_conversion_report(source, to_form="molsysmt.MolSysDict")
+    assert preflight.is_lossy
+    assert [issue.attribute for issue in preflight.issues] == [field]
     for route in ("direct", "converted", "dictionary"):
-        with pytest.raises(
-            ValueError, match="[Mm]olecular[Mm]echanics|molecular mechanics"
-        ):
+        if strict and route == "dictionary":
+            error, match = msm.NotCompatibleConversionError, field
+        else:
+            error, match = ValueError, "[Mm]olecular[Mm]echanics|molecular mechanics"
+        with pytest.raises(error, match=match):
             if route == "direct":
                 msm.h5msm.write(source, path, format_version="0.5")
             elif route == "converted":

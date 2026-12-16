@@ -6,6 +6,13 @@ For current development use the [16 December handoff](development_plan_0_24_0.md
 This ledger retains the deferred 1.0 decisions. The isolated mechanics
 replay covers a specific development revision and has no release authority.
 
+The post-handoff [mechanics integrity review](development_plan_0_24_0.md#mechanics-integrity-and-next-checks)
+identified charge-unit loss on direct writes and undisclosed inventory loss
+on subset conversion. Check older assignments against their original units
+and individual values. Reopen stored systems and verify their inventory
+before reusing them as reference inputs. These development checks leave
+release qualification deferred.
+
 The [offline prediction reader](development_plan_0_24_0.md#full-chain-structure-prediction-proposal)
 for [Forgejo #755](https://git.uibcdf.org/MolI/molsysmt/issues/755) has
 synthetic transport controls. A complete original Boltz-2 monomer output

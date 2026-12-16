@@ -14,6 +14,63 @@ from molsysmt.native import MolecularMechanics, MolSys
 puw = msm.pyunitwizard
 
 
+@pytest.mark.parametrize("route", ["constructor", "property", "set", "set_parameters"])
+def test_charge_units_survive_capture_and_reopening(route, tmp_path):
+    # A net-charge check alone would also pass after stripping the coulomb unit.
+    charges = puw.quantity(np.array([1.602176634e-19, -1.602176634e-19]), "coulomb")
+    model = MolecularMechanics()
+    if route == "constructor":
+        model = MolecularMechanics(partial_charge=charges)
+    elif route == "property":
+        model.partial_charge = charges
+    elif route == "set":
+        msm.set(model, partial_charge=charges)
+    else:
+        model.set_parameters(partial_charge=charges)
+
+    parent = MolSys(n_atoms=2)
+    parent.molecular_mechanics = model
+    parent.save_mechanical_parameters()
+    path = tmp_path / "charges.h5msm"
+    msm.convert(parent, to_form=path)
+    reopened = msm.h5msm.read(path)
+    saved, report = reopened.get_mechanical_parameters(0, return_report=True)
+    assert report["status"] == "matched"
+    for item in (model, reopened, saved):
+        values = msm.get(item, partial_charge=True)
+        np.testing.assert_allclose(
+            np.asarray(values, dtype=float), [1.0, -1.0], rtol=1e-14, atol=0
+        )
+
+
+def test_direct_column_edits_are_positional_and_validate_before_invalidation():
+    model = MolecularMechanics(partial_charge=[0.25, -0.25])
+    evidence = {"source": "original"}
+    model.partial_charge_assignment = evidence
+    before = model.atoms_ff.copy()
+    for invalid in (puw.quantity([1, 2], "nm"), [1.0, np.inf], [1.0], [True, 0]):
+        with pytest.raises(msm.ArgumentError):
+            model.partial_charge = invalid
+        pd.testing.assert_frame_equal(model.atoms_ff, before)
+        assert model.partial_charge_assignment is evidence
+    with pytest.raises(msm.ArgumentError):
+        MolecularMechanics(partial_charge=puw.quantity([1, 2], "nm"))
+    model.partial_charge = pd.Series([-0.5, 0.5], index=[1, 0])
+    assert model.partial_charge.tolist() == [-0.5, 0.5]
+    assert model.partial_charge_assignment is None
+
+
+@pytest.mark.parametrize(
+    "field,value", [("partial_charge", [1, "x"]), ("atom_ff_type", ["C", 2])]
+)
+def test_rejected_parent_edit_does_not_create_an_empty_mechanics_table(field, value):
+    system = MolSys(n_atoms=2)
+    with pytest.raises(msm.ArgumentError):
+        msm.set(system, **{field: value})
+    assert system.molecular_mechanics.atoms_ff is None
+    msm.convert(system, to_form="molsysmt.MolSysDict", strict=True)
+
+
 def test_mixed_keywords_native_axis_and_dictionary_roundtrip(tmp_path):
     molsys = MolSys(n_atoms=2)
     molsys.structures.coordinates = puw.quantity(np.zeros((1, 2, 3)), "nm")

@@ -141,6 +141,40 @@ the current chemical assignment. The flat dictionary exports working
 values alone.
 See the [binding contract](development_plan_0_24_0.md#native-mechanics-interoperation).
 
+#### Mechanical evidence and edits
+
+Distinguish five questions when interpreting a model.
+
+| Question | Evidence and owner |
+|---|---|
+| What was requested? | Working settings or a saved alternative in MolecularMechanics, plus explicit construction arguments. |
+| Which parameters were supplied? | Atom assignments and effective particle terms with their units, conventions and declared coverage. Missing term families remain unknown. |
+| Which system do they describe? | MolSys inventory, ChemicalStates state, saved binding and atom-to-particle map. The structure-to-state association is a separate choice. |
+| What can run? | The engine adapter inspects the constructed model, its immediate particle correspondence and supported physical terms. Keep engine instances outside native transport. |
+| What ran? | The public operation owns the result, actual model and pose selection, method, stopping evidence where applicable and optional [Recorda capture](recorda_provenance.md). |
+
+Check integrity, compatibility with the chosen state, completeness for the
+requested calculation and independent physical evidence separately. A
+`matched` set passed the binding checks. A saved request alone can match.
+Even a matching charge sum can hide wrong individual values or assignments.
+For physical claims use the [scientific validation contract](scientific_validation.md).
+
+| Operation on a native inventory | What to retain or verify |
+|---|---|
+| Change coordinates or box | Retain the chemical binding. Recheck pose, periodic geometry and execution evidence for a new calculation. |
+| Change the chemical reference | The captured state remains the original one. Resolve a specific set explicitly. |
+| Edit formal charges, bonds or other bound chemistry | Recheck the saved set against its captured state. A changed binding withholds the parameters. Existing working values do not establish reparameterization. |
+| Replace a working charge or type column | Clear its own assignment report after validation. Keep the other column, particle data and saved alternatives independent. |
+| Replace the particle table | Validate a complete replacement and its atom axis. Keep saved snapshots independent. |
+| Permute all atoms | Use `permute_atoms` to compose source indices, remap atom columns and transport verified sets. Preserve particle order and term endpoints. |
+| Select a proper subset, add or merge atoms | The original complete-system particle table and saved bindings cannot describe the new inventory. Disclose their removal or reject the operation according to its policy. Apply the assignment-specific projection rules separately. |
+| Compose complementary domains | Verify the shared atom axis first. Reject competing particle tables or saved collections. |
+| Persist or copy | Keep missing evidence distinct from an explicit empty family. Recheck a retrieved set on its parent. See the [transport limits](forms_and_conversions.md#mechanical-parameters-and-complementary-forms). |
+
+Guard these distinctions with the [binding](../tests/native/test_mechanical_parameter_sets.py),
+[particle](../tests/native/test_particle_parameters.py) and
+[working-column](../tests/native/test_molecular_mechanics_parameters.py) controls.
+
 ---
 
 ## 3. Data Standards & Invariants

@@ -305,3 +305,16 @@ def test_partial_composition_preserves_one_mechanical_provider_without_silent_lo
     assert result.molecular_mechanics.forcefield == "declared-model"
     result.molecular_mechanics.forcefield = "changed-independent-result"
     assert identity.molecular_mechanics.forcefield == "declared-model"
+
+
+def test_complementary_domains_check_atom_map_without_working_columns(split_system):
+    from tests.native.test_particle_parameters import _values
+
+    _, chemistry_file, structures_file = split_system
+    identity = msm.h5msm.read(chemistry_file)
+    geometry = msm.h5msm.read(structures_file)
+    identity.molecular_mechanics.particle_parameters = _values()
+    for operation in (msm.convert, msm.get_conversion_report):
+        with pytest.raises(StructuralInconsistencyError, match="declared atom domain"):
+            operation([identity, geometry], selection=[0, 1])
+    assert identity.molecular_mechanics.n_particles == 3

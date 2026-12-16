@@ -328,6 +328,147 @@ def test_particles_only_legacy_guards_and_invalid_payload(tmp_path):
         msm.convert(domain, to_form=DICT, strict=True)
 
 
+@pytest.mark.parametrize("saved_only", [False, True])
+@pytest.mark.parametrize(
+    "field,values",
+    [
+        ("partial_charge", [1, 0, -1]),
+        ("formal_charge", [1, 0, -1]),
+        ("atom_ff_type", ["A", "B", "C"]),
+    ],
+)
+def test_direct_atom_edit_respects_existing_mechanical_axis(saved_only, field, values):
+    parent = _source()
+    model = parent.molecular_mechanics
+    if saved_only:
+        parent.save_mechanical_parameters()
+        model.particle_parameters = None
+    with pytest.raises(msm.ArgumentError):
+        setattr(model, field, values)
+    assert model.atoms_ff is None
+    _check(parent.get_mechanical_parameters(0) if saved_only else parent)
+
+
+@pytest.mark.parametrize("inventory", ["working", "saved", "both"])
+@pytest.mark.parametrize("target", ["parent", "file"])
+def test_subset_discloses_only_lost_inventory_before_writing(
+    tmp_path, inventory, target
+):
+    parent = _source()
+    expected = set()
+    if inventory != "working":
+        parent.save_mechanical_parameters()
+        expected.add("parameter_sets")
+    if inventory == "saved":
+        parent.molecular_mechanics.particle_parameters = None
+    else:
+        expected.add("particle_parameters")
+    destination = "molsysmt.MolSys" if target == "parent" else tmp_path / "subset.h5msm"
+    options = dict(to_form=destination, selection=[0])
+    preflight = msm.get_conversion_report(parent, **options)
+    assert preflight.is_lossy
+    assert {issue.attribute for issue in preflight.issues} == expected
+    assert all(issue.scope == "molecular_mechanics" for issue in preflight.issues)
+    with pytest.raises(msm.NotCompatibleConversionError):
+        msm.convert(parent, strict=True, **options)
+    if target == "file":
+        assert not destination.exists()
+        destination.write_bytes(b"untouched")
+        with pytest.raises(msm.NotCompatibleConversionError):
+            msm.convert(parent, strict=True, **options)
+        assert destination.read_bytes() == b"untouched"
+        destination.unlink()
+    with pytest.warns(StructuralAttributeDropWarning):
+        result, report = msm.convert(parent, return_report=True, **options)
+    assert report == preflight
+    if target == "file":
+        result = msm.h5msm.read(result)
+    assert msm.get(result, n_atoms=True) == 1
+    assert result.molecular_mechanics.n_particles is None
+    assert result.molecular_mechanics.n_parameter_sets == 0
+    if inventory != "working":
+        _check(parent.get_mechanical_parameters(0))
+    if inventory != "saved":
+        _check(parent)
+
+
+def test_complete_parent_selection_preserves_inventory_on_both_paths(tmp_path):
+    parent = _source()
+    parent.save_mechanical_parameters()
+    for target in ["molsysmt.MolSys", tmp_path / "complete.h5msm"]:
+        result, report = msm.convert(
+            parent, selection=[1, 0], to_form=target, strict=True, return_report=True
+        )
+        assert not report.is_lossy
+        if target != "molsysmt.MolSys":
+            result = msm.h5msm.read(result)
+        _check(result)
+        _check(result.get_mechanical_parameters(0))
+
+
+@pytest.mark.parametrize("kind", ["companion", "domains", "reopened"])
+def test_preflight_and_execution_agree_on_assembled_inventory(kind, tmp_path):
+    parent = _source()
+    parent.save_mechanical_parameters()
+    if kind == "domains":
+        source = [
+            parent.topology,
+            parent.chemical_states,
+            parent.structures,
+            parent.molecular_mechanics,
+        ]
+    elif kind == "companion":
+        source = [MolSys(n_atoms=2), _typed(parent.molecular_mechanics)]
+    else:
+        source = tmp_path / "source.h5msm"
+        msm.convert(parent, to_form=source)
+    targets = ["molsysmt.MolSys", tmp_path / "selected.h5msm"]
+    reports = msm.get_conversion_report(source, to_form=targets, selection=[0])
+    for target, report in zip(targets, reports, strict=True):
+        assert {issue.attribute for issue in report.issues} == {
+            "particle_parameters",
+            "parameter_sets",
+        }
+        with pytest.warns(StructuralAttributeDropWarning):
+            _, actual = msm.convert(
+                source, to_form=target, selection=[0], return_report=True
+            )
+        assert actual == report
+    _check(parent)
+
+
+def test_recorda_reopens_actual_inventory_loss_and_extraction_warning(
+    tmp_path, monkeypatch
+):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    parent = _source()
+    parent.save_mechanical_parameters()
+    with pytest.warns(StructuralAttributeDropWarning) as warnings:
+        (result, report), receipt = msm.convert(
+            parent, selection=[0], return_report=True, return_recorda=True
+        )
+    warning = str(warnings[0].message)
+    assert "particle_parameters" in warning and "attribute_policy" not in warning
+    assert "concatenation" not in warning
+    assert result.molecular_mechanics.n_particles is None
+    view = recorda.inspect_operation(receipt.journal_path, receipt.operation_id)
+    facts = view.operations[0]["outputs"]["mechanical_inventory_drop"]
+    assert set(facts["fields"]) == {issue.attribute for issue in report.issues}
+    assert facts["n_particles"] == 3
+    assert facts["n_parameter_sets"] == 1
+
+
+def test_molsysdict_preflight_rejects_a_particle_table_without_saved_sets():
+    parent = _source()
+    target = "molsysmt.MolSysDict"
+    report = msm.get_conversion_report(parent, to_form=target)
+    assert report.is_lossy
+    assert [issue.attribute for issue in report.issues] == ["particle_parameters"]
+    with pytest.raises(msm.NotCompatibleConversionError, match="particle_parameters"):
+        msm.convert(parent, to_form=target, strict=True)
+
+
 def test_permute_compose_merge_and_extract_whole_particle_tables():
     parent = _source()
     parent.save_mechanical_parameters()

@@ -404,6 +404,13 @@ def drop_sets(domain, caller):
             StructuralAttributeDropWarning(attributes=dropped, caller=caller),
             stacklevel=3,
         )
+        record_execution(
+            "mechanical_inventory_drop",
+            fields=dropped,
+            n_particles=domain.n_particles,
+            n_parameter_sets=domain.n_parameter_sets,
+            reason="changed_atom_inventory",
+        )
         domain._parameter_sets = None
         domain._particle_parameters = None
 

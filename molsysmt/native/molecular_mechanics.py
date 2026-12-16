@@ -106,8 +106,11 @@ class MolecularMechanics:
     Per-atom force-field parameters (formal_charge, partial_charge,
     atom_ff_type) are grouped in the ``atoms_ff`` DataFrame, indexed by
     atom position (0..n_atoms-1).  The DataFrame is None when no per-atom
-    FF data has been assigned. Native partial-charge values use elementary charge.
-    ``partial_charge_assignment`` holds an optional detached named-model report;
+    FF data has been assigned. The constructor and property setters convert
+    charge quantities to elementary charge and interpret bare numbers in that
+    unit. Columns follow input order and must match any existing atom axis,
+    including the atom map of a particle table or a saved set.
+    ``partial_charge_assignment`` holds an optional detached named-model report.
     ``atom_type_assignment`` holds optional named chemical typing provenance.
     Replacing either property clears its report. Copying retains producer versions.
     H5MSM 1.0 stores this experimental domain on its declared atom axis.
@@ -142,6 +145,9 @@ class MolecularMechanics:
     >>> import molsysmt as msm
     >>> from molsysmt.native import MolecularMechanics
     >>> q = msm.pyunitwizard.quantity
+    >>> ions = MolecularMechanics(partial_charge=q([1.602176634e-19, -1.602176634e-19], "coulomb"))
+    >>> [round(value, 12) for value in ions.partial_charge]
+    [1.0, -1.0]
     >>> model = MolecularMechanics(particle_parameters={
     ...     "atom_to_particle": [2, 0],
     ...     "mass": q([1., 0., 16.], "Da"),
@@ -310,15 +316,24 @@ class MolecularMechanics:
         return col.to_numpy(dtype=object)
 
     def _set_atoms_ff_column(self, column, value):
-        """Write *value* into the given atoms_ff column."""
+        """Check direct writes before pandas can strip units or align labels."""
+        values = _normalize_parameter(column, value, self._atom_count(), _CALLER)
+        self._store_atom_column(column, values)
+
+    def _store_atom_column(self, column, value):
+        """Commit a normalized positional column and invalidate its evidence."""
         if value is None:
             if self.atoms_ff is not None and column in self.atoms_ff.columns:
                 self.atoms_ff = self.atoms_ff.drop(columns=column)
                 if self.atoms_ff.shape[1] == 0:
                     self.atoms_ff = None
-            return
-        self._ensure_atoms_ff(len(value))
-        self.atoms_ff[column] = value
+        else:
+            self._ensure_atoms_ff(len(value))
+            self.atoms_ff[column] = value
+        if column == "partial_charge":
+            self.partial_charge_assignment = None
+        elif column == "atom_ff_type":
+            self.atom_type_assignment = None
 
     # ------------------------------------------------------------------
     # Per-atom properties (backed by atoms_ff)
@@ -339,7 +354,6 @@ class MolecularMechanics:
     @partial_charge.setter
     def partial_charge(self, value):
         self._set_atoms_ff_column("partial_charge", value)
-        self.partial_charge_assignment = None
 
     @property
     def atom_ff_type(self):
@@ -348,7 +362,6 @@ class MolecularMechanics:
     @atom_ff_type.setter
     def atom_ff_type(self, value):
         self._set_atoms_ff_column("atom_ff_type", value)
-        self.atom_type_assignment = None
 
     # ------------------------------------------------------------------
 
@@ -569,7 +582,7 @@ class MolecularMechanics:
             if name in ATOM_UNITS and value is not None and size is None:
                 size = len(changes[name])
 
-        # Stage column setters on a detached table. Other attributes, including
+        # Stage column writes on a detached table. Other attributes, including
         # unchanged assignment reports, are only read during this operation.
         staged = MolecularMechanics()
         vars(staged).update(vars(self))
@@ -578,6 +591,8 @@ class MolecularMechanics:
         for name, value in changes.items():
             if name == "particle_parameters":
                 staged._particle_parameters = value
+            elif name in ATOM_UNITS:
+                staged._store_atom_column(name, value)
             else:
                 setattr(staged, name, value)
         if captures_outputs():

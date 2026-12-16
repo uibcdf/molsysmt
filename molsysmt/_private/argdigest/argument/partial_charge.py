@@ -32,6 +32,13 @@ def digest_partial_charge(partial_charge, caller=None):
                     if puw.is_quantity(partial_charge)
                     else partial_charge
                 )
+                # NumPy would expose masked magnitudes and promote mixed
+                # Boolean/numeric sequences to ordinary floating charges.
+                if np.ma.isMaskedArray(values) or (
+                    isinstance(values, (list, tuple))
+                    and any(isinstance(q, (bool, np.bool_)) for q in values)
+                ):
+                    raise ValueError("Supply explicit numeric charges.")
                 values = np.asarray(values)
                 if (
                     values.ndim == 1

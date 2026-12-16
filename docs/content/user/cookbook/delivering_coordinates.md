@@ -129,6 +129,21 @@ The two sums happen to agree for this whole example. That check alone
 cannot establish which atom received which charge. Preserve the atom map
 and the charge assignment report when available.
 
+When importing a charge vector, check the individual magnitudes in elementary
+charge. These two opposite charges would still sum to zero if a reader lost
+the conversion factor.
+
+```python
+import numpy as np
+import molsysmt as msm
+from molsysmt.native import MolecularMechanics
+
+charges = msm.pyunitwizard.quantity([1.602176634e-19, -1.602176634e-19], "coulomb")
+model = MolecularMechanics(partial_charge=charges)
+values = np.asarray(msm.get(model, partial_charge=True), dtype=float)
+np.testing.assert_allclose(values, [1., -1.], rtol=1e-14, atol=0.)
+```
+
 ## Checking particle order after changing atom order
 
 In this small example the extra particle carries a charge of −0.8 elementary
@@ -160,6 +175,9 @@ msm.set(source, particle_parameters={
     },
 })
 index = source.save_mechanical_parameters()
+report = msm.get_conversion_report(source, selection=[0])
+assert report.is_lossy
+assert {issue.attribute for issue in report.issues} == {"particle_parameters", "parameter_sets"}
 permuted = msm.permute_atoms(source, [1, 0])
 with TemporaryDirectory() as directory:
     path = Path(directory) / "permuted.h5msm"
@@ -178,7 +196,9 @@ assert pair["classification"] == "modified"
 assert pair["charge_product_e2"] == 0.08
 ```
 
-The original atom 0 moved to position 1. The exception still refers to
+Selecting just atom 0 would discard both the working particle table and
+the saved set. Use `strict=True` on conversion to refuse that loss. The
+complete permutation moves original atom 0 to position 1. The exception still refers to
 particles 2 and 0. Using the ordinary charge product here would give 0.16
 instead of the stored 0.08 in squared elementary charges.
 

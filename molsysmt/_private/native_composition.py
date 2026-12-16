@@ -156,8 +156,9 @@ def _compose_standalone_domains(items):
         ) from error
 
 
-def compose_mechanics(items, forms):
+def compose_mechanics(items, forms, target):
     """Attach a complete mechanics domain before selecting or exporting atoms."""
+    from molsysmt._private.h5msm import has_h5msm_path
     from molsysmt._private.mechanical_model import MECHANICS_FORMS
     from molsysmt._private.mechanics_parameters import ATOM_UNITS, SETTINGS
     from molsysmt._private.smonitor import StructuralInconsistencyError
@@ -167,6 +168,16 @@ def compose_mechanics(items, forms):
         len(forms) != 2
         or "molsysmt.MolSys" not in forms
         or not MECHANICS_FORMS.intersection(forms)
+        or (
+            target
+            not in {
+                "molsysmt.MolSys",
+                "parmed.Structure",
+                "file:h5msm",
+                *MECHANICS_FORMS,
+            }
+            and not has_h5msm_path(target)
+        )
     ):
         return None
     carrier = forms.index("molsysmt.MolSys")
@@ -352,10 +363,7 @@ def compose_partial_molsys(items):
             **domains, interactions=analyses if state_indices is None else None
         )
         if mechanics is not None:
-            if (
-                mechanics.atoms_ff is not None
-                and len(mechanics.atoms_ff) != result._get_n_atoms()
-            ):
+            if mechanics._atom_count() not in (None, result._get_n_atoms()):
                 raise ValueError(
                     "MolecularMechanics atom rows must match the declared atom domain."
                 )

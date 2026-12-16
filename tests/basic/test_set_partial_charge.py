@@ -75,6 +75,15 @@ def test_empty_selection_does_not_change_a_known_assignment(source):
     np.testing.assert_array_equal(source.molecular_mechanics.partial_charge, values)
 
 
+@pytest.mark.parametrize(
+    "invalid", [[True, 0.1], np.ma.array([0.5, -0.5], mask=[True, False])]
+)
+def test_public_edit_does_not_coerce_boolean_or_masked_values(source, invalid):
+    with pytest.raises(ArgumentError):
+        msm.set(source, selection=[0, 1], partial_charge=invalid)
+    assert source.molecular_mechanics.atoms_ff is None
+
+
 def test_direct_mechanical_subset_does_not_invent_an_atom_axis():
     from molsysmt.form.molsysmt_MolecularMechanics.set import set_partial_charge_to_atom
     from molsysmt.native.molecular_mechanics import MolecularMechanics

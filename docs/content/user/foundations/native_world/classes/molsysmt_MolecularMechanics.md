@@ -45,6 +45,19 @@ remain independent after reopening H5MSM. Edit the parent to change the
 chemical assignment. Use the bulk update below when the whole set of
 fields must pass validation together or when you need a Recorda journal.
 
+The constructor and direct column assignments accept charge quantities.
+They convert to elementary charge before storing values. Bare numbers use
+that unit. Supply values in atom order, even for a pandas Series with its
+own index. An existing particle map or saved set fixes the number of atoms
+even if all working atom columns are empty. A rejected column replacement
+leaves its previous values and assignment report intact.
+
+If older code passed charges in other units directly to the constructor or
+property, compare individual values against the original input. An earlier
+write could lose the unit before storage. A neutral total and a `matched`
+snapshot can both survive this error. Recover the values from their source
+before saving a new set.
+
 ## Particle parameters
 
 The experimental `particle_parameters` field holds a complete table of
@@ -84,7 +97,10 @@ The derived inverse uses `-1` for each particle without an atom. Clear
 the working table with `particle_parameters=None`. Saved sets stay intact.
 
 Use {func}`molsysmt.permute_atoms` to change the atom order and compose the
-map. A proper subset or merge discards the table with a warning. A flat
+map. A proper subset or merge discards the table with a warning. Check
+{func}`molsysmt.get_conversion_report` with the intended selection. With
+`strict=True`, conversion refuses the loss of the working particle table
+or any saved parameter sets before writing a destination. A flat
 dictionary also omits it. Use the [typed dictionary](molsysmt_MolecularMechanicsDict.md#preserving-a-collection)
 or H5MSM 1.0 for transport. The table alone cannot define an executable
 force field. Keep the original model for unsupported terms and engine

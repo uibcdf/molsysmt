@@ -1832,6 +1832,25 @@ verified sets and composes maps. A proper subset or a merge changes the
 inventory and drops these sets with a warning. A stale set cannot be
 certified through a permutation. See the [mechanical layer](h5msm_format.md#saved-parameter-sets).
 
+The constructor, column properties and validated mechanical updates use
+the existing atom count, including an axis defined solely by particles or
+saved sets. Charge quantities are converted to elementary charge before
+pandas storage. Bare numbers use that unit. Series order is positional.
+An invalid column replacement preserves its previous assignment evidence.
+The public `set` call still applies multiple fields sequentially. Use
+`set_parameters` for a jointly validated working update.
+
+Audit the actual selected inventory before writing. A proper subset can
+lose `particle_parameters`, `parameter_sets` or both even when converting
+MolSys to MolSys or to H5MSM 1.0. Strict mode rejects these losses before
+creating or replacing the target. The default conversion warns and
+discards the incompatible fields. A complete selection on a parent with
+topology retains inventory order. A standalone positional gather follows
+the requested order. MolSysDict 0.2 has no mechanical domain. Its writer
+rejects stored mechanics, including a working particle table without
+saved sets. Test [preflight and delivery](../tests/native/test_particle_parameters.py)
+on the same inputs, including complementary native domains.
+
 Request `format_version="1.0"` when converting native mechanics to
 `molsysmt.MolecularMechanicsDict` to use the experimental wrapper. Its
 `data` mapping has schema `molsysmt.molecular_mechanics_dict`, integer
