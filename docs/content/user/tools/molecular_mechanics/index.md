@@ -3,7 +3,7 @@
 MolSysMT provides a unified Pythonic interface for molecular mechanics operations—including potential energy calculations, energy minimizations, atomic force evaluations, and parameter definitions.
 
 :::{note} Molecular Mechanics Backend Philosophy
-Unlike other areas of MolSysMT where native algorithms are implemented (such as structural analyses, SASA, contact maps, and visual inspection), molecular mechanics calculations intentionally rely on established, high-performance simulation engines (currently **OpenMM** by default). MolSysMT standardizes the interaction with these engines, translating topology formats, parameter files, and force field keywords seamlessly.
+Native particle charge checks and pair inspection can run directly on stored parameters. Energy and force calculations use simulation engines such as **OpenMM**. Verify that the selected adapter supports your model before executing a calculation.
 :::
 
 |      |      |
@@ -11,6 +11,7 @@ Unlike other areas of MolSysMT where native algorithms are implemented (such as 
 | [Get degrees of freedom](get_degrees_of_freedom.ipynb) | Calculating mechanical degrees of freedom for parameterized systems |
 | [Get engine forcefield](get_engine_forcefield.ipynb) | Translating force field specifications into engine parameter definitions |
 | [Get model recipe](get_model_recipe.md) | Inspecting requested controls and compiled physical settings without an execution context |
+| [Check particle charge](check_particle_charge.md) | Comparing the complete particle charge with a declared or chemical reference |
 | [Get forces](get_forces.ipynb) | Extracting atomic force vectors and magnitudes from force fields |
 | [Resolve partition energies](get_non_bonded_partition_energies.md) | Summing mapped Coulomb and Lennard-Jones terms between disjoint prepared sets |
 | [Inspect pair parameters](get_non_bonded_pair_parameters.md) | Mapping OpenMM nonbonded exceptions and effective parameters to prepared atoms |
@@ -28,6 +29,7 @@ Unlike other areas of MolSysMT where native algorithms are implemented (such as 
    get_degrees_of_freedom.ipynb
    get_engine_forcefield.ipynb
    get_model_recipe.md
+   check_particle_charge.md
    get_forces.ipynb
    get_non_bonded_pair_parameters.md
    get_non_bonded_partition_energies.md

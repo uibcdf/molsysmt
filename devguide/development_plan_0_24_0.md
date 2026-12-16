@@ -99,6 +99,11 @@ the proposed loss with the actual subset and guard existing destinations.
 Review affected historical files against the original inputs. There is
 no general way to infer a stripped unit or recover discarded particles.
 
+The focused regression for `32407d967` passed 1,130 tests with 12 warnings
+from structural attribute drops and legacy H5MSM inputs. The subsequent
+[charge check](#checking-the-total-particle-charge) adds a separate physical
+comparison to the binding and transport controls.
+
 **Development order after the integrity fixes.** Keep the [native evidence
 and edit contract](CORE_SPECIFICATION.md#mechanical-evidence-and-edits)
 as the common reference for [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
@@ -106,9 +111,9 @@ as the common reference for [#762](https://git.uibcdf.org/MolI/molsysmt/issues/7
 1. Check each supported edit against its preserved fields, invalidations
    and rejected inputs. Extend the matrix to hydrogen projection and
    reconstruction before certifying their effect on complete particle models.
-2. Check total particle charge against an explicit convention and supported
-   reference. Include an independent analytic control and reopen Recorda.
-   Retain unknown coverage for missing physical terms.
+2. Use the experimental whole-inventory charge check when a model has
+   a known charge convention and reference. Verify the actual map, individual
+   parameters and unknown term coverage separately on each new adapter.
 3. In parallel, implement the minimum verified OpenMM adapter needed for
    [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759). Use the
    [fixed-solute control](#a-concrete-failure-with-fixed-solute-atoms)
@@ -140,11 +145,9 @@ checkpoint. Keep the original replay pinned.
    owns model parameters, including charge on extra particles. The typed
    dictionary and H5MSM 1.0 transport the same data. Use `msm.get` and
    `msm.set` on the whole particle table. Never infer a partial charge
-   assignment from formal charge. The next decision is how to check
-   total charge for a specified convention and a complete inventory.
-   Test a charged extra particle, a permutation, an incomplete map,
-   missing formal assignments and a genuine discrepancy. Distinguish
-   unavailable evidence from disagreement in the report and Recorda.
+   assignment from formal charge. See the [charge controls](#checking-the-total-particle-charge).
+   Next, follow a mapped model through hydrogen projection and reconstruction.
+   Check preserved and discarded data against the [edit contract](CORE_SPECIFICATION.md#mechanical-evidence-and-edits).
 2. **Engine adapters.** Follow the [migration order](#migration-order-and-acceptance).
    #760 and #761 are closed. The current Reference tests explicitly
    reconstruct selected terms. General parameter conversions to and from
@@ -635,12 +638,34 @@ checks the O–H and H–H targets even for groups named `WAT`. The site
 controls reconstruct selected terms explicitly. They give a reference
 for qualifying the future OpenMM adapters.
 
+### Checking the total particle charge
+
+The experimental [native operation](../molsysmt/molecular_mechanics/check_particle_charge.py)
+follows the [evidence contract](CORE_SPECIFICATION.md#mechanical-evidence-and-edits).
+The [analytic control](../tests/scientific_truth/molecular_mechanics/test_particle_charge.py)
+uses mapped charges of +0.75 and +0.5 e against a chemical total of +1 e.
+Changing only the extra particle from −0.25 to −0.375 e changes the
+residual from zero to −0.125 e. The [regression tests](../tests/molecular_mechanics/test_check_particle_charge.py)
+also cover permutation, H5MSM, saved alternatives, missing assignments,
+broken maps, effective charge and Recorda readback. Reproduce them with
+Recorda installed in the development environment.
+
+```bash
+python -m pytest --receptor=llm --tb=short \
+    tests/molecular_mechanics/test_check_particle_charge.py \
+    tests/scientific_truth/molecular_mechanics/test_particle_charge.py \
+    molsysmt/molecular_mechanics/check_particle_charge.py
+```
+
+The [tutorial](../docs/content/user/tools/molecular_mechanics/check_particle_charge.md)
+shows how to choose an independent reference and an absolute tolerance.
+The default of 10⁻⁶ e assumes high-precision values. Rounded force-field
+tables may need a different bound justified by their precision.
+
 **Remaining design under [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).**
 
-1. Design the net charge check on the complete mapped system, including any charged
-   extra particles and the model's charge convention. A partial selection
-   cannot establish charge conservation. Never infer per-atom partial
-   charges from formal charges.
+1. Verify the fate of complete inventories across atom-changing chemistry
+   edits. A charge comparison on a projected subset cannot certify the parent.
 2. Qualify each adapter with round trips, map checks and comparisons of
    effective parameters, energies and forces on the same coordinates.
    OpenMM System inspection alone cannot reconstruct model provenance.
@@ -652,12 +677,16 @@ for qualifying the future OpenMM adapters.
 
 ### Ownership of the sixteen exports
 
+The table covers the original sixteen exports at the handoff.
+`check_particle_charge` is the seventeenth. Its result has a physical
+meaning independent of a provider. Keep it in `molecular_mechanics`.
+
 Choose the public location by what callers must supply and what the result
 promises. A single implemented engine can deliver a general measurement.
 A required OpenMM type, force class or serialization format makes an
 operation specific to that bridge. AMBER names alone do not decide ownership.
 
-| Current export in `molecular_mechanics` | Proposed home | Reason and work required |
+| Original export in `molecular_mechanics` | Proposed home | Reason and work required |
 | --- | --- | --- |
 | `get_potential_energy` | Keep | The result is energy. Isolate provider-specific force groups and platform checks. |
 | `get_non_bonded_potential_energy` | Keep | A selection-based measurement. Delegate OpenMM force manipulation behind the public operation and preserve the declared periodic method. |
@@ -666,7 +695,7 @@ operation specific to that bridge. AMBER names alone do not decide ownership.
 | `get_engine_forcefield` | Keep | A resource-name lookup across OpenMM and LEaP. Neither engine needs to be loaded to look up names. |
 | `get_model_recipe` | Keep | Distinguish requested settings from inspected ones. Retain unknown construction provenance for supplied engine objects. |
 | `potential_energy_minimization` | Keep | The input selection, physical result and stopping evidence belong here. Let the adapter verify the execution model and prepare a working copy. |
-| `get_non_bonded_pair_parameters` | Keep with an adapter | The measured parameters have physical meaning. Today the [input check](../molsysmt/molecular_mechanics/get_non_bonded_pair_parameters.py) requires the XML builder's tagged topology and immediate map. |
+| `get_non_bonded_pair_parameters` | Keep with an adapter | The [native route](../molsysmt/molecular_mechanics/get_non_bonded_pair_parameters.py) reads stored parameters. The OpenMM route requires the XML builder's tagged topology and immediate map. |
 | `get_non_bonded_partition_energies` | Keep with an adapter | Share the validated pair inventory. Preserve supported methods, exclusions, modified pairs, coverage and units. A verified PME model alone does not establish that pair decomposition is supported. |
 | `import_amber_model` | `third_party.openmm` | Produces an OpenMM System with a specific OBC2/ACE profile, force groups and XML digest. |
 | `get_amber_polar_model` | `third_party.openmm` | Alters the surface term of an OpenMM GBSAOBCForce in a copy. |
@@ -771,7 +800,7 @@ producer at the OpenMM boundary first, then expose its operations there.
    have switched and replayed. Before promotion, [classify the target
    paths](api_surface.md) explicitly. The bridge lacks the exact member
    tracking of `molecular_mechanics`.
-5. **Check evidence and documentation.** Ten of the sixteen exports have
+5. **Check evidence and documentation.** Eleven of the seventeen exports have
    an explicit `return_recorda` argument, including all seven AMBER
    operations. Review the five engine-backed queries without it (energy,
    nonbonded energy, forces, degrees of freedom and model recipe) against

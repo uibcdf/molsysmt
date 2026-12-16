@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 208 |
+| experimental | 209 |
 | outside-contract | 13 |
 | deprecated lifecycle | 0 |
 
@@ -315,6 +315,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Symbol | Stability | Lifecycle | Introduced |
 | --- | --- | --- | --- |
 | `molsysmt.molecular_mechanics.build_solvated_amber_model` | experimental | active | pre-1.0 |
+| `molsysmt.molecular_mechanics.check_particle_charge` | experimental | active | pre-1.0 |
 | `molsysmt.molecular_mechanics.compare_amber_parameter_inheritance` | experimental | active | 0.24.0 |
 | `molsysmt.molecular_mechanics.derive_amber_partner_models` | experimental | active | 0.24.0 |
 | `molsysmt.molecular_mechanics.export_amber_coordinates` | experimental | active | 0.24.0 |

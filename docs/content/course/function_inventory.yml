@@ -1,3 +1,9 @@
+molsysmt.molecular_mechanics.check_particle_charge:
+  name: "msm.molecular_mechanics.check_particle_charge"
+  first_introduced_in: "Path_Biophysics/42_Molecular_Mechanics.ipynb"
+  summary: "Checks the complete particle charge against a specified reference convention."
+  doc_ref: "{func}`molsysmt.molecular_mechanics.check_particle_charge`"
+
 molsysmt.structure.get_circular_statistics:
   name: "msm.structure.get_circular_statistics"
   first_introduced_in: "Common_Core/16_Structural_Operations.ipynb"

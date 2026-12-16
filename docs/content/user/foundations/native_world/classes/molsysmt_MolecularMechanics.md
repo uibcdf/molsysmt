@@ -90,6 +90,11 @@ where the ordinary Lennard-Jones potential crosses zero. Epsilon is its
 well depth. Values must be finite. Only charges can be negative.
 Zero mass alone does not identify a virtual site.
 
+Use {func}`molsysmt.molecular_mechanics.check_particle_charge` to check
+the whole inventory, including charged extra particles. Choose the
+[reference convention](../../../tools/molecular_mechanics/check_particle_charge.md#choosing-the-reference)
+that applies to your model. A binding match alone says nothing about its net charge.
+
 The returned arrays are independent. Edit them and pass the complete
 dictionary back with `msm.set(source, particle_parameters=particles)`.
 If you change `atom_to_particle`, remove or update `particle_to_atom`.

@@ -24,7 +24,8 @@
     "molsysmt.build.add_ions",
     "molsysmt.structure.get_rotation_matrix_from_axis_angle",
     "molsysmt.chemical_states.get_peptide_termini",
-    "molsysmt.molecular_mechanics.get_model_recipe"
+    "molsysmt.molecular_mechanics.get_model_recipe",
+    "molsysmt.molecular_mechanics.check_particle_charge"
   ],
   "experimental_api_scopes": [
     "molsysmt.build",

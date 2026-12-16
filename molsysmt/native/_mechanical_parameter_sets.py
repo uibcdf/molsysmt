@@ -317,7 +317,8 @@ def _compare(source, binding, parameters):
     return "matched", None
 
 
-def retrieve(source, position, return_report):
+def resolve(source, position, *, caller):
+    """Borrow a checked set for internal reads. Never expose the stored object."""
     sets = getattr(source.molecular_mechanics, "_parameter_sets", None) or ()
     if position is None and len(sets) == 1:
         position = 0
@@ -325,7 +326,7 @@ def retrieve(source, position, return_report):
         raise ArgumentError(
             "parameter_set_index",
             value=position,
-            caller=_GET,
+            caller=caller,
             message="Choose one saved set with its zero-based parameter_set_index.",
         )
     result = None
@@ -346,7 +347,13 @@ def retrieve(source, position, return_report):
             reason=reason,
         )
         if status == "matched":
-            result = parameters.copy()
+            result = parameters
+    return result, report
+
+
+def retrieve(source, position, return_report):
+    parameters, report = resolve(source, position, caller=_GET)
+    result = None if parameters is None else parameters.copy()
     _record("get", report)
     if return_report:
         return result, report

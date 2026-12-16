@@ -2918,6 +2918,13 @@
       "contract_tests": "tests/chemical_states/test_get_peptide_termini.py",
       "introduced": "1.0.0"
     },
+    "molsysmt.molecular_mechanics.check_particle_charge": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "molecular_mechanics",
+      "documentation": "docs/content/user/tools/molecular_mechanics/check_particle_charge.md",
+      "contract_tests": "tests/molecular_mechanics/test_check_particle_charge.py"
+    },
     "molsysmt.molecular_mechanics.get_non_bonded_pair_parameters": {
       "stability": "experimental",
       "introduced": "pre-1.0",

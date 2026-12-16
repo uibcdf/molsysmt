@@ -24,34 +24,49 @@ def _fail(reason):
     raise StructuralInconsistencyError(reason=reason, caller=_CALLER)
 
 
-def _charge_value(value):
+def _charge_value(value, *, caller=_CALLER):
     """Normalize a declared scalar charge, never an unlabelled floating value."""
     from molsysmt import pyunitwizard as puw
 
     if value is None:
         return None
-    if isinstance(value, (int, np.integer)) and not isinstance(value, (bool, np.bool_)):
-        return float(value)
     try:
+        if isinstance(value, (int, np.integer)) and not isinstance(
+            value, (bool, np.bool_)
+        ):
+            return float(value)
         if not puw.is_quantity(value):
             raise ValueError("A charge quantity or an integer is required.")
-        number = np.asarray(puw.get_value(value, to_unit="elementary_charge"))
-        if number.shape != () or not np.isfinite(number):
+        number = np.asanyarray(puw.get_value(value, to_unit="elementary_charge"))
+        if (
+            number.shape != ()
+            or number.dtype.kind not in "iuf"
+            or np.ma.isMaskedArray(number)
+            or not np.isfinite(number)
+        ):
             raise ValueError("A finite scalar charge is required.")
         return float(number)
     except Exception as error:
         raise ArgumentError(
             "expected_total_charge",
             value=value,
-            caller=_CALLER,
+            caller=caller,
             message="Supply a finite scalar charge quantity or an integer in elementary-charge units.",
         ) from error
 
 
-def _total(state, n_atoms, expected):
+def formal_charge_inventory(state, n_atoms):
+    """Return a total only when every atom of the chosen state is assigned."""
     formal = state.atom_attributes.get("formal_charge")
-    known = formal is not None and len(formal) == n_atoms and formal.notna().all()
-    formal_total = float(formal.sum()) if known else None
+    present = 0 if formal is None else int(formal.count())
+    if formal is None or len(formal) != n_atoms or present != n_atoms:
+        return None, present
+    return float(formal.sum()), present
+
+
+def _total(state, n_atoms, expected):
+    formal_total, _ = formal_charge_inventory(state, n_atoms)
+    known = formal_total is not None
     declared = _charge_value(expected)
     if declared is not None and known and abs(declared - formal_total) > _TOLERANCE:
         _fail(

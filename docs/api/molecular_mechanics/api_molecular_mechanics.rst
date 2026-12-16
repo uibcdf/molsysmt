@@ -11,6 +11,7 @@ API Molecular Mechanics
    get_degrees_of_freedom
    get_engine_forcefield
    get_model_recipe
+   check_particle_charge
    import_amber_model
    build_solvated_amber_model
    verify_solvated_amber_model

@@ -189,6 +189,10 @@ assert table["particle_to_atom"].tolist() == [0, -1, 1]
 charges = msm.pyunitwizard.get_value(table["charge"], to_unit="elementary_charge")
 np.testing.assert_array_equal(charges, [0.4, -0.8, 0.4])
 assert charges.sum() == 0.0
+check = msm.molecular_mechanics.check_particle_charge
+assert check(saved, charge_convention="formal")["reason"] == "missing_reference"
+audit = check(saved, charge_convention="formal", expected_total_charge=0)
+assert audit["status"] == "consistent" and audit["n_extra_particles"] == 1
 inspect_pairs = msm.molecular_mechanics.get_non_bonded_pair_parameters
 pair = inspect_pairs(saved, atom_pairs=[[1, 0]])["pairs"][0]
 assert pair["particle_indices"] == [2, 0]
@@ -196,6 +200,9 @@ assert pair["classification"] == "modified"
 assert pair["charge_product_e2"] == 0.08
 ```
 
+Here we declared a neutral reference for the standalone snapshot. For
+a saved set on a parent with assigned formal charges, follow
+{ref}`Tutorial_Check_particle_charge` to check its binding and its total.
 Selecting just atom 0 would discard both the working particle table and
 the saved set. Use `strict=True` on conversion to refuse that loss. The
 complete permutation moves original atom 0 to position 1. The exception still refers to

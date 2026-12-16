@@ -217,6 +217,24 @@ def public_values(block):
     return values
 
 
+def working_table(model):
+    """Borrow the working table and its atom count without decoding saved sets."""
+    from .molecular_mechanics_dict import MolecularMechanicsDict, _header
+    from .molsys import MolSys
+
+    if isinstance(model, MolecularMechanicsDict):
+        count = _header(model)
+        block = model.data.get("particle_parameters")
+        if block is None and "particle_parameters" in model.data:
+            raise ValueError("Invalid null particle table in MolecularMechanicsDict.")
+        return count, block
+    if isinstance(model, MolSys):
+        return model._get_n_atoms(), getattr(
+            model.molecular_mechanics, "_particle_parameters", None
+        )
+    return model._atom_count(), model._particle_parameters
+
+
 def evidence(block, n_atoms):
     """Bind the rule, canonical little-endian vectors and complete mapping by content."""
     count = validate(block, n_atoms)

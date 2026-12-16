@@ -13,6 +13,7 @@ _NATIVE_EXPERIMENTS = {
     "build.load_structure_prediction": "explicit_inputs",
     "build.model_terminal_segment": "primary",
     "build.sample_side_chain_rotamers": "primary",
+    "molecular_mechanics.check_particle_charge": "explicit_inputs",
     "molecular_mechanics.get_non_bonded_pair_parameters": "explicit_inputs",
     "molecular_mechanics.get_non_bonded_partition_energies": "explicit_inputs",
     "molecular_mechanics.compare_amber_parameter_inheritance": "explicit_inputs",

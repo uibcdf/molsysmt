@@ -240,21 +240,9 @@ def _check_bounds(pairs, by_particle, size):
 
 
 def _native_report(model, pairs, by_particle):
-    from molsysmt.native import MolecularMechanicsDict, MolSys
-    from molsysmt.native._particle_parameters import _inverse, evidence
-    from molsysmt.native.molecular_mechanics_dict import _header
+    from molsysmt.native._particle_parameters import _inverse, evidence, working_table
 
-    if isinstance(model, MolecularMechanicsDict):
-        count = _header(model)
-        block = model.data.get("particle_parameters")
-        if block is None and "particle_parameters" in model.data:
-            raise ValueError("Invalid null particle table in MolecularMechanicsDict.")
-    elif isinstance(model, MolSys):
-        count = model.topology.n_atoms
-        block = model.molecular_mechanics._particle_parameters
-    else:
-        count = model._atom_count()
-        block = model._particle_parameters
+    count, block = working_table(model)
 
     report = dict(
         schema="molsysmt.native_non_bonded_pair_parameters@1",

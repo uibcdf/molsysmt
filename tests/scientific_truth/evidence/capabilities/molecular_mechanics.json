@@ -1,4 +1,21 @@
 {
+  "molsysmt.molecular_mechanics.check_particle_charge": {
+    "domain": "molecular_mechanics",
+    "status": "validated",
+    "claim": "Summing all particle charges once and computing the signed residual against complete formal charges on a two-atom, three-particle model. This checks the net total only.",
+    "units": ["elementary_charge"],
+    "periodic_behavior": "Independent of coordinates, imaging and box vectors.",
+    "contract_test_area": "tests/molecular_mechanics",
+    "scientific_evidence": [
+      {
+        "class": "analytic",
+        "test": "tests/scientific_truth/molecular_mechanics/test_particle_charge.py::test_two_mapped_atoms_and_extra_site",
+        "oracle": "Two mapped charges of 3/4 and 1/2 e require an extra -1/4 e for +1 e. Substitution by -3/8 e leaves a residual of -1/8 e.",
+        "tolerance": "float64_kernel_atol"
+      }
+    ],
+    "gap": null
+  },
   "molsysmt.molecular_mechanics.get_model_recipe": {
     "domain": "molecular_mechanics",
     "status": "validated",

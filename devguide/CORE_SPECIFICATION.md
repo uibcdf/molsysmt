@@ -159,6 +159,17 @@ requested calculation and independent physical evidence separately. A
 Even a matching charge sum can hide wrong individual values or assignments.
 For physical claims use the [scientific validation contract](scientific_validation.md).
 
+[`check_particle_charge`](../molsysmt/molecular_mechanics/check_particle_charge.py)
+requires a convention and validates the whole particle inventory. Sum each
+particle once, including unmapped particles. Use the chosen state's complete
+formal total or an independent declaration for `formal`. Withhold comparison
+when those references conflict. Require a separate declaration for `effective`.
+Resolve a saved set against its own binding before using it. A standalone
+snapshot cannot verify that binding. The signed residual in elementary charge
+is the particle sum minus the reference. Compare its absolute value with the
+declared tolerance. Keep this check independent of atom charge assignment,
+charge scaling and the choice of engine.
+
 | Operation on a native inventory | What to retain or verify |
 |---|---|
 | Change coordinates or box | Retain the chemical binding. Recheck pose, periodic geometry and execution evidence for a new calculation. |

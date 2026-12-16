@@ -281,6 +281,16 @@ and extra particle counts and a digest covering the four vectors and the
 atom map. The arrays stay in the mechanical domain. Saved set digests
 also bind these fields. See the [journal checks](../tests/native/test_particle_parameters.py).
 
+For `check_particle_charge`, inspect `outputs["particle_charge"]` on the
+operation. It contains the bounded scientific report, including the selected
+convention, working or saved scope, binding status, reference evidence,
+tolerance, status and reason. A valid table contributes its digest and
+counts. A comparison contributes a signed residual in elementary charge.
+An unavailable reference leaves that field null even when the total is
+known. The [readback controls](../tests/molecular_mechanics/test_check_particle_charge.py)
+compare the reopened record with the report for agreement, disagreement
+and missing evidence.
+
 When a pair model is present both summaries include `combining_rule`
 and `n_exceptions`. The particle digest includes the rule and all ordered
 replacement parameters. In `get_non_bonded_pair_parameters` record
