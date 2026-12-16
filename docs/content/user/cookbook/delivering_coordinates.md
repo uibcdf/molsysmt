@@ -543,6 +543,33 @@ water or ion particle has reverse index `-1`. The two ranges in
 recorded translation only for this initial box. A later periodic trajectory
 requires its own imaging and reconstruction decisions.
 
+## Checking rigid water
+
+Use `rigid_water=True` with OpenMM to require both O–H distances and the
+H–H distance for each water group. This example turns off the general bond
+constraint policy so that only the explicit water request contributes.
+
+```python
+import numpy as np
+import molsysmt as msm
+
+box = msm.build.make_water_box(msm.pyunitwizard.quantity(np.eye(3), "nm"))
+water = msm.extract(box, selection=[0, 1, 2])
+model = msm.third_party.openmm.build_parameterized_system(
+    water, {}, water_model="TIP3P", constraints="none", rigid_water=True
+)
+scope = model["report"]["rigid_water_scope"]
+assert scope["n_groups"] == 1 and scope["n_verified_distances"] == 3
+assert model["system"].getNumConstraints() == 3
+```
+
+The builder recognizes groups typed as water and OpenMM `HOH` residues.
+It uses `HOH` on a private topology when needed and preserves the original
+labels in the result. `rigid_water=None` delegates to the engine defaults
+with the original labels. `False` disables the water override. Other
+constraint policies can still apply. This check verifies the target
+distances in the model. It leaves the supplied geometry untouched.
+
 ## Testing a mapped torsion
 
 In this small example an atom permutation puts hydrogens last. The peptide

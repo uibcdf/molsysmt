@@ -5,7 +5,12 @@ import numpy as np
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest.argument._correspondence_axes import flat_axis
 
-from ._mechanical_vectors import hash_vectors, normalize_vectors, validate_vectors
+from ._mechanical_vectors import (
+    hash_vectors,
+    normalize_vectors,
+    particle_rows,
+    validate_vectors,
+)
 
 FAMILIES = {
     "harmonic_bonds": (2, {"length": "nm", "force_constant": "kJ/mol/nm**2"}),
@@ -19,27 +24,6 @@ def _columns(name):
     if name == "periodic_torsions":
         return ("particle_indices", "pbc", "periodicity", "kind")
     return ("particle_indices", "pbc")
-
-
-def _indices(value, arity, caller):
-    """Check rows before casting so a mixed boolean/integer list cannot pass."""
-    if isinstance(value, (tuple, list)):
-        rows = []
-        for row in value:
-            axis = flat_axis(row, "particle_parameters", caller)
-            if type(axis) is not np.ndarray or axis.size != arity:
-                raise ValueError(f"Each term requires {arity} particle indices.")
-            rows.append(axis)
-        return np.asarray(rows, dtype=np.int64).reshape(-1, arity)
-    if (
-        type(value) is not np.ndarray
-        or value.ndim != 2
-        or value.shape[1] != arity
-        or value.dtype.kind not in "iu"
-        or np.any(value > np.iinfo(np.int64).max)
-    ):
-        raise ValueError(f"Supply integer particle_indices with {arity} columns.")
-    return value.astype(np.int64)
 
 
 def _array(value, kind, name):
@@ -71,7 +55,7 @@ def normalize(name, value, caller):
             )
         return table
 
-    indices = _indices(value["particle_indices"], arity, caller)
+    indices = particle_rows(value["particle_indices"], arity, caller)
     pbc = value["pbc"]
     if isinstance(pbc, (bool, np.bool_)):
         pbc = np.full(len(indices), pbc, dtype=bool)

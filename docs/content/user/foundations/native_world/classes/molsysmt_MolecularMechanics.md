@@ -87,8 +87,8 @@ Use {func}`molsysmt.permute_atoms` to change the atom order and compose the
 map. A proper subset or merge discards the table with a warning. A flat
 dictionary also omits it. Use the [typed dictionary](molsysmt_MolecularMechanicsDict.md#preserving-a-collection)
 or H5MSM 1.0 for transport. The table alone cannot define an executable
-force field. Keep the original model for unsupported terms, constraints and
-virtual-site definitions. OpenMM construction from stored settings and
+force field. Keep the original model for unsupported terms and engine
+settings. OpenMM construction from stored settings and
 ParmEd structural export reject a working particle table.
 
 ## Nonbonded pairs
@@ -172,6 +172,62 @@ Each torsion needs a source classification of `proper`, `improper` or
 `unknown`. Keep all rows in their original order. Repeated quartets
 give additive terms. A change in the middle indices of an improper can
 change the energy. See the [torsion round trip](../../../cookbook/delivering_coordinates.md#keeping-an-ordered-torsion).
+
+## Particle geometry
+
+Use `distance_constraints` for fixed distances and `virtual_sites` for
+particles whose positions follow a construction rule. Both fields use
+particle indices. The following illustrative table places a charged site
+at a weighted average of the positions of three atoms.
+
+```python
+import molsysmt as msm
+from molsysmt.native import MolSys
+
+q = msm.pyunitwizard.quantity
+source = MolSys(n_atoms=3)
+msm.set(source, particle_parameters={
+    "atom_to_particle": [0, 1, 2],
+    "mass": q([16., 1., 1., 0.], "Da"),
+    "charge": q([0., 0.4, 0.4, -0.8], "elementary_charge"),
+    "sigma": q([0.3, 0., 0., 0.], "nm"),
+    "epsilon": q([0.5, 0., 0., 0.], "kJ/mol"),
+    "distance_constraints": {
+        "particle_indices": [[0, 1], [0, 2], [1, 2]],
+        "distance": q([0.1, 0.1, 0.15], "nm"),
+    },
+    "virtual_sites": [{
+        "kind": "weighted_average",
+        "site_indices": [3],
+        "parent_indices": [[0, 1, 2]],
+        "weights": [[0.8, 0.1, 0.1]],
+    }],
+})
+table = msm.get(source, particle_parameters=True)
+assert table["particle_to_atom"].tolist() == [0, 1, 2, -1]
+assert table["virtual_sites"][0]["site_indices"].tolist() == [3]
+```
+
+Each pair has one positive target distance. Each site has zero mass and
+one definition. Sites may depend on other sites without cycles. A distance
+constraint cannot include a dependent site. Replace the full table on
+update. Use `{}` for a known absence of constraints and `[]` for a known
+absence of sites. Omit a field when its coverage is unknown.
+
+Each block holds one row per site, with the same number of distinct
+ordered parents per row. All weights are dimensionless except `cross_weight`.
+
+| `kind` | Parents | Parameters per row |
+| --- | --- | --- |
+| `weighted_average` | 2 or 3 | `weights`, one per parent, summing to one |
+| `out_of_plane` | 3 | Two `weights` for the displacements from parent 1 to parents 2 and 3 and signed `cross_weight` (1/nm) for their cross product in that order |
+| `local_coordinates` | 2 or more | `origin_weights` summing to one, `x_weights` and `y_weights` each summing to zero, `local_position` (three coordinates in nm) |
+| `cartesian_symmetry` | 1 | Orthogonal 3 × 3 `matrix` and three-component `translation` in nm |
+| `fractional_symmetry` | 1 | Orthogonal 3 × 3 `matrix` and dimensionless three-component `translation` in fractional coordinates |
+
+Storing these rules leaves coordinates and chemical bonds unchanged.
+See [Checking rigid water](../../../cookbook/delivering_coordinates.md#checking-rigid-water)
+to check the distances in a separately built OpenMM model.
 
 ## Saving several parameter sets
 

@@ -117,7 +117,8 @@ class MolecularMechanics:
     and holds the complete particle mass, charge, sigma and epsilon vectors.
     It can include an explicit combining rule and effective pair exceptions.
     Ordered harmonic bonds, harmonic angles and periodic torsions use
-    particle indices. They leave chemical connectivity unchanged.
+    particle indices. Distance constraints and virtual site definitions
+    use the same axis. They leave chemical connectivity unchanged.
     Additional particles can carry charge. These vectors are independent of
     atom masses, partial-charge assignments and the current chemical state.
     The flat ``to_dict()`` projection omits both particles and saved sets.
@@ -389,6 +390,16 @@ class MolecularMechanics:
         adds ``amplitude * (1 + cos(periodicity * phi - phase))``. Repeated
         rows contribute separately. Use an empty dictionary for a known
         empty table. Omit a table to leave that family unspecified.
+
+        Supply ``distance_constraints`` as unique unordered pairs in
+        ``particle_indices`` with positive ``distance`` targets in nm.
+        Supply ``virtual_sites`` as a list of tables with ``kind``,
+        ``site_indices``, ordered ``parent_indices`` and parameters for the
+        chosen construction. Each site has zero mass and exactly one
+        definition. Sites may depend on other sites without cycles.
+        Constraints cannot involve dependent sites. Use an empty dictionary
+        for zero constraints and an empty list for zero sites. Omit either
+        field for unknown coverage.
         """
         from ._particle_parameters import public_values
 

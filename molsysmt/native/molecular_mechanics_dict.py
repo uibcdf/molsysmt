@@ -30,7 +30,8 @@ class MolecularMechanicsDict(NativeQueries):
     inverse, which marks extra particles with -1. A table can also carry
     its combining rule and ordered pair exceptions in particle order.
     Bonded tables retain their particle tuples, repeated terms, spatial
-    image conventions and source torsion classifications.
+    image conventions and source torsion classifications. Distance targets
+    and virtual site rules preserve the particle axis and parent order.
     The payload contains arrays and quantities. Use H5MSM for file storage.
     Working queries do not check the chemical compatibility of saved sets.
     Retrieve those on the associated MolSys. Direct edits to data bypass validation.

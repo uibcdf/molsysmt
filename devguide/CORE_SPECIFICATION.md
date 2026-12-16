@@ -120,7 +120,10 @@ An undeclared pair model cannot establish an empty exception list.
 Harmonic bond and angle terms and periodic torsions belong to the same
 particle domain. Their ordered tuples, additive repetitions and spatial
 image policies remain independent of chemical bond membership. A mechanical
-spring has no authority to edit `ChemicalStates`. The
+spring has no authority to edit `ChemicalStates`. Effective distance
+targets and ordered virtual site constructions belong to particles.
+Zero mass alone cannot establish site membership. Preserve explicit
+empty inventories separately from unknown coverage. The
 [particle contract](forms_and_conversions.md#mechanical-particle-tables)
 defines the typed values, maps and inventory transformations.
 

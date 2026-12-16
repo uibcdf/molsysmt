@@ -1944,6 +1944,30 @@ coefficient by two when targeting that convention. Its periodic torsion
 builder also expands multi-term lists. Future adapters must account for
 both conventions and report unsupported forms before conversion.
 
+### Distance constraints and virtual sites
+
+Keep the requested `constraints` and `rigid_water` settings separate from
+the [effective particle geometry](../docs/content/user/foundations/native_world/classes/molsysmt_MolecularMechanics.md#particle-geometry).
+Accept positive finite distances on unique unordered pairs. Check distinct
+parents in their supplied order and unique massless targets. A site may
+represent an atom or an extra particle. Reject cycles and constraints
+on dependent sites. Require weight sums and symmetry orthogonality within
+an absolute tolerance of 1e-6. Actual coordinates can still produce
+degenerate local axes. Storage does not evaluate the geometry.
+
+The [geometry tests](../tests/native/test_particle_geometry.py) rebuild the
+supported examples explicitly in OpenMM Reference and compare positions
+and parent forces. The tests also check particle order through permutation,
+typed dictionaries and H5MSM. Keep the native table out of settings-only
+engine conversions until the adapter can account for every supplied term.
+
+When `build_parameterized_system` receives `rigid_water=True`,
+[verify all three targets](../tests/third_party/openmm/test_rigid_water.py)
+for each declared water group or OpenMM `HOH`. Use `HOH` for template
+application on a private copy if required. Report the normalization and
+retain the input labels and particle map. The default delegates with the
+original names. Its effective constraints depend on the provider.
+
 ## Public modular H5MSM operations
 
 `h5msm.write`, `write_layers` and general `convert` default to 1.0, including

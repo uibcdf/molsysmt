@@ -256,3 +256,28 @@ def test_recorda_reopens_bounded_binding_and_mismatch(tmp_path, monkeypatch):
         assert (
             "source_atom_indices" not in facts and "source_formal_charge" not in facts
         )
+
+
+@pytest.mark.parametrize("missing", ["<NA>", np.nan])
+def test_pre_normalization_missing_element_snapshot_still_checks_chemistry(missing):
+    from molsysmt.chemical_states._chemical_graph import chemical_graph_digest
+    from molsysmt.native._mechanical_parameter_sets import _binding_digest
+
+    source = _source()
+    source.topology.atoms["atom_type"] = ["H", "O", None]
+    source.save_mechanical_parameters()
+    binding, _ = source.molecular_mechanics._parameter_sets[0]
+    legacy = chemical_graph_digest(
+        source, 0, include_template_names=True, _missing_element=missing
+    )
+    assert legacy != binding["chemical_graph_sha256"]
+    binding["chemical_graph_sha256"] = legacy
+    binding["binding_sha256"] = _binding_digest(binding)
+    assert (
+        source.get_mechanical_parameters(return_report=True)[1]["status"] == "matched"
+    )
+    source.topology.atoms.loc[0, "atom_type"] = "N"
+    assert (
+        source.get_mechanical_parameters(return_report=True)[1]["reason"]
+        == "changed_chemical_graph"
+    )

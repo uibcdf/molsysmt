@@ -85,6 +85,8 @@ def _recipe(report):
         "software",
     )
     recipe = {name: report[name] for name in fields}
+    if "rigid_water_scope" in report:
+        recipe["rigid_water_scope"] = report["rigid_water_scope"]
     # Typed index/name pairs keep integer keys distinct from textual IDs.
     recipe["group_templates"] = sorted(recipe["group_templates"].items())
     cutoff = report["cutoff_distance"]

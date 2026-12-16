@@ -292,6 +292,14 @@ classification and numerical parameter. The
 [journal control](../tests/native/test_bonded_terms.py) compares reopened
 update and conversion evidence with the receiving particle fingerprint.
 
+Use `n_distance_constraints`, `n_virtual_sites` and `virtual_site_kind_counts`
+when the respective inventories are declared. The [geometry control](../tests/native/test_particle_geometry.py)
+checks the digest of the full parameters, including ordered parents.
+For explicitly requested rigid water, `build_parameterized_system` records
+`rigid_water_groups.normalized_group_indices` and the verified counts
+under `rigid_water`. The [water control](../tests/third_party/openmm/test_rigid_water.py)
+checks the journal and the effective recipe independently.
+
 The native `save_mechanical_parameters` and `get_mechanical_parameters`
 operations record `mechanical_parameter_set`. It includes the action,
 index, outcome, available source and parameter digests and the reason

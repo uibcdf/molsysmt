@@ -73,8 +73,11 @@ def build_parameterized_system(
         Positive nonbonded cutoff for a cutoff-based method. None uses the
         OpenMM default.
     rigid_water : bool or None, default=None
-        Apply rigid-water constraints explicitly. None uses the OpenMM and
-        force-field defaults.
+        True applies and checks all three distances for each declared water.
+        The builder supplies OpenMM with HOH names on a temporary topology
+        when needed. The source and returned labels stay unchanged.
+        False disables the rigid-water override. None delegates to the
+        OpenMM and force-field defaults with the original labels.
     remove_cm_motion : bool, default=True
         Include OpenMM's center-of-mass motion remover.
     reaction_field_dielectric : float or None, default=None
@@ -186,7 +189,12 @@ def build_parameterized_system(
     particle_order = "identity" if exported is molecular_system else "group_index"
     forward = particle_map["source_to_output_atom_indices"]
     omitted = np.flatnonzero(forward < 0)
-    groups = {group.index: group for group in topology.residues()}
+    input_topology = topology
+    if rigid_water is True:
+        from ._particle_axis import rigid_water_input, verify_rigid_water
+
+        input_topology, renamed, triangles = rigid_water_input(exported, topology)
+    groups = {group.index: group for group in input_topology.residues()}
     if group_templates.keys() - groups.keys():
         raise ArgumentError("group_templates", value=group_templates, caller=caller)
     templates = {groups[index]: name for index, name in group_templates.items()}
@@ -196,7 +204,7 @@ def build_parameterized_system(
     documents = [path.read_bytes() for path in parameter_files]
     try:
         system = _parameterize_topology(
-            topology,
+            input_topology,
             forcefield=forcefield,
             water_model=water_model,
             implicit_solvent=implicit_solvent,
@@ -268,9 +276,18 @@ def build_parameterized_system(
         ),
     )
 
+    if rigid_water is True:
+        result["report"]["rigid_water_scope"] = verify_rigid_water(
+            system, renamed, triangles
+        )
     identity = dict(schema=SCHEMA, **fingerprint(molecular_system, result))
     result["report"]["identity"] = identity
     if captures_outputs():
+        if rigid_water is True:
+            record_selection("rigid_water_groups", normalized_group_indices=renamed)
+            record_execution(
+                "rigid_water", requested=True, **result["report"]["rigid_water_scope"]
+            )
         record_selection(
             "particle_axes",
             source_to_output_atom_indices=forward,

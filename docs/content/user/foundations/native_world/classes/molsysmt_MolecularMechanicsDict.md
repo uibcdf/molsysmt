@@ -38,8 +38,9 @@ assert list(combined.get_mechanical_parameters(second).partial_charge) == [0.2, 
 
 The wrapper can also hold [particle parameters](molsysmt_MolecularMechanics.md#particle-parameters)
 in the working domain and in individual snapshots. Each table preserves
-its own [combining rule and exceptions](molsysmt_MolecularMechanics.md#nonbonded-pairs)
-and [bonded terms](molsysmt_MolecularMechanics.md#bonded-terms) when supplied.
+its own [combining rule and exceptions](molsysmt_MolecularMechanics.md#nonbonded-pairs),
+[bonded terms](molsysmt_MolecularMechanics.md#bonded-terms) and
+[particle geometry](molsysmt_MolecularMechanics.md#particle-geometry) when supplied.
 Repeated torsions, their source classifications and the spatial periodicity
 of each row survive conversion. Pass the typed wrapper directly to
 {func}`molsysmt.molecular_mechanics.get_non_bonded_pair_parameters` to

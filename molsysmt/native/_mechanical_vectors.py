@@ -3,6 +3,7 @@
 import numpy as np
 
 from molsysmt import pyunitwizard as puw
+from molsysmt._private.argdigest.argument._correspondence_axes import flat_axis
 
 _EXPLICIT_UNITS = {
     "radian": ("radian", "degree"),
@@ -13,6 +14,29 @@ _EXPLICIT_UNITS = {
         "kcal/mol/degree**2",
     ),
 }
+
+
+def particle_rows(value, arity, caller):
+    """Check rows before casting so a mixed boolean/integer list cannot pass."""
+    if isinstance(value, (tuple, list)):
+        rows = []
+        for row in value:
+            if np.ndim(row) != 1 or np.ma.isMaskedArray(row):
+                raise ValueError("Supply a row of particle indices for each term.")
+            axis = flat_axis(row, "particle_parameters", caller)
+            if type(axis) is not np.ndarray or axis.size != arity:
+                raise ValueError(f"Each term requires {arity} particle indices.")
+            rows.append(axis)
+        return np.asarray(rows, dtype=np.int64).reshape(-1, arity)
+    if (
+        type(value) is not np.ndarray
+        or value.ndim != 2
+        or value.shape[1] != arity
+        or value.dtype.kind not in "iu"
+        or np.any(value > np.iinfo(np.int64).max)
+    ):
+        raise ValueError(f"Supply integer particle_indices with {arity} columns.")
+    return value.astype(np.int64)
 
 
 def validate_vectors(table, units, size=None, *, signed=()):

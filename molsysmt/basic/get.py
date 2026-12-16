@@ -90,7 +90,8 @@ def get(
     in particle order. It includes ``atom_to_particle`` and ``particle_to_atom``
     (-1 for an extra particle), mass in Da, charge in elementary charge,
     Lennard-Jones sigma in nm and epsilon in kJ/mol. Declared mixing rules,
-    exceptions and ordered bonded terms travel with this table. A missing
+    exceptions, ordered bonded terms, distance constraints and virtual site
+    definitions travel with this table. A missing
     family leaves its coverage unknown. ``n_particles=True``
     counts working particles, including extra ones. Both return None if
     only archived sets or no particle data are available.

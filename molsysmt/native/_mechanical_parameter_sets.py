@@ -289,6 +289,26 @@ def _compare(source, binding, parameters):
         ("chemical_graph_sha256", "changed_chemical_graph"),
     ):
         if binding[name] != current[name]:
+            if (
+                name == "chemical_graph_sha256"
+                and source.topology.atoms["atom_type"].isna().any()
+            ):
+                # Earlier snapshots serialized missing elements as "<NA>" or NaN.
+                from molsysmt.chemical_states._chemical_graph import (
+                    chemical_graph_digest,
+                )
+
+                if any(
+                    binding[name]
+                    == chemical_graph_digest(
+                        source,
+                        index,
+                        include_template_names=True,
+                        _missing_element=missing,
+                    )
+                    for missing in ("<NA>", np.nan)
+                ):
+                    continue
             return "stale", reason
     try:
         _check_reports(source, parameters, index)

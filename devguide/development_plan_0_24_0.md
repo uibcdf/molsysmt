@@ -459,10 +459,17 @@ four-particle case covers repeated quartets, mixed spatial periodicity,
 a charged extra particle and a labeled improper whose reordering changes
 the energy. The controls reconstruct only those standard terms explicitly.
 
+The [geometry controls](../tests/native/test_particle_geometry.py) check
+distance constraints and ordered site definitions in the `@4` payload.
+The [water controls](../tests/third_party/openmm/test_rigid_water.py)
+exercise real TIP3P, TIP4P-Ew and TIP5P templates. Explicit rigid water
+checks the O–H and H–H targets even for groups named `WAT`. The site
+controls reconstruct selected terms explicitly. They give a reference
+for qualifying the future OpenMM adapters.
+
 **Remaining design under [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).**
 
-1. Add constraints and virtual sites with explicit units and scope. A net
-   charge check needs the complete mapped system, including any charged
+1. Design the net charge check on the complete mapped system, including any charged
    extra particles and the model's charge convention. A partial selection
    cannot establish charge conservation. Never infer per-atom partial
    charges from formal charges.

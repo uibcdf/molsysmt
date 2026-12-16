@@ -140,3 +140,59 @@ def coordinates_nm(value, size):
     if xyz.shape != (1, size, 3) or not np.isfinite(xyz).all():
         raise ValueError("Invalid coordinate axis.")
     return xyz[0]
+
+
+def rigid_water_input(exported, topology):
+    """Give OpenMM its HOH label on a private axis for declared water groups."""
+    from molsysmt.form.openmm_Topology.copy import copy as copy_topology
+
+    declared = (
+        exported.topology.groups["group_type"]
+        .eq("water")
+        .fillna(False)
+        .to_numpy(dtype=bool)
+    )
+    renamed = []
+    triangles = set()
+    for residue in topology.residues():
+        if residue.name != "HOH" and not declared[residue.index]:
+            continue
+        real = [a for a in residue.atoms() if a.element is not None]
+        if sorted(a.element.atomic_number for a in real) != [1, 1, 8]:
+            _fail(
+                f"Rigid water group {residue.index} needs one oxygen and two hydrogens."
+            )
+        i, j, k = sorted(a.index for a in real)
+        triangles.update(((i, j), (i, k), (j, k)))
+        if residue.name != "HOH":
+            renamed.append(residue.index)
+    if renamed:
+        topology = copy_topology(topology, skip_digestion=True)
+        groups = list(topology.residues())
+        for index in renamed:
+            groups[index].name = "HOH"
+    return topology, renamed, triangles
+
+
+def verify_rigid_water(system, renamed, triangles):
+    """Require effective O–H and H–H targets before certifying rigid water."""
+    from openmm import unit
+
+    count = len(triangles)
+    if count:
+        for index in range(system.getNumConstraints()):
+            a, b, d = system.getConstraintParameters(index)
+            key = (min(a, b), max(a, b))
+            if key in triangles:
+                distance = d.value_in_unit(unit.nanometer)
+                if not np.isfinite(distance) or distance <= 0:
+                    _fail("A rigid water constraint has an invalid distance.")
+                triangles.remove(key)
+        if triangles:
+            _fail(f"OpenMM omitted {len(triangles)} requested rigid water distances.")
+    return dict(
+        n_groups=count // 3,
+        n_normalized_groups=len(renamed),
+        n_verified_distances=count,
+        parameterization_name="HOH",
+    )

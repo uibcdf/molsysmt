@@ -65,8 +65,12 @@ cover two combining rules and explicit exceptions. Older `@1` tables
 retain their digests and leave pair inspection unevaluated.
 [Bonded controls](../tests/native/test_bonded_terms.py) cover the
 `@3` extension for harmonic bonds, harmonic angles and periodic torsions.
-The extension preserves source order and unknown torsion roles. It
-leaves constraints, site construction and other force forms pending.
+The extension preserves source order, unknown torsion roles and each
+additive contribution. The [`@4` extension](forms_and_conversions.md#distance-constraints-and-virtual-sites)
+stores distance constraints and five site construction families. Explicit
+rigid water now verifies all three distances, including for `WAT` inputs
+declared as water. Elementless sites keep a matching saved mechanical
+binding after H5MSM readback.
 A complete engine-independent force model and
 the OpenMM ownership review remain open under #762.
 

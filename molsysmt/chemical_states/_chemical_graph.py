@@ -253,7 +253,9 @@ def validate_chemical_frames(source, frames, caller):
     )
 
 
-def chemical_graph_digest(source, state_index, include_template_names=False):
+def chemical_graph_digest(
+    source, state_index, include_template_names=False, *, _missing_element=None
+):
     """Bind stored provenance to ordered chemical data, not coordinates or IDs."""
     import hashlib
     import json
@@ -264,7 +266,11 @@ def chemical_graph_digest(source, state_index, include_template_names=False):
         return frame.astype(object).where(frame.notna(), None).to_dict(orient="list")
 
     data = dict(
-        elements=source.topology.atoms["atom_type"].tolist(),
+        # Elementless sites can reopen as pandas.NA even when supplied as None.
+        elements=[
+            _missing_element if element is None else element
+            for element in table(source.topology.atoms[["atom_type"]])["atom_type"]
+        ],
         isotope=table(source.topology.atoms[["isotope"]]),
         atoms=table(state.atom_attributes),
         bonds=table(state.bonds.drop(columns=["bond_id"], errors="ignore")),

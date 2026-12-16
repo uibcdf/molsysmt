@@ -126,7 +126,8 @@ def set(
     map is optional on input and checked if present. Atom charges remain
     independent. Include any combining rule, exception inventory and
     ordered ``harmonic_bonds``, ``harmonic_angles`` or ``periodic_torsions``
-    in the same replacement. Term endpoints use particle indices.
+    in the same replacement. Include ``distance_constraints`` and ``virtual_sites``
+    when known. Term endpoints, targets and parents use particle indices.
     A plain dictionary cannot hold this table.
 
     On a native MolSys, ``atom_ff_type`` writes its MolecularMechanics domain.

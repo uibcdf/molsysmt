@@ -8,12 +8,13 @@ from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest.argument._correspondence_axes import flat_axis
 from molsysmt._private.smonitor import ArgumentError
 
-from . import _bonded_terms
+from . import _bonded_terms, _particle_geometry
 from ._mechanical_vectors import hash_vectors, normalize_vectors, validate_vectors
 
 _SCHEMA = "molsysmt.particle_parameters@1"
 _PAIR_SCHEMA = "molsysmt.particle_parameters@2"
 _BONDED_SCHEMA = "molsysmt.particle_parameters@3"
+_GEOMETRY_SCHEMA = "molsysmt.particle_parameters@4"
 _UNITS = {
     "mass": "Da",
     "charge": "elementary_charge",
@@ -64,6 +65,9 @@ def _layout(value):
     fields = _FIELDS | families
     if has_pairs:
         fields |= _PAIR_FIELDS
+    geometry = _particle_geometry.FIELDS & value.keys()
+    if geometry:
+        return _GEOMETRY_SCHEMA, fields | geometry
     if families:
         return _BONDED_SCHEMA, fields
     return (_PAIR_SCHEMA if has_pairs else _SCHEMA), fields
@@ -74,7 +78,8 @@ def validate(block, n_atoms):
     if (
         type(block) is not dict
         or type(block.get("schema")) is not str
-        or block["schema"] not in (_SCHEMA, _PAIR_SCHEMA, _BONDED_SCHEMA)
+        or block["schema"]
+        not in (_SCHEMA, _PAIR_SCHEMA, _BONDED_SCHEMA, _GEOMETRY_SCHEMA)
     ):
         raise ValueError("Invalid particle parameter schema.")
     schema, fields = _layout(block)
@@ -86,6 +91,7 @@ def validate(block, n_atoms):
     for name in _bonded_terms.FAMILIES:
         if name in block:
             _bonded_terms.validate(name, block[name], size)
+    _particle_geometry.validate(block)
     mapping = block["atom_to_particle"]
     if (
         type(mapping) is not np.ndarray
@@ -144,7 +150,8 @@ def normalize(value, n_atoms, caller):
             raise ValueError(
                 "Supply atom_to_particle and mass, charge, sigma and epsilon quantities. "
                 "Declare combining_rule and exceptions together. Optional bonded tables "
-                "are harmonic_bonds, harmonic_angles and periodic_torsions."
+                "are harmonic_bonds, harmonic_angles and periodic_torsions. "
+                "Supply distance_constraints and virtual_sites independently."
             )
         for key in ("atom_to_particle", "particle_to_atom"):
             if key in value and (
@@ -162,6 +169,7 @@ def normalize(value, n_atoms, caller):
         for name in _bonded_terms.FAMILIES:
             if name in value:
                 block[name] = _bonded_terms.normalize(name, value[name], caller)
+        _particle_geometry.normalize(value, block, caller)
         validate(block, n_atoms)
         if "particle_to_atom" in value:
             reverse = flat_axis(
@@ -205,6 +213,7 @@ def public_values(block):
     for name in _bonded_terms.FAMILIES:
         if name in block:
             values[name] = _bonded_terms.public_values(name, block[name])
+    _particle_geometry.public_values(block, values)
     return values
 
 
@@ -225,6 +234,7 @@ def evidence(block, n_atoms):
     for name in _bonded_terms.FAMILIES:
         if name in block:
             _bonded_terms.update_evidence(digest, facts, name, block[name])
+    _particle_geometry.update_evidence(digest, facts, block)
     return dict(
         n_particles=count,
         n_extra_particles=count - len(block["atom_to_particle"]),

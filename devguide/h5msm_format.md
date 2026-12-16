@@ -239,7 +239,23 @@ After the particle fields and any pair model, append the ASCII name of
 each declared family, then hash `particle_indices`, `pbc` and the listed
 columns with the existing named-array encoding. Bind counts by family
 and torsion kind alongside the digest. The [mixed file test](../tests/native/test_bonded_terms.py)
-reopens working and saved snapshots covering all three nested versions.
+reopens working and saved snapshots covering the first three nested versions.
+
+Use `molsysmt.particle_parameters@4` when either `distance_constraints`
+or `virtual_sites` is present. Mechanical layer 3 and the typed dictionary
+envelope remain unchanged. Keep absent fields absent. Encode zero constraints
+as a typed empty pair table and zero sites as an empty list. Preserve
+[the ordered site blocks and units](forms_and_conversions.md#distance-constraints-and-virtual-sites).
+After earlier families, hash the constraint field name and its
+`particle_indices` and `distance` (nm) arrays when present. For sites,
+hash the field name, the block count as eight little-endian bytes, then
+each ASCII kind, ordered site and parent indices, numeric columns and
+physical quantities in [schema order](../molsysmt/native/_particle_geometry.py).
+The [readback tests](../tests/native/test_particle_geometry.py) include
+tampering. A stored elementless site may reopen with a different null
+sentinel. Bind missing elements as JSON null and verify older mechanical
+bindings against the original missing-value encodings before declaring
+the chemical graph stale.
 
 ## Experimental version 0.6
 
