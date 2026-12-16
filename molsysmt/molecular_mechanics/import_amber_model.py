@@ -97,11 +97,13 @@ def import_amber_model(
     import openmm
     from openmm import app, unit
 
+    from molsysmt._private.atom_maps import map_sha256
     from molsysmt.basic import convert, get, get_form
     from molsysmt.chemical_states import get_bondgraph
     from molsysmt.element.atom import compose_atom_maps
+    from molsysmt.third_party.openmm._system_identity import system_sha256
 
-    from ._amber_parameter_identity import carrier_sha256, map_sha256, system_sha256
+    from ._amber_parameter_identity import carrier_sha256
 
     if get_form(filename) != "file:prmtop":
         raise ArgumentError(

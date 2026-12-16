@@ -1,6 +1,6 @@
 """Export one independently decoded AMBER pose on a verified particle axis."""
 
-from hashlib import file_digest, sha256
+from hashlib import file_digest
 from pathlib import Path
 
 import numpy as np
@@ -10,6 +10,7 @@ from smonitor import signal
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.files_and_directories import atomic_new_file
+from molsysmt._private.mechanical_identity import coordinates_nm_sha256
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 from molsysmt._recorda import (
     captures_outputs,
@@ -41,10 +42,6 @@ def _write_ascii(path, positions):
                     "A coordinate exceeds the AMBER F12.7 field.", caller=_CALLER
                 )
             stream.write("".join(fields) + "\n")
-
-
-def _digest(array):
-    return sha256(np.asarray(array, dtype="<f8").tobytes()).hexdigest()
 
 
 @recorded_call(_CALLER, "molecular_mechanics")
@@ -173,8 +170,8 @@ def export_amber_coordinates(
         system_sha256=source["system_sha256"],
         carrier_sha256=source["carrier_sha256"],
         atom_map_sha256=source["atom_map_sha256"],
-        input_coordinates_nm_sha256=_digest(positions),
-        coordinates_nm_sha256=_digest(xyz),
+        input_coordinates_nm_sha256=coordinates_nm_sha256(positions),
+        coordinates_nm_sha256=coordinates_nm_sha256(xyz),
         file_sha256=digest,
         max_abs_error_nm=error,
         tolerance_nm=_TOLERANCE_NM,

@@ -75,7 +75,8 @@ def get_amber_polar_model(
     import openmm
     from openmm import unit
 
-    from ._amber_parameter_identity import system_sha256
+    from molsysmt.third_party.openmm._system_identity import system_sha256
+
     from ._amber_parameter_inheritance import (
         POLAR_PROFILE,
         PROFILE,

@@ -8,6 +8,7 @@ from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.argdigest.non_bonded_partitions import DIGEST_OPTIONS
+from molsysmt._private.mechanical_identity import coordinates_nm_sha256
 from molsysmt._private.smonitor import ArgumentConflictError, ArgumentError
 from molsysmt._recorda import captures_outputs, record_execution, recorded_call
 
@@ -401,7 +402,7 @@ def get_non_bonded_partition_energies(
         axis="prepared_atom_index",
         selection=selection,
         selection_2=selection_2,
-        coordinates_nm_sha256=sha256(xyz.tobytes()).hexdigest(),
+        coordinates_nm_sha256=coordinates_nm_sha256(xyz),
         shape=[len(selection), len(selection_2)],
         energy_unit="kJ/mol",
         reference_tolerance=dict(atol_kj_mol=1e-5, rtol=1e-9),

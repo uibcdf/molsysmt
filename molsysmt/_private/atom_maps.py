@@ -1,6 +1,8 @@
 """Normalize and compose sparse partial atom correspondences on declared axes."""
 
 from copy import deepcopy
+from hashlib import sha256
+from json import dumps
 
 import numpy as np
 
@@ -61,6 +63,18 @@ _CHARGE_SCALARS = (
     "written_total_charge",
     "charge_rounding_error_bound",
 )
+
+
+def map_sha256(atom_map):
+    """Bind the source size and ordered inverse axis using v1 JSON spacing."""
+    return sha256(
+        dumps(
+            [
+                atom_map["n_source_atoms"],
+                atom_map["output_to_source_atom_indices"].tolist(),
+            ]
+        ).encode()
+    ).hexdigest()
 
 
 def fail(reason):

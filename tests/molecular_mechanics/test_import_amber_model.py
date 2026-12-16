@@ -13,7 +13,7 @@ def _isolate_amber_journals(monkeypatch, tmp_path):
 
 
 def test_v1_map_digest_uses_source_size_and_ordered_integer_indices():
-    from molsysmt.molecular_mechanics._amber_parameter_identity import map_sha256
+    from molsysmt._private.atom_maps import map_sha256
 
     mapping = dict(n_source_atoms=5, output_to_source_atom_indices=np.array([3, 0, 2]))
     expected = "105aa25aa040ede286aec31c687f543a139622bed8694016d476f8bd49c106a6"
@@ -445,7 +445,7 @@ def test_polar_profile_is_detached_and_round_trips(amber_pair, tmp_path):
 def test_polar_particle_changes_cannot_be_hidden_by_refreshing_digest(dry_amber, field):
     from openmm import unit
 
-    from molsysmt.molecular_mechanics._amber_parameter_identity import system_sha256
+    from molsysmt.third_party.openmm._system_identity import system_sha256
 
     path, carrier, mapping, _ = dry_amber
     mm = msm.molecular_mechanics

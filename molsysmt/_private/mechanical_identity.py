@@ -1,0 +1,57 @@
+"""Shared encodings for the native inputs to mechanical models."""
+
+import json
+from hashlib import sha256
+
+import numpy as np
+
+
+def coordinates_nm_sha256(values):
+    """Hash validated Cartesian values in nm, in their supplied axis order."""
+    return sha256(np.asarray(values, dtype="<f8").tobytes()).hexdigest()
+
+
+def _json_value(value):
+    if isinstance(value, np.generic):
+        return value.item()
+    if isinstance(value, np.ndarray) and not np.ma.is_masked(value):
+        return value.tolist()
+    raise TypeError("Unsupported value in the parameterization identity.")
+
+
+def json_sha256(value):
+    """Use the compact, sorted JSON encoding of parameterization identity v1."""
+    return sha256(
+        json.dumps(
+            value,
+            default=_json_value,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        ).encode()
+    ).hexdigest()
+
+
+def _table(frame):
+    if frame is None:
+        return None
+    return frame.astype(object).where(frame.notna(), None).to_dict(orient="list")
+
+
+def chemistry_sha256(source, index):
+    """Bind native prepared chemistry separately from geometry and engine terms."""
+    from molsysmt.chemical_states._chemical_graph import chemical_graph_digest
+
+    # Include native labels and stored force-field assignments as well as the
+    # chemical graph. The System digest covers the actual mechanical charges.
+    topology = source.topology
+    return json_sha256(
+        dict(
+            graph=chemical_graph_digest(source, index, include_template_names=True),
+            atom_ids=topology.atoms["atom_id"].tolist(),
+            groups=_table(topology.groups),
+            chains=_table(topology.chains),
+            state_id=source.chemical_states._resolve_chemical_state(index).state_id,
+            atoms_ff=_table(getattr(source.molecular_mechanics, "atoms_ff", None)),
+        )
+    )

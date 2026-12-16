@@ -9,10 +9,10 @@ from smonitor import signal
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.argdigest.amber_solvation import DIGEST_OPTIONS
+from molsysmt._private.atom_maps import map_sha256
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 from molsysmt._recorda import record_execution, recorded_call
 
-from ._amber_parameter_identity import map_sha256, system_sha256
 from ._amber_solvation import SCHEMA, materialize, pose
 
 _CALLER = "molsysmt.molecular_mechanics.verify_solvated_amber_model"
@@ -97,6 +97,7 @@ def verify_solvated_amber_model(
     from openmm import System
 
     from molsysmt.element.atom import compose_atom_maps
+    from molsysmt.third_party.openmm._system_identity import system_sha256
 
     report = solvated_model.get("report")
     if not isinstance(report, dict) or report.get("schema") != SCHEMA:

@@ -4,23 +4,6 @@ from hashlib import sha256
 from json import dumps
 
 
-def system_sha256(system):
-    from openmm import XmlSerializer
-
-    return sha256(XmlSerializer.serialize(system).encode()).hexdigest()
-
-
-def map_sha256(atom_map):
-    return sha256(
-        dumps(
-            [
-                atom_map["n_source_atoms"],
-                atom_map["output_to_source_atom_indices"].tolist(),
-            ]
-        ).encode()
-    ).hexdigest()
-
-
 def carrier_sha256(atom_ids, names, elements, graph):
     """Hash the ordered atom labels and assigned bond graph without coordinates."""
     atoms = [
@@ -39,9 +22,11 @@ def verified_amber_frame(source, model, index, *, caller, complete=False):
     from openmm import System
 
     from molsysmt import pyunitwizard as puw
+    from molsysmt._private.atom_maps import map_sha256
     from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
     from molsysmt.element.atom import compose_atom_maps
     from molsysmt.native import MolSys
+    from molsysmt.third_party.openmm._system_identity import system_sha256
 
     from ._amber_parameter_inheritance import PROFILE
     from .import_amber_model import import_amber_model

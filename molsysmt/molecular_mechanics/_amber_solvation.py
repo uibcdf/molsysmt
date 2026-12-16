@@ -1,14 +1,17 @@
 """Bind a periodic initial configuration to a dry AMBER carrier."""
 
-from hashlib import sha256
-
 import numpy as np
 
 from molsysmt import pyunitwizard as puw
+from molsysmt._private.atom_maps import map_sha256
+from molsysmt._private.mechanical_identity import (
+    chemistry_sha256,
+    coordinates_nm_sha256,
+)
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 
 from ._amber_explicit import compile_system, neutralization
-from ._amber_parameter_identity import map_sha256, system_sha256, verified_amber_frame
+from ._amber_parameter_identity import verified_amber_frame
 
 SCHEMA = "molsysmt.solvated_amber_model@1"
 POSITION_TOLERANCE_NM = 1e-10
@@ -149,14 +152,10 @@ def _validate_axis(source, wet, order, n_ions, caller):
     return n_waters
 
 
-def _coordinates_sha256(values):
-    return sha256(np.asarray(values, dtype="<f8").tobytes()).hexdigest()
-
-
 def materialize(source, wet, initial, request, caller):
     """Reconstruct the expected mechanics from trusted sources, never the submitted System."""
     from molsysmt.element.atom import compose_atom_maps
-    from molsysmt.third_party.openmm._parameterized_identity import _chemistry
+    from molsysmt.third_party.openmm._system_identity import system_sha256
 
     parent, xyz, n_ions, charge, side = initial
     order = parent["atom_map"]["output_to_source_atom_indices"]
@@ -221,14 +220,14 @@ def materialize(source, wet, initial, request, caller):
         request=request,
         ion_placement=replacement["random"],
         software=dry["software"],
-        source_chemistry_sha256=_chemistry(source, dry["chemical_state_index"]),
-        source_coordinates_nm_sha256=_coordinates_sha256(xyz[np.argsort(order)]),
+        source_chemistry_sha256=chemistry_sha256(source, dry["chemical_state_index"]),
+        source_coordinates_nm_sha256=coordinates_nm_sha256(xyz[np.argsort(order)]),
         source_system_sha256=dry["system_sha256"],
         source_topology_sha256=dry["topology_sha256"],
         source_atom_map_sha256=dry["atom_map_sha256"],
         source_charge_e=charge,
-        chemistry_sha256=_chemistry(wet, 0),
-        coordinates_nm_sha256=_coordinates_sha256(positions),
+        chemistry_sha256=chemistry_sha256(wet, 0),
+        coordinates_nm_sha256=coordinates_nm_sha256(positions),
         atom_map_sha256=map_sha256(mapping),
         system_sha256=system_sha256(system),
         translation_nm=translation.tolist(),

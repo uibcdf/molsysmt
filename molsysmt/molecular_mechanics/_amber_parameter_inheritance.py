@@ -8,13 +8,12 @@ from pathlib import Path
 
 import numpy as np
 
+from molsysmt._private.atom_maps import map_sha256
 from molsysmt._private.smonitor import (
     ArgumentError,
     NotImplementedMethodError,
     StructuralInconsistencyError,
 )
-
-from ._amber_parameter_identity import map_sha256, system_sha256
 
 CALLER = "molsysmt.molecular_mechanics.compare_amber_parameter_inheritance"
 PROFILE = "molsysmt.amber_obc2_ace_model@1"
@@ -38,6 +37,8 @@ def _validate_solvent(model, report):
     """Bind each profile to the compiled OBC2 settings and original ACE System."""
     import openmm
     from openmm import unit
+
+    from molsysmt.third_party.openmm._system_identity import system_sha256
 
     polar = report["schema"] == POLAR_PROFILE
     coefficient = 0.0 if polar else 2.25936
@@ -93,6 +94,7 @@ def read_model(record, argument):
     import parmed
 
     from molsysmt.element.atom import compose_atom_maps
+    from molsysmt.third_party.openmm._system_identity import system_sha256
 
     model, report = record["system"], record["report"]
     if (

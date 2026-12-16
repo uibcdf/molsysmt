@@ -1,16 +1,16 @@
 """Capture the immediate prepared source and the exact OpenMM export separately."""
 
-import json
-from hashlib import sha256
-
 import numpy as np
 
 from molsysmt import pyunitwizard as puw
-from molsysmt.chemical_states._chemical_graph import chemical_graph_digest
-from molsysmt.molecular_mechanics._amber_parameter_identity import (
-    map_sha256,
-    system_sha256,
+from molsysmt._private.atom_maps import map_sha256
+from molsysmt._private.mechanical_identity import (
+    chemistry_sha256,
+    coordinates_nm_sha256,
+    json_sha256,
 )
+
+from ._system_identity import system_sha256
 
 SCHEMA = "molsysmt.openmm_parameterization_identity@1"
 DIGESTS = (
@@ -24,48 +24,6 @@ DIGESTS = (
     "system_sha256",
     "recipe_sha256",
 )
-
-
-def _json_value(value):
-    if isinstance(value, np.generic):
-        return value.item()
-    if isinstance(value, np.ndarray) and not np.ma.is_masked(value):
-        return value.tolist()
-    raise TypeError("Unsupported value in the parameterization identity.")
-
-
-def _digest(value):
-    return sha256(
-        json.dumps(
-            value,
-            default=_json_value,
-            sort_keys=True,
-            separators=(",", ":"),
-            allow_nan=False,
-        ).encode()
-    ).hexdigest()
-
-
-def _table(frame):
-    if frame is None:
-        return None
-    return frame.astype(object).where(frame.notna(), None).to_dict(orient="list")
-
-
-def _chemistry(source, index):
-    # Include native labels and stored force-field assignments as well as the
-    # chemical graph. The System digest covers the actual mechanical charges.
-    topology = source.topology
-    return _digest(
-        dict(
-            graph=chemical_graph_digest(source, index, include_template_names=True),
-            atom_ids=topology.atoms["atom_id"].tolist(),
-            groups=_table(topology.groups),
-            chains=_table(topology.chains),
-            state_id=source.chemical_states._resolve_chemical_state(index).state_id,
-            atoms_ff=_table(getattr(source.molecular_mechanics, "atoms_ff", None)),
-        )
-    )
 
 
 def _recipe(report):
@@ -99,14 +57,14 @@ def _recipe(report):
     recipe["cutoff_nm"] = (
         None if cutoff is None else float(puw.get_value(cutoff, to_unit="nm"))
     )
-    return _digest(recipe)
+    return json_sha256(recipe)
 
 
 def _topology(topology):
     from openmm import unit
 
     box = topology.getPeriodicBoxVectors()
-    return _digest(
+    return json_sha256(
         dict(
             state=topology._molsysmt_chemical_state_index,
             chains=[(c.index, c.id) for c in topology.chains()],
@@ -138,7 +96,7 @@ def _topology(topology):
 def _coordinates(value, size):
     from ._particle_axis import coordinates_nm
 
-    return sha256(coordinates_nm(value, size).tobytes()).hexdigest()
+    return coordinates_nm_sha256(coordinates_nm(value, size))
 
 
 def fingerprint(source, model):
@@ -164,12 +122,12 @@ def fingerprint(source, model):
     box = source.structures.get_box(structure_indices=[structure])
     mapping = report["atom_map"]
     return dict(
-        chemistry_sha256=_chemistry(source, state),
+        chemistry_sha256=chemistry_sha256(source, state),
         source_coordinates_nm_sha256=_coordinates(
             source.structures.get_coordinates(structure_indices=[structure]),
             source.topology.n_atoms,
         ),
-        scope_sha256=_digest(
+        scope_sha256=json_sha256(
             dict(
                 structure=structure,
                 state=state,
@@ -182,7 +140,7 @@ def fingerprint(source, model):
             model["coordinates"], model["system"].getNumParticles()
         ),
         atom_map_sha256=map_sha256(mapping),
-        immediate_map_sha256=_digest(
+        immediate_map_sha256=json_sha256(
             dict(
                 mapping=mapping,
                 particle_order=report["particle_order"],

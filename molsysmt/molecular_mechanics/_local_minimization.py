@@ -3,6 +3,7 @@
 import numpy as np
 
 from molsysmt import pyunitwizard as puw
+from molsysmt._private.mechanical_identity import coordinates_nm_sha256
 from molsysmt._private.smonitor import (
     ArgumentConflictError,
     ArgumentError,
@@ -145,12 +146,11 @@ def _mapped_positions(source, model, mobile, coordinates):
 
 def verify_relaxed_pose(target, report):
     """Check the actual native writeback against the verified engine result."""
-    from ._amber_solvation import _coordinates_sha256
 
     facts = report["solvent_relaxation"]
     xyz = puw.get_value(target.structures.get_coordinates(), to_unit="nm")
     box = puw.get_value(target.structures.box, to_unit="nm")
-    if _coordinates_sha256(xyz) != facts[
+    if coordinates_nm_sha256(xyz) != facts[
         "final_coordinates_nm_sha256"
     ] or not np.array_equal(box, [facts["box_nm"]]):
         raise StructuralInconsistencyError(
@@ -383,8 +383,6 @@ def local_minimize(
     if model_inputs is not None:
         from copy import deepcopy
 
-        from ._amber_solvation import _coordinates_sha256
-
         tolerance = context.getIntegrator().getConstraintTolerance()
         error = report["final_constraint_error"]
         if (
@@ -401,7 +399,7 @@ def local_minimize(
                 caller=_CALLER,
             )
         relaxation.update(
-            final_coordinates_nm_sha256=_coordinates_sha256(after),
+            final_coordinates_nm_sha256=coordinates_nm_sha256(after),
             max_solute_displacement_nm=float(
                 np.linalg.norm(after[fixed] - positions[fixed], axis=1).max()
             ),
@@ -431,18 +429,15 @@ def local_minimize(
     from molsysmt._recorda import captures_outputs, record_execution
 
     if captures_outputs():
-        from hashlib import sha256
-
-        from ._amber_parameter_identity import map_sha256, system_sha256
+        from molsysmt._private.atom_maps import map_sha256
+        from molsysmt.third_party.openmm._system_identity import system_sha256
 
         record_execution(
             "local_model",
             system_sha256=system_sha256(system),
             atom_map_sha256=map_sha256(atom_map),
-            initial_positions_nm_sha256=sha256(
-                positions.astype("<f8").tobytes()
-            ).hexdigest(),
-            final_positions_nm_sha256=sha256(after.astype("<f8").tobytes()).hexdigest(),
+            initial_positions_nm_sha256=coordinates_nm_sha256(positions),
+            final_positions_nm_sha256=coordinates_nm_sha256(after),
             n_mobile=len(mobile),
             n_fixed=len(fixed),
             n_omitted=int(np.sum(forward < 0)),

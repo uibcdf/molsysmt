@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from molsysmt._private.atom_maps import SCHEMA, compose
+from molsysmt._private.atom_maps import SCHEMA, compose, map_sha256
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 
 from .build_system_with_fixed_particles import _fixed_copy
@@ -46,10 +46,8 @@ def prepare_solvent_relaxation(source, model, inputs, mobile, positions, caller)
     from openmm import unit
 
     from molsysmt.molecular_mechanics import verify_solvated_amber_model
-    from molsysmt.molecular_mechanics._amber_parameter_identity import (
-        map_sha256,
-        system_sha256,
-    )
+
+    from ._system_identity import system_sha256
 
     if model.get("molecular_system") is not source:
         raise ArgumentError(

@@ -908,6 +908,27 @@ python -m pytest --receptor=llm --tb=short \
     tests/third_party/openmm/test_build_parameterized_system.py
 ```
 
+### Identity compatibility
+
+On 16 December the [encoding controls](../tests/_private/test_mechanical_identity.py)
+and the [v1 map example](../tests/molecular_mechanics/test_import_amber_model.py)
+retained the values from `3685b7072`. Loading the OpenMM bridge in a
+fresh interpreter no longer imports the AMBER implementation. The tests
+also block OpenMM, ParmEd and OpenFF imports in that interpreter.
+
+An isolated comparison against an export of `3685b7072` used the same
+local Rust extension and version stamp in both Python 3.14 processes.
+All 43 SHA-256 fields matched, including repeated references to the
+same inputs. For the permuted bundled alanine dipeptide, compare the
+nine XML identity fields, four local minimization digests from Recorda,
+two pair and three partition digests. For the [permuted AMBER control](../tests/molecular_mechanics/test_solvated_amber_model.py),
+use structure 1, charge +1 e and one chloride. Compare four dry import,
+five polar companion, seven coordinate export and nine periodic digests.
+Reuse the exact same dry topology file. ParmEd 4.3.1 writes a timestamp
+in its first line. Two fresh writes produced four differences, all
+references to the changed topology file. Keep the entire file in the
+hash, including that line.
+
 ### Migration order and acceptance
 
 Keeping all current paths minimizes immediate consumer work but leaves
@@ -936,13 +957,15 @@ producer at the OpenMM boundary first, then expose its operations there.
    Preserve previously accepted explicitly mapped local inputs.
    Avoid another public model container
    until two providers demonstrate a common representation.
-3. **Consolidate identity checks.** The [XML identity code](../molsysmt/third_party/openmm/_parameterized_identity.py)
-   currently imports map and System digests from [AMBER](../molsysmt/molecular_mechanics/_amber_parameter_identity.py).
-   The periodic builder imports the XML helper for native chemistry.
-   Put the System digest in the OpenMM bridge and share the existing map
-   and chemistry encodings independently of either builder. Require
-   byte-for-byte parity of existing fingerprints, including field order,
-   JSON separators and coordinate units. Keep schema-specific evidence.
+3. **Shared encodings in use.** The [OpenMM bridge](../molsysmt/third_party/openmm/_system_identity.py)
+   hashes exact System XML. [Atom maps](../molsysmt/_private/atom_maps.py)
+   use the v1 source size and ordered reverse indices with the original
+   JSON spaces. [Prepared chemistry](../molsysmt/_private/mechanical_identity.py)
+   uses compact sorted JSON, including stored force-field columns.
+   Both producers hash validated nm coordinates in Cartesian order as
+   little-endian float64. Keep the dry carrier graph, file bytes, XML
+   topology, complete immediate mapping and recipe specific to their
+   schemas. See [the compatibility checks](#identity-compatibility).
 4. **Coordinate the public paths.** Prefer one implementation in
    `third_party.openmm` with the existing exports referring to the same
    functions during migration. A second wrapper can double-count Recorda

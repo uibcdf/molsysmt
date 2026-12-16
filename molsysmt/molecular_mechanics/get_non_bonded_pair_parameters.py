@@ -10,6 +10,7 @@ from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.argdigest.non_bonded_pairs import DIGEST_OPTIONS
+from molsysmt._private.atom_maps import map_sha256
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 from molsysmt._recorda import (
     captures_outputs,
@@ -17,8 +18,6 @@ from molsysmt._recorda import (
     record_selection,
     recorded_call,
 )
-
-from ._amber_parameter_identity import map_sha256, system_sha256
 
 _CALLER = "molsysmt.molecular_mechanics.get_non_bonded_pair_parameters"
 
@@ -414,6 +413,7 @@ def _openmm_report(model, pairs, by_particle):
 
     from molsysmt import pyunitwizard as puw
     from molsysmt._private.mechanical_model import inspect_system
+    from molsysmt.third_party.openmm._system_identity import system_sha256
 
     system = model.get("system")
     if not isinstance(system, mm.System):
