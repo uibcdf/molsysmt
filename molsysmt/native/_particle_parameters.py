@@ -8,7 +8,12 @@ from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest.argument._correspondence_axes import flat_axis
 from molsysmt._private.smonitor import ArgumentError
 
+from . import _bonded_terms
+from ._mechanical_vectors import hash_vectors, normalize_vectors, validate_vectors
+
 _SCHEMA = "molsysmt.particle_parameters@1"
+_PAIR_SCHEMA = "molsysmt.particle_parameters@2"
+_BONDED_SCHEMA = "molsysmt.particle_parameters@3"
 _UNITS = {
     "mass": "Da",
     "charge": "elementary_charge",
@@ -16,37 +21,12 @@ _UNITS = {
     "epsilon": "kJ/mol",
 }
 _FIELDS = {"atom_to_particle", *_UNITS}
-_PAIR_SCHEMA = "molsysmt.particle_parameters@2"
 _PAIR_FIELDS = {"combining_rule", "exceptions"}
 _EXCEPTION_UNITS = {
     "charge_product": "elementary_charge**2",
     "sigma": "nm",
     "epsilon": "kJ/mol",
 }
-
-
-def _validate_vectors(table, units, size=None):
-    declared = table["units"]
-    if (
-        type(declared) is not dict
-        or any(type(unit) is not str for unit in declared.values())
-        or declared != units
-    ):
-        raise ValueError("Invalid mechanical parameter units.")
-    for field in units:
-        vector = table[field]
-        if (
-            type(vector) is not np.ndarray
-            or vector.dtype != np.float64
-            or vector.ndim != 1
-            or (size is None and not vector.size)
-            or (size is not None and vector.size != size)
-            or not np.isfinite(vector).all()
-            or (field not in ("charge", "charge_product") and np.any(vector < 0))
-        ):
-            raise ValueError(f"Invalid particle {field} vector.")
-        size = vector.size
-    return size
 
 
 def _validate_exceptions(block, n_particles):
@@ -74,7 +54,19 @@ def _validate_exceptions(block, n_particles):
         raise ValueError(
             "Use distinct in-range particles and only one exception per unordered pair."
         )
-    _validate_vectors(table, _EXCEPTION_UNITS, len(pairs))
+    validate_vectors(table, _EXCEPTION_UNITS, len(pairs), signed=("charge_product",))
+
+
+def _layout(value):
+    """Select the earliest schema that can carry every declared term."""
+    families = _bonded_terms.FAMILIES.keys() & value.keys()
+    has_pairs = "combining_rule" in value
+    fields = _FIELDS | families
+    if has_pairs:
+        fields |= _PAIR_FIELDS
+    if families:
+        return _BONDED_SCHEMA, fields
+    return (_PAIR_SCHEMA if has_pairs else _SCHEMA), fields
 
 
 def validate(block, n_atoms):
@@ -82,16 +74,18 @@ def validate(block, n_atoms):
     if (
         type(block) is not dict
         or type(block.get("schema")) is not str
-        or block["schema"] not in (_SCHEMA, _PAIR_SCHEMA)
+        or block["schema"] not in (_SCHEMA, _PAIR_SCHEMA, _BONDED_SCHEMA)
     ):
         raise ValueError("Invalid particle parameter schema.")
-    has_pairs = block["schema"] == _PAIR_SCHEMA
-    fields = _FIELDS | {"schema", "units"}
-    if set(block) != (fields | _PAIR_FIELDS if has_pairs else fields):
+    schema, fields = _layout(block)
+    if block["schema"] != schema or set(block) != fields | {"schema", "units"}:
         raise ValueError("Invalid particle parameter fields.")
-    size = _validate_vectors(block, _UNITS)
-    if has_pairs:
+    size = validate_vectors(block, _UNITS, signed=("charge",))
+    if "combining_rule" in block:
         _validate_exceptions(block, size)
+    for name in _bonded_terms.FAMILIES:
+        if name in block:
+            _bonded_terms.validate(name, block[name], size)
     mapping = block["atom_to_particle"]
     if (
         type(mapping) is not np.ndarray
@@ -115,26 +109,6 @@ def _inverse(block):
     return inverse
 
 
-def _vectors(value, units):
-    vectors = {}
-    for name, unit in units.items():
-        quantity = value[name]
-        if not puw.is_quantity(quantity) or puw.get_dimensionality(
-            quantity
-        ) != puw.get_dimensionality(puw.quantity(1.0, unit)):
-            raise ValueError(
-                f"Particle {name} requires an explicit quantity compatible with {unit}."
-            )
-        magnitude = puw.get_value(quantity, to_unit=unit)
-        if np.ma.isMaskedArray(magnitude):
-            raise ValueError(f"Masked particle {name} values are unsupported.")
-        vector = np.asarray(magnitude)
-        if vector.dtype.kind not in "iuf":
-            raise ValueError(f"Expected numerical particle {name} values.")
-        vectors[name] = vector.astype(np.float64)
-    return vectors
-
-
 def _exceptions(value, caller):
     from molsysmt._private.argdigest.non_bonded_pairs import pair_axis
 
@@ -154,7 +128,7 @@ def _exceptions(value, caller):
     return dict(
         units=_EXCEPTION_UNITS.copy(),
         particle_pairs=np.asarray(pairs, dtype=np.int64).reshape(-1, 2),
-        **_vectors(value, _EXCEPTION_UNITS),
+        **normalize_vectors(value, _EXCEPTION_UNITS),
     )
 
 
@@ -163,11 +137,14 @@ def normalize(value, n_atoms, caller):
     if value is None:
         return None
     try:
-        has_pairs = type(value) is dict and "combining_rule" in value
-        fields = _FIELDS | _PAIR_FIELDS if has_pairs else _FIELDS
-        if type(value) is not dict or set(value) - {"particle_to_atom"} != fields:
+        if type(value) is not dict:
+            raise ValueError("Supply particle_parameters as a dictionary.")
+        schema, fields = _layout(value)
+        if set(value) - {"particle_to_atom"} != fields:
             raise ValueError(
-                "Supply atom_to_particle and mass, charge, sigma and epsilon quantities. Declare combining_rule and exceptions together."
+                "Supply atom_to_particle and mass, charge, sigma and epsilon quantities. "
+                "Declare combining_rule and exceptions together. Optional bonded tables "
+                "are harmonic_bonds, harmonic_angles and periodic_torsions."
             )
         for key in ("atom_to_particle", "particle_to_atom"):
             if key in value and (
@@ -175,14 +152,16 @@ def normalize(value, n_atoms, caller):
             ):
                 raise ValueError(f"Supply a one-dimensional integer {key} map.")
         mapping = flat_axis(value["atom_to_particle"], "atom_to_particle", caller)
-        block = dict(schema=_SCHEMA, units=_UNITS.copy(), atom_to_particle=mapping)
-        block.update(_vectors(value, _UNITS))
-        if has_pairs:
+        block = dict(schema=schema, units=_UNITS.copy(), atom_to_particle=mapping)
+        block.update(normalize_vectors(value, _UNITS))
+        if "combining_rule" in value:
             block.update(
-                schema=_PAIR_SCHEMA,
                 combining_rule=value["combining_rule"],
                 exceptions=_exceptions(value["exceptions"], caller),
             )
+        for name in _bonded_terms.FAMILIES:
+            if name in value:
+                block[name] = _bonded_terms.normalize(name, value[name], caller)
         validate(block, n_atoms)
         if "particle_to_atom" in value:
             reverse = flat_axis(
@@ -213,7 +192,7 @@ def public_values(block):
             for name, unit in _UNITS.items()
         },
     }
-    if block["schema"] == _PAIR_SCHEMA:
+    if "combining_rule" in block:
         table = block["exceptions"]
         values["combining_rule"] = block["combining_rule"]
         values["exceptions"] = dict(
@@ -223,33 +202,29 @@ def public_values(block):
                 for name, unit in _EXCEPTION_UNITS.items()
             },
         )
+    for name in _bonded_terms.FAMILIES:
+        if name in block:
+            values[name] = _bonded_terms.public_values(name, block[name])
     return values
-
-
-def _hash_vectors(digest, table, names):
-    for name in names:
-        vector = table[name]
-        digest.update(name.encode("ascii"))
-        digest.update(vector.size.to_bytes(8, "little"))
-        digest.update(
-            vector.astype(vector.dtype.newbyteorder("<"), copy=False).tobytes()
-        )
 
 
 def evidence(block, n_atoms):
     """Bind the rule, canonical little-endian vectors and complete mapping by content."""
     count = validate(block, n_atoms)
     digest = sha256(block["schema"].encode("ascii"))
-    _hash_vectors(digest, block, ("atom_to_particle", *_UNITS))
+    hash_vectors(digest, block, ("atom_to_particle", *_UNITS))
     facts = {}
-    if block["schema"] == _PAIR_SCHEMA:
+    if "combining_rule" in block:
         exceptions = block["exceptions"]
         rule = block["combining_rule"]
         digest.update(rule.encode("ascii"))
-        _hash_vectors(digest, exceptions, ("particle_pairs", *_EXCEPTION_UNITS))
+        hash_vectors(digest, exceptions, ("particle_pairs", *_EXCEPTION_UNITS))
         facts.update(
             combining_rule=rule, n_exceptions=len(exceptions["particle_pairs"])
         )
+    for name in _bonded_terms.FAMILIES:
+        if name in block:
+            _bonded_terms.update_evidence(digest, facts, name, block[name])
     return dict(
         n_particles=count,
         n_extra_particles=count - len(block["atom_to_particle"]),

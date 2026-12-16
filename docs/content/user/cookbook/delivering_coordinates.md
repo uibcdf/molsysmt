@@ -182,6 +182,57 @@ The original atom 0 moved to position 1. The exception still refers to
 particles 2 and 0. Using the ordinary charge product here would give 0.16
 instead of the stored 0.08 in squared elementary charges.
 
+## Keeping an ordered torsion
+
+This example preserves two Fourier terms on one quartet and a differently
+ordered improper on the same particles. The sequence of rows matters when
+comparing two parameterizations. Keep the particle order when changing
+the atom order.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import molsysmt as msm
+from molsysmt.native import MolSys
+
+q = msm.pyunitwizard.quantity
+source = MolSys(n_atoms=4)
+msm.set(source, particle_parameters={
+    "atom_to_particle": [2, 0, 3, 1],
+    "mass": q([12.] * 4, "Da"),
+    "charge": q([0.] * 4, "elementary_charge"),
+    "sigma": q([0.3] * 4, "nm"),
+    "epsilon": q([0.4] * 4, "kJ/mol"),
+    "periodic_torsions": {
+        "particle_indices": [[2, 0, 3, 1], [2, 0, 3, 1], [3, 2, 0, 1]],
+        "kind": ["proper", "proper", "improper"],
+        "periodicity": [1, 3, 2],
+        "phase": q([20., -50., 30.], "degree"),
+        "amplitude": q([2.3, -0.8, 7.], "kJ/mol"),
+        "pbc": False,
+    },
+})
+index = source.save_mechanical_parameters()
+permuted = msm.permute_atoms(source, [3, 2, 1, 0])
+with TemporaryDirectory() as directory:
+    path = Path(directory) / "torsions.h5msm"
+    msm.convert(permuted, to_form=path)
+    saved = msm.h5msm.read(path).get_mechanical_parameters(index)
+typed = msm.convert(saved, to_form="molsysmt.MolecularMechanicsDict",
+                    format_version="1.0", strict=True)
+table = msm.get(typed, particle_parameters=True)
+assert table["atom_to_particle"].tolist() == [1, 3, 0, 2]
+terms = table["periodic_torsions"]
+assert terms["particle_indices"].tolist() == [[2, 0, 3, 1], [2, 0, 3, 1], [3, 2, 0, 1]]
+assert terms["kind"].tolist() == ["proper", "proper", "improper"]
+assert terms["periodicity"].tolist() == [1, 3, 2]
+```
+
+Use `unknown` when the source does not identify a torsion's role. A
+compiled OpenMM `PeriodicTorsionForce` alone lacks that distinction.
+When a parameter source uses $k(x-x_0)^2$ for a harmonic term, double its
+coefficient before using the [native convention](../foundations/native_world/classes/molsysmt_MolecularMechanics.md#bonded-terms).
+
 ## Checking a saved model after a chemical edit
 
 Two formal-charge assignments can have the same total charge and

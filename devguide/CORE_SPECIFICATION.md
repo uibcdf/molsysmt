@@ -116,7 +116,11 @@ model. Never synchronize it with an atom partial charge or a state formal
 charge. Particle masses may differ from atom masses. Effective nonbonded
 exceptions belong to particle pairs and travel with their combining rule.
 They replace mixed parameters independently of the chemical bond inventory.
-An undeclared pair model cannot establish an empty exception list. The
+An undeclared pair model cannot establish an empty exception list.
+Harmonic bond and angle terms and periodic torsions belong to the same
+particle domain. Their ordered tuples, additive repetitions and spatial
+image policies remain independent of chemical bond membership. A mechanical
+spring has no authority to edit `ChemicalStates`. The
 [particle contract](forms_and_conversions.md#mechanical-particle-tables)
 defines the typed values, maps and inventory transformations.
 

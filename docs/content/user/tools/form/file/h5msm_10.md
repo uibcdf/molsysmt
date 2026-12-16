@@ -101,8 +101,10 @@ with TemporaryDirectory() as directory:
 
 Files with [particle parameters](../../../foundations/native_world/classes/molsysmt_MolecularMechanics.md#particle-parameters)
 use mechanical layer schema 3 in H5MSM 1.0, including when only a saved set
-contains particles. The nested table preserves the combining rule and
-the ordered exceptions if supplied. After reopening, use
+contains particles. The nested table preserves the combining rule,
+ordered exceptions and any supplied [bonded terms](../../../foundations/native_world/classes/molsysmt_MolecularMechanics.md#bonded-terms).
+Use `msm.get(saved, particle_parameters=True)` to recover the original
+particle tuples and term values from a retrieved set. After reopening, use
 {func}`molsysmt.molecular_mechanics.get_non_bonded_pair_parameters` to
 check the working table or a retrieved set. A table without pair data
 gives an unevaluated report. Without particles, saved sets use schema 2 and working

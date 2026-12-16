@@ -116,6 +116,8 @@ class MolecularMechanics:
     ``particle_parameters`` optionally maps each atom to a distinct particle
     and holds the complete particle mass, charge, sigma and epsilon vectors.
     It can include an explicit combining rule and effective pair exceptions.
+    Ordered harmonic bonds, harmonic angles and periodic torsions use
+    particle indices. They leave chemical connectivity unchanged.
     Additional particles can carry charge. These vectors are independent of
     atom masses, partial-charge assignments and the current chemical state.
     The flat ``to_dict()`` projection omits both particles and saved sets.
@@ -150,6 +152,13 @@ class MolecularMechanics:
     [2, 3]
     >>> model.particle_parameters["particle_to_atom"].tolist()
     [1, -1, 0]
+    >>> table = msm.get(model, particle_parameters=True)
+    >>> table["harmonic_bonds"] = dict(
+    ...     particle_indices=[[2, 0]], length=q([0.1], "nm"),
+    ...     force_constant=q([1000.], "kJ/mol/nm**2"), pbc=False)
+    >>> msm.set(model, particle_parameters=table)
+    >>> model.particle_parameters["harmonic_bonds"]["particle_indices"].tolist()
+    [[2, 0]]
     """
 
     def __repr__(self):
@@ -367,6 +376,19 @@ class MolecularMechanics:
         (nm) and ``epsilon`` (kJ/mol). Each row replaces the three mixed
         values. Use an empty dictionary for a known absence of exceptions.
         Omit both fields when the pair model is unknown.
+
+        Optionally include ``harmonic_bonds``, ``harmonic_angles`` and
+        ``periodic_torsions`` independently. Each table contains ordered
+        ``particle_indices`` (two, three or four distinct indices per row)
+        and ``pbc`` (a Boolean or a Boolean per row for spatial wrapping).
+        Supply ``length`` (nm) or ``angle`` (radians) and ``force_constant``
+        (kJ/mol/nm² or kJ/mol/radian²) for half the constant times the
+        squared displacement. For torsions supply positive integer
+        ``periodicity``, ``phase`` (radians), signed ``amplitude`` (kJ/mol)
+        and ``kind`` (proper, improper or unknown) for each row. Each term
+        adds ``amplitude * (1 + cos(periodicity * phi - phase))``. Repeated
+        rows contribute separately. Use an empty dictionary for a known
+        empty table. Omit a table to leave that family unspecified.
         """
         from ._particle_parameters import public_values
 
@@ -469,8 +491,8 @@ class MolecularMechanics:
             vectors for charges (in elementary charge) and atom types. None
             clears a field. Supply ``particle_parameters`` as a complete
             atom-to-particle map with four quantity vectors, as shown in the
-            class example. Include any combining rule and exceptions in the
-            same replacement. Unknown keys are left unprocessed.
+            class example. Include any combining rule, exceptions and bonded
+            terms in the same replacement. Unknown keys are left unprocessed.
 
         Returns
         -------

@@ -283,6 +283,15 @@ reports distinguish the mapped atom counts from `n_unmapped_exceptions`.
 The journal omits both sets of inventories and the per-pair output rows.
 See the [reopen control](../tests/molecular_mechanics/test_native_non_bonded_pairs.py).
 
+Declared bonded tables add `n_harmonic_bonds`, `n_harmonic_angles` or
+`n_periodic_torsions` to the same particle summaries. Omit counts for
+unknown families. A declared empty table contributes zero. For periodic
+torsions `torsion_kind_counts` separates proper, improper and unknown
+rows. The digest covers every ordered tuple, spatial periodicity flag,
+classification and numerical parameter. The
+[journal control](../tests/native/test_bonded_terms.py) compares reopened
+update and conversion evidence with the receiving particle fingerprint.
+
 The native `save_mechanical_parameters` and `get_mechanical_parameters`
 operations record `mechanical_parameter_set`. It includes the action,
 index, outcome, available source and parameter digests and the reason

@@ -87,7 +87,7 @@ Use {func}`molsysmt.permute_atoms` to change the atom order and compose the
 map. A proper subset or merge discards the table with a warning. A flat
 dictionary also omits it. Use the [typed dictionary](molsysmt_MolecularMechanicsDict.md#preserving-a-collection)
 or H5MSM 1.0 for transport. The table alone cannot define an executable
-force field. Keep the original model for bonded terms, constraints and
+force field. Keep the original model for unsupported terms, constraints and
 virtual-site definitions. OpenMM construction from stored settings and
 ParmEd structural export reject a working particle table.
 
@@ -111,6 +111,67 @@ table returns empty arrays. Omit both fields when the pair model is
 unknown, as in the preceding example. No exceptions are inferred from the
 chemical bonds. See [Inspecting native pairs](../../../tools/molecular_mechanics/get_non_bonded_pair_parameters.md#inspecting-native-pairs)
 for an example that also queries an extra particle.
+
+## Bonded terms
+
+Each mechanical term acts on an ordered tuple of particles. A harmonic
+distance term does not create a chemical bond in `ChemicalStates`.
+For example, restoring a spring between particles 2 and 0 leaves the
+chemical graph unchanged.
+
+```python
+import molsysmt as msm
+from molsysmt.native import MolSys
+
+q = msm.pyunitwizard.quantity
+source = MolSys(n_atoms=3)
+msm.set(source, particle_parameters={
+    "atom_to_particle": [2, 0, 1],
+    "mass": q([12., 1., 14.], "Da"),
+    "charge": q([0., 0., 0.], "elementary_charge"),
+    "sigma": q([0.3, 0.1, 0.3], "nm"),
+    "epsilon": q([0.4, 0., 0.5], "kJ/mol"),
+    "harmonic_bonds": {
+        "particle_indices": [[2, 0]], "pbc": False,
+        "length": q([1.4], "angstrom"),
+        "force_constant": q([1000.], "kJ/mol/nm**2"),
+    },
+    "harmonic_angles": {
+        "particle_indices": [[2, 0, 1]], "pbc": False,
+        "angle": q([110.], "degree"),
+        "force_constant": q([250.], "kJ/mol/radian**2"),
+    },
+    "periodic_torsions": {},
+})
+table = msm.get(source, particle_parameters=True)
+assert table["harmonic_bonds"]["particle_indices"].tolist() == [[2, 0]]
+assert table["periodic_torsions"]["particle_indices"].shape == (0, 4)
+assert msm.get(source, n_bonds=True) == 0
+```
+
+Include any of the three families in the complete `particle_parameters`
+replacement. Omit a family if its coverage is unknown. Use `{}` for a
+known empty family. Every nonempty table needs `particle_indices` with
+distinct endpoints in each row. Supply `pbc` as a Boolean for all rows
+or one Boolean per row. This flag controls spatial periodic images.
+It is independent of the angular periodicity of a torsion.
+
+| Table | Energy per row | Parameter columns and readback units |
+| --- | --- | --- |
+| `harmonic_bonds` | $k(r-r_0)^2/2$ | `length` in nm and `force_constant` in kJ/mol/nm² |
+| `harmonic_angles` | $k(\theta-\theta_0)^2/2$ | `angle` in radians and `force_constant` in kJ/mol/radian² |
+| `periodic_torsions` | $A[1+\cos(n\phi-\delta)]$ | `periodicity` as a positive integer, `phase` in radians, `amplitude` in kJ/mol and `kind` |
+
+Use nonnegative harmonic constants and lengths. Equilibrium angles span
+zero to π. Supply angles and phases in degrees or radians. Angular force
+constants need kJ/mol or kcal/mol divided by squared degrees or radians.
+Torsion amplitudes can have either sign. Use J/mol, kJ/mol, cal/mol or
+kcal/mol. Readback keeps phases outside a single turn.
+
+Each torsion needs a source classification of `proper`, `improper` or
+`unknown`. Keep all rows in their original order. Repeated quartets
+give additive terms. A change in the middle indices of an improper can
+change the energy. See the [torsion round trip](../../../cookbook/delivering_coordinates.md#keeping-an-ordered-torsion).
 
 ## Saving several parameter sets
 

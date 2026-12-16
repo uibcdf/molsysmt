@@ -59,10 +59,14 @@ decode saved collections. The opt-in [typed dictionary](forms_and_conversions.md
 now preserves working and saved sets with their original evidence.
 [Mapped particle parameters](h5msm_format.md#mechanical-particle-parameters)
 use mechanical layer schema 3. Earlier readers reject that layer.
-Native tables with a declared pair model use nested schema `@2`.
+Native tables with a declared pair model alone use nested schema `@2`.
 [Pair controls](../tests/molecular_mechanics/test_native_non_bonded_pairs.py)
 cover two combining rules and explicit exceptions. Older `@1` tables
 retain their digests and leave pair inspection unevaluated.
+[Bonded controls](../tests/native/test_bonded_terms.py) cover the
+`@3` extension for harmonic bonds, harmonic angles and periodic torsions.
+The extension preserves source order and unknown torsion roles. It
+leaves constraints, site construction and other force forms pending.
 A complete engine-independent force model and
 the OpenMM ownership review remain open under #762.
 

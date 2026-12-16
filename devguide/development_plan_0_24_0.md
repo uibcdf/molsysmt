@@ -449,10 +449,19 @@ copies the standard nonbonded terms of AceAlaNme onto a nonidentity map.
 All 231 pair rows match the OpenMM query exactly, including 57 exclusions
 and 41 modified exceptions. This test copies the terms explicitly.
 
+The [bonded controls](../tests/native/test_bonded_terms.py) cover ordered
+harmonic bonds, harmonic angles and periodic torsions. They reproduce
+OpenMM Reference energy and Cartesian forces separately for each family
+after typed dictionary and H5MSM transport. Unconstrained AceAlaNme uses
+21 bonds, 36 angles and 42 torsions on a nonidentity map. All 42 carry
+unknown kind because the compiled force lacks role labels. A separate
+four-particle case covers repeated quartets, mixed spatial periodicity,
+a charged extra particle and a labeled improper whose reordering changes
+the energy. The controls reconstruct only those standard terms explicitly.
+
 **Remaining design under [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).**
 
-1. Add ordered bonds, angles and torsions,
-   constraints and virtual sites with explicit units and scope. A net
+1. Add constraints and virtual sites with explicit units and scope. A net
    charge check needs the complete mapped system, including any charged
    extra particles and the model's charge convention. A partial selection
    cannot establish charge conservation. Never infer per-atom partial

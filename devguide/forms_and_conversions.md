@@ -1903,15 +1903,46 @@ OpenMM report compatible for prepared-atom requests. Do not extend the
 partition energy contract without explicit force and cutoff support.
 
 Treat a replacement as one validated edit. Reject partial edits. Copies
-and saved sets detach vectors, maps and exceptions. Complete atom
+and saved sets detach vectors, maps, exceptions and bonded terms. Complete atom
 permutations compose the forward map while preserving particle order
-and every exception endpoint.
+and every exception endpoint and bonded tuple.
 Subset, merge and atom addition invalidate this whole-inventory field.
 Reject two competing working particle tables during composition. The
 flat dictionary omits the field and strict conversion rejects this loss.
 Reject unsupported particle data in the ParmEd structural exporter and
 OpenMM settings constructor. The [receiving controls](../tests/native/test_particle_parameters.py)
 include an isolated energy and force comparison with OpenMM Reference.
+
+### Ordered mechanical terms
+
+The working table and each saved snapshot may supply any combination
+of `harmonic_bonds`, `harmonic_angles` and `periodic_torsions`. A missing
+family leaves its scope unknown. `{}` declares zero rows. Every declared
+family has its own ordered `particle_indices` matrix and one spatial
+`pbc` flag per row. Accept a single Boolean to set the entire column.
+Reject self-repetition within a tuple, negative, noninteger or missing
+indices and indices outside the particle inventory. Additional particles
+are valid endpoints. Keep duplicate tuples and their order. Each term
+contributes separately, including repeated Fourier terms.
+
+Use the [documented energy conventions](../docs/content/user/foundations/native_world/classes/molsysmt_MolecularMechanics.md#bonded-terms).
+All quantity vectors must be finite. Require explicit angular units even
+when the provider treats radians as dimensionless. Accept exact dalton
+units from OpenMM and Pint despite their different native mass dimensions.
+Store nonnegative equilibrium distances and harmonic constants, equilibrium
+angles in [0, π], positive integer periodicities, signed amplitudes and
+unwrapped phases. Keep `proper` or `improper` only with source evidence.
+Use `unknown` for an unlabeled compiled torsion. Never sort an improper
+or infer its role from the quartet. A harmonic improper, a Ryckaert–Bellemans
+polynomial or a CMAP surface requires its own verified representation.
+
+The [OpenMM controls](../tests/native/test_bonded_terms.py) compare
+independent Reference forces and energies after interchange. The local
+OpenMM reference implementation uses the harmonic half factor. ParmEd's
+`Structure.omm_bond_force` and `omm_angle_force` multiply the stored
+coefficient by two when targeting that convention. Its periodic torsion
+builder also expands multi-term lists. Future adapters must account for
+both conventions and report unsupported forms before conversion.
 
 ## Public modular H5MSM operations
 

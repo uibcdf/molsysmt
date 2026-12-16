@@ -203,7 +203,7 @@ name, length as eight little-endian bytes and canonical little-endian
 array bytes. Tables and maps are validated before computing the digest.
 Snapshots without particle parameters keep their previous digest.
 
-When a snapshot declares a pair model, use the nested schema
+When a snapshot declares a pair model without bonded tables, use the nested schema
 `molsysmt.particle_parameters@2` in the same layer. Require both
 `combining_rule` and `exceptions` in addition to the original fields.
 The exception table contains `units`, `particle_pairs`, `charge_product`,
@@ -214,8 +214,32 @@ original ordered fields append the ASCII rule and the four named
 exception arrays in the order above, using element counts and C-order
 bytes. Bind the rule and exception count alongside the particle counts
 and digest in a saved set. Old tables keep their `@1` digest. A single
-file can contain both versions in different snapshots. Reject unknown
+file can contain different versions in different snapshots. Reject unknown
 schemas and fields that disagree with the declared version.
+
+Use `molsysmt.particle_parameters@3` for any nonempty subset of the
+[ordered term families](forms_and_conversions.md#ordered-mechanical-terms),
+including a declared zero-row table. This version keeps the original
+particle fields and allows an independent pair model with both rule and
+exceptions. It leaves the root format, mechanical layer schema and typed
+dictionary header unchanged. Readers that only know `@1` and `@2` must
+reject `@3`. Select the earliest matching schema for each replacement.
+
+For each declared table store `units` for the physical columns, int64
+`particle_indices` of shape `(n, arity)`, Boolean `pbc` and the aligned
+columns below. Use float64 for quantities. Preserve zero-length axes.
+
+| Family in digest order | Arity | Further columns in digest order |
+| --- | --- | --- |
+| `harmonic_bonds` | 2 | `length` (nm), `force_constant` (kJ/mol/nm²) |
+| `harmonic_angles` | 3 | `angle` (radian), `force_constant` (kJ/mol/radian²) |
+| `periodic_torsions` | 4 | `periodicity` (int64), `kind` (NumPy U8), `phase` (radian), `amplitude` (kJ/mol) |
+
+After the particle fields and any pair model, append the ASCII name of
+each declared family, then hash `particle_indices`, `pbc` and the listed
+columns with the existing named-array encoding. Bind counts by family
+and torsion kind alongside the digest. The [mixed file test](../tests/native/test_bonded_terms.py)
+reopens working and saved snapshots covering all three nested versions.
 
 ## Experimental version 0.6
 
