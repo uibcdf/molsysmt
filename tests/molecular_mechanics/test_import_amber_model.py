@@ -6,6 +6,12 @@ import pytest
 import molsysmt as msm
 
 
+@pytest.fixture(autouse=True)
+def _isolate_amber_journals(monkeypatch, tmp_path):
+    """Keep AMBER test receipts out of the developer's Recorda history."""
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path / "journals"))
+
+
 def test_v1_map_digest_uses_source_size_and_ordered_integer_indices():
     from molsysmt.molecular_mechanics._amber_parameter_identity import map_sha256
 
@@ -469,6 +475,7 @@ def test_amber_recorda_binds_files_maps_and_negative_outcome(dry_amber, tmp_path
     path, carrier, mapping, parameters = dry_amber
     mm = msm.molecular_mechanics
     parent, view = mm.import_amber_model(carrier, path, mapping, return_recorda=True)
+    assert view.journal_path.parent == tmp_path / "journals"
     facts = recorda.inspect_operation(view.journal_path, view.operation_id).operations[
         0
     ]["outputs"]["amber_import"]
