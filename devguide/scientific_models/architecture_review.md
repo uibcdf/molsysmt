@@ -182,8 +182,9 @@ remains outside the tested scope.
 ## Does prediction output need its own component?
 
 **Assessment, 15 December 2026.** Give prediction results an explicit
-identity. Defer a new repository until a second scientific task can
-demonstrate which operations it would actually share. This assessment
+identity. Investigate [model assessment](#scientific-role-for-model-assessment)
+as an independent scientific activity. Defer a repository for shared readers
+until a second scientific task demonstrates which operations it would use. This assessment
 informs [MolI #16](https://git.uibcdf.org/MolI/MolI/issues/16) and
 [MolSysMT #755](https://git.uibcdf.org/MolI/molsysmt/issues/755).
 Neither a new member nor a shared schema has been approved.
@@ -264,6 +265,86 @@ Use existing authorized files. No live execution is needed.
   across providers on matched references. That needs its own validation
   data, uncertainty estimates and scope limits. Reading scores alone gives
   no evidence of calibration or comparability.
+
+## Scientific role for model assessment
+
+**Working proposal, 15 December 2026.** Evaluate **ModelQualityMT** as
+a working name for a scientific member of MolSysSuite. Its question would
+be *which aspects of a structural model are supported by the available
+evidence, over which molecular scope, and with what uncertainty?* A user
+could bring a predicted monomer, a comparative model, a repaired structure
+or several proposed complexes. A provider confidence file would be optional.
+
+The [CASP16 assessment study](https://pubmed.ncbi.nlm.nih.gov/40810260/)
+distinguishes global and local accuracy estimation and selection from a
+large pool of alternatives. [CAMEO](https://cameo3d.org/) illustrates
+evaluation on newly available references. Both suggest scientific work
+that remains useful when the source program and its weights are unavailable.
+The [TcTIM comparison](structure.md#tctim-reference-sensitivity) gives a
+small local example of why reference choice itself deserves a result.
+
+### What a user could ask
+
+| Question | Proposed operation | Essential check |
+| --- | --- | --- |
+| What did the provider claim? | Inspect the original candidates, ranking, metrics, units, maps, failed attempts and omissions. | A reused file and two independent predictions have different histories. A missing measurement cannot count as zero. |
+| Where is a model internally inconsistent? | Combine independent geometry and chemistry checks into a local assessment with affected groups, uncertainty and coverage. | Report unassessed chemistry. Passing a geometry check alone gives no estimate of structural accuracy. |
+| Where do alternatives agree? | Compare models on matched scopes, identify shared and divergent regions, and report dependence on common inputs or methods. | Duplicating a candidate must not increase independent support. Agreement among related methods can preserve a common error. |
+| How does a model compare with available observations? | Assess global and local agreement, including alternative references, missing observations and sensitivity to the comparison method. | Hold correspondence fixed while changing one reference. Report each result and the reference spread. |
+| Which candidate ranks first for this question? | Compare on a declared region and endpoint, alongside a whole-model comparison and coverage. Report ties, incomparability and rank changes. | An omitted difficult region cannot win a comparison by shrinking the denominator. Report common-scope and input-specific coverage. |
+| Does confidence predict observed agreement? | Compare estimates and observations across a defined cohort. Measure calibration, ranking performance and uncertainty separately. | Reserve independent targets and report leakage risks. Repeated chains and random seeds from one target do not supply independent targets. |
+
+### Result and responsibilities
+
+The new scientific product would be **a versioned assessment**. Retain the
+candidate and reference identities, mappings, selected scope, metric
+definition, raw measurements, denominators, excluded positions with reasons,
+uncertainty, limitations and links to evidence. Give a new assessment its
+own identity when the reference or method changes. Keep the original
+prediction intact. A provider's reported confidence, a computed discrepancy
+and a decision to use a model answer three separate questions.
+
+- **MolSysMT** retains molecular systems, supported conversions, selection,
+  correspondence, general measurements and construction. It can expose a
+  scoped metric when the meaning, mapping and validity are known. It should
+  remain usable without importing the proposed component.
+- **ModelQualityMT** would consume public measurements and assess their
+  meaning across models and references. Provider readers could expose
+  the full set of outputs and project compatible structures to MolSysMT.
+  Start with one-way consumption of MolSysMT. Evaluate a separate shared
+  reader only if independent consumers need it. Avoid adding a mandatory
+  reverse dependency to expose a convenience conversion.
+- **BindingMT** supplies partner assignments and interface measurements.
+  **ProteinMT** and **PeptideMT** own sequence hypotheses and functional
+  endpoints. **LandscapeMT** owns ensemble populations and sampling
+  interpretation. Structural agreement alone establishes none of those claims.
+- **Sabueso** keeps external assertions, **Recorda** records actual
+  operations, and **MolSysViewer** could display assessments on mapped
+  structures. **Praxis** defines how a study uses the evidence. Retain the
+  study decision separately even when one candidate consistently ranks first.
+
+The component would also need its own validation evidence under the
+[MolSysSuite #144 discussion](https://git.uibcdf.org/MolI/MolSysSuite/issues/144).
+Each member remains responsible for validating its own operations. A suite
+release audit, general machine-learning infrastructure and a central
+prediction runner are outside the proposed remit.
+
+### Decision before admission
+
+Start with saved files and two distinct users. The first needs a local
+comparison of a monomer against more than one observation. The second
+needs a comparison of candidate complexes with participant mappings from
+BindingMT. Reopen both assessments without the predictor, change one
+assumption and recover both versions. Require a negative case with a wrong
+copy map and a case with no experimental reference. The latter may support
+internal checks and agreement only. A future independently validated
+estimator would have to identify its estimates explicitly.
+
+Proceed as a scientific member if both cases need a common, independently
+testable assessment beyond raw measurements. If the only common output
+is a converted molecular system, retain the existing form route. If the
+only common work is file verification, prefer the smaller support-library
+option. Keep any claim of calibrated accuracy pending independent evaluation.
 
 ## Check the installation boundary separately
 

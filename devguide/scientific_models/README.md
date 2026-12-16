@@ -18,6 +18,7 @@ license or membership approval.
 | Which implementations, environments, data transfers and result formats matter? | [Execution and evidence](execution.md) |
 | How do AtomWorks, Foundry and Chaperone compare with MolI? | [Architecture review, controls and dependency audit](architecture_review.md) |
 | Should prediction results have a shared component? | [Three ownership options and the TcTIM comparison](architecture_review.md#does-prediction-output-need-its-own-component) |
+| What science could a model assessment component own? | [Proposed responsibilities and first acceptance cases](architecture_review.md#scientific-role-for-model-assessment) and [sensitivity to the experimental reference](structure.md#tctim-reference-sensitivity) |
 | Can we reopen a scientific result in another process and verify the original atoms and source? | [Reproducible 1VII comparison across four components](continuity.md) |
 | Can MolI carry a result through to a reproducible project decision? | [Platform review and remaining gaps](platform_review.md) |
 | How would ProteinMT, ProteinDesignMT and DesignMT divide the work? | [Names and scope under discussion](ownership.md#three-ways-to-organise-design) |

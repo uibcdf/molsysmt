@@ -24,6 +24,143 @@ That file was untracked at review. The published
 modelling from traceable templates. A deposited model can be an input to a
 method without establishing a live predictor in Praxis.
 
+## TcTIM reference sensitivity
+
+**Offline comparison, 15 December 2026.** How much can a local agreement
+score change when the same deposited model is compared with two observed
+copies? This is a test of the [proposed assessment responsibility](architecture_review.md#scientific-role-for-model-assessment).
+It uses the [TcTIM prediction files](architecture_review.md#what-survives-projection)
+and the bundled [1TCD](../../molsysmt/data/pdb/1tcd.pdb) from the
+[Protein Data Bank](https://www.rcsb.org/structure/1TCD). No inference ran.
+
+The predicted chain contains 251 positions. Both 1TCD DBREF rows map
+positions 3–251 to P52270. Chain A has observed alpha carbons at 4–251,
+chain B at 3–251. All corresponding residue names agree. The comparison
+uses the same 248 positions in both copies and leaves three target positions
+outside the shared assessment. The mean reported pLDDT across those 248
+positions is 97.68 on the 0–100 scale. This differs from the source's
+whole-chain mean because the covered positions changed.
+
+For each position use the fraction of local Cα distance differences below
+0.5, 1, 2 and 4 Å, averaged over the four tolerances and all other selected
+positions closer than 15 Å in the reference. Use strict inequalities and
+scale by 100. This is a restricted Cα comparison following the
+[distance test](https://github.com/google-deepmind/alphafold/blob/main/alphafold/model/lddt.py).
+It omits side chains, other chains and physical plausibility corrections.
+The means below give each position equal weight. Pair counts are unordered.
+
+| Reference scope | Pairs | Mean local agreement | Positions changing by more than 5 points between A and B |
+| --- | ---: | ---: | ---: |
+| A, own neighbours | 6,612 | 99.58 | 30 of 248 across the two neighbourhoods |
+| B, own neighbours | 6,548 | 96.77 | Same comparison |
+| A, common neighbours | 6,442 | 99.56 | 28 of 248 with the same pairs |
+| B, common neighbours | 6,442 | 97.04 | Same comparison |
+
+The five-point difference describes the spread in this exercise. It has
+no admission meaning. Holding the neighbours fixed checks whether the
+change is explained solely by a different denominator. Even on identical
+pairs, 28 local comparisons differ by more than five points. Reporting
+only the better reference would hide that uncertainty.
+
+These copies share one experiment. The observed differences could reflect
+different conformations, experimental modelling, or limitations of the
+prediction. This exercise cannot distinguish them, determine training
+overlap, or establish calibration. Even the restricted Cα score depends on
+the selected positions. Do not interpret it as measured pLDDT or estimate
+a predictor's general accuracy from these two copies.
+
+<details>
+<summary>Reproduce the comparison from the pinned files</summary>
+
+The check used Linux, Python 3.14.10, NumPy 2.5.5, MolSysMT checkout
+`185397828` and the Sabueso confidence reader at `8cc326d0`. The editable
+package version strings differed from the checkout revisions. The imported
+MolSysMT Rust extension had SHA-256
+`0a0d24ae5f1c15c47eae91b22a089ff2f2f5f25a66762825437786f6e3e4a78a`.
+Point `SAMPLE` at the Sabueso shared dataset
+`validation/prediction-confidence-164-20261211`. The files are read locally.
+See the [dataset receipt](https://git.uibcdf.org/MolI/sabueso/src/commit/8cc326d07cc713e67739223aa19ea3027d3b23b0/devguide/evidence/prediction_confidence_receiving_20261211.md)
+for version and source credits to Google DeepMind and EMBL-EBI.
+
+```python
+import os
+from hashlib import sha256
+from pathlib import Path
+
+import molsysmt as msm
+import numpy as np
+import sabueso as sab
+
+root = Path(os.environ["SAMPLE"])
+cif = root / "AF-P52270-F1-model_v6.cif"
+pdb = Path(msm.systems["TcTIM"]["1tcd.pdb"])
+digest = "5f33a9bc769eed6f07d4e775431d714137fbc7f5a0d1bfcf1609c79683d66c41"
+assert sha256(cif.read_bytes()).hexdigest() == digest
+assert sha256(pdb.read_bytes()).hexdigest() == "6a67597ad4d07d36fad72c7059a80b2297dc1218291b06261cae1f072e3c204d"
+tile = sab.get_prediction_confidence({
+    "provider": "AlphaFold DB", "model_id": "AF-P52270-F1",
+    "version": 6, "accession": "P52270",
+    "artifacts": {"coordinates": {"path": cif, "sha256": digest}},
+})
+model, crystal = [
+    msm.convert(str(p), to_form="molsysmt.MolSys", get_missing_bonds=False)
+    for p in (cif, pdb)
+]
+
+def axis(system, chain):
+    atoms = msm.select(system, selection=f'atom_name=="CA" and chain_id=="{chain}"')
+    data = msm.get(system, element="atom", selection=atoms, group_id=True,
+                   group_name=True, output_type="dictionary")
+    rows = zip(data["group_id"], atoms, data["group_name"], strict=True)
+    index = {int(label): (atom, name) for label, atom, name in rows}
+    assert len(index) == len(atoms)
+    return index
+
+axes = [axis(model, "A"), axis(crystal, "A"), axis(crystal, "B")]
+for index, start in zip(axes, (1, 4, 3), strict=True):
+    assert sorted(index) == list(range(start, 252))
+    assert all(index[p][1] == axes[0][p][1] for p in index)
+positions = sorted(set.intersection(*map(set, axes)))
+scores = tile.plddt("A")["items"]
+assert [x["reference_position"] for x in scores] == list(range(1, 252))
+print(np.mean([scores[p-1]["value"] for p in positions]))
+
+def distances(system, index):
+    selected = [index[p][0] for p in positions]
+    d = msm.structure.get_distances(system, selection=selected,
+                                    structure_indices=0, pbc=False)
+    return msm.pyunitwizard.get_value(d, to_unit="angstrom")[0]
+
+pred, a, b = [distances(m, index) for m, index in
+              zip((model, crystal, crystal), axes, strict=True)]
+def local(reference, mask):
+    count = mask.sum(axis=1)
+    assert (count > 0).all()
+    errors = abs(pred - reference)
+    hits = sum(((errors < t) & mask).sum(axis=1) for t in (0.5, 1, 2, 4))
+    return 25 * hits / count
+
+other = ~np.eye(len(positions), dtype=bool)
+ma, mb = other & (a < 15), other & (b < 15)
+assert (local(pred, other & (pred < 15)) == 100).all()
+for left, right in ((ma, mb), (ma & mb, ma & mb)):
+    x, y = local(a, left), local(b, right)
+    print(left.sum() // 2, right.sum() // 2, x.mean(), y.mean(),
+          np.count_nonzero(abs(x-y) > 5))
+```
+
+This mapping uses the checked numbering and identities of these exact
+files. A new target needs an independent correspondence check. In a
+separate control, the distance matrices agreed with direct Euclidean
+distances to within 3 × 10⁻¹⁴ Å. A scalar loop reproduced every local score.
+Self-comparison gave 100 at every position. Deliberately reversing the
+predicted axis without changing the correspondence reduced mean agreement
+against A to 26.66. Score magnitude alone cannot validate a mapping.
+The check is an analysis of saved inputs. It did not capture a prediction
+operation in Recorda.
+
+</details>
+
 ## Priority comparisons
 
 ### Boltz-2
