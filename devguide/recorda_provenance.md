@@ -257,7 +257,12 @@ When `convert` builds an OpenMM model with a separate mechanics input,
 carrier index and the origin of each request. Check the resulting forces
 and constraints separately. On conversion to a parameter dictionary,
 inspect `mechanics_projection.omitted_reports` on the conversion path
-for discarded assignment evidence. For a recorded bulk edit use
+for discarded assignment evidence. The same conversion leg records
+`format_version`, the retained `n_parameter_sets` and
+`omitted_parameter_sets`. A typed transfer records version `1.0` in
+both directions. Keep arrays and per-set evidence in the transported
+domain. The [reopening test](../tests/form/molsysmt_MolecularMechanicsDict/test_versioned.py)
+checks these bounded fields in the journal. For a recorded bulk edit use
 `MolecularMechanics.set_parameters`. Ordinary `msm.set` has no separate
 capture boundary for these fields.
 

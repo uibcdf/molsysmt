@@ -173,6 +173,12 @@ collections are forbidden. The binding map is a complete permutation
 of the declared atom axis. All saved tables share that axis. Quantities
 use the same typed records as working values.
 
+The [typed dictionary](forms_and_conversions.md#mechanical-parameters-and-complementary-forms)
+uses the same snapshot codec. Its version 1 always includes the list.
+Writing an empty list to H5MSM omits that key and uses mechanical layer
+schema 1. A nonempty list requires layer schema 2. The dictionary version
+does not determine the file version.
+
 Readers validate the payload and binding digest independently of the
 current chemical graph. Retrieval on the parent checks the graph.
 Schema 1 readers cannot decode schema 2. Requesting 0.6 with saved

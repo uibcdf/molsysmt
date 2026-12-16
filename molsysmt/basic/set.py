@@ -115,7 +115,9 @@ def set(
     atom_ff_type labels or explicit partial-charge vectors. Values follow the
     selected atom order. A subset requires an existing mechanical atom axis;
     invalid lengths fail before mutation. Manual replacement clears the named
-    provenance of the replaced mechanical attribute.
+    provenance of the replaced mechanical attribute. On a versioned
+    MolecularMechanicsDict each edit validates the payload before replacing
+    the working field. Saved parameter sets retain their original values.
 
     On a native MolSys, ``atom_ff_type`` writes its MolecularMechanics domain.
     A first subset assignment allocates the complete system atom axis, leaving

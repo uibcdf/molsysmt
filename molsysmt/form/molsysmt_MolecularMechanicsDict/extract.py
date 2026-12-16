@@ -55,6 +55,21 @@ def extract(
             message=f"Form {form!r} does not contain structures to extract.",
         )
 
+    from molsysmt.native.molecular_mechanics_dict import (
+        MolecularMechanicsDict,
+        _encode_mechanics,
+    )
+
+    if isinstance(item, MolecularMechanicsDict):
+        from .to_molsysmt_MolecularMechanics import to_molsysmt_MolecularMechanics
+
+        selected = to_molsysmt_MolecularMechanics(
+            item, atom_indices=atom_indices, skip_digestion=True
+        )
+        if is_all(atom_indices) and not copy_if_all:
+            return item
+        return _encode_mechanics(selected)
+
     size = atom_count(item)
     if is_all(atom_indices):
         return deepcopy(item) if copy_if_all else item

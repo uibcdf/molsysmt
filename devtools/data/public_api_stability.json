@@ -105,7 +105,9 @@
   },
   "signature_waivers": {
     "molsysmt/form/molsysmt_MolecularMechanics/to_molsysmt_MolecularMechanics.py:to_molsysmt_MolecularMechanics": "MolI/molsysmt#762 adds optional keyword-only atom_indices to honor selections. Existing positional arguments and the full-copy default are unchanged. Guarded by tests/form/molsysmt_MolecularMechanics/test_mechanics_conversions.py.",
-    "molsysmt/form/molsysmt_MolecularMechanicsDict/to_molsysmt_MolecularMechanicsDict.py:to_molsysmt_MolecularMechanicsDict": "MolI/molsysmt#762 adds optional keyword-only atom_indices to honor selections. Existing positional arguments and the full-copy default are unchanged. Guarded by tests/form/molsysmt_MolecularMechanics/test_mechanics_conversions.py.",
+    "molsysmt/form/molsysmt_MolSys/to_molsysmt_MolecularMechanicsDict.py:to_molsysmt_MolecularMechanicsDict": "MolI/molsysmt#762 adds optional keyword-only format_version while preserving positional arguments and the default flat projection. Guarded by tests/form/molsysmt_MolecularMechanicsDict/test_versioned.py and tests/form/molsysmt_MolecularMechanics/test_mechanics_conversions.py.",
+    "molsysmt/form/molsysmt_MolecularMechanics/to_molsysmt_MolecularMechanicsDict.py:to_molsysmt_MolecularMechanicsDict": "MolI/molsysmt#762 adds optional keyword-only format_version while preserving positional arguments and the default flat projection. Guarded by tests/form/molsysmt_MolecularMechanicsDict/test_versioned.py and tests/form/molsysmt_MolecularMechanics/test_mechanics_conversions.py.",
+    "molsysmt/form/molsysmt_MolecularMechanicsDict/to_molsysmt_MolecularMechanicsDict.py:to_molsysmt_MolecularMechanicsDict": "MolI/molsysmt#762 adds optional keyword-only atom_indices and format_version while preserving the original positional arguments and the full-copy default. Guarded by tests/form/molsysmt_MolecularMechanicsDict/test_versioned.py and tests/form/molsysmt_MolecularMechanics/test_mechanics_conversions.py.",
     "molsysmt/molecular_mechanics/import_amber_model.py:import_amber_model": "MolI/molsysmt#751 and #752 add keyword-only return_recorda=False for the mapped source. The original calling convention and ACE model schema are tested in tests/molecular_mechanics/test_import_amber_model.py.",
     "molsysmt/molecular_mechanics/compare_amber_parameter_inheritance.py:compare_amber_parameter_inheritance": "MolI/molsysmt#751 and #752 add keyword-only return_recorda=False to retain positive and negative inheritance outcomes. The original calling convention and ordinary report are tested in tests/molecular_mechanics/test_import_amber_model.py.",
     "molsysmt/form/openff_Topology/to_openmm_Topology.py:to_openmm_Topology": "MolI/molsysmt#29 adds keyword-only atom_indices='all' so convert forwards the atom selection. Preserve the positional skip_digestion slot and full inventory by default. Guarded by tests/form/openff_Topology/test_chemical_contract.py.",
@@ -723,6 +725,13 @@
       "owner": "native",
       "documentation": "docs/content/user/foundations/native_world/classes/molsysmt_ChemicalStatesDict.md",
       "contract_tests": "tests/form/molsysmt_ChemicalStatesDict/test_queries.py"
+    },
+    "molsysmt.MolecularMechanicsDict": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "native",
+      "documentation": "docs/content/user/foundations/native_world/classes/molsysmt_MolecularMechanicsDict.md",
+      "contract_tests": "tests/form/molsysmt_MolecularMechanicsDict/test_versioned.py"
     },
     "molsysmt.Interactions": {
       "stability": "experimental",

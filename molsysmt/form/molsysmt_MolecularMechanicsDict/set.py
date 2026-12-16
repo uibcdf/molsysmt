@@ -1,5 +1,6 @@
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.mechanics_parameters import assign_vector as _assign_vector
+
+from ._access import assign as _assign
 
 ###### Set
 
@@ -30,7 +31,7 @@ def set_formal_charge_to_atom(
 
     .. versionadded:: 1.0.0
     """
-    _assign_vector(item, "formal_charge", atom_indices, value)
+    _assign(item, "formal_charge", value, atom_indices)
 
 
 @arg_digest(form="molsysmt.MolecularMechanicsDict")
@@ -53,7 +54,7 @@ def set_partial_charge_to_atom(
 
     .. versionadded:: 1.0.0
     """
-    _assign_vector(item, "partial_charge", atom_indices, value)
+    _assign(item, "partial_charge", value, atom_indices)
 
 
 @arg_digest(form="molsysmt.MolecularMechanicsDict")
@@ -76,7 +77,7 @@ def set_atom_ff_type_to_atom(
 
     .. versionadded:: 1.0.0
     """
-    _assign_vector(item, "atom_ff_type", atom_indices, value)
+    _assign(item, "atom_ff_type", value, atom_indices)
 
 
 ###
@@ -102,7 +103,7 @@ def set_forcefield_to_system(item, value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    item["forcefield"] = value
+    _assign(item, "forcefield", value)
 
     pass
 
@@ -123,7 +124,7 @@ def set_non_bonded_method_to_system(item, value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    item["non_bonded_method"] = value
+    _assign(item, "non_bonded_method", value)
 
     pass
 
@@ -144,7 +145,7 @@ def set_cutoff_distance_to_system(item, value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    item["cutoff_distance"] = value
+    _assign(item, "cutoff_distance", value)
 
     pass
 
@@ -165,7 +166,7 @@ def set_switch_distance_to_system(item, value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    item["switch_distance"] = value
+    _assign(item, "switch_distance", value)
 
     pass
 
@@ -186,7 +187,7 @@ def set_dispersion_correction_to_system(item, value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    item["dispersion_correction"] = value
+    _assign(item, "dispersion_correction", value)
 
     pass
 
@@ -207,7 +208,7 @@ def set_ewald_error_tolerance_to_system(item, value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    item["ewald_error_tolerance"] = value
+    _assign(item, "ewald_error_tolerance", value)
 
     pass
 
@@ -228,7 +229,7 @@ def set_hydrogen_mass_to_system(item, value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    item["hydrogen_mass"] = value
+    _assign(item, "hydrogen_mass", value)
 
     pass
 
@@ -249,7 +250,7 @@ def set_constraints_to_system(item, value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    item["constraints"] = value
+    _assign(item, "constraints", value)
 
     pass
 
@@ -270,7 +271,7 @@ def set_flexible_constraints_to_system(item, value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    item["flexible_constraints"] = value
+    _assign(item, "flexible_constraints", value)
 
     pass
 
@@ -291,7 +292,7 @@ def set_water_model_to_system(item, value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    item["water_model"] = value
+    _assign(item, "water_model", value)
 
     pass
 
@@ -312,7 +313,7 @@ def set_rigid_water_to_system(item, value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    item["rigid_water"] = value
+    _assign(item, "rigid_water", value)
 
     pass
 
@@ -333,7 +334,7 @@ def set_implicit_solvent_to_system(item, value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    item["implicit_solvent"] = value
+    _assign(item, "implicit_solvent", value)
 
     pass
 
@@ -354,7 +355,7 @@ def set_solute_dielectric_to_system(item, value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    item["solute_dielectric"] = value
+    _assign(item, "solute_dielectric", value)
 
     pass
 
@@ -375,7 +376,7 @@ def set_solvent_dielectric_to_system(item, value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    item["solvent_dielectric"] = value
+    _assign(item, "solvent_dielectric", value)
 
     pass
 
@@ -396,7 +397,7 @@ def set_salt_concentration_to_system(item, value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    item["salt_concentration"] = value
+    _assign(item, "salt_concentration", value)
 
     pass
 
@@ -417,6 +418,6 @@ def set_kappa_to_system(item, value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    item["kappa"] = value
+    _assign(item, "kappa", value)
 
     pass

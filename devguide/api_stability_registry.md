@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 207 |
+| experimental | 208 |
 | outside-contract | 13 |
 | deprecated lifecycle | 0 |
 
@@ -41,6 +41,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.MemoryBudgetExceededError` | outside-contract | active | 1.0.0 |
 | `molsysmt.MolSysBuilder` | stable | active | pre-1.0 |
 | `molsysmt.MolSysDict` | stable | active | pre-1.0 |
+| `molsysmt.MolecularMechanicsDict` | experimental | active | pre-1.0 |
 | `molsysmt.MolecularSystemNeededError` | stable | active | pre-1.0 |
 | `molsysmt.MolecularSystemVerificationError` | stable | active | pre-1.0 |
 | `molsysmt.MolecularSystemsNeededError` | stable | active | pre-1.0 |

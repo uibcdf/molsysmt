@@ -6,7 +6,7 @@ from molsysmt._private.smonitor import ArgumentError
 def digest_mechanics_n_atoms(mechanics_n_atoms, caller=None):
     if mechanics_n_atoms is None:
         return None
-    from molsysmt._private.h5msm_storage.mechanics import _atom_count
+    from molsysmt._private.mechanics_payload import _atom_count
 
     try:
         return _atom_count(mechanics_n_atoms)

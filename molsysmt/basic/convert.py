@@ -1205,6 +1205,11 @@ def convert(
       adapter limitation.
     - Ordinary conversions do not construct a preflight report. This keeps the
       reporting layer opt-in when neither `strict` nor `return_report` is used.
+    - Converting native mechanics to ``molsysmt.MolecularMechanicsDict``
+      projects working values to a plain dictionary by default. Use
+      ``format_version="1.0"`` to preserve typed columns, named assignments
+      and saved parameter sets. Converting a dictionary to the same form
+      retains its representation unless an upgrade is requested.
     - Converting to ``file:h5msm`` writes H5MSM 1.0 by default and preserves
       stored mechanics without recalculating or rebinding assignments.
       Explicit ``format_version="0.5"`` selects the mechanics-free schema;

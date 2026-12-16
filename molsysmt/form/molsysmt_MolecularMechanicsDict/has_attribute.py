@@ -34,7 +34,9 @@ def has_attribute(
     if not attributes[attribute] or include_none:
         return attributes[attribute]
     if attribute in {"atom_index", "n_atoms"}:
-        from molsysmt._private.mechanics_parameters import atom_count
+        from ._access import size
 
-        return atom_count(molecular_system) is not None
-    return molecular_system.get(attribute) is not None
+        return size(molecular_system) is not None
+    from ._access import read
+
+    return read(molecular_system, attribute) is not None

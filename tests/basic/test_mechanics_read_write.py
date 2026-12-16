@@ -19,10 +19,16 @@ def _source(form):
         return MolSys(n_atoms=3)
     if form == "native":
         return MolecularMechanics()
+    if form == "typed":
+        return msm.convert(
+            MolecularMechanics(),
+            to_form="molsysmt.MolecularMechanicsDict",
+            format_version="1.0",
+        )
     return {"forcefield": None}
 
 
-@pytest.mark.parametrize("form", ["parent", "native", "dict"])
+@pytest.mark.parametrize("form", ["parent", "native", "dict", "typed"])
 @pytest.mark.parametrize("name,value", (SETTINGS | VECTORS).items())
 def test_read_back_each_editable_field(form, name, value):
     source = _source(form)
@@ -39,7 +45,7 @@ def test_read_back_each_editable_field(form, name, value):
         assert msm.get(source, **{name: True}) is None
 
 
-@pytest.mark.parametrize("form", ["parent", "native", "dict"])
+@pytest.mark.parametrize("form", ["parent", "native", "dict", "typed"])
 def test_partial_edit_uses_explicit_positions_and_validates_dimensions(form):
     source = _source(form)
     msm.set(source, partial_charge=[0, 0, 0])
@@ -55,7 +61,7 @@ def test_partial_edit_uses_explicit_positions_and_validates_dimensions(form):
     )
 
 
-@pytest.mark.parametrize("form", ["native", "dict"])
+@pytest.mark.parametrize("form", ["native", "dict", "typed"])
 def test_mechanics_formal_charge_requires_an_axis_before_a_partial_edit(form):
     source = _source(form)
     with pytest.raises(msm.ArgumentError, match="atom axis"):

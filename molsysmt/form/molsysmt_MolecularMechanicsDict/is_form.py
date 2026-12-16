@@ -17,14 +17,11 @@ def is_form(item):
     .. versionadded:: 1.0.0
     """
 
-    output = False
+    from molsysmt.native.molecular_mechanics_dict import (
+        MolecularMechanicsDict,
+        molecular_mechanics_parameters,
+    )
 
-    if type(item) is dict:
-        from molsysmt.native.molecular_mechanics_dict import (
-            molecular_mechanics_parameters,
-        )
-
-        keys = set(item.keys())
-        output = keys <= molecular_mechanics_parameters
-
-    return output
+    return isinstance(item, MolecularMechanicsDict) or (
+        type(item) is dict and item.keys() <= molecular_mechanics_parameters
+    )

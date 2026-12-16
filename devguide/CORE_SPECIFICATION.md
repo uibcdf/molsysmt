@@ -116,6 +116,11 @@ set belongs to one complete ordered atom inventory. Its index is local
 to the collection. `n_parameter_sets` includes stale entries. Saving
 and retrieving leave the working fields unchanged. Neither changes the
 chemical reference or the state associated with any structure.
+The versioned `MolecularMechanicsDict` carries this same mechanical
+domain including its bindings. A stored formal-charge vector in a
+binding records the source at capture. Only `ChemicalStates` owns
+the current chemical assignment. The flat dictionary exports working
+values alone.
 See the [binding contract](development_plan_0_24_0.md#native-mechanics-interoperation).
 
 ---

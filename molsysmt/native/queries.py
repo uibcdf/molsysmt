@@ -228,6 +228,7 @@ class _NativeProvider:
         from molsysmt.native import (
             ChemicalStates,
             ChemicalStatesDict,
+            MolecularMechanicsDict,
             MolSys,
             MolSysBuilder,
             Structures,
@@ -240,6 +241,7 @@ class _NativeProvider:
             Structures,
             ChemicalStates,
             ChemicalStatesDict,
+            MolecularMechanicsDict,
             MolSysBuilder,
             Interactions,
         ):

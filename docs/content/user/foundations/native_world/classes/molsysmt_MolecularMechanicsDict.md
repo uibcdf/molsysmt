@@ -1,12 +1,56 @@
 (user-foundations-native-world-classes-molsysmt-molecularmechanicsdict)=
 # MolecularMechanicsDict
 
-`molsysmt.MolecularMechanicsDict` is a registered form represented by a plain
-Python dictionary of mechanical parameters. It is not a wrapper class. Values
-can include NumPy arrays and quantities, so the dictionary is not necessarily
-JSON serializable.
+The registered form `molsysmt.MolecularMechanicsDict` accepts two representations.
+Use a plain Python dictionary for individual settings and working values.
+Request `format_version="1.0"` to carry the complete native mechanics collection
+in an experimental `msm.MolecularMechanicsDict` wrapper. Both representations
+can contain arrays and quantities. Use H5MSM for file storage.
 
-## Declarative Schema
+## Preserving a collection
+
+Start from the mechanical domain when you want to check the transfer with
+`strict=True`. Converting the entire parent can also report the loss of
+its topology, chemistry or analyses.
+
+```python
+import molsysmt as msm
+from molsysmt.native import MolSys
+
+source = MolSys(n_atoms=2)
+msm.set(source, formal_charge=[0, 0], partial_charge=[0.1, -0.1])
+first = source.save_mechanical_parameters()
+msm.set(source, partial_charge=[0.2, -0.2])
+second = source.save_mechanical_parameters()
+
+payload = msm.convert(source.molecular_mechanics,
+                      to_form="molsysmt.MolecularMechanicsDict",
+                      format_version="1.0", strict=True)
+assert payload.get(n_parameter_sets=True) == 2
+msm.set(payload, partial_charge=[0.0, 0.0])
+recipient = MolSys(n_atoms=2)
+msm.set(recipient, formal_charge=[0, 0])
+combined = msm.convert([recipient, payload])
+assert list(msm.get(combined, partial_charge=True)) == [0.0, 0.0]
+assert list(combined.get_mechanical_parameters(first).partial_charge) == [0.1, -0.1]
+assert list(combined.get_mechanical_parameters(second).partial_charge) == [0.2, -0.2]
+```
+
+`payload.to_dict()` copies the typed data, including units, column dtypes,
+missing-value codes, named assignment reports and the original bindings.
+Rewrap that data with `msm.MolecularMechanicsDict(data)`. Convert the wrapper
+to `molsysmt.MolecularMechanics` to validate and restore the native domain.
+Retrieve a set on its parent to check its chemistry. A saved set can be stale
+even when the payload is internally consistent.
+
+A full dictionary-to-dictionary conversion preserves the representation.
+A flat input can be upgraded if its values satisfy the native schema.
+This cannot recover previously omitted reports. To flatten a typed collection,
+convert it to `molsysmt.MolecularMechanics` first and inspect the loss report
+when exporting the flat form. Use `msm.permute_atoms` on the parent to
+transport saved sets to a new atom order.
+
+## Flat dictionary fields
 
 Keys are drawn from the parameter registry; values can be absent or `None`.
 Per-atom parameter arrays share one atom-index axis.
@@ -49,7 +93,7 @@ Standalone vector selections preserve order and repetitions. For a
 `MolSys` with topology, selection retains inventory order and each atom
 once. Project a named assignment through its parent so the chemical
 context and map remain available. Request `return_report=True` to see
-which reports the dictionary omits or `strict=True` to reject that loss.
+which reports a flat dictionary omits or `strict=True` to reject that loss.
 
 Pass a dictionary of settings to `mechanics.set_parameters(**parameters)`
 on a {ref}`native container <user-foundations-native-world-classes-molsysmt-molecularmechanics>`.
@@ -58,11 +102,12 @@ values and requires a single text label for each model. A list of XML
 filenames can be copied in a dictionary but cannot serve as that label.
 Omit a key to keep its previous value. Applying a full `to_dict()` projection
 also applies its `None` values and replaces any included atom assignments.
-Keep a copy of the native domain when the original assignment reports matter.
+Keep the native domain or a versioned payload when assignment reports matter.
 
 ## Independent Copies
 
-Python `parameters.copy()` and `copy.copy(parameters)` retain references to
+For the typed wrapper, `copy()`, `copy.copy` and `msm.copy` detach the payload.
+For a plain dictionary, `parameters.copy()` and `copy.copy(parameters)` retain references to
 nested values, as for any plain dictionary. Use `msm.copy(parameters)` or
 `copy.deepcopy(parameters)` for independent nested lists, arrays and quantities:
 

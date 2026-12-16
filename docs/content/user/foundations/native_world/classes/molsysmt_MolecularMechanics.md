@@ -15,7 +15,8 @@ See {ref}`user-tools-form-h5msm-10` for the versioned storage contract.
 Use `molsysmt.native.MolecularMechanics` to share settings and atom-aligned
 assignments across operations. The corresponding
 {ref}`dictionary form <user-foundations-native-world-classes-molsysmt-molecularmechanicsdict>`
-projects the parameter values. A prepared engine model also needs its
+exports working values by default. Select `format_version="1.0"` to keep
+the assignment reports and saved parameter sets. A prepared engine model also needs its
 particle map, actual force terms, constraints and construction evidence.
 Keep those with the engine model. Two models can use the same atoms
 and different effective parameters.
@@ -96,7 +97,9 @@ verified sets. Subsetting the inventory or merging systems drops the
 complete sets with a warning. Save the original system first.
 
 Use {ref}`user-tools-form-h5msm-10` for persistent sets. The flat
-dictionary projection carries only the working values. The
+dictionary projection carries only the working values. For an in-memory
+round trip follow [Preserving a collection](molsysmt_MolecularMechanicsDict.md#preserving-a-collection).
+The
 [worked example](../../../cookbook/delivering_coordinates.md#checking-a-saved-model-after-a-chemical-edit)
 shows how to inspect a stale set and its Recorda evidence.
 

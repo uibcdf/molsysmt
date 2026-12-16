@@ -142,6 +142,10 @@ from molsysmt.native import MolSys
 source = MolSys(n_atoms=3)
 msm.set(source, formal_charge=[0, 1, -1], partial_charge=[0.0, 0.25, -0.25])
 index = source.save_mechanical_parameters()
+payload = msm.convert(source.molecular_mechanics,
+                      to_form="molsysmt.MolecularMechanicsDict",
+                      format_version="1.0", strict=True)
+source.molecular_mechanics = msm.convert(payload, to_form="molsysmt.MolecularMechanics")
 msm.set(source, formal_charge=[0, -1, 1])
 (parameters, report), operation = source.get_mechanical_parameters(
     index, return_report=True, return_recorda=True

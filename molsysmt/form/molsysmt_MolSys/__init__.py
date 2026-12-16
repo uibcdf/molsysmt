@@ -79,6 +79,7 @@ _convert_to = {
 }
 
 _conversion_opt_kwargs = {
+    "molsysmt.MolecularMechanicsDict": ["format_version"],
     "file:sdf": ["ctfile_version", "stereo_engine"],
     "file:pdbqt": [
         "typing_scheme",

@@ -1339,6 +1339,53 @@ def _engine_topology_issues(item, source, selection, syntax, state_index):
             )
 
 
+def _audit_mechanics_transfer(source, target_form, selection, syntax, options):
+    from molsysmt._private.variables import is_all
+    from molsysmt.native import MolecularMechanicsDict, MolSys
+
+    mechanics = source.molecular_mechanics if isinstance(source, MolSys) else source
+    flat = (
+        target_form == "molsysmt.MolecularMechanicsDict"
+        and (options or {}).get("format_version") is None
+        and not isinstance(source, MolecularMechanicsDict)
+    )
+    if isinstance(mechanics, MolecularMechanicsDict):
+        from molsysmt.native.molecular_mechanics_dict import _header
+
+        count = _header(mechanics)
+        saved = len(mechanics.data["parameter_sets"])
+    else:
+        saved = getattr(mechanics, "n_parameter_sets", 0)
+        count = mechanics._atom_count() if saved else None
+    if saved and not flat and not is_all(selection):
+        from molsysmt.basic import select
+
+        selected = list(
+            select(source, selection=selection, syntax=syntax, skip_digestion=True)
+        )
+        if isinstance(source, MolSys) and source.topology is not None:
+            selected.sort()
+        subset = selected != list(range(count))
+    else:
+        subset = False
+    if saved and (flat or subset):
+        yield ConversionIssue(
+            attribute="parameter_sets",
+            scope="molecular_mechanics",
+            reason="The flat dictionary carries working values only."
+            if flat
+            else "Saved sets require the full ordered atom domain.",
+        )
+    if flat:
+        for field in ("partial_charge_assignment", "atom_type_assignment"):
+            if getattr(mechanics, field, None) is not None:
+                yield ConversionIssue(
+                    attribute=field,
+                    scope="molecular_mechanics",
+                    reason="The parameter dictionary omits the named assignment report.",
+                )
+
+
 def build_conversion_report(
     molecular_system,
     from_form,
@@ -1780,32 +1827,19 @@ def build_conversion_report(
                 )
     same_form = source_form == target_form
     audited_scopes = get_conversion_audit_scopes(source_form, target_form)
-    if target_form == "molsysmt.MolecularMechanicsDict" and source_form in {
+    if target_form in {
+        "molsysmt.MolecularMechanicsDict",
+        "molsysmt.MolecularMechanics",
+    } and source_form in {
         "molsysmt.MolSys",
         "molsysmt.MolecularMechanics",
+        "molsysmt.MolecularMechanicsDict",
     }:
-        mechanics = (
-            source_item.molecular_mechanics
-            if source_form == "molsysmt.MolSys"
-            else source_item
-        )
-        if getattr(mechanics, "n_parameter_sets", 0):
-            issues.append(
-                ConversionIssue(
-                    attribute="parameter_sets",
-                    scope="molecular_mechanics",
-                    reason="The flat dictionary carries working values only.",
-                )
+        issues.extend(
+            _audit_mechanics_transfer(
+                source_item, target_form, selection, syntax, converter_options
             )
-        for field in ("partial_charge_assignment", "atom_type_assignment"):
-            if getattr(mechanics, field, None) is not None:
-                issues.append(
-                    ConversionIssue(
-                        attribute=field,
-                        scope="molecular_mechanics",
-                        reason="The parameter dictionary omits the named assignment report.",
-                    )
-                )
+        )
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, "molecular_mechanics")))
     if (
         source_form == "openff.Topology"

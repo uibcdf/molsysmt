@@ -86,6 +86,17 @@ with TemporaryDirectory() as directory:
     parameters, report = restored.get_mechanical_parameters(index, return_report=True)
     assert report["status"] == "matched"
     assert list(msm.get(parameters, partial_charge=True)) == [0.1, -0.1]
+
+    payload = msm.convert(restored.molecular_mechanics,
+                          to_form="molsysmt.MolecularMechanicsDict",
+                          format_version="1.0", strict=True)
+    layer = Path(directory) / "mechanics.h5msm"
+    msm.convert(payload, to_form=layer)
+    recovered = msm.convert(layer, to_form="molsysmt.MolecularMechanicsDict",
+                            format_version="1.0")
+    assert recovered.get(n_parameter_sets=True) == 1
+    binding = recovered.data["parameter_sets"][index]["binding"]
+    assert binding["binding_sha256"] == report["binding_sha256"]
 ```
 
 Files with saved sets require mechanical layer schema 2 in H5MSM 1.0.

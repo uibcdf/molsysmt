@@ -1812,7 +1812,7 @@ not use the chunk executor or configure.max_ram_usage preflight.
 H5MSM 0.5 and MolSysDict 0.2 refuse stored mechanics, including reports
 without parameter values, present-empty tables/reports and unknown extensions.
 One native presence helper inspects stored references without copying or scanning
-per-atom values; the parameter projection cannot prove absence. The parameter-only
+per-atom values. The parameter projection cannot prove absence. The flat
 MolecularMechanicsDict omits complete named reports. Native pickle does not
 replace a client's explicitly required H5MSM round trip or accept its entire
 workflow. Public H5MSM writers now default to 1.0 and preserve the supported
@@ -1824,7 +1824,7 @@ remain under uibcdf/molsysmt#256 and #334. See the
 
 ## Mechanical parameters and complementary forms
 
-`n_parameter_sets` counts the saved sets on native objects and modular
+`n_parameter_sets` counts the saved sets on native objects, typed dictionaries and modular
 H5MSM with a mechanical layer. A plain MolecularMechanicsDict contains
 working values only. Conversion reports identify omitted parameter sets
 and strict projection refuses them. A complete atom permutation transports
@@ -1832,11 +1832,33 @@ verified sets and composes maps. A proper subset or a merge changes the
 inventory and drops these sets with a warning. A stale set cannot be
 certified through a permutation. See the [mechanical layer](h5msm_format.md#saved-parameter-sets).
 
+Request `format_version="1.0"` when converting native mechanics to
+`molsysmt.MolecularMechanicsDict` to use the experimental wrapper. Its
+`data` mapping has schema `molsysmt.molecular_mechanics_dict`, integer
+version `1`, `n_atoms`, `settings`, `atoms_ff`, `partial_charge_assignment`,
+`atom_type_assignment` and an ordered `parameter_sets` list. Each entry
+holds a binding and a snapshot without nested sets. The count is absent
+(`None`) only when neither atom rows nor saved sets define the axis.
+Physical settings retain quantities. Atom columns declare units, dtype,
+values and null codes. Keep the wrapper around the data for form discovery.
+Conversion to the native domain checks the entire payload. Reading working
+settings does not traverse saved snapshots. Raw changes to `data` bypass
+the checks applied by `set`. Use the parent to establish compatibility
+with its current chemistry.
+
+Identity conversion preserves the representation by default. The explicit
+version upgrades compatible flat values. Restoring the native domain before
+requesting a flat projection makes the associated losses visible. Standalone
+positional gathers drop saved sets on a changed atom axis. Use
+`permute_atoms` on the parent for a complete remapping. The
+[controls](../tests/form/molsysmt_MolecularMechanicsDict/test_versioned.py)
+check both directions, including stale evidence and malformed inputs.
+
 Check all supplied atom counts before subsetting. Standalone parameter
 vectors use positional gathers in caller order, including repeats.
 Selections through a MolSys use its inventory order and the parent's
 assignment projection. Require the parent to project named evidence.
-Converting to MolecularMechanicsDict drops assignment reports. List those
+Converting to a flat MolecularMechanicsDict drops assignment reports. List those
 omissions with `return_report=True` and reject them with `strict=True`.
 
 When attaching settings to a MolSys, the last populated field wins.

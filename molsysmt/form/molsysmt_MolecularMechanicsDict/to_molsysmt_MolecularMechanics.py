@@ -26,8 +26,27 @@ def to_molsysmt_MolecularMechanics(item, atom_indices="all", skip_digestion=Fals
     from molsysmt._private.mechanics_parameters import ATOM_UNITS, SETTING_UNITS
     from molsysmt.native import MolecularMechanics
     from molsysmt.native.molecular_mechanics import _normalize_parameter
+    from molsysmt.native.molecular_mechanics_dict import (
+        MolecularMechanicsDict,
+        _decode_mechanics,
+    )
 
     from .extract import extract
+
+    if isinstance(item, MolecularMechanicsDict):
+        from molsysmt.form.molsysmt_MolecularMechanics.extract import (
+            extract as extract_native,
+        )
+        from molsysmt.form.molsysmt_MolecularMechanics.to_molsysmt_MolecularMechanicsDict import (
+            _record_projection,
+        )
+
+        native = _decode_mechanics(item)
+        selected = extract_native(
+            native, atom_indices=atom_indices, copy_if_all=False, skip_digestion=True
+        )
+        _record_projection(native, selected)
+        return selected
 
     parameters = extract(item, atom_indices=atom_indices, skip_digestion=True)
     # Preserve provider-specific labels. Physical values and atom vectors

@@ -252,6 +252,7 @@ def compose_partial_molsys(items):
         ChemicalStates,
         ChemicalStatesDict,
         MolecularMechanics,
+        MolecularMechanicsDict,
         MolSys,
         Structures,
         Topology,
@@ -260,7 +261,10 @@ def compose_partial_molsys(items):
     if isinstance(items, (list, tuple)) and len(items) >= 2:
         chemistry = (ChemicalStates, ChemicalStatesDict)
         standalone = (Topology, *chemistry, Structures, MolecularMechanics)
-        if any(type(item) is dict for item in items) and any(
+
+        if any(
+            isinstance(item, (dict, MolecularMechanicsDict)) for item in items
+        ) and any(
             isinstance(item, (Topology, *chemistry, Structures)) for item in items
         ):
             from molsysmt.form.molsysmt_MolecularMechanicsDict.is_form import (
@@ -277,7 +281,9 @@ def compose_partial_molsys(items):
             )
 
             items = [
-                to_molsysmt_MolecularMechanics(item) if type(item) is dict else item
+                to_molsysmt_MolecularMechanics(item)
+                if is_mechanics_dict(item)
+                else item
                 for item in items
             ]
         if all(isinstance(item, standalone) for item in items) and (

@@ -42,8 +42,8 @@ from molsysmt.native._transport import (
 )
 
 from ..files_and_directories import atomic_new_file
+from ..mechanics_payload import _atom_count
 from .mechanics import (
-    _atom_count,
     _prepare_mechanics,
     _write_prepared_mechanics,
     read_mechanics,

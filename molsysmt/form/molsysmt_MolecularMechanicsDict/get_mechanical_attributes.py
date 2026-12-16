@@ -4,7 +4,6 @@ import numpy as np
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.mechanics_parameters import (
-    atom_count,
     checked_positions,
     take_vector,
 )
@@ -15,6 +14,9 @@ from molsysmt._private.smonitor import (
     NotWithThisFormError as NotWithThisFormError,
 )
 from molsysmt._private.variables import is_all
+
+from ._access import read as _read
+from ._access import size as _atom_count
 
 form = "molsysmt.MolecularMechanicsDict"
 
@@ -72,15 +74,15 @@ def get_n_atoms_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    size = atom_count(item)
+    size = _atom_count(item)
     if is_all(indices) or size is None:
         return size
     return len(checked_positions(indices, size))
 
 
 def _read_vector(item, name, indices):
-    size = atom_count(item)
-    value = item.get(name)
+    size = _atom_count(item)
+    value = _read(item, name)
     if value is None:
         return None
     if not is_all(indices):
@@ -267,10 +269,7 @@ def get_forcefield_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    try:
-        return item["forcefield"]
-    except Exception:
-        return None
+    return _read(item, "forcefield")
 
 
 @arg_digest(form=form)
@@ -292,10 +291,7 @@ def get_non_bonded_method_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    try:
-        return item["non_bonded_method"]
-    except Exception:
-        return None
+    return _read(item, "non_bonded_method")
 
 
 @arg_digest(form=form)
@@ -317,10 +313,7 @@ def get_cutoff_distance_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    try:
-        return item["cutoff_distance"]
-    except Exception:
-        return None
+    return _read(item, "cutoff_distance")
 
 
 @arg_digest(form=form)
@@ -342,10 +335,7 @@ def get_switch_distance_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    try:
-        return item["switch_distance"]
-    except Exception:
-        return None
+    return _read(item, "switch_distance")
 
 
 @arg_digest(form=form)
@@ -367,10 +357,7 @@ def get_dispersion_correction_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    try:
-        return item["dispersion_correction"]
-    except Exception:
-        return None
+    return _read(item, "dispersion_correction")
 
 
 @arg_digest(form=form)
@@ -392,10 +379,7 @@ def get_ewald_error_tolerance_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    try:
-        return item["ewald_error_tolerance"]
-    except Exception:
-        return None
+    return _read(item, "ewald_error_tolerance")
 
 
 @arg_digest(form=form)
@@ -417,10 +401,7 @@ def get_hydrogen_mass_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    try:
-        return item["hydrogen_mass"]
-    except Exception:
-        return None
+    return _read(item, "hydrogen_mass")
 
 
 @arg_digest(form=form)
@@ -442,10 +423,7 @@ def get_constraints_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    try:
-        return item["constraints"]
-    except Exception:
-        return None
+    return _read(item, "constraints")
 
 
 @arg_digest(form=form)
@@ -467,10 +445,7 @@ def get_flexible_constraints_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    try:
-        return item["flexible_constraints"]
-    except Exception:
-        return None
+    return _read(item, "flexible_constraints")
 
 
 @arg_digest(form=form)
@@ -492,10 +467,7 @@ def get_water_model_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    try:
-        return item["water_model"]
-    except Exception:
-        return None
+    return _read(item, "water_model")
 
 
 @arg_digest(form=form)
@@ -517,10 +489,7 @@ def get_rigid_water_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    try:
-        return item["rigid_water"]
-    except Exception:
-        return None
+    return _read(item, "rigid_water")
 
 
 @arg_digest(form=form)
@@ -542,10 +511,7 @@ def get_implicit_solvent_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    try:
-        return item["implicit_solvent"]
-    except Exception:
-        return None
+    return _read(item, "implicit_solvent")
 
 
 @arg_digest(form=form)
@@ -567,10 +533,7 @@ def get_solute_dielectric_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    try:
-        return item["solute_dielectric"]
-    except Exception:
-        return None
+    return _read(item, "solute_dielectric")
 
 
 @arg_digest(form=form)
@@ -592,10 +555,7 @@ def get_solvent_dielectric_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    try:
-        return item["solvent_dielectric"]
-    except Exception:
-        return None
+    return _read(item, "solvent_dielectric")
 
 
 @arg_digest(form=form)
@@ -617,10 +577,7 @@ def get_salt_concentration_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    try:
-        return item["salt_concentration"]
-    except Exception:
-        return None
+    return _read(item, "salt_concentration")
 
 
 @arg_digest(form=form)
@@ -642,7 +599,25 @@ def get_kappa_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    try:
-        return item["kappa"]
-    except Exception:
-        return None
+    return _read(item, "kappa")
+
+
+@arg_digest(form=form)
+def get_n_parameter_sets_from_system(item, skip_digestion=False):
+    """Counting saved mechanical parameter sets independently of working values.
+
+    Parameters
+    ----------
+    item : molsysmt.MolecularMechanicsDict
+        System carrying the mechanical parameter sets.
+    skip_digestion : bool, default=False
+        Whether to skip internal argument validation.
+
+    Returns
+    -------
+    int or None
+        Number of saved sets, including stale ones, or None for a flat dictionary.
+
+    .. versionadded:: 1.0.0
+    """
+    return _read(item, "n_parameter_sets")

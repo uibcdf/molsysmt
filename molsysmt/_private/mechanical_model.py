@@ -57,9 +57,8 @@ def reject_unsupported(source, *, caller, overrides=None, supported=SUPPORTED):
     ]
     parts = source if isinstance(source, (list, tuple)) else [source]
     for part, form in zip(parts, source_forms, strict=True):
-        if (
-            form == "molsysmt.MolecularMechanicsDict"
-            and part.get("formal_charge") is not None
+        if form == "molsysmt.MolecularMechanicsDict" and has_attribute(
+            part, "formal_charge"
         ):
             unsupported.append("MolecularMechanicsDict.formal_charge")
         mechanics = (

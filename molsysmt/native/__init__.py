@@ -10,6 +10,7 @@ from .chemical_states_dict import ChemicalStatesDict
 from .interactions_dict import InteractionsDict
 from .structures import Structures
 from .molecular_mechanics import MolecularMechanics
+from .molecular_mechanics_dict import MolecularMechanicsDict
 
 # from .trajectory_file import TrajectoryFile
 from .simulation import Simulation

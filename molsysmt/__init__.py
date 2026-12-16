@@ -52,6 +52,7 @@ _LAZY_ATTRIBUTES = {
     "MolSysBuilder": (".native", "MolSysBuilder"),
     "Interactions": (".interactions.result", "Interactions"),
     "ChemicalStates": (".native", "ChemicalStates"),
+    "MolecularMechanicsDict": (".native", "MolecularMechanicsDict"),
     "ChemicalStatesDict": (".native", "ChemicalStatesDict"),
     "InteractionsDict": (".native", "InteractionsDict"),
     "MolSysDict": (".native", "MolSysDict"),

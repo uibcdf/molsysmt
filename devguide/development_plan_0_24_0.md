@@ -418,21 +418,26 @@ complete H5MSM round trip, retrieving each set and supplying it last to
 Both have 22 particles. The `none` variant has zero constraints and
 `hbonds` has 12. The parent's working value remains `hbonds`.
 
+The [versioned dictionary checks](../tests/form/molsysmt_MolecularMechanicsDict/test_versioned.py)
+exercise explicit `format_version="1.0"` transport. The typed wrapper and
+H5MSM share validation of settings, atom tables, map bijections and digests.
+The tests recover both saved alternatives after editing the working values,
+check named reports and missing values, and reject incompatible bindings on
+retrieval. The existing 19-field flat projection remains the default from
+native mechanics. Strict conversion rejects the loss of a saved collection.
+The [form contract](forms_and_conversions.md#mechanical-parameters-and-complementary-forms)
+distinguishes the file schema from the dictionary schema.
+
 **Remaining design under [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).**
 
-1. Keep the flat 19-field dictionary as a working-value projection. A
-   richer dictionary needs explicit schema identification, an ordered
-   list of the bindings above, typed units and null masks, complete
-   assignment reports and a round trip through the mechanical layer.
-   Require old-reader tests and loss reports before exposing this form.
-2. Separate atom and particle axes. Represent masses, charges, Lennard-Jones
+1. Separate atom and particle axes. Represent masses, charges, Lennard-Jones
    parameters, ordered bonds, angles and torsions, pair exceptions,
    constraints and virtual sites with explicit units and scope. A net
    charge check needs the complete mapped system, including any charged
    extra particles and the model's charge convention. A partial selection
    cannot establish charge conservation. Never infer per-atom partial
    charges from formal charges.
-3. Qualify each adapter with round trips, map checks and comparisons of
+2. Qualify each adapter with round trips, map checks and comparisons of
    effective parameters, energies and forces on the same coordinates.
    OpenMM System inspection alone cannot reconstruct model provenance.
    For ParmEd, verify parameter tables and exclusions beyond stored labels.
