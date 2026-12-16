@@ -573,6 +573,34 @@ water or ion particle has reverse index `-1`. The two ranges in
 recorded translation only for this initial box. A later periodic trajectory
 requires its own imaging and reconstruction decisions.
 
+(Cookbook_Check_Fixed_Solute)=
+## Checking the fixed solute
+
+After the {ref}`one-iteration solvent control <Tutorial_Relax_Amber_Solvent>`,
+compare the two wet poses directly. Both solutes already share the same
+translation. The dry forward map gathers all original atoms in carrier order.
+
+```python
+import numpy as np
+
+report = trial["report"]
+forward = report["dry_atom_map"]["source_to_output_atom_indices"]
+np.testing.assert_array_equal(forward, periodic["atom_map"]["source_to_output_atom_indices"])
+before = msm.pyunitwizard.get_value(periodic["coordinates"], to_unit="nm")
+result = trial["molecular_system"]
+after = msm.pyunitwizard.get_value(result.structures.coordinates, to_unit="nm")
+np.testing.assert_array_equal(after[:, forward], before[:, forward])
+np.testing.assert_array_equal(
+    msm.pyunitwizard.get_value(result.structures.box, to_unit="nm")[0],
+    periodic["report"]["box_nm"],
+)
+assert report["final_constraint_error"] <= report["solvent_relaxation"]["relative_constraint_tolerance"]
+```
+
+Keep the stop reason alongside the pose. These checks establish fixed
+coordinates, box preservation and the accuracy of water constraints.
+Assess solvent contacts and convergence separately.
+
 ## Checking rigid water
 
 Use `rigid_water=True` with OpenMM to require both O–H distances and the

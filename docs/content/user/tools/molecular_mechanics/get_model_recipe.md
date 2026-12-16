@@ -297,6 +297,8 @@ Keep the original report separately. Verification cannot authenticate a
 wholly substituted record. It checks the saved solvent coordinates and
 placement history without resampling. Verify before changing any position.
 See {ref}`the inverse map example <Cookbook_Recover_Amber_Solute>`.
+For a bounded {ref}`solvent relaxation <Tutorial_Relax_Amber_Solvent>`,
+supply both dry inputs again and retain this initial model separately.
 
 ### Checking a stored map without OpenMM
 

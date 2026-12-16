@@ -254,6 +254,18 @@ callback policy, retained indices, omissions and final budget projection.
 Keep the returned unit-bearing array separately. The [callback controls](../tests/molecular_mechanics/potential_energy_minimization/test_callback_positions.py)
 reopen the journal and compare the coordinates against OpenMM.
 
+For [fixed-solute relaxation](development_plan_0_24_0.md#bounded-solvent-relaxation),
+inspect `view.operations[0]["outputs"]["solvent_relaxation"]`. This entry
+binds the verified initial coordinates to the returned wet pose and
+distinguishes the dry mapping, immediate wet mapping, original System
+and working copy. It records omitted and retained constraint counts,
+initial deviations, fixed displacement, requested mobile threshold and
+post-projection mobile physical force RMS. Read the optimizer objective,
+effective threshold, budget, stop and final relative constraint error
+from `minimization`. Keep both complete maps and the original construction
+record with the scientific results. The preparation history describes
+placement, while the journal describes the subsequent operation.
+
 For `MolecularMechanics.set_parameters`, inspect
 `operation.operations[0]["outputs"]["mechanics_update"]` after requesting
 `return_recorda=True`. It records normalized settings with units, assigned

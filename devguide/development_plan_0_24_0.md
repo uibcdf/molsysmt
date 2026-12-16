@@ -159,10 +159,9 @@ as the common reference for [#762](https://git.uibcdf.org/MolI/molsysmt/issues/7
 2. Use the experimental whole-inventory charge check when a model has
    a known charge convention and reference. Verify the actual map, individual
    parameters and unknown term coverage separately on each new adapter.
-3. In parallel, implement the minimum verified OpenMM adapter needed for
-   [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759). Use the
-   [fixed-solute control](#a-concrete-failure-with-fixed-solute-atoms)
-   before the two BindingMT systems. Preserve both maps and the original System.
+3. Obtain independent BindingMT replay of the [fixed-solute control](#bounded-solvent-relaxation)
+   for [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759). The provider
+   has checked both complexes, both atom maps and the original Systems.
 4. Qualify bounded effective-parameter profiles in order, starting with
    OpenMM, then ParmEd and OpenFF. Compare energies and Cartesian forces
    at multiple poses against independent references. Test exclusions,
@@ -240,12 +239,10 @@ validation or the deferred platform matrix.
    reconstruct selected terms. General parameter conversions to and from
    OpenMM, ParmEd and OpenFF still need loss checks and numerical controls.
    OpenFF Toolkit is available. Interchange was absent. For
-   [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759), start with
-   the [fixed solute reproducer](#a-concrete-failure-with-fixed-solute-atoms).
-   BindingMT verified the [initial boxes](#verifying-the-periodic-amber-model).
-   Solvent-only minimization remains open. Preserve both maps and the
-   starting System. Keep fixed–fixed constraint removal on a working
-   copy and reject mixed constraints.
+   [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759), BindingMT
+   verified the [initial boxes](#verifying-the-periodic-amber-model).
+   The [one-iteration provider controls](#bounded-solvent-relaxation)
+   now pass on both. Keep consumer protocol decisions with BindingMT.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -585,11 +582,10 @@ retains charge values through that projection. Assignment reports survive
 the H5MSM 1.0 round trip and are absent from the dictionary. Keep the
 native domain when the origin of an assignment matters.
 
-For calculations on existing models, the proposed private adapter in
-`third_party.openmm` would verify each producer's result against its
-inputs. It would give the calculation a working System, the chosen
-structure and chemical state, particle positions, box, immediate map and
-verification evidence. A dry-to-particle map remains distinct from the
+For calculations on existing models, verify each producer's result against
+its inputs. The [periodic adapter](../molsysmt/third_party/openmm/_solvated_minimization.py)
+provides a working System, verified particle correspondence and evidence
+for a single initial wet structure and chemical state. A dry-to-particle map remains distinct from the
 map for the complete solvated system. This approach preserves the public
 model dictionaries and keeps engine objects outside native storage.
 
@@ -616,10 +612,10 @@ The dictionaries keep the engine object, coordinate scope, atom
 correspondence and evidence together. The same keys can describe
 different atom axes and lifetimes.
 [Local minimization](../molsysmt/molecular_mechanics/_local_minimization.py)
-recognizes dry imports partly by keys and otherwise searches the report
-for an applicable map. A fallback that simply looks at one more key could
-apply the dry map to the wet carrier. Matching atom counts alone would also
-accept a wrong permutation.
+checks the periodic profile with both dry inputs before using wet particle
+order. For other models it recognizes dry imports partly by keys or
+searches the report for an applicable map. Keep these checks separate.
+Matching atom counts alone would accept a wrong permutation.
 
 ### Native mechanics interoperation
 
@@ -795,7 +791,7 @@ operation specific to that bridge. AMBER names alone do not decide ownership.
 ### A concrete failure with fixed solute atoms
 
 [Forgejo #759](https://git.uibcdf.org/MolI/molsysmt/issues/759) records the
-consumer calls. Repeating them with the [permuted test fixture](../tests/molecular_mechanics/test_solvated_amber_model.py)
+consumer calls. Before the adapter, repeating them with the [permuted test fixture](../tests/molecular_mechanics/test_solvated_amber_model.py)
 at charge +1 e and structure 1 gave 62 solute and 3334 added particles.
 Verification passed. Passing the returned dictionary directly to local
 minimization raised `ArgumentError` with cause `KeyError("atom_map")`.
@@ -832,23 +828,91 @@ def initial_constraints(periodic):
 | 181L | 1337 | 0.0031126611 | 35706 | 0.0001337949 | 0 |
 | 187L | 1341 | 0.0033974116 | 35616 | 0.0001337949 | 0 |
 
-A projection of the fixed solute onto all target lengths would change its
-coordinates. For #759, verify the initial model with both dry inputs.
-Bind the mobile selection to all and only the generated particles. Keep
-the original dry correspondence and a distinct verified immediate wet
-correspondence. Retain mobile constraints and omit fixed–fixed constraints
-only in a detached working System under an explicit policy. Reject mixed
-constraints for this profile. Record counts, initial deviations, maximum
-solute displacement, both System identities, budget, stop reason and
-final constraint error. Keep physical forces distinct from a constrained
-optimizer's stopping criterion. A relaxed pose needs its own identity.
-These measurements precede relaxation and dynamics.
+Projecting fixed solute distances would change the initial coordinates.
+The [local profile](../docs/content/user/tools/molecular_mechanics/local_energy_minimization.md#relaxing-only-the-added-solvent)
+omits those constraints only on a working copy. The general fixed-particle
+builder still rejects constrained inputs.
+
+### Bounded solvent relaxation
+
+**Provider check on 16 December 2026.** Continue inside the
+[periodic reproduction loop](#verifying-the-periodic-amber-model) with
+the original `periodic`, dry `molsys` and dry import `dry`. The 49 input
+checksums and both original System digests agreed with that receipt.
+Use OpenMM 8.6.1 on Linux with one CPU thread. The one-iteration budget
+counts reported L-BFGS iterations across penalty cycles.
+
+```python
+import numpy as np
+
+mapping = periodic["atom_map"]
+fixed = mapping["source_to_output_atom_indices"]
+mobile = mapping["generated_output_atom_indices"]
+before = msm.pyunitwizard.get_value(periodic["coordinates"], to_unit="nm").copy()
+result, view = mm.potential_energy_minimization(
+    periodic["molecular_system"], prepared_model=periodic,
+    model_inputs={"molecular_system": molsys, "prepared_model": dry},
+    mobile_selection=mobile, method="L-BFGS", platform="CPU",
+    platform_properties={"Threads": "1"}, max_iterations=1,
+    return_report=True, return_recorda=True,
+)
+report = result["report"]
+details = report["solvent_relaxation"]
+wet = result["molecular_system"]
+after = msm.pyunitwizard.get_value(wet.structures.coordinates, to_unit="nm")
+np.testing.assert_array_equal(before[:, fixed], after[:, fixed])
+np.testing.assert_array_equal(
+    msm.pyunitwizard.get_value(wet.structures.box, to_unit="nm")[0], check["box_nm"],
+)
+assert np.any(before[:, mobile] != after[:, mobile])
+assert report["iterations"] == 1 and report["stop_reason"] == "iteration_budget"
+assert report["converged"] is False
+assert report["final_constraint_error"] <= details["relative_constraint_tolerance"]
+assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+assert view.operations[0]["outputs"]["solvent_relaxation"] == details
+assert mm.verify_solvated_amber_model(molsys, dry, periodic)["status"] == "verified"
+print(code, report["initial_energy"], report["final_energy"], report["final_constraint_error"])
+```
+
+| Input | Mobile particles | Fixed displacement (nm) | Initial energy (kJ/mol) | Final energy (kJ/mol) | Maximum final relative water error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 181L | 35,715 | 0 | 15,526,616.60 | 694,613.13 | 3.085 × 10⁻⁸ |
+| 187L | 35,625 | 0 | 16,055,280.60 | 671,644.69 | 3.085 × 10⁻⁸ |
+
+Both inputs retained the entire solute including the ligand. The initial
+energies precede water projection. These CPU results are observations,
+with no requirement for identical rounded energies across platforms.
+Physical force RMS on the mobile coordinates after projection was about
+35,403 and 36,450 kJ/(mol nm), respectively. The constrained optimizer
+measures a different quantity, the objective gradient including penalties.
+Neither control converged. BindingMT owns ligand checks, protocol choices
+and the downstream comparison. Independent consumer replay remains open.
+
+The [permuted control](../tests/molecular_mechanics/potential_energy_minimization/test_solvated_amber.py)
+compares all force XML, water constraints, masses and the box on the working
+copy. It evaluates the returned pose with the original System and checks
+[Recorda](recorda_provenance.md) readback. It also exercises missing
+callbacks, mixed constraints and stale sources. In `MolI_dev@3.14` the
+following selection passed 153 tests. All 129 warnings came from the
+AMBER reader about non-optimal GB parameters for dry OBC2 imports.
+Keep those warnings with the reference model when assessing its use.
+
+```bash
+python -m pytest --receptor=llm --tb=short \
+    tests/molecular_mechanics/potential_energy_minimization \
+    tests/molecular_mechanics/test_solvated_amber_model.py \
+    tests/molecular_mechanics/test_import_amber_model.py \
+    tests/third_party/openmm/test_build_system_with_fixed_particles.py \
+    tests/third_party/openmm/test_verify_parameterized_system.py \
+    tests/third_party/openmm/test_parameterized_particle_order.py \
+    tests/third_party/openmm/test_build_parameterized_system.py
+```
 
 ### Migration order and acceptance
 
 Keeping all current paths minimizes immediate consumer work but leaves
 each calculation to interpret several producers. Moving the seven names
-alone improves discovery while retaining the incompatibility in #759.
+alone would have left the incompatibility reported in #759.
 Expanding the native domain to hold a complete engine graph would require
 portable definitions for every force, exclusion and constraint as well
 as migration of stored data. The least disruptive option is to verify each
@@ -863,13 +927,14 @@ producer at the OpenMM boundary first, then expose its operations there.
    registry. Only `to_openmm_ForceField` needs OpenMM to load templates.
    The [native controls](../tests/native/test_molecular_mechanics_parameters.py)
    exercise a missing engine, real TIP3P construction and Recorda readback.
-2. **Define the private adapter between operations and engine models.**
-   Validate each producer's schema and trust boundary before exposing the
+2. **Extend private verification to each engine producer.** The first
+   [adapter](../molsysmt/third_party/openmm/_solvated_minimization.py)
+   covers the periodic AMBER profile. Check each other producer before exposing the
    prepared source, positions, periodic box, particle correspondence and
    an independent working System to a calculation. Preserve earlier maps
    separately. Reject unsupported or ambiguous profiles before execution.
-   Use #759 to exercise the distinction. Preserve previously accepted
-   explicitly mapped local inputs. Avoid another public model container
+   Preserve previously accepted explicitly mapped local inputs.
+   Avoid another public model container
    until two providers demonstrate a common representation.
 3. **Consolidate identity checks.** The [XML identity code](../molsysmt/third_party/openmm/_parameterized_identity.py)
    currently imports map and System digests from [AMBER](../molsysmt/molecular_mechanics/_amber_parameter_identity.py).

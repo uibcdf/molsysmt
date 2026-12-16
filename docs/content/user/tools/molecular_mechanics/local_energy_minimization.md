@@ -35,7 +35,7 @@ profile. The returned MolSys already uses the original atom order. Apply
 the forward map yourself only to data read directly in particle order.
 See {ref}`Cookbook_Permuting_Export_Order`.
 
-The local report measures force RMS over the mobile Cartesian components
+The unconstrained local report measures force RMS over the mobile Cartesian components
 in kJ/(mol·nm). An iteration budget and the force acceptance threshold
 describe separate properties. Compare the reported energies, keep the atom
 map and measure the geometry again before accepting a reconstructed region.
@@ -73,6 +73,61 @@ The default returns a copy in carrier order. Inspect `mobile_atom_indices`,
 The `parameterization` entry retains the import report. A partner covering
 only part of the carrier can supply coordinates for an energy evaluation.
 Minimization on this route requires the complete complex.
+
+(Tutorial_Relax_Amber_Solvent)=
+## Relaxing only the added solvent
+
+Start from the {ref}`initial periodic model <Tutorial_Build_Solvated_Amber_Model>`.
+Keep the original dry carrier `molsys`, its complete AMBER import `dry` and
+the readable topology file. Pass the original wet MolSys and the entire
+construction result `periodic`. MolSysMT repeats verification before it
+creates a working System. A changed pose fails this check.
+
+```python
+mm = msm.molecular_mechanics
+trial, operation = mm.potential_energy_minimization(
+    periodic["molecular_system"],
+    prepared_model=periodic,
+    model_inputs={"molecular_system": molsys, "prepared_model": dry},
+    mobile_selection=periodic["atom_map"]["generated_output_atom_indices"],
+    method="L-BFGS", platform="CPU", platform_properties={"Threads": "1"},
+    max_iterations=1, return_report=True, return_recorda=True,
+)
+report = trial["report"]
+details = report["solvent_relaxation"]
+print(report["stop_reason"], report["iterations"], report["converged"])
+print(details["initial_max_fixed_deviation_nm"], details["max_solute_displacement_nm"])
+print(report["final_constraint_error"], details["relative_constraint_tolerance"])
+```
+
+Select every generated water and chloride particle together. All original
+solute atoms, including the ligand, stay fixed. This profile requires a
+positive iteration budget, a report and an independent output. One iteration
+is a control for the procedure. Check the stopping reason, forces and
+geometry before making any decision about the returned pose.
+
+A solute hydrogen distance may already differ from its target. Projecting
+that distance could move the solute. The working copy sets solute masses
+to zero and omits only fixed–fixed constraints. It retains rigid water
+distances, PME, the box and the full set of exceptions. A constraint that
+crosses the boundary stops the operation. The general fixed-particle builder
+continues to require an unconstrained input.
+
+The last reported objective gradient includes distance penalties. Its
+RMS uses all Cartesian components, including zeros at fixed particles.
+The effective `force_tolerance` scales the requested threshold by the
+square root of the mobile fraction. Without a callback, `force_rms` and
+`converged` are both `None`. The final relative constraint error covers
+the retained water distances. The separate
+`final_mobile_physical_force_rms_kj_mol_nm` in `details` measures the
+physical forces after projection, including components along constrained
+directions.
+
+The returned MolSys uses wet particle order. The immediate `atom_map`
+relates this order to the engine. Use `dry_atom_map` to
+{ref}`check the fixed solute <Cookbook_Check_Fixed_Solute>`. Keep the
+initial model intact. The derived pose has its own coordinate digest in
+the report and Recorda operation.
 
 ## Trying experimental FIRE
 

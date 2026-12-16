@@ -93,7 +93,7 @@ def build_system_with_fixed_particles(molecular_system, fixed_particle_indices):
 
     .. versionadded:: Unreleased
     """
-    from openmm import System, unit
+    from openmm import System
 
     if not isinstance(molecular_system, System):
         raise ArgumentError("molecular_system", caller=_CALLER)
@@ -109,6 +109,14 @@ def build_system_with_fixed_particles(molecular_system, fixed_particle_indices):
             reason="The fixed-particle profile requires an unconstrained model without virtual sites.",
             caller=_CALLER,
         )
+    return _fixed_copy(molecular_system, fixed_particle_indices)
+
+
+def _fixed_copy(molecular_system, fixed_particle_indices, *, omit_constraints=()):
+    """Apply a validated partition to an independent minimization System."""
+    from openmm import unit
+
+    size = molecular_system.getNumParticles()
     masses = np.array(
         [
             molecular_system.getParticleMass(index).value_in_unit(unit.dalton)
@@ -122,6 +130,8 @@ def build_system_with_fixed_particles(molecular_system, fixed_particle_indices):
     fixed = np.zeros(size, dtype=bool)
     fixed[fixed_particle_indices] = True
     copied = molecular_system.__copy__()
+    for index in reversed(omit_constraints):
+        copied.removeConstraint(index)
     for force in copied.getForces():
         _preserve_force(force, masses, fixed & (masses > 0))
     for index in fixed_particle_indices:

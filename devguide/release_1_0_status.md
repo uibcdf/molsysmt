@@ -100,9 +100,10 @@ interpretation of comparisons between engines.
 The [periodic model checks](development_plan_0_24_0.md#verifying-the-periodic-amber-model)
 for [Forgejo #758](https://git.uibcdf.org/MolI/molsysmt/issues/758)
 passed on both full complexes, including [independent reception](https://git.uibcdf.org/MolI/molsysmt/issues/758#issuecomment-15660).
-[#759](https://git.uibcdf.org/MolI/molsysmt/issues/759) requires
-[separate maps and constraint handling](development_plan_0_24_0.md#a-concrete-failure-with-fixed-solute-atoms)
-before minimizing the generated solvent with all solute atoms fixed.
+The [one-iteration controls](development_plan_0_24_0.md#bounded-solvent-relaxation)
+for [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759) preserved both
+solutes exactly with rigid water and PME. Both stopped at the budget
+without convergence. Independent BindingMT replay remains open.
 Recheck older ligand imports by PDB readers that replace neighbor lists
 on each CONECT line. The [native export controls](../tests/form/molsysmt_MolSys/test_pdb_connectivity_export.py)
 check all neighbors and the serials used across multiple models.

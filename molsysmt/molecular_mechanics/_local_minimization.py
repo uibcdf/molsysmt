@@ -143,6 +143,22 @@ def _mapped_positions(source, model, mobile, coordinates):
     return system, atom_map, positions
 
 
+def verify_relaxed_pose(target, report):
+    """Check the actual native writeback against the verified engine result."""
+    from ._amber_solvation import _coordinates_sha256
+
+    facts = report["solvent_relaxation"]
+    xyz = puw.get_value(target.structures.get_coordinates(), to_unit="nm")
+    box = puw.get_value(target.structures.box, to_unit="nm")
+    if _coordinates_sha256(xyz) != facts[
+        "final_coordinates_nm_sha256"
+    ] or not np.array_equal(box, [facts["box_nm"]]):
+        raise StructuralInconsistencyError(
+            reason="The returned wet pose differs from the minimized positions or box.",
+            caller=_CALLER,
+        )
+
+
 def local_minimize(
     source,
     selection,
@@ -154,6 +170,7 @@ def local_minimize(
     max_iterations,
     history_stride,
     method="L-BFGS",
+    model_inputs=None,
 ):
     from openmm import Context, VerletIntegrator, unit
 
@@ -251,7 +268,17 @@ def local_minimize(
         isinstance(metadata, dict)
         and metadata.get("schema") in (PROFILE, POLAR_PROFILE)
     ) or ("source_filename" in model and "atom_map" in model)
-    if imported:
+    if model_inputs is not None:
+        from molsysmt.third_party.openmm._solvated_minimization import (
+            prepare_solvent_relaxation,
+        )
+
+        positions = coordinates
+        working, atom_map, dry_map, relaxation = prepare_solvent_relaxation(
+            source, model, model_inputs, mobile, positions, _CALLER
+        )
+        system = model["system"]
+    elif imported:
         from ._amber_parameter_identity import verified_amber_frame
 
         if method != "L-BFGS":
@@ -271,17 +298,18 @@ def local_minimize(
         )
     forward = atom_map["source_to_output_atom_indices"]
     mobile_particles = forward[mobile]
-    if any(
-        system.getParticleMass(int(index)).value_in_unit(unit.dalton) <= 0
-        for index in mobile_particles
-    ):
-        raise ArgumentError(
-            "mobile_selection",
-            caller=_CALLER,
-            message="Each mobile particle needs positive mass.",
-        )
     fixed = np.setdiff1d(np.arange(len(positions)), mobile_particles)
-    working = build_system_with_fixed_particles(system, fixed)
+    if model_inputs is None:
+        if any(
+            system.getParticleMass(int(index)).value_in_unit(unit.dalton) <= 0
+            for index in mobile_particles
+        ):
+            raise ArgumentError(
+                "mobile_selection",
+                caller=_CALLER,
+                message="Each mobile particle needs positive mass.",
+            )
+        working = build_system_with_fixed_particles(system, fixed)
     context = Context(
         working,
         VerletIntegrator(0.001),
@@ -336,11 +364,7 @@ def local_minimize(
         )
     report.update(
         schema="molsysmt.local_energy_minimization@1",
-        force_measure="final_mobile_physical_force_rms",
-        force_rms=puw.quantity(rms, "kJ/(mol*nm)"),
-        force_tolerance=puw.quantity(requested, "kJ/(mol*nm)"),
         engine_force_tolerance=scaled,
-        converged=rms <= requested,
         initial_energy=puw.quantity(energies[0], "kJ/mol"),
         final_energy=puw.quantity(energies[1], "kJ/mol"),
         mobile_atom_indices=mobile,
@@ -356,6 +380,50 @@ def local_minimize(
         physical_model=inspect_system(system),
         active_force_groups=groups,
     )
+    if model_inputs is not None:
+        from copy import deepcopy
+
+        from ._amber_solvation import _coordinates_sha256
+
+        tolerance = context.getIntegrator().getConstraintTolerance()
+        error = report["final_constraint_error"]
+        if (
+            error is None
+            or not np.isfinite(error)
+            or error > tolerance
+            or not np.array_equal(
+                final.getPeriodicBoxVectors(asNumpy=True).value_in_unit(unit.nanometer),
+                relaxation["box_nm"],
+            )
+        ):
+            raise StructuralInconsistencyError(
+                reason="The relaxed solvent violates the box or water constraints.",
+                caller=_CALLER,
+            )
+        relaxation.update(
+            final_coordinates_nm_sha256=_coordinates_sha256(after),
+            max_solute_displacement_nm=float(
+                np.linalg.norm(after[fixed] - positions[fixed], axis=1).max()
+            ),
+            relative_constraint_tolerance=tolerance,
+            requested_mobile_tolerance_kj_mol_nm=requested,
+            final_mobile_physical_force_rms_kj_mol_nm=rms,
+        )
+        report.update(
+            parameterization=deepcopy(report["parameterization"]),
+            solvent_relaxation=relaxation,
+            dry_atom_map=dry_map,
+            fixed_atom_indices=fixed.copy(),
+            structure_index=0,
+            chemical_state_index=0,
+        )
+    else:
+        report.update(
+            force_measure="final_mobile_physical_force_rms",
+            force_rms=puw.quantity(rms, "kJ/(mol*nm)"),
+            force_tolerance=puw.quantity(requested, "kJ/(mol*nm)"),
+            converged=rms <= requested,
+        )
     if imported:
         report["fixed_atom_indices"] = np.setdiff1d(np.arange(len(forward)), mobile)
         report["structure_index"] = 0

@@ -486,6 +486,12 @@ verification covers the initial box and the inherited solute parameters.
 The coordinates and atom table alone cannot certify that inheritance.
 See {ref}`the explicit profile <Tutorial_Build_Solvated_Amber_Model>`.
 
+A {ref}`solvent-only minimization <Tutorial_Relax_Amber_Solvent>` returns
+a new pose on the wet atom axis. The original dry mapping still identifies
+the fixed solute. The temporary zero masses and omitted solute constraints
+belong only to the working OpenMM System. They leave native parameters and
+the original periodic System unchanged.
+
 One imported OBC2/ACE model can receive multiple poses. A full particle
 bijection supports L-BFGS on a single native structure. A partner may
 cover fewer atoms for {func}`molsysmt.molecular_mechanics.export_amber_coordinates`.

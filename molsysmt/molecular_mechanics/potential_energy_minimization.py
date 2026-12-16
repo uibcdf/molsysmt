@@ -33,6 +33,7 @@ def potential_energy_minimization(
     mobile_selection=None,
     recipe=None,
     prepared_model=None,
+    model_inputs=None,
     platform_properties=None,
     return_recorda=False,
 ):
@@ -117,6 +118,15 @@ def potential_energy_minimization(
         readable .prmtop and a single nonperiodic MolSys structure. Current
         positions come from the carrier. The report identifies mobile and
         fixed atoms and particles on their respective axes.
+        For a periodic AMBER model, pass the original result of
+        build_solvated_amber_model and its wet MolSys as molecular_system.
+    model_inputs : dict or None, default=None
+        Required only for a periodic AMBER initial model. Supply the dry
+        MolSys under 'molecular_system' and its original import_amber_model
+        result under 'prepared_model'. The original topology file must be
+        readable. Select exactly the generated waters and chloride ions,
+        use L-BFGS with a positive max_iterations, set return_report=True
+        and keep in_place=False.
     platform_properties : dict or None, default=None
         Explicit OpenMM context properties for local mode.
     return_recorda : bool, default=False
@@ -152,7 +162,8 @@ def potential_energy_minimization(
     LibraryNotFoundError
         If the selected execution engine is not installed.
     ArgumentConflictError
-        If optimizer history is requested without a report.
+        If optimizer history is requested without a report or the periodic
+        profile lacks a finite budget, a detached result or its dry inputs.
 
     StructuralInconsistencyError
         If FIRE stops above tolerance without a requested report, or a local
@@ -200,10 +211,21 @@ def potential_energy_minimization(
     Use the verified source-to-particle map to select prepared atoms. These
     observations have no physical time axis. Never infer the order of events
     between observations.
-    In local mode the force tolerance applies to the RMS of the mobile
+    In unconstrained local mode the force tolerance applies to the RMS of the mobile
     Cartesian components. The report identifies the active force groups,
-    actual model and optimizer stop. The local profile accepts unconstrained
-    models without virtual sites. Only validated mobile positions are written.
+    actual model and optimizer stop. Local models exclude virtual sites.
+    Only validated mobile positions are written.
+
+    The verified periodic profile retains PME and rigid water constraints.
+    It omits fixed solute distances only on a working copy so that projection
+    preserves the input solute exactly. The report separates the immediate
+    wet 'atom_map' from 'dry_atom_map'. 'solvent_relaxation' links the
+    initial and returned coordinates, constraint deviations and System
+    identities. The constrained objective uses all Cartesian components
+    with a threshold scaled by the square root of the mobile particle
+    fraction. The final mobile physical force RMS is a separate diagnostic.
+    The returned structure is a derived pose. Keep the original construction
+    record for verification.
     Local optimization does not guarantee the nearest or global
     minimum, thermodynamic stability, equilibrium or a stable bound complex.
     Chemistry, spatial assembly and force-field parameters must already be
@@ -294,6 +316,31 @@ def potential_energy_minimization(
         )
 
     if engine == "OpenMM":
+        from ._amber_solvation import SCHEMA as solvated_schema
+
+        metadata = prepared_model.get("report") if prepared_model is not None else None
+        solvated = (
+            isinstance(metadata, dict) and metadata.get("schema") == solvated_schema
+        )
+        if (solvated or model_inputs is not None) and (
+            not solvated
+            or model_inputs is None
+            or "source_filename" in prepared_model
+            or method != "L-BFGS"
+            or mobile_selection is None
+            or not max_iterations
+            or not return_report
+            or in_place
+            or recipe is not None
+        ):
+            raise ArgumentConflictError(
+                "prepared_model",
+                "model_inputs",
+                caller=__name__,
+                reason="Periodic AMBER relaxation requires the original wet model, both dry "
+                "inputs, explicit mobile_selection, L-BFGS, positive max_iterations, "
+                "return_report=True and in_place=False without a recipe.",
+            )
         if method == "FIRE" and mobile_selection is None:
             mobile_selection = "all"
         if mobile_selection is not None:
@@ -319,6 +366,7 @@ def potential_energy_minimization(
                 max_iterations,
                 history_stride,
                 method=method,
+                model_inputs=model_inputs,
             )
             if method == "FIRE" and not report["converged"] and not return_report:
                 from molsysmt._private.smonitor import StructuralInconsistencyError
@@ -328,6 +376,14 @@ def potential_energy_minimization(
                     reason=f"FIRE stopped at {report['stop_reason']} above tolerance. "
                     "Use return_report=True to inspect a partial result.",
                 )
+            target = molecular_system if in_place else molecular_system.copy()
+            target.structures.set_coordinates(
+                indices=mobile, structure_indices=[0], value=coordinates
+            )
+            if solvated:
+                from ._local_minimization import verify_relaxed_pose
+
+                verify_relaxed_pose(target, report)
             if captures_outputs():
                 record_selection(
                     "mobile",
@@ -335,10 +391,6 @@ def potential_energy_minimization(
                     particle_indices=report["mobile_particle_indices"],
                 )
                 _record_minimization(report)
-            target = molecular_system if in_place else molecular_system.copy()
-            target.structures.set_coordinates(
-                indices=mobile, structure_indices=[0], value=coordinates
-            )
             if verbose:
                 print(
                     f"Potential Energy before minimization: {report['initial_energy']}"
@@ -503,4 +555,6 @@ def _record_minimization(report):
         facts["coordinate_history"]["callbacks"] = [
             r["callback"] for r in sample["rows"]
         ]
+    if "solvent_relaxation" in report:
+        record_execution("solvent_relaxation", **report["solvent_relaxation"])
     record_execution("minimization", **facts)
