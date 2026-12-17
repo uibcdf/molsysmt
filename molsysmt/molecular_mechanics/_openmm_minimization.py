@@ -140,6 +140,46 @@ def force_tolerance_value(force_tolerance):
     return float(puw.get_value(force_tolerance, to_unit="kJ/(mol*nm)"))
 
 
+def record_model_selection(source, system, settings, origins, **facts):
+    """Identify the physical request and the System used for optimization."""
+    from molsysmt._recorda import record_execution
+    from molsysmt.third_party.openmm._system_inspection import (
+        inspect_system,
+        recorded_settings,
+    )
+
+    facts.update(
+        source=source,
+        control_origins=origins,
+        forcefield=settings.get("forcefield"),
+        water_model=settings.get("water_model"),
+        implicit_solvent=settings.get("implicit_solvent"),
+        constraints=settings.get("constraints"),
+        **recorded_settings(inspect_system(system)),
+    )
+    record_execution("model_selection", **facts)
+
+
+def record_context(context, controls, initial, final):
+    """Identify the actual Context independently of optional child conversions."""
+    from openmm import unit
+
+    from molsysmt._private.mechanical_identity import coordinates_nm_sha256
+    from molsysmt.third_party.openmm._system_identity import state_facts
+
+    facts = state_facts(context, initial)
+    positions = final.getPositions(asNumpy=True).value_in_unit(unit.nanometer)
+    record_model_selection(
+        "on_demand" if controls else "provided_engine_model",
+        context.getSystem(),
+        {key: item["value"] for key, item in controls.items()},
+        {key: item["origin"] for key, item in controls.items()},
+        initial_positions_nm_sha256=facts.pop("coordinates_nm_sha256"),
+        final_positions_nm_sha256=coordinates_nm_sha256(positions),
+        **facts,
+    )
+
+
 def minimize(
     context,
     force_tolerance,

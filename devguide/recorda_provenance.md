@@ -262,9 +262,12 @@ remains unevaluated. A mismatch retains both sets of digests. See the
 for independent mutations and the agreement with partition energy axes.
 
 For `molecular_mechanics.potential_energy_minimization`, `minimization`
-records method, platform, budget and measured stopping evidence. Ordinary
-L-BFGS without a requested report retains the fast path and marks the
-stop unobserved. Local runs add `mobile` and `local_model` with bounded
+records method, platform, budget, measured stopping evidence, active force
+groups and initial and final energies in kJ/mol. An observed ordinary
+L-BFGS run uses the reporter even when `return_report=False`. This adds
+state reads, model serialization and callback work. With output capture
+disabled, the ordinary path keeps the caller's report choice. Local runs
+add `mobile` and `local_model` with bounded
 source and particle selections, counts, System and map digests, and
 particle position digests before and after optimization. Experimental FIRE
 also records the adaptive step settings, rejected trials and velocity
@@ -275,11 +278,38 @@ callback policy, retained indices, omissions and final budget projection.
 Keep the returned unit-bearing array separately. The [callback controls](../tests/molecular_mechanics/potential_energy_minimization/test_callback_positions.py)
 reopen the journal and compare the coordinates against OpenMM.
 
+The [minimization controls](../tests/molecular_mechanics/potential_energy_minimization/test_recorda.py)
+reopen the owning operation by ID. Its `model_selection` identifies
+`on_demand`, `recipe`, `provided_engine_model` or `prepared_model`.
+`control_origins` describes construction choices made in this call.
+A supplied model has no such choices. Use a verified prepared report for
+known settings. Never infer the force field from a live Context.
+
+The ordinary path records the System digest, live globals, initial box
+and initial and final particle position digests in nm. The mapped path
+keeps the original System digest and particle position digests in
+`local_model`. Compare `model_selection.working_system_sha256` after
+applying the fixed-particle policy. The two digests can differ. Both
+paths summarize at most eight standard nonbonded forces with lengths in
+nm and an omission count. These summaries cannot reconstruct a System.
+
+`coordinate_update` identifies the actual target form and in-place mode.
+For a native result with a mechanical domain, `stored_mechanics` lists
+populated setting names, the stored force-field name when bounded, atom-bound
+fields and particle and saved-set counts. This describes memory after a
+successful update. A separate file operation owns persistence to disk.
+
+On an unsupported mechanical override the minimizer declares a bounded
+`rejection` with recognized control names when capturing outputs. The
+operation remains failed. Other failures retain provider lifecycle
+evidence. Keep exception messages and raw values out of the projection.
+
 For ordinary L-BFGS on a prepared native MolSys, a captured child
 conversion carries `openmm_parameterization` on the `conversion_path`
 leg that creates the Context. With both operations and their outputs
-enabled, inspect that leg for the effective force field, particle count
-and constraints. The parent reports the optimization. Neither step
+enabled, inspect that leg for the recipe resources and chemical state
+projection. The parent preserves the optimization and model summary
+even under a mechanics-only capture policy. Neither step
 populates a previously empty mechanical domain. The [trialanine control](../tests/molecular_mechanics/potential_energy_minimization/test_on_demand.py)
 checks these observations against the compiled recipe and native storage.
 

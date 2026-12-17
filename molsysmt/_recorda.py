@@ -63,8 +63,8 @@ def _declared_inputs(recorda, arguments):
     return fields
 
 
-def recorded_call(name, profile):
-    """Enter the provider boundary before public argument digestion."""
+def recorded_call(name, profile, *, rejection=None):
+    """Capture a public call and, if declared, its bounded rejection evidence."""
 
     def decorate(function):
         parameters = signature(function)
@@ -119,6 +119,19 @@ def recorded_call(name, profile):
                     if details:
                         for key, facts in details.items():
                             run.output(key, facts, structured=True)
+                except Exception as error:
+                    if rejection is not None and details is not None:
+                        # Only the owner can identify safe scientific facts.
+                        # Never copy the error message or replace the native error.
+                        try:
+                            facts = rejection(error)
+                            if facts is not None:
+                                run.output("rejection", facts, structured=True)
+                        except Exception:
+                            error.add_note(
+                                "Recorda could not store the rejection details."
+                            )
+                    raise
                 finally:
                     _DETAILS.reset(token)
             return run.result(result)

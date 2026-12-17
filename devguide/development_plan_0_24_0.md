@@ -231,6 +231,17 @@ python -m pytest --receptor=llm --tb=short \
     tests/molecular_mechanics/potential_energy_minimization/test_on_demand.py
 ```
 
+**Recorda coverage (16 December 2026).** At `22b78e4b5`, a session
+limited to the molecular mechanics profile could omit the child conversion
+and lose the ordinary model choice. The minimizer now owns the model
+summary, endpoint evidence and coordinate destination. Read the
+[Recorda contract](recorda_provenance.md) and use the
+[reopened-journal checks](../tests/molecular_mechanics/potential_energy_minimization/test_recorda.py)
+alongside the controls above. The current storage policy remains subject
+to workflow experience. Before changing it, replay a stored request and
+a one-call override, a supplied Context, a fixed-particle model and a
+rejected charge override. Keep disabled capture free of observation work.
+
 Two distinctions matter for design.
 
 - **Storage and use.** In a diagnostic copy, replacing the domain with

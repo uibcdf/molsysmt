@@ -62,6 +62,19 @@ def nonbonded_settings_nm(forces):
     return entries
 
 
+def recorded_settings(effective):
+    """Bound the shared model summary for Recorda, with lengths in nm."""
+    forces = effective["nonbonded"]
+    return dict(
+        n_particles=effective["n_particles"],
+        n_constraints=effective["n_constraints"],
+        periodic=effective["periodic"],
+        n_nonbonded_forces=len(forces),
+        nonbonded=nonbonded_settings_nm(forces[:8]),
+        n_omitted_nonbonded_forces=max(0, len(forces) - 8),
+    )
+
+
 def inspect_system(system):
     import numpy as np
     import openmm

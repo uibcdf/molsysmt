@@ -71,15 +71,18 @@ def _coordinates_nm(source):
 
 def _resolve_model(source, recipe, model, method):
     from molsysmt._private.mechanical_model import reject_unsupported
+    from molsysmt._recorda import captures_outputs
     from molsysmt.basic import get, has_attribute
     from molsysmt.third_party.openmm import build_parameterized_system
 
-    if method == "FIRE" and model is None and recipe is None:
+    automatic = method == "FIRE" and model is None and recipe is None
+    if automatic:
         from molsysmt.configure import default_attribute
 
+        stored_forcefield = has_attribute(source, "forcefield")
         recipe = {
             "forcefield": get(source, forcefield=True)
-            if has_attribute(source, "forcefield")
+            if stored_forcefield
             else default_attribute["forcefield"]
         }
     if (recipe is None) == (model is None):
@@ -90,7 +93,7 @@ def _resolve_model(source, recipe, model, method):
             reason="Supply exactly one physical model.",
         )
     if model is not None:
-        return model
+        return model, {}
     if "forcefield" not in recipe:
         raise ArgumentError(
             "recipe", caller=_CALLER, message="Specify the force field explicitly."
@@ -122,12 +125,21 @@ def _resolve_model(source, recipe, model, method):
         source, caller=_CALLER, overrides=options, supported=_RECIPE_CONTROLS
     )
     try:
-        return build_parameterized_system(source, **options)
+        model = build_parameterized_system(source, **options)
     except (TypeError, ValueError) as error:
         raise StructuralInconsistencyError(
             reason=f"Local model parameterization failed: {error}",
             caller=_CALLER,
         ) from error
+    if not captures_outputs():
+        return model, {}
+    origins = dict.fromkeys(_RECIPE_CONTROLS, "builder_default")
+    origins.update(constraints="local_default", rigid_water="local_default")
+    origins.update(dict.fromkeys(recorded, "stored"))
+    origins.update(dict.fromkeys(recipe.keys() & origins.keys(), "recipe"))
+    if automatic:
+        origins["forcefield"] = "stored" if stored_forcefield else "molsysmt_default"
+    return model, origins
 
 
 def _optimize(
@@ -238,11 +250,11 @@ def local_minimize(
     from molsysmt._recorda import captures_outputs, record_execution
     from molsysmt.third_party.openmm._local_model import prepare_local_model
 
-    from ._openmm_minimization import force_tolerance_value
+    from ._openmm_minimization import force_tolerance_value, record_model_selection
 
     coordinates = _coordinates_nm(source)
     mobile = _mobile_atoms(source, selection)
-    model = _resolve_model(source, recipe, model, method)
+    model, origins = _resolve_model(source, recipe, model, method)
     prepared = prepare_local_model(
         source,
         model,
@@ -282,6 +294,23 @@ def local_minimize(
 
         verify_relaxed_pose(target, report, prepared.positions_nm, after, _CALLER)
     if captures_outputs():
+        from molsysmt.third_party.openmm._system_identity import system_sha256
+
+        choice = "recipe" if recipe is not None else "on_demand"
+        if not origins:
+            choice = "prepared_model"
+        verified = report.get("parameterization_check", {}).get("status") == "verified"
+        # Legacy prepared models can contain unsupported construction claims.
+        settings = report["parameterization"] if origins or verified else {}
+        record_model_selection(
+            choice,
+            prepared.working,
+            settings,
+            origins,
+            working_system_sha256=relaxation["working_system_sha256"]
+            if relaxation is not None
+            else system_sha256(prepared.working),
+        )
         record_execution(
             "local_model",
             **prepared.recorda_fields,

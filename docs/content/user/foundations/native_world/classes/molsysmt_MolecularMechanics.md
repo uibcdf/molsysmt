@@ -57,6 +57,42 @@ use the same model for both structures. Check the constraints as well as
 the force field. Keep the calculation report and the construction inputs
 if you need to reproduce how the coordinates were obtained.
 
+(Minimization_Recorda)=
+## Checking a run
+
+To find out which model produced new coordinates, inspect the calculation
+itself. With Recorda installed and output capture enabled, repeat the
+trialanine calculation with a one-call CHARMM36 recipe. Keep an AMBER14
+request on a copy for the next calculation.
+
+```python
+import recorda
+
+trial = molsys.copy()
+msm.set(trial, forcefield="AMBER14")
+result, receipt = msm.molecular_mechanics.potential_energy_minimization(
+    trial, mobile_selection="all",
+    recipe={"forcefield": "CHARMM36", "constraints": None},
+    platform="Reference", return_report=True, return_recorda=True,
+)
+view = recorda.inspect_operation(receipt.journal_path, receipt.operation_id)
+run = next(item for item in view.operations if item["id"] == receipt.operation_id)
+facts = run["outputs"]
+assert facts["model_selection"]["forcefield"] == "CHARMM36"
+assert facts["model_selection"]["n_constraints"] == 0
+update = facts["coordinate_update"]
+assert not update["in_place"]
+assert update["stored_mechanics"]["forcefield"] == "AMBER14"
+assert facts["minimization"]["stop_reason"] == result["report"]["stop_reason"]
+```
+
+The journal contains model and coordinate digests. Keep the structures,
+model inputs and maps separately for replay. In particular, an existing
+OpenMM Context can reveal its current parameters while the original force
+field remains unknown. If you disable output capture, the journal omits
+the fields inspected above. Without a session or a per-call request,
+there is no journal to reopen.
+
 ## Querying and editing individual fields
 
 Use {func}`molsysmt.get` and {func}`molsysmt.set` on the object, a

@@ -2,6 +2,7 @@ from depdigest import dep_digest
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.mechanical_model import rejected_controls
 from molsysmt._recorda import (
     captures_outputs,
     record_execution,
@@ -11,7 +12,9 @@ from molsysmt._recorda import (
 
 
 @recorded_call(
-    "molsysmt.molecular_mechanics.potential_energy_minimization", "molecular_mechanics"
+    "molsysmt.molecular_mechanics.potential_energy_minimization",
+    "molecular_mechanics",
+    rejection=rejected_controls,
 )
 @arg_digest()
 @dep_digest("openmm", when={"engine": "OpenMM"})
@@ -183,6 +186,14 @@ def potential_energy_minimization(
     the molecular system is converted to an ``openmm.Context`` using the MolSysMT
     default attributes for any missing molecular-mechanics parameters (forcefield,
     integrator, temperature, etc.).
+
+    With Recorda output capture, the minimizer records the model source,
+    active force groups, endpoint energies, stopping evidence and coordinate
+    destination even when return_report is False. This adds observation
+    cost. Native coordinate updates preserve stored mechanical requests.
+    A temporary model is not installed on the MolSys. For a supplied
+    Context, its current state identifies the calculation and the original
+    force-field choice can remain unknown.
 
     Experimental FIRE uses velocity Verlet, adaptive steps and velocity mixing
     (Bitzek et al., DOI 10.1103/PhysRevLett.97.170201). Each trial limits
@@ -381,6 +392,7 @@ def potential_energy_minimization(
                     particle_indices=report["mobile_particle_indices"],
                 )
                 _record_minimization(report)
+                _record_update(molecular_system if in_place else output, in_place)
             if verbose:
                 print(
                     f"Potential Energy before minimization: {report['initial_energy']}"
@@ -403,9 +415,10 @@ def potential_energy_minimization(
                 reason="Specify mobile_selection to use a local model or its platform properties.",
             )
 
-        from ._openmm_minimization import force_tolerance_value, minimize
+        from ._openmm_minimization import minimize, record_context
 
         form_in = get_form(molecular_system)
+        controls = {}
         source_forms = form_in if isinstance(form_in, (list, tuple)) else [form_in]
         engine_input = any(
             form in ("openmm.Context", "openmm.Simulation") for form in source_forms
@@ -424,9 +437,9 @@ def potential_energy_minimization(
             context = calculation_system.context
 
         else:
-            from molsysmt._private.mechanical_model import context_defaults
+            from molsysmt._private.mechanical_model import context_request
 
-            extra_conversion_arguments = context_defaults(molecular_system)
+            controls, extra_conversion_arguments = context_request(molecular_system)
 
             context = convert(
                 calculation_system,
@@ -435,37 +448,50 @@ def potential_energy_minimization(
                 platform=platform,
             )
 
-        if verbose:
-            state_pre_min = context.getState(getEnergy=True)
+        capture = captures_outputs()
+        groups = context.getIntegrator().getIntegrationForceGroups() if capture else -1
+        if capture or verbose:
+            initial = context.getState(
+                getEnergy=True,
+                getPositions=capture,
+                getParameters=capture,
+                groups=groups,
+            )
+        if verbose and groups != -1:
+            # Verbose output reports total energy. The optimizer can use a subset.
+            total_before = context.getState(getEnergy=True)
         report = minimize(
             context,
             force_tolerance,
             max_iterations,
-            return_report,
+            return_report or capture,
             history_stride,
             samples=samples,
         )
-        if captures_outputs():
-            if report is not None:
-                _record_minimization(report)
-            else:
-                record_execution(
-                    "minimization",
-                    method=method,
-                    engine=engine,
-                    platform=context.getPlatform().getName(),
-                    max_iterations=max_iterations,
-                    converged=None,
-                    force_tolerance_kj_mol_nm=force_tolerance_value(force_tolerance),
-                    stop_reason="unobserved",
-                )
-        state_post_min = context.getState(getEnergy=verbose, getPositions=True)
+        state_post_min = context.getState(
+            getEnergy=verbose or capture,
+            getPositions=True,
+            groups=groups,
+        )
+        if capture:
+            record_context(context, controls, initial, state_post_min)
+            _record_minimization(
+                report,
+                active_force_groups=groups,
+                initial_energy=initial.getPotentialEnergy(),
+                final_energy=state_post_min.getPotentialEnergy(),
+            )
 
         if verbose:
-            energy_pre_min = state_pre_min.getPotentialEnergy()
+            energy_pre_min = (
+                initial if groups == -1 else total_before
+            ).getPotentialEnergy()
             energy_pre_min = puw.standardize(energy_pre_min)
             print("Potential Energy before minimization: {}".format(energy_pre_min))
-            energy_post_min = state_post_min.getPotentialEnergy()
+            verbose_final = (
+                context.getState(getEnergy=True) if groups != -1 else state_post_min
+            )
+            energy_post_min = verbose_final.getPotentialEnergy()
             energy_post_min = puw.standardize(energy_post_min)
             print("Potential Energy after minimization: {}".format(energy_post_min))
 
@@ -483,6 +509,8 @@ def potential_energy_minimization(
                 output = convert(calculation_system, to_form=to_form)
             coordinates = state_post_min.getPositions(asNumpy=True)
             set(output, coordinates=coordinates)
+        if capture:
+            _record_update(molecular_system if in_place else output, in_place)
         if return_report:
             result = {"molecular_system": output, "report": report}
             if samples is not None:
@@ -494,7 +522,38 @@ def potential_energy_minimization(
         raise NotImplementedError
 
 
-def _record_minimization(report):
+def _record_update(target, in_place):
+    """Report the actual coordinate destination separately from the engine model."""
+    from molsysmt._private.mechanics_parameters import SETTINGS
+    from molsysmt.basic import get_form
+    from molsysmt.native import MolSys
+    from molsysmt.native._mechanical_parameter_sets import atom_bound_fields
+
+    stored = None
+    if isinstance(target, MolSys) and target.molecular_mechanics is not None:
+        domain = target.molecular_mechanics
+        stored = dict(
+            settings=sorted(
+                name for name in SETTINGS if getattr(domain, name) is not None
+            ),
+            forcefield=domain.forcefield
+            if isinstance(domain.forcefield, str) and len(domain.forcefield) <= 128
+            else None,
+            atom_bound_fields=atom_bound_fields(domain),
+            n_particles=domain.n_particles,
+            n_parameter_sets=domain.n_parameter_sets,
+        )
+    record_execution(
+        "coordinate_update",
+        in_place=in_place,
+        target_form=get_form(target),
+        stored_mechanics=stored,
+    )
+
+
+def _record_minimization(report, **observations):
+    if observations:
+        report = {**report, **observations}
     facts = {
         key: report[key]
         for key in (
@@ -526,6 +585,7 @@ def _record_minimization(report):
         ("final_energy", "kJ/mol", "kj_mol"),
         ("force_rms", "kJ/(mol*nm)", "kj_mol_nm"),
         ("force_tolerance", "kJ/(mol*nm)", "kj_mol_nm"),
+        ("engine_force_tolerance", "kJ/(mol*nm)", "kj_mol_nm"),
     ):
         if report.get(name) is not None:
             facts[f"{name}_{suffix}"] = float(puw.get_value(report[name], to_unit=unit))

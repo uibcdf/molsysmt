@@ -32,6 +32,24 @@ CONSTRUCTION_TARGETS = {"openmm.System", "openmm.Context", "openmm.Simulation"}
 MECHANICS_FORMS = {"molsysmt.MolecularMechanics", "molsysmt.MolecularMechanicsDict"}
 
 
+def rejected_controls(error):
+    """Expose only recognized control names on a rejected construction."""
+    if isinstance(error, UnsupportedMechanicalControlError):
+        names = error.extra.get("arguments")
+        if isinstance(names, (list, tuple)):
+            allowed = (
+                *SUPPORTED,
+                *UNSUPPORTED,
+                "MolecularMechanics.formal_charge",
+                "MolecularMechanicsDict.formal_charge",
+            )
+            return dict(
+                reason="unsupported_mechanical_controls",
+                fields=[name for name in allowed if name in names],
+            )
+    return None
+
+
 def forms(source):
     from molsysmt.basic import get_form
 
@@ -148,18 +166,19 @@ def requested(
     return result, defaults
 
 
-def context_defaults(source):
+def context_request(source):
+    """Resolve physical controls and missing conversion options together."""
     from molsysmt.basic import has_attribute
     from molsysmt.configure import default_attribute
 
     if PARAMETERIZED.intersection(forms(source)):
-        missing = {}
+        controls, missing = {}, {}
     else:
-        _, missing = requested(source)
+        controls, missing = requested(source)
     for name in ("integrator", "temperature", "friction", "time_step"):
         if not has_attribute(source, name):
             missing[name] = default_attribute[name]
-    return missing
+    return controls, missing
 
 
 def construct_context(
@@ -168,6 +187,7 @@ def construct_context(
     """Construct an evaluation Context using the caller's physical and structure scope."""
     from molsysmt.basic import convert
 
+    _, defaults = context_request(source)
     return convert(
         source,
         to_form="openmm.Context",
@@ -175,7 +195,7 @@ def construct_context(
         syntax=syntax,
         structure_indices=structure_indices,
         platform=platform,
-        **context_defaults(source),
+        **defaults,
     )
 
 
@@ -267,7 +287,7 @@ def make_recipe(molecular_system, structure_indices, engine):
     from molsysmt.third_party.openmm._system_identity import system_sha256
     from molsysmt.third_party.openmm._system_inspection import (
         inspect_system,
-        nonbonded_settings_nm,
+        recorded_settings,
         supplied_system,
     )
 
@@ -340,8 +360,6 @@ def make_recipe(molecular_system, structure_indices, engine):
         ),
     )
     if captures_outputs():
-        effective = result["effective"]
-        forces = effective["nonbonded"]
         record_execution(
             "model_recipe",
             provenance=provenance,
@@ -350,11 +368,6 @@ def make_recipe(molecular_system, structure_indices, engine):
             resources=resources,
             openmm_version=openmm.__version__,
             system_sha256=system_sha256(system),
-            n_particles=effective["n_particles"],
-            n_constraints=effective["n_constraints"],
-            periodic=effective["periodic"],
-            n_nonbonded_forces=len(forces),
-            nonbonded=nonbonded_settings_nm(forces[:8]),
-            n_omitted_nonbonded_forces=max(0, len(forces) - 8),
+            **recorded_settings(result["effective"]),
         )
     return result
