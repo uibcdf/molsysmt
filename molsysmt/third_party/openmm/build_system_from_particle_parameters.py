@@ -50,10 +50,13 @@ def build_system_from_particle_parameters(
     -----
     This experimental operation applies the declared terms directly. Supply
     Lorentz-Berthelot mixing, explicit exceptions, harmonic bonds and angles,
-    periodic torsions, distance constraints and an empty virtual site list.
-    Use an empty constraint table for a known absence. Each target distance
+    periodic torsions, distance constraints and virtual sites. Use empty
+    tables and an empty site list for known absences. Each target distance
     is applied in nm independently of any harmonic bond on the same pair.
     OpenMM rejects a constraint between a mobile and a fixed particle.
+    Mapped sites can use weighted averages, out-of-plane rules or local
+    coordinates. Preserve parent order. After setting positions directly
+    on a live Context, call computeVirtualSites() before measuring forces.
     All spatial interactions must be nonperiodic. The System uses force
     group zero without a center-of-mass motion remover. Keep torsion labels
     and the particle map separately. OpenMM uses only the ordered quartets,

@@ -253,60 +253,24 @@ def mixed_lj(first, second):
 
 
 def tabulated_lj(force, atoms, lj, exceptions):
-    from openmm import Discrete2DFunction
+    from .._lj_tables import read_coefficients
 
     expression = "".join(force.getEnergyFunction().split())
     if (
         expression != "(a/r6)^2-b/r6;r6=r^6;a=acoef(type1,type2);b=bcoef(type1,type2);"
-        or force.getNumParticles() != len(atoms)
-        or force.getNumPerParticleParameters() != 1
-        or force.getPerParticleParameterName(0) != "type"
-        or force.getNumGlobalParameters()
-        or force.getNumInteractionGroups()
-        or force.getNumTabulatedFunctions() != 2
         or any(epsilon != 0 for _, epsilon in lj.values())
     ):
         unsupported(
             "The custom force does not match OpenMM's AMBER 12–6 table representation."
         )
-    exclusions = {
-        pair_key(atoms[i], atoms[j])
-        for i, j in (
-            force.getExclusionParticles(i) for i in range(force.getNumExclusions())
-        )
-    }
-    if exclusions != exceptions.keys():
-        unsupported(
-            "AMBER 12–6 table exclusions must match the ordinary force exceptions."
-        )
-    tables = {
-        force.getTabulatedFunctionName(i): force.getTabulatedFunction(i)
-        for i in range(force.getNumTabulatedFunctions())
-    }
-    if tables.keys() != {"acoef", "bcoef"} or not all(
-        isinstance(table, Discrete2DFunction) for table in tables.values()
-    ):
-        unsupported("Expected the two AMBER 12–6 coefficient tables.")
-    size, height, acoef = tables["acoef"].getFunctionParameters()
-    other_size, other_height, bcoef = tables["bcoef"].getFunctionParameters()
-    if not size or size != height or (size, size) != (other_size, other_height):
-        unsupported(
-            "The two AMBER coefficient tables must have the same square type axis."
-        )
-    for table in (acoef, bcoef):
-        entries = np.asarray(table).reshape(size, size)
-        if not np.isfinite(entries).all() or not np.array_equal(entries, entries.T):
-            unsupported("Expected finite, symmetric AMBER pair coefficients.")
-    types = {}
-    for i, atom in enumerate(atoms):
-        (atom_type,) = force.getParticleParameters(i)
-        if not 0 <= atom_type < size or int(atom_type) != atom_type:
-            unsupported("The AMBER 12–6 table has an invalid particle type.")
-        types[atom] = int(atom_type)
+    try:
+        indices, acoef, bcoef = read_coefficients(force, atoms, exceptions.keys())
+    except ValueError as error:
+        unsupported(str(error))
+    types = dict(zip(atoms, indices.tolist(), strict=True))
 
     def coefficients(first, second):
-        index = first + size * second
-        return acoef[index] ** 2, bcoef[index]
+        return float(acoef[first, second]) ** 2, float(bcoef[first, second])
 
     return types, coefficients
 

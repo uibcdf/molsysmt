@@ -874,6 +874,81 @@ with the original labels. `False` disables the water override. Other
 constraint policies can still apply. This check verifies the target
 distances in the model. It leaves the supplied geometry untouched.
 
+(Cookbook_OpenMM_virtual_sites)=
+## Evaluating a water pair with virtual sites
+
+Take two water molecules from a small box and evaluate their interaction
+without periodic images. In CHARMM36/TIP5P each oxygen has two associated
+charge sites. The four site positions depend on the six O and H positions.
+Keep all ten particles in the model.
+
+```python
+import numpy as np
+import molsysmt as msm
+
+bridge = msm.third_party.openmm
+box = msm.build.make_water_box(msm.pyunitwizard.quantity(np.eye(3), "nm"))
+molsys = msm.extract(box, selection=list(range(6)))
+molsys = msm.build.add_missing_virtual_sites(molsys, "TIP5P", forcefield="CHARMM36")
+model = bridge.build_parameterized_system(
+    molsys, {0: "TIP5", 1: "TIP5"}, forcefield="CHARMM36", water_model="TIP5P",
+    constraints="none", rigid_water=True, remove_cm_motion=False,
+)
+table, reading = bridge.get_particle_parameters(molsys, model, return_recorda=True)
+sites, = table["virtual_sites"]
+assert sites["kind"] == "local_coordinates"
+assert sites["site_indices"].tolist() == [3, 4, 8, 9]
+assert msm.get(molsys, n_bonds=True) == 4
+assert len(table["distance_constraints"]["distance"]) == 6
+```
+
+Inspect the {ref}`Recorda <Cookbook_Recording_Molecular_Operations>`
+output. The template supplies a separate Lennard-Jones table. The
+{ref}`OpenMM transfer <Tutorial_OpenMM_particle_transfer>` checks whether
+all type pairs can use the ordinary mixing rule. In this example only
+oxygen has a nonzero well depth.
+
+```python
+facts = reading.operations[0]["outputs"]["particle_transfer"]
+assert facts["virtual_site_kind_counts"] == {"local_coordinates": 4}
+assert facts["tabulated_lj"]["n_inactive_types"] == 1
+system = bridge.build_system_from_particle_parameters(
+    table, non_bonded_method="no cutoff",
+)
+assert msm.molecular_mechanics.get_degrees_of_freedom(system) == 12
+```
+
+For this prepared pair the atom and particle orders coincide. Compare
+the two energies at the same parent positions. A private evaluation
+recomputes the dependent positions. Distance constraints remain unapplied.
+
+```python
+np.testing.assert_array_equal(table["atom_to_particle"], np.arange(10))
+mechanics = msm.molecular_mechanics
+energies = [
+    mechanics.get_potential_energy([molsys, item], platform="Reference")
+    for item in (model["system"], system)
+]
+values = [msm.pyunitwizard.get_value(e, to_unit="kJ/mol") for e in energies]
+np.testing.assert_allclose(values[0], values[1], atol=1e-10, rtol=0)
+parents = np.unique(sites["parent_indices"])
+forces = mechanics.get_forces([molsys, system], selection=parents, platform="Reference")
+assert forces.shape == (6, 3)
+```
+
+The parent rows already include the redistributed site forces. Adding
+the forces on the four sites again would count them twice. For a live
+OpenMM Context, call `context.computeVirtualSites()` after editing positions
+directly. Energy and force queries read the state you supply. Use
+`context.applyConstraints(tolerance)` only when you also want to move
+parents to satisfy their distance targets.
+
+For AMBER14/TIP4P-Ew start again from the six atoms. Prepare and build
+with `forcefield="AMBER14"`, model `"TIP4P-EW"` and templates
+`{0: "HOH", 1: "HOH"}`. Expect eight particles and two
+`weighted_average` sites. This model already uses a standard nonbonded
+force and has no `tabulated_lj` entry.
+
 ## Testing a mapped torsion
 
 In this small example an atom permutation puts hydrogens last. The peptide

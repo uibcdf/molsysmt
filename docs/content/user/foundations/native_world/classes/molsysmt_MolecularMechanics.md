@@ -366,7 +366,10 @@ chemical bond list. For example, a rigid TIP3P water has two O–H bonds
 in `ChemicalStates` and three distance constraints in `MolecularMechanics`.
 The H–H target fixes the angle. The {ref}`OpenMM bridge <Tutorial_OpenMM_particle_transfer>`
 reads all three even when the general constraint setting is `"none"` and
-`rigid_water=True`. The bridge currently requires an empty virtual site list.
+`rigid_water=True`. It also transfers weighted averages, out-of-plane
+sites and local coordinates when every particle has a prepared atom entry.
+The native class also accepts unmapped particles and symmetry sites.
+See the {ref}`water pair example <Cookbook_OpenMM_virtual_sites>`.
 
 Each block holds one row per site, with the same number of distinct
 ordered parents per row. All weights are dimensionless except `cross_weight`.

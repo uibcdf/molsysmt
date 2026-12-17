@@ -10,6 +10,7 @@ from molsysmt.native._bonded_terms import FAMILIES
 
 from ._non_bonded import exception_parameters, particle_parameters
 from ._system_identity import system_sha256
+from ._virtual_sites import install_sites, read_sites
 
 READ = "molsysmt.third_party.openmm.get_particle_parameters"
 BUILD = "molsysmt.third_party.openmm.build_system_from_particle_parameters"
@@ -28,7 +29,7 @@ def rejection(error):
         return dict(reason="invalid_input")
 
 
-def completed(caller, block, system, *, check=None):
+def completed(caller, block, system, *, check=None, source=None):
     from openmm import version
 
     from molsysmt._private.scientific_attribution import credit_executed_software
@@ -45,6 +46,7 @@ def completed(caller, block, system, *, check=None):
             if check is None
             else check["observed"]["system_sha256"],
             verification=check,
+            **(source or {}),
             **_particle_parameters.evidence(block, None),
         )
 
@@ -54,12 +56,28 @@ def _forces(system):
     import openmm as mm
 
     size = system.getNumParticles()
-    if any(system.isVirtualSite(i) for i in range(size)):
-        decline(READ, "particle_geometry", "Virtual sites are unsupported.")
     forces = {}
+    source = {}
     for force in system.getForces():
         cls = type(force)
+        if force.getForceGroup() != 0 or force.usesPeriodicBoundaryConditions():
+            decline(
+                READ, "force_scope", "Use nonperiodic interactions in force group zero."
+            )
+        # XML generators can install empty torsion forces, including unused CMAP maps.
+        if (
+            cls in (mm.CustomTorsionForce, mm.CMAPTorsionForce)
+            and not force.getNumTorsions()
+        ):
+            if cls is mm.CustomTorsionForce and force.getNumGlobalParameters():
+                decline(
+                    READ, "unsupported_force", "Custom torsion globals are unsupported."
+                )
+            counts = source.setdefault("empty_torsion_forces", {})
+            counts[cls.__name__] = counts.get(cls.__name__, 0) + 1
+            continue
         if cls not in (
+            mm.CustomNonbondedForce,
             mm.HarmonicBondForce,
             mm.HarmonicAngleForce,
             mm.PeriodicTorsionForce,
@@ -75,10 +93,6 @@ def _forces(system):
                 READ,
                 "multiple_forces",
                 f"Multiple {cls.__name__} objects require separate force inventories.",
-            )
-        if force.getForceGroup() != 0 or force.usesPeriodicBoundaryConditions():
-            decline(
-                READ, "force_scope", "Use nonperiodic interactions in force group zero."
             )
         forces[cls] = force
     nb = forces.get(mm.NonbondedForce)
@@ -102,7 +116,7 @@ def _forces(system):
             "nonbonded_settings",
             "Use direct NoCutoff interactions without switching, periodic exceptions, globals or offsets.",
         )
-    return forces
+    return forces, source
 
 
 def _bonded(rows, arity, first, second):
@@ -139,9 +153,13 @@ def _distance_constraints(system):
 def read_table(system, mapping):
     import openmm as mm
 
-    forces = _forces(system)
+    forces, source = _forces(system)
     if len(mapping) != system.getNumParticles():
         decline(READ, "extra_particles", "Map exactly one atom to every particle.")
+    try:
+        sites = read_sites(system)
+    except ValueError as error:
+        decline(READ, "particle_geometry", str(error))
     nb = forces[mm.NonbondedForce]
     bonds = forces.get(mm.HarmonicBondForce)
     angles = forces.get(mm.HarmonicAngleForce)
@@ -150,8 +168,17 @@ def read_table(system, mapping):
     indices = range(system.getNumParticles())
     particles = np.array([particle_parameters(nb, i) for i in indices])
     exceptions = list(exception_parameters(nb, READ))
+    if mm.CustomNonbondedForce in forces:
+        from ._lj_tables import apply_lj_table
+
+        try:
+            source["tabulated_lj"] = apply_lj_table(
+                forces[mm.CustomNonbondedForce], particles, exceptions
+            )
+        except ValueError as error:
+            decline(READ, "unsupported_lj_table", str(error))
     q = puw.quantity
-    return dict(
+    table = dict(
         atom_to_particle=mapping,
         mass=q(
             [system.getParticleMass(i).value_in_unit(mm.unit.dalton) for i in indices],
@@ -197,8 +224,9 @@ def read_table(system, mapping):
         if torsions is not None
         else {},
         distance_constraints=_distance_constraints(system),
-        virtual_sites=[],
+        virtual_sites=sites,
     )
+    return table, source
 
 
 def check_table(block):
@@ -222,8 +250,6 @@ def check_table(block):
             "combining_rule",
             "NoCutoff transfer requires Lorentz-Berthelot mixing.",
         )
-    if block["virtual_sites"]:
-        decline(BUILD, "particle_geometry", "Virtual sites are unsupported.")
     pairs = block["distance_constraints"]["particle_indices"]
     fixed = block["mass"][pairs] == 0
     if np.any(fixed[:, 0] != fixed[:, 1]):
@@ -253,6 +279,10 @@ def build_system(block):
     ):
         system.addParticle(mass)
         nb.addParticle(charge, sigma, epsilon)
+    try:
+        install_sites(system, block["virtual_sites"])
+    except ValueError as error:
+        decline(BUILD, "particle_geometry", str(error))
     constraints = block["distance_constraints"]
     for (a, b), distance in zip(
         constraints["particle_indices"], constraints["distance"], strict=True

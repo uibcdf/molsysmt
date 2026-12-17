@@ -157,18 +157,36 @@ same in both models. In `table["distance_constraints"]`, read
 and target lengths in nm. Keep any harmonic term on the same pair.
 A constraint between a mobile particle and a fixed one is invalid in OpenMM.
 
-Each atom needs its own particle and each particle its own atom. Supply
-`virtual_sites=[]` and use `distance_constraints={}` only when there are
-no targets. A missing family leaves coverage unknown and prevents
-construction. The reader rejects other forces, including the
-center-of-mass motion remover. It also rejects nonbonded offsets,
-switching and global parameters. The required nonbonded method belongs
-to the calculation. A particle table alone cannot select it.
+Each prepared atom needs its own particle and each particle its own
+atom. Include elementless sites on that axis. The bridge transfers
+weighted averages of two or three parents, out-of-plane rules and local
+coordinate frames. Keep the order of the parents. Symmetry sites and
+unmapped extra particles remain outside this route. Supply
+`virtual_sites=[]` and `distance_constraints={}` for verified absences.
+A missing family leaves coverage unknown and prevents construction.
 
-The result preserves the potential, masses and distance targets for this
-scope. Keep the recipe, labels, force names, box and dynamics protocol
-separately. The {ref}`worked example <Cookbook_OpenMM_particle_transfer>`
-covers explicit persistence, atom ordering and Recorda readback.
+The reader also accepts a separate OpenMM XML Lennard-Jones 12–6
+table when its exclusions match the standard force exceptions and
+Lorentz-Berthelot mixing reproduces every coefficient. Here the standard
+force has zero particle well depths. The rebuilt System combines both
+contributions in one `NonbondedForce`. For an inactive type the table
+leaves σ undetermined. The reader retains the standard force's σ with
+ε = 0. Check the {ref}`water pair example <Cookbook_OpenMM_virtual_sites>`
+for the corresponding Recorda entries. Compare total energies and forces
+across this change in force layout. A query restricted to the standard
+nonbonded force would omit the original separate Lennard-Jones term.
+
+The reader skips empty custom and CMAP torsion forces without globals.
+It rejects active terms in either family, incompatible type pairs,
+other forces including the center-of-mass motion remover, nonbonded
+offsets, switching and global parameters. The required nonbonded method
+belongs to the calculation. A particle table alone cannot select it.
+
+The result preserves the potential, masses, distance targets and site
+rules for this scope. Keep the recipe, labels, force names, box and
+dynamics protocol separately. The
+{ref}`worked example <Cookbook_OpenMM_particle_transfer>` covers explicit
+persistence, atom ordering and Recorda readback.
 
 ### Setting the reaction field
 

@@ -49,88 +49,6 @@ def test_effective_tip3p_distances_survive_a_no_constraints_recipe(water):
         assert target == pytest.approx(0.09572 if 0 in (a, b) else hh, abs=1e-12, rel=0)
 
 
-def _geometry(model):
-    system = model["system"]
-    n = system.getNumParticles()
-    force = next(f for f in system.getForces() if isinstance(f, mm.NonbondedForce))
-    terms = [force.getParticleParameters(i) for i in range(n)]
-    distances = [
-        system.getConstraintParameters(i) for i in range(system.getNumConstraints())
-    ]
-    indices = [i for i in range(n) if system.isVirtualSite(i)]
-    sites = [system.getVirtualSite(i) for i in indices]
-    parents = [[site.getParticle(j) for j in range(3)] for site in sites]
-    table = dict(site_indices=indices, parent_indices=parents)
-    if isinstance(sites[0], mm.ThreeParticleAverageSite):
-        table.update(
-            kind="weighted_average",
-            weights=[[site.getWeight(j) for j in range(3)] for site in sites],
-        )
-    else:
-        assert all(isinstance(site, mm.LocalCoordinatesSite) for site in sites)
-        table.update(
-            kind="local_coordinates",
-            origin_weights=[site.getOriginWeights() for site in sites],
-            x_weights=[site.getXWeights() for site in sites],
-            y_weights=[site.getYWeights() for site in sites],
-            local_position=q(
-                [
-                    list(site.getLocalPosition().value_in_unit(unit.nanometer))
-                    for site in sites
-                ],
-                "nm",
-            ),
-        )
-    return dict(
-        atom_to_particle=model["report"]["atom_map"]["source_to_output_atom_indices"],
-        mass=q(
-            [system.getParticleMass(i).value_in_unit(unit.dalton) for i in range(n)],
-            "Da",
-        ),
-        charge=q(
-            [t[0].value_in_unit(unit.elementary_charge) for t in terms],
-            "elementary_charge",
-        ),
-        sigma=q([t[1].value_in_unit(unit.nanometer) for t in terms], "nm"),
-        epsilon=q(
-            [t[2].value_in_unit(unit.kilojoule_per_mole) for t in terms], "kJ/mol"
-        ),
-        distance_constraints=dict(
-            particle_indices=[c[:2] for c in distances],
-            distance=q([c[2].value_in_unit(unit.nanometer) for c in distances], "nm"),
-        ),
-        virtual_sites=[table],
-    )
-
-
-def _sites_from_geometry(block):
-    system = mm.System()
-    for mass in value(block["mass"], to_unit="Da"):
-        system.addParticle(float(mass))
-    targets = block["distance_constraints"]
-    for pair, d in zip(
-        targets["particle_indices"],
-        value(targets["distance"], to_unit="nm"),
-        strict=True,
-    ):
-        system.addConstraint(*map(int, pair), float(d))
-    (table,) = block["virtual_sites"]
-    for row, i in enumerate(table["site_indices"]):
-        parents = table["parent_indices"][row].tolist()
-        if table["kind"] == "weighted_average":
-            site = mm.ThreeParticleAverageSite(*parents, *table["weights"][row])
-        else:
-            site = mm.LocalCoordinatesSite(
-                parents,
-                table["origin_weights"][row].tolist(),
-                table["x_weights"][row].tolist(),
-                table["y_weights"][row].tolist(),
-                value(table["local_position"], to_unit="nm")[row].tolist(),
-            )
-        system.setVirtualSite(int(i), site)
-    return system
-
-
 def _evaluate(system, xyz):
     # Probe propagation from sites to the O and H particles in isolation.
     for i in reversed(range(system.getNumForces())):
@@ -163,7 +81,9 @@ def test_explicit_rigid_water_keeps_source_and_ordered_template_rules(
 ):
     source = msm.build.add_missing_virtual_sites(water, model, forcefield=ff)
     kwargs = dict(forcefield=ff, water_model=model, constraints="none")
-    built = build(source, {0: template}, rigid_water=True, **kwargs)
+    built = build(
+        source, {0: template}, rigid_water=True, remove_cm_motion=False, **kwargs
+    )
     assert verify(source, built)["status"] == "verified"
     assert built["system"].getNumConstraints() == 3
     assert [r.name for r in built["topology"].residues()] == ["WAT"]
@@ -174,12 +94,14 @@ def test_explicit_rigid_water_keeps_source_and_ordered_template_rules(
         n_verified_distances=3,
         parameterization_name="HOH",
     )
-    block = _geometry(built)
+    block = msm.third_party.openmm.get_particle_parameters(source, built)
     assert {
         tuple(sorted(pair))
         for pair in block["distance_constraints"]["particle_indices"]
     } == {(0, 1), (1, 2), (0, 2)}
-    assert block["virtual_sites"][0]["site_indices"] == list(range(3, 3 + n_sites))
+    np.testing.assert_array_equal(
+        block["virtual_sites"][0]["site_indices"], np.arange(3, 3 + n_sites)
+    )
     msm.set(source, particle_parameters=block)
     index = source.save_mechanical_parameters()
     path = tmp_path / "water.h5msm"
@@ -194,7 +116,10 @@ def test_explicit_rigid_water_keeps_source_and_ordered_template_rules(
     xyz[3:] = 0.0
     xyz[1, 0] += 0.003
     expected, forces = _evaluate(mm.XmlSerializer.clone(built["system"]), xyz)
-    observed, parents = _evaluate(_sites_from_geometry(restored), xyz)
+    rebuilt = msm.third_party.openmm.build_system_from_particle_parameters(
+        restored, non_bonded_method="no cutoff"
+    )
+    observed, parents = _evaluate(rebuilt, xyz)
     assert np.linalg.norm(forces[:3]) > 0.01
     np.testing.assert_allclose(observed, expected, atol=1e-12, rtol=0)
     np.testing.assert_allclose(parents[:3], forces[:3], atol=1e-10, rtol=0)

@@ -1,9 +1,9 @@
-"""Check the full transferred potential against direct AMBER14 construction."""
+"""Check particle and site transfer against independently evaluated OpenMM forces."""
 
 import re
 from copy import deepcopy
 from hashlib import sha256
-from itertools import combinations
+from itertools import combinations, product
 
 import numpy as np
 import pytest
@@ -98,27 +98,33 @@ def _poses(source):
     return np.array(xyz)
 
 
-def _measure(system, coordinates, *, finite_difference=False):
+def _measure(system, coordinates, *, finite_difference=False, parents=None):
     context = mm.Context(
         system, mm.VerletIntegrator(0.001), mm.Platform.getPlatformByName("Reference")
     )
     energies, forces, gradients = [], [], []
+
+    def place(point):
+        context.setPositions(point)
+        if parents is not None:
+            context.computeVirtualSites()
+
     for xyz in coordinates:
-        context.setPositions(xyz)
+        place(xyz)
         state = context.getState(getEnergy=True, getForces=True)
         energies.append(state.getPotentialEnergy().value_in_unit(energy))
         forces.append(state.getForces(asNumpy=True).value_in_unit(energy / nm))
         if finite_difference:
-            # Central differences of the independently constructed reference,
-            # with a 1e-6 nm displacement on every Cartesian component.
+            # Recompute dependent positions after each independent displacement.
             step = 1e-6
-            gradient = np.empty_like(xyz)
-            for index in np.ndindex(xyz.shape):
+            indices = np.arange(len(xyz)) if parents is None else parents
+            gradient = np.full_like(xyz, np.nan)
+            for index in product(indices, range(3)):
                 pair = []
                 for delta in (-step, step):
                     point = xyz.copy()
                     point[index] += delta
-                    context.setPositions(point)
+                    place(point)
                     pair.append(
                         context.getState(getEnergy=True)
                         .getPotentialEnergy()
@@ -134,7 +140,7 @@ def _transport(source, table, tmp_path):
     msm.set(stored, particle_parameters=table)
     index = stored.save_mechanical_parameters()
     msm.set(stored, particle_parameters=None)
-    path = tmp_path / "peptide.h5msm"
+    path = tmp_path / "model.h5msm"
     msm.convert(stored, to_form=path)
     reopened = msm.h5msm.read(path)
     assert reopened.molecular_mechanics.n_particles is None
@@ -150,6 +156,187 @@ def _transport(source, table, tmp_path):
         saved, to_form="molsysmt.MolecularMechanicsDict", format_version="1.0"
     )
     return msm.get(payload, particle_parameters=True)
+
+
+@pytest.fixture(
+    scope="module",
+    params=[
+        ("AMBER14", "TIP4P-EW", "HOH", 4),
+        ("CHARMM36", "TIP5P", "TIP5", 5),
+    ],
+)
+def water_pair(request):
+    ff, model, template, width = request.param
+    box = msm.build.make_water_box(puw.quantity(np.eye(3), "nm"))
+    water = msm.extract(box, selection=list(range(6)))
+    prepared = msm.build.add_missing_virtual_sites(water, model, forcefield=ff)
+    # Interleave the two groups so that the sites have different atom and particle indices.
+    order = np.arange(2 * width).reshape(2, width).T.ravel()
+    source = msm.permute_atoms(prepared, order)
+    built = bridge.build_parameterized_system(
+        source,
+        {0: template, 1: template},
+        forcefield=ff,
+        water_model=model,
+        constraints="none",
+        rigid_water=True,
+        remove_cm_motion=False,
+    )
+    return source, built, width
+
+
+def test_interacting_water_sites_after_native_transport(water_pair, tmp_path):
+    source, model, width = water_pair
+    reference = model["system"]
+    table = _transport(source, read(source, model), tmp_path)
+    rebuilt = build(table, non_bonded_method="no cutoff")
+    assert source.molecular_mechanics.n_particles is None
+    assert msm.get(source, n_bonds=True) == 4
+    assert _constraints(rebuilt) == _constraints(reference)
+    assert msm.molecular_mechanics.get_degrees_of_freedom(rebuilt) == 12
+    axis = np.arange(2 * width).reshape(2, width)
+    np.testing.assert_array_equal(table["atom_to_particle"], axis.T.ravel())
+    parents, sites = axis[:, :3].ravel(), axis[:, 3:].ravel()
+    (group,) = table["virtual_sites"]
+    np.testing.assert_array_equal(group["site_indices"], sites)
+    np.testing.assert_array_equal(
+        group["parent_indices"], np.repeat(axis[:, :3], width - 3, axis=0)
+    )
+    assert len(table["exceptions"]["particle_pairs"]) == width * (width - 1)
+    charge = value(table["charge"], to_unit="elementary_charge")
+    np.testing.assert_array_equal(charge[sites], -1.04844 if width == 4 else -0.241)
+    if width == 4:
+        assert group["kind"] == "weighted_average"
+        np.testing.assert_array_equal(
+            group["weights"], [[0.786646558, 0.106676721, 0.106676721]] * 2
+        )
+    else:
+        assert group["kind"] == "local_coordinates"
+        np.testing.assert_array_equal(group["origin_weights"], [[1, 0, 0]] * 4)
+        np.testing.assert_array_equal(group["x_weights"], [[-1, 0.5, 0.5]] * 4)
+        np.testing.assert_array_equal(group["y_weights"], [[0, -1, 1]] * 4)
+        local = value(group["local_position"], to_unit="nm")
+        np.testing.assert_allclose(
+            local,
+            [
+                [-0.04041512765608711, 0, sign * 0.057154330164408206]
+                for sign in (1, -1, 1, -1)
+            ],
+            rtol=0,
+            atol=1e-15,
+        )
+        oxygen = axis[:, 0]
+        np.testing.assert_array_equal(value(table["sigma"], to_unit="nm")[sites], 1)
+        np.testing.assert_array_equal(
+            value(table["epsilon"], to_unit="kJ/mol")[sites], 0
+        )
+        np.testing.assert_allclose(
+            value(table["sigma"], to_unit="nm")[oxygen],
+            0.3119570951440212,
+            rtol=0,
+            atol=1e-15,
+        )
+        np.testing.assert_allclose(
+            value(table["epsilon"], to_unit="kJ/mol")[oxygen],
+            0.66944,
+            rtol=0,
+            atol=1e-15,
+        )
+
+    xyz = value(model["coordinates"], to_unit="nm")[0].copy()
+    xyz[sites] = 0
+    expected = _project(reference, xyz)
+    observed = _project(rebuilt, xyz)
+    np.testing.assert_allclose(observed, expected, rtol=0, atol=1e-12)
+    # Move the second water closer without deforming either triangle.
+    poses = np.stack([expected, expected])
+    poses[1, width:] += [0.12, 0.05, -0.14]
+    poses[:, sites] = 0
+    e, f, grad = _measure(reference, poses, finite_difference=True, parents=parents)
+    energy_out, forces_out, _ = _measure(rebuilt, poses, parents=parents)
+    assert abs(e[1] - e[0]) > 0.1
+    assert np.all(np.linalg.norm(f[:, sites], axis=-1) > 0.1)
+    np.testing.assert_allclose(energy_out, e, atol=1e-10, rtol=0)
+    np.testing.assert_allclose(forces_out, f, atol=1e-9, rtol=0)
+    np.testing.assert_allclose(
+        forces_out[:, parents], -grad[:, parents], atol=1e-5, rtol=0
+    )
+    np.testing.assert_allclose(forces_out[:, parents].sum(axis=1), 0, atol=1e-9, rtol=0)
+
+
+def test_mixed_site_rules_preserve_parent_order_units_and_dependencies():
+    from molsysmt.third_party.openmm._particle_transfer import read_table
+
+    original = mm.System()
+    nb = mm.NonbondedForce()
+    for mass in (16, 1, 1, 0, 0, 0, 0):
+        original.addParticle(mass)
+        nb.addParticle(0, 1, 0)
+    original.addForce(nb)
+    original.setVirtualSite(3, mm.TwoParticleAverageSite(5, 1, 0.25, 0.75))
+    original.setVirtualSite(4, mm.ThreeParticleAverageSite(0, 1, 2, 0.8, 0.1, 0.1))
+    original.setVirtualSite(5, mm.OutOfPlaneSite(0, 2, 1, 0.2, -0.1, -6.5))
+    original.setVirtualSite(
+        6,
+        mm.LocalCoordinatesSite(
+            [1, 2], [1.0, 0.0], [-1.0, 1.0], [0.0, 0.0], [0.02, 0.0, 0.0]
+        ),
+    )
+    table, _ = read_table(original, np.arange(7))
+    two, three, plane, local = table["virtual_sites"]
+    assert two["parent_indices"] == [[5, 1]]
+    assert three["parent_indices"] == [[0, 1, 2]]
+    assert plane["parent_indices"] == [[0, 2, 1]]
+    np.testing.assert_array_equal(value(plane["cross_weight"], to_unit="1/nm"), [-6.5])
+    plane["cross_weight"] = puw.convert(plane["cross_weight"], to_unit="1/angstrom")
+    local["local_position"] = puw.convert(local["local_position"], to_unit="angstrom")
+    system = build(table, non_bonded_method="no cutoff")
+    xyz = np.zeros((7, 3))
+    xyz[1, 0] = xyz[2, 1] = 0.1
+    pos = _project(system, xyz)
+    np.testing.assert_allclose(pos, _project(original, xyz), atol=1e-14, rtol=0)
+    np.testing.assert_allclose(pos[5], [-0.01, 0.02, 0.065], atol=1e-14, rtol=0)
+    np.testing.assert_allclose(
+        pos[3], 0.25 * pos[5] + 0.75 * pos[1], atol=1e-14, rtol=0
+    )
+
+
+def test_recorda_tracks_sites_and_lj_source(water_pair, monkeypatch, tmp_path):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    source, model, width = water_pair
+    table, first = read(source, model, return_recorda=True)
+    _, second = build(
+        _transport(source, table, tmp_path),
+        non_bonded_method="no cutoff",
+        return_recorda=True,
+    )
+
+    def facts(view):
+        journal = recorda.inspect_operation(view.journal_path, view.operation_id)
+        op = next(op for op in journal.operations if op["id"] == view.operation_id)
+        return op["outputs"]["particle_transfer"]
+
+    received, emitted = facts(first), facts(second)
+    assert (
+        received["particle_parameters_sha256"] == emitted["particle_parameters_sha256"]
+    )
+    for item in (received, emitted):
+        assert item["n_virtual_sites"] == 2 * (width - 3)
+        assert item["virtual_site_kind_counts"] == (
+            {"weighted_average": 2} if width == 4 else {"local_coordinates": 4}
+        )
+    if width == 5:
+        assert received["tabulated_lj"] == dict(
+            n_types=2, n_inactive_types=1, inactive_sigma="nonbonded_force"
+        )
+        assert received["empty_torsion_forces"] == {
+            "CustomTorsionForce": 1,
+            "CMAPTorsionForce": 1,
+        }
+    else:
+        assert "tabulated_lj" not in received
+    assert "tabulated_lj" not in emitted
 
 
 def test_complete_potential_in_atom_order_after_native_transport(
@@ -382,10 +569,11 @@ def test_refuse_out_of_scope_or_invalid_tables(prepared, change):
         table["mass"][2] = puw.quantity(0, "Da")
         table["virtual_sites"] = [
             dict(
-                kind="weighted_average",
+                kind="fractional_symmetry",
                 site_indices=[2],
-                parent_indices=[[0, 1]],
-                weights=[[0.5, 0.5]],
+                parent_indices=[[0]],
+                matrix=[np.eye(3)],
+                translation=[[0.5, 0.5, 0.5]],
             )
         ]
     elif change == "pbc":
@@ -477,7 +665,10 @@ def test_inspect_live_forces_before_claiming_complete_coverage(feature, reason):
     elif feature == "custom":
         system.addForce(mm.CustomExternalForce("x"))
     elif feature == "virtual_site":
-        system.setVirtualSite(2, mm.TwoParticleAverageSite(0, 1, 0.5, 0.5))
+        system.setVirtualSite(
+            2,
+            mm.SymmetrySite(0, [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.5, 0.5, 0.5], True),
+        )
     elif feature == "charge_offset":
         force.addGlobalParameter("lambda", 0.2)
         force.addParticleParameterOffset("lambda", 1, 1.0, 0.0, 0.0)

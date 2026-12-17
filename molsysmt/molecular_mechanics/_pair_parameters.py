@@ -15,6 +15,30 @@ def mix(first, second, rule="lorentz-berthelot"):
     return q1 * q2, sigma, np.sqrt(e1) * np.sqrt(e2)
 
 
+def lorentz_berthelot_parameters(a, b):
+    """Recover type parameters only if mixing reproduces every A/r^12 - B/r^6 pair."""
+    aa, bb = np.diag(a), np.diag(b)
+    if np.any(aa < 0) or np.any(bb < 0) or np.any((aa > 0) != (bb > 0)):
+        raise ValueError("Require positive or jointly zero diagonal 12-6 coefficients.")
+    active = aa > 0
+    sigma = np.zeros_like(aa, dtype=float)
+    epsilon = np.zeros_like(bb, dtype=float)
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        sigma6 = aa[active] / bb[active]
+        sigma[active] = sigma6 ** (1 / 6)
+        epsilon[active] = 0.25 * bb[active] / sigma6
+        _, s, e = mix((0, sigma[:, None], epsilon[:, None]), (0, sigma, epsilon))
+        s6 = s**6
+        # Allow roundoff from the sixth root and re-expansion, never a nonzero
+        # term in place of an exact zero. Check cross terms as well as diagonals.
+        for actual, expected in ((4 * e * s6, b), (4 * e * s6 * s6, a)):
+            if not np.allclose(actual, expected, rtol=64 * np.finfo(float).eps, atol=0):
+                raise ValueError(
+                    "The 12-6 table does not follow Lorentz-Berthelot mixing."
+                )
+    return sigma, epsilon
+
+
 def validate_terms(product, sigma, epsilon, caller):
     if not all(map(isfinite, (product, sigma, epsilon))) or sigma < 0 or epsilon < 0:
         raise StructuralInconsistencyError(

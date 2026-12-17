@@ -53,10 +53,15 @@ def get_particle_parameters(
     The compiled force does not label proper and improper torsions. Their kind
     is unknown. The distance_constraints table contains the actual particle
     pairs and target lengths in nm, in System order. This includes distances
-    from rigid water even with constraints='none'. Virtual sites are unsupported.
+    from rigid water even with constraints='none'. Mapped virtual sites
+    retain ordered parents and weighted-average, out-of-plane or local
+    frame rules. Cross weights use inverse nm and local positions use nm.
 
-    Only one standard nonbonded force and at most one force per bonded
-    family are supported. All must be nonperiodic and in group zero.
+    Supply one standard nonbonded force and at most one force per supported
+    bonded family, all nonperiodic in group zero. A separate OpenMM XML
+    12-6 table requires matching exclusions and Lorentz-Berthelot mixing
+    for every type pair. Zero-energy types retain the standard force sigma.
+    Empty custom and CMAP torsion forces without globals contribute no terms.
     This transfers potential parameters, leaving execution settings, force
     names, coordinates and the construction recipe with the original model.
 
@@ -106,9 +111,9 @@ def get_particle_parameters(
         )
     system = prepared_model["system"]
     mapping = report["atom_map"]["source_to_output_atom_indices"]
-    table = transfer.read_table(system, mapping)
+    table, source = transfer.read_table(system, mapping)
     block = _particle_parameters.normalize(
         table, molecular_system.get_n_atoms(), transfer.READ
     )
-    transfer.completed(transfer.READ, block, system, check=check)
+    transfer.completed(transfer.READ, block, system, check=check, source=source)
     return _particle_parameters.public_values(block)
