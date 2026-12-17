@@ -10,6 +10,9 @@ from molsysmt._private.smonitor import (
     InternalAlgorithmError,
 )
 from molsysmt._recorda import captures_outputs, record_execution, recorded_call
+from molsysmt.build._native_placers import PEPTIDE_CN_NM, _external_bisector, _normalize
+
+_CLOSE_CONTACT_NM = 0.12
 
 
 def _guess_atom_type(atom_name):
@@ -74,13 +77,6 @@ def _place_group_coordinates(group_anchor_x, atom_names):
         coordinates[atom_index, :] = atom_coordinates
 
     return coordinates
-
-
-def _normalize(vector):
-    norm = np.linalg.norm(vector)
-    if norm < 1.0e-12:
-        return None
-    return vector / norm
 
 
 def _rotation_matrix_from_axis_angle(axis, angle):
@@ -184,26 +180,6 @@ def _wrap_degrees(angle):
     """Wrap angle to [-180, 180)."""
 
     return ((angle + 180.0) % 360.0) - 180.0
-
-
-def _fibonacci_unit_vectors(n_points):
-    """Generate approximately uniform unit vectors on a sphere."""
-
-    if n_points <= 0:
-        return []
-    if n_points == 1:
-        return [np.array([0.0, 0.0, 1.0], dtype=float)]
-
-    directions = []
-    golden_angle = np.pi * (3.0 - np.sqrt(5.0))
-    for index in range(n_points):
-        y_value = 1.0 - 2.0 * index / (n_points - 1)
-        radius = np.sqrt(max(0.0, 1.0 - y_value * y_value))
-        theta = golden_angle * index
-        x_value = np.cos(theta) * radius
-        z_value = np.sin(theta) * radius
-        directions.append(np.array([x_value, y_value, z_value], dtype=float))
-    return directions
 
 
 def _atomic_number_to_symbol(atomic_number):
@@ -420,38 +396,6 @@ def _minimum_nonbonded_heavy_distance(
     return min_distance
 
 
-def _minimum_nonbonded_heavy_distance_between_groups(
-    left_coordinates,
-    left_atom_names,
-    left_atom_types,
-    right_coordinates,
-    right_atom_names,
-    right_atom_types,
-    skip_pair_names=None,
-):
-    """Compute minimum non-bonded heavy-heavy distance between two groups."""
-
-    min_distance = np.inf
-    for left_index, left_atom_type in enumerate(left_atom_types):
-        if left_atom_type == "H" or left_atom_names[left_index].startswith("H"):
-            continue
-        for right_index, right_atom_type in enumerate(right_atom_types):
-            if right_atom_type == "H" or right_atom_names[right_index].startswith("H"):
-                continue
-            if skip_pair_names is not None:
-                if (
-                    left_atom_names[left_index],
-                    right_atom_names[right_index],
-                ) == skip_pair_names:
-                    continue
-            distance = np.linalg.norm(
-                left_coordinates[left_index, :] - right_coordinates[right_index, :]
-            )
-            if distance < min_distance:
-                min_distance = distance
-    return min_distance
-
-
 def _prepare_nonbonded_heavy_distance_full(atom_types, bonds):
     """Build reusable heavy-mask and bonded-matrix for global non-bonded scans."""
 
@@ -510,11 +454,8 @@ def _carbonyl_geometry(group, xyz, carbonyl):
     alpha = None if alpha_index is None else xyz[alpha_index]
     direction = None
     if oxygen is not None and alpha is not None:
-        to_oxygen = _normalize(oxygen - carbonyl)
-        to_alpha = _normalize(alpha - carbonyl)
-        if to_oxygen is not None and to_alpha is not None:
-            direction = _normalize(-to_oxygen - to_alpha)
-    return oxygen, alpha, direction
+        direction = _external_bisector(carbonyl, oxygen, alpha)
+    return oxygen, direction
 
 
 def _orient_amide(group, nitrogen, carbonyl, oxygen):
@@ -523,12 +464,13 @@ def _orient_amide(group, nitrogen, carbonyl, oxygen):
     neighbors = [
         j if i == head else i for i, j in group["bonded_atom_indices"] if head in (i, j)
     ]
-    if len(neighbors) != 2 or not any(group["atom_types"][i] == "H" for i in neighbors):
+    if len(neighbors) != 2:
         return None
 
-    # The carbon substituent belongs on the oxygen side of the C-N axis.
-    # The two terminal amide hydrogens are equivalent for this construction.
-    neighbors.sort(key=lambda i: group["atom_types"][i] == "H")
+    # CA faces the carbonyl O even when the second substituent is proline CD.
+    # For NME the methyl takes that role. Both terminal NHE hydrogens are equivalent.
+    names = group["atom_names"]
+    neighbors.sort(key=lambda i: names[i] not in ("CA", "C"))
     relative = group["coordinates_nm"] - group["coordinates_nm"][head]
     first, second = (_normalize(relative[i]) for i in neighbors)
     axis = _normalize(carbonyl - nitrogen)
@@ -576,7 +518,7 @@ def _optimize_peptide_torsions(
 
         for group_index in range(len(group_start_indices) - 1):
             if groups_data[group_index + 1].get("junction") != "steric_search":
-                # Preserve the placed peptide plane and proline ring.
+                # Preserve the placed peptide plane.
                 continue
             left_connect = groups_data[group_index]["connect"]
             right_connect = groups_data[group_index + 1]["connect"]
@@ -685,6 +627,16 @@ def _optimize_sidechain_torsions(
     heavy_mask, bonded_matrix = _prepare_nonbonded_heavy_distance_full(
         atom_types, bonds
     )
+    from molsysmt._private.rust_backend import minimum_distance_between_coordinate_sets
+
+    def clearance(xyz, fixed, group):
+        # Only contacts across the rotation cut change. An independent clash
+        # elsewhere must not mask an improvement for this side chain.
+        distance = minimum_distance_between_coordinate_sets(
+            xyz, fixed, xyz[group], 1 - fixed[group], group.start, bonded_matrix
+        )
+        return min(_CLOSE_CONTACT_NM, distance)
+
     optimized_coordinates = coordinates.copy()
     best_score = _minimum_nonbonded_heavy_distance_full(
         optimized_coordinates, heavy_mask=heavy_mask, bonded_matrix=bonded_matrix
@@ -766,6 +718,10 @@ def _optimize_sidechain_torsions(
 
                 pivot = optimized_coordinates[atom1_index, :].copy()
                 candidate_best_score = best_score
+                fixed = np.ones_like(heavy_mask)
+                fixed[rotating_indices] = 0
+                group = slice(group_start, group_start + group_size)
+                candidate_clearance = clearance(optimized_coordinates, fixed, group)
                 candidate_best_coordinates = optimized_coordinates
 
                 rotating_coordinates = optimized_coordinates[rotating_indices, :]
@@ -780,11 +736,16 @@ def _optimize_sidechain_torsions(
                         heavy_mask=heavy_mask,
                         bonded_matrix=bonded_matrix,
                     )
-                    if score > candidate_best_score + 1.0e-10:
-                        candidate_best_score = score
-                        candidate_best_coordinates = trial_coordinates
+                    better = score > candidate_best_score + 1.0e-10
+                    tied = abs(score - candidate_best_score) <= 1.0e-10
+                    if better or (tied and candidate_clearance < _CLOSE_CONTACT_NM):
+                        trial_clearance = clearance(trial_coordinates, fixed, group)
+                        if better or trial_clearance > candidate_clearance + 1.0e-10:
+                            candidate_best_score = score
+                            candidate_clearance = trial_clearance
+                            candidate_best_coordinates = trial_coordinates
 
-                if candidate_best_score > best_score + 1.0e-10:
+                if candidate_best_coordinates is not optimized_coordinates:
                     best_score = candidate_best_score
                     optimized_coordinates = candidate_best_coordinates
                     improved = True
@@ -900,9 +861,12 @@ def build_peptide(
       MolSysDict/H5MSM transport; constructing a Topology or TopologyDict preserves
       group declarations without that domain. No mechanics data are dropped here.
     - Native placement aligns the two substituents of a template amide N
-      with the preceding carbonyl plane. The carbon substituent is trans
-      to the previous alpha carbon or acetyl methyl. Proline uses a separate
-      ring search. Incomplete templates may require a steric search.
+      with the preceding carbonyl plane. The alpha carbon or NME methyl
+      is trans to the previous alpha carbon or acetyl methyl. Proline
+      uses its N–CD bond in place of N–H and retains its template ring.
+      Incomplete templates may require a steric search.
+      When side-chain rotations give equal heavy-atom clearance, the native
+      builder favors relief of contacts below 0.12 nm including hydrogens.
       Inspect contacts and relax the initial conformation before simulation.
       Its optional Ackredit record credits the bundled construction/catalogue data
       actually used, without claiming an executed Amber/LEaP engine. The historical
@@ -1182,7 +1146,6 @@ def build_peptide(
         registered_bonds = set()
         registered_bonded_matrix = np.zeros((n_atoms, n_atoms), dtype=np.uint8)
 
-        peptide_bond_length = 0.133
         previous_tail_coordinates = None
         fallback_anchor_x = 0.0
 
@@ -1210,7 +1173,6 @@ def build_peptide(
                     ]
                     (
                         oxygen_coordinates,
-                        previous_alpha_coordinates,
                         direction_trigonal,
                     ) = _carbonyl_geometry(
                         groups_data[group_index - 1],
@@ -1221,227 +1183,12 @@ def build_peptide(
                     if bond_direction is None:
                         bond_direction = np.array([1.0, 0.0, 0.0])
                     target_coordinates = (
-                        previous_tail_coordinates + peptide_bond_length * bond_direction
+                        previous_tail_coordinates + PEPTIDE_CN_NM * bond_direction
                     )
                     translation = target_coordinates - local_coordinates[head_index]
                     group_coordinates = local_coordinates + translation
 
-                    # Focused search for X->PRO links, where local ring closure geometry
-                    # can otherwise lead to short C(carbonyl)-CD contacts.
-                    current_group_is_proline = group_data["group_name"] == "PRO"
-                    if current_group_is_proline:
-                        previous_group_names = groups_data[group_index - 1][
-                            "atom_names"
-                        ]
-                        previous_group_types = groups_data[group_index - 1][
-                            "atom_types"
-                        ]
-
-                        best_objective_score = -np.inf
-                        best_local_score = -np.inf
-                        best_geometry_penalty = np.inf
-                        best_candidate_coordinates = group_coordinates
-
-                        direction_candidates = _fibonacci_unit_vectors(320)
-                        if direction_trigonal is not None:
-                            direction_candidates.insert(0, direction_trigonal)
-
-                        proline_ca_local_index = group_data[
-                            "atom_name_to_local_index"
-                        ].get("CA", None)
-                        proline_cd_local_index = group_data[
-                            "atom_name_to_local_index"
-                        ].get("CD", None)
-                        orientation_matrices = [np.eye(3, dtype=float)]
-                        rng_orient = np.random.default_rng(1729 + group_index)
-                        for _ in range(47):
-                            random_values = rng_orient.random(3)
-                            u_1, u_2, u_3 = (
-                                random_values[0],
-                                random_values[1],
-                                random_values[2],
-                            )
-                            quaternion = np.array(
-                                [
-                                    np.sqrt(1.0 - u_1) * np.sin(2.0 * np.pi * u_2),
-                                    np.sqrt(1.0 - u_1) * np.cos(2.0 * np.pi * u_2),
-                                    np.sqrt(u_1) * np.sin(2.0 * np.pi * u_3),
-                                    np.sqrt(u_1) * np.cos(2.0 * np.pi * u_3),
-                                ],
-                                dtype=float,
-                            )
-                            qx, qy, qz, qw = quaternion
-                            rotation_matrix = np.array(
-                                [
-                                    [
-                                        1.0 - 2.0 * (qy * qy + qz * qz),
-                                        2.0 * (qx * qy - qz * qw),
-                                        2.0 * (qx * qz + qy * qw),
-                                    ],
-                                    [
-                                        2.0 * (qx * qy + qz * qw),
-                                        1.0 - 2.0 * (qx * qx + qz * qz),
-                                        2.0 * (qy * qz - qx * qw),
-                                    ],
-                                    [
-                                        2.0 * (qx * qz - qy * qw),
-                                        2.0 * (qy * qz + qx * qw),
-                                        1.0 - 2.0 * (qx * qx + qy * qy),
-                                    ],
-                                ],
-                                dtype=float,
-                            )
-                            orientation_matrices.append(rotation_matrix)
-
-                        for direction in direction_candidates:
-                            candidate_target = (
-                                previous_tail_coordinates
-                                + peptide_bond_length * direction
-                            )
-
-                            angle_oxygen = None
-                            if oxygen_coordinates is not None:
-                                angle_oxygen = _angle_degrees(
-                                    oxygen_coordinates,
-                                    previous_tail_coordinates,
-                                    candidate_target,
-                                )
-                            angle_substituent = None
-                            if previous_alpha_coordinates is not None:
-                                angle_substituent = _angle_degrees(
-                                    previous_alpha_coordinates,
-                                    previous_tail_coordinates,
-                                    candidate_target,
-                                )
-
-                            # Keep peptide carbonyl center in a realistic near-sp2 angular region.
-                            if angle_oxygen is not None and (
-                                angle_oxygen < 105.0 or angle_oxygen > 135.0
-                            ):
-                                continue
-                            if angle_substituent is not None and (
-                                angle_substituent < 105.0 or angle_substituent > 135.0
-                            ):
-                                continue
-
-                            candidate_translation = (
-                                candidate_target - local_coordinates[head_index]
-                            )
-                            candidate_coordinates = (
-                                local_coordinates + candidate_translation
-                            )
-                            for rotation_matrix in orientation_matrices:
-                                rotated_coordinates = _apply_rotation(
-                                    candidate_coordinates,
-                                    rotation_matrix,
-                                    candidate_target,
-                                )
-                                local_score = (
-                                    _minimum_nonbonded_heavy_distance_between_groups(
-                                        left_coordinates=previous_group_coordinates,
-                                        left_atom_names=previous_group_names,
-                                        left_atom_types=previous_group_types,
-                                        right_coordinates=rotated_coordinates,
-                                        right_atom_names=atom_names_in_group,
-                                        right_atom_types=atom_types_in_group,
-                                        skip_pair_names=("C", "N"),
-                                    )
-                                )
-
-                                geometry_penalty = 0.0
-                                if angle_oxygen is not None:
-                                    geometry_penalty += 1.0 * abs(angle_oxygen - 123.0)
-                                if angle_substituent is not None:
-                                    geometry_penalty += 0.5 * abs(
-                                        angle_substituent - 117.0
-                                    )
-
-                                if proline_ca_local_index is not None:
-                                    angle_c_n_ca = _angle_degrees(
-                                        previous_tail_coordinates,
-                                        rotated_coordinates[head_index, :],
-                                        rotated_coordinates[proline_ca_local_index, :],
-                                    )
-                                    if angle_c_n_ca is not None:
-                                        geometry_penalty += 0.6 * abs(
-                                            angle_c_n_ca - 122.0
-                                        )
-                                if proline_cd_local_index is not None:
-                                    angle_c_n_cd = _angle_degrees(
-                                        previous_tail_coordinates,
-                                        rotated_coordinates[head_index, :],
-                                        rotated_coordinates[proline_cd_local_index, :],
-                                    )
-                                    if angle_c_n_cd is not None:
-                                        geometry_penalty += 0.2 * abs(
-                                            angle_c_n_cd - 122.0
-                                        )
-
-                                if (
-                                    oxygen_coordinates is not None
-                                    and proline_ca_local_index is not None
-                                ):
-                                    dihedral_ocnca = _dihedral_degrees(
-                                        oxygen_coordinates,
-                                        previous_tail_coordinates,
-                                        rotated_coordinates[head_index, :],
-                                        rotated_coordinates[proline_ca_local_index, :],
-                                    )
-                                    if dihedral_ocnca is not None:
-                                        geometry_penalty += 0.3 * abs(
-                                            _wrap_degrees(dihedral_ocnca)
-                                        )
-
-                                if (
-                                    previous_alpha_coordinates is not None
-                                    and proline_ca_local_index is not None
-                                ):
-                                    omega = _dihedral_degrees(
-                                        previous_alpha_coordinates,
-                                        previous_tail_coordinates,
-                                        rotated_coordinates[head_index, :],
-                                        rotated_coordinates[proline_ca_local_index, :],
-                                    )
-                                    if omega is not None:
-                                        omega_abs = abs(_wrap_degrees(omega))
-                                        geometry_penalty += 0.5 * abs(180.0 - omega_abs)
-
-                                objective_score = (
-                                    local_score - 0.0006 * geometry_penalty
-                                )
-                                if objective_score > best_objective_score + 1.0e-10:
-                                    best_objective_score = objective_score
-                                    best_local_score = local_score
-                                    best_geometry_penalty = geometry_penalty
-                                    best_candidate_coordinates = rotated_coordinates
-                                elif (
-                                    abs(objective_score - best_objective_score)
-                                    <= 1.0e-10
-                                ):
-                                    if local_score > best_local_score + 1.0e-10:
-                                        best_local_score = local_score
-                                        best_geometry_penalty = geometry_penalty
-                                        best_candidate_coordinates = rotated_coordinates
-                                    elif abs(local_score - best_local_score) <= 1.0e-10:
-                                        if (
-                                            geometry_penalty
-                                            < best_geometry_penalty - 1.0e-10
-                                        ):
-                                            best_geometry_penalty = geometry_penalty
-                                            best_candidate_coordinates = (
-                                                rotated_coordinates
-                                            )
-                                elif abs(local_score - best_local_score) <= 1.0e-10:
-                                    if (
-                                        geometry_penalty
-                                        < best_geometry_penalty - 1.0e-10
-                                    ):
-                                        best_geometry_penalty = geometry_penalty
-                                        best_candidate_coordinates = rotated_coordinates
-
-                        group_coordinates = best_candidate_coordinates
-                        group_data["junction"] = "proline"
-                    elif (
+                    if (
                         direction_trigonal is not None
                         and group_data["reference"] == "builder"
                         and groups_data[group_index - 1]["reference"] == "builder"
@@ -1694,13 +1441,25 @@ def build_peptide(
             heavy_mask=heavy_mask_final,
             bonded_matrix=bonded_matrix_final,
         )
-        if min_nonbonded_heavy_distance < 0.12:
+        from molsysmt._private.rust_backend import minimum_distance_masked_not_bonded
+
+        shortest = minimum_distance_masked_not_bonded(
+            coordinates, np.ones_like(heavy_mask_final), bonded_matrix_final
+        )
+        if min_nonbonded_heavy_distance < _CLOSE_CONTACT_NM:
             warnings.warn(
                 (
                     "The initial peptide geometry contains close heavy-atom contacts "
                     f"(minimum non-bonded heavy-heavy distance: {min_nonbonded_heavy_distance:.3f} nm). "
                     "Running a geometry minimization is recommended."
                 ),
+                UserWarning,
+                stacklevel=2,
+            )
+
+        elif shortest < _CLOSE_CONTACT_NM:
+            warnings.warn(
+                f"The initial peptide geometry contains a short contact involving hydrogen ({shortest:.3f} nm). Inspect and relax the structure before simulation.",
                 UserWarning,
                 stacklevel=2,
             )
@@ -1728,6 +1487,9 @@ def build_peptide(
                 template_id=reference()["id"] if resources["builder"] else None,
                 junction_counts=dict(counts),
                 n_unlinked_neighbors=n_groups - 1 - sum(counts.values()),
+                minimum_nonbonded_distance_nm=float(shortest)
+                if np.isfinite(shortest)
+                else None,
                 minimum_nonbonded_heavy_distance_nm=(
                     float(min_nonbonded_heavy_distance)
                     if np.isfinite(min_nonbonded_heavy_distance)

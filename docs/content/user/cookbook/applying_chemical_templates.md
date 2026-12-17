@@ -180,6 +180,30 @@ any reconstruction, even for an empty selection. In particular, `NH2`/`NHE`
 primary-amide requests are unsupported and never replaced with NME. Other
 tools' cap recognition or construction profiles do not extend this route.
 
+For a fragment of an observed protein, inspect the local reference atoms
+used to construct each cap. This example withholds the first and last
+groups of the bundled villin structure. The fragment has an N-bound H
+and no OXT. Its two new peptide links start in the trans orientation.
+
+```python
+protein = msm.convert(msm.systems["chicken villin HP35"]["1vii.pdb"])
+fragment = msm.extract(protein, selection="group_index >= 1 and group_index <= 34")
+capped, view = msm.build.add_missing_terminal_cappings(
+    fragment, N_terminal="ACE", C_terminal="NME", engine="MolSysMT",
+    attribute_policy={"b_factor": "preserve", "occupancy": "preserve"},
+    return_report=True, return_recorda=True)
+step = capped["report"]["steps"][-1]
+placements = [row["placement"] for row in step["coordinate_evidence"]]
+assert placements == ["nitrogen_hydrogen", "carbonyl_oxygen"]
+assert view.operations[0]["outputs"]["terminal_caps"]["n_trans_caps"] == 2
+```
+
+An intact terminal ammonium has excess hydrogens for ACE. A terminal
+carboxylate has an extra oxygen for NME. Review the intended chemistry
+before removing any atoms. On input without an N-bound H, inspect
+`extended_phi` for the assumed starting orientation or
+`nitrogen_ring_carbon` for a proline ring. Check contacts before dynamics.
+
 Completion retains earlier preparation history and appends its own record.
 Requested heavy-atom reports from `add_missing_heavy_atoms(return_report=True)`
 also archive their own operation; a composed terminal operation retains that

@@ -238,8 +238,10 @@ def test_mutate_val_to_trp_builds_an_indole_with_retained_backbone(ala_val_pro):
     )
 
 
-def test_mutate_to_proline_closes_the_ring_against_a_fixed_peptide_bond():
-    source = msm.build.build_peptide("AceValNme")
+def test_mutate_to_proline_closes_the_ring_against_a_fixed_peptide_bond(
+    ace_val_nme_for_proline,
+):
+    source = ace_val_nme_for_proline
     with pytest.warns(StructuralAttributeDropWarning):
         mutated = msm.build.mutate(source, mutations={1: "PRO"})
     assert msm.build.get_missing_heavy_atoms(mutated) == {}

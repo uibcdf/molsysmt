@@ -8,7 +8,7 @@ Public API (internal use only):
   - append_atoms_to_molsys(native_molsys, new_atom_info, new_bonds_info)
   - place_oxt_atom(C_pos, CA_pos, O_pos, n_structures)
   - place_ace_group(N_pos, CA_pos, C_pos, template, n_structures)
-  - place_nme_group(C_pos, CA_pos, N_pos_last, template, n_structures)
+  - place_nme_group(C_pos, CA_pos, O_pos, template, n_structures)
   - rebuild_molsys_with_new_groups(native_molsys, ...)
   - h_bond_length(parent_element)
   - place_hydrogens_on_parent(parent_pos, neighbor_positions, n_hs, hybridization,
@@ -540,211 +540,104 @@ def place_oxt_atom(C_pos, CA_pos, O_pos, n_structures):
     return coords
 
 
-def place_ace_group(N_pos, CA_pos, C_pos, template, n_structures):
-    """
-    Place an ACE capping group at the N-terminus of a residue.
+PEPTIDE_CN_NM = 0.133
 
 
-    Parameters
-    ----------
-    N_pos : object
-        Argument N_pos.
-    CA_pos : object
-        Argument CA_pos.
-    C_pos : object
-        Argument C_pos.
-    template : object
-        Argument template.
-    n_structures : object
-        Argument n_structures.
+def _external_bisector(center, first, second):
+    """Return the third in-plane bond direction for a trigonal center."""
+    left = _normalize(first - center)
+    right = _normalize(second - center)
+    if left is None or right is None or np.linalg.norm(np.cross(left, right)) < 1e-12:
+        return None
+    return _normalize(-left - right)
 
-    Returns
-    -------
-    dict  {atom_name: ndarray(n_structures, 3)}
-    """
-    template_atoms = template["atoms"]
-    template_coords = np.asarray(template["coords_nm"], dtype=np.float64)
-    tname2idx = {n: i for i, n in enumerate(template_atoms)}
 
-    # Bond lengths from template
-    r_C_O = float(
-        np.linalg.norm(
-            template_coords[tname2idx["C"]] - template_coords[tname2idx["O"]]
-        )
-    )
-    r_C_CH3 = float(
-        np.linalg.norm(
-            template_coords[tname2idx["C"]] - template_coords[tname2idx["CH3"]]
-        )
-    )
+def _cap_plane(anchors, alphas, references, *, extended=False):
+    """Construct the peptide link and the transverse direction towards CA."""
+    from molsysmt._private.smonitor import StructuralInconsistencyError
 
-    result = {
-        name: np.empty((n_structures, 3), dtype=np.float64) for name in template_atoms
-    }
-
-    for frame in range(n_structures):
-        N = N_pos[frame]
-        CA = CA_pos[frame]
-        C_res = C_pos[frame]
-
-        v_NCA = _normalize(CA - N)
-        if v_NCA is None:
-            for name in template_atoms:
-                result[name][frame] = N
-            continue
-
-        # Perpendicular component of C_res relative to N-CA axis
-        C_perp = _normalize(_perpendicular_component(C_res - N, v_NCA))
-        if C_perp is None:
-            fallback = (
-                np.array([1.0, 0.0, 0.0])
-                if abs(v_NCA[0]) < 0.9
-                else np.array([0.0, 1.0, 0.0])
+    centers = np.empty_like(anchors, dtype=np.float64)
+    cis = np.empty_like(centers)
+    trans = np.empty_like(centers)
+    for index, (origin, alpha, reference) in enumerate(
+        zip(anchors, alphas, references, strict=True)
+    ):
+        # An unresolved N–H leaves phi free. Use an extended starting phi.
+        if extended:
+            axis = _normalize(alpha - origin)
+            side = (
+                None
+                if axis is None
+                else _normalize(_perpendicular_component(reference - origin, axis))
             )
-            C_perp = _normalize(_perpendicular_component(fallback, v_NCA))
-
-        # Trans omega: C_ACE anti to C_res → use -C_perp
-        # Angle C(ACE)−N−CA = 121°
-        angle = np.deg2rad(121.0)
-        v_N_to_CACE = np.cos(angle) * v_NCA + np.sin(angle) * (-C_perp)
-        C_ACE = N + 0.133 * v_N_to_CACE
-
-        # Sp2 plane at C_ACE: defined by C_ACE, N_res0, CA_res0
-        v_CN = _normalize(N - C_ACE)  # C_ACE → N direction
-        n_plane = _normalize(np.cross(N - C_ACE, CA - C_ACE))
-        if n_plane is None or v_CN is None:
-            for name in template_atoms:
-                result[name][frame] = C_ACE
-            continue
-
-        # In-plane direction perpendicular to C_ACE→N, pointing toward CA
-        v_perp = _normalize(np.cross(n_plane, v_CN))
-        if v_perp is None:
-            v_perp = np.array([0.0, 1.0, 0.0])
-
-        # O: 120° from N, cis to CA (same side as v_perp)
-        # CH3: 120° from N, trans to CA (anti v_perp)
-        cos120 = np.cos(np.deg2rad(120.0))
-        sin120 = np.sin(np.deg2rad(120.0))
-        v_O = cos120 * v_CN + sin120 * v_perp
-        v_CH3 = cos120 * v_CN - sin120 * v_perp
-
-        result["C"][frame] = C_ACE
-        result["O"][frame] = C_ACE + r_C_O * v_O
-        result["CH3"][frame] = C_ACE + r_C_CH3 * v_CH3
-
-    # Add methyl H atoms: three H atoms around CH3, sp3, neighbour = C
-    h_arrays = place_hydrogens_on_parent(
-        result["CH3"], [result["C"]], 3, "sp3", h_bond_length("C"), n_structures
-    )
-    result["HH31"] = h_arrays[0]
-    result["HH32"] = h_arrays[1]
-    result["HH33"] = h_arrays[2]
-
-    return result
-
-
-def place_nme_group(C_pos, CA_pos, N_pos_last, template, n_structures):
-    """
-    Place an NME capping group at the C-terminus of a residue.
-
-
-    Parameters
-    ----------
-    C_pos : object
-        Argument C_pos.
-    CA_pos : object
-        Argument CA_pos.
-    N_pos_last : object
-        Argument N_pos_last.
-    template : object
-        Argument template.
-    n_structures : object
-        Argument n_structures.
-
-    Returns
-    -------
-    dict  {atom_name: ndarray(n_structures, 3)}
-    """
-    template_atoms = template["atoms"]
-    template_coords = np.asarray(template["coords_nm"], dtype=np.float64)
-    tname2idx = {n: i for i, n in enumerate(template_atoms)}
-
-    # NME bond length N-C from template
-    r_NC = float(
-        np.linalg.norm(
-            template_coords[tname2idx["N"]] - template_coords[tname2idx["C"]]
-        )
-    )
-
-    result = {
-        name: np.empty((n_structures, 3), dtype=np.float64) for name in template_atoms
-    }
-
-    for frame in range(n_structures):
-        C = C_pos[frame]
-        CA = CA_pos[frame]
-        N_last = N_pos_last[frame]
-
-        v_CAC = _normalize(C - CA)  # CA → C direction
-        if v_CAC is None:
-            for name in template_atoms:
-                result[name][frame] = C
-            continue
-
-        # N_last perpendicular to CA→C axis at C
-        N_perp = _normalize(_perpendicular_component(N_last - C, v_CAC))
-        if N_perp is None:
-            fallback = (
-                np.array([1.0, 0.0, 0.0])
-                if abs(v_CAC[0]) < 0.9
-                else np.array([0.0, 1.0, 0.0])
+            angle = np.deg2rad(121.0)
+            direction = (
+                None if side is None else np.cos(angle) * axis - np.sin(angle) * side
             )
-            N_perp = _normalize(_perpendicular_component(fallback, v_CAC))
+        else:
+            direction = _external_bisector(origin, alpha, reference)
+        toward_ca = (
+            None
+            if direction is None
+            else _normalize(_perpendicular_component(alpha - origin, direction))
+        )
+        if toward_ca is None or not np.isfinite(toward_ca).all():
+            raise StructuralInconsistencyError(
+                reason=f"Degenerate terminal peptide plane anchors in structure {index}",
+                caller="molsysmt.build.add_missing_terminal_cappings",
+            )
+        centers[index] = origin + PEPTIDE_CN_NM * direction
+        # The new center is trigonal. Its methyl lies opposite CA across C–N.
+        cis[index] = 0.5 * direction + np.sqrt(0.75) * toward_ca
+        trans[index] = 0.5 * direction - np.sqrt(0.75) * toward_ca
+    return centers, cis, trans
 
-        # Trans omega: N_NME anti to N_last → use -N_perp
-        # Angle N(NME)−C−CA = 117° (angle between C→N_NME and C→CA)
-        # v_CCA = -v_CAC (C toward CA direction)
-        v_CCA = -v_CAC
-        angle = np.deg2rad(117.0)
-        v_C_to_NNME = np.cos(angle) * v_CCA + np.sin(angle) * (-N_perp)
-        N_NME = C + 0.133 * v_C_to_NNME
 
-        # C_NME: bonded to N_NME, in the peptide plane, trans to CA
-        v_NC = _normalize(C - N_NME)  # N_NME → C direction
-        n_plane = _normalize(np.cross(C - N_NME, CA - N_NME))
-        if n_plane is None or v_NC is None:
-            result["N"][frame] = N_NME
-            result["C"][frame] = N_NME + r_NC * np.array([0.0, 0.0, 1.0])
-            continue
+def _cap_length(template, first, second):
+    xyz = np.asarray(template["coords_nm"], dtype=np.float64)
+    names = template["atoms"]
+    return np.linalg.norm(xyz[names.index(first)] - xyz[names.index(second)])
 
-        v_perp = _normalize(np.cross(n_plane, v_NC))
-        if v_perp is None:
-            v_perp = np.array([0.0, 1.0, 0.0])
 
-        # C_NME at 120° from C_last, trans to CA (same side as v_perp by construction)
-        cos120 = np.cos(np.deg2rad(120.0))
-        sin120 = np.sin(np.deg2rad(120.0))
-        v_CNME = cos120 * v_NC + sin120 * v_perp
-        C_NME = N_NME + r_NC * v_CNME
-
-        result["N"][frame] = N_NME
-        result["C"][frame] = C_NME
-
-    # Add H on N: neighbours are C (methyl) and C_pos (last-residue C)
-    h_N = place_hydrogens_on_parent(
-        result["N"], [result["C"], C_pos], 1, "sp3", h_bond_length("N"), n_structures
+def place_ace_group(N_pos, CA_pos, C_pos, template, n_structures, *, substituent=None):
+    """Attach ACE to N using its H or ring carbon when present."""
+    carbon, cis, trans = _cap_plane(
+        N_pos,
+        CA_pos,
+        C_pos if substituent is None else substituent,
+        extended=substituent is None,
     )
-    result["H"] = h_N[0]
-    # Add methyl H atoms on C: neighbour is N
-    h_C = place_hydrogens_on_parent(
-        result["C"], [result["N"]], 3, "sp3", h_bond_length("C"), n_structures
+    oxygen = carbon + _cap_length(template, "C", "O") * cis
+    methyl = carbon + _cap_length(template, "C", "CH3") * trans
+    h1, h2, h3 = place_hydrogens_on_parent(
+        methyl,
+        [carbon],
+        3,
+        "sp3",
+        h_bond_length("C"),
+        n_structures,
+        methyl_reference=oxygen,
     )
-    result["H1"] = h_C[0]
-    result["H2"] = h_C[1]
-    result["H3"] = h_C[2]
+    return dict(C=carbon, O=oxygen, CH3=methyl, HH31=h1, HH32=h2, HH33=h3)
 
-    return result
+
+def place_nme_group(C_pos, CA_pos, O_pos, template, n_structures):
+    """Attach NME in the observed CA–C–O plane with trans omega."""
+    nitrogen, _, trans = _cap_plane(C_pos, CA_pos, O_pos)
+    methyl = nitrogen + _cap_length(template, "N", "C") * trans
+    (hydrogen,) = place_hydrogens_on_parent(
+        nitrogen, [methyl, C_pos], 1, "sp2", h_bond_length("N"), n_structures
+    )
+    h1, h2, h3 = place_hydrogens_on_parent(
+        methyl,
+        [nitrogen],
+        3,
+        "sp3",
+        h_bond_length("C"),
+        n_structures,
+        methyl_reference=hydrogen,
+    )
+    return dict(N=nitrogen, C=methyl, H=hydrogen, H1=h1, H2=h2, H3=h3)
 
 
 # ---------------------------------------------------------------------------
@@ -1150,7 +1043,14 @@ def _rotate_around_axis(v, axis, angle):
 
 
 def place_hydrogens_on_parent(
-    parent_pos, neighbor_positions, n_hs, hybridization, bond_length, n_structures
+    parent_pos,
+    neighbor_positions,
+    n_hs,
+    hybridization,
+    bond_length,
+    n_structures,
+    *,
+    methyl_reference=None,
 ):
     """
     Compute positions for *n_hs* hydrogen atoms bonded to *parent_pos*.
@@ -1166,10 +1066,12 @@ def place_hydrogens_on_parent(
         Argument n_hs.
     hybridization : object
         Argument hybridization.
-    bond_length : object
-        Argument bond_length.
-    n_structures : object
-        Argument n_structures.
+    bond_length : float
+        Parent to hydrogen distance in nm.
+    n_structures : int
+        Number of coordinate sets.
+    methyl_reference : ndarray, optional
+        In-plane position defining the first methyl H azimuth.
 
     Returns
     -------
@@ -1199,23 +1101,16 @@ def place_hydrogens_on_parent(
                 results[0][frame] = P + bond_length * v
 
         elif hybridization == "sp2" and n_neigh == 2 and n_hs == 1:
-            # In the plane of the two neighbors, bisecting the exterior angle
-            A = neighs[0]
-            B = neighs[1]
-            vPA = _normalize(A - P)
-            vPB = _normalize(B - P)
-            if vPA is None or vPB is None:
-                v = np.array([0.0, 0.0, 1.0])
-            else:
-                # bisector of (A-P-B) pointing outward
-                bisect = _normalize(vPA + vPB)
-                if bisect is None:
-                    # A and B are collinear with P — use perpendicular
-                    bisect = _get_arbitrary_perpendicular(
-                        _normalize(A - B) or np.array([1.0, 0.0, 0.0])
-                    )
-                v = -bisect  # outward (opposite of bisector toward neighbors)
-            results[0][frame] = P + bond_length * v
+            A, B = neighs
+            direction = _external_bisector(P, A, B)
+            if direction is None:
+                from molsysmt._private.smonitor import StructuralInconsistencyError
+
+                raise StructuralInconsistencyError(
+                    reason=f"Degenerate planar hydrogen anchors in structure {frame}",
+                    caller="molsysmt.build.add_missing_hydrogens",
+                )
+            results[0][frame] = P + bond_length * direction
 
         elif hybridization == "sp3" and n_neigh >= 3 and n_hs == 1:
             # H completes tetrahedral: opposite to centroid of unit vectors to neighbors
@@ -1322,7 +1217,12 @@ def place_hydrogens_on_parent(
                 for k in range(3):
                     results[k][frame] = P + bond_length * np.array([0.0, float(k), 1.0])
                 continue
-            perp = _get_arbitrary_perpendicular(vAP)
+            if methyl_reference is None:
+                perp = _get_arbitrary_perpendicular(vAP)
+            else:
+                perp = _normalize(
+                    _perpendicular_component(methyl_reference[frame] - A, vAP)
+                )
             theta = np.arccos(1.0 / 3.0)
             base = np.cos(theta) * vAP + np.sin(theta) * perp
             for k in range(3):
@@ -1375,12 +1275,10 @@ def place_hydrogens_on_parent(
     return results
 
 
-def _infer_hybridization(atom_name, heavy_neighbor_names, group_name):
-    """Heuristic hybridization for *atom_name* in *group_name*.
-
-    Uses atom-name patterns and heavy-neighbor count to decide sp/sp2/sp3.
-    """
-    n_heavy = len(heavy_neighbor_names)
+def _infer_hybridization(atom_name, n_heavy, group_name):
+    """Use the complete heavy-neighbor count, including peptide links."""
+    if group_name == "NME" and atom_name == "C":
+        return "sp3"
 
     # Backbone carbonyl carbon: sp2 (C with O and CA and N)
     if atom_name == "C":

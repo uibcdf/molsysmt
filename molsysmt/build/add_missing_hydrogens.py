@@ -106,7 +106,8 @@ def add_missing_hydrogens(
         Raised if an input argument does not meet the expected format or conditions.
 
     StructuralInconsistencyError
-        If fixed-state chemistry, geometry or atom-domain preservation is invalid.
+        If fixed-state chemistry, geometry or atom-domain preservation is invalid,
+        or native planar placement has degenerate or ambiguous anchors.
 
     ImportError
         If an explicitly requested optional engine or Recorda is unavailable.
@@ -128,9 +129,11 @@ def add_missing_hydrogens(
     heavy connectivity and per-parent hydrogen counts; their named side-chain H
     inventory is preserved across pH choices. Modified heavy-only references,
     named-state terminal completion and incompatible atom layouts remain unassessed
-    and emit UnassessedResidueWarning. The existing placement heuristic and standard
-    pH approximation are unchanged; this does not certify energy, stereochemistry,
-    bond orders or stored chemical assignments. OpenMM/PDBFixer wrappers refuse
+    and emit UnassessedResidueWarning. In native pH mode a peptide N–H
+    uses the two carbon neighbors, including the stored inter-group link.
+    This also applies to NME. Recorda reports the number of these planar
+    placements under hydrogen_placement. The pH approximation does not
+    certify energy, stereochemistry, bond orders or stored chemical assignments. OpenMM/PDBFixer wrappers refuse
     reviewed contextual labels until naming adapters are implemented. Fixed-state
     RDKit mode uses ChemicalStates and does not interpret group labels chemically.
 
@@ -649,8 +652,11 @@ def add_missing_hydrogens(
         from molsysmt._private.amino_acid_templates import (
             choose_variant,
             family,
+            is_hydrogen,
             variants,
         )
+        from molsysmt._private.smonitor import StructuralInconsistencyError
+        from molsysmt.chemical_states._peptide_termini import peptide_bondgraph
 
         topo = native_ms.topology
         schemes = topo.group_naming_schemes
@@ -659,61 +665,17 @@ def add_missing_hydrogens(
         all_coords = puw.get_value(native_ms.structures.coordinates, to_unit="nm")
         n_structures = all_coords.shape[0]
 
-        # For each group determine terminal status
-        # Rebuild components to ensure component_type is derived from bonds
-        native_ms.rebuild_components(
-            redefine_indices=True,
-            redefine_ids=False,
-            redefine_types=True,
-            redefine_names=False,
-        )
-
-        # Group-level metadata
         n_groups = topo.n_groups
-
-        # Determine first/last group of each component (peptide/protein)
-        comp_first = {}  # comp_idx -> first group_idx
-        comp_last = {}  # comp_idx -> last group_idx
-        for g in range(n_groups):
-            g_atoms = topo.atoms[topo.atoms["group_index"] == g]
-            if g_atoms.empty:
-                continue
-            c_idx = int(
-                native_ms.chemical_states._get_component_indices().loc[g_atoms.index[0]]
-            )
-            if c_idx not in comp_first:
-                comp_first[c_idx] = g
-            comp_last[c_idx] = g
-
-        # Detect disulfide bonds: CYS–CYS SG–SG bonds
-        disulfide_groups = {}  # used as a set (keys only)
-        bonds = native_ms.chemical_states._get_chemical_state_bonds()
-        if bonds is not None and len(bonds) > 0:
-            for _, brow in bonds.iterrows():
-                a1 = int(brow["atom1_index"])
-                a2 = int(brow["atom2_index"])
-                row1 = topo.atoms.loc[a1]
-                row2 = topo.atoms.loc[a2]
-                if row1["atom_name"] == "SG" and row2["atom_name"] == "SG":
-                    disulfide_groups[int(row1["group_index"])] = True
-                    disulfide_groups[int(row2["group_index"])] = True
-
-        # Collect all atom_name→atom_index mappings per group (for bond neighbor lookup)
-        group_name_to_idx = {}  # group_idx -> {atom_name: atom_idx}
-        for g in range(n_groups):
-            g_atoms = topo.atoms[topo.atoms["group_index"] == g]
-            group_name_to_idx[g] = dict(
-                zip(g_atoms["atom_name"], g_atoms.index.tolist())
-            )
 
         # This function only adds. Reporting what it will not touch is the whole of its
         # answer to uibcdf/molsysmt#178: the silence was the defect, not the inaction.
         from warnings import warn as _warn
 
         from molsysmt._private.smonitor import UnexpectedProtonationWarning
-        from molsysmt.build._protonation import unexpected_hydrogens
+        from molsysmt.build._protonation import assess
 
-        _unexpected = unexpected_hydrogens(native_ms, pH=pH)
+        assessment = assess(native_ms, pH=pH)
+        _unexpected = assessment["removed_atoms"]
         if _unexpected:
             _examples = ", ".join(
                 f"{name} in {group_name} {group_index}"
@@ -731,10 +693,69 @@ def add_missing_hydrogens(
                 stacklevel=2,
             )
 
-        new_atom_info = []  # (group_idx, atom_name, coords(n_s,3))
-        new_bonds_info = []  # (new_idx1, new_idx2) or (existing_idx, new_idx)
+        new_atom_info = []
+        new_bonds_info = []
+        planar_count = 0
+        graph, _ = peptide_bondgraph(native_ms)
 
-        n_atoms_so_far = topo.n_atoms  # running counter for new atom indices
+        def place_group(group, name, template, indices, expected=None):
+            """Use the same parent and neighbor rules for caps and amino acids."""
+            nonlocal planar_count
+            missing = {}
+            heavy = {}
+            for a, b in template["bonds"]:
+                if is_hydrogen(a) != is_hydrogen(b):
+                    hydrogen, parent = (a, b) if is_hydrogen(a) else (b, a)
+                    if hydrogen not in indices and (
+                        expected is None or hydrogen in expected
+                    ):
+                        missing.setdefault(parent, []).append(hydrogen)
+                elif not is_hydrogen(a):
+                    heavy.setdefault(a, []).append(b)
+                    heavy.setdefault(b, []).append(a)
+
+            for parent, names in missing.items():
+                if parent not in indices:
+                    continue
+                atom = indices[parent]
+                neighbors = [
+                    indices[label]
+                    for label in heavy.get(parent, ())
+                    if label in indices
+                ]
+                if parent == "N":
+                    # An amide spans two groups. Template bonds supply only the local side.
+                    outside = [
+                        i for i in graph[atom] if topo.atoms.group_index.iat[i] != group
+                    ]
+                    if outside or name == "NME":
+                        if (
+                            len(outside) != 1
+                            or str(topo.atoms.atom_name.iat[outside[0]]) != "C"
+                            or str(topo.atoms.atom_type.iat[outside[0]]) != "C"
+                            or len(neighbors) != 1
+                            or len(names) != 1
+                        ):
+                            raise StructuralInconsistencyError(
+                                reason=f"Ambiguous amide N–H anchors or hydrogen inventory in group {group}",
+                                caller=caller,
+                            )
+                        neighbors.extend(outside)
+                        planar_count += 1
+                hybridization = _infer_hybridization(parent, len(neighbors), name)
+                positions = place_hydrogens_on_parent(
+                    all_coords[:, atom],
+                    [all_coords[:, i] for i in neighbors],
+                    len(names),
+                    hybridization,
+                    h_bond_length(parent[0]),
+                    n_structures,
+                )
+                for label, position in zip(names, positions, strict=True):
+                    new_bonds_info.append(
+                        (int(atom), topo.n_atoms + len(new_atom_info))
+                    )
+                    new_atom_info.append((group, label, position))
 
         for g in range(n_groups):
             g_atoms = topo.atoms[topo.atoms["group_index"] == g]
@@ -743,7 +764,8 @@ def add_missing_hydrogens(
 
             gname = topo.groups.loc[g, "group_name"] if g < len(topo.groups) else None
 
-            lookup = gname
+            present_names = g_atoms["atom_name"].tolist()
+            indices = dict(zip(present_names, g_atoms.index, strict=True))
 
             if gname in ("ACE", "NME"):
                 # Place missing H atoms on pre-existing capping groups via template bonds.
@@ -777,94 +799,7 @@ def add_missing_hydrogens(
                                 _ackredit.credit(
                                     provider, [reference()], caller, contextual=True
                                 )
-                present_hs = {
-                    a
-                    for a in g_atoms["atom_name"]
-                    if a.startswith("H")
-                    or (len(a) >= 2 and a[0].isdigit() and a[1] == "H")
-                }
-                name_to_idx = group_name_to_idx[g]
-                # Build parent → [H, ...] map from template bonds
-                capping_parent_to_hs = {}
-                for b1, b2 in template["bonds"]:
-                    b1h = b1.startswith("H") or (
-                        len(b1) >= 2 and b1[0].isdigit() and b1[1] == "H"
-                    )
-                    b2h = b2.startswith("H") or (
-                        len(b2) >= 2 and b2[0].isdigit() and b2[1] == "H"
-                    )
-                    if b1h and not b2h:
-                        capping_parent_to_hs.setdefault(b2, []).append(b1)
-                    elif b2h and not b1h:
-                        capping_parent_to_hs.setdefault(b1, []).append(b2)
-                for par_name, h_names in capping_parent_to_hs.items():
-                    missing_hs_here = [h for h in h_names if h not in present_hs]
-                    if not missing_hs_here:
-                        continue
-                    par_idx = name_to_idx.get(par_name)
-                    if par_idx is None:
-                        continue
-                    par_pos = all_coords[:, int(par_idx), :]
-                    # Heavy neighbors of par_name within the template
-                    neigh_positions = []
-                    for b1, b2 in template["bonds"]:
-                        b1h = b1.startswith("H") or (
-                            len(b1) >= 2 and b1[0].isdigit() and b1[1] == "H"
-                        )
-                        b2h = b2.startswith("H") or (
-                            len(b2) >= 2 and b2[0].isdigit() and b2[1] == "H"
-                        )
-                        if not b1h and not b2h:
-                            nb = (
-                                b2
-                                if b1 == par_name
-                                else (b1 if b2 == par_name else None)
-                            )
-                            if nb is not None:
-                                nb_idx = name_to_idx.get(nb)
-                                if nb_idx is not None:
-                                    neigh_positions.append(
-                                        all_coords[:, int(nb_idx), :]
-                                    )
-                    # For NME N: also add C from the preceding residue (peptide bond)
-                    if gname == "NME" and par_name == "N":
-                        n_atom_idx = name_to_idx.get("N")
-                        if (
-                            n_atom_idx is not None
-                            and bonds is not None
-                            and len(bonds) > 0
-                        ):
-                            for _, brow in bonds.iterrows():
-                                a1, a2 = (
-                                    int(brow["atom1_index"]),
-                                    int(brow["atom2_index"]),
-                                )
-                                other = (
-                                    a2
-                                    if a1 == n_atom_idx
-                                    else (a1 if a2 == n_atom_idx else None)
-                                )
-                                if other is not None:
-                                    if int(topo.atoms.loc[other, "group_index"]) != g:
-                                        neigh_positions.append(all_coords[:, other, :])
-                    # CH3 (ACE) and C (NME methyl) are sp3; N is sp3 for amide H placement
-                    bond_len = (
-                        h_bond_length("C")
-                        if par_name in ("CH3", "C")
-                        else h_bond_length(par_name[0])
-                    )
-                    placed = place_hydrogens_on_parent(
-                        par_pos,
-                        neigh_positions,
-                        len(missing_hs_here),
-                        "sp3",
-                        bond_len,
-                        n_structures,
-                    )
-                    for h_name, h_coords in zip(missing_hs_here, placed):
-                        new_atom_info.append((g, h_name, h_coords))
-                        h_new_idx = n_atoms_so_far + len(new_atom_info) - 1
-                        new_bonds_info.append((int(par_idx), h_new_idx))
+                place_group(g, gname, template, indices)
                 continue
 
             candidates = variants(gname, schemes[g], caller=caller)
@@ -890,29 +825,15 @@ def add_missing_hydrogens(
                     )
                 continue
 
-            # Terminal status
-            c_idx = int(
-                native_ms.chemical_states._get_component_indices().loc[g_atoms.index[0]]
-            )
-            is_n_term = comp_first.get(c_idx) == g
-            is_c_term = comp_last.get(c_idx) == g
-            is_disulfide = g in disulfide_groups
-
-            present_names = g_atoms["atom_name"].tolist()
-            present_hs = {
-                a
-                for a in present_names
-                if a.startswith("H") or (len(a) >= 2 and a[0].isdigit() and a[1] == "H")
-            }
-
+            context = assessment["group_contexts"][g]
             expected_hs = get_expected_hydrogens(
                 gname,
                 naming_scheme=schemes[g],
                 present_atom_names=present_names,
                 pH=pH,
-                is_n_terminal=is_n_term,
-                is_c_terminal=is_c_term,
-                is_disulfide=is_disulfide,
+                is_n_terminal=context["is_n_terminal"],
+                is_c_terminal=context["is_c_terminal"],
+                is_disulfide=context["is_disulfide"],
             )
             if expected_hs is None:
                 from molsysmt._private.smonitor import UnassessedResidueWarning
@@ -927,109 +848,10 @@ def add_missing_hydrogens(
                 )
                 continue
 
-            missing_hs = [h for h in expected_hs if h not in present_hs]
-            if not missing_hs:
-                continue
-
-            # Use exactly the same atom-name matching as the expectation tool.
-            best_variant = choose_variant(candidates, present_names)
-            if best_variant is None:
-                continue
-
-            # Build parent→Hs map from variant bonds
-            parent_to_hs = {}  # atom_name -> [h_name, ...]
-            for b1, b2 in best_variant["bonds"]:
-                h, par = None, None
-                b1_is_h = b1.startswith("H") or (
-                    len(b1) >= 2 and b1[0].isdigit() and b1[1] == "H"
-                )
-                b2_is_h = b2.startswith("H") or (
-                    len(b2) >= 2 and b2[0].isdigit() and b2[1] == "H"
-                )
-                if b1_is_h and not b2_is_h:
-                    h, par = b1, b2
-                elif b2_is_h and not b1_is_h:
-                    h, par = b2, b1
-                if h is not None and h in missing_hs:
-                    parent_to_hs.setdefault(par, []).append(h)
-
-            # For each parent, place its missing Hs
-            name_to_idx = group_name_to_idx[g]  # existing atoms in this group
-
-            # Also include neighbour atom indices from adjacent groups for backbone N
-            # N-H placement needs C(i-1) — bond partner from bonds DataFrame
-            def _get_pos(aname, name_to_idx=name_to_idx):
-                """Coords (n_s,3) for atom_name in this group, or None."""
-                idx = name_to_idx.get(aname)
-                if idx is None:
-                    return None
-                return all_coords[:, int(idx), :]
-
-            for par_name, h_names in parent_to_hs.items():
-                par_pos = _get_pos(par_name)
-                if par_pos is None:
-                    continue  # parent not present — skip
-
-                # Find heavy-atom neighbors of parent in the variant
-                variant_heavy_neigh = []
-                for b1, b2 in best_variant["bonds"]:
-                    b1_is_h = b1.startswith("H") or (
-                        len(b1) >= 2 and b1[0].isdigit() and b1[1] == "H"
-                    )
-                    b2_is_h = b2.startswith("H") or (
-                        len(b2) >= 2 and b2[0].isdigit() and b2[1] == "H"
-                    )
-                    if not b1_is_h and not b2_is_h:
-                        if b1 == par_name:
-                            variant_heavy_neigh.append(b2)
-                        elif b2 == par_name:
-                            variant_heavy_neigh.append(b1)
-
-                # Positions of existing heavy neighbors within the group
-                neigh_positions = []
-                for nb_name in variant_heavy_neigh:
-                    pos = _get_pos(nb_name)
-                    if pos is not None:
-                        neigh_positions.append(pos)
-
-                # For backbone N: add C from previous residue via bonds table
-                if par_name == "N" and len(neigh_positions) < 2:
-                    n_atom_idx = name_to_idx.get("N")
-                    if n_atom_idx is not None:
-                        for _, brow in bonds.iterrows():
-                            a1 = int(brow["atom1_index"])
-                            a2 = int(brow["atom2_index"])
-                            other = None
-                            if a1 == n_atom_idx:
-                                other = a2
-                            elif a2 == n_atom_idx:
-                                other = a1
-                            if other is not None:
-                                other_gidx = int(topo.atoms.loc[other, "group_index"])
-                                if other_gidx != g:
-                                    neigh_positions.append(all_coords[:, other, :])
-
-                par_element = par_name[0] if par_name else "C"
-                bond_len = h_bond_length(par_element)
-                hybridization = _infer_hybridization(
-                    par_name, variant_heavy_neigh, lookup
-                )
-
-                n_hs = len(h_names)
-                placed = place_hydrogens_on_parent(
-                    par_pos,
-                    neigh_positions,
-                    n_hs,
-                    hybridization,
-                    bond_len,
-                    n_structures,
-                )
-
-                for h_name, h_coords in zip(h_names, placed):
-                    new_atom_info.append((g, h_name, h_coords))
-                    h_new_idx = n_atoms_so_far + len(new_atom_info) - 1
-                    par_existing_idx = name_to_idx[par_name]
-                    new_bonds_info.append((par_existing_idx, h_new_idx))
+            if any(label not in indices for label in expected_hs):
+                variant = choose_variant(candidates, present_names)
+                if variant is not None:
+                    place_group(g, gname, variant, indices, expected_hs)
 
         if new_atom_info:
             native_out = append_atoms_to_molsys(
@@ -1041,6 +863,17 @@ def add_missing_hydrogens(
         else:
             native_out = native_ms
 
+        if captures_outputs():
+            record_execution(
+                "hydrogen_placement",
+                engine=engine,
+                mode=mode,
+                pH=float(pH),
+                placement_policy="template_neighbors_and_stored_peptide_links",
+                n_added_atoms=len(new_atom_info),
+                n_planar_amide_hydrogens=planar_count,
+                n_unexpected_preserved=len(_unexpected),
+            )
         output_molecular_system = (
             convert(native_out, to_form=form_in, skip_digestion=True)
             if form_in != "molsysmt.MolSys"

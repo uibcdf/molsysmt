@@ -793,7 +793,12 @@ Keep the same definition for a rotamer search and its starting geometry.
 
 A {ref}`peptide built from sequence <Tutorial_Build_peptide>` has initial
 positions in `Structures`. For a template amide the native builder orients
-the incoming group in the carbonyl plane. Proline has its own ring search.
+the incoming group in the carbonyl plane and rotates an incoming proline
+with its intact ring. When {ref}`attaching caps <Tutorial_Add_missing_terminal_cappings>`
+to existing coordinates, the same plane constrains only the new atoms.
+Use the cap step's anchor indices on that step's input axis. After
+{ref}`adding missing hydrogen atoms <Tutorial_Add_missing_hydrogens>` with
+the native engine, check the inter-group C–N link and the amide H.
 Inspect the construction method and check contacts before simulation.
 A planar starting model still needs a choice of chemical state and
 mechanical parameters.

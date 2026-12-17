@@ -909,6 +909,18 @@ def partial_declared_inventory_molsys():
 
 
 @pytest.fixture
+def ace_val_nme_for_proline():
+    """Provide a fixed backbone compatible with proline ring closure."""
+    peptide = msm.build.build_peptide("AceValNme")
+    return msm.structure.set_dihedral_angles(
+        peptide,
+        dihedral_quartets=msm.chemical_states.get_dihedral_quartets(peptide, phi=True),
+        angles=msm.pyunitwizard.quantity([-65.0], "degree"),
+        pbc=False,
+    )
+
+
+@pytest.fixture
 def leap_peptide(tmp_path):
     """Parameterize an independent ff14SB reference from literal Amber residue names."""
     import shutil

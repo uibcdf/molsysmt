@@ -106,6 +106,7 @@ def add_missing_terminal_cappings(
     StructuralInconsistencyError
         If native expansion/reporting cannot resolve one chemical state, or
         strict policy would lose structural attributes or atom parameters.
+        Also raised for incompatible substituents or ambiguous cap anchors.
 
     NotImplementedMethodError
         If a native cap request is unsupported or supplied on the wrong end,
@@ -124,6 +125,14 @@ def add_missing_terminal_cappings(
     digestion is skipped. A primary carboxamide is chemically different from
     NME and is never substituted automatically. Other tools may recognize or
     construct additional cap labels; that does not extend this placement route.
+
+    Native ACE and NME form trans peptide links. ACE uses the existing
+    N-bound H or ring carbon to define the plane. Without either, placement
+    assumes an extended starting phi. NME follows the terminal CA-C-O plane.
+    Resolve excess N-bound hydrogens or a conflicting OXT before attaching
+    the corresponding cap. Existing atoms are never deleted or repositioned.
+    Inspect the cap step's coordinate_evidence for the local anchor indices
+    and placement method. Recorda summarizes these in terminal_caps.
 
     If no capping residues are provided, the function only completes missing terminal atoms
     in the native residues (which are often charged).
@@ -844,58 +853,94 @@ def add_missing_terminal_cappings(
         extra_groups_before = {}  # mol_idx -> (group_name, {atom_name: coords(n_s,3)})
         extra_groups_after = {}
 
+        from molsysmt.build._peptide_junctions import group_atom, named_atoms
+        from molsysmt.chemical_states._peptide_termini import peptide_bondgraph
+
+        graph, _ = peptide_bondgraph(native_ms)
+        atoms = named_atoms(topo)
+        caller = "molsysmt.build.add_missing_terminal_cappings"
+        cap_evidence = []
+
+        def place_cap(group, name):
+            def index(label):
+                return group_atom(atoms, group, label, caller)
+
+            def reject(reason):
+                raise StructuralInconsistencyError(
+                    reason=f"Cannot add {name} to group {group}. {reason.rstrip('.')}",
+                    caller=caller,
+                )
+
+            template = load_residue_template(name)
+            if template is None:
+                reject("The cap template is unavailable.")
+            ca, c = index("CA"), index("C")
+            if name == "ACE":
+                n = index("N")
+                neighbors = graph[n].keys() - {ca}
+                # A partially bonded terminal group can still carry explicit hydrogens.
+                for label in ("H", "HN", "H1", "H2", "H3", "1H", "2H", "3H"):
+                    neighbors.update(atoms[group].get(label, ()))
+                if len(neighbors) > 1:
+                    reject(
+                        "Multiple N substituents besides CA would overfill the amide. Resolve the terminal chemistry first."
+                    )
+                anchor = next(iter(neighbors), None)
+                method = "extended_phi"
+                if topo.groups.group_name.iat[group] == "PRO" and anchor != index("CD"):
+                    reject("The proline N–CD ring bond is required.")
+                if anchor is not None:
+                    if str(topo.atoms.atom_type.iat[anchor]) == "H":
+                        method = "nitrogen_hydrogen"
+                    elif (
+                        topo.atoms.atom_name.iat[anchor] == "CD"
+                        and topo.atoms.atom_type.iat[anchor] == "C"
+                    ):
+                        method = "nitrogen_ring_carbon"
+                    else:
+                        reject("Unsupported substituent on the terminal nitrogen.")
+                anchors = [n, ca, c if anchor is None else anchor]
+                placed = place_ace_group(
+                    all_coords[:, n],
+                    all_coords[:, ca],
+                    all_coords[:, c],
+                    template,
+                    n_structures,
+                    substituent=None if anchor is None else all_coords[:, anchor],
+                )
+            else:
+                oxygen = index("O")
+                if str(topo.atoms.atom_type.iat[oxygen]) != "O":
+                    reject("The carbonyl O anchor must be an oxygen.")
+                if "OXT" in atoms[group] or graph[c].keys() - {ca, oxygen}:
+                    reject(
+                        "OXT or another carbonyl substituent conflicts with NME. Resolve the terminal chemistry first."
+                    )
+                anchors = [c, ca, oxygen]
+                method = "carbonyl_oxygen"
+                placed = place_nme_group(
+                    all_coords[:, c],
+                    all_coords[:, ca],
+                    all_coords[:, oxygen],
+                    template,
+                    n_structures,
+                )
+            cap_evidence.append(
+                dict(
+                    **template_evidence(name, template),
+                    group_index=int(group),
+                    anchor_atom_indices=list(map(int, anchors)),
+                    placement=method,
+                    omega="trans",
+                )
+            )
+            return name, placed
+
         for mol_idx, (first_g, last_g) in mol_group_ranges.items():
             if N_terminal is not None and not cap_status[mol_idx][0]:
-                tmpl_ace = load_residue_template(N_terminal)
-                if tmpl_ace is not None:
-                    # Get N, CA, C of the first residue
-                    first_g_mask = topo.atoms["group_index"] == first_g
-                    first_g_rows = topo.atoms[first_g_mask]
-
-                    def _get_pos(atom_name_lookup, first_g_rows=first_g_rows):
-                        rows = first_g_rows[
-                            first_g_rows["atom_name"] == atom_name_lookup
-                        ]
-                        if len(rows) == 0:
-                            return None
-                        idx = rows.index[0]
-                        return all_coords[:, int(idx), :]  # (n_structures, 3)
-
-                    N_pos = _get_pos("N")
-                    CA_pos = _get_pos("CA")
-                    C_pos = _get_pos("C")
-                    if N_pos is not None and CA_pos is not None and C_pos is not None:
-                        ace_atoms = place_ace_group(
-                            N_pos, CA_pos, C_pos, tmpl_ace, n_structures
-                        )
-                        extra_groups_before[mol_idx] = (N_terminal, ace_atoms)
-
+                extra_groups_before[mol_idx] = place_cap(first_g, N_terminal)
             if C_terminal is not None and not cap_status[mol_idx][1]:
-                tmpl_nme = load_residue_template(C_terminal)
-                if tmpl_nme is not None:
-                    # Get C, CA, N of the last residue
-                    last_g_mask = topo.atoms["group_index"] == last_g
-                    last_g_rows = topo.atoms[last_g_mask]
-
-                    def _get_pos_last(atom_name_lookup, last_g_rows=last_g_rows):
-                        rows = last_g_rows[last_g_rows["atom_name"] == atom_name_lookup]
-                        if len(rows) == 0:
-                            return None
-                        idx = rows.index[0]
-                        return all_coords[:, int(idx), :]
-
-                    C_pos_last = _get_pos_last("C")
-                    CA_pos_last = _get_pos_last("CA")
-                    N_pos_last = _get_pos_last("N")
-                    if (
-                        C_pos_last is not None
-                        and CA_pos_last is not None
-                        and N_pos_last is not None
-                    ):
-                        nme_atoms = place_nme_group(
-                            C_pos_last, CA_pos_last, N_pos_last, tmpl_nme, n_structures
-                        )
-                        extra_groups_after[mol_idx] = (C_terminal, nme_atoms)
+                extra_groups_after[mol_idx] = place_cap(last_g, C_terminal)
 
         native_out, step = rebuild_molsys_with_new_groups(
             native_ms,
@@ -905,16 +950,17 @@ def add_missing_terminal_cappings(
             attribute_policy=attribute_policy,
             return_report=True,
         )
-        cap_evidence = [
-            template_evidence(name, load_residue_template(name))
-            for name in sorted(
-                {
-                    entry[0]
-                    for entry in list(extra_groups_before.values())
-                    + list(extra_groups_after.values())
-                }
+        if captures_outputs():
+            from collections import Counter
+
+            record_execution(
+                "terminal_caps",
+                placement_counts=dict(
+                    Counter(row["placement"] for row in cap_evidence)
+                ),
+                n_structures=n_structures,
+                n_trans_caps=len(cap_evidence),
             )
-        ]
         reconstruction.add(step, "native_planar_terminal_caps", evidence=cap_evidence)
         return native_result(native_out)
 

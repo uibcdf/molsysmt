@@ -24,6 +24,19 @@ def barnase_barstar():
 @pytest.fixture(scope="module")
 def avp_no_cb():
     mol = msm.build.build_peptide("AlaValPro", engine="MolSysMT")
+    # Fix the conflicting Val rotamer independently of the builder's clash relief.
+    atoms = {
+        a.atom_name: a.Index
+        for a in mol.topology.atoms.itertuples()
+        if a.group_index == 1
+    }
+    quartet = [[atoms[n] for n in ("N", "CA", "CB", "CG1")]]
+    mol = msm.structure.set_dihedral_angles(
+        mol,
+        dihedral_quartets=quartet,
+        angles=msm.pyunitwizard.quantity([60.0], "degree"),
+        pbc=False,
+    )
     return msm.remove(mol, selection='atom_name=="CB"')
 
 

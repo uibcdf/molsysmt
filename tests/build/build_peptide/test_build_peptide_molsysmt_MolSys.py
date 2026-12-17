@@ -33,34 +33,6 @@ _RANDOM_SEQUENCES_LEN10_EXTENDED = _random_sequences(
 )
 
 
-def _get_min_nonbonded_heavy_distance(molsys):
-    coordinates = msm.pyunitwizard.get_value(
-        molsys.structures.coordinates[0], to_unit="nm"
-    )
-    bonds = np.array(
-        molsys.chemical_states._resolve_chemical_state()
-        .bonds[["atom1_index", "atom2_index"]]
-        .to_numpy(dtype=int)
-    )
-    atom_types = np.array(molsys.topology.atoms["atom_type"].to_numpy(), dtype=object)
-    heavy_indices = np.where(atom_types != "H")[0]
-    bonded_set = {tuple(sorted((int(ii), int(jj)))) for ii, jj in bonds.tolist()}
-
-    min_nonbonded_heavy_distance = np.inf
-    for ii, atom_index_1 in enumerate(heavy_indices):
-        for atom_index_2 in heavy_indices[ii + 1 :]:
-            pair = tuple(sorted((int(atom_index_1), int(atom_index_2))))
-            if pair in bonded_set:
-                continue
-            distance = np.linalg.norm(
-                coordinates[atom_index_1, :] - coordinates[atom_index_2, :]
-            )
-            if distance < min_nonbonded_heavy_distance:
-                min_nonbonded_heavy_distance = distance
-
-    return min_nonbonded_heavy_distance
-
-
 def _get_build_metrics(molsys):
     coordinates = msm.pyunitwizard.get_value(
         molsys.structures.coordinates[0], to_unit="nm"
@@ -70,7 +42,14 @@ def _get_build_metrics(molsys):
         .bonds[["atom1_index", "atom2_index"]]
         .to_numpy(dtype=int)
     )
-    np.array(molsys.topology.atoms["atom_type"].to_numpy(), dtype=object)
+    elements = molsys.topology.atoms.atom_type.to_numpy()
+    left, right = np.triu_indices(len(coordinates), k=1)
+    bonded = np.zeros((len(coordinates), len(coordinates)), dtype=bool)
+    bonded[bonds[:, 0], bonds[:, 1]] = True
+    bonded[bonds[:, 1], bonds[:, 0]] = True
+    distances = np.linalg.norm(coordinates[left] - coordinates[right], axis=1)
+    nonbonded = ~bonded[left, right]
+    heavy = (elements[left] != "H") & (elements[right] != "H")
 
     max_bond_nm = 0.0
     min_bond_nm = np.inf
@@ -86,7 +65,8 @@ def _get_build_metrics(molsys):
         "n_bonds": int(molsys.chemical_states._resolve_chemical_state().bonds.shape[0]),
         "max_bond_nm": max_bond_nm,
         "min_bond_nm": min_bond_nm,
-        "min_nonbonded_heavy_nm": float(_get_min_nonbonded_heavy_distance(molsys)),
+        "min_nonbonded_heavy_nm": distances[nonbonded & heavy].min(initial=np.inf),
+        "min_nonbonded_nm": distances[nonbonded].min(initial=np.inf),
     }
 
 
@@ -123,37 +103,20 @@ def test_build_peptide_molsysmt_MolSys_3():
     seq = "ACEALAALANME"
     molsys = msm.build.build_peptide(seq, to_form="molsysmt.MolSys", engine="MolSysMT")
 
-    coordinates = msm.pyunitwizard.get_value(
-        molsys.structures.coordinates[0], to_unit="nm"
-    )
-    bonds = np.array(
-        molsys.chemical_states._resolve_chemical_state()
-        .bonds[["atom1_index", "atom2_index"]]
-        .to_numpy(dtype=int)
-    )
-    atom_types = np.array(molsys.topology.atoms["atom_type"].to_numpy(), dtype=object)
-
-    heavy_indices = np.where(atom_types != "H")[0]
-    bonded_set = {tuple(sorted((int(ii), int(jj)))) for ii, jj in bonds.tolist()}
-    bonded_distances = np.linalg.norm(
-        coordinates[bonds[:, 0], :] - coordinates[bonds[:, 1], :], axis=1
-    )
-
-    min_nonbonded_heavy_distance = np.inf
-    for ii, atom_index_1 in enumerate(heavy_indices):
-        for atom_index_2 in heavy_indices[ii + 1 :]:
-            pair = tuple(sorted((int(atom_index_1), int(atom_index_2))))
-            if pair in bonded_set:
-                continue
-            distance = np.linalg.norm(
-                coordinates[atom_index_1, :] - coordinates[atom_index_2, :]
-            )
-            if distance < min_nonbonded_heavy_distance:
-                min_nonbonded_heavy_distance = distance
-
+    metrics = _get_build_metrics(molsys)
     assert molsys.molecular_mechanics.atom_ff_type is not None
-    assert min_nonbonded_heavy_distance >= 0.10
-    assert np.max(bonded_distances) <= 0.185
+    assert metrics["min_nonbonded_heavy_nm"] >= 0.10
+    assert metrics["max_bond_nm"] <= 0.185
+
+
+@pytest.mark.parametrize(
+    "sequence,minimum_nm",
+    [("ACEALAVALPRONME", 0.15), ("GRKFRRKFKK", 0.12)],
+)
+def test_sidechain_contacts_include_independent_hydrogen_pairs(sequence, minimum_nm):
+    metrics = _get_build_metrics(msm.build.build_peptide(sequence))
+    assert metrics["min_nonbonded_heavy_nm"] > 0.22
+    assert metrics["min_nonbonded_nm"] > minimum_nm
 
 
 def test_build_peptide_molsysmt_MolSys_4():
@@ -184,7 +147,7 @@ def test_build_peptide_molsysmt_MolSys_5(sequence):
     molsys = msm.build.build_peptide(
         sequence, to_form="molsysmt.MolSys", engine="MolSysMT"
     )
-    min_nonbonded_heavy_distance = _get_min_nonbonded_heavy_distance(molsys)
+    min_nonbonded_heavy_distance = _get_build_metrics(molsys)["min_nonbonded_heavy_nm"]
     assert np.isfinite(min_nonbonded_heavy_distance)
     assert min_nonbonded_heavy_distance >= 0.20
 
@@ -315,6 +278,7 @@ def test_build_peptide_molsysmt_MolSys_12_extended_random_parity(sequence):
     assert metrics_molsysmt["n_bonds"] == metrics_tleap["n_bonds"]
     assert abs(metrics_molsysmt["max_bond_nm"] - metrics_tleap["max_bond_nm"]) <= 0.0045
     assert metrics_molsysmt["min_nonbonded_heavy_nm"] >= 0.12
+    assert metrics_molsysmt["min_nonbonded_nm"] >= 0.12
 
 
 # def test_build_peptide_molsysmt_MolSys_2():

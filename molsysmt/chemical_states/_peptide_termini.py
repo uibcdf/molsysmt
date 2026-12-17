@@ -59,11 +59,28 @@ def context(source, chemical_state, frames):
     return native, index
 
 
+def peptide_bondgraph(native, state_index=None):
+    """Use the stored peptide graph, retaining untyped edges and excluding dative links."""
+    from molsysmt.chemical_states import get_bondgraph
+
+    if state_index is None:
+        state_index = native.chemical_states.reference_chemical_state_index
+    state = native.chemical_states._states[state_index]
+    graph = get_bondgraph(native, chemical_state=state_index)
+    relationships = state.bonds.get(
+        "bond_type", pd.Series(pd.NA, index=state.bonds.index, dtype="string")
+    )
+    dative = relationships.eq("dative").fillna(False)
+    graph.remove_edges_from(
+        state.bonds.loc[dative, ["atom1_index", "atom2_index"]].to_numpy(dtype=int)
+    )
+    return graph, int(relationships.isna().sum())
+
+
 def recognize(source, selection, syntax, chemical_state, frames, on_ambiguous):
     from molsysmt import __version__
     from molsysmt._private.amino_acid_templates import family
     from molsysmt.basic import select
-    from molsysmt.chemical_states import get_bondgraph
     from molsysmt.element.group.amino_acid import group_names
     from molsysmt.element.group.terminal_capping import (
         is_c_terminal_capping,
@@ -107,14 +124,7 @@ def recognize(source, selection, syntax, chemical_state, frames, on_ambiguous):
         for chain, population in chain_groups.items()
         if selected_aa.intersection(population)
     }
-    graph = get_bondgraph(native, chemical_state=state_index)
-    relationships = state.bonds.get(
-        "bond_type", pd.Series(pd.NA, index=state.bonds.index, dtype="string")
-    )
-    dative = relationships.eq("dative").fillna(False)
-    graph.remove_edges_from(
-        state.bonds.loc[dative, ["atom1_index", "atom2_index"]].to_numpy(dtype=int)
-    )
+    graph, untyped = peptide_bondgraph(native, state_index)
     rows = []
     for chain in sorted(selected_chains):
         population = chain_groups[chain]
@@ -266,7 +276,7 @@ def recognize(source, selection, syntax, chemical_state, frames, on_ambiguous):
         method="stored_backbone_connectivity",
         evidence=dict(
             connectivity_completeness=state.connectivity_completeness,
-            untyped_stored_bonds=int(relationships.isna().sum()),
+            untyped_stored_bonds=untyped,
             chemical_state_provenance_index=state.provenance_index,
         ),
         software={"molsysmt": __version__},

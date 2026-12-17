@@ -144,14 +144,31 @@ def test_a_distal_lysine_gap_preserves_the_observed_torsions():
 
 
 @pytest.mark.parametrize(
-    "missing, pucker",
-    [(["CG"], "Cg_exo"), (["CG", "CD"], "Cg_endo")],
+    "missing, torsion, pucker",
+    [
+        (["CG"], None, "Cg_exo"),
+        (["CG", "CD"], None, "Cg_exo"),
+        (["CG", "CD"], 142.5, "Cg_endo"),
+    ],
 )
-def test_partially_observed_proline_preserves_its_retained_ring_atoms(missing, pucker):
+def test_partially_observed_proline_preserves_its_retained_ring_atoms(
+    missing, torsion, pucker
+):
     source = msm.extract(
         msm.build.build_peptide("AlaProAla"),
         selection=f'atom_type!="H" and (group_index!=1 or atom_name not in {missing})',
     )
+    if torsion is not None:
+        # The missing CG and CD open the ring. Specify the retained anchor
+        # geometry that rules out the first pucker independently of construction.
+        previous = msm.select(source, 'group_index==0 and atom_name=="C"')[0]
+        atom = _group_atoms(source)
+        source = msm.structure.set_dihedral_angles(
+            source,
+            dihedral_quartets=[[previous, atom["N"], atom["CA"], atom["CB"]]],
+            angles=puw.quantity([torsion], "degree"),
+            pbc=False,
+        )
     with pytest.warns(StructuralAttributeDropWarning):
         outcome = _repair(source)
     output, report = outcome["molecular_system"], outcome["report"]

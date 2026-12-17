@@ -282,28 +282,28 @@ class TestPlaceAceGroup:
 
 class TestPlaceNmeGroup:
     def _make_positions(self):
-        """Simple backbone C, CA, N positions for one structure."""
+        """Simple backbone C, CA, oxygen positions for one structure."""
         C = np.array([[0.000, 0.000, 0.000]])
         CA = np.array([[-0.146, 0.000, 0.000]])
-        N = np.array([[0.000, 0.146, 0.000]])
-        return C, CA, N
+        oxygen = np.array([[0.000, 0.146, 0.000]])
+        return C, CA, oxygen
 
     def test_returns_all_nme_atoms(self, nme_template):
-        C, CA, N = self._make_positions()
-        result = place_nme_group(C, CA, N, nme_template, n_structures=1)
+        C, CA, oxygen = self._make_positions()
+        result = place_nme_group(C, CA, oxygen, nme_template, n_structures=1)
         for atom in nme_template["atoms"]:
             assert atom in result, f"NME atom {atom!r} missing from result"
 
     def test_output_shape(self, nme_template):
-        C, CA, N = self._make_positions()
-        result = place_nme_group(C, CA, N, nme_template, n_structures=1)
+        C, CA, oxygen = self._make_positions()
+        result = place_nme_group(C, CA, oxygen, nme_template, n_structures=1)
         for atom, coords in result.items():
             assert coords.shape == (1, 3)
 
     def test_n_nme_distance_from_c(self, nme_template):
         """N(NME) must be ~0.133 nm from C (peptide bond length)."""
-        C, CA, N = self._make_positions()
-        result = place_nme_group(C, CA, N, nme_template, n_structures=1)
+        C, CA, oxygen = self._make_positions()
+        result = place_nme_group(C, CA, oxygen, nme_template, n_structures=1)
         dist = np.linalg.norm(result["N"][0] - C[0])
         assert 0.12 < dist < 0.15, f"N(NME)–C distance {dist:.3f} nm out of range"
 
@@ -311,8 +311,8 @@ class TestPlaceNmeGroup:
         n = 5
         C = np.tile([0.000, 0.000, 0.000], (n, 1))
         CA = np.tile([-0.146, 0.000, 0.000], (n, 1))
-        N = np.tile([0.000, 0.146, 0.000], (n, 1))
-        result = place_nme_group(C, CA, N, nme_template, n_structures=n)
+        oxygen = np.tile([0.000, 0.146, 0.000], (n, 1))
+        result = place_nme_group(C, CA, oxygen, nme_template, n_structures=n)
         for atom, coords in result.items():
             assert coords.shape == (n, 3)
 

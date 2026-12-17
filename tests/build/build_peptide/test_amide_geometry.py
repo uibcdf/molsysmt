@@ -15,7 +15,8 @@ def unit(vector):
 
 
 @pytest.mark.parametrize(
-    "sequence", ["AceAlaNme", "ACEGLYVALNME", "GAS", "ACEPROGLYNME", "ACEALANHE"]
+    "sequence",
+    ["AceAlaNme", "ACEGLYVALNME", "GAS", "ACEPROGLYNME", "ACEALANHE", "AP", "PP"],
 )
 def test_template_amides_are_planar_and_trans(sequence):
     peptide = msm.build.build_peptide(sequence)
@@ -27,12 +28,12 @@ def test_template_amides_are_planar_and_trans(sequence):
     ]
     checked = 0
     for index, (left, right) in enumerate(zip(atoms, atoms[1:]), 1):
-        if groups[index] == "PRO":
-            continue
         nitrogen = right["N"]
         axis = unit(left["C"] - nitrogen)
         alpha = left["CH3" if groups[index - 1] == "ACE" else "CA"]
-        if groups[index] == "NHE":
+        if groups[index] == "PRO":
+            names = ["CA", "CD"]
+        elif groups[index] == "NHE":
             names = ["HN1", "HN2"]
         else:
             names = ["C" if groups[index] == "NME" else "CA", "H"]
@@ -40,14 +41,17 @@ def test_template_amides_are_planar_and_trans(sequence):
         normal = unit(np.cross(alpha - left["C"], axis))
         np.testing.assert_allclose(directions @ normal, 0, atol=1e-10, rtol=0)
         angles = np.rad2deg(np.arccos(directions @ axis))
-        # The bundled N-H and N-C directions enclose about 118.3 degrees.
-        assert np.all((angles > 118) & (angles < 123)), angles
+        # Proline's narrower CA–N–CD ring angle leaves more space for each C–N–C.
+        if groups[index] == "PRO":
+            assert np.all((angles > 121) & (angles < 125)), angles
+        else:
+            assert np.all((angles > 118) & (angles < 123)), angles
         if groups[index] != "NHE":
             # Opposite projections of the two carbon substituents imply trans omega.
             transverse = unit(np.cross(normal, axis))
             assert ((alpha - left["C"]) @ transverse) * (directions[0] @ transverse) < 0
         checked += 1
-    assert checked == len(groups) - 1 - groups[1:].count("PRO") > 0
+    assert checked == len(groups) - 1 > 0
 
 
 @pytest.mark.parametrize("engine", ["MolSysMT", "LEaP"])
@@ -73,6 +77,11 @@ def test_construction_receipt_identifies_geometry(engine, tmp_path, monkeypatch)
         assert facts["template_id"].startswith("dataset:molsysmt-peptide-builder:")
         assert facts["n_unlinked_neighbors"] == 0
         assert facts["minimum_nonbonded_heavy_distance_nm"] > 0.2
+        assert (
+            0.12
+            < facts["minimum_nonbonded_distance_nm"]
+            < facts["minimum_nonbonded_heavy_distance_nm"]
+        )
     else:
         assert facts["recipe"] == "leaprc.protein.ff14SB"
         assert "junction_counts" not in facts

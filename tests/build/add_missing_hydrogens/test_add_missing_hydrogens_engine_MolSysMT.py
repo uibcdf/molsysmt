@@ -5,6 +5,7 @@ No external dependencies (no OpenMM, no PDBFixer required).
 Uses build_peptide(engine='MolSysMT') as the input source.
 """
 
+import numpy as np
 import pytest
 
 import molsysmt as msm
@@ -165,3 +166,65 @@ class TestAddMissingHydrogensCapGroups:
         for h in ("HH31", "HH32", "HH33"):
             h_idx = atoms[atoms["atom_name"] == h].index[0]
             assert h_idx in bonded_to_ch3, f"{h} not bonded to CH3"
+
+
+def test_native_hydrogen_repair_uses_the_carbon_across_each_peptide_link():
+    peptide = msm.build.build_peptide("ACEALAGLYNME")
+    peptide.molecular_mechanics = None
+    heavy = msm.remove(peptide, selection='atom_type=="H"')
+    restored = msm.build.add_missing_hydrogens(heavy, engine="MolSysMT")
+    coords = msm.pyunitwizard.get_value(restored.structures.coordinates, to_unit="nm")[
+        0
+    ]
+    groups = [
+        {a.atom_name: coords[a.Index] for a in rows.itertuples()}
+        for _, rows in restored.topology.atoms.groupby("group_index")
+    ]
+    assert len(groups) == 4
+    for previous, current in zip(groups, groups[1:]):
+        carbon, nitrogen = previous["C"], current["N"]
+        other = current.get("CA", current["C"])
+        hydrogen = current["H"] - nitrogen
+        assert np.linalg.norm(hydrogen) == pytest.approx(0.101)
+        normal = np.cross(carbon - nitrogen, other - nitrogen)
+        assert abs(hydrogen @ normal) < 1e-10
+        for neighbor in [carbon, other]:
+            direction = neighbor - nitrogen
+            cos_angle = (
+                direction
+                @ hydrogen
+                / (np.linalg.norm(direction) * np.linalg.norm(hydrogen))
+            )
+            assert 118 < np.rad2deg(np.arccos(cos_angle)) < 122
+
+
+def test_recorda_hydrogen_repair(tmp_path, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    peptide = msm.build.build_peptide("ACEALAGLYNME")
+    peptide.molecular_mechanics = None
+    heavy = msm.remove(peptide, selection='atom_type=="H"')
+    restored, view = msm.build.add_missing_hydrogens(
+        heavy, engine="MolSysMT", return_recorda=True
+    )
+    facts = recorda.inspect_operation(view.journal_path, view.operation_id).operations[
+        0
+    ]["outputs"]["hydrogen_placement"]
+    assert facts["n_planar_amide_hydrogens"] == 3
+    assert facts["n_added_atoms"] == restored.get_n_atoms() - heavy.get_n_atoms()
+
+
+def test_undefined_amide_plane_does_not_create_an_arbitrary_hydrogen():
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+
+    peptide = msm.build.build_peptide("ACEALANME")
+    peptide.molecular_mechanics = None
+    peptide = msm.remove(peptide, selection='atom_type=="H"')
+    positions = msm.pyunitwizard.get_value(
+        peptide.structures.coordinates, to_unit="nm"
+    ).copy()
+    first, second = msm.select(peptide, 'group_name=="NME" and atom_name in ["C","N"]')
+    positions[0, first] = positions[0, second]
+    peptide.structures.coordinates = msm.pyunitwizard.quantity(positions, "nm")
+    with pytest.raises(StructuralInconsistencyError, match="planar hydrogen anchors"):
+        msm.build.add_missing_hydrogens(peptide, engine="MolSysMT")

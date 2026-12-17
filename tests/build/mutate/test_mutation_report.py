@@ -17,7 +17,12 @@ puw = msm.pyunitwizard
 PRESERVE = dict(occupancy="preserve", b_factor="preserve")
 
 
-def _heavy(sequence="AceValNme"):
+@pytest.fixture
+def fixed_val(ace_val_nme_for_proline):
+    return msm.extract(ace_val_nme_for_proline, selection='atom_type!="H"')
+
+
+def _heavy(sequence):
     peptide = msm.build.build_peptide(sequence)
     return msm.extract(peptide, selection='atom_type!="H"')
 
@@ -63,11 +68,11 @@ def _verify(source, output, report):
 
 @pytest.mark.parametrize("group_dtype", ["int64", "Int64"])
 def test_proline_preserves_observations_without_matching_regenerated_cb(
-    tmp_path, monkeypatch, group_dtype
+    tmp_path, monkeypatch, group_dtype, fixed_val
 ):
     recorda = pytest.importorskip("recorda")
     monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
-    source = _heavy()
+    source = fixed_val
     source.topology.atoms["group_index"] = source.topology.atoms["group_index"].astype(
         group_dtype
     )
@@ -170,8 +175,8 @@ def test_multiple_substitutions_preserve_occurrences_and_permuted_atoms():
         np.testing.assert_array_equal(report[direction], np.arange(5))
 
 
-def test_disjoint_request_archives_identity_and_absent_fields_stay_absent():
-    source = _heavy()
+def test_disjoint_request_archives_identity_and_absent_fields_stay_absent(fixed_val):
+    source = fixed_val
     data = msm.build.mutate(
         source, {1: "GLY"}, selection=[0], return_report=True, attribute_policy=PRESERVE
     )
@@ -196,6 +201,26 @@ def test_disjoint_request_archives_identity_and_absent_fields_stay_absent():
         default.chemical_states.get_preparation_history()[-1]["report"]["method"]
         == "native_heavy_atom_completion"
     )
+
+
+def test_extended_phi_refuses_proline_closure_without_moving_the_backbone():
+    source = _heavy("AceValNme")
+    source = msm.structure.set_dihedral_angles(
+        source,
+        dihedral_quartets=msm.chemical_states.get_dihedral_quartets(source, phi=True),
+        angles=puw.quantity([-180.0], "degree"),
+        pbc=False,
+    )
+    _observations(source)
+    with pytest.warns(UnassessedResidueWarning):
+        result = msm.build.mutate(
+            source, {1: "PRO"}, attribute_policy=PRESERVE, return_report=True
+        )
+    output, report = result["molecular_system"], result["report"]
+    _verify(source, output, report)
+    assert report["status"] == "incomplete"
+    assert len(report["generated_output_atom_indices"]) == 0
+    assert msm.build.get_missing_heavy_atoms(output) == {1: ["CB", "CD", "CG"]}
 
 
 def test_degenerate_anchors_remain_unassessed():
@@ -255,7 +280,7 @@ def test_nonmonotone_atom_axis_does_not_redirect_a_single_rebuild():
     assert not msm.build.get_missing_heavy_atoms(ordinary, selection=[1])
 
 
-def test_retained_atom_label_changes_still_rejected(monkeypatch):
+def test_retained_atom_label_changes_still_rejected(monkeypatch, fixed_val):
     from importlib import import_module
 
     repair = import_module("molsysmt.build.add_missing_heavy_atoms")
@@ -269,5 +294,5 @@ def test_retained_atom_label_changes_still_rejected(monkeypatch):
     monkeypatch.setattr(repair, "add_missing_heavy_atoms", relabel)
     with pytest.raises(StructuralInconsistencyError, match="Retained atom identities"):
         msm.build.mutate(
-            _heavy(), {1: "PRO"}, return_report=True, attribute_policy=PRESERVE
+            fixed_val, {1: "PRO"}, return_report=True, attribute_policy=PRESERVE
         )
