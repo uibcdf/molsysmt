@@ -250,6 +250,20 @@ def test_partial_tip5p_placement_retains_compatible_site_and_rejects_stale_geome
     np.testing.assert_array_equal(_positions(partial), stale)
 
 
+@pytest.mark.parametrize("coverage", ["unavailable", "partial", "complete"])
+def test_unbonded_sites_preserve_chemical_connectivity_evidence(coverage):
+    source = msm.convert(_water_input(), to_form="molsysmt.MolSys")
+    source.chemical_states._resolve_chemical_state().connectivity_completeness = (
+        coverage
+    )
+    prepared = msm.build.add_missing_virtual_sites(source, "TIP4P-EW")
+    for system in (source, prepared):
+        assert (
+            system.chemical_states._resolve_chemical_state().connectivity_completeness
+            == coverage
+        )
+
+
 def test_addition_is_explicit_about_losses_and_repeat_preserves_coverage():
     source = msm.convert(_water_input(), to_form="molsysmt.MolSys")
     source.structures.b_factor = np.ones((1, 3))

@@ -157,11 +157,20 @@ same in both models. In `table["distance_constraints"]`, read
 and target lengths in nm. Keep any harmonic term on the same pair.
 A constraint between a mobile particle and a fixed one is invalid in OpenMM.
 
-Each prepared atom needs its own particle and each particle its own
-atom. Include elementless sites on that axis. The bridge transfers
-weighted averages of two or three parents, out-of-plane rules and local
-coordinate frames. Keep the order of the parents. Symmetry sites and
-unmapped extra particles remain outside this route. Supply
+The prepared atom axis includes an entry for every particle. The reader
+uses this axis by default. To keep the original atoms, pass the preparation
+maps to the builder as `atom_maps`, then supply the original `MolSys` as
+`reference_molecular_system` to the reader. Both systems need a single
+chemical state. The reader checks the prepared pose, the composed map and
+the retained chemistry. You may move the original atoms. Every original
+atom must survive preparation. Only unbonded, elementless virtual sites
+may be added.
+
+Each original atom maps to a distinct particle. Keep all charges in the
+particle table, including the charges on sites with no atom. The bridge
+transfers weighted averages of two or three parents, out-of-plane rules
+and local coordinate frames. Keep the order of the parents. Symmetry sites
+and independent particles without atoms remain outside this route. Supply
 `virtual_sites=[]` and `distance_constraints={}` for verified absences.
 A missing family leaves coverage unknown and prevents construction.
 

@@ -183,8 +183,8 @@ def test_export_refuses_missing_bond(interleaved, monkeypatch):
 def test_recorda_captures_verified_export_axes(interleaved, monkeypatch, tmp_path):
     pytest.importorskip("recorda")
     monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
-    source, order, _, _ = interleaved
-    model, view = build(source, {}, **RECIPE, return_recorda=True)
+    source, order, _, stage = interleaved
+    model, view = build(source, {}, atom_maps=[stage], **RECIPE, return_recorda=True)
     outputs = view.operations[0]["outputs"]
     assert outputs["particle_axes"]["output_to_source_atom_indices"] == order.tolist()
     assert (
@@ -192,6 +192,8 @@ def test_recorda_captures_verified_export_axes(interleaved, monkeypatch, tmp_pat
         == np.argsort(order).tolist()
     )
     facts = outputs["openmm_parameterization"]
+    assert facts["source_atom_map_sha256"] == model["report"]["source_atom_map_sha256"]
+    assert facts["source_atom_map_sha256"] != facts["identity"]["atom_map_sha256"]
     assert facts["particle_order"] == "group_index"
     assert facts["n_omitted_atoms"] == 0
     assert facts["n_mapped_bonds"] == model["topology"].getNumBonds()

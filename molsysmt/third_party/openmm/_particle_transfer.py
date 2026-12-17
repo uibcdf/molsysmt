@@ -229,6 +229,97 @@ def read_table(system, mapping):
     return table, source
 
 
+def reference_axis(prepared, report, reference):
+    """Match the original chemistry in reference order, independently of its pose."""
+    from molsysmt._private.atom_maps import compose, map_sha256
+    from molsysmt._private.mechanical_identity import chemistry_sha256
+    from molsysmt.native import MolSys
+
+    if not isinstance(reference, MolSys):
+        raise ArgumentError("reference_molecular_system", caller=READ)
+    raw = report.get("source_atom_map")
+    if not isinstance(raw, dict):
+        decline(READ, "source_atom_map", "Supply the preparation maps at construction.")
+    try:
+        mapping = compose([raw])
+    except (ArgumentError, StructuralInconsistencyError) as error:
+        decline(READ, "source_atom_map", f"Invalid preparation map. {error}")
+    digest = map_sha256(mapping)
+    forward = mapping["source_to_output_atom_indices"]
+    if (
+        not isinstance(report.get("source_atom_map_sha256"), str)
+        or digest != report["source_atom_map_sha256"]
+        or not np.array_equal(
+            raw.get("generated_output_atom_indices"),
+            mapping["generated_output_atom_indices"],
+        )
+        or mapping["n_output_atoms"] != prepared.topology.n_atoms
+        or np.any(forward < 0)
+    ):
+        decline(
+            READ,
+            "source_atom_map",
+            "Require the original map retaining every reference atom.",
+        )
+    if (
+        reference.topology is None
+        or reference.chemical_states is None
+        or reference.chemical_states.n_chemical_states != 1
+        or prepared.chemical_states.n_chemical_states != 1
+        or reference.topology.n_atoms != len(forward)
+    ):
+        decline(
+            READ,
+            "reference_chemistry",
+            "Supply the original atom inventory and one chemical state.",
+        )
+
+    # Only the verified immediate map relates particle indices to the prepared rows.
+    inverse = report["atom_map"]["output_to_source_atom_indices"]
+    extra = inverse[mapping["generated_output_atom_indices"]]
+    if not prepared.topology.atoms["atom_type"].iloc[extra].isna().all():
+        decline(
+            READ,
+            "extra_particles",
+            "Generated particles must be elementless virtual sites.",
+        )
+    retained = inverse[forward]
+    projected = MolSys._from_partial_domains(
+        topology=prepared.topology._project_inventory(retained, ordered=True)[0],
+        chemical_states=prepared.chemical_states._extract_atoms(retained),
+    )
+    chemistry = chemistry_sha256(reference, 0, include_atom_parameters=False)
+    if (
+        len(projected.chemical_states.get_bonds()) != report["n_mapped_bonds"]
+        or chemistry_sha256(projected, 0, include_atom_parameters=False) != chemistry
+    ):
+        decline(
+            READ,
+            "reference_chemistry",
+            "Preparation must preserve the original atoms and chemical bonds.",
+        )
+    return forward, dict(
+        source_atom_map_sha256=digest,
+        reference_chemistry_sha256=chemistry,
+        reference_chemical_state_index=0,
+        n_reference_atoms=len(forward),
+    )
+
+
+def check_particle_coverage(block, caller):
+    """Require a position source for every particle, including fixed particles."""
+    covered = np.zeros(len(block["mass"]), dtype=bool)
+    covered[block["atom_to_particle"]] = True
+    for group in block["virtual_sites"]:
+        covered[group["site_indices"]] = True
+    if not covered.all():
+        decline(
+            caller,
+            "extra_particles",
+            "Every particle without an atom needs a virtual site rule.",
+        )
+
+
 def check_table(block):
     missing = {
         *FAMILIES,
@@ -242,8 +333,7 @@ def check_table(block):
             "missing_families",
             f"Undeclared particle terms: {sorted(missing)}. Only declare empty tables for verified absences.",
         )
-    if len(block["atom_to_particle"]) != len(block["mass"]):
-        decline(BUILD, "extra_particles", "Map exactly one atom to every particle.")
+    check_particle_coverage(block, BUILD)
     if block["combining_rule"] != "lorentz-berthelot":
         decline(
             BUILD,

@@ -13,7 +13,12 @@ from . import _particle_transfer as transfer
 @arg_digest()
 @dep_digest("openmm")
 def get_particle_parameters(
-    molecular_system, prepared_model, *, return_recorda=False, skip_digestion=False
+    molecular_system,
+    prepared_model,
+    *,
+    reference_molecular_system=None,
+    return_recorda=False,
+    skip_digestion=False,
 ):
     """Reading effective particle parameters from a verified OpenMM model.
 
@@ -24,6 +29,10 @@ def get_particle_parameters(
     prepared_model : dict
         Result of build_parameterized_system for that system. Use no cutoff
         and remove_cm_motion=False. Distance constraints are supported.
+    reference_molecular_system : molsysmt.MolSys or None, default=None
+        Original atom inventory before virtual-site preparation. Supply the
+        preparation maps to build_parameterized_system and one chemical state
+        in each system. By default the table maps the prepared atoms.
     return_recorda : bool, default=False
         Return the ordinary result together with its Recorda operation view.
     skip_digestion : bool, default=False
@@ -33,7 +42,8 @@ def get_particle_parameters(
     -------
     dict or tuple
         Detached particle_parameters dictionary in particle order, with maps
-        to and from the prepared atoms. With return_recorda, the second item
+        to and from the requested atoms. Unmapped virtual sites have -1 in
+        particle_to_atom. With return_recorda, the second item
         is the operation view.
 
     Raises
@@ -56,6 +66,12 @@ def get_particle_parameters(
     from rigid water even with constraints='none'. Mapped virtual sites
     retain ordered parents and weighted-average, out-of-plane or local
     frame rules. Cross weights use inverse nm and local positions use nm.
+
+    When a reference is supplied, the composed map must retain every
+    reference atom with its chemistry and bonds. Only unbonded, elementless
+    virtual sites may be added. The reference coordinates can change.
+    Use atom_to_particle to place atoms and read their forces in reference
+    order. Recompute virtual sites after each position update.
 
     Supply one standard nonbonded force and at most one force per supported
     bonded family, all nonperiodic in group zero. A separate OpenMM XML
@@ -112,8 +128,14 @@ def get_particle_parameters(
     system = prepared_model["system"]
     mapping = report["atom_map"]["source_to_output_atom_indices"]
     table, source = transfer.read_table(system, mapping)
-    block = _particle_parameters.normalize(
-        table, molecular_system.get_n_atoms(), transfer.READ
-    )
+    target = molecular_system
+    if reference_molecular_system is not None:
+        target = reference_molecular_system
+        table["atom_to_particle"], facts = transfer.reference_axis(
+            molecular_system, report, target
+        )
+        source.update(facts)
+    block = _particle_parameters.normalize(table, target.get_n_atoms(), transfer.READ)
+    transfer.check_particle_coverage(block, transfer.READ)
     transfer.completed(transfer.READ, block, system, check=check, source=source)
     return _particle_parameters.public_values(block)

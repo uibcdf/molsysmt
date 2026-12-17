@@ -169,10 +169,14 @@ def water_pair(request):
     ff, model, template, width = request.param
     box = msm.build.make_water_box(puw.quantity(np.eye(3), "nm"))
     water = msm.extract(box, selection=list(range(6)))
-    prepared = msm.build.add_missing_virtual_sites(water, model, forcefield=ff)
-    # Interleave the two groups so that the sites have different atom and particle indices.
+    water = msm.permute_atoms(water, [0, 3, 1, 4, 2, 5])
+    expanded = msm.build.add_missing_virtual_sites(
+        water, model, forcefield=ff, return_report=True
+    )
+    # Interleave the prepared groups again so both maps differ from particle order.
     order = np.arange(2 * width).reshape(2, width).T.ravel()
-    source = msm.permute_atoms(prepared, order)
+    stage = msm.permute_atoms(expanded["molecular_system"], order, return_report=True)
+    source = stage["molecular_system"]
     built = bridge.build_parameterized_system(
         source,
         {0: template, 1: template},
@@ -181,12 +185,13 @@ def water_pair(request):
         constraints="none",
         rigid_water=True,
         remove_cm_motion=False,
+        atom_maps=[expanded["report"]["atom_map"], stage["report"]],
     )
-    return source, built, width
+    return source, built, width, water
 
 
 def test_interacting_water_sites_after_native_transport(water_pair, tmp_path):
-    source, model, width = water_pair
+    source, model, width, _ = water_pair
     reference = model["system"]
     table = _transport(source, read(source, model), tmp_path)
     rebuilt = build(table, non_bonded_method="no cutoff")
@@ -264,6 +269,145 @@ def test_interacting_water_sites_after_native_transport(water_pair, tmp_path):
     np.testing.assert_allclose(forces_out[:, parents].sum(axis=1), 0, atol=1e-9, rtol=0)
 
 
+def test_original_water_axis_after_native_transport(water_pair, tmp_path):
+    source, model, width, water = water_pair
+    reference = water.copy()
+    # The preparation pose stays fixed. The original atoms can move independently.
+    xyz = value(reference.structures.coordinates, to_unit="nm").copy()
+    xyz[:, 1::2] += [0.12, 0.05, -0.14]
+    msm.set(reference, coordinates=puw.quantity(xyz, "nm"))
+    table = read(source, model, reference_molecular_system=reference)
+    assert reference.get_n_atoms() == 6
+    assert msm.get(reference, n_bonds=True) == 4
+    assert reference.molecular_mechanics.n_particles is None
+    recovered = _transport(reference, table, tmp_path)
+    rebuilt = build(recovered, non_bonded_method="no cutoff")
+    assert _constraints(rebuilt) == _constraints(model["system"])
+    assert rebuilt.getNumParticles() == 2 * width
+    axis = np.arange(2 * width).reshape(2, width)
+    parents = axis[:, :3].T.ravel()
+    inverse = np.full(2 * width, -1)
+    inverse[parents] = np.arange(6)
+    forward = recovered["atom_to_particle"]
+    np.testing.assert_array_equal(forward, parents)
+    np.testing.assert_array_equal(recovered["particle_to_atom"], inverse)
+    charge = value(recovered["charge"], to_unit="elementary_charge")
+    np.testing.assert_allclose(charge.sum(), 0, atol=1e-12, rtol=0)
+    np.testing.assert_allclose(
+        charge[forward].sum(), 2.09688 if width == 4 else 0.964, atol=1e-12, rtol=0
+    )
+
+    poses = np.concatenate([value(water.structures.coordinates, to_unit="nm"), xyz])
+    particles = np.zeros((2, 2 * width, 3))
+    particles[:, parents] = poses
+    e, f, grad = _measure(
+        model["system"], particles, parents=parents, finite_difference=True
+    )
+    assert abs(e[1] - e[0]) > 0.1
+    context = msm.convert(rebuilt, to_form="openmm.Context", platform="Reference")
+    for i, pose in enumerate(poses):
+        msm.set(context, selection=forward, coordinates=puw.quantity(pose[None], "nm"))
+        context.computeVirtualSites()
+        state = context.getState(positions=True, energy=True)
+        positions = state.getPositions(asNumpy=True).value_in_unit(nm)
+        np.testing.assert_allclose(positions[forward], pose, rtol=0, atol=1e-12)
+        np.testing.assert_allclose(
+            state.getPotentialEnergy().value_in_unit(energy), e[i], rtol=0, atol=1e-10
+        )
+        forces = msm.molecular_mechanics.get_forces(context, selection=forward)
+        observed = value(forces, to_unit="kJ/mol/nm")
+        np.testing.assert_allclose(observed, f[i, parents], rtol=0, atol=1e-9)
+        np.testing.assert_allclose(observed, -grad[i, parents], rtol=0, atol=1e-5)
+        np.testing.assert_allclose(observed.sum(axis=0), 0, rtol=0, atol=1e-9)
+
+    msm.set(reference, particle_parameters=recovered)
+    index = reference.save_mechanical_parameters()
+    msm.set(reference, formal_charge=[0, 0, 0, 0, 0, 1])
+    stale, report = reference.get_mechanical_parameters(index, return_report=True)
+    assert stale is None and report["reason"] == "changed_formal_charge"
+
+
+def test_reference_requires_retained_chemistry_and_trusted_map(water_pair):
+    source, model, _, water = water_pair
+    report = model["report"]
+    mapping = deepcopy(report["source_atom_map"])
+    mapping["source_to_output_atom_indices"][:2] = mapping[
+        "source_to_output_atom_indices"
+    ][1::-1]
+    for change in (
+        dict(source_atom_map=None),
+        dict(source_atom_map=mapping),
+        dict(
+            source_atom_map=dict(
+                report["source_atom_map"], generated_output_atom_indices=[]
+            )
+        ),
+        dict(source_atom_map_sha256="0" * 64),
+    ):
+        changed = dict(model, report={**report, **change})
+        assert (
+            bridge.verify_parameterized_system(source, changed)["status"] == "verified"
+        )
+        with pytest.raises(StructuralInconsistencyError) as error:
+            read(source, changed, reference_molecular_system=water)
+        assert error.value.extra["transfer_reason"] == "source_atom_map"
+
+    charged = water.copy()
+    msm.set(charged, formal_charge=[1, -1, 0, 0, 0, 0])
+    renamed = water.copy()
+    renamed.topology.atoms.loc[0, "atom_id"] = "other"
+    multiple = water.copy()
+    multiple.chemical_states.append_state()
+    disconnected = water.copy()
+    disconnected.chemical_states.remove_bonds([0])
+    for reference in (charged, renamed, multiple, disconnected, source):
+        with pytest.raises(StructuralInconsistencyError) as error:
+            read(source, model, reference_molecular_system=reference)
+        assert error.value.extra["transfer_reason"] == "reference_chemistry"
+
+
+@pytest.mark.parametrize(
+    "replacement, reason", [(6, "extra_particles"), (-1, "source_atom_map")]
+)
+def test_reject_replaced_or_missing_hydrogen(water_pair, replacement, reason):
+    source, model, width, water = water_pair
+    report = model["report"]
+    # A valid partial map can still replace a hydrogen with a site or omit it.
+    forward = np.array([0, 1, 2, 3, replacement, 5])
+    inverse = np.full(2 * width, -1)
+    retained = np.flatnonzero(forward >= 0)
+    inverse[forward[retained]] = retained
+    mapping = dict(
+        schema="molsysmt.atom_map@1",
+        n_source_atoms=6,
+        n_output_atoms=2 * width,
+        source_to_output_atom_indices=forward,
+        output_to_source_atom_indices=inverse,
+    )
+    altered = bridge.build_parameterized_system(
+        source,
+        report["group_templates"],
+        forcefield=report["forcefield"],
+        water_model=report["water_model"],
+        constraints="none",
+        rigid_water=True,
+        remove_cm_motion=False,
+        atom_maps=[mapping],
+    )
+    with pytest.raises(StructuralInconsistencyError) as error:
+        read(source, altered, reference_molecular_system=water)
+    assert error.value.extra["transfer_reason"] == reason
+
+
+def test_an_unmapped_fixed_particle_requires_a_site_rule(water_pair):
+    source, model, _, water = water_pair
+    table = read(source, model, reference_molecular_system=water)
+    table["virtual_sites"] = []
+    with pytest.raises(StructuralInconsistencyError) as error:
+        build(table, non_bonded_method="no cutoff")
+    assert error.value.extra["transfer_reason"] == "extra_particles"
+
+
 def test_mixed_site_rules_preserve_parent_order_units_and_dependencies():
     from molsysmt.third_party.openmm._particle_transfer import read_table
 
@@ -304,10 +448,12 @@ def test_mixed_site_rules_preserve_parent_order_units_and_dependencies():
 def test_recorda_tracks_sites_and_lj_source(water_pair, monkeypatch, tmp_path):
     recorda = pytest.importorskip("recorda")
     monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
-    source, model, width = water_pair
-    table, first = read(source, model, return_recorda=True)
+    source, model, width, water = water_pair
+    table, first = read(
+        source, model, reference_molecular_system=water, return_recorda=True
+    )
     _, second = build(
-        _transport(source, table, tmp_path),
+        _transport(water, table, tmp_path),
         non_bonded_method="no cutoff",
         return_recorda=True,
     )
@@ -321,7 +467,18 @@ def test_recorda_tracks_sites_and_lj_source(water_pair, monkeypatch, tmp_path):
     assert (
         received["particle_parameters_sha256"] == emitted["particle_parameters_sha256"]
     )
+    assert (
+        received["source_atom_map_sha256"] == model["report"]["source_atom_map_sha256"]
+    )
+    assert received["n_reference_atoms"] == 6
+    assert received["reference_chemical_state_index"] == 0
+    from molsysmt._private.mechanical_identity import chemistry_sha256
+
+    assert received["reference_chemistry_sha256"] == chemistry_sha256(
+        water, 0, include_atom_parameters=False
+    )
     for item in (received, emitted):
+        assert item["n_extra_particles"] == 2 * (width - 3)
         assert item["n_virtual_sites"] == 2 * (width - 3)
         assert item["virtual_site_kind_counts"] == (
             {"weighted_average": 2} if width == 4 else {"local_coordinates": 4}

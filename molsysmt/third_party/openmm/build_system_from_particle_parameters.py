@@ -25,7 +25,8 @@ def build_system_from_particle_parameters(
     ----------
     particle_parameters : dict
         Complete, unit-bearing particle table as returned by get_particle_parameters
-        or by a native particle_parameters query. Supply a bijective atom map.
+        or by a native particle_parameters query. Map each atom to a distinct
+        particle. Every other particle requires a virtual site definition.
     non_bonded_method : str
         Explicit calculation method. Only 'no cutoff' is supported.
     return_recorda : bool, default=False
@@ -54,7 +55,7 @@ def build_system_from_particle_parameters(
     tables and an empty site list for known absences. Each target distance
     is applied in nm independently of any harmonic bond on the same pair.
     OpenMM rejects a constraint between a mobile and a fixed particle.
-    Mapped sites can use weighted averages, out-of-plane rules or local
+    Virtual sites can use weighted averages, out-of-plane rules or local
     coordinates. Preserve parent order. After setting positions directly
     on a live Context, call computeVirtualSites() before measuring forces.
     All spatial interactions must be nonperiodic. The System uses force

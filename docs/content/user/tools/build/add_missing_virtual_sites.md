@@ -52,7 +52,14 @@ Their positions in the atom inventory may change. Use
 `report["atom_map"]["source_to_output_atom_indices"]` to locate them in
 `prepared`. Each new site has an elementless inventory entry, no covalent
 bonds and a value of `-1` in the inverse map. The report also gives the
-original structure index and the group indices examined.
+original structure index and the group indices examined. Adding unbonded
+sites preserves the input's declaration of chemical connectivity completeness.
+
+The prepared copy can be temporary. Pass `atom_maps=[report["atom_map"]]`
+to {func}`molsysmt.third_party.openmm.build_parameterized_system` and use
+`reference_molecular_system=molsys` when reading the particle table.
+The {ref}`water pair example <Cookbook_OpenMM_virtual_sites>` keeps the
+extra sites in the mechanical model of the original six atoms.
 
 Adding sites invalidates evaluated interaction coverage on the result.
 Atom-aligned observations and parameters that cannot cover the new sites

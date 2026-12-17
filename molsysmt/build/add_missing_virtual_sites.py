@@ -65,7 +65,8 @@ def add_missing_virtual_sites(
     Coordinates are placed by OpenMM's Modeller.addExtraParticles using the
     requested template and the supplied O/H coordinates. Existing sites must
     match by name and agree with the computed positions to within 1e-6 nm.
-    New sites have no element or covalent bonds. The solute is omitted from
+    New sites have no element or covalent bonds. The original declaration
+    of connectivity completeness is retained. The solute is omitted from
     template matching. This operation does not assign mechanical parameters
     or equilibrate the system. Parameterize with the same explicit force field
     and water model to recreate the dependent site rules.
@@ -189,6 +190,10 @@ def add_missing_virtual_sites(
     if atoms:
         output, atom_map = append_atoms_to_molsys(
             source, atoms, [], attribute_policy=attribute_policy, return_report=True
+        )
+        # Adding unbonded sites leaves the evidence for chemical bonds unchanged.
+        output.chemical_states._resolve_chemical_state().connectivity_completeness = (
+            source.chemical_states._resolve_chemical_state().connectivity_completeness
         )
     else:
         output = source

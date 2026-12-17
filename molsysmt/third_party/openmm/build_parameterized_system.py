@@ -95,7 +95,9 @@ def build_parameterized_system(
         The report gives an atom map between the prepared native axis and the
         OpenMM particle axis. If preparation maps were supplied, the
         'source_atom_map' also relates observed atoms and generated atoms to
-        the resulting particles. Coordinates use particle order and shape
+        the resulting particles. Its source count and ordered inverse map
+        are bound by 'source_atom_map_sha256' for optional transfer to the
+        original atom axis. Coordinates use particle order and shape
         (1, n_particles, 3). The reaction_field_dielectric entry records the
         requested value, applicability and value read from the force. An
         inapplicable setting has no effective value. The Recorda view accompanies
@@ -157,6 +159,7 @@ def build_parameterized_system(
 
     from molsysmt import __version__, get_form
     from molsysmt import pyunitwizard as puw
+    from molsysmt._private.atom_maps import map_sha256
     from molsysmt._private.mechanical_identity import stored_parameters_sha256
     from molsysmt._private.mechanical_model import disclose_unused_parameters
     from molsysmt._private.scientific_attribution import credit_executed_software
@@ -282,6 +285,8 @@ def build_parameterized_system(
         ),
     )
 
+    if source_atom_map is not None:
+        result["report"]["source_atom_map_sha256"] = map_sha256(source_atom_map)
     if rigid_water is True:
         result["report"]["rigid_water_scope"] = verify_rigid_water(
             system, renamed, triangles
@@ -308,6 +313,7 @@ def build_parameterized_system(
             "openmm_parameterization",
             method="ForceField.createSystem",
             identity=identity,
+            source_atom_map_sha256=result["report"].get("source_atom_map_sha256"),
             stored_parameters_sha256=stored,
             unused_stored_parameters=unused,
             forcefield=forcefield,

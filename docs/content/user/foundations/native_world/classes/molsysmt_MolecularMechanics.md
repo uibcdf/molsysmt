@@ -367,8 +367,13 @@ in `ChemicalStates` and three distance constraints in `MolecularMechanics`.
 The H–H target fixes the angle. The {ref}`OpenMM bridge <Tutorial_OpenMM_particle_transfer>`
 reads all three even when the general constraint setting is `"none"` and
 `rigid_water=True`. It also transfers weighted averages, out-of-plane
-sites and local coordinates when every particle has a prepared atom entry.
-The native class also accepts unmapped particles and symmetry sites.
+sites and local coordinates. With a preparation map and an explicit
+`reference_molecular_system`, the original atoms can own a larger particle
+table. For example, two TIP5P waters need six atoms and ten particles.
+Four entries in `particle_to_atom` are `-1`. Their charges contribute to
+the total and their positions follow the parent atoms. Independent
+particles without atoms and symmetry sites are native storage options
+outside the supported OpenMM transfer.
 See the {ref}`water pair example <Cookbook_OpenMM_virtual_sites>`.
 
 Each block holds one row per site, with the same number of distinct

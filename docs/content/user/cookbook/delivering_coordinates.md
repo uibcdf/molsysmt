@@ -880,7 +880,9 @@ distances in the model. It leaves the supplied geometry untouched.
 Take two water molecules from a small box and evaluate their interaction
 without periodic images. In CHARMM36/TIP5P each oxygen has two associated
 charge sites. The four site positions depend on the six O and H positions.
-Keep all ten particles in the model.
+Keep all ten particles in the potential and six atoms in the original
+`MolSys`. Use a temporary {ref}`prepared copy <Tutorial_Add_missing_virtual_sites>`
+to construct the OpenMM model. Pass its map to the builder.
 
 ```python
 import numpy as np
@@ -889,12 +891,20 @@ import molsysmt as msm
 bridge = msm.third_party.openmm
 box = msm.build.make_water_box(msm.pyunitwizard.quantity(np.eye(3), "nm"))
 molsys = msm.extract(box, selection=list(range(6)))
-molsys = msm.build.add_missing_virtual_sites(molsys, "TIP5P", forcefield="CHARMM36")
-model = bridge.build_parameterized_system(
-    molsys, {0: "TIP5", 1: "TIP5"}, forcefield="CHARMM36", water_model="TIP5P",
-    constraints="none", rigid_water=True, remove_cm_motion=False,
+expansion = msm.build.add_missing_virtual_sites(
+    molsys, "TIP5P", forcefield="CHARMM36", return_report=True,
 )
-table, reading = bridge.get_particle_parameters(molsys, model, return_recorda=True)
+prepared = expansion["molecular_system"]
+model = bridge.build_parameterized_system(
+    prepared, {0: "TIP5", 1: "TIP5"}, forcefield="CHARMM36", water_model="TIP5P",
+    constraints="none", rigid_water=True, remove_cm_motion=False,
+    atom_maps=[expansion["report"]["atom_map"]],
+)
+table, reading = bridge.get_particle_parameters(
+    prepared, model, reference_molecular_system=molsys, return_recorda=True,
+)
+assert molsys.get_n_atoms() == 6 and prepared.get_n_atoms() == 10
+assert table["particle_to_atom"].tolist() == [0, 1, 2, -1, -1, 3, 4, 5, -1, -1]
 sites, = table["virtual_sites"]
 assert sites["kind"] == "local_coordinates"
 assert sites["site_indices"].tolist() == [3, 4, 8, 9]
@@ -910,6 +920,8 @@ oxygen has a nonzero well depth.
 
 ```python
 facts = reading.operations[0]["outputs"]["particle_transfer"]
+assert facts["n_reference_atoms"] == 6 and facts["n_extra_particles"] == 4
+assert facts["source_atom_map_sha256"] == model["report"]["source_atom_map_sha256"]
 assert facts["virtual_site_kind_counts"] == {"local_coordinates": 4}
 assert facts["tabulated_lj"]["n_inactive_types"] == 1
 system = bridge.build_system_from_particle_parameters(
@@ -918,22 +930,42 @@ system = bridge.build_system_from_particle_parameters(
 assert msm.molecular_mechanics.get_degrees_of_freedom(system) == 12
 ```
 
-For this prepared pair the atom and particle orders coincide. Compare
-the two energies at the same parent positions. A private evaluation
-recomputes the dependent positions. Distance constraints remain unapplied.
+The table is detached. To save it, call `msm.set(molsys, particle_parameters=table)`
+and `molsys.save_mechanical_parameters()` before writing H5MSM 1.0.
+Omit `reference_molecular_system` when the intended owner is the ten-entry
+prepared copy instead.
+
+Use the forward map to send the six positions to a live Context and to
+read the forces back in atom order. The inverse map uses `-1` for each
+generated site. Using it as a NumPy index would copy the last atom.
+Compare the energy against a private evaluation of the original model
+on its full prepared axis. Both evaluations recompute the dependent
+positions and leave the parent distances unchanged.
 
 ```python
-np.testing.assert_array_equal(table["atom_to_particle"], np.arange(10))
+parents = table["atom_to_particle"]
+np.testing.assert_array_equal(parents, [0, 1, 2, 5, 6, 7])
 mechanics = msm.molecular_mechanics
+context = msm.convert(system, to_form="openmm.Context", platform="Reference")
+msm.set(context, selection=parents, coordinates=molsys.structures.coordinates)
+context.computeVirtualSites()
 energies = [
-    mechanics.get_potential_energy([molsys, item], platform="Reference")
-    for item in (model["system"], system)
+    mechanics.get_potential_energy([prepared, model["system"]], platform="Reference"),
+    mechanics.get_potential_energy(context),
 ]
 values = [msm.pyunitwizard.get_value(e, to_unit="kJ/mol") for e in energies]
 np.testing.assert_allclose(values[0], values[1], atol=1e-10, rtol=0)
-parents = np.unique(sites["parent_indices"])
-forces = mechanics.get_forces([molsys, system], selection=parents, platform="Reference")
+forces = mechanics.get_forces(context, selection=parents)
 assert forces.shape == (6, 3)
+```
+
+Check the total charge over **all** particles. The six atoms alone
+carry +0.964 e in this model. The four sites together carry −0.964 e.
+
+```python
+charges = msm.pyunitwizard.get_value(table["charge"], to_unit="elementary_charge")
+np.testing.assert_allclose(charges[parents].sum(), 0.964, atol=1e-12, rtol=0)
+np.testing.assert_allclose(charges.sum(), 0, atol=1e-12, rtol=0)
 ```
 
 The parent rows already include the redistributed site forces. Adding

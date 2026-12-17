@@ -57,6 +57,8 @@ def verify_parameterized_system(
     is exact after unit conversion. The complete immediate map, exported topology,
     selected scope, recipe and serialized System have separate digests.
     The optional upstream source_atom_map lies outside this verification.
+    get_particle_parameters checks its correspondence separately when
+    supplied with a reference_molecular_system.
 
     The construction record must come from a trusted builder. These checks detect
     changes against that record. They cannot authenticate a replaced record or
