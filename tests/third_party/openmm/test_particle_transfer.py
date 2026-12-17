@@ -135,7 +135,7 @@ def _measure(system, coordinates, *, finite_difference=False, parents=None):
     return np.array(energies), np.array(forces), np.array(gradients)
 
 
-def _transport(source, table, tmp_path):
+def _transport(source, table, tmp_path, *, charge_tolerance=1e-12):
     stored = source.copy()
     msm.set(stored, particle_parameters=table)
     index = stored.save_mechanical_parameters()
@@ -149,7 +149,7 @@ def _transport(source, table, tmp_path):
         saved,
         charge_convention="formal",
         expected_total_charge=0,
-        charge_tolerance=1e-12,
+        charge_tolerance=charge_tolerance,
     )
     assert check["status"] == "consistent"
     payload = msm.convert(
@@ -734,6 +734,29 @@ def test_ff14sb_against_independent_leap_and_parmed(prepared, leap_peptide, tmp_
         removeCMMotion=False,
     )
     e, f, _ = _measure(reference, poses)
+
+    # Read the same ParmEd terms without OpenMM. Store them on a carrier
+    # explicitly ordered by the LEaP labels, including all zero-amplitude rows.
+    from molsysmt.form.parmed_Structure._amber_parameters import read_amber_parameters
+
+    carrier = msm.permute_atoms(source, atoms)
+    direct = read_amber_parameters(parm)
+    # E16.8 prmtop charges sum to about -5.49e-10 e. Keep every stored value.
+    destination = tmp_path / "parmed"
+    destination.mkdir()
+    saved = _transport(carrier, direct, destination, charge_tolerance=1e-9)
+    np.testing.assert_array_equal(
+        value(saved["charge"], to_unit="elementary_charge"),
+        [a.charge for a in parm.atoms],
+    )
+    for field in ("particle_indices", "kind", "periodicity"):
+        np.testing.assert_array_equal(
+            saved["periodic_torsions"][field], direct["periodic_torsions"][field]
+        )
+    observed, forces, _ = _measure(build(saved, non_bonded_method="no cutoff"), poses)
+    np.testing.assert_allclose(observed, e, rtol=0, atol=1e-9)
+    np.testing.assert_allclose(forces, f, rtol=0, atol=1e-8)
+
     # Bound the raw discrepancy, then isolate the angular precision contribution
     # on a detached diagnostic copy. Keep the actual model and charges intact.
     rounded = deepcopy(table)
