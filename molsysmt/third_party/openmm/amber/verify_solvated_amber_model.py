@@ -13,6 +13,7 @@ from molsysmt._private.atom_maps import map_sha256
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 from molsysmt._recorda import record_execution, recorded_call
 
+from ._amber_parameter_identity import amber_rejection
 from ._amber_solvation import SCHEMA, materialize, pose
 
 _CALLER = "molsysmt.molecular_mechanics.verify_solvated_amber_model"
@@ -73,6 +74,9 @@ def verify_solvated_amber_model(
     Verifies an initial configuration against a trusted construction record.
     Recompiles the expected forces without running dynamics or repeating
     solvent placement. The original record must be protected separately.
+    A mismatch can identify lost AMBER coefficients, an unsupported
+    tabulated potential or a changed or unavailable topology. Inspect
+    the reported reason and available topology digests.
 
     See Also
     --------
@@ -183,6 +187,9 @@ def verify_solvated_amber_model(
         OSError,
         OverflowError,
     ) as error:
+        rejection = amber_rejection(error)
+        if rejection is not None:
+            return _finish("mismatch", **rejection)
         return _finish("mismatch", "invalid_model", detail=str(error)[:512])
     return _finish(
         "verified", None, **{k: v for k, v in expected.items() if k != "schema"}

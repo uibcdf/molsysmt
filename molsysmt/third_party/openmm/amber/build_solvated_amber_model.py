@@ -5,14 +5,16 @@ from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.argdigest.amber_solvation import DIGEST_OPTIONS
-from molsysmt._recorda import record_execution, recorded_call
+from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
+from molsysmt._recorda import captures_outputs, record_execution, recorded_call
 
+from ._amber_parameter_identity import amber_rejection
 from ._amber_solvation import length_nm, materialize, place, pose
 
 _CALLER = "molsysmt.molecular_mechanics.build_solvated_amber_model"
 
 
-@recorded_call(_CALLER, "molecular_mechanics")
+@recorded_call(_CALLER, "molecular_mechanics", rejection=amber_rejection)
 @signal(tags=["api", "molecular_mechanics"])
 @arg_digest(**DIGEST_OPTIONS)
 @dep_digest("openmm")
@@ -71,6 +73,10 @@ def build_solvated_amber_model(
     -----
     This experimental profile uses rigid TIP3P, Joung–Cheatham chloride,
     HBonds and no extra salt. No integrator, barostat or Context is created.
+    A fresh dry import checks the ordinary Lennard-Jones coefficients.
+    Custom tables are unsupported. The original topology must remain
+    readable and unchanged through the second read for constrained solute
+    compilation.
     Subtract report['translation_nm'] from the mapped solute to restore
     source positions. Check the initial model before changing its coordinates.
 
@@ -95,7 +101,6 @@ def build_solvated_amber_model(
     .. versionadded:: Unreleased
     """
     from molsysmt._private.scientific_attribution import credit_executed_software
-    from molsysmt._private.smonitor import ArgumentError
 
     if isinstance(structure_index, bool):
         raise ArgumentError("structure_index", caller=_CALLER)
@@ -112,11 +117,19 @@ def build_solvated_amber_model(
         box_shape="cubic",
     )
     record_execution("solvation_request", **request)
-    initial = pose(
-        molecular_system, prepared_model, index, margin, cutoff, n_anions, _CALLER
-    )
-    wet = place(molecular_system, initial[0], index, margin, initial[2], random_seed)
-    result = materialize(molecular_system, wet, initial, request, _CALLER)
+    try:
+        initial = pose(
+            molecular_system, prepared_model, index, margin, cutoff, n_anions, _CALLER
+        )
+        wet = place(
+            molecular_system, initial[0], index, margin, initial[2], random_seed
+        )
+        result = materialize(molecular_system, wet, initial, request, _CALLER)
+    except (ArgumentError, StructuralInconsistencyError) as error:
+        # A failed call publishes only its rejection, never pending success outputs.
+        if captures_outputs() and (facts := amber_rejection(error)) is not None:
+            error.extra["amber_rejection"] = dict(facts, request=request)
+        raise
     report = result["report"]
     credit_executed_software(
         "openmm",

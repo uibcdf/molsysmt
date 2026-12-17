@@ -675,6 +675,9 @@ dry import and solvated model have distinct roles. Keep all three for
 {func}`molsysmt.third_party.openmm.amber.verify_solvated_amber_model`. Its
 verification covers the initial box and the inherited solute parameters.
 The coordinates and atom table alone cannot certify that inheritance.
+Keep the original prmtop available through verification. A dry model can
+preserve pair-specific interactions in a table that the periodic profile
+cannot represent.
 See {ref}`the explicit profile <Tutorial_Build_Solvated_Amber_Model>`.
 
 A {ref}`solvent-only minimization <Tutorial_Relax_Amber_Solvent>` returns

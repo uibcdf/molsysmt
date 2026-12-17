@@ -3,6 +3,7 @@
 import json
 from copy import deepcopy
 from hashlib import sha256
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -255,6 +256,15 @@ def test_scope_chemistry_geometry_and_stale_maps(tmp_path):
     assert (
         amber.verify_solvated_amber_model(source, parent, {})["status"] == "unevaluated"
     )
+    path = Path(parent["source_filename"])
+    moved = path.rename(tmp_path / "moved.prmtop")
+    unavailable = amber.verify_solvated_amber_model(source, parent, model)
+    assert (unavailable["status"], unavailable["reason"]) == (
+        "mismatch",
+        "unavailable_topology",
+    )
+    assert str(path) not in str(unavailable)
+    moved.rename(path)
     stale = deepcopy(model["atom_map"])
     stale["source_to_output_atom_indices"][[1, 2]] = stale[
         "source_to_output_atom_indices"
@@ -339,3 +349,144 @@ def test_reject_before_native_placement(tmp_path, monkeypatch):
     source, parent = _fixture(tmp_path / "tabulated", 0.0, standard=False)
     with pytest.raises(msm.ArgumentError, match="standard AMBER"):
         _build(source, parent)
+
+
+def _edit_pair(parent, column, relative_change):
+    """Change one packed entry, preserving the first two AMBER type numbers."""
+    path = Path(parent["source_filename"])
+    raw = pmd.amber.AmberFormat(str(path))
+    data = raw.parm_data
+    slot = data["NONBONDED_PARM_INDEX"][1] - 1
+    assert slot >= 0
+    key = f"LENNARD_JONES_{column.upper()}COEF"
+    before = data[key][slot]
+    assert before > 0
+    data[key][slot] = before * (1 + relative_change)
+    raw.write_parm(str(path))
+    observed = pmd.amber.AmberFormat(str(path)).parm_data[key][slot]
+    assert observed / before - 1 == pytest.approx(relative_change, abs=1e-8)
+    return sha256(path.read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize("column, capture", [("a", True), ("b", False)])
+def test_lost_pair_and_retained_table_stop_before_placement(
+    tmp_path, monkeypatch, column, capture
+):
+    """A failed dry comparison and an unsupported force are distinct outcomes."""
+    import recorda
+
+    source, parent = _fixture(tmp_path, 0.0)
+    wet = _build(source, parent)
+    path = Path(parent["source_filename"])
+    original = path.read_bytes()
+
+    def forbid(*args, **kwargs):
+        pytest.fail("an unverified or tabulated solute reached solvent placement")
+
+    monkeypatch.setattr(msm.build, "solvate", forbid)
+    for delta, reason, error in (
+        (5e-7, "changed_coefficients", msm.StructuralInconsistencyError),
+        (5e-5, "unsupported_tabulated_lj", msm.ArgumentError),
+    ):
+        path.write_bytes(original)
+        digest = _edit_pair(parent, column, delta)
+        # A lost pair cannot pass a new import. The larger change survives
+        # in an explicit dry table, outside this periodic profile.
+        dry = parent
+        if reason == "unsupported_tabulated_lj":
+            dry = amber.import_amber_model(
+                source, path, parent["atom_map"], structure_indices=[1]
+            )
+            assert dry["report"]["lennard_jones"]["representation"] == "tabulated"
+
+        journal = tmp_path / f"{reason}.jsonl"
+        policy = recorda.CapturePolicy(
+            profiles=["molecular_mechanics"], outputs=capture
+        )
+        with recorda.session("preflight", path=journal, capture_policy=policy):
+            with pytest.raises(error):
+                _build(source, dry, return_recorda=True)
+            result, view = amber.verify_solvated_amber_model(
+                source, dry, wet, return_recorda=True
+            )
+        assert result["status"] == "mismatch" and result["reason"] == reason
+        assert result["topology_sha256"] == digest
+        lj = result["lennard_jones"]
+        if reason == "changed_coefficients":
+            assert lj["representation"] == "lorentz-berthelot"
+            assert lj[column]["amber_type_ids"] == [1, 2]
+            assert lj[column]["max_error_fraction"] > 1
+        else:
+            assert lj == dry["report"]["lennard_jones"]
+        operations = recorda.inspect(journal).operations
+        (build,) = [
+            op
+            for op in operations
+            if op["name"].endswith(".build_solvated_amber_model")
+        ]
+        assert build["status"] == "failed"
+        verification = recorda.inspect_operation(journal, view.operation_id).operations[
+            0
+        ]
+        if capture:
+            rejection = build["outputs"]["rejection"]
+            assert rejection["request"]["structure_index"] == 1
+            assert rejection["request"]["random_seed"] == 732
+            assert rejection["reason"] == reason
+            assert rejection["topology_sha256"] == digest
+            assert rejection["lennard_jones"] == lj
+            assert "solvated_amber_model" not in build["outputs"]
+            assert verification["outputs"]["solvated_amber_verification"] == result
+            assert str(path) not in str(rejection)
+        else:
+            assert not build.get("outputs") and not verification.get("outputs")
+
+
+@pytest.mark.parametrize("stage", ["placement", "compilation", "unavailable"])
+def test_prmtop_must_match_the_dry_import_around_the_constrained_read(
+    tmp_path, monkeypatch, stage
+):
+    """An edit below OpenMM's mixing threshold can leave the System identical."""
+    import recorda
+    from openmm import app
+
+    source, dry = _fixture(tmp_path, 0.0)
+    expected = dry["report"]["topology_sha256"]
+    solvate = msm.build.solvate
+    create = app.AmberPrmtopFile.createSystem
+    observed = []
+
+    def place_and_edit(*args, **kwargs):
+        wet = solvate(*args, **kwargs)
+        if stage == "placement":
+            observed.append(_edit_pair(dry, "a", 5e-7))
+        elif stage == "unavailable":
+            Path(dry["source_filename"]).rename(tmp_path / "moved.prmtop")
+        return wet
+
+    def compile_and_edit(self, *args, **kwargs):
+        if kwargs.get("constraints") is app.HBonds:
+            assert stage == "compilation", (
+                "changed topology reached constrained compilation"
+            )
+            observed.append(_edit_pair(dry, "b", 5e-7))
+        return create(self, *args, **kwargs)
+
+    monkeypatch.setattr(msm.build, "solvate", place_and_edit)
+    monkeypatch.setattr(app.AmberPrmtopFile, "createSystem", compile_and_edit)
+    with pytest.raises(msm.StructuralInconsistencyError) as failure:
+        _build(source, dry, return_recorda=True)
+    (journal,) = (tmp_path / "journals").glob("*.jsonl")
+    operation = recorda.inspect(journal).operations[0]
+    assert operation["status"] == "failed"
+    rejection = operation["outputs"]["rejection"]
+    assert rejection["expected_topology_sha256"] == expected
+    if stage == "unavailable":
+        assert isinstance(failure.value.__cause__, FileNotFoundError)
+        assert rejection["reason"] == "unavailable_topology"
+        assert "topology_sha256" not in rejection
+    else:
+        assert len(observed) == 1 and observed[0] != expected
+        assert rejection["reason"] == "changed_topology"
+        assert rejection["topology_sha256"] == observed[0]
+    assert "solvated_amber_model" not in operation["outputs"]

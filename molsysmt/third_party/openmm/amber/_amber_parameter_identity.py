@@ -1,7 +1,35 @@
 """Bind the parameters and mappings of an imported AMBER model."""
 
-from hashlib import sha256
+from hashlib import file_digest, sha256
 from json import dumps
+from pathlib import Path
+
+from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
+
+
+def amber_rejection(error):
+    """Expose only bounded comparisons made by the AMBER adapters."""
+    if isinstance(error, (ArgumentError, StructuralInconsistencyError)):
+        return error.extra.get("amber_rejection") or error.extra.get(
+            "amber_lj_rejection"
+        )
+
+
+def topology_digest(filename, *, caller, expected=None):
+    """Bind each OpenMM read of a prmtop to the bytes verified for this operation."""
+    with Path(filename).open("rb") as stream:
+        observed = file_digest(stream, "sha256").hexdigest()
+    if expected is not None and observed != expected:
+        error = StructuralInconsistencyError(
+            "The AMBER input changed during model construction.", caller=caller
+        )
+        error.extra["amber_rejection"] = dict(
+            reason="changed_topology",
+            expected_topology_sha256=expected,
+            topology_sha256=observed,
+        )
+        raise error
+    return observed
 
 
 def carrier_sha256(atom_ids, names, elements, graph):
@@ -16,14 +44,11 @@ def carrier_sha256(atom_ids, names, elements, graph):
 
 def verified_amber_frame(source, model, index, *, caller, complete=False):
     """Reproduce an imported model and gather the current pose in particle order."""
-    from pathlib import Path
-
     import numpy as np
     from openmm import System
 
     from molsysmt import pyunitwizard as puw
     from molsysmt._private.atom_maps import map_sha256
-    from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
     from molsysmt.element.atom import compose_atom_maps
     from molsysmt.native import MolSys
     from molsysmt.third_party.openmm._system_identity import system_sha256
@@ -84,11 +109,13 @@ def verified_amber_frame(source, model, index, *, caller, complete=False):
             "The imported AMBER System changed.", caller=caller
         )
     if not Path(model["source_filename"]).is_file():
-        raise ArgumentError(
+        error = ArgumentError(
             "prepared_model",
             caller=caller,
             message="The original AMBER topology must be readable.",
         )
+        error.extra["amber_rejection"] = dict(reason="unavailable_topology")
+        raise error
     # Reimport from the source bytes to check the graph, labels, state and
     # effective parameters even if a caller also replaced the System digest.
     fresh = import_amber_model(

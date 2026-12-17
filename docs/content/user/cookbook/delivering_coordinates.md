@@ -864,7 +864,10 @@ Their GB force group energies differ by the ACE surface contribution.
 Start with the {ref}`periodic model <Tutorial_Build_Solvated_Amber_Model>`,
 the original `molsys` and its complete dry AMBER import `dry`. The periodic
 MolSys and its System share particle order. The dry carrier may use a
-different atom order.
+different atom order. Keep the exact dry prmtop available. If verification
+fails, inspect the reason before using the atom map. In particular, a
+`changed_topology` result refers to the source file during recompilation.
+Translating coordinates cannot resolve it.
 
 ```python
 import numpy as np

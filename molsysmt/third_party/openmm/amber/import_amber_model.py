@@ -1,6 +1,5 @@
 """Receive a mapped, already parameterized AMBER model."""
 
-from hashlib import file_digest
 from inspect import signature
 from pathlib import Path
 
@@ -17,12 +16,9 @@ from molsysmt._recorda import (
     recorded_call,
 )
 
+from ._amber_parameter_identity import amber_rejection, carrier_sha256, topology_digest
+
 _CALLER = "molsysmt.molecular_mechanics.import_amber_model"
-
-
-def _rejection(error):
-    if isinstance(error, StructuralInconsistencyError):
-        return error.extra.get("amber_lj_rejection")
 
 
 def _verify_lj(reader, forces, n_atoms, digest):
@@ -59,7 +55,7 @@ def _verify_lj(reader, forces, n_atoms, digest):
     return report
 
 
-@recorded_call(_CALLER, "molecular_mechanics", rejection=_rejection)
+@recorded_call(_CALLER, "molecular_mechanics", rejection=amber_rejection)
 @signal(tags=["api", "molecular_mechanics"])
 @arg_digest()
 @dep_digest("openmm")
@@ -150,8 +146,6 @@ def import_amber_model(
     from molsysmt.element.atom import compose_atom_maps
     from molsysmt.third_party.openmm._system_identity import system_sha256
 
-    from ._amber_parameter_identity import carrier_sha256
-
     if get_form(filename) != "file:prmtop":
         raise ArgumentError(
             "filename", message="Provide an AMBER .prmtop file.", caller=_CALLER
@@ -192,8 +186,7 @@ def import_amber_model(
         )
 
     path = Path(filename).resolve()
-    with path.open("rb") as handle:
-        topology_sha256 = file_digest(handle, "sha256").hexdigest()
+    topology_sha256 = topology_digest(path, caller=_CALLER)
     reader = convert(path, to_form="openmm.AmberPrmtopFile")
     topology = reader.topology
     if topology.getPeriodicBoxVectors() is not None or any(
@@ -247,11 +240,7 @@ def import_amber_model(
         removeCMMotion=False,
         **sasa,
     )
-    with path.open("rb") as handle:
-        if file_digest(handle, "sha256").hexdigest() != topology_sha256:
-            raise StructuralInconsistencyError(
-                "The AMBER input changed during import.", caller=_CALLER
-            )
+    topology_digest(path, caller=_CALLER, expected=topology_sha256)
     forces = model.getForces()
     implicit = [force for force in forces if isinstance(force, openmm.GBSAOBCForce)]
     nonbonded = [

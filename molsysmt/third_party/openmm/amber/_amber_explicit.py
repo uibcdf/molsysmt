@@ -7,6 +7,7 @@ from pathlib import Path
 
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 
+from ._amber_parameter_identity import topology_digest
 from ._amber_parameter_inheritance import pair_key
 
 XML = "amber14/tip3p.xml"
@@ -58,7 +59,19 @@ def neutralization(parent, requested, caller):
     import openmm as mm
     from openmm import unit
 
-    nb = _forces(parent["system"], caller, dry=True)[mm.NonbondedForce]
+    try:
+        nb = _forces(parent["system"], caller, dry=True)[mm.NonbondedForce]
+    except ArgumentError as error:
+        report = parent["report"]
+        lj = report["lennard_jones"]
+        error.extra["amber_rejection"] = dict(
+            reason="unsupported_tabulated_lj"
+            if lj["representation"] == "tabulated"
+            else "unsupported_solute_forces",
+            topology_sha256=report["topology_sha256"],
+            lennard_jones=lj,
+        )
+        raise
     charge = fsum(
         nb.getParticleParameters(i)[0].value_in_unit(unit.elementary_charge)
         for i in range(nb.getNumParticles())
@@ -201,15 +214,31 @@ def compile_system(parent, box, n_waters, n_ions, cutoff, caller):
 
     from molsysmt.basic import convert
 
-    reader = convert(parent["source_filename"], to_form="openmm.AmberPrmtopFile")
-    hydrogen = [a.element == app.element.hydrogen for a in reader.topology.atoms()]
-    system = reader.createSystem(
-        nonbondedMethod=app.NoCutoff,
-        constraints=app.HBonds,
-        rigidWater=False,
-        flexibleConstraints=False,
-        removeCMMotion=False,
-    )
+    # Placement can separate this second read from verification of the dry parent.
+    # Equal compiled parameters alone cannot establish equal prmtop bytes.
+    path = parent["source_filename"]
+    expected = parent["report"]["topology_sha256"]
+    try:
+        topology_digest(path, caller=caller, expected=expected)
+        reader = convert(path, to_form="openmm.AmberPrmtopFile")
+        hydrogen = [a.element == app.element.hydrogen for a in reader.topology.atoms()]
+        system = reader.createSystem(
+            nonbondedMethod=app.NoCutoff,
+            constraints=app.HBonds,
+            rigidWater=False,
+            flexibleConstraints=False,
+            removeCMMotion=False,
+        )
+        topology_digest(path, caller=caller, expected=expected)
+    except OSError as cause:
+        error = StructuralInconsistencyError(
+            "The original AMBER topology became unavailable during solvation.",
+            caller=caller,
+        )
+        error.extra["amber_rejection"] = dict(
+            reason="unavailable_topology", expected_topology_sha256=expected
+        )
+        raise error from cause
     nb, inheritance = _check_solute(parent["system"], system, hydrogen, caller)
     particles, constraints, exceptions = _solvent_template(caller)
     start = system.getNumParticles()

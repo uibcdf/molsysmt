@@ -302,6 +302,20 @@ remain unchanged. The pinned `amber14/tip3p.xml` supplies the added particles
 only. The dry topology must use ordinary AMBER bonded and 12–6 terms.
 Custom nonbonded tables and virtual sites are unsupported.
 
+Keep the same readable `.prmtop` throughout the operation. MolSysMT
+first reimports the dry model. If a pair-specific change disappears
+during mixing, or OpenMM represents it with a custom table, construction
+stops before placing any water. The second read compiles the constrained
+solute. MolSysMT checks the file digest before and after this step and
+compares the compiled solute terms against the dry model.
+
+When Recorda captures outputs, inspect `outputs["rejection"]` in a failed
+build for these checks. It includes the normalized request and the reason.
+For `changed_coefficients`, inspect `lennard_jones` and the affected AMBER
+type numbers. For `unsupported_tabulated_lj`, the dry model retained the
+pair table but the periodic profile cannot use it. Keep the original
+parameters when choosing another method.
+
 Use `periodic["system"]` for the force parameters. The native MolSys
 provides the particle inventory and positions. Merging solvent can drop
 optional columns such as `atom_ff_type` when the two inventories differ.
@@ -334,6 +348,13 @@ It compares complete ordered torsions, including impropers, and checks
 charges, Lennard-Jones parameters and exceptions. The status must be
 `verified`. Treat `mismatch` and `unevaluated` as unverified. Invalid
 call arguments can raise an exception before this comparison.
+
+If the topology becomes unavailable, the verifier can report
+`unavailable_topology`. A change detected during constrained compilation
+gives `changed_topology`. Compare `expected_topology_sha256` with
+`topology_sha256` when both are present. Restore the original file to
+check the original calculation. If the new parameters are intentional,
+import them and build a new model.
 
 Keep the original report separately. Verification cannot authenticate a
 wholly substituted record. It checks the saved solvent coordinates and
