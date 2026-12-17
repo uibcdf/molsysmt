@@ -11,6 +11,7 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 
 Continue on Forgejo `MolI/molsysmt` from `main` after the
 [16 December handoff](#resume-on-16-december-2026). Start with
+[intermediate conversion losses](#checking-intermediate-conversion-losses),
 [the OpenFF route comparison](#comparing-openff-export-routes),
 [OpenFF atom assignments](#reading-openff-atom-assignments),
 [the ParmEd Structure export](#exporting-a-native-potential-to-parmed),
@@ -20,8 +21,9 @@ Continue on Forgejo `MolI/molsysmt` from `main` after the
 [work to resume](#work-to-resume) for
 [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
 Keep the direct OpenFF routes where they preserve additional information.
-Next, check which composed conversion reports describe the actual
-intermediate projections before simplifying the conversion graph.
+Next, compare the source evidence for a ParmEd Structure with the native
+projection used by a composed export. Check effective coefficients and
+exclusions before assuming that a successful graph transfer retained a potential.
 Keep complete force-field parameter collections with Interchange and
 AMBER type definitions with the original parameter source.
 See also [the GROMACS feasibility assessment](#evaluating-gromacs-as-a-second-engine).
@@ -515,8 +517,9 @@ validation or the deferred platform matrix.
    force-field assignment and execution separate. The [OpenFF checks](#reading-openff-atom-assignments)
    now cover reordered atoms, mixed partial charge coverage, omitted map
    labels and fractional bond orders. The [route comparison](#comparing-openff-export-routes)
-   identifies distinct contracts for RDKit and OpenMM. Check composed
-   reports next. Verify Interchange availability before
+   identifies distinct contracts for RDKit and OpenMM. The [composed
+   reports](#checking-intermediate-conversion-losses) cover selected OpenFF
+   and RDKit projections. Compare ParmEd next. Verify Interchange availability before
    designing any transfer of complete parameter collections.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
@@ -1163,6 +1166,90 @@ sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
 
+### Checking intermediate conversion losses
+
+**Implemented at [`16d29c011`](https://git.uibcdf.org/MolI/molsysmt/src/commit/16d29c01106e817aea358088d8445873763d80f8) and checked locally on 17 December 2026.**
+At `1681dc90a`, an OpenFF
+Topology with three conformers, atom map labels and assigned partial
+charges could receive an equivalent report for MolSysBuilder. The
+result contained one pose, no labels and no charges. Selecting source
+atoms 2 and 3 by `atom_indices` on a four-atom molecule also applied
+those positions to the two-atom intermediate. A filename could disappear
+before the final PDB or SDF writer received it.
+
+The [route selector](../molsysmt/_private/conversion_route.py) now
+drives the [single-source dispatcher](../molsysmt/basic/convert.py)
+and the OpenFF and RDKit [loss checks](../molsysmt/_private/conversion_report.py).
+Read the [contract](forms_and_conversions.md#choosing-a-native-route).
+The [registry test](../tests/form/rdkit_Mol/test_openff_bridge.py)
+removes the direct edge and then each fallback edge in isolation.
+The prediction changes with the route. Unloadable adapter names guard
+against constructing an intermediate during those checks. The
+[course exercise](../docs/content/user/cookbook/delivering_coordinates.md#comparing-openff-and-native-exports-to-rdkit)
+compares the report with the actual [Recorda legs](recorda_provenance.md)
+and the delivered RDKit atom map numbers.
+
+The [OpenFF geometry tests](../tests/form/openff_Topology/test_geometry.py)
+check atom and structure axes, retained charges, the missing periodic cell
+on static projections and selected PDB coordinates in angstroms.
+The [RDKit controls](../tests/form/rdkit_Mol/test_chemical_metadata.py)
+check sparse native charges in the presence of another charge model.
+Strict SDF rejection preserves the existing destination bytes. Permissive
+V3000 writing retains coordinates on readback. The writer still requires
+explicit radical counts. An OpenFF graph without them failed this check.
+No assumption of zero radicals was added.
+
+**Reproduction.** In `MolI_dev@3.14`, use the [local import checks](#first-check-from-an-independent-checkout)
+and a disposable run directory. The editable build stamp still identifies
+`0.23.0+1045.gbe9aadc06` on this machine. Use the Git revision and
+verified module paths to identify the code. No environment was reinstalled.
+
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -p pytest_receptor.plugin \
+    -p no:cacheprovider --receptor=llm --tb=short \
+    devtools/tests/test_audit_native_conversion_routes.py::test_chemical_bridges_check_charges_graph_and_parent_labels \
+    tests/form/openff_Topology/test_geometry.py tests/form/rdkit_Mol/test_openff_bridge.py \
+    tests/form/rdkit_Mol/test_chemical_metadata.py tests/basic/convert/test_conversion_preflight.py
+```
+
+All 62 passed on the committed implementation. The twelve chemical routes
+include a ParmEd Structure whose direct OpenMM export retains insertion
+code A. The path through MolSys loses it despite matching atoms and bonds.
+Check the supplied hierarchy and the effective potential independently.
+
+The [previous OpenFF selection](#comparing-openff-export-routes) plus
+`tests/basic/convert/test_stored_mechanics_options.py`,
+`tests/basic/convert/mult_to_one/test_composed_openmm_settings.py`,
+`tests/basic/convert/mult_to_one/test_native_mechanics_composition.py`,
+`tests/conversion_truth/test_molsysdict_conversion_report.py`,
+`tests/conversion_truth/test_native_projection_conversion_report.py`,
+`tests/conversion_truth/test_conversion_report_native_scopes.py` and
+`tests/form/test_piped_pdb_text_conversion_routes.py` passed 590 cases
+on the final sources. The one skipped SMILES case passed separately
+with RDKit imports blocked.
+
+An overlapping development run expanded the previous OpenFF selection
+to all of `tests/basic/convert`, `tests/conversion_truth` and
+`tests/form/file_h5msm`, plus the piped PDB text routes. With heavy and
+network cases excluded, 3,037 passed, five skipped (four PyTraj, one
+RDKit absence) and eight were deselected. This run preceded the last
+static geometry checks and dispatcher cleanup. Of 275 warnings, 222
+concerned legacy H5MSM reads and 50 concerned observations outside the
+selected axis. The others concerned PDB inference, a dummy cell and a
+pandas deprecation. All 75 examples in the get, convert and report
+docstrings passed. The selected cookbook examples ran and the new
+Sphinx links resolved. No installed-package or release gate ran.
+
+**Limits and next decision.** These audits remain partial. Keep the
+source when checking older reports. For several molecules, opt into
+shared placement on an explicit OpenFF Topology to MolSys conversion
+only when the first conformers share a coordinate system. The standalone
+report uses defaults for adapter-specific options. Compare ParmEd
+Structure to native import and then a specific export, measuring which
+parameters survive each step independently. Keep [BindingMT replay](#bounded-solvent-relaxation),
+the [getter inventory](#getter-and-attribute-review-by-form) and the
+other [open handoffs](#work-to-resume) separate.
+
 ### Comparing OpenFF export routes
 
 **Implemented at [`12ad4a128`](https://git.uibcdf.org/MolI/molsysmt/src/commit/12ad4a128309d493b5539f65a09f3845ea9f8a91) and checked locally on 17 December 2026.**
@@ -1219,13 +1306,9 @@ report docstrings passed. Both OpenFF cookbook exercises ran locally.
 The Sphinx check covered the new links in the selected pages and the
 course. These checks concern local behavior only.
 
-**Next.** Check how the [conversion report](../molsysmt/_private/conversion_report.py)
-can reuse the route selected for execution across other providers.
-The OpenFF checks already consult the registered direct adapters for
-RDKit and OpenMM. They cover selected intermediate losses, including
-maps, omitted conformers and boxes. Avoid growing a second route
-registry in the preflight. Any replacement must preserve the independence of preflight
-from target creation. See the [conversion rules](forms_and_conversions.md#contractual-chemical-interoperability-forms)
+**Follow-up.** The [next comparison](#checking-intermediate-conversion-losses)
+shares route selection with the [conversion report](../molsysmt/_private/conversion_report.py).
+Preflight remains independent of destination creation. See the [conversion rules](forms_and_conversions.md#contractual-chemical-interoperability-forms)
 and [Recorda fields](recorda_provenance.md).
 
 ### Reading OpenFF atom assignments

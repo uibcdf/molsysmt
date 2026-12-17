@@ -29,6 +29,11 @@ from the direct route. Verify affected transfers by endpoints and
 atom correspondence against the original graph. For mixed charge
 coverage on RDKit molecules, reread the original atom properties.
 Previous native imports could ignore an incomplete native charge column.
+For [composed conversions](development_plan_0_24_0.md#checking-intermediate-conversion-losses),
+earlier reports could omit map, charge and conformer losses. Check the
+original selection against the delivered atom and structure axes. A second
+application of explicit indices could address the wrong native positions
+or fail even when the source selection was valid.
 
 The [offline prediction reader](development_plan_0_24_0.md#full-chain-structure-prediction-proposal)
 for [Forgejo #755](https://git.uibcdf.org/MolI/molsysmt/issues/755) has
