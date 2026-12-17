@@ -135,7 +135,7 @@ def _measure(system, coordinates, *, finite_difference=False, parents=None):
     return np.array(energies), np.array(forces), np.array(gradients)
 
 
-def _transport(source, table, tmp_path, *, charge_tolerance=1e-12):
+def _transport(source, table, tmp_path, *, charge_tolerance=1e-12, expected_charge=0):
     stored = source.copy()
     msm.set(stored, particle_parameters=table)
     index = stored.save_mechanical_parameters()
@@ -148,7 +148,7 @@ def _transport(source, table, tmp_path, *, charge_tolerance=1e-12):
     check = msm.molecular_mechanics.check_particle_charge(
         saved,
         charge_convention="formal",
-        expected_total_charge=0,
+        expected_total_charge=expected_charge,
         charge_tolerance=charge_tolerance,
     )
     assert check["status"] == "consistent"
@@ -692,6 +692,65 @@ def _check_ff14sb_pairs(parm, table, particles):
             atol=5e-9,
             rtol=0,
         )
+
+
+@pytest.mark.parametrize(
+    "sequence,total",
+    [
+        ("ALA", 0),
+        ("ALA ALA", 0),
+        ("PRO PRO", 0),
+        ("ALA VAL PRO", 0),
+        ("LYS", 1),
+        ("GLU", -1),
+        ("ALA GLY ALA", 0),
+    ],
+)
+def test_mapped_amber_forces_follow_the_native_atoms(
+    sequence, total, leap_peptide, tmp_path
+):
+    """Compare both directions of the persisted map with a known permutation."""
+    from molsysmt.form.parmed_Structure._amber_parameters import read_amber_parameters
+
+    parm = leap_peptide(f"ACE {sequence} NME")
+    initial = msm.build.build_peptide("ACE" + sequence.replace(" ", "") + "NME")
+    assert [
+        (a.group_index, a.atom_name) for a in initial.topology.atoms.itertuples()
+    ] == [(a.residue.idx, a.name) for a in parm.atoms]
+    # Derive the reference from a known change of axis, independently of
+    # the reader. The interleaving separates atoms of every repeated group.
+    n = len(parm.atoms)
+    order = np.r_[np.arange(1, n, 2), np.arange(0, n, 2)]
+    source = msm.permute_atoms(initial, order)
+    table = read_amber_parameters(parm, reference=source, chemical_state=0)
+    # E16.8 storage leaves up to 7.14e-9 e residual for these peptides.
+    saved = _transport(
+        source, table, tmp_path, charge_tolerance=1e-8, expected_charge=total
+    )
+    np.testing.assert_array_equal(saved["atom_to_particle"], order)
+    np.testing.assert_array_equal(saved["particle_to_atom"], np.argsort(order))
+    np.testing.assert_array_equal(
+        value(saved["charge"], to_unit="elementary_charge"),
+        [a.charge for a in parm.atoms],
+    )
+    reference = parm.createSystem(
+        nonbondedMethod=app.NoCutoff,
+        constraints=None,
+        rigidWater=False,
+        removeCMMotion=False,
+    )
+    rebuilt = build(saved, non_bonded_method="no cutoff")
+    xyz = value(source.structures.coordinates, to_unit="nm")[0]
+    # Break local symmetry with a different displacement for every component.
+    poses = np.array(
+        [xyz, xyz + 0.0005 * np.sin(np.arange(xyz.size).reshape(xyz.shape))]
+    )
+    expected_e, expected_f, _ = _measure(reference, poses[:, np.argsort(order)])
+    actual_e, actual_f, _ = _measure(rebuilt, poses[:, saved["particle_to_atom"]])
+    np.testing.assert_allclose(actual_e, expected_e, rtol=0, atol=1e-9)
+    np.testing.assert_allclose(
+        actual_f[:, saved["atom_to_particle"]], expected_f[:, order], rtol=0, atol=1e-8
+    )
 
 
 def test_ff14sb_against_independent_leap_and_parmed(prepared, leap_peptide, tmp_path):

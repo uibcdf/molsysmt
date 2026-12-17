@@ -24,17 +24,9 @@ def test_v1_map_digest_uses_source_size_and_ordered_integer_indices():
 
 
 @pytest.fixture
-def dry_amber(tmp_path):
+def dry_amber(dry_pentalanine):
     pytest.importorskip("openmm")
-    parmed = pytest.importorskip("parmed")
-    wet = msm.systems["pentalanine"]["pentalanine.prmtop"]
-    parameters = parmed.load_file(str(wet))
-    parameters.strip(
-        [atom.residue.name in {"WAT", "HOH", "Na+", "Cl-"} for atom in parameters.atoms]
-    )
-    parameters.box = None
-    path = tmp_path / "dry.prmtop"
-    parameters.save(str(path))
+    path, parameters = dry_pentalanine
     carrier = msm.convert(path)
     n_atoms = msm.get(carrier, n_atoms=True)
     carrier.structures.coordinates = msm.pyunitwizard.quantity(

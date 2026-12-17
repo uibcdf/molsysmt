@@ -921,6 +921,21 @@ def ace_val_nme_for_proline():
 
 
 @pytest.fixture
+def dry_pentalanine(tmp_path):
+    """Return a solvent-free copy of the bundled AMBER model and its topology file."""
+    parmed = pytest.importorskip("parmed")
+    wet = msm.systems["pentalanine"]["pentalanine.prmtop"]
+    parameters = parmed.load_file(str(wet))
+    parameters.strip(
+        [atom.residue.name in {"WAT", "HOH", "Na+", "Cl-"} for atom in parameters.atoms]
+    )
+    parameters.box = None
+    path = tmp_path / "dry.prmtop"
+    parameters.save(str(path))
+    return path, parameters
+
+
+@pytest.fixture
 def leap_peptide(tmp_path):
     """Parameterize an independent ff14SB reference from literal Amber residue names."""
     import shutil

@@ -1,5 +1,6 @@
 """Read an unconstrained, nonperiodic AMBER potential in the provider's atom order."""
 
+from collections import Counter
 from itertools import combinations
 from math import isfinite, sqrt
 
@@ -93,9 +94,26 @@ def _check_profile(parm):
         raise ValueError("Require individual Fourier terms in ParmEd order.")
 
 
-def _indices(parm, terms, arity):
+def _indices(parm, name, arity):
+    """Check packed AMBER assignments, preserving live values and row order."""
+    # Each endpoint is a Cartesian offset. The two possible negative signs
+    # on torsions mark a suppressed 1–4 pair and an improper, respectively.
+    stored = Counter()
+    for suffix in ("WITHOUT_HYDROGEN", "INC_HYDROGEN"):
+        data = parm.parm_data.get(f"{name.upper()}_{suffix}", ())
+        if len(data) % (arity + 1):
+            raise ValueError(f"Malformed AMBER {name} inventory.")
+        for start in range(0, len(data), arity + 1):
+            *offsets, coefficient = data[start : start + arity + 1]
+            flags = ()
+            if arity == 4:
+                flags = (offsets[2] < 0, offsets[3] < 0)
+                offsets[2:] = map(abs, offsets[2:])
+            stored[tuple(offsets), coefficient, flags] += 1
+
     rows = []
-    for term in terms:
+    types = getattr(parm, name[:-1] + "_types")
+    for term in getattr(parm, name):
         atoms = [getattr(term, f"atom{i}") for i in range(1, arity + 1)]
         if any(
             not 0 <= atom.idx < len(parm.atoms) or parm.atoms[atom.idx] is not atom
@@ -104,7 +122,20 @@ def _indices(parm, terms, arity):
             raise ValueError(
                 "A bonded term refers to an atom outside the original inventory."
             )
-        rows.append([atom.idx for atom in atoms])
+        row = [atom.idx for atom in atoms]
+        coefficient = term.type.idx
+        if not 0 <= coefficient < len(types) or types[coefficient] is not term.type:
+            raise ValueError(f"Unassigned AMBER coefficient in {name}.")
+        flags = (term.ignore_end, term.improper) if arity == 4 else ()
+        key = (tuple(3 * i for i in row), coefficient + 1, flags)
+        if stored[key] == 0:
+            raise ValueError(
+                f"The live {name} disagree with the stored AMBER assignments."
+            )
+        stored[key] -= 1
+        rows.append(row)
+    if any(stored.values()):
+        raise ValueError(f"Unmatched stored AMBER {name}.")
     return rows
 
 
@@ -173,28 +204,52 @@ def _exceptions(parm, bonds):
 
 
 @dep_digest("parmed")
-def read_amber_parameters(parm):
-    """Read a complete particle table without changing the source or invoking OpenMM."""
+def read_amber_parameters(
+    parm, *, reference=None, chemical_state=None, match_terminal_caps=False
+):
+    """Read a detached table in ParmEd order, optionally mapping a native atom axis.
+
+    The chosen state supplies the bond inventory. Only the two atom maps
+    change with the reference. Exact names are required unless explicitly
+    matching the supported complete ACE/NME layouts. Saving a set on
+    that state remains explicit.
+    """
+    if type(match_terminal_caps) is not bool:
+        raise ValueError("Cap matching requires an explicit boolean.")
+    if reference is None and (chemical_state is not None or match_terminal_caps):
+        raise ValueError("State or cap matching requires a native reference.")
     _check_profile(parm)
     charges = assigned_partial_charges(parm)
     if None in charges:
         raise ValueError("Missing AMBER charge assignment.")
-    bonds = _indices(parm, parm.bonds, 2)
-    angles = _indices(parm, parm.angles, 3)
-    torsions = _indices(parm, parm.dihedrals, 4)
+    bonds = _indices(parm, "bonds", 2)
+    angles = _indices(parm, "angles", 3)
+    torsions = _indices(parm, "dihedrals", 4)
     periods = [term.type.per for term in parm.dihedrals]
     if any(not float(period).is_integer() for period in periods):
         raise ValueError("AMBER torsion periodicities must be integers.")
+    exceptions = _exceptions(parm, bonds)
+    mapping = np.arange(len(parm.atoms))
+    if reference is not None:
+        from ._amber_axis import reference_axis
+
+        mapping = reference_axis(
+            parm,
+            reference,
+            chemical_state,
+            bonds,
+            match_terminal_caps=match_terminal_caps,
+        )
     q = puw.quantity
     # AMBER stores K * displacement**2. Native harmonic terms include a half.
     table = dict(
-        atom_to_particle=np.arange(len(parm.atoms)),
+        atom_to_particle=mapping,
         mass=q([atom.mass for atom in parm.atoms], "Da"),
         charge=q(charges, "elementary_charge"),
         sigma=q([atom.sigma for atom in parm.atoms], "angstrom"),
         epsilon=q([atom.epsilon for atom in parm.atoms], "kcal/mol"),
         combining_rule="lorentz-berthelot",
-        exceptions=_exceptions(parm, bonds),
+        exceptions=exceptions,
         harmonic_bonds=dict(
             particle_indices=bonds,
             pbc=False,

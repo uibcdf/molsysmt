@@ -98,12 +98,17 @@ def get_atom_name_correspondence(
         selection if reference_selection is None else reference_selection
     )
     caller = "molsysmt.topology.get_atom_name_correspondence"
-    query_indices, query_names, query_types = _inventory(
-        molecular_system, selection, syntax, caller, "selection"
-    )
-    reference_indices, reference_names, reference_types = _inventory(
+    query_axis = _inventory(molecular_system, selection, syntax, caller, "selection")
+    reference_axis = _inventory(
         reference, reference_selection, syntax, caller, "reference_selection"
     )
+    return _match_named_axes(query_axis, reference_axis, caller)
+
+
+def _match_named_axes(query, reference, caller):
+    """Pair validated keys in query order, preserving both source index axes."""
+    query_indices, query_names, query_types = query
+    reference_indices, reference_names, reference_types = reference
     if set(query_names) != set(reference_names):
         raise StructuralInconsistencyError(
             "Selected query and reference atom-name sets differ.", caller=caller
@@ -127,7 +132,6 @@ def get_atom_name_correspondence(
 
 def _inventory(molecular_system, selection, syntax, caller, argument):
     from molsysmt.basic import get, select
-    from molsysmt.element.atom import normalize_atom_types
 
     indices = np.asarray(
         select(molecular_system, selection=selection, element="atom", syntax=syntax),
@@ -148,6 +152,13 @@ def _inventory(molecular_system, selection, syntax, caller, argument):
         atom_type=True,
         syntax=syntax,
     )
+    return _named_axis(indices, names, elements, caller)
+
+
+def _named_axis(indices, names, elements, caller, *, groups=None):
+    """Scope exact names to aligned group occurrences when given by the adapter."""
+    from molsysmt.element.atom import normalize_atom_types
+
     names = list(names)
     if len(names) != len(indices) or len(elements) != len(indices):
         raise StructuralInconsistencyError(
@@ -158,6 +169,8 @@ def _inventory(molecular_system, selection, syntax, caller, argument):
         raise StructuralInconsistencyError(
             "Selected atoms require explicit nonempty atom names.", caller=caller
         )
+    if groups is not None:
+        names = list(zip(groups, names, strict=True))
     if len(set(names)) != len(names):
         raise StructuralInconsistencyError(
             "Selected atoms have duplicate atom names; restrict the scope explicitly.",
