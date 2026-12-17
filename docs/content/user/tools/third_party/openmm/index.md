@@ -108,27 +108,30 @@ A precursor can support only a partial comparison.
 ### Transferring a complete potential
 
 For a prepared peptide, you can keep the effective parameters independently
-of the OpenMM template files. The two operations below are experimental.
-Start with the original prepared MolSys and the trusted result of the XML
-builder. Read the parameters before changing the construction pose.
+of the OpenMM template files. In this experimental workflow,
+`build_parameterized_system` applies force-field templates and returns a
+model dictionary. Read its parameters with the original prepared MolSys
+before changing the construction pose. Then
+`build_system_from_particle_parameters` uses the table directly and
+returns an `openmm.System` in **particle order**.
 
 ```python
 import molsysmt as msm
 
-bridge = msm.third_party.openmm
 source = msm.build.build_peptide("AceAlaNme")
-model = bridge.build_parameterized_system(
+model = msm.third_party.openmm.build_parameterized_system(
     source, {1: "ALA"}, constraints="hbonds", remove_cm_motion=False,
 )
-table = bridge.get_particle_parameters(source, model)
+table = msm.third_party.openmm.get_particle_parameters(source, model)
 assert len(table["exceptions"]["particle_pairs"]) == 98
 assert len(table["harmonic_bonds"]["length"]) == 9
 assert len(table["distance_constraints"]["distance"]) == 12
 assert source.molecular_mechanics.n_particles is None
 
-system = bridge.build_system_from_particle_parameters(
+system = msm.third_party.openmm.build_system_from_particle_parameters(
     table, non_bonded_method="no cutoff",
 )
+assert msm.get_form(system) == "openmm.System"
 assert system.getNumParticles() == 22
 assert system.getNumConstraints() == 12
 assert msm.molecular_mechanics.get_degrees_of_freedom(system) == 54

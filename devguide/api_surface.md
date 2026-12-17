@@ -31,28 +31,32 @@ validated against source code with the Python AST, without importing MolSysMT
 or optional dependencies. CI fails when an export is added without a decision,
 when a registered export disappears, or when the generated table is stale.
 
-The exact member inventories currently tracked are `molsysmt`, `basic`,
-`structure`, `build`, `pbc`, `physchem`, `topology`, `chemical_states`, `hbonds`, `element.atom`,
-`interactions`, `interactions.hbonds`, `interactions.disulfides`, `interactions.ionic`,
-`molecular_mechanics` and `third_party.openmm.amber`. Group and amino-acid exports under `element.group` are
-also tracked exactly and retain Experimental status. The canonical hydrogen-bond functions live under
+The `tracked_scopes` section of the [registry](../devtools/data/public_api_stability.json)
+lists the namespaces with exact member inventories. Group and amino-acid
+exports under `element.group` retain Experimental status. The canonical
+hydrogen-bond functions live under
 `interactions.hbonds`; `hbonds` retains the same function objects as an
 experimental compatibility path. Disulfide candidate observations live under
 `interactions.disulfides`, while recorded covalent bonds belong to ChemicalStates and
-`build.get_disulfide_bonds` retains its single-structure entry point. Other root namespaces have an explicit subtree policy:
+`build.get_disulfide_bonds` retains its single-structure entry point.
+See [Interaction Analysis API](interactions_api.md) for the method criteria,
+result shapes and scientific evidence for these interaction families.
+
+Other root namespaces have an explicit subtree policy:
 their members inherit the namespace's Experimental or Outside-contract status
 until that namespace is promoted into exact member tracking.
 
 The seven [mapped AMBER operations](../molsysmt/third_party/openmm/amber/__init__.py)
 are Experimental. Their contracts require the specific OpenMM model,
-including force groups, parameter identity or serialization. This exact
-inventory applies only to the AMBER package within the bridge. The
+including force groups, parameter identity or serialization. Within
+`third_party.openmm`, only the AMBER package has an exact inventory. The
 `molecular_mechanics` names and their individual modules re-export the
 same callables. The [import tests](../tests/third_party/openmm/test_amber_namespace.py)
 guard identity and signatures across all three routes.
 
-The method criteria, result shapes, and scientific evidence level of these
-families are specified in [Interaction Analysis API](interactions_api.md).
+Both [ParmEd operations](../molsysmt/third_party/parmed/__init__.py)
+have individual Experimental entries. The surrounding `third_party`
+namespace retains its Outside-contract default.
 
 Prepared PDBQT coordinate projection inherits the `molsysmt.form` subtree's
 Experimental classification. Its file/text functions and native
@@ -83,6 +87,34 @@ catalog prose may improve, but their import paths and intended exception roles
 belong to the `1.x` compatibility contract.
 
 ## Evolution rules
+
+### Naming particle transfers
+
+Keep the provider visible in the public path and in examples. Under
+`third_party.<provider>`, use `get_particle_parameters` for a reader
+that returns the native table. Use `build_<target>_from_particle_parameters`
+to construct an external object from existing assignments. Write the
+provider's class name in snake case, keeping singular names singular.
+
+| Public builder under `third_party` | Result | Order |
+| --- | --- | --- |
+| [`parmed.build_structure_from_particle_parameters`](../molsysmt/third_party/parmed/build_structure_from_particle_parameters.py) | `parmed.Structure` without coordinates | Native atoms |
+| [`openmm.build_system_from_particle_parameters`](../molsysmt/third_party/openmm/build_system_from_particle_parameters.py) | `openmm.System` | Mechanical particles |
+
+The suffix distinguishes transfer from force-field assignment.
+[`openmm.build_parameterized_system`](../molsysmt/third_party/openmm/build_parameterized_system.py)
+applies templates and returns a mapped model dictionary. Keep the distinction
+visible in the [examples](../docs/content/user/cookbook/delivering_coordinates.md#inspecting-the-exported-potential)
+and [Recorda operations](recorda_provenance.md#exporting-a-parmed-structure).
+
+Form identifiers retain the original class spelling. For example,
+`parmed.Structure` names one provider object and `molsysmt.Structures`
+names the native structural domain. Internal conversion functions such as
+[`to_parmed_Structure`](../molsysmt/form/molsysmt_MolSys/to_parmed_Structure.py)
+encode the full target form. OpenFF Toolkit currently participates through
+the [Molecule](../molsysmt/form/openff_Molecule/__init__.py) and
+[Topology](../molsysmt/form/openff_Topology/__init__.py) forms. Those
+conversions alone do not establish a complete mechanical potential.
 
 ### Shared chemical value tools and conversion queries
 

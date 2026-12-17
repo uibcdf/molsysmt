@@ -96,18 +96,35 @@ absolute bound on the energy or force at arbitrary separation.
 Use {func}`molsysmt.third_party.parmed.build_structure_from_particle_parameters`
 when you want to inspect a native potential in ParmEd. This experimental
 operation creates a detached `parmed.Structure` in **native atom order**.
-It leaves the working table, saved sets and reference state untouched.
-Choose one source. Here `bridge` stands for `msm.third_party.parmed`.
+It copies the selected chemistry and potential. Any coordinates and box
+vectors stay in the native `molsysmt.Structures` domain.
 
-| Source | Call | What the check establishes |
-| --- | --- | --- |
-| A table you supply | `bridge.build_structure_from_particle_parameters(molsys, table, chemical_state=0)` | The map and terms fit the selected inventory. You establish whether this potential belongs to that state. |
-| A saved set | `bridge.build_structure_from_particle_parameters(molsys, parameter_set_index=index)` | The saved assignment still matches its bound state and ordered atoms. |
+For a table you supply, choose the state it describes. The builder checks
+that the map and terms fit the inventory. You establish whether the
+potential belongs to that state.
 
-With a supplied table, omitting `chemical_state` selects the reference. If the system
-has several states and no reference, supply an index. With a saved set,
-omit `chemical_state`. A stale set fails even if the working table looks
-compatible. Moving atoms leaves the binding intact.
+```python
+structure = msm.third_party.parmed.build_structure_from_particle_parameters(
+    molsys, table, chemical_state=0,
+)
+```
+
+Omitting `chemical_state` selects the reference. If the system has several
+states and no reference, supply an index.
+
+For a saved set, use the index returned by
+`molsys.save_mechanical_parameters()`. The builder checks the stored
+association with the chemical state and ordered atoms.
+
+```python
+structure = msm.third_party.parmed.build_structure_from_particle_parameters(
+    molsys, parameter_set_index=index,
+)
+```
+
+A stale set fails even if the working table looks compatible. Moving atoms
+leaves the binding intact. Both calls preserve the working table, saved
+sets and reference state.
 
 ### Checking the potential
 

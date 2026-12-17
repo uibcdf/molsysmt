@@ -440,20 +440,20 @@ are single. Make these assignments **before** reading or saving the
 table. For a different molecule use its own bond evidence.
 
 To inspect the potential without storing it, use the table directly.
-Keep the particle map to compare the two orders. The output already
-follows the native atoms, so applying the map again would move the
-charges to different atoms.
+The returned `parmed.Structure` follows the native atoms. Use the map
+to reorder the input charges for comparison. Applying the map again
+to the result would move charges to different atoms.
 
 ```python
 import numpy as np
 
-bridge = msm.third_party.parmed
-direct, transfer = bridge.build_structure_from_particle_parameters(
+direct, transfer = msm.third_party.parmed.build_structure_from_particle_parameters(
     molsys, table, chemical_state=0, return_report=True,
 )
 assert transfer["binding_status"] == "unbound"
 assert transfer["chemical_graph_sha256"] == report["chemical_graph_sha256"]
 assert transfer["particle_parameters_sha256"] == report["particle_parameters_sha256"]
+assert msm.get_form(direct) == "parmed.Structure"
 assert direct.coordinates is None and direct.box is None
 charges = msm.pyunitwizard.get_value(table["charge"], to_unit="elementary_charge")
 np.testing.assert_array_equal(
@@ -466,9 +466,10 @@ uses the state stored with the set. The working table can change
 independently.
 
 ```python
-(stored, receipt), operation = bridge.build_structure_from_particle_parameters(
+(stored, receipt), operation = msm.third_party.parmed.build_structure_from_particle_parameters(
     molsys, parameter_set_index=index, return_report=True, return_recorda=True,
 )
+assert msm.get_form(stored) == "parmed.Structure"
 assert receipt["binding_status"] == "matched"
 assert receipt["binding_sha256"] == binding["binding_sha256"]
 assert receipt["particle_parameters_sha256"] == transfer["particle_parameters_sha256"]
@@ -494,17 +495,18 @@ OpenMM groups the peptide atoms differently. Keep the particle map.
 ```python
 import molsysmt as msm
 
-bridge = msm.third_party.openmm
 peptide, construction = msm.build.build_peptide("AceAlaNme", return_recorda=True)
 initial = construction.operations[0]["outputs"]["peptide_construction"]
 assert initial["junction_counts"] == {"planar_amide": 2}
 assert initial["minimized"] is False
 order = [*msm.select(peptide, 'atom_type != "H"'), *msm.select(peptide, 'atom_type == "H"')]
 source = msm.permute_atoms(peptide, order)
-model = bridge.build_parameterized_system(
+model = msm.third_party.openmm.build_parameterized_system(
     source, {1: "ALA"}, constraints="hbonds", remove_cm_motion=False,
 )
-table, reading = bridge.get_particle_parameters(source, model, return_recorda=True)
+table, reading = msm.third_party.openmm.get_particle_parameters(
+    source, model, return_recorda=True,
+)
 assert source.molecular_mechanics.n_particles is None
 ```
 
@@ -533,9 +535,10 @@ with TemporaryDirectory() as directory:
     reopened = msm.h5msm.read(path)
 saved = reopened.get_mechanical_parameters(index)
 restored = msm.get(saved, particle_parameters=True)
-system, building = bridge.build_system_from_particle_parameters(
+system, building = msm.third_party.openmm.build_system_from_particle_parameters(
     restored, non_bonded_method="no cutoff", return_recorda=True,
 )
+assert msm.get_form(system) == "openmm.System"
 ```
 
 With Recorda output capture enabled, compare the two parameter digests.
@@ -1030,19 +1033,18 @@ to construct the OpenMM model. Pass its map to the builder.
 import numpy as np
 import molsysmt as msm
 
-bridge = msm.third_party.openmm
 box = msm.build.make_water_box(msm.pyunitwizard.quantity(np.eye(3), "nm"))
 molsys = msm.extract(box, selection=list(range(6)))
 expansion = msm.build.add_missing_virtual_sites(
     molsys, "TIP5P", forcefield="CHARMM36", return_report=True,
 )
 prepared = expansion["molecular_system"]
-model = bridge.build_parameterized_system(
+model = msm.third_party.openmm.build_parameterized_system(
     prepared, {0: "TIP5", 1: "TIP5"}, forcefield="CHARMM36", water_model="TIP5P",
     constraints="none", rigid_water=True, remove_cm_motion=False,
     atom_maps=[expansion["report"]["atom_map"]],
 )
-table, reading = bridge.get_particle_parameters(
+table, reading = msm.third_party.openmm.get_particle_parameters(
     prepared, model, reference_molecular_system=molsys, return_recorda=True,
 )
 assert molsys.get_n_atoms() == 6 and prepared.get_n_atoms() == 10
@@ -1066,7 +1068,7 @@ assert facts["n_reference_atoms"] == 6 and facts["n_extra_particles"] == 4
 assert facts["source_atom_map_sha256"] == model["report"]["source_atom_map_sha256"]
 assert facts["virtual_site_kind_counts"] == {"local_coordinates": 4}
 assert facts["tabulated_lj"]["n_inactive_types"] == 1
-system = bridge.build_system_from_particle_parameters(
+system = msm.third_party.openmm.build_system_from_particle_parameters(
     table, non_bonded_method="no cutoff",
 )
 assert msm.molecular_mechanics.get_degrees_of_freedom(system) == 12
