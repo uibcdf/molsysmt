@@ -4164,6 +4164,10 @@ with msv.new_view(molsys) as view:
     # view.load(solvated, mode="replace")
 ```
 
+To inspect the actual water template and engine with Recorda, pass
+`return_recorda=True`, unpack `solvated, receipt` and read
+`receipt.operations[0]["outputs"]["solvation"]`.
+
 The current view, regions, shapes, history and pending synchronization state
 remain unchanged. Reads use the current molecular system, including completed
 pending edits. Results use the native box-origin convention; the whole output
@@ -4251,6 +4255,12 @@ with msv.new_view(molsys) as view:
     assert output is not source and view.molsys is source
     assert output.structures.n_structures == 1
 ```
+
+With Recorda available, pass `return_recorda=True` and unpack
+`output, receipt`. The native `peptide_construction` entry under
+`receipt.operations[0]["outputs"]` describes the new peptide.
+For the MolSysMT engine, check the junction counts and minimum
+distances before using the starting geometry.
 
 The operation builds fresh coordinates and native template chemistry; it does
 not repair observed coordinates or reproduce a source trajectory. A source with

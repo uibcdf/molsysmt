@@ -99,6 +99,21 @@ def assert_water_geometry(result):
     np.testing.assert_allclose(angles, 104.52, rtol=0, atol=angle_bound)
 
 
+def test_reopen_native_solvation_from_view(view, engine, tmp_path, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    before = snapshot(view)
+    system, receipt = view.addons.molsysmt.build.solvate(
+        **PARAMETERS, return_recorda=True
+    )
+    journal = recorda.inspect_operation(receipt.journal_path, receipt.operation_id)
+    facts = journal.operations[0]["outputs"]["solvation"]
+    assert facts["engine"] == "OpenMM"
+    assert facts["n_source_atoms"] == view.molsys.get_n_atoms()
+    assert facts["n_output_atoms"] == system.get_n_atoms() > facts["n_source_atoms"]
+    unchanged(view, before)
+
+
 def test_native_signature_help_discovery_and_forwarded_control(view):
     call = view.addons.molsysmt.build.solvate
     native = inspect.signature(msm.build.solvate)

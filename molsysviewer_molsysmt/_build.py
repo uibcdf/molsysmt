@@ -1046,6 +1046,7 @@ class _BuildTools:
         skip_digestion=False,
         *,
         from_naming_scheme=None,
+        return_recorda=False,
     ):
         return self._call(
             "build_peptide",
@@ -1054,6 +1055,7 @@ class _BuildTools:
                 "engine": engine,
                 "skip_digestion": skip_digestion,
                 "from_naming_scheme": from_naming_scheme,
+                "return_recorda": return_recorda,
             },
         )
 
@@ -1075,6 +1077,8 @@ class _BuildTools:
         verbose=False,
         random_seed=None,
         skip_digestion=False,
+        *,
+        return_recorda=False,
     ):
         return self._call(
             "solvate",
@@ -1092,6 +1096,7 @@ class _BuildTools:
                 "verbose": verbose,
                 "random_seed": random_seed,
                 "skip_digestion": skip_digestion,
+                "return_recorda": return_recorda,
             },
         )
 

@@ -121,6 +121,20 @@ def test_build_peptide_constructs_one_new_geometry_from_current_sequence(unit, s
         unchanged(view, before)
 
 
+def test_reopen_native_peptide_construction_from_view(tmp_path, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    with msv.new_view(source(multiple=True)) as view:
+        before = snapshot(view)
+        peptide, receipt = view.addons.molsysmt.build.build_peptide(return_recorda=True)
+        journal = recorda.inspect_operation(receipt.journal_path, receipt.operation_id)
+        facts = journal.operations[0]["outputs"]["peptide_construction"]
+        assert facts["n_atoms"] == peptide.get_n_atoms() == 40
+        assert facts["junction_counts"] == {"planar_amide": 2}
+        assert facts["minimum_nonbonded_distance_nm"] > 0.15
+        unchanged(view, before)
+
+
 @pytest.mark.parametrize("to_form", ["mdtraj.Trajectory", "string:amino_acids_3"])
 def test_build_peptide_explicit_native_output_forms(to_form):
     with msv.new_view(source()) as view:
