@@ -198,6 +198,25 @@ resolved index and number of states. Compare this index with the conversion
 report. A state chosen for export does not establish a missing association in
 the input. See the [recorded controls](../tests/conversion_truth/test_reference_and_state_projection.py).
 
+### Recording an OpenMM trajectory
+
+Use `_, receipt = reporter.close(return_recorda=True)` for an independent
+summary, or close in an active session with the `molecular_mechanics`
+profile. Inspect the operation's `outputs["trajectory"]` in
+`recorda.inspect_operation(receipt.journal_path, receipt.operation_id)`.
+Compare `file_created`, `n_structures`, `first_step` and `last_step` with the
+observed output. The reporter stores the output basename, engine and file
+format versions, requested fields, interval, initial integration force
+groups, bounded selected atom positions, thermodynamic scope and actual
+temperature method. The kinetic estimate includes its degree count.
+The simulation retains the mechanical model.
+
+The close operation summarizes completed writes. The caller owns the
+integration protocol, any interruptions and the simulation checkpoint.
+The summary cannot establish exact artifact identity or the entire history
+of Context changes. There is no per-step journal or copy of the trajectory
+arrays. See the [reopened journal control](../tests/third_party/openmm/reporters/test_H5MSMReporter.py).
+
 ### Checking preserved observations
 
 The native `heavy_atom_completion` and `terminal_completion` outputs include
@@ -279,6 +298,19 @@ bounded JSON report as `parameterization_verification`. A missing record
 remains unevaluated. A mismatch retains both sets of digests. See the
 [identity tests](../tests/third_party/openmm/test_verify_parameterized_system.py)
 for independent mutations and the agreement with partition energy axes.
+
+For the two [explicit particle transfers](forms_and_conversions.md#transferring-an-openmm-potential)
+under `third_party.openmm`, inspect `particle_transfer` on each
+`molecular_mechanics` operation. A read includes the comparison with the
+prepared source. A build supplies the new System digest. Compare
+`particle_parameters_sha256` across operations to follow the complete
+table and map. Compare `system_sha256` against the particular System used
+at that step. Neither digest establishes physical suitability. The record
+also includes the OpenMM version, nonbonded method, particle count, term
+counts and torsion kind counts. The arrays stay outside the journal.
+With output capture enabled, refused profiles record a bounded reason
+under `rejection`. The [journal controls](../tests/third_party/openmm/test_particle_transfer.py)
+reopen successful and rejected operations under the caller's policy.
 
 For `molecular_mechanics.potential_energy_minimization`, `minimization`
 records method, platform, budget, measured stopping evidence, active force

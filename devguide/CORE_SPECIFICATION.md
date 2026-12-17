@@ -176,6 +176,13 @@ leaves the nine construction checks unchanged. Retain the independent
 carrier contract for the periodic AMBER profile. See the
 [verification controls](../tests/third_party/openmm/test_verify_parameterized_system.py).
 
+The [explicit OpenMM potential transfer](forms_and_conversions.md#transferring-an-openmm-potential)
+reads a detached table from verified construction inputs. It leaves
+the native model untouched. Rebuilding from that table requires the
+calculation method and complete term coverage. It creates a new engine
+System without invoking a template assignment. New Cartesian coordinates
+can then be supplied in particle order.
+
 #### Mechanical evidence and edits
 
 Distinguish five questions when interpreting a model.

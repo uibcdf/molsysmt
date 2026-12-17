@@ -147,9 +147,43 @@ Public conversion rejects explicitly supplied `int_precision`/`float_precision`
 with SMonitor `ArgumentConflictError`, including legacy single/double values,
 before file publication. Omit those keywords. Ordinary writing and represented
 values are unchanged. Legacy handler controls retain their 0.3/0.4 scope.
-Compression controls currently accept only the modular defaults (gzip, level 4);
-non-default requests are refused rather than silently substituted. These are
-writer capabilities, independent of the root and layer schema identities.
+Public conversion currently accepts only the modular defaults for compression
+(gzip, level 4). The incremental trajectory writer below controls structural
+series compression separately. These are writer capabilities, independent of
+the root and layer schema identities.
+
+## Incremental OpenMM trajectories
+
+The [OpenMM reporter](../molsysmt/third_party/openmm/reporters/h5msm.py)
+creates a new 1.0 file at its first scheduling callback. It converts a single
+fixed OpenMM inventory and its declared bonds without template inference.
+The [trajectory writer](../molsysmt/_private/h5msm_storage/trajectory.py)
+creates the zero-row file through the existing modular writer and layer
+codecs. It owns that file until close. It never opens a pre-existing
+trajectory for extension. A file with `topology=False` has only Structures.
+The optional static layers are Topology and ChemicalStates with one state.
+Use explicit atom identities for represented shared axes and a resizable
+structure-to-state map with value 0 for every completed sample. A run with
+only scalar observables has no Structures atom axis.
+
+Each report appends a single Structures schema 1 row with the actual step ID
+and all requested measurements. Compression of these series defaults to LZF.
+The reporter also supports gzip and uncompressed series. Coordinate and
+velocity chunks cover one structure with bounded atom blocks. Time, ID and
+box regularity flags may be cleared across appends. The full series remain
+available even when constant. Integration force groups determine the potential
+energy. Energies and instantaneous temperature refer to the simulated system
+regardless of the saved atom selection. See the [close record](recorda_provenance.md#recording-an-openmm-trajectory)
+for the temperature method.
+
+Flush after updating the structure count and any state link. A recoverable
+write error trims the unfinished row and restores the previous metadata
+when the file remains writable. This does not establish crash recovery,
+concurrent access by independent processes or resumable append. The public
+`h5msm.append_structures` restrictions are unchanged. Named analysis
+streaming and recovery remain under [#336](pending_proposals/post_1_0_streaming_interactions_and_h5msm_append.md).
+The reporter stores neither an engine checkpoint nor mechanical parameters.
+See the [trajectory controls](../tests/third_party/openmm/reporters/test_H5MSMReporter.py).
 
 ## Standalone mechanical parameters
 

@@ -1946,6 +1946,33 @@ Reject unsupported particle data in the ParmEd structural exporter and
 OpenMM settings constructor. The [receiving controls](../tests/native/test_particle_parameters.py)
 include an isolated energy and force comparison with OpenMM Reference.
 
+### Transferring an OpenMM potential
+
+The experimental [OpenMM operations](../docs/content/user/tools/third_party/openmm/index.md#transferring-a-complete-potential)
+separate parameter transfer from template assignment. Read with
+`third_party.openmm.get_particle_parameters` on the original prepared
+MolSys and its verified XML model. Require the immediate atom map and
+all nine construction checks. Return a detached unit-bearing table with
+both maps. Store it only on explicit request. Use the same binding and
+persistence checks as for a user-supplied table.
+
+`third_party.openmm.build_system_from_particle_parameters` takes the
+table and an explicit nonbonded method. It accepts one particle per atom,
+direct NoCutoff interactions, Lorentz-Berthelot mixing, complete exceptions,
+harmonic bonds and angles, periodic torsions and explicitly empty distance
+constraints and virtual sites. Each bonded row uses nonperiodic distance
+vectors. Missing families cannot establish zero coverage. A verified
+absence in the original System produces an empty table.
+
+Inspect all force objects before reading the first table. Require exactly
+one NonbondedForce, at most one object per supported bonded family, group
+zero, no parameter offsets or global settings, no switch and no other forces.
+Use `remove_cm_motion=False` when constructing the source. The native data
+carry physical rows and their order within a family. OpenMM carries no
+proper/improper labels. Keep the original model for names, cross-family
+force order, execution settings and any unused box. For measured accuracy
+see the [complete model control](development_plan_0_24_0.md#transferring-the-acealanme-potential).
+
 ### Ordered mechanical terms
 
 The working table and each saved snapshot may supply any combination

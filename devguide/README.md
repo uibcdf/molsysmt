@@ -35,7 +35,9 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-Start with [complementary mechanical inputs](development_plan_0_24_0.md#complementary-mechanical-inputs),
+Start with the [AceAlaNme potential transfer](development_plan_0_24_0.md#transferring-the-acealanme-potential),
+[OpenMM trajectory output](development_plan_0_24_0.md#writing-openmm-trajectories),
+[complementary mechanical inputs](development_plan_0_24_0.md#complementary-mechanical-inputs),
 [parameterization on demand](development_plan_0_24_0.md#parameterizing-on-demand),
 the [mechanics integrity review](development_plan_0_24_0.md#mechanics-integrity-and-next-checks)
 and the [16 December handoff](development_plan_0_24_0.md#resume-on-16-december-2026).

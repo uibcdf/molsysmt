@@ -10,13 +10,16 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 ## Resume on 16 December 2026
 
 For the latest local evidence and next adapter experiment, see
+[the AceAlaNme potential transfer](#transferring-the-acealanme-potential),
+[OpenMM trajectory output](#writing-openmm-trajectories),
 [complementary mechanical inputs](#complementary-mechanical-inputs)
 and [work to resume](#work-to-resume). Keep the [mechanics integrity review](#mechanics-integrity-and-next-checks)
 and [earlier development regression](#repeating-the-mechanics-regression)
 with their original revisions.
 
 Continue on Forgejo `MolI/molsysmt` from `main`. The latest product
-revision at this handoff is [`a3bbbc188`](https://git.uibcdf.org/MolI/molsysmt/src/commit/a3bbbc18878ffee42a2d6d591dca02378197f078).
+revision at this handoff is [`067700319`](https://git.uibcdf.org/MolI/molsysmt/src/commit/06770031984d9a9616e324e3e4f8f6ed180e556d).
+The isolated replay below remains pinned to `a3bbbc188`.
 The published source tag `0.24.0` points to `600e76ad4`. The December 5
 pause below describes an earlier baseline. No new release, package build
 or full qualification is scheduled here.
@@ -459,8 +462,8 @@ validation or the deferred platform matrix.
 2. **Engine adapters.** Follow the [migration order](#migration-order-and-acceptance).
    Use the [local minimization example](#local-minimization-responsibilities)
    when reviewing which decisions a new adapter actually needs to make.
-   #760 and #761 are closed. The current Reference tests explicitly
-   reconstruct selected terms. General parameter conversions to and from
+   #760 and #761 are closed. The [first complete nonperiodic model](#transferring-the-acealanme-potential)
+   now has numerical controls. General parameter conversions to and from
    OpenMM, ParmEd and OpenFF still need loss checks and numerical controls.
    OpenFF Toolkit is available. Interchange was absent. For
    [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759), BindingMT
@@ -468,12 +471,11 @@ validation or the deferred platform matrix.
    The [one-iteration provider controls](#bounded-solvent-relaxation)
    now pass on both. Keep consumer protocol decisions with BindingMT.
    Use the [mapped AMBER bridge](#mapped-amber-operations-in-openmm) for
-   new code. For the first complete numerical round trip, reuse
-   [the AceAlaNme controls](#native-mechanics-interoperation). Start with
-   the unconstrained, nonperiodic model. Compare all term families together
-   at several poses, including a changed torsion. Require agreement on
-   atom correspondence, explicit exceptions, energy and Cartesian forces.
-   Reject unsupported forces explicitly. Keep the current imports
+   new code. Next compare the unconstrained control with an HBonds model.
+   Check every imposed distance and its endpoints, the actual retained
+   harmonic terms, degrees of freedom and energy and forces at identical
+   positions. A correct force comparison cannot establish the constraint
+   inventory. Keep unsupported forces explicit. Keep the current imports
    available to consumers during that work.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
@@ -969,6 +971,114 @@ exercise real TIP3P, TIP4P-Ew and TIP5P templates. Explicit rigid water
 checks the O–H and H–H targets even for groups named `WAT`. The site
 controls reconstruct selected terms explicitly. They give a reference
 for qualifying the future OpenMM adapters.
+
+### Transferring the AceAlaNme potential
+
+The first [explicit OpenMM transfer](forms_and_conversions.md#transferring-an-openmm-potential)
+starts with the AMBER14 XML model of AceAlaNme. Use a nonperiodic
+NoCutoff potential, no constraints and no center-of-mass motion remover.
+The [integrated control](../tests/third_party/openmm/test_particle_transfer.py)
+places heavy atoms first, checks the actual map against the fixture's unique
+labels, stores the table on a copy and saves it against the chemical state.
+Clear the working table before H5MSM 1.0 transport. Retrieve the saved set
+and use the versioned mechanics dictionary to build a fresh System.
+The [worked example](../docs/content/user/cookbook/delivering_coordinates.md#reusing-a-potential-after-saving-the-peptide)
+shows how to follow the content digest across both operations.
+
+On OpenMM 8.6.1 Reference the masses and serialized individual forces agreed
+with direct OpenMM AMBER14 construction on the same exported topology.
+There were 22 particles, 21 bonds, 36 angles, 42 unlabeled torsions and
+98 explicit exceptions. All 231 pair queries agreed, including 57 excluded
+and 41 modified pairs. Compare the neutral particle total with an explicit
+zero reference. The original model stays independent of edits to the table.
+
+| Backbone torsions in degrees | Energy in kJ/mol | Absolute energy difference in kJ/mol | Largest absolute Cartesian force difference in kJ/(mol nm) |
+| --- | ---: | ---: | ---: |
+| Input pose | 938.6888434641 | 1.14e-13 | 3.64e-12 |
+| −67, −41 | 938.3877146682 | 0 | 1.82e-12 |
+| −110, 130 | 940.0363948782 | 0 | 9.10e-13 |
+
+These measurements use float64 inputs and the same Reference platform.
+The tests allow 1e-10 kJ/mol and 1e-9 kJ/(mol nm) absolute differences
+for summation order. Central differences of the direct reference energy
+with displacements of ±1e-6 nm give a separate check on sign, units and
+correspondence for all 198 Cartesian components. The largest deviation
+was 2.64e-6 kJ/(mol nm) against a 1e-5 absolute tolerance. A changed
+torsional amplitude changed both energy and forces. This establishes
+transport for the tested potential. It cannot validate AMBER14 itself,
+trajectory equivalence, other platforms or untested force families.
+
+```bash
+python -m pytest --receptor=llm --tb=short --doctest-modules \
+    tests/third_party/openmm/test_particle_transfer.py \
+    molsysmt/third_party/openmm/get_particle_parameters.py \
+    molsysmt/third_party/openmm/build_system_from_particle_parameters.py
+```
+
+The focused command passed 38 tests for `0be94fb1a`. A wider local
+selection passed 1,566 tests on Linux, Python 3.14.10 and OpenMM 8.6.1
+before the reporter changes below. It covered the OpenMM bridge and
+reporters, native mechanics, H5MSM, argument validation, pair queries,
+energy, forces, on-demand minimization and four builder and verifier
+docstrings. Of 94 warnings, 87 identified unused assignments and seven
+reported H5MSM 0.4 input. These selections overlap. Installed packages
+and the deferred platform matrix remain unqualified.
+
+### Writing OpenMM trajectories
+
+The [reporter](../molsysmt/third_party/openmm/reporters/h5msm.py)
+now uses the [incremental H5MSM 1.0 contract](h5msm_format.md#incremental-openmm-trajectories).
+The older 0.4 code marked full-system temperature as derivable while
+native conversion returned no series. With selected atoms all eleven
+Trp-Cage values were unwritten zeros. Closing after four of six planned
+steps could also leave extra coordinate rows. The intermediate fix at
+`832aaf0a3` addressed these failures before migrating the file layout.
+Use the simulation log for suspect older data.
+
+The [new controls](../tests/third_party/openmm/reporters/test_H5MSMReporter.py)
+compare temperatures and both energies with OpenMM StateDataReporter for
+a constrained 304-atom system and a three-atom selection. A separate Drude
+control distinguishes the integrator temperature from the naive kinetic
+estimate. A simulation starting at step 1 changes its time step and box
+between calls. Read back steps 1, 2 and 4 at 0.500, 0.501 and 0.505 ps.
+A simulated error between extending the series and assigning the state
+checks the surviving prefix after close. Also test open-ended runs,
+automatic closing and the optional [Recorda summary](recorda_provenance.md#recording-an-openmm-trajectory).
+
+```bash
+python -m pytest --receptor=llm --tb=short -m "not network and not heavy" \
+    tests/third_party/openmm/reporters tests/molecular_mechanics/get_degrees_of_freedom \
+    tests/form/file_h5msm tests/documentation/test_openmm_form_references.py \
+    --doctest-modules molsysmt/third_party/openmm/reporters/h5msm.py \
+    tests/third_party/openmm/test_particle_transfer.py \
+    molsysmt/third_party/openmm/get_particle_parameters.py \
+    molsysmt/third_party/openmm/build_system_from_particle_parameters.py
+```
+
+With the reporter implementation in `067700319`, the command passed
+1,633 tests on Linux with Python 3.14.10 and OpenMM 8.6.1. The final
+reporter and API validation selection passed 45 tests after adding
+explicit checks on the return value of repeated closes. Of 199 warnings
+in the larger selection, 192 came from old 0.3 and 0.4 input
+fixtures and seven identified unused mechanical assignments. Two initial
+failures in 0.6 precision tests expected the dtype of the assignment
+input after the native setter had already normalized it. The
+[revised controls](../tests/form/file_h5msm/test_modular_precision_options.py)
+check both a directly declared float32 table and a normalized nullable
+Float64 column before and after 0.6 and 1.0 storage. The charge setter
+and its storage codec were unchanged.
+
+A separate OpenMM Reference observation used three argon particles in
+a 3 nm cubic box, a 1 nm periodic cutoff, LangevinMiddle at 300 K with
+1/ps friction and a 1 fs step, and a Monte Carlo barostat at 1 bar
+attempting a move every step. Over steps 0 to 100 sampled every five
+steps, all 21 boxes were distinct. On reopening, all positions,
+velocities, times, boxes and both energy series agreed exactly with
+corresponding Context snapshots using periodic imaging. This checks
+recording fidelity only. The editable build reported
+`creator_version=0.23.0+1045.gbe9aadc06` despite later source changes.
+Use the Git revision to identify the source and the root `version`
+attribute to identify H5MSM 1.0.
 
 ### Checking the total particle charge
 

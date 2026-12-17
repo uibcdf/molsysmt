@@ -104,8 +104,16 @@ stores distance constraints and five site construction families. Explicit
 rigid water now verifies all three distances, including for `WAT` inputs
 declared as water. Elementless sites keep a matching saved mechanical
 binding after H5MSM readback.
-A complete engine-independent force model and
-the OpenMM ownership review remain open under #762.
+The [AceAlaNme transfer](development_plan_0_24_0.md#transferring-the-acealanme-potential)
+now has a numerical comparison for the complete unconstrained NoCutoff
+potential. A complete engine-independent force model and the OpenMM
+ownership review remain open under #762.
+
+The [OpenMM trajectory reporter](h5msm_format.md#incremental-openmm-trajectories)
+now writes H5MSM 1.0 and includes actual system temperatures when requested.
+Earlier 0.4 reporter output may have missing temperatures or unwritten zeros
+for atom selections. Check the original simulation logs before interpreting
+those values. No existing trajectory is rewritten by the new reporter.
 
 The [BindingMT follow-ups](development_plan_0_24_0.md#bindingmt-follow-ups-to-the-mapped-amber-profile)
 now cover partner derivation and polar OBC2 with the p-xylene control.
