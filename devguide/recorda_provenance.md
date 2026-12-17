@@ -307,7 +307,10 @@ prepared source. A build supplies the new System digest. Compare
 table and map. Compare `system_sha256` against the particular System used
 at that step. Neither digest establishes physical suitability. The record
 also includes the OpenMM version, nonbonded method, particle count, term
-counts and torsion kind counts. The arrays stay outside the journal.
+counts and torsion kind counts. `n_distance_constraints` counts actual
+System rows, including any rigid-water targets. The particle digest binds
+the ordered pairs and target distances independently of harmonic terms.
+The arrays stay outside the journal.
 With output capture enabled, refused profiles record a bounded reason
 under `rejection`. The [journal controls](../tests/third_party/openmm/test_particle_transfer.py)
 reopen successful and rejected operations under the caller's policy.

@@ -105,9 +105,11 @@ rigid water now verifies all three distances, including for `WAT` inputs
 declared as water. Elementless sites keep a matching saved mechanical
 binding after H5MSM readback.
 The [AceAlaNme transfer](development_plan_0_24_0.md#transferring-the-acealanme-potential)
-now has a numerical comparison for the complete unconstrained NoCutoff
-potential. A complete engine-independent force model and the OpenMM
-ownership review remain open under #762.
+now covers the complete NoCutoff potential with and without HBonds.
+[Distance checks](development_plan_0_24_0.md#transferring-distance-constraints)
+also cover rigid TIP3P. Virtual sites remain outside the explicit transfer
+route. A complete engine-independent force model and the OpenMM ownership
+review remain open under #762.
 
 The [OpenMM trajectory reporter](h5msm_format.md#incremental-openmm-trajectories)
 now writes H5MSM 1.0 and includes actual system temperatures when requested.

@@ -1959,10 +1959,19 @@ persistence checks as for a user-supplied table.
 `third_party.openmm.build_system_from_particle_parameters` takes the
 table and an explicit nonbonded method. It accepts one particle per atom,
 direct NoCutoff interactions, Lorentz-Berthelot mixing, complete exceptions,
-harmonic bonds and angles, periodic torsions and explicitly empty distance
-constraints and virtual sites. Each bonded row uses nonperiodic distance
+harmonic bonds and angles, periodic torsions, explicit distance constraints
+and an empty virtual site list. Each bonded row uses nonperiodic distance
 vectors. Missing families cannot establish zero coverage. A verified
 absence in the original System produces an empty table.
+
+Read actual distance constraints in System order, preserving endpoint
+order and converting target lengths to nm. Recreate each row with
+`System.addConstraint`. Neither direction infers constraints from a policy,
+deletes harmonic terms or edits chemical connectivity. Reuse the
+[native geometry checks](#distance-constraints-and-virtual-sites) and
+also reject mixed fixed/mobile pairs before OpenMM construction. A pair
+of fixed particles contributes zero independent mobile constraints.
+See the [constrained controls](development_plan_0_24_0.md#transferring-distance-constraints).
 
 Inspect all force objects before reading the first table. Require exactly
 one NonbondedForce, at most one object per supported bonded family, group

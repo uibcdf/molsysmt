@@ -180,8 +180,11 @@ The [explicit OpenMM potential transfer](forms_and_conversions.md#transferring-a
 reads a detached table from verified construction inputs. It leaves
 the native model untouched. Rebuilding from that table requires the
 calculation method and complete term coverage. It creates a new engine
-System without invoking a template assignment. New Cartesian coordinates
-can then be supplied in particle order.
+System without invoking a template assignment. Preserve effective distance
+targets independently of harmonic stretches and chemical bonds. A potential
+comparison at fixed positions cannot establish target equality. Check the
+ordered pairs, lengths and projected geometry separately. New Cartesian
+coordinates can then be supplied in particle order.
 
 #### Mechanical evidence and edits
 

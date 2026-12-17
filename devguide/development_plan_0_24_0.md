@@ -10,6 +10,7 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 ## Resume on 16 December 2026
 
 For the latest local evidence and next adapter experiment, see
+[the constrained model](#transferring-distance-constraints),
 [the AceAlaNme potential transfer](#transferring-the-acealanme-potential),
 [OpenMM trajectory output](#writing-openmm-trajectories),
 [complementary mechanical inputs](#complementary-mechanical-inputs)
@@ -18,7 +19,7 @@ and [earlier development regression](#repeating-the-mechanics-regression)
 with their original revisions.
 
 Continue on Forgejo `MolI/molsysmt` from `main`. The latest product
-revision at this handoff is [`067700319`](https://git.uibcdf.org/MolI/molsysmt/src/commit/06770031984d9a9616e324e3e4f8f6ed180e556d).
+revision at this handoff is [`cf17797e3`](https://git.uibcdf.org/MolI/molsysmt/src/commit/cf17797e3caeb9e9943eb1bdeb7babcc7f08c39a).
 The isolated replay below remains pinned to `a3bbbc188`.
 The published source tag `0.24.0` points to `600e76ad4`. The December 5
 pause below describes an earlier baseline. No new release, package build
@@ -471,12 +472,12 @@ validation or the deferred platform matrix.
    The [one-iteration provider controls](#bounded-solvent-relaxation)
    now pass on both. Keep consumer protocol decisions with BindingMT.
    Use the [mapped AMBER bridge](#mapped-amber-operations-in-openmm) for
-   new code. Next compare the unconstrained control with an HBonds model.
-   Check every imposed distance and its endpoints, the actual retained
-   harmonic terms, degrees of freedom and energy and forces at identical
-   positions. A correct force comparison cannot establish the constraint
-   inventory. Keep unsupported forces explicit. Keep the current imports
-   available to consumers during that work.
+   new code. After [HBonds and rigid TIP3P](#transferring-distance-constraints),
+   extend the explicit transfer to mapped virtual sites. Start with the
+   existing TIP4P-Ew and TIP5P fixtures. Check ordered parents, construction
+   weights and local coordinates, positions, forces on parents and agreement
+   after native storage. Use an interacting system to exercise site charges.
+   Keep unsupported forces explicit and the current imports available.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -1023,6 +1024,63 @@ energy, forces, on-demand minimization and four builder and verifier
 docstrings. Of 94 warnings, 87 identified unused assignments and seven
 reported H5MSM 0.4 input. These selections overlap. Installed packages
 and the deferred platform matrix remain unqualified.
+
+### Transferring distance constraints
+
+The [full potential control](../tests/third_party/openmm/test_particle_transfer.py)
+now runs both AMBER14 NoCutoff variants on the same heavy-atoms-first
+source. The constrained variant keeps 9 of the 21 harmonic stretches and
+adds 12 distance constraints. Each pair involves hydrogen and has the
+equilibrium distance from the corresponding unconstrained stretch.
+The number of mechanical degrees of freedom drops from 66 to 54 without
+center-of-mass removal. Both variants have 36 angles, 42 torsions and
+98 nonbonded exceptions. Readback after H5MSM 1.0 and typed dictionary
+transport preserves each ordered pair and distance. The direct OpenMM
+reference and reconstructed models agree on every particle mass and
+individual force XML.
+
+For the three poses in the preceding section the constrained Reference
+energies were 938.6888434620, 938.3877146661 and 940.0363948760 kJ/mol.
+Maximum transfer differences were 1.14e-13 kJ/mol and 3.64e-12 kJ/(mol nm).
+Central differences of the potential on the 198 Cartesian components
+agreed within 2.19e-6 kJ/(mol nm). Positions in this comparison were
+identical and unprojected. These derivatives exclude constraint impulses.
+
+The prepared positions already nearly satisfy the distances. Stretch
+the first constrained pair by 5% before applying constraints at 1e-10
+relative tolerance. The reconstructed positions agreed exactly with
+OpenMM Reference and the largest absolute distance residual was
+7.69e-13 nm. Increasing the first target by 0.1 angstrom changed its
+projected distance from 0.109 to 0.119 nm. At identical unprojected
+positions it left the potential energy and Cartesian forces unchanged.
+An independent control keeps a harmonic stretch on a constrained pair.
+
+The [rigid TIP3P control](../tests/third_party/openmm/test_rigid_water.py)
+uses `constraints="none"` with `rigid_water=True`. The mapped System has
+two O–H distances of 0.09572 nm and one H–H distance of approximately
+0.15139006545 nm, reproduced from the 104.52 degree angle. There are two
+chemical bonds, zero harmonic stretches and six degrees of freedom.
+The [transfer contract](forms_and_conversions.md#transferring-an-openmm-potential)
+keeps these inventories independent.
+
+```bash
+python -m pytest --receptor=llm --tb=short --doctest-modules \
+    tests/third_party/openmm/test_particle_transfer.py \
+    tests/third_party/openmm/test_rigid_water.py \
+    molsysmt/third_party/openmm/get_particle_parameters.py \
+    molsysmt/third_party/openmm/build_system_from_particle_parameters.py
+```
+
+The focused command passed 47 tests for `cf17797e3`. A wider selection
+passed 1,598 tests on Linux with Python 3.14.10 and OpenMM 8.6.1.
+It covered the OpenMM adapters, native mechanics, H5MSM and dictionary
+transport, argument checks, energy, forces, minimization, degree counting
+and Recorda. Of 89 warnings, 88 identified unused working parameters and
+one came from a legacy H5MSM 0.4 input. Both the
+[tool example](../docs/content/user/tools/third_party/openmm/index.md#transferring-a-complete-potential)
+and the [cookbook example](../docs/content/user/cookbook/delivering_coordinates.md#reusing-a-potential-after-saving-the-peptide)
+ran successfully. The test selections overlap. Installed packages and the
+deferred platform matrix remain unqualified.
 
 ### Writing OpenMM trajectories
 

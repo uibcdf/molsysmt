@@ -35,7 +35,8 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-Start with the [AceAlaNme potential transfer](development_plan_0_24_0.md#transferring-the-acealanme-potential),
+Start with [distance constraint transfer](development_plan_0_24_0.md#transferring-distance-constraints),
+the [AceAlaNme potential transfer](development_plan_0_24_0.md#transferring-the-acealanme-potential),
 [OpenMM trajectory output](development_plan_0_24_0.md#writing-openmm-trajectories),
 [complementary mechanical inputs](development_plan_0_24_0.md#complementary-mechanical-inputs),
 [parameterization on demand](development_plan_0_24_0.md#parameterizing-on-demand),
