@@ -80,7 +80,8 @@ def get_particle_parameters(
         Exact names within each ordered group are required otherwise.
     return_report : bool, default=False
         Return the table and a report of the source, state, coverage,
-        omitted fields and individual label translations.
+        Lennard-Jones reconstruction errors, omitted fields and individual
+        label translations.
     return_recorda : bool, default=False
         Pair the ordinary result with its Recorda operation view.
     skip_digestion : bool, default=False
@@ -109,7 +110,13 @@ def get_particle_parameters(
     This experimental adapter reads additive, nonperiodic 12–6 potentials
     with one massive particle per atom. It transfers explicit exceptions,
     harmonic bonds and angles and periodic torsions. It assigns no constraints
-    or implicit solvent. A matching graph cannot establish missing formal
+    or implicit solvent. The lennard_jones report compares the stored
+    AMBER coefficients against mixing of the decoded types. It counts
+    live atom differences separately. For each coefficient the limiting
+    pair uses one-based AMBER type IDs. Differences within the input
+    rounding allowance cannot rule out a small pair override.
+
+    A matching graph cannot establish missing formal
     charges, bond orders or stereochemistry. Neither input is edited.
     Use molsysmt.set and MolSys.save_mechanical_parameters explicitly to
     keep the table on the same inventory and state.
@@ -132,6 +139,9 @@ def get_particle_parameters(
     ...     molsys, parm, match_terminal_caps=True, return_report=True)
     >>> len(table["mass"]), report["n_label_translations"]
     (62, 7)
+    >>> check = report["lennard_jones"]
+    >>> check["n_type_pairs"], check["n_zero_pairs"], check["n_populated_types"]
+    (45, 9, 7)
     >>> molsys.molecular_mechanics.n_particles is None
     True
 
@@ -174,7 +184,7 @@ def get_particle_parameters(
     )
     parm = _load_prmtop(amber_parameters, facts) if is_file else amber_parameters
     try:
-        block, translations, checked = read_amber_particle_block(
+        block, translations, verification = read_amber_particle_block(
             parm, molecular_system, index, match_terminal_caps=match_terminal_caps
         )
     except StructuralInconsistencyError as error:
@@ -183,7 +193,7 @@ def get_particle_parameters(
     except (ValueError, LookupError, TypeError, ArithmeticError) as cause:
         error = StructuralInconsistencyError(reason=str(cause), caller=_CALLER)
         if isinstance(cause, UnsupportedAmberTerm):
-            facts.update(reason="unsupported_terms", family=cause.family)
+            facts.update(reason="unsupported_terms", family=cause.family, **cause.facts)
         else:
             facts.update(reason="invalid_assignment")
         error.extra["amber_transfer"] = facts
@@ -200,7 +210,7 @@ def get_particle_parameters(
                 molecular_system, index, include_template_names=True
             ),
             n_mapped_atoms=len(parm.atoms),
-            n_formal_charges_checked=checked,
+            **verification,
             n_label_translations=len(translations),
             label_translations_sha256=json_sha256(translations),
             omitted_fields=[

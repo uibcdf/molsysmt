@@ -45,7 +45,8 @@ harmonic bonds and angles, and periodic torsions. A torsion with zero
 amplitude can still determine a scaled 1–4 interaction. The reader requires
 explicit SCEE and SCNB scale factors for such pairs. The transferred model
 has no distance constraints or virtual sites. Periodic boxes, pair
-overrides, polarization and unreviewed AMBER sections cause a refusal.
+overrides outside the rounding allowance, polarization and unreviewed
+AMBER sections cause a refusal.
 
 Lengths use nm, masses Da, charges elementary charge, angles radians
 and energies kJ/mol. The table omits coordinates, atom type labels,
@@ -55,6 +56,38 @@ nonperiodic direct potential use the
 `non_bonded_method="no cutoff"`. A calculation with implicit solvent
 requires a separate model. See the
 {ref}`OBC2/ACE example <Tutorial_Import_Amber_Model>`.
+
+## Checking the 12–6 coefficients
+
+AMBER stores a repulsive coefficient A and an attractive coefficient B
+for each type pair. The pair energy is $A/r^{12} - B/r^6$. A native
+particle table reconstructs ordinary pairs from sigma and epsilon.
+Before accepting that reduction, the reader checks the entire stored
+matrix, including types left unused after stripping solvent.
+
+Inspect `report["lennard_jones"]`. The fields `a` and `b` each include
+
+- `max_relative_error`, the largest absolute relative difference over
+  positive coefficients.
+- `max_error_fraction`, the largest ratio of a difference to the
+  rounding allowance for that pair. A ratio above one rejects the model.
+- `amber_type_ids`, the **one-based AMBER type numbers** for the pair
+  with the largest ratio. These can differ from the pair with the largest
+  relative error. An all-zero matrix has no limiting pair.
+
+The allowance accounts for writing the self terms and the mixed pair
+with the precision of the AMBER columns. An intended pair modification
+smaller than this allowance can be indistinguishable from rounding.
+An exact zero must remain zero. A negative pair index can refer to an
+empty 10–12 entry. The reader checks that reference and requires the
+reconstructed 12–6 pair to vanish too.
+
+This comparison concerns the stored type table. For live data,
+`n_atoms_differing_from_types` counts atoms whose ordinary radius or
+well depth differs from its type. Review those differences before reuse.
+The output retains the effective atom values. The 1–4 exceptions have
+their own parameters. A small coefficient error alone provides no
+absolute bound on the energy or force at arbitrary separation.
 
 ## Checking the source
 

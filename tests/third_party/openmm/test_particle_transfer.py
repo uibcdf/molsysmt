@@ -704,6 +704,7 @@ def _check_ff14sb_pairs(parm, table, particles):
         ("LYS", 1),
         ("GLU", -1),
         ("ALA GLY ALA", 0),
+        ("SER THR TYR", 0),
     ],
 )
 def test_mapped_amber_forces_follow_the_native_atoms(

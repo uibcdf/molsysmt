@@ -1171,7 +1171,7 @@ sections:
         status: pending_review
         pages:
           - name: parmed_particle_transfer
-            description: Explicit AMBER parameter transfer, native atom correspondence, optional storage and Recorda source evidence.
+            description: Explicit AMBER parameter transfer, atom correspondence, 12–6 pair precision, optional storage and Recorda evidence.
             file: docs/content/user/tools/third_party/parmed/index.md
             agents_file: docs/content/user/tools/third_party/parmed/index.AGENTS.md
           - name: openmm_available_platforms

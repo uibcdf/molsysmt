@@ -192,6 +192,16 @@ record identifies the carrier atom for each particle in the original AMBER
 order. All selected structures must resolve to one chemical state. Atom names,
 elements and mapped bonds must agree with the assigned graph.
 
+Check `report["lennard_jones"]` for each model. For ordinary 12–6
+pairs the importer compares OpenMM's effective coefficients with the
+original AMBER matrix. A `lorentz-berthelot` representation must reproduce
+the pairs within the {ref}`AMBER writing precision <Tutorial_ParmEd_particle_transfer>`.
+A `tabulated` representation can preserve pair-specific changes. Here
+only floating-point roundoff is allowed. If compilation loses a change
+outside the allowance, the import fails. The check uses the OpenMM
+reader directly and works without ParmEd. It does not cover scaled 1–4
+interactions or any additional inverse-fourth-power term.
+
 The following call uses the topology and four-structure archives from the
 T4 lysozyme L99A–p-xylene control. Extract each archive to its own directory.
 [Control topologies](https://git.uibcdf.org/attachments/82c8a662-8656-4f7e-a910-b27bfd8b5632) ·

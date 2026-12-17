@@ -3,7 +3,7 @@
 from collections import Counter, defaultdict
 from hashlib import file_digest
 from itertools import combinations_with_replacement, product
-from math import isfinite, sqrt
+from math import isfinite
 from pathlib import Path
 
 import numpy as np
@@ -242,24 +242,20 @@ def parameters(model, atoms):
     if tables:
         lj, coefficients = tabulated_lj(tables[0], atoms, lj, exceptions)
     else:
-        coefficients = mixed_lj
+        from molsysmt.molecular_mechanics._pair_parameters import (
+            lorentz_berthelot_coefficients,
+        )
+
+        coefficients = lorentz_berthelot_coefficients
     return particles, exceptions, lj, coefficients
-
-
-def mixed_lj(first, second):
-    sigma = (first[0] + second[0]) / 2
-    epsilon = sqrt(first[1] * second[1])
-    return (4 * epsilon * sigma**12, 4 * epsilon * sigma**6)
 
 
 def tabulated_lj(force, atoms, lj, exceptions):
     from .._lj_tables import read_coefficients
+    from ._amber_lj import _AMBER_12_6
 
     expression = "".join(force.getEnergyFunction().split())
-    if (
-        expression != "(a/r6)^2-b/r6;r6=r^6;a=acoef(type1,type2);b=bcoef(type1,type2);"
-        or any(epsilon != 0 for _, epsilon in lj.values())
-    ):
+    if expression != _AMBER_12_6 or any(epsilon != 0 for _, epsilon in lj.values()):
         unsupported(
             "The custom force does not match OpenMM's AMBER 12–6 table representation."
         )

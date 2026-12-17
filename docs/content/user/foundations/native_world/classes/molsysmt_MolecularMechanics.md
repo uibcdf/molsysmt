@@ -234,9 +234,10 @@ storage and recovery of one state-bound set.
 If you already have a dry AMBER model, the
 {ref}`ParmEd reader <Tutorial_ParmEd_particle_transfer>` matches the
 particle table to one native chemical state. Its report distinguishes
-the file bytes from values read from a live ParmEd object. Inspect the
-correspondence before storing the table. The reader leaves the working
-values and saved sets unchanged.
+the file bytes from values read from a live ParmEd object. Check the
+atom correspondence and the reported 12–6 coefficient errors before
+storing the table. The type matrix can retain unused types after atom
+removal. The reader leaves the working values and saved sets unchanged.
 
 Adding terminal atoms or reconstructing missing atoms with the native
 tools changes the inventory. Working atom parameters, their reports,

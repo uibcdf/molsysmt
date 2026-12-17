@@ -27,6 +27,11 @@ def test_v1_map_digest_uses_source_size_and_ordered_integer_indices():
 def dry_amber(dry_pentalanine):
     pytest.importorskip("openmm")
     path, parameters = dry_pentalanine
+    carrier, atom_map = _mapped_carrier(path)
+    return path, carrier, atom_map, parameters
+
+
+def _mapped_carrier(path):
     carrier = msm.convert(path)
     n_atoms = msm.get(carrier, n_atoms=True)
     carrier.structures.coordinates = msm.pyunitwizard.quantity(
@@ -40,7 +45,153 @@ def dry_amber(dry_pentalanine):
         output_to_source_atom_indices=indices.copy(),
         source_to_output_atom_indices=indices.copy(),
     )
-    return path, carrier, atom_map, parameters
+    return carrier, atom_map
+
+
+@pytest.mark.parametrize("key", ["a", "b"])
+def test_amber_rejects_lost_pair_and_accepts_retained_table(
+    leap_peptide, tmp_path, key
+):
+    """A pair-specific coefficient must survive compilation even below 1e-6."""
+    import re
+    from hashlib import sha256
+
+    openmm = pytest.importorskip("openmm")
+    parmed = pytest.importorskip("parmed")
+    import recorda
+
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+
+    leap_peptide("ACE ALA NME")
+    original = tmp_path / "oracle.prmtop"
+    carrier, mapping = _mapped_carrier(original)
+    receive = msm.third_party.openmm.amber.import_amber_model
+    report = receive(carrier, original, mapping)["report"]["lennard_jones"]
+    assert report["representation"] == "lorentz-berthelot"
+    assert 0 < report[key]["max_error_fraction"] <= 1
+
+    raw = parmed.amber.AmberFormat(str(original))
+    data = raw.parm_data
+    name = f"LENNARD_JONES_{key.upper()}COEF"
+    slot = data["NONBONDED_PARM_INDEX"][1] - 1
+    coefficient = data[name][slot]
+    changed = tmp_path / "changed.prmtop"
+    data[name][slot] = coefficient * (1 + 5e-7)
+    raw.write_parm(str(changed))
+    journal = tmp_path / "lost.jsonl"
+    policy = recorda.CapturePolicy(profiles=["molecular_mechanics"], outputs=True)
+    with recorda.session("lost", path=journal, capture_policy=policy):
+        with pytest.raises(
+            StructuralInconsistencyError, match="allowed precision"
+        ) as failure:
+            receive(carrier, changed, mapping, return_recorda=True)
+    oid = re.search(r"operation_id=([0-9a-f-]+)", str(failure.value.__notes__))[1]
+    rejection = recorda.inspect_operation(journal, oid).operations[0]["outputs"][
+        "rejection"
+    ]
+    assert rejection["topology_sha256"] == sha256(changed.read_bytes()).hexdigest()
+    assert rejection["reason"] == "changed_coefficients"
+    evidence = rejection["lennard_jones"][key]
+    assert evidence["amber_type_ids"] == [1, 2]
+    assert 4.9e-7 < evidence["max_relative_error"] < 5.1e-7
+    assert evidence["max_error_fraction"] > 1
+
+    data[name][slot] = coefficient * (1 + 5e-5)
+    raw.write_parm(str(changed))
+    model = receive(carrier, changed, mapping)
+    lj = model["report"]["lennard_jones"]
+    assert lj["representation"] == "tabulated"
+    assert lj[key]["max_relative_error"] < 1e-14
+    # Inspect the actual coefficient at the edited slot in OpenMM units.
+    (force,) = [
+        f
+        for f in model["system"].getForces()
+        if isinstance(f, openmm.CustomNonbondedForce)
+    ]
+    table = force.getTabulatedFunction(0 if key == "a" else 1)
+    value = table.getFunctionParameters()[2][1]
+    observed = value**2 / (4.184e-12) if key == "a" else value / (4.184e-6)
+    assert observed == pytest.approx(float(f"{data[name][slot]:16.8E}"), rel=1e-14)
+
+
+@pytest.mark.parametrize("override", [False, True])
+def test_amber_extra_inverse_fourth_term_does_not_hide_12_6_pairs(
+    leap_peptide, tmp_path, override
+):
+    pytest.importorskip("openmm")
+    parmed = pytest.importorskip("parmed")
+
+    leap_peptide("ACE ALA NME")
+    path = tmp_path / "oracle.prmtop"
+    carrier, mapping = _mapped_carrier(path)
+    raw = parmed.amber.AmberFormat(str(path))
+    data = raw.parm_data
+    c = [0.0] * len(data["LENNARD_JONES_ACOEF"])
+    c[0] = 0.05
+    raw.add_flag("LENNARD_JONES_CCOEF", "5E16.8", data=c)
+    if override:
+        data["LENNARD_JONES_ACOEF"][data["NONBONDED_PARM_INDEX"][1] - 1] *= 1.05
+    changed = tmp_path / "changed.prmtop"
+    raw.write_parm(str(changed))
+    model = msm.third_party.openmm.amber.import_amber_model(carrier, changed, mapping)
+    lj = model["report"]["lennard_jones"]
+    assert lj["representation"] == ("tabulated" if override else "lorentz-berthelot")
+    assert lj["a"]["max_error_fraction"] <= 1
+
+
+def test_incorrect_explicit_coefficient_is_rejected(dry_amber, monkeypatch):
+    import openmm
+    from openmm import app
+
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+
+    path, carrier, mapping, _ = dry_amber
+    create = app.AmberPrmtopFile.createSystem
+
+    def change_diagonal(self, *args, **kwargs):
+        system = create(self, *args, **kwargs)
+        (force,) = [
+            f for f in system.getForces() if isinstance(f, openmm.CustomNonbondedForce)
+        ]
+        table = force.getTabulatedFunction(1)
+        width, height, values = table.getFunctionParameters()
+        changed = np.array(values)
+        i = np.flatnonzero(changed.reshape(width, height).diagonal())[0]
+        changed[i * (width + 1)] *= 1 + 1e-10
+        table.setFunctionParameters(width, height, changed)
+        return system
+
+    monkeypatch.setattr(app.AmberPrmtopFile, "createSystem", change_diagonal)
+    with pytest.raises(
+        StructuralInconsistencyError, match="allowed precision"
+    ) as failure:
+        msm.third_party.openmm.amber.import_amber_model(carrier, path, mapping)
+    lj = failure.value.extra["amber_lj_rejection"]["lennard_jones"]
+    assert lj["representation"] == "tabulated"
+    assert lj["b"]["max_relative_error"] == pytest.approx(1e-10, rel=1e-4)
+
+
+def test_unavailable_openmm_amber_reader_evidence_is_rejected(dry_amber, monkeypatch):
+    from openmm import app
+
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+
+    path, carrier, mapping, _ = dry_amber
+    create = app.AmberPrmtopFile.createSystem
+
+    def drop_loader(self, *args, **kwargs):
+        system = create(self, *args, **kwargs)
+        del self._prmtop
+        return system
+
+    monkeypatch.setattr(app.AmberPrmtopFile, "createSystem", drop_loader)
+    with pytest.raises(StructuralInconsistencyError, match="Cannot verify") as failure:
+        msm.third_party.openmm.amber.import_amber_model(carrier, path, mapping)
+    assert isinstance(failure.value.__cause__, AttributeError)
+    assert (
+        failure.value.extra["amber_lj_rejection"]["reason"]
+        == "unverifiable_coefficients"
+    )
 
 
 def test_received_parameters_and_file_backed_structure_order(dry_amber, tmp_path):
@@ -488,6 +639,9 @@ def test_amber_recorda_binds_files_maps_and_negative_outcome(dry_amber, tmp_path
     ]["outputs"]["amber_import"]
     assert facts["atom_map_sha256"] == parent["report"]["atom_map_sha256"]
     assert facts["effective"]["surface_model"] == "ACE"
+    assert facts["lennard_jones"] == parent["report"]["lennard_jones"]
+    assert facts["lennard_jones"]["representation"] == "tabulated"
+    assert facts["lennard_jones"]["n_inert_1012_pairs"] == 1
     assert "gb_radius_nm" not in facts["effective"]
     parameters.atoms[0].charge += 0.2
     other = tmp_path / "changed.prmtop"

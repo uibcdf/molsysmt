@@ -20,7 +20,46 @@ from molsysmt._recorda import (
 _CALLER = "molsysmt.molecular_mechanics.import_amber_model"
 
 
-@recorded_call(_CALLER, "molecular_mechanics")
+def _rejection(error):
+    if isinstance(error, StructuralInconsistencyError):
+        return error.extra.get("amber_lj_rejection")
+
+
+def _verify_lj(reader, forces, n_atoms, digest):
+    from molsysmt.form.file_prmtop._lj import within_precision
+
+    from ._amber_lj import check_lj
+
+    try:
+        report = check_lj(reader, forces, n_atoms)
+    except (
+        AttributeError,
+        IndexError,
+        KeyError,
+        TypeError,
+        ValueError,
+        ArithmeticError,
+    ) as cause:
+        error = StructuralInconsistencyError(
+            "Cannot verify OpenMM's AMBER 12–6 coefficients.", caller=_CALLER
+        )
+        error.extra["amber_lj_rejection"] = dict(
+            reason="unverifiable_coefficients", topology_sha256=digest
+        )
+        raise error from cause
+    if not within_precision(report):
+        error = StructuralInconsistencyError(
+            "OpenMM changed AMBER 12–6 coefficients beyond the allowed precision.",
+            caller=_CALLER,
+        )
+        error.extra["amber_lj_rejection"] = dict(
+            reason="changed_coefficients", topology_sha256=digest, lennard_jones=report
+        )
+        raise error
+    return report
+
+
+@recorded_call(_CALLER, "molecular_mechanics", rejection=_rejection)
 @signal(tags=["api", "molecular_mechanics"])
 @arg_digest()
 @dep_digest("openmm")
@@ -57,8 +96,10 @@ def import_amber_model(
     dict or tuple
         The OpenMM ``system``, a detached bidirectional ``atom_map``, the
         absolute ``source_filename`` and a ``report`` with source identity,
-        scope, force groups and effective settings. GB particle parameters use elementary charge, nm and
-        dimensionless screening factors. The ACE coefficient is in
+        scope, force groups, effective settings and a ``lennard_jones`` comparison
+        of the ordinary AMBER 12–6 coefficients. GB particle parameters use
+        elementary charge, nm and dimensionless screening factors. The
+        ACE coefficient is in
         kJ/(mol nm²) and inverse screening length is in nm⁻¹.
         With return_recorda, also return the operation view.
 
@@ -67,14 +108,19 @@ def import_amber_model(
     ArgumentError
         If the input is outside the supported file or map contract.
     StructuralInconsistencyError
-        If mapped identity, bonds, state assignment or compiled settings disagree.
+        If mapped identity, bonds, state assignment or compiled settings disagree,
+        or preservation of the ordinary 12–6 pairs cannot be verified.
 
     Notes
     -----
     The profile uses NoCutoff, dielectric constants 1.0 and 78.5, zero
     inverse screening length, unconstrained bonds and no center-of-mass
-    remover. It preserves input parameters and assigns one force group per
-    OpenMM force. Each imported model reports its effective parameters.
+    remover. It assigns one force group per OpenMM force and reports
+    the effective parameters.
+    The comparison allows AMBER writing precision for mixed pairs and
+    numerical roundoff for explicit tables. It records maximum relative
+    errors and the most limiting one-based AMBER type pair for A and B.
+    It does not qualify scaled 1–4 or additional inverse-fourth-power terms.
     Establishing inheritance between independently supplied files requires
     a separate comparison.
 
@@ -226,6 +272,7 @@ def import_amber_model(
         raise StructuralInconsistencyError(
             "OpenMM did not compile the expected OBC2/ACE model.", caller=_CALLER
         )
+    lj = _verify_lj(reader, nonbonded, len(output_to_source), topology_sha256)
     gb = implicit[0]
     coefficient = gb.getSurfaceAreaEnergy().value_in_unit(
         unit.kilojoule_per_mole / unit.nanometers**2
@@ -264,6 +311,7 @@ def import_amber_model(
     report = {
         "schema": "molsysmt.amber_obc2_ace_model@1",
         "topology_sha256": topology_sha256,
+        "lennard_jones": lj,
         "system_sha256": system_sha256(model),
         "atom_map_sha256": map_sha256(mapping),
         "carrier_sha256": carrier_sha256(atom_ids, names, elements, graph),

@@ -15,6 +15,14 @@ def mix(first, second, rule="lorentz-berthelot"):
     return q1 * q2, sigma, np.sqrt(e1) * np.sqrt(e2)
 
 
+def lorentz_berthelot_coefficients(first, second):
+    """Return A and B for two (sigma, epsilon) pairs in consistent units."""
+    _, sigma, epsilon = mix((0, *first), (0, *second))
+    sigma6 = sigma**6
+    b = 4 * epsilon * sigma6
+    return b * sigma6, b
+
+
 def lorentz_berthelot_parameters(a, b):
     """Recover type parameters only if mixing reproduces every A/r^12 - B/r^6 pair."""
     aa, bb = np.diag(a), np.diag(b)
@@ -27,11 +35,12 @@ def lorentz_berthelot_parameters(a, b):
         sigma6 = aa[active] / bb[active]
         sigma[active] = sigma6 ** (1 / 6)
         epsilon[active] = 0.25 * bb[active] / sigma6
-        _, s, e = mix((0, sigma[:, None], epsilon[:, None]), (0, sigma, epsilon))
-        s6 = s**6
+        mixed_a, mixed_b = lorentz_berthelot_coefficients(
+            (sigma[:, None], epsilon[:, None]), (sigma, epsilon)
+        )
         # Allow roundoff from the sixth root and re-expansion, never a nonzero
         # term in place of an exact zero. Check cross terms as well as diagonals.
-        for actual, expected in ((4 * e * s6, b), (4 * e * s6 * s6, a)):
+        for actual, expected in ((mixed_b, b), (mixed_a, a)):
             if not np.allclose(actual, expected, rtol=64 * np.finfo(float).eps, atol=0):
                 raise ValueError(
                     "The 12-6 table does not follow Lorentz-Berthelot mixing."

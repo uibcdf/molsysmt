@@ -34,6 +34,13 @@ def test_file_and_live_assignments_have_separate_identities(dry_pentalanine):
     assert report["n_harmonic_angles"] == len(parm.angles)
     assert report["n_periodic_torsions"] == 184
     assert report["n_exceptions"] == 310
+    lj = report["lennard_jones"]
+    assert (lj["n_types"], lj["n_populated_types"]) == (9, 7)
+    assert (lj["n_type_pairs"], lj["n_zero_pairs"], lj["n_inert_1012_pairs"]) == (
+        45,
+        9,
+        1,
+    )
     assert report["n_distance_constraints"] == report["n_virtual_sites"] == 0
     assert {"atom_ff_type", "formal_charge", "implicit_solvent"} <= set(
         report["omitted_fields"]

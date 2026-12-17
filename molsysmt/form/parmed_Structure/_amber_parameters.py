@@ -34,9 +34,10 @@ _REVIEWED_FLAGS = frozenset(
 class UnsupportedAmberTerm(ValueError):
     """Identify a rejected term family without recording raw provider data."""
 
-    def __init__(self, family, message):
+    def __init__(self, family, message, **facts):
         super().__init__(message)
         self.family = family
+        self.facts = facts
 
 
 def _check_profile(parm):
@@ -84,8 +85,6 @@ def _check_profile(parm):
         or parm.combining_rule != "lorentz"
         or any(parm.parm_data.get("IPOL", ()))
         or "LENNARD_JONES_CCOEF" in parm.parm_data
-        or parm.has_1012()
-        or parm.has_NBFIX()
     ):
         raise UnsupportedAmberTerm(
             "nonbonded",
@@ -248,12 +247,45 @@ def _exceptions(parm, bonds):
     )
 
 
+def check_amber_lj(parm):
+    """Check the stored type table separately from effective live atom edits."""
+    from molsysmt.form.file_prmtop._lj import check_mixing, read_table
+
+    types, a, b, counts = read_table(
+        parm.parm_data, parm.ptr("NTYPES"), len(parm.atoms), parm.ptr("NPHB")
+    )
+    radii = np.asarray(parm.LJ_radius, dtype=float)
+    depths = np.asarray(parm.LJ_depth, dtype=float)
+    check = check_mixing(
+        a,
+        b,
+        radii * 2 ** (-1 / 6) * 2,
+        depths,
+        parm.formats["LENNARD_JONES_ACOEF"].format,
+        parm.formats["LENNARD_JONES_BCOEF"].format,
+    )
+    edits = sum(
+        atom.rmin != radii[t] or atom.epsilon != depths[t]
+        for atom, t in zip(parm.atoms, types, strict=True)
+    )
+    return dict(**counts, n_atoms_differing_from_types=int(edits), **check)
+
+
 @dep_digest("parmed")
 def read_amber_particle_block(parm, reference, chemical_state, *, match_terminal_caps):
     """Normalize one complete potential against the selected native state."""
+    from molsysmt.form.file_prmtop._lj import within_precision
+
     from ._amber_axis import reference_axis
 
     _check_profile(parm)
+    lj = check_amber_lj(parm)
+    if not within_precision(lj):
+        raise UnsupportedAmberTerm(
+            "nonbonded",
+            "Require AMBER 12–6 coefficients without pair overrides beyond writing precision.",
+            lennard_jones=lj,
+        )
     charges = assigned_partial_charges(parm)
     if None in charges:
         raise ValueError("Missing AMBER charge assignment.")
@@ -311,4 +343,8 @@ def read_amber_particle_block(parm, reference, chemical_state, *, match_terminal
     block = _particle_parameters.normalize(
         table, len(parm.atoms), "molsysmt.third_party.parmed.get_particle_parameters"
     )
-    return block, translations, checked_charges
+    return (
+        block,
+        translations,
+        dict(n_formal_charges_checked=checked_charges, lennard_jones=lj),
+    )

@@ -379,6 +379,12 @@ molsys = msm.permute_atoms(molsys, list(reversed(range(62))))
 )
 assert report["n_mapped_atoms"] == 62
 assert report["n_label_translations"] == 7
+lj = report["lennard_jones"]
+assert (lj["n_types"], lj["n_populated_types"]) == (9, 7)
+assert (lj["n_type_pairs"], lj["n_zero_pairs"]) == (45, 9)
+assert lj["n_atoms_differing_from_types"] == 0
+for key in ("a", "b"):
+    print(key, lj[key]["max_relative_error"], lj[key]["amber_type_ids"])
 assert molsys.molecular_mechanics.n_particles is None
 for row in report["label_translations"]:
     print(row["group_index"], row["amber_name"], row["native_name"])
@@ -393,7 +399,13 @@ assert xyz.shape == (1, 62, 3)
 You should see three methyl hydrogen translations on each cap and one
 methyl carbon translation on NME. The coordinate quantity now follows
 particle order in nm. Recorda supplies a summary. The report lists all
-seven translations. See the {ref}`ParmEd profile <Tutorial_ParmEd_particle_transfer>`
+seven translations.
+
+Removing the water left two unused Lennard-Jones types. All 45 type
+pairs were checked, including the nine zero pairs. The maximum relative
+errors are about 4.74 × 10⁻⁹ for A and 5.66 × 10⁻⁹ for B. The displayed
+AMBER type numbers identify the pairs closest to their individual
+rounding limits. See the {ref}`ParmEd profile <Tutorial_ParmEd_particle_transfer>`
 for the checks to make before reuse.
 
 You can stop here. To save the working parameters on the same chemical

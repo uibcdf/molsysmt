@@ -3,10 +3,11 @@
 import numpy as np
 
 
-def read_coefficients(force, axis, exception_pairs):
+def read_coefficients(force, axis, exception_pairs, *, include_c=False):
     """Read the two raw tables. The caller owns their energy expression and units."""
     from openmm import Discrete2DFunction
 
+    names = {"acoef", "bcoef", "ccoef"} if include_c else {"acoef", "bcoef"}
     n = len(axis)
     if (
         force.getNumParticles() != n
@@ -15,11 +16,11 @@ def read_coefficients(force, axis, exception_pairs):
         or force.getNumGlobalParameters()
         or force.getNumComputedValues()
         or force.getNumInteractionGroups()
-        or force.getNumTabulatedFunctions() != 2
+        or force.getNumTabulatedFunctions() != len(names)
         or force.getNumExclusions() != len(exception_pairs)
     ):
         raise ValueError(
-            "Expected one type per particle and two 12-6 coefficient tables."
+            "Expected one type per particle and the expected coefficient tables."
         )
     excluded = set()
     for i in range(force.getNumExclusions()):
@@ -33,7 +34,7 @@ def read_coefficients(force, axis, exception_pairs):
         )
 
     tables = {}
-    for index in range(2):
+    for index in range(len(names)):
         name = force.getTabulatedFunctionName(index)
         function = force.getTabulatedFunction(index)
         if type(function) is not Discrete2DFunction:
@@ -45,11 +46,8 @@ def read_coefficients(force, axis, exception_pairs):
         if not np.isfinite(matrix).all() or not np.array_equal(matrix, matrix.T):
             raise ValueError("Expected finite, symmetric 12-6 coefficients.")
         tables[name] = matrix
-    if (
-        tables.keys() != {"acoef", "bcoef"}
-        or tables["acoef"].shape != tables["bcoef"].shape
-    ):
-        raise ValueError("The acoef and bcoef tables must share the same type axis.")
+    if tables.keys() != names or len({table.shape for table in tables.values()}) != 1:
+        raise ValueError("The coefficient tables must share the same type axis.")
 
     types = np.empty(n, dtype=np.int64)
     for i in range(n):
