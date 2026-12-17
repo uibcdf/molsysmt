@@ -166,8 +166,14 @@ import molsysmt
 import molsysviewer_molsysmt
 assert 'molsysviewer' not in sys.modules
 import molsysviewer as msv
+api = 'molsysviewer_molsysmt._api'
+assert msv.addons.get('molsysmt').panels
+assert api not in sys.modules, 'Discovery imported the expert API'
 with msv.demo['dialanine'] as view:
+    assert api not in sys.modules, 'Opening a view imported the expert API'
     tools = view.addons.molsysmt
+    assert api in sys.modules
+    assert view.addons.molsysmt is tools
     assert tools.basic.get(n_atoms=True) == molsysmt.get(view.molsys, n_atoms=True)
     print(json.dumps({'addon': 'molsysmt', 'n_atoms': tools.basic.get(n_atoms=True)}))
 """

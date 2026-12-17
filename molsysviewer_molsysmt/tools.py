@@ -4,6 +4,13 @@ from argdigest import arg_digest
 from smonitor import signal
 
 
+def _create_tools(view):
+    """Import the expert API when a view first requests its tools."""
+    from ._api import _MolSysMTTools
+
+    return _MolSysMTTools(view)
+
+
 @signal(tags=["addon"])
 @arg_digest(config="molsysviewer_molsysmt._argdigest")
 def get_addon(*, skip_digestion=False):
@@ -28,7 +35,6 @@ def get_addon(*, skip_digestion=False):
 
     from molsysmt import __version__
 
-    from ._api import _MolSysMTTools
     from ._module_panels import MODULE_PANELS
 
     if not isinstance(getattr(MolSysView, "closed", None), property):
@@ -41,7 +47,7 @@ def get_addon(*, skip_digestion=False):
         package="molsysmt",
         version=__version__,
         description="MolSysMT scientific tools bound to this view's molecular system.",
-        state_factory=_MolSysMTTools,
+        state_factory=_create_tools,
         workspaces=(
             AddonWorkspaceSpec(
                 id="molsysmt",
