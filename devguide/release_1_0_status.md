@@ -124,8 +124,11 @@ imports from files with modified 12–6 coefficients. The [precision
 check](development_plan_0_24_0.md#checking-amber-pair-precision) detects
 pair changes that the two external readers can silently reduce to
 ordinary mixing. This covers the ParmEd transfer and the mapped dry
-OpenMM OBC2/ACE import. Periodic models remain unqualified. General ParmEd
-transfer and independent engine qualification remain open.
+OpenMM OBC2/ACE import. Periodic models remain unqualified. The
+[internal export experiment](development_plan_0_24_0.md#testing-native-transfer-to-parmed)
+preserves the tested potentials in detached ParmEd structures. Recreating
+an AmberParm in the control required original type definitions. Public
+export, prmtop writing and independent engine qualification remain open.
 
 The [AceAlaNme transfer](development_plan_0_24_0.md#transferring-the-acealanme-potential)
 now covers the complete NoCutoff potential with and without HBonds.

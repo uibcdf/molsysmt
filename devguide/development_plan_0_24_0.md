@@ -11,10 +11,13 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 
 Continue on Forgejo `MolI/molsysmt` from `main` after the
 [16 December handoff](#resume-on-16-december-2026). Start with
+[testing native transfer to ParmEd](#testing-native-transfer-to-parmed),
 [checking AMBER pair precision](#checking-amber-pair-precision) and
 [work to resume](#work-to-resume) for
 [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
-The next experiment concerns losses in native to ParmEd transfer.
+Next, exercise the existing AMBER checks through the periodic solvation
+path. Keep the ParmEd export experiment private until a public operation
+can distinguish the supplied potential from the original type definitions.
 See also [the GROMACS feasibility assessment](#evaluating-gromacs-as-a-second-engine).
 The published source tag remains `0.24.0`. No release is scheduled.
 
@@ -497,11 +500,18 @@ validation or the deferred platform matrix.
    ff14SB example. The [explicit reader](#importing-amber-particles-with-parmed)
    covers files and live coefficients with optional storage and Recorda.
    The [AMBER precision checks](#checking-amber-pair-precision) cover
-   ordinary mixing and explicit 12–6 tables. Next, inventory which native
-   terms survive ParmEd export. Test reordered atoms, exceptions, inactive
-   types and zero-amplitude torsions before choosing a public route. Keep
-   force-field assignment and execution separate. Check the periodic AMBER
-   compiler independently before extending the dry import guarantee.
+   ordinary mixing and explicit 12–6 tables. The [ParmEd export
+   experiment](#testing-native-transfer-to-parmed) tests reordered atoms,
+   inactive types and zero-amplitude torsions. The [periodic solvation
+   path](../molsysmt/third_party/openmm/amber/_amber_solvation.py)
+   reimports the dry model and [compares the solute forces](../molsysmt/third_party/openmm/amber/_amber_explicit.py)
+   before adding solvent. Exercise the small-override rejection and the
+   unsupported explicit table through that path before adding any new
+   check. Before exposing ParmEd export, decide how to bind
+   the chosen chemical state, the particle table and the source of atom
+   type definitions. Prefer an explicit provider operation with Recorda
+   evidence for the graph, map, effective parameters and omissions.
+   Keep force-field assignment and execution separate.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -1146,6 +1156,87 @@ nonbonded heavy-atom distance changed from 0.155 to 0.167 nm. This
 sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
+
+### Testing native transfer to ParmEd
+
+**Internal experiment at [`86a736127`](https://git.uibcdf.org/MolI/molsysmt/src/commit/86a73612754f8032fa2311e8dba0d82555385e38).** The [builder](../molsysmt/form/parmed_Structure/_parameterized_structure.py)
+takes an explicit canonical particle block, a MolSys inventory and one
+chemical state. It reuses the structural exporter and returns a detached
+`parmed.Structure` in **atom order**. It leaves coordinates, cell,
+execution settings, saved sets and any independent atom force-field
+columns outside the transfer. It never assigns atom types from the
+numerical parameters. No public converter, signature or Recorda boundary
+changed. Keep the original parameter source for future AMBER output.
+
+**Representable subset.** Require the structural export's canonical
+labels, contiguous groups, numeric bond orders and explicitly covalent
+bonds. An ordinary native peptide can have edges alone. The test fixture
+declares the known carbonyls of specific capped peptides with saturated
+side chains. The adapter makes no such inference. Require a bijection
+to massive particles, one stretch per chemical bond, connected angles,
+ordered proper and AMBER-style improper torsions and complete exception
+data with Lorentz–Berthelot mixing. Preserve zero well depths, repeated
+Fourier terms, signs and phases. Reject undeclared families, unknown
+torsion kinds, periodic bonded terms, virtual sites and constraints.
+The block alone cannot establish whether the parameters were intended
+for the current state. A saved set has a separate graph check.
+
+**ParmEd 4.3.1 observations.** The [pair controls](../tests/form/parmed_Structure/test_parameterized_structure.py)
+and [force controls](../tests/third_party/openmm/test_particle_transfer.py)
+exercise three distinct representation limits.
+
+1. `Structure.omm_nonbonded_force` first excludes graph neighbors and
+   then applies `adjusts`. In ACE–ALA–NME removing one such exception
+   and setting `nrexcl=1` left 97 exceptions. `Structure.copy(Structure)`
+   restored the default 3 and regenerated a 98th exception. Require an
+   explicit entry for every 1–2 and 1–3 pair. Test nonzero overrides too.
+2. Each adjustment uses a full pair Rmin and a multiplier on the two
+   current charges. Check recovery of the effective product. If either
+   charge is zero, a nonzero product is unrepresentable. A zero product
+   can use a zero multiplier but cannot identify the original scale.
+   Reassess this representation after changing charges.
+3. `AmberParm.from_structure` consumes active torsion endpoints in
+   `_add_missing_13_14` and clears the adjustments. In a diagnostic copy
+   of the first control, setting every `ignore_end` to true before that
+   conversion lost all 41 active pairs. On the first pose the energy
+   rose by 66.35477 kJ/mol and the largest Cartesian force difference
+   was 405.31718 kJ/(mol nm). Mark one matching proper row per active
+   pair beyond the first two graph shells. The chosen row can have zero
+   amplitude. Its original identity is absent from the native table.
+
+**Numerical check.** Compare the original LEaP assignment to the native
+transfer after H5MSM and typed dictionary storage, a ParmEd copy, and
+an in-memory AmberParm reconstructed after supplying the original atom
+type definitions from LEaP **in the test only**. Evaluate two poses per
+peptide with OpenMM Reference NoCutoff, no constraints or center-of-mass
+removal. The largest absolute differences across the three routes
+were 9.10e−13 kJ/mol and 3.46e−11 kJ/(mol nm). This checks the same
+evaluator on different representations. It does not establish a general
+prmtop writer, independent force engine or preservation of arbitrary
+overrides in AmberParm.
+
+| ACE and NME around | Atoms | Explicit exceptions | Active 1–4 pairs |
+| --- | ---: | ---: | ---: |
+| ALA | 22 | 98 | 41 |
+| LYS | 34 | 170 | 77 |
+| ALA GLY PRO | 43 | 222 | 101 |
+| SER THR | 37 | 179 | 81 |
+
+The bundled dry pentalanine case retained 310 exceptions, 184 torsion
+rows and 52 zero-amplitude 1–4 carriers. A separate process constructed
+it with OpenMM, SimTK and OpenFF blocked. Compare a second edited model
+with a direct native compilation after changing a stretch, an angle, a
+signed torsion and a 1–2 pair override. Test unsupported cases separately.
+
+**Replay.** Repeat the [AMBER pair selection](#checking-amber-pair-precision)
+at this revision and include
+`tests/form/molsysmt_MolSys/test_to_parmed_Structure.py` in the same
+invocation. The existing directory selection includes the new tests.
+At `86a736127` all 953 tests passed locally in 192 s. The 158 warnings
+covered OBC2 settings (100), unused stored parameters (53), close
+contacts (4) and dropped atom columns (1). The ParmEd cookbook,
+focused Sphinx checks, course and API validators passed. The full
+platform matrix is pending.
 
 ### Checking AMBER pair precision
 

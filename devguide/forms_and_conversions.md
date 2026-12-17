@@ -1986,6 +1986,24 @@ controls](development_plan_0_24_0.md#mapping-amber-particles-to-a-chemical-state
 exercise the two directions. The public ParmEd Structure and prmtop
 conversions retain their existing scope.
 
+### Testing a native potential in ParmEd
+
+The [internal experiment](development_plan_0_24_0.md#testing-native-transfer-to-parmed)
+reuses the existing structural exporter with a selected state. The
+native atom axis defines the returned Structure. Use the forward map
+for particle properties and the inverse correspondence for all terms.
+The explicit block supplies the complete potential independently of
+any atom force-field labels on the carrier. Preserve chemistry and
+the existing restrictions on unknown orders. Do not generate a single
+bond simply because a harmonic stretch exists.
+
+An explicit pair in ParmEd is an adjustment with a charge multiplier.
+Check the default graph exclusions and verify the effective charge
+product. Preserve one suitable proper torsion for each active 1–4
+endpoint pair when available. Keep the original prmtop if exact AMBER
+type definitions, scaling divisors or carrier identities are needed.
+Ordinary conversion still refuses a loaded particle table.
+
 ### Transferring an OpenMM potential
 
 The experimental [OpenMM operations](../docs/content/user/tools/third_party/openmm/index.md#transferring-a-complete-potential)
