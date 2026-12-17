@@ -109,7 +109,10 @@ def get_non_bonded_potential_energy(
     loop over a structure axis. Context/Simulation inputs use current positions,
     box and global parameters. Each subset retains the offsets on its particles
     and on exceptions with both endpoints in that subset. Synchronize edits
-    to the System with the Context before calling.
+    to the System with the Context before calling. After direct position
+    edits, call context.computeVirtualSites() to refresh dependent sites.
+    For newly constructed contexts this happens before the subset evaluation,
+    without applying distance constraints.
 
     Recorda identifies the unmasked System, live state, particle selections
     and energy in kJ/mol. Keep the source model, coordinates, selections
@@ -180,7 +183,9 @@ def get_non_bonded_potential_energy(
 
             context = construct_context(molecular_system, platform=platform)
 
-        values = masked_energy(context, partitions_1, partitions_2, caller=__name__)
+        values = masked_energy(
+            context, partitions_1, partitions_2, caller=__name__, form=form_in
+        )
         if partitions_2 is not None and not (nested_1 or nested_2):
             values = values[0, 0]
         if captures_outputs():

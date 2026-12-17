@@ -10,9 +10,10 @@ from molsysmt._recorda import captures_outputs, record_execution
 from ._energy_decomposition import context_from_snapshot
 from ._non_bonded import exception_parameters, force_summary, particle_table
 from ._system_identity import state_facts
+from ._system_inspection import includes_live_context
 
 
-def _record_model(context, system, index, force, snapshot):
+def _record_model(context, system, index, force, snapshot, supplied):
     """Identify the unmasked model and the State copied into the evaluation."""
     names = (
         force.getGlobalParameterName(i) for i in range(force.getNumGlobalParameters())
@@ -20,6 +21,7 @@ def _record_model(context, system, index, force, snapshot):
     record_execution(
         "non_bonded_model",
         **state_facts(context, snapshot, parameter_names=names),
+        virtual_site_policy="as_supplied" if supplied else "recompute",
         n_other_forces=system.getNumForces() - 1,
         **force_summary(system, index, force),
         n_particle_offsets=force.getNumParticleParameterOffsets(),
@@ -27,7 +29,7 @@ def _record_model(context, system, index, force, snapshot):
     )
 
 
-def _working_context(context, caller):
+def _working_context(context, caller, form):
     from openmm import NonbondedForce
 
     from molsysmt import copy
@@ -42,9 +44,12 @@ def _working_context(context, caller):
             caller=caller,
         )
     force = forces[standard[0]]
+    supplied = includes_live_context(form)
+    if not supplied:
+        context.computeVirtualSites()
     snapshot = context.getState(getPositions=True, getParameters=True)
     if captures_outputs():
-        _record_model(context, system, standard[0], force, snapshot)
+        _record_model(context, system, standard[0], force, snapshot, supplied)
     for other in forces:
         other.setForceGroup(1)
     force.setForceGroup(0)
@@ -62,11 +67,11 @@ def _offsets(count, read):
     return by_target
 
 
-def masked_energy(context, rows, columns, *, caller):
+def masked_energy(context, rows, columns, *, caller, form):
     """Evaluate E(A), or E(A union B) - E(A) - E(B), in kJ/mol."""
     from openmm import unit
 
-    evaluation, force = _working_context(context, caller)
+    evaluation, force = _working_context(context, caller, form)
     particles = particle_table(force, caller)
     particle_offsets = _offsets(
         force.getNumParticleParameterOffsets(), force.getParticleParameterOffset

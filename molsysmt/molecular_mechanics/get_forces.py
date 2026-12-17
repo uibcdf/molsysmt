@@ -106,6 +106,10 @@ def get_forces(
     - Forces are OpenMM's raw potential gradients, not constraint reaction
       forces, impulses or accelerations. Reading does not apply constraints,
       advance time, repair chemistry, add particles or optimize coordinates.
+    - Private evaluations recompute virtual sites after each coordinate
+      assignment. A live Context or Simulation supplies its current positions.
+      After direct edits, call context.computeVirtualSites() before querying.
+      Parent forces already include the contributions of dependent sites.
     - A stored force-field name is a model request, not a preparameterized
       System. Construction uses the existing forcefield, water_model,
       implicit_solvent, constraints, non_bonded_method, switch_distance,

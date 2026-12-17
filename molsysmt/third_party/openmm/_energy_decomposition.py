@@ -12,6 +12,7 @@ from molsysmt._private.smonitor import (
 from molsysmt._recorda import captures_outputs, record_execution
 
 from ._system_identity import state_facts
+from ._system_inspection import includes_live_context
 
 _CALLER = "molsysmt.molecular_mechanics.get_potential_energy"
 
@@ -83,8 +84,7 @@ def potential_energy(context, *, form, selected, decomposition, force_groups):
     """Evaluate one requested group mask or a verified per-force breakdown."""
     import openmm
 
-    forms = [form] if isinstance(form, str) else form
-    supplied = bool({"openmm.Context", "openmm.Simulation"}.intersection(forms))
+    supplied = includes_live_context(form)
     isolate = False
     if decomposition:
         forces = context.getSystem().getForces()
@@ -99,6 +99,8 @@ def potential_energy(context, *, form, selected, decomposition, force_groups):
                 caller=_CALLER,
             )
 
+    if not supplied:
+        context.computeVirtualSites()
     capture = captures_outputs()
     snapshot = context.getState(
         getEnergy=True,
@@ -123,6 +125,7 @@ def potential_energy(context, *, form, selected, decomposition, force_groups):
             **state_facts(context, snapshot),
             context_source=form if isinstance(form, str) and supplied else "converted",
             parameter_synchronization="unverified" if supplied else "constructed",
+            virtual_site_policy="as_supplied" if supplied else "recompute",
             scope="selected_subsystem" if selected else "complete_model",
             force_groups=None if force_groups is None else sorted(force_groups),
             status="evaluated" if isfinite(value) else "nonfinite",

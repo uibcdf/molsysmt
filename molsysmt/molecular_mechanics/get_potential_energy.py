@@ -101,6 +101,11 @@ def get_potential_energy(
     the same force appear under one key. Models constructed for the calculation
     can use a separate evaluation Context when their groups overlap.
 
+    Private evaluations recompute virtual site positions from the supplied
+    parents without applying distance constraints. After changing positions
+    directly on a live Context, call context.computeVirtualSites() to update
+    the sites before measuring the energy.
+
     Explicit force-group queries use the initialized Context directly.
     For live inputs, a recorded System digest describes the exposed model.
     Only edits synchronized with the Context affect its measured energy.

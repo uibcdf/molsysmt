@@ -1,6 +1,12 @@
 """Inspect OpenMM models without constructing a Context or reading a State."""
 
 
+def includes_live_context(form):
+    """Identify caller-owned engine states, including components of a composite."""
+    forms = [form] if isinstance(form, str) else form
+    return bool({"openmm.Context", "openmm.Simulation"}.intersection(forms))
+
+
 def live_context(source, form):
     """Resolve only a direct input. A composite still requires conversion."""
     if form == "openmm.Context":

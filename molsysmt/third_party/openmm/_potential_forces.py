@@ -23,6 +23,7 @@ def live_forces(context, atoms, magnitude, form):
             "force_model",
             **state_facts(context, state),
             context_source=form,
+            virtual_site_policy="as_supplied",
             n_states_evaluated=1,
             parameter_synchronization="unverified",
         )
@@ -59,8 +60,12 @@ class _ForceReducer(Reducer):
         )
         self.offset = 0
         self.capture = captures_outputs()
+        self.evaluated = None
         if self.capture:
             self.positions = sha256()
+            system = self.context.getSystem()
+            if any(system.isVirtualSite(i) for i in range(self.n_atoms)):
+                self.evaluated = sha256()
             self.boxes = sha256()
 
     def consume(self, chunk):
@@ -86,10 +91,18 @@ class _ForceReducer(Reducer):
             if self.periodic and boxes is not None:
                 self.context.setPeriodicBoxVectors(*(boxes[index] * unit.nanometer))
             self.context.setPositions(xyz * unit.nanometer)
-            state = self.context.getState(getForces=True)
+            self.context.computeVirtualSites()
+            state = self.context.getState(
+                getForces=True, getPositions=self.evaluated is not None
+            )
             self.output[self.offset] = _read(state, self.atoms, self.magnitude)
             if self.capture:
                 self.positions.update(np.ascontiguousarray(xyz, dtype="<f8"))
+                if self.evaluated is not None:
+                    actual = state.getPositions(asNumpy=True).value_in_unit(
+                        unit.nanometer
+                    )
+                    self.evaluated.update(np.ascontiguousarray(actual, dtype="<f8"))
                 if self.periodic:
                     box = state.getPeriodicBoxVectors(asNumpy=True).value_in_unit(
                         unit.nanometer
@@ -108,6 +121,10 @@ class _ForceReducer(Reducer):
                 "force_model",
                 **context_facts(self.context, self.context.getParameters()),
                 context_source="converted",
+                virtual_site_policy="recompute",
+                evaluated_coordinates_nm_sha256=self.evaluated.hexdigest()
+                if self.evaluated is not None
+                else None,
                 n_states_evaluated=self.offset,
                 coordinates_nm_sha256=self.positions.hexdigest(),
                 boxes_nm_sha256=self.boxes.hexdigest() if self.periodic else None,
