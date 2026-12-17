@@ -33,6 +33,11 @@ retain the shapes below; other series use numeric arrays or metadata lists:
 
 ---
 
+For trajectories from the {ref}`OpenMM H5MSM reporter <Tutorial_OpenMM_H5MSMReporter>`,
+the temperature and energy series refer to the entire simulation even when
+only a subset of coordinates was saved. Instantaneous temperatures can
+fluctuate around a thermostat target.
+
 Occupancy and B-factor queries return `None` for an absent field. In a present
 array, NaN marks an unmeasured atom and a numeric zero remains a value. Both
 axes are preserved through H5MSM queries and round trips. B-factor values carry

@@ -1,9 +1,23 @@
+from math import isfinite
+
+from molsysmt._private.smonitor import StructuralInconsistencyError
 from molsysmt._private.variables import is_all
 from molsysmt.basic import get, select
 
 
 class H5MSMReporter(object):
-    """OpenMM reporter that writes trajectories to h5msm files."""
+    """Writing an OpenMM trajectory incrementally to an H5MSM 0.4 file.
+
+    Supply the planned number of steps and the reporting interval. By default
+    the initial state is included. Set ``constantBox=False`` for a variable box.
+    Atom selection limits the saved topology, coordinates and velocities.
+    Energies and instantaneous temperature describe the entire simulated system.
+
+    With ``temperature=True``, store kinetic energy in kJ/mol and temperature
+    in kelvin at each report. Use the integrator's system temperature when available.
+    Otherwise derive temperature from kinetic energy and the system's kinetic
+    degrees of freedom. This requires a positive count.
+    """
 
     def __init__(
         self,
@@ -56,7 +70,6 @@ class H5MSMReporter(object):
         self._constant_report_interval = constantReportInterval
         self._constant_step_size = constantStepSize
         self._constant_box = constantBox
-        self._temperature_from_kinetic_energy = is_all(selection)
 
         self._report_interval = reportInterval
         self._step_size = None
@@ -107,7 +120,6 @@ class H5MSMReporter(object):
 
     def _initialize(self, simulation):
 
-        import openmm as mm
         from openmm import unit
 
         system = simulation.system
@@ -138,21 +150,27 @@ class H5MSMReporter(object):
                 self._selection_is_all = True
                 self._n_atoms = get(topology, element="system", n_atoms=True)
 
-        frclist = system.getForces()
-
         if self._temperature:
-            dof = 0
-            for i in range(system.getNumParticles()):
-                if system.getParticleMass(i) > 0.0 * unit.dalton:
-                    dof += 3
-            dof -= system.getNumConstraints()
-            if any(isinstance(frc, mm.CMMotionRemover) for frc in frclist):
-                dof -= 3
-            self._structures_sd.attrs["n_degrees_of_freedom"] = dof
+            self._compute_temperature = getattr(
+                simulation.context.getIntegrator(), "computeSystemTemperature", None
+            )
+            metadata = self._structures_sd.attrs
+            metadata["temperature_scope"] = "system"
+            if self._compute_temperature is None:
+                from molsysmt.molecular_mechanics import get_degrees_of_freedom
 
-            if self._temperature_from_kinetic_energy:
-                self._structures_sd.attrs["temperature_from_kinetic_energy"] = True
-                self._temperature = False
+                self._dof = get_degrees_of_freedom(
+                    simulation.context, definition="kinetic_temperature"
+                )
+                if self._dof <= 0:
+                    raise StructuralInconsistencyError(
+                        reason="Kinetic temperature requires positive degrees of freedom.",
+                        caller="molsysmt.third_party.openmm.reporters.H5MSMReporter",
+                    )
+                metadata["n_degrees_of_freedom"] = self._dof
+                metadata["temperature_method"] = "kinetic_energy"
+            else:
+                metadata["temperature_method"] = "computeSystemTemperature"
 
         if self._box:
             if self._constant_box:
@@ -179,13 +197,13 @@ class H5MSMReporter(object):
             if self._constant_report_interval:
                 self._structures_sd["id"].resize((1,))
             else:
-                self._structures_sd["id"].resize((self._n_structures))
+                self._structures_sd["id"].resize((self._n_structures,))
 
             if self._time:
                 if self._constant_report_interval and self._constant_step_size:
                     self._structures_sd["time"].resize((1,))
                 else:
-                    self._structures_sd["time"].resize((self._n_structures))
+                    self._structures_sd["time"].resize((self._n_structures,))
 
             if self._box:
                 if self._constant_box:
@@ -242,9 +260,28 @@ class H5MSMReporter(object):
             self._needs_energy,
         )
 
+    def _temperature_kelvin(self, kinetic_energy):
+        from openmm import unit
+
+        if self._compute_temperature is None:
+            temperature = 2 * kinetic_energy / (self._dof * unit.MOLAR_GAS_CONSTANT_R)
+        else:
+            temperature = self._compute_temperature()
+        kelvin = temperature.value_in_unit(unit.kelvin)
+        if not isfinite(kelvin):
+            raise StructuralInconsistencyError(
+                reason="OpenMM returned a non-finite system temperature.",
+                caller="molsysmt.third_party.openmm.reporters.H5MSMReporter",
+            )
+        return kelvin
+
     def report(self, simulation, state):
+        from openmm import unit
 
         index = self._n_structures_reported
+        kinetic_energy = state.getKineticEnergy() if self._kinetic_energy else None
+        if self._temperature:
+            kelvin = self._temperature_kelvin(kinetic_energy)
 
         if self._id:
             self._structures_sd["id"][index] = simulation.currentStep
@@ -285,13 +322,16 @@ class H5MSMReporter(object):
 
         if self._potential_energy:
             self._structures_sd["potential_energy"][index] = (
-                state.getPotentialEnergy()._value
+                state.getPotentialEnergy().value_in_unit(unit.kilojoules_per_mole)
             )
 
         if self._kinetic_energy:
-            self._structures_sd["kinetic_energy"][index] = (
-                state.getKineticEnergy()._value
+            self._structures_sd["kinetic_energy"][index] = kinetic_energy.value_in_unit(
+                unit.kilojoules_per_mole
             )
+
+        if self._temperature:
+            self._structures_sd["temperature"][index] = kelvin
 
         self._n_structures_reported += 1
         self._structures_sd.attrs["n_structures_written"] = self._n_structures_reported
@@ -300,8 +340,14 @@ class H5MSMReporter(object):
             if (self._steps - simulation.currentStep) < self._report_interval:
                 self.close()
 
-        pass
-
     def close(self):
-
-        return self._file_handler.close()
+        """Closing the trajectory and discarding any unwritten preallocated rows."""
+        try:
+            written = self._n_structures_reported
+            if self._structures_sd and written < self._n_structures:
+                for dataset in self._structures_sd.values():
+                    if dataset.shape[0] > written:
+                        dataset.resize(written, axis=0)
+                self._structures_sd.attrs["n_structures"] = written
+        finally:
+            self._file_handler.close()

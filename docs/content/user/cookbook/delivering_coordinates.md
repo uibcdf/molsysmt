@@ -69,6 +69,17 @@ choose an explicit index only with independent evidence. The default selects
 the reference state. OpenMM Modeller uses the same chemistry rule and retains
 only the first selected pose.
 
+## Saving an OpenMM trajectory
+
+Attach the {ref}`H5MSM reporter <Tutorial_OpenMM_H5MSMReporter>` to your
+OpenMM Simulation. Starting from step zero, `reportInterval=10, steps=20`
+includes steps 0, 10 and 20 by default. Use `temperature=True` for the
+instantaneous temperature of the whole system, including when saving a
+selection. Set `constantBox=False` if the box changes. Remove and close the
+reporter in a `finally` block. Read the saved values with
+`msm.get(path, temperature=True)`. The reporter still writes H5MSM 0.4.
+Keep the simulation model separately.
+
 ## Checking a MOL2 fragment in OpenMM
 
 Use the bundled caffeine file to check atom correspondence before handing a
