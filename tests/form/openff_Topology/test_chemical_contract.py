@@ -286,3 +286,140 @@ def test_atom_map_labels_are_reported_separately_from_local_ids(tmp_path):
             msm.convert(source, to_form=path, strict=True)
         assert not path.exists()
     assert molecule.properties["atom_map"] == {2: 7, 0: 12}
+
+
+def _named_topology():
+    source = _mixed_charges()
+    for i, molecule in enumerate(source.molecules):
+        for j, atom in enumerate(molecule.atoms):
+            atom.name = f"J{j}"
+            atom.metadata.update(
+                residue_name=("ION", "LIG")[i],
+                residue_number=20 + i,
+                chain_id="B",
+            )
+    source.box_vectors = np.eye(3) * 2 * unit.nanometer
+    return source
+
+
+def test_native_and_direct_openmm_agree_on_declared_parents_and_chemistry():
+    pytest.importorskip("openmm")
+    source = _named_topology()
+    native = msm.convert(source, to_form="molsysmt.MolSys", strict=True)
+    assert msm.get(source, element="atom", group_id=True) == ["20"] * 5 + ["21"] * 4
+    assert native.topology.n_chains == 2
+    assert native.topology.n_molecules == 2
+    for obj in (source, native):
+        topology, report = msm.convert(
+            obj,
+            to_form="openmm.Topology",
+            selection=[8, 7, 5, 1, 0],
+            return_report=True,
+        )
+        assert [
+            (
+                a.name,
+                a.formalCharge,
+                a.residue.name,
+                str(a.residue.id),
+                a.residue.chain.id,
+            )
+            for a in topology.atoms()
+        ] == [
+            ("J0", 1, "ION", "20", "B"),
+            ("J1", 0, "ION", "20", "B"),
+            ("J0", 0, "LIG", "21", "B"),
+            ("J2", 0, "LIG", "21", "B"),
+            ("J3", 0, "LIG", "21", "B"),
+        ]
+        assert sorted(
+            (
+                min(b.atom1.index, b.atom2.index),
+                max(b.atom1.index, b.atom2.index),
+                b.order,
+            )
+            for b in topology.bonds()
+        ) == [(0, 1, 1), (2, 3, 2), (3, 4, 1)]
+        np.testing.assert_allclose(
+            puw.get_value(topology.getPeriodicBoxVectors(), to_unit="nm"), 2 * np.eye(3)
+        )
+        assert {"partial_charge", "fractional_bond_order"} <= {
+            i.attribute for i in report.issues
+        }
+
+
+def test_insertion_and_incomplete_labels_do_not_split_molecule_ownership(
+    tmp_path, monkeypatch
+):
+    recorda = pytest.importorskip("recorda")
+    if not hasattr(recorda, "call"):
+        pytest.skip("The Recorda development API is required.")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    source = _named_topology()
+    source.atom(0).metadata["insertion_code"] = "A"
+    del source.atom(4).metadata["residue_number"]
+    (native, report), view = msm.convert(
+        source, to_form="molsysmt.MolSys", return_report=True, return_recorda=True
+    )
+    assert {i.attribute for i in report.issues} == {"insertion_code", "residue_name"}
+    assert msm.get(native, element="atom", molecule_index=True) == [0] * 5 + [1] * 4
+    assert (
+        msm.get(native, element="atom", group_index=True)
+        == [0, 1, 1, 1, None] + [2] * 4
+    )
+    assert native.topology.groups["group_id"].tolist() == ["20", "20", "21"]
+    facts = view.operations[0]["outputs"]["conversion_path"][-1]["openff_hierarchy"]
+    assert facts == dict(
+        source="atom.metadata",
+        n_groups=3,
+        n_chains=2,
+        n_molecules=2,
+        n_atoms_without_group=1,
+        n_atoms_without_chain=0,
+    )
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    selected = msm.convert(
+        source, to_form="molsysmt.MolSys", selection=[7, 5], strict=True
+    )
+    assert selected.topology.groups["group_id"].tolist() == ["21"]
+    assert selected.topology.n_chains == selected.topology.n_molecules == 1
+
+
+def test_partial_hierarchy_and_molecular_ownership_survive_storage(tmp_path):
+    source = _named_topology()
+    source.atom(0).metadata["insertion_code"] = "A"
+    source.atom(4).metadata.clear()
+    path = tmp_path / "declared.h5msm"
+    with pytest.raises(NotCompatibleConversionError):
+        msm.convert(source, to_form=path, strict=True)
+    assert not path.exists()
+    _, report = msm.convert(source, to_form=path, return_report=True)
+    assert [(i.attribute, i.scope) for i in report.issues] == [
+        ("insertion_code", "source_metadata")
+    ]
+    native = msm.h5msm.read(path)
+    assert msm.get(native, element="atom", molecule_index=True) == [0] * 5 + [1] * 4
+    assert (
+        msm.get(native, element="atom", group_index=True)
+        == [0, 1, 1, 1, None] + [2] * 4
+    )
+    assert (
+        msm.get(native, element="atom", chain_index=True) == [0] * 4 + [None] + [1] * 4
+    )
+    pairs, fractions = msm.get(
+        native, element="bond", bonded_atom_pairs=True, fractional_bond_order=True
+    )
+    assert fractions[pairs.index([5, 7])] == 1.82
+
+
+def test_openmm_defaults_stay_on_the_direct_route():
+    pytest.importorskip("openmm")
+    source = _mixed_charges()
+    native = msm.convert(source, to_form="molsysmt.MolSys")
+    assert native.topology.n_groups == native.topology.n_chains == 0
+    assert native.topology.n_molecules == 2
+    with pytest.raises(msm.ArgumentError, match="declared group"):
+        msm.convert(native, to_form="openmm.Topology")
+    direct = msm.convert(source, to_form="openmm.Topology")
+    assert direct.getNumAtoms() == 9
+    assert direct.getNumResidues() == 2

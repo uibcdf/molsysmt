@@ -29,7 +29,9 @@ def to_openff_Molecule(
     openff.Molecule
         Independent OpenFF molecule with selected conformers. OpenFF expands
         implicit hydrogens. Use an explicit hydrogen inventory for an exact
-        atom map and per-atom charge transfer.
+        atom map and per-atom charge transfer. RDKit atom map numbers
+        and explicit finite ``fractional_bond_order`` properties follow
+        their atoms and bonds.
 
     Raises
     ------
@@ -41,12 +43,15 @@ def to_openff_Molecule(
     .. versionadded:: 1.0.0
     """
 
+    import numpy as np
     from openff.toolkit.topology import Molecule
     from rdkit import Chem
 
     from molsysmt._private.smonitor import NotCompatibleConversionError
+    from molsysmt._private.variables import is_all
     from molsysmt._recorda import captures_outputs, record_conversion_result
 
+    from ._annotations import explicit_fractional_order
     from .extract import extract
     from .get_mechanical_attributes import _partial_charge_series
 
@@ -59,10 +64,21 @@ def to_openff_Molecule(
         copy_if_all=False,
         skip_digestion=True,
     )
-    charge_source, charges = _partial_charge_series(selected)
-    if charges is None and any(
-        atom.HasProp("PartialCharge") or atom.HasProp("_MolSysMTPartialCharge")
-        for atom in selected.GetAtoms()
+    # Select the native column before projection. Otherwise a subset with
+    # only gaps could silently switch to an unrelated external model.
+    if any(atom.HasProp("_MolSysMTPartialCharge") for atom in source.GetAtoms()):
+        charge_source, charges = _partial_charge_series(source)
+        if not is_all(atom_indices):
+            charges = charges[atom_indices]
+        if not np.isfinite(charges).any():
+            charge_source, charges = None, None
+            for atom in selected.GetAtoms():
+                atom.ClearProp("PartialCharge")
+    else:
+        charge_source, charges = _partial_charge_series(selected)
+    if (charges is not None and not np.isfinite(charges).all()) or (
+        charges is None
+        and any(atom.HasProp("PartialCharge") for atom in selected.GetAtoms())
     ):
         raise NotCompatibleConversionError(
             "rdkit.Mol",
@@ -87,6 +103,8 @@ def to_openff_Molecule(
             atom.SetDoubleProp("PartialCharge", float(charges[index]))
         if atom.HasProp("_MolSysMTAtomName"):
             atom.SetProp("_Name", atom.GetProp("_MolSysMTAtomName"))
+    for bond in selected.GetBonds():
+        explicit_fractional_order(bond)
     result = Molecule.from_rdkit(selected)
     if captures_outputs():
         record_conversion_result(
@@ -95,6 +113,10 @@ def to_openff_Molecule(
             n_atoms=result.n_atoms,
             n_conformers=result.n_conformers,
             n_added_hydrogens=result.n_atoms - selected.GetNumAtoms(),
+            n_mapped_atoms=len(result.properties.get("atom_map", {})),
+            n_fractional_bond_orders=sum(
+                bond.fractional_bond_order is not None for bond in result.bonds
+            ),
             partial_charge_source=charge_source,
             n_source_stereo_reassignments=converted,
         )

@@ -28,7 +28,10 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
+    from ._hierarchy import record_hierarchy
     from ._read_native import read_native
 
     atoms = retained_atoms(item, atom_indices, to_molsysmt_Topology, provider="openff")
-    return read_native(item, atom_indices=atoms, skip_digestion=True).topology
+    topology = read_native(item, atom_indices=atoms, skip_digestion=True).topology
+    record_hierarchy(topology)
+    return topology

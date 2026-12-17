@@ -11,7 +11,7 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenFF Topology supplying local atom identities and declared parents.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     skip_digestion : bool, default=False
@@ -20,13 +20,16 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
     Returns
     -------
     molsysmt.Topology
-        Resulting object in molsysmt.Topology form.
+        Stable inventory with one molecule per nonempty OpenFF molecule.
 
 
     .. versionadded:: 1.0.0
     """
 
+    from ..openff_Molecule._hierarchy import record_hierarchy
     from ._read_native import read_native
 
     atoms = retained_atoms(item, atom_indices, to_molsysmt_Topology, provider="openff")
-    return read_native(item, atom_indices=atoms, skip_digestion=True).topology
+    topology = read_native(item, atom_indices=atoms, skip_digestion=True).topology
+    record_hierarchy(topology)
+    return topology

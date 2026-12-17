@@ -9,6 +9,7 @@ from molsysmt._private.smonitor import StructuralInconsistencyError
 from molsysmt._private.variables import is_all
 
 from ._atom_data import formal_charge_value
+from ._hierarchy import assign_hierarchy
 
 
 def _fractional_order_value(bond):
@@ -47,7 +48,7 @@ def read_native(item, atom_indices="all", skip_digestion=False):
 
     from molsysmt.native import MolSys
 
-    native = MolSys(n_atoms=item.n_atoms)
+    native = MolSys(n_atoms=item.n_atoms, n_molecules=int(item.n_atoms > 0))
 
     tmp_item = native.topology
     atoms = list(item.atoms)
@@ -57,9 +58,12 @@ def read_native(item, atom_indices="all", skip_digestion=False):
         for atom in atoms
     ]
     tmp_item.atoms["atom_type"] = [atom.symbol for atom in atoms]
+    assign_hierarchy(tmp_item, atoms)
 
     atom_attributes = {
         "formal_charge": [formal_charge_value(atom) for atom in atoms],
+        # OpenFF represents every hydrogen by a graph atom, including on export.
+        "allows_implicit_hydrogens": [False] * item.n_atoms,
         "is_aromatic": [bool(atom.is_aromatic) for atom in atoms],
         "stereochemistry": [
             atom.stereochemistry if atom.stereochemistry is not None else pd.NA
@@ -98,7 +102,17 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     native.chemical_states._states[0].connectivity_completeness = "complete"
 
     native.rebuild_components()
-    native.rebuild_molecules()
+    # The source declares one molecule, independent of group boundaries or
+    # missing group labels. Preserve that ownership through later selections.
+    if atoms:
+        if tmp_item.n_groups:
+            tmp_item.groups["molecule_index"] = pd.array(
+                [0] * tmp_item.n_groups, dtype="Int64"
+            )
+        tmp_item.set_atom_molecules(
+            np.zeros(item.n_atoms, dtype=np.int64), skip_digestion=True
+        )
+    tmp_item.rebuild_molecules(redefine_indices=False)
     tmp_item.rebuild_entities()
 
     if not is_all(atom_indices):

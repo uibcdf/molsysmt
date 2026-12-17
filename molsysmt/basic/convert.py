@@ -1165,6 +1165,13 @@ def convert(
       without assignments. Formal charges must be integer counts of elementary
       charge. Check the report for selected OpenFF atom map labels omitted
       from native inventories and partial charges omitted by topology exports.
+      Native OpenFF import uses contiguous residue names and numbers within
+      a molecule to declare groups. Insertion codes separate groups and are
+      omitted from the native fields. Export to OpenMM from MolSys requires
+      declared groups on the selected atoms.
+    - RDKit export from MolSys and OpenFF Molecule keeps unique atoms in
+      request order and carries independent fractional bond orders. The
+      direct OpenFF route also keeps atom map numbers on their atoms.
     - In a reference-plus-trajectory composition, structure indices address the
       trajectory axis. The off-axis reference contributes inventory, not
       broadcast observations; its own representative is never indexed using

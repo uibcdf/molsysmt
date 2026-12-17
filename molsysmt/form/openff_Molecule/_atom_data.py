@@ -1,5 +1,8 @@
 """Read OpenFF molecular assignments on the global atom axis."""
 
+from collections.abc import Mapping
+from numbers import Integral
+
 import numpy as np
 
 from molsysmt import pyunitwizard as puw
@@ -15,27 +18,48 @@ def _molecules(item):
         start += molecule.n_atoms
 
 
-def selected_assignments(item, selection, syntax):
-    """Check for selected map labels and charges without reading charge arrays."""
-    from molsysmt.basic import select
+def atom_map(molecule):
+    """Read local positions and positive labels, without parsing serialized text."""
+    mapping = molecule.properties.get("atom_map", {})
+    if not isinstance(mapping, Mapping) or any(
+        isinstance(i, bool)
+        or not isinstance(i, Integral)
+        or not 0 <= i < molecule.n_atoms
+        or isinstance(label, bool)
+        or not isinstance(label, Integral)
+        or not 0 < label <= 2147483647
+        for i, label in mapping.items()
+    ):
+        raise StructuralInconsistencyError(
+            reason="OpenFF atom_map must map valid atom positions to positive integer atom map numbers"
+        )
+    return mapping
 
-    retained = (
-        None
-        if is_all(selection)
-        else set(select(item, selection=selection, syntax=syntax, skip_digestion=True))
-    )
-    mapped = charged = False
+
+def selected_assignments(item, retained):
+    """Report selected source fields without materializing a native system."""
+    from ._hierarchy import atom_parents
+
+    fields = set()
     for start, molecule in _molecules(item):
-        labels = molecule.properties.get("atom_map")
-        if labels and not mapped:
-            mapped = retained is None or any(start + i in retained for i in labels)
-        if molecule.partial_charges is not None and not charged:
-            charged = retained is None or any(
-                i in retained for i in range(start, start + molecule.n_atoms)
-            )
-        if mapped and charged:
-            break
-    return mapped, charged
+        labels = molecule.properties.get("atom_map", {})
+        for local, atom in enumerate(molecule.atoms):
+            if retained is not None and start + local not in retained:
+                continue
+            if labels and (not isinstance(labels, Mapping) or local in labels):
+                fields.add("atom_map")
+            if molecule.partial_charges is not None:
+                fields.add("partial_charge")
+            chain, number, name, insertion = atom_parents(atom)
+            if chain is not None:
+                fields.add("chain_id")
+            if number is not None and name is not None:
+                fields.add("group")
+            if insertion is not None:
+                fields.add("insertion_code")
+            if (name is None) != (number is None):
+                fields.add("residue_number" if name is None else "residue_name")
+    return fields
 
 
 def _in_elementary_charge(charges):
@@ -63,17 +87,25 @@ def formal_charge_value(atom):
     return int(value)
 
 
+def molecule_charges(molecule):
+    """Validate a single assigned block before native import or RDKit export."""
+    charges = molecule.partial_charges
+    if charges is None:
+        return None
+    block = _in_elementary_charge(charges)
+    if block.shape != (molecule.n_atoms,) or not np.isfinite(block).all():
+        raise StructuralInconsistencyError(
+            reason="OpenFF must supply one finite partial charge per atom of an assigned molecule"
+        )
+    return block
+
+
 def _partial_charges(item, indices):
     """Leave unassigned molecules missing and detach the result from OpenFF."""
     values = None
     for start, molecule in _molecules(item):
-        charges = molecule.partial_charges
-        if charges is not None:
-            block = _in_elementary_charge(charges)
-            if block.shape != (molecule.n_atoms,) or not np.isfinite(block).all():
-                raise StructuralInconsistencyError(
-                    reason="OpenFF must supply one finite partial charge per atom of an assigned molecule"
-                )
+        block = molecule_charges(molecule)
+        if block is not None:
             if values is None:
                 values = np.full(item.n_atoms, np.nan)
             values[start : start + molecule.n_atoms] = block
@@ -91,21 +123,9 @@ def partial_charge_quantity(item, indices):
 
 def native_mechanics(item, atom_indices):
     """Import only the supplied charges, independently of formal charges."""
-    from molsysmt._recorda import captures_outputs, record_conversion_result
-    from molsysmt.native import MolecularMechanics
+    from .._charge_import import mechanics_from_charges
 
-    values = _partial_charges(item, atom_indices)
-    assigned = 0 if values is None else int(np.count_nonzero(np.isfinite(values)))
-    mechanics = MolecularMechanics(partial_charge=values if assigned else None)
-    if captures_outputs():
-        from molsysmt._private.mechanical_identity import float64_sha256
-
-        count = item.n_atoms if is_all(atom_indices) else len(atom_indices)
-        record_conversion_result(
-            "openff_partial_charges",
-            n_assigned=assigned,
-            n_missing=count - assigned,
-            unit="elementary_charge",
-            values_sha256=float64_sha256(values) if assigned else None,
-        )
-    return mechanics
+    count = item.n_atoms if is_all(atom_indices) else len(atom_indices)
+    return mechanics_from_charges(
+        _partial_charges(item, atom_indices), count, "openff_partial_charges"
+    )

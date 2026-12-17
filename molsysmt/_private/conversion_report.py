@@ -1243,16 +1243,18 @@ def _instance_has(module, item, attribute, source_form, state_index=None):
     )
 
 
-def _engine_topology_issues(item, source, selection, syntax, state_index):
-    """Report selected mechanics and relationships omitted from engine topologies."""
+def _retained_atoms(item, selection, syntax):
     from molsysmt._private.variables import is_all
     from molsysmt.basic import select
 
-    retained = (
-        None
-        if is_all(selection)
-        else set(select(item, selection=selection, syntax=syntax, skip_digestion=True))
-    )
+    if is_all(selection):
+        return None
+    return set(select(item, selection=selection, syntax=syntax, skip_digestion=True))
+
+
+def _engine_topology_issues(item, source, selection, syntax, state_index):
+    """Report selected mechanics and relationships omitted from engine topologies."""
+    retained = _retained_atoms(item, selection, syntax)
     if source == "molsysmt.MolSys":
         from molsysmt.form._engine_bonds import _dative_mask
 
@@ -1319,8 +1321,9 @@ def _engine_topology_issues(item, source, selection, syntax, state_index):
             )
 
 
-def _audit_openff_atoms(item, target, selection, syntax):
+def _audit_openff_atoms(item, source, target, selection, syntax):
     """Distinguish source map labels from charges on the retained atom axis."""
+    from molsysmt.form import _dict_modules
     from molsysmt.form.openff_Molecule._atom_data import selected_assignments
 
     drops_charges = target in {
@@ -1329,16 +1332,49 @@ def _audit_openff_atoms(item, target, selection, syntax):
         "openmm.Topology",
         "string:smiles",
     }
-    if not drops_charges and target not in {
+    # Both targets have a MolSys adapter. Match the dispatcher preference
+    # for a direct source adapter without importing or executing it.
+    via_native = (
+        target in {"rdkit.Mol", "openmm.Topology"}
+        and target not in _dict_modules[source]._convert_to
+    )
+    native_inventory = via_native or target in {
         "molsysmt.MolSys",
+        "molsysmt.Topology",
+        "file:h5msm",
+    }
+    if not (native_inventory or drops_charges) and target not in {
         "molsysmt.MolecularMechanics",
         "molsysmt.MolecularMechanicsDict",
-        "file:h5msm",
     }:
         return (), ()
-    mapped, charged = selected_assignments(item, selection, syntax)
+    fields = selected_assignments(item, _retained_atoms(item, selection, syntax))
     issues = []
-    if mapped:
+    if target == "rdkit.Mol":
+        for field in ("group", "chain_id"):
+            if field in fields:
+                issues.append(
+                    ConversionIssue(
+                        attribute=field,
+                        scope="source_metadata",
+                        reason="The RDKit export through MolSys omits declared OpenFF group and chain labels.",
+                    )
+                )
+    if native_inventory:
+        for field in ("residue_name", "residue_number", "insertion_code"):
+            if field in fields:
+                issues.append(
+                    ConversionIssue(
+                        attribute=field,
+                        scope="source_metadata",
+                        reason=(
+                            "A native group preserves the insertion boundary but has no insertion code field."
+                            if field == "insertion_code"
+                            else "A native OpenFF import needs both a residue name and number to declare a group."
+                        ),
+                    )
+                )
+    if "atom_map" in fields:
         issues.append(
             ConversionIssue(
                 attribute="atom_map",
@@ -1346,7 +1382,7 @@ def _audit_openff_atoms(item, target, selection, syntax):
                 reason=f"{target} omits the selected OpenFF atom map labels.",
             )
         )
-    if charged and drops_charges:
+    if "partial_charge" in fields and drops_charges:
         issues.append(
             ConversionIssue(
                 attribute="partial_charge",
@@ -1864,11 +1900,29 @@ def build_conversion_report(
         )
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, "molecular_mechanics")))
     if (
+        source_form == "rdkit.Mol"
+        and source_item is not None
+        and target_form in {"molsysmt.MolSys", "molsysmt.Topology", "file:h5msm"}
+    ):
+        retained = _retained_atoms(source_item, selection, syntax)
+        audited_scopes = tuple(dict.fromkeys((*audited_scopes, "source_metadata")))
+        if any(
+            atom.GetAtomMapNum() and (retained is None or atom.GetIdx() in retained)
+            for atom in source_item.GetAtoms()
+        ):
+            issues.append(
+                ConversionIssue(
+                    attribute="atom_map",
+                    scope="source_metadata",
+                    reason=f"{target_form} omits the selected RDKit atom map numbers.",
+                )
+            )
+    if (
         source_form in {"openff.Molecule", "openff.Topology"}
         and source_item is not None
     ):
         atom_issues, scopes = _audit_openff_atoms(
-            source_item, target_form, selection, syntax
+            source_item, source_form, target_form, selection, syntax
         )
         issues.extend(atom_issues)
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, *scopes)))
@@ -1881,6 +1935,8 @@ def build_conversion_report(
             "molsysmt.MolSys",
             "molsysmt.Topology",
             "openmm.Topology",
+            "rdkit.Mol",
+            "file:h5msm",
         }
     ):
         from molsysmt._private.variables import is_all
@@ -1895,6 +1951,14 @@ def build_conversion_report(
                 (converter_options or {}).get("use_first_conformers", False),
             )
             reason = None
+            if target_form == "rdkit.Mol" and geometry.has_box:
+                issues.append(
+                    ConversionIssue(
+                        attribute="box",
+                        scope="structures",
+                        reason="RDKit conformers have no periodic box field.",
+                    )
+                )
             if target_form in {"molsysmt.Topology", "openmm.Topology"}:
                 if geometry.has_positions or geometry.n_omitted_conformers:
                     reason = "The target topology has no coordinate field."

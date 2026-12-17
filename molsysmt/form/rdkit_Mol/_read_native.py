@@ -21,7 +21,7 @@ def _rdkit_atom_stereochemistry(atom):
 def _rdkit_bond_metadata(bond):
     """Return independent canonical values supplied by one RDKit bond."""
 
-    import pandas as pd
+    from ._annotations import explicit_fractional_order
 
     bond_type_name = str(bond.GetBondType()).upper()
     numeric_order = float(bond.GetBondTypeAsDouble())
@@ -34,6 +34,12 @@ def _rdkit_bond_metadata(bond):
     else:
         bond_order = int(numeric_order)
         fractional_order = pd.NA
+
+    supplied = explicit_fractional_order(bond)
+    if supplied is not None:
+        fractional_order = supplied
+        if bond_type_name == "UNSPECIFIED":
+            bond_order = pd.NA
 
     stereochemistry = _RDKIT_BOND_STEREOCHEMISTRY.get(str(bond.GetStereo()))
     stereo_atoms = list(bond.GetStereoAtoms())
@@ -60,28 +66,7 @@ def _rdkit_bond_metadata(bond):
 
 
 def read_native(item, atom_indices="all", skip_digestion=False):
-    """
-    Converting from rdkit.Mol to molsysmt.Topology.
-
-
-    Parameters
-    ----------
-    item : molecular system
-        Argument item.
-    atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
-    skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
-
-    Returns
-    -------
-    molsysmt.Topology
-        Resulting object in molsysmt.Topology form.
-
-
-    .. versionadded:: 1.0.0
-    """
-
+    """Read the stable inventory and chemical state from a private RDKit copy."""
     from rdkit import Chem
 
     from molsysmt._private.stereochemistry import assign_cip

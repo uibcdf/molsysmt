@@ -24,6 +24,9 @@ def to_molsysmt_MolSys(
     -------
     molsysmt.MolSys
         Unique atoms in source order with any supplied partial charges.
+        Contiguous atoms with matching OpenFF residue names and numbers
+        form groups within a molecule. Chain and insertion labels delimit
+        runs. Native groups keep the declared number and name.
 
 
     .. versionadded:: 1.0.0
@@ -31,6 +34,7 @@ def to_molsysmt_MolSys(
     from molsysmt._private.resident_inventory import retained_atoms
 
     from ._atom_data import native_mechanics
+    from ._hierarchy import record_hierarchy
     from ._read_native import read_native
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
@@ -38,6 +42,7 @@ def to_molsysmt_MolSys(
         item, atom_indices, to_molsysmt_MolSys, provider="openff"
     )
     tmp_item = read_native(item, atom_indices=atom_indices, skip_digestion=True)
+    record_hierarchy(tmp_item.topology)
     tmp_item.structures = to_molsysmt_Structures(
         item,
         atom_indices=atom_indices,

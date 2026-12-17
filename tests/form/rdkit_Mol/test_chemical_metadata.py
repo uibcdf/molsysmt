@@ -157,3 +157,59 @@ def test_stereo_neighbors_follow_their_bond_endpoints(
         for field in ("stereochemistry", "stereo_atom1_index", "stereo_atom2_index"):
             assert field not in cut or cut[field].isna().all()
     assert Chem.MolToSmiles(renumbered, isomericSmiles=True) == smiles
+
+
+def test_aromatic_graph_order_does_not_invent_a_calculated_order():
+    source = Chem.MolFromSmiles("c1ccccc1")
+    native = msm.convert(source, to_form="molsysmt.MolSys")
+    result = msm.convert(native, to_form="rdkit.Mol")
+    for bond in result.GetBonds():
+        assert bond.GetIsAromatic()
+        assert not bond.HasProp("fractional_bond_order")
+
+
+@pytest.mark.parametrize("value", ["bad", float("inf"), float("nan")])
+def test_invalid_fractional_annotation_is_not_replaced_by_graph_order(value):
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+
+    source = Chem.MolFromSmiles("C=O")
+    bond = source.GetBondWithIdx(0)
+    if isinstance(value, str):
+        bond.SetProp("fractional_bond_order", value)
+    else:
+        bond.SetDoubleProp("fractional_bond_order", value)
+    with pytest.raises(StructuralInconsistencyError, match="fractional_bond_order"):
+        msm.convert(source, to_form="molsysmt.MolSys")
+
+
+def test_reordered_native_fragment_exports_the_requested_rdkit_axis():
+    source = Chem.CombineMols(
+        Chem.AddHs(Chem.MolFromSmiles("C")), Chem.AddHs(Chem.MolFromSmiles("O"))
+    )
+    native = msm.convert(source, to_form="molsysmt.MolSys")
+    rd = msm.convert(native, to_form="rdkit.Mol", selection=[7, 5, 6])
+    assert [atom.GetProp("_MolSysMTAtomID") for atom in rd.GetAtoms()] == [
+        "7",
+        "5",
+        "6",
+    ]
+    assert [atom.GetSymbol() for atom in rd.GetAtoms()] == ["H", "O", "H"]
+    assert rd.GetBondBetweenAtoms(0, 1) and rd.GetBondBetweenAtoms(1, 2)
+    with pytest.raises(msm.ArgumentError, match="unique"):
+        msm.convert(native, to_form="rdkit.Mol", selection=[7, 5, 7])
+
+
+@pytest.mark.parametrize("value", ["bad", float("nan")])
+def test_invalid_native_charge_cannot_switch_to_external_properties(value):
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+
+    source = Chem.MolFromSmiles("CO")
+    for atom in source.GetAtoms():
+        atom.SetDoubleProp("PartialCharge", 0.0)
+    atom = source.GetAtomWithIdx(0)
+    if isinstance(value, str):
+        atom.SetProp("_MolSysMTPartialCharge", value)
+    else:
+        atom.SetDoubleProp("_MolSysMTPartialCharge", value)
+    with pytest.raises(StructuralInconsistencyError, match="_MolSysMTPartialCharge"):
+        msm.convert(source, to_form="molsysmt.MolSys")

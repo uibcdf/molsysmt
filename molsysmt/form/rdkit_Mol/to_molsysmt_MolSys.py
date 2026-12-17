@@ -12,7 +12,7 @@ def to_molsysmt_MolSys(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        RDKit molecule with a chemical graph and optional conformers.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
@@ -23,7 +23,8 @@ def to_molsysmt_MolSys(
     Returns
     -------
     molsysmt.MolSys
-        Resulting object in molsysmt.MolSys form.
+        Chemical state and coordinates in source order. Native charge gaps
+        remain unassigned independently of external charge properties.
 
 
     .. versionadded:: 1.0.0
@@ -35,11 +36,9 @@ def to_molsysmt_MolSys(
     if not is_all(atom_indices):
         atom_indices = sorted(atom_indices)
 
-    from molsysmt._private.variables import is_all
-    from molsysmt.native import MolecularMechanics
-
+    from .._charge_import import mechanics_from_charges
     from ._read_native import read_native
-    from .get_mechanical_attributes import _get_partial_charges
+    from .get_mechanical_attributes import _partial_charge_series
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
     tmp_item = read_native(item, atom_indices=atom_indices, skip_digestion=True)
@@ -50,11 +49,14 @@ def to_molsysmt_MolSys(
         skip_digestion=True,
     )
 
-    partial_charge = _get_partial_charges(item)
+    charge_source, partial_charge = _partial_charge_series(item)
     if partial_charge is not None and not is_all(atom_indices):
         partial_charge = partial_charge[atom_indices]
-    tmp_item.molecular_mechanics = MolecularMechanics(
-        partial_charge=partial_charge,
+    tmp_item.molecular_mechanics = mechanics_from_charges(
+        partial_charge,
+        tmp_item.topology.n_atoms,
+        "rdkit_partial_charges",
+        property_name=charge_source,
     )
 
     return tmp_item

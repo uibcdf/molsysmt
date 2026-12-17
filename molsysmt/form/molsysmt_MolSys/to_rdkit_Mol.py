@@ -66,7 +66,7 @@ def to_rdkit_Mol(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Unique atom positions in the desired RDKit order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -88,13 +88,19 @@ def to_rdkit_Mol(
     and aromaticity are not replaced to accommodate sanitation. A later external
     RDKit sanitation can reinterpret the returned molecule.
 
+    A fractional bond order alongside an integer order, or distinct from
+    the RDKit graph order, uses the OpenFF double property
+    ``fractional_bond_order``. The formal bond type stays independent.
+
     .. versionadded:: 1.0.0
     """
 
     from rdkit import Chem
 
     from molsysmt._private.smonitor import NotCompatibleConversionError
+    from molsysmt._private.variables import is_all
     from molsysmt.form.molsysmt_MolSys.extract import extract
+    from molsysmt.form.rdkit_Mol._annotations import record_molecule
 
     source = extract(
         item,
@@ -252,6 +258,14 @@ def to_rdkit_Mol(
         bond = molecule.GetBondBetweenAtoms(atom1, atom2)
         if bond is None:
             continue
+        fractional = row.get("fractional_bond_order", pd.NA)
+        # An aromatic RDKit graph alone supplies 1.5 on readback. Do not
+        # turn that encoding into a separately calculated OpenFF order.
+        if _has_value(fractional) and (
+            _has_value(row.get("bond_order", pd.NA))
+            or fractional != bond.GetBondTypeAsDouble()
+        ):
+            bond.SetDoubleProp("fractional_bond_order", float(fractional))
         is_conjugated = row.get("is_conjugated", pd.NA)
         if not pd.isna(is_conjugated):
             bond.SetIsConjugated(bool(is_conjugated))
@@ -313,4 +327,12 @@ def to_rdkit_Mol(
     assign_cip(molecule)
     Chem.SetDoubleBondNeighborDirections(molecule)
 
+    # MolSys extracts in increasing source order. Only the RDKit result
+    # needs the requested permutation, including all conformers and stereo.
+    if not is_all(atom_indices):
+        positions = np.asarray(atom_indices, dtype=np.int64)
+        if np.any(positions[1:] < positions[:-1]):
+            order = np.searchsorted(np.sort(positions), positions)
+            molecule = Chem.RenumberAtoms(molecule, order.tolist())
+    record_molecule(molecule, "molsysmt.MolSys", "_MolSysMTPartialCharge")
     return molecule
