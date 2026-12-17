@@ -2,6 +2,7 @@
 
 import h5py
 import numpy as np
+import pandas as pd
 import pytest
 
 import molsysmt as msm
@@ -51,16 +52,34 @@ def test_explicit_global_precision_requests_refuse_before_publication(
     )
 
 
-@pytest.mark.parametrize("version", ["0.5", "0.6"])
+@pytest.mark.parametrize(
+    ("version", "charge_dtype"),
+    [
+        ("0.5", None),
+        ("0.6", "float32"),
+        ("0.6", "Float64"),
+        ("1.0", "float32"),
+        ("1.0", "Float64"),
+    ],
+)
 @pytest.mark.parametrize("flags", [{}, {"strict": True, "return_report": True}])
 def test_default_modular_storage_preserves_double_geometry_and_declared_dtypes(
-    tmp_path, version, flags
+    tmp_path, version, charge_dtype, flags
 ):
     source, values = _source()
     assert np.any(values != values.astype(np.float32).astype(np.float64))
-    if version == "0.6":
-        source.molecular_mechanics.partial_charge = np.array(
-            [0.25, -0.25], dtype=np.float32
+    if charge_dtype is not None:
+        charges = np.array([0.25, -0.25], dtype=np.float32)
+        expected = pd.DataFrame(
+            {"partial_charge": pd.Series(charges, dtype=charge_dtype)}
+        )
+        if charge_dtype == "float32":
+            source.molecular_mechanics.atoms_ff = expected.copy()
+        else:
+            # The public setter normalizes before the writer sees the column.
+            source.molecular_mechanics.partial_charge = charges
+        pd.testing.assert_frame_equal(
+            source.molecular_mechanics.atoms_ff, expected, check_exact=True
         )
     path = tmp_path / "stored.h5msm"
     msm.convert(
@@ -78,10 +97,10 @@ def test_default_modular_storage_preserves_double_geometry_and_declared_dtypes(
         msm.pyunitwizard.get_value(restored.structures.coordinates, to_unit="nm"),
         values,
     )
-    if version == "0.6":
-        assert restored.molecular_mechanics.atoms_ff[
-            "partial_charge"
-        ].dtype == np.dtype("float32")
+    if charge_dtype is not None:
+        pd.testing.assert_frame_equal(
+            restored.molecular_mechanics.atoms_ff, expected, check_exact=True
+        )
 
 
 @pytest.mark.parametrize("version", ["0.5", "0.6"])
