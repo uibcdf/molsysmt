@@ -540,6 +540,15 @@ contributes `file_sha256`. Never infer a live object's source from its
 name. The caller's report carries individual translations. Keep full
 maps, coordinates and paths out of this output.
 
+The ParmEd transfer and the mapped OpenMM `amber_import` both include
+`lennard_jones`. Inspect the representation, type and pair counts, then
+`a` and `b` for the largest relative error, the largest fraction of the
+allowed error and the latter's one-based AMBER type pair. ParmEd also
+counts live atoms whose radius or well depth differs from the stored
+type. If an error exceeds the allowance, inspect `outputs["rejection"]`
+for the comparison and available source digest. Preserve capture policy.
+Never copy the raw tables, forces or provider exceptions into the journal.
+
 Compare `particle_parameters_sha256` with the working particle update
 and `chemical_graph_sha256` with the saved state. The saved set's
 `parameters_sha256` also covers settings and atom columns. A rejection

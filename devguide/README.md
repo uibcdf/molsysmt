@@ -35,7 +35,8 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-Start with [explicit AMBER import through ParmEd](development_plan_0_24_0.md#importing-amber-particles-with-parmed),
+Start with [the AMBER pair checks](development_plan_0_24_0.md#checking-amber-pair-precision),
+[explicit AMBER import through ParmEd](development_plan_0_24_0.md#importing-amber-particles-with-parmed),
 [mapping AMBER particles to a chemical state](development_plan_0_24_0.md#mapping-amber-particles-to-a-chemical-state),
 [peptide planes in construction and repair](development_plan_0_24_0.md#building-and-repairing-peptide-planes),
 [the direct AMBER reader](development_plan_0_24_0.md#reading-amberparm-parameters-directly),
@@ -49,7 +50,7 @@ the [AceAlaNme potential transfer](development_plan_0_24_0.md#transferring-the-a
 [complementary mechanical inputs](development_plan_0_24_0.md#complementary-mechanical-inputs),
 [parameterization on demand](development_plan_0_24_0.md#parameterizing-on-demand),
 the [mechanics integrity review](development_plan_0_24_0.md#mechanics-integrity-and-next-checks)
-and the [16 December handoff](development_plan_0_24_0.md#resume-on-16-december-2026).
+and the [17 December handoff](development_plan_0_24_0.md#resume-on-17-december-2026).
 Use the isolated replay for the historical baseline and the
 [development regression](development_plan_0_24_0.md#repeating-the-mechanics-regression)
 to check the revised code. For the current engine boundary and consumer

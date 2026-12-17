@@ -7,6 +7,17 @@ and measurements after saving and reopening it. The second aim is to extend
 what can be measured or modelled with a known accuracy and resource cost.
 The Studio add-on and the coordinated 1.0 review are deferred.
 
+## Resume on 17 December 2026
+
+Continue on Forgejo `MolI/molsysmt` from `main` after the
+[16 December handoff](#resume-on-16-december-2026). Start with
+[checking AMBER pair precision](#checking-amber-pair-precision) and
+[work to resume](#work-to-resume) for
+[#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
+The next experiment concerns losses in native to ParmEd transfer.
+See also [the GROMACS feasibility assessment](#evaluating-gromacs-as-a-second-engine).
+The published source tag remains `0.24.0`. No release is scheduled.
+
 ## Resume on 16 December 2026
 
 For the latest local evidence and next adapter experiment, see
@@ -485,11 +496,12 @@ validation or the deferred platform matrix.
    [ParmEd control](#comparing-ff14sb-with-parmed) qualifies the first
    ff14SB example. The [explicit reader](#importing-amber-particles-with-parmed)
    covers files and live coefficients with optional storage and Recorda.
-   Next, measure the error in reconstructing mixed 12–6 coefficients
-   against the stored AMBER pair matrix. Test zero well depths and small
-   pair overrides before expanding the accepted profile. Then review
-   which native assignments ParmEd can represent on export. Keep
-   force-field assignment and model execution separate.
+   The [AMBER precision checks](#checking-amber-pair-precision) cover
+   ordinary mixing and explicit 12–6 tables. Next, inventory which native
+   terms survive ParmEd export. Test reordered atoms, exceptions, inactive
+   types and zero-amplitude torsions before choosing a public route. Keep
+   force-field assignment and execution separate. Check the periodic AMBER
+   compiler independently before extending the dry import guarantee.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -1134,6 +1146,110 @@ nonbonded heavy-atom distance changed from 0.155 to 0.167 nm. This
 sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
+
+### Checking AMBER pair precision
+
+**Implemented at [`e1d202d18`](https://git.uibcdf.org/MolI/molsysmt/src/commit/e1d202d1813fe944f7b20a7951c9d92f13471cb0).**
+
+**Scope.** The [ParmEd reader](#importing-amber-particles-with-parmed)
+and [mapped dry OpenMM OBC2/ACE import](#mapped-amber-operations-in-openmm)
+now check the packed AMBER 12–6 coefficients. Repeat earlier imports
+from original files if a force field may contain modified pairs.
+The old particle table alone cannot recover a discarded coefficient.
+Regenerate mapped reports from their sources before a verified replay.
+This change covers ordinary pairs only. It does not validate scaled 1–4
+terms, inverse-fourth-power coefficients, periodic compilation or arbitrary
+calls to the external providers.
+
+**Failure reproduced at `f9270d578`.** In an ff14SB ACE ALA NME
+prmtop, change A or B for AMBER types 1 and 2 by a relative 5e−7
+and write the value at E16.8 precision. ParmEd 4.3.1
+`AmberParm.has_NBFIX` and OpenMM 8.6.1
+`PrmtopLoader.getNonbondTerms` use a relative 1e−6 criterion.
+The old transfer produced the same native particle digest and the
+mapped import produced the same OpenMM XML as the unedited input.
+A 5e−5 change instead produced a custom OpenMM table. The new reader
+refuses a mixed representation that loses the smaller change. The
+OpenMM importer accepts the larger override when its table retains it.
+
+**Criterion.** The [file adapter](../molsysmt/form/file_prmtop/_lj.py)
+validates symmetric one-based references, including inert 10–12 slots,
+and checks the entire matrix, including unused types. Require exact
+zero patterns and allow 64 binary64 machine epsilons for roundoff.
+The [OpenMM adapter](../molsysmt/third_party/openmm/amber/_amber_lj.py)
+uses the reader's internal prmtop loader. Fail explicitly if unavailable.
+For explicit tables check the expression, type assignments, exclusion
+set and zero standard well depths. Undo OpenMM's square root of A and
+unit conversion before comparing each coefficient directly.
+
+For ordinary mixing the [shared calculation](../molsysmt/molecular_mechanics/_pair_parameters.py)
+uses sigma and epsilon from each provider. Check the decoded diagonal
+against its stored coefficients within numerical roundoff. For each
+positive off-diagonal coefficient propagate the writing precision of
+the diagonal pairs and the pair itself. LEaP writes one leading digit
+and eight decimals with `%16.8lE`. For E format with d ≥ 8 decimals use
+`u(x) = 0.5 × 10^(floor(log10(x)) − d) / x`. Coarser or unidentified
+formats receive no extra allowance. With m = 12 for A or 6 for B,
+`p_i = (m/6) σ_i/(σ_i + σ_j)`. The absolute logarithmic derivatives
+give a contribution of `|p_i − 1/2| u(A_ii) + |1 − p_i| u(B_ii)`.
+Add the analogous j contribution, the pair's own u and the roundoff
+margin. This first-order allowance cannot identify an intentional
+change inside the rounding interval. Compare live ParmEd atom edits
+separately from the packed table.
+
+**Controls.** The [coefficient tests](../tests/form/parmed_Structure/test_amber_lj.py)
+cover 600 synthetic matrices at 8, 12 and 16 decimals and a capped
+20-residue ff14SB peptide with 336 particles, 14 populated types,
+105 unordered pairs including self terms and 14 zero pairs. The maximum
+relative differences were 4.74e−9 for A and 5.66e−9 for B. At 0.9, 1
+and 1.25 times each active pair's minimum distance the largest absolute
+energy and radial force differences across those samples were
+1.13e−8 kJ/mol and 2.40e−7 kJ/(mol nm), respectively. These samples
+cannot bound errors at arbitrary distances or for a complete system.
+The [eight peptide controls](../tests/third_party/openmm/test_particle_transfer.py)
+compare two poses each after native transport. Both routes share
+OpenMM Reference as evaluator.
+
+**Replay.** Repeat the [ParmEd selection](#importing-amber-particles-with-parmed)
+at this revision with these additional arguments in the same invocation.
+
+```text
+tests/third_party/openmm/test_tabulated_lj.py
+tests/molecular_mechanics/test_non_bonded_pair_parameters.py
+tests/molecular_mechanics/test_non_bonded_partition_energies.py
+tests/third_party/openmm/test_amber_namespace.py
+molsysmt/third_party/openmm/amber/import_amber_model.py
+```
+
+At `e1d202d18` the local selection passed all 891 tests in 174 s.
+The 158 warnings concerned OBC2 input parameters (100), unused stored
+parameters (53), short contacts (4) and dropped atom columns (1).
+Separate processes repeated the dry import without ParmEd and the
+ParmEd transfer without OpenMM or OpenFF. The cookbook example and
+focused Sphinx link checks passed. Full platform qualification is pending.
+
+### Evaluating GROMACS as a second engine
+
+**Feasibility only, 17 December 2026.** Use [GROMACS 2026.4](https://manual.gromacs.org/2026.4/release-notes/2026/2026.4.html)
+as the proposed reference. It fixes GPU force output in some split
+PP–PME configurations. [Conda-forge](https://anaconda.org/conda-forge/gromacs/files)
+listed 2026.3 for Linux x86-64. Its [build recipe](https://github.com/conda-forge/gromacs-feedstock/blob/main/recipe/build.sh)
+provides CPU double precision and mixed precision with OpenCL or CUDA,
+each with thread-MPI or Open MPI. The CUDA builds require CUDA 12.9
+below 13, incompatible with the installed OpenMM build's CUDA 13.4
+minimum. These are distribution constraints for these specific builds.
+No GROMACS installation or numerical comparison was performed.
+
+Start a future experiment with CPU double precision. Use an explicit
+executable, record its version and build settings, and compare energy
+and Cartesian forces on the same high-precision coordinates with
+[`mdrun -rerun`](https://manual.gromacs.org/current/onlinehelp/gmx-mdrun.html).
+First align the Hamiltonian, units, exclusions, 1–4 scaling, cutoff
+modifiers and periodic conventions. Keep input preparation and process
+control with the provider. Evaluate the separately built
+[Python bindings](https://manual.gromacs.org/current/gmxapi/userguide/install.html)
+only if the workflow needs them. Leave the general API unchanged
+until these controls and the loss inventory justify an adapter.
 
 ### Importing AMBER particles with ParmEd
 

@@ -1957,6 +1957,16 @@ coefficient references, exclusions and multiplicities on this route.
 Require explicit 1–4 scaling columns for active pairs and reject unknown
 flags. Keep implicit-solvent data and execution choices outside the table.
 
+Before reducing the packed AMBER type matrix to ordinary particle
+parameters, [check both coefficients](../molsysmt/form/file_prmtop/_lj.py)
+against Lorentz–Berthelot mixing, including unused types and exact
+zeros. Check live atom edits separately. A provider's NBFIX flag alone
+cannot establish agreement at the file's writing precision. For the
+mapped dry OpenMM OBC2/ACE import, check the compiled standard parameters
+or verify the explicit tables and type assignments directly. Only the
+latter route can preserve pair-specific changes beyond writing precision.
+See [precision and limitations](development_plan_0_24_0.md#checking-amber-pair-precision).
+
 The [reader](../molsysmt/form/parmed_Structure/_amber_parameters.py)
 uses ParmEd particle order for all numerical columns and interaction
 indices. Preserve group order and require exact

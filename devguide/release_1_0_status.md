@@ -2,7 +2,7 @@
 
 ## Resume from here
 
-For current development use the [16 December handoff](development_plan_0_24_0.md#resume-on-16-december-2026).
+For current development use the [17 December handoff](development_plan_0_24_0.md#resume-on-17-december-2026).
 This ledger retains the deferred 1.0 decisions. The isolated mechanics
 replay covers a specific development revision and has no release authority.
 
@@ -117,9 +117,14 @@ Recheck existing caps for planar trans junctions and short contacts.
 Reconstruction without templates remains approximate. [ParmEd comparisons](development_plan_0_24_0.md#comparing-ff14sb-with-parmed)
 include an independent XML assignment for AceAlaNme. The [experimental
 ParmEd reader](development_plan_0_24_0.md#importing-amber-particles-with-parmed)
-covers seven nonperiodic ff14SB peptides with reordered atoms through
+covers eight nonperiodic ff14SB peptides with reordered atoms through
 native storage. File and live assignments have separate source evidence.
-Missing 1–4 scale columns are refused for active pairs. General ParmEd
+Missing 1–4 scale columns are refused for active pairs. Recheck earlier
+imports from files with modified 12–6 coefficients. The [precision
+check](development_plan_0_24_0.md#checking-amber-pair-precision) detects
+pair changes that the two external readers can silently reduce to
+ordinary mixing. This covers the ParmEd transfer and the mapped dry
+OpenMM OBC2/ACE import. Periodic models remain unqualified. General ParmEd
 transfer and independent engine qualification remain open.
 
 The [AceAlaNme transfer](development_plan_0_24_0.md#transferring-the-acealanme-potential)
