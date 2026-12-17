@@ -22,8 +22,8 @@ def get_particle_parameters(
     molecular_system : molsysmt.MolSys
         Original prepared system on the atom and structure axes used at construction.
     prepared_model : dict
-        Result of build_parameterized_system for that system. Use no cutoff,
-        constraints='none' and remove_cm_motion=False.
+        Result of build_parameterized_system for that system. Use no cutoff
+        and remove_cm_motion=False. Distance constraints are supported.
     return_recorda : bool, default=False
         Return the ordinary result together with its Recorda operation view.
     skip_digestion : bool, default=False
@@ -51,7 +51,9 @@ def get_particle_parameters(
     The table contains masses, charges, Lennard-Jones parameters, all explicit
     exceptions and ordered harmonic bonds, harmonic angles and periodic torsions.
     The compiled force does not label proper and improper torsions. Their kind
-    is unknown. Empty constraints and virtual sites are explicit.
+    is unknown. The distance_constraints table contains the actual particle
+    pairs and target lengths in nm, in System order. This includes distances
+    from rigid water even with constraints='none'. Virtual sites are unsupported.
 
     Only one standard nonbonded force and at most one force per bonded
     family are supported. All must be nonperiodic and in group zero.
@@ -69,10 +71,12 @@ def get_particle_parameters(
     >>> bridge = msm.third_party.openmm
     >>> source = msm.build.build_peptide("AceAlaNme")
     >>> model = bridge.build_parameterized_system(
-    ...     source, {}, constraints="none", remove_cm_motion=False)
+    ...     source, {}, constraints="hbonds", remove_cm_motion=False)
     >>> table = bridge.get_particle_parameters(source, model)
     >>> len(table["mass"]), len(table["exceptions"]["particle_pairs"])
     (22, 98)
+    >>> len(table["harmonic_bonds"]["length"]), len(table["distance_constraints"]["distance"])
+    (9, 12)
 
     .. admonition:: User guide
 

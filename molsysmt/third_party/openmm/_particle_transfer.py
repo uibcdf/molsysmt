@@ -54,12 +54,8 @@ def _forces(system):
     import openmm as mm
 
     size = system.getNumParticles()
-    if system.getNumConstraints() or any(system.isVirtualSite(i) for i in range(size)):
-        decline(
-            READ,
-            "particle_geometry",
-            "Distance constraints and virtual sites are unsupported.",
-        )
+    if any(system.isVirtualSite(i) for i in range(size)):
+        decline(READ, "particle_geometry", "Virtual sites are unsupported.")
     forces = {}
     for force in system.getForces():
         cls = type(force)
@@ -126,6 +122,20 @@ def _bonded(rows, arity, first, second):
     return table
 
 
+def _distance_constraints(system):
+    """Read targets in engine order independently of any harmonic stretches."""
+    from openmm import unit
+
+    count = system.getNumConstraints()
+    pairs = np.empty((count, 2), dtype=np.int64)
+    distances = np.empty(count)
+    for i in range(count):
+        a, b, distance = system.getConstraintParameters(i)
+        pairs[i] = a, b
+        distances[i] = distance.value_in_unit(unit.nanometer)
+    return dict(particle_indices=pairs, distance=puw.quantity(distances, "nm"))
+
+
 def read_table(system, mapping):
     import openmm as mm
 
@@ -186,7 +196,7 @@ def read_table(system, mapping):
         )
         if torsions is not None
         else {},
-        distance_constraints={},
+        distance_constraints=_distance_constraints(system),
         virtual_sites=[],
     )
 
@@ -212,11 +222,15 @@ def check_table(block):
             "combining_rule",
             "NoCutoff transfer requires Lorentz-Berthelot mixing.",
         )
-    if block["distance_constraints"]["distance"].size or block["virtual_sites"]:
+    if block["virtual_sites"]:
+        decline(BUILD, "particle_geometry", "Virtual sites are unsupported.")
+    pairs = block["distance_constraints"]["particle_indices"]
+    fixed = block["mass"][pairs] == 0
+    if np.any(fixed[:, 0] != fixed[:, 1]):
         decline(
             BUILD,
-            "particle_geometry",
-            "Distance constraints and virtual sites are unsupported.",
+            "mixed_constraint",
+            "OpenMM cannot constrain a mobile particle to a fixed particle.",
         )
     if any(block[key]["pbc"].any() for key in FAMILIES):
         decline(BUILD, "force_scope", "Supply nonperiodic bonded terms.")
@@ -239,6 +253,11 @@ def build_system(block):
     ):
         system.addParticle(mass)
         nb.addParticle(charge, sigma, epsilon)
+    constraints = block["distance_constraints"]
+    for (a, b), distance in zip(
+        constraints["particle_indices"], constraints["distance"], strict=True
+    ):
+        system.addConstraint(int(a), int(b), distance)
     exceptions = block["exceptions"]
     for i, (first, second) in enumerate(exceptions["particle_pairs"]):
         nb.addException(

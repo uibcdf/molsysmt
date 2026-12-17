@@ -118,16 +118,20 @@ import molsysmt as msm
 bridge = msm.third_party.openmm
 source = msm.build.build_peptide("AceAlaNme")
 model = bridge.build_parameterized_system(
-    source, {1: "ALA"}, constraints="none", remove_cm_motion=False,
+    source, {1: "ALA"}, constraints="hbonds", remove_cm_motion=False,
 )
 table = bridge.get_particle_parameters(source, model)
 assert len(table["exceptions"]["particle_pairs"]) == 98
+assert len(table["harmonic_bonds"]["length"]) == 9
+assert len(table["distance_constraints"]["distance"]) == 12
 assert source.molecular_mechanics.n_particles is None
 
 system = bridge.build_system_from_particle_parameters(
     table, non_bonded_method="no cutoff",
 )
 assert system.getNumParticles() == 22
+assert system.getNumConstraints() == 12
+assert msm.molecular_mechanics.get_degrees_of_freedom(system) == 54
 ```
 
 The builder warns about the peptide's existing atom types because it uses
@@ -145,17 +149,26 @@ in its angle without using periodic images. The bridge keeps repeated
 quartets and their orientation. The compiled force supplies no proper or
 improper labels, so the imported kind is `unknown`.
 
-Each atom needs its own particle and each particle its own atom. Use
-explicitly empty distance constraints and virtual sites. A missing family
-leaves coverage unknown and prevents construction. The reader rejects
-other forces, including the center-of-mass motion remover, and nonbonded
-offsets, switching or global parameters. The required nonbonded method
-belongs to the calculation. A particle table alone cannot select it.
+In this AMBER14 example, `hbonds` constrains bonds involving hydrogen.
+The same peptide with `constraints="none"` has 21 harmonic stretches,
+zero constraints and 66 degrees of freedom. Its chemical bonds are the
+same in both models. In `table["distance_constraints"]`, read
+`particle_indices` and `distance` together to identify the effective pairs
+and target lengths in nm. Keep any harmonic term on the same pair.
+A constraint between a mobile particle and a fixed one is invalid in OpenMM.
 
-The result preserves the potential and masses for this scope. Keep the
-recipe, labels, force names, box and dynamics protocol separately. For
-explicit persistence, atom ordering and Recorda readback, follow the
-{ref}`worked example <Cookbook_OpenMM_particle_transfer>`.
+Each atom needs its own particle and each particle its own atom. Supply
+`virtual_sites=[]` and use `distance_constraints={}` only when there are
+no targets. A missing family leaves coverage unknown and prevents
+construction. The reader rejects other forces, including the
+center-of-mass motion remover. It also rejects nonbonded offsets,
+switching and global parameters. The required nonbonded method belongs
+to the calculation. A particle table alone cannot select it.
+
+The result preserves the potential, masses and distance targets for this
+scope. Keep the recipe, labels, force names, box and dynamics protocol
+separately. The {ref}`worked example <Cookbook_OpenMM_particle_transfer>`
+covers explicit persistence, atom ordering and Recorda readback.
 
 ### Setting the reaction field
 

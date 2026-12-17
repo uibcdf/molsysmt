@@ -369,7 +369,7 @@ peptide = msm.build.build_peptide("AceAlaNme")
 order = [*msm.select(peptide, 'atom_type != "H"'), *msm.select(peptide, 'atom_type == "H"')]
 source = msm.permute_atoms(peptide, order)
 model = bridge.build_parameterized_system(
-    source, {1: "ALA"}, constraints="none", remove_cm_motion=False,
+    source, {1: "ALA"}, constraints="hbonds", remove_cm_motion=False,
 )
 table, reading = bridge.get_particle_parameters(source, model, return_recorda=True)
 assert source.molecular_mechanics.n_particles is None
@@ -409,6 +409,7 @@ first = reading.operations[0]["outputs"]["particle_transfer"]
 last = building.operations[0]["outputs"]["particle_transfer"]
 assert first["verification"]["status"] == "verified"
 assert first["particle_parameters_sha256"] == last["particle_parameters_sha256"]
+assert first["n_distance_constraints"] == last["n_distance_constraints"] == 12
 positions = msm.get(reopened, coordinates=True)
 particle_positions = positions[:, restored["particle_to_atom"], :]
 context = msm.convert(
@@ -421,6 +422,26 @@ assert atom_forces.shape == (22, 3)
 
 Repeat the position gathering for each new pose. The map applies to this
 exact atom order. Recheck the binding after changing the chemistry.
+
+The forces above describe the potential at the supplied positions. A
+changed distance target alone can leave those forces unchanged. To check
+the targets separately, apply them to the Context and measure the resulting
+distances in particle order. This step can move the Context positions.
+The saved coordinates stay unchanged.
+
+```python
+import numpy as np
+from openmm import unit
+
+targets = restored["distance_constraints"]
+left, right = targets["particle_indices"].T
+context.applyConstraints(1e-10)
+state = context.getState(positions=True)
+xyz = state.getPositions(asNumpy=True).value_in_unit(unit.nanometer)
+actual = np.linalg.norm(xyz[left] - xyz[right], axis=1)
+expected = msm.pyunitwizard.get_value(targets["distance"], to_unit="nm")
+np.testing.assert_allclose(actual, expected, atol=1e-10, rtol=0)
+```
 
 (Cookbook_Check_Local_Parameterization)=
 ## Checking a local minimization against its model

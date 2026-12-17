@@ -19,6 +19,36 @@ def water():
     return msm.extract(box, selection=[0, 1, 2])
 
 
+def test_effective_tip3p_distances_survive_a_no_constraints_recipe(water):
+    bridge = msm.third_party.openmm
+    model = build(
+        water,
+        {},
+        water_model="TIP3P",
+        constraints="none",
+        rigid_water=True,
+        remove_cm_motion=False,
+    )
+    table = bridge.get_particle_parameters(water, model)
+    assert msm.get(water, n_bonds=True) == 2
+    assert len(table["harmonic_bonds"]["length"]) == 0
+    rebuilt = bridge.build_system_from_particle_parameters(
+        table, non_bonded_method="no cutoff"
+    )
+    assert rebuilt.getNumConstraints() == 3
+    assert msm.molecular_mechanics.get_degrees_of_freedom(rebuilt) == 6
+    for i in range(3):
+        assert rebuilt.getConstraintParameters(i) == model[
+            "system"
+        ].getConstraintParameters(i)
+    pairs = table["distance_constraints"]["particle_indices"]
+    targets = value(table["distance_constraints"]["distance"], to_unit="nm")
+    assert {tuple(sorted(row)) for row in pairs} == {(0, 1), (0, 2), (1, 2)}
+    hh = 2 * 0.09572 * np.sin(np.deg2rad(104.52) / 2)
+    for (a, b), target in zip(pairs, targets, strict=True):
+        assert target == pytest.approx(0.09572 if 0 in (a, b) else hh, abs=1e-12, rel=0)
+
+
 def _geometry(model):
     system = model["system"]
     n = system.getNumParticles()

@@ -36,6 +36,34 @@ def prepared():
     return source, model
 
 
+@pytest.fixture(scope="module", params=["none", "hbonds"])
+def transferable(prepared, request):
+    source, unconstrained = prepared
+    if request.param == "none":
+        return source, unconstrained, None
+    constrained = bridge.build_parameterized_system(
+        source, {1: "ALA"}, constraints="hbonds", remove_cm_motion=False
+    )
+    return source, constrained, app.HBonds
+
+
+def _constraints(system):
+    result = []
+    for i in range(system.getNumConstraints()):
+        a, b, distance = system.getConstraintParameters(i)
+        result.append((a, b, distance.value_in_unit(nm)))
+    return result
+
+
+def _project(system, xyz):
+    context = mm.Context(
+        system, mm.VerletIntegrator(0.001), mm.Platform.getPlatformByName("Reference")
+    )
+    context.setPositions(xyz)
+    context.applyConstraints(1e-10)
+    return context.getState(positions=True).getPositions(asNumpy=True).value_in_unit(nm)
+
+
 def _force_xml(system):
     forces = system.getForces()
     assert len(forces) == 4
@@ -124,8 +152,11 @@ def _transport(source, table, tmp_path):
     return msm.get(payload, particle_parameters=True)
 
 
-def test_complete_potential_in_atom_order_after_native_transport(prepared, tmp_path):
-    source, model = prepared
+def test_complete_potential_in_atom_order_after_native_transport(
+    transferable, tmp_path
+):
+    source, model, policy = transferable
+    n_constraints = 0 if policy is None else 12
     original = mm.XmlSerializer.serialize(model["system"])
     # Derive the correspondence from unique labels on this fixture, without
     # using the map of the model under test to prepare the reference poses.
@@ -136,7 +167,7 @@ def test_complete_potential_in_atom_order_after_native_transport(prepared, tmp_p
     forward = np.argsort(inverse)
     assert not np.array_equal(forward, inverse)
     reference = app.ForceField("amber14-all.xml").createSystem(
-        topology, nonbondedMethod=app.NoCutoff, constraints=None, removeCMMotion=False
+        topology, nonbondedMethod=app.NoCutoff, constraints=policy, removeCMMotion=False
     )
     table = read(source, model)
     assert source.molecular_mechanics.n_particles is None
@@ -146,13 +177,22 @@ def test_complete_potential_in_atom_order_after_native_transport(prepared, tmp_p
     np.testing.assert_array_equal(restored["atom_to_particle"], forward)
     np.testing.assert_array_equal(restored["particle_to_atom"], inverse)
     for family, count in (
-        ("harmonic_bonds", 21),
+        ("harmonic_bonds", 21 - n_constraints),
         ("harmonic_angles", 36),
         ("periodic_torsions", 42),
     ):
         assert len(restored[family]["particle_indices"]) == count
     assert np.all(restored["periodic_torsions"]["kind"] == "unknown")
-    assert len(restored["distance_constraints"]["distance"]) == 0
+    targets = restored["distance_constraints"]
+    assert len(targets["distance"]) == n_constraints
+    reference_rows = _constraints(reference)
+    np.testing.assert_array_equal(
+        targets["particle_indices"],
+        np.array([row[:2] for row in reference_rows]).reshape(-1, 2),
+    )
+    np.testing.assert_array_equal(
+        value(targets["distance"], to_unit="nm"), [row[2] for row in reference_rows]
+    )
     assert restored["virtual_sites"] == []
     native = msm.native.MolecularMechanics(particle_parameters=restored)
     pairs = list(combinations(range(22), 2))
@@ -166,7 +206,14 @@ def test_complete_potential_in_atom_order_after_native_transport(prepared, tmp_p
         assert observed[key] == direct[key]
 
     rebuilt = build(restored, non_bonded_method="no cutoff")
-    assert rebuilt.getNumParticles() == 22 and rebuilt.getNumConstraints() == 0
+    assert (
+        rebuilt.getNumParticles() == 22 and rebuilt.getNumConstraints() == n_constraints
+    )
+    assert _constraints(rebuilt) == reference_rows
+    for system in (reference, rebuilt):
+        assert (
+            msm.molecular_mechanics.get_degrees_of_freedom(system) == 66 - n_constraints
+        )
     assert _force_xml(rebuilt) == _force_xml(reference)
     for i in range(22):
         assert rebuilt.getParticleMass(i) == reference.getParticleMass(i)
@@ -184,6 +231,91 @@ def test_complete_potential_in_atom_order_after_native_transport(prepared, tmp_p
     np.testing.assert_allclose(atom_forces, ref_force[:, forward], atol=1e-9, rtol=0)
     np.testing.assert_allclose(atom_forces, -gradient[:, forward], atol=1e-5, rtol=0)
     assert mm.XmlSerializer.serialize(model["system"]) == original
+
+
+def test_hbonds_moves_only_hydrogen_stretches_and_keeps_their_targets(prepared):
+    source, model = prepared
+    constrained = bridge.build_parameterized_system(
+        source, {}, constraints="hbonds", remove_cm_motion=False
+    )
+    table = read(source, constrained)
+    rebuilt = build(table, non_bonded_method="no cutoff")
+    hydrogen = {
+        a.index for a in model["topology"].atoms() if a.element == app.element.hydrogen
+    }
+
+    def stretches(system):
+        force = next(
+            f for f in system.getForces() if isinstance(f, mm.HarmonicBondForce)
+        )
+        return [force.getBondParameters(i) for i in range(force.getNumBonds())]
+
+    expected, retained = {}, []
+    for row in stretches(model["system"]):
+        a, b, length, _ = row
+        if hydrogen.intersection((a, b)):
+            expected[tuple(sorted((a, b)))] = length.value_in_unit(nm)
+        else:
+            retained.append(row)
+    assert len(expected) == 12 and len(retained) == 9
+    assert stretches(rebuilt) == retained
+    assert {tuple(sorted((a, b))): d for a, b, d in _constraints(rebuilt)} == expected
+    xyz = value(constrained["coordinates"], to_unit="nm")[0].copy()
+    # The prepared conformation is already close to its targets. Perturb a stretch.
+    first, second, original = _constraints(rebuilt)[0]
+    xyz[second] += 0.05 * (xyz[second] - xyz[first])
+    projected = _project(rebuilt, xyz)
+    np.testing.assert_allclose(
+        projected, _project(constrained["system"], xyz), atol=1e-12, rtol=0
+    )
+    assert np.max(abs(projected - xyz)) > 1e-4
+    for (a, b), distance in expected.items():
+        assert abs(np.linalg.norm(projected[a] - projected[b]) - distance) < 1e-10
+
+    # Identical potential energies and forces cannot detect an incorrect target.
+    targets = table["distance_constraints"]
+    targets["distance"] = puw.convert(targets["distance"], to_unit="angstrom")
+    targets["distance"][0] += puw.quantity(0.1, "angstrom")
+    edited = build(table, non_bonded_method="no cutoff")
+    before = _measure(rebuilt, xyz[None])
+    after = _measure(edited, xyz[None])
+    for i in (0, 1):
+        np.testing.assert_array_equal(before[i], after[i])
+    changed = _project(edited, xyz)
+    assert (
+        abs(np.linalg.norm(changed[first] - changed[second]) - original - 0.01) < 1e-10
+    )
+
+    altered = mm.XmlSerializer.clone(constrained["system"])
+    altered.setConstraintParameters(0, first, second, original + 0.01)
+    with pytest.raises(StructuralInconsistencyError, match="changed_system"):
+        read(source, dict(constrained, system=altered))
+
+
+def test_a_constraint_and_a_harmonic_stretch_can_share_a_pair(prepared):
+    table = read(*prepared)
+    before = build(table, non_bonded_method="no cutoff")
+    a, b = map(int, table["harmonic_bonds"]["particle_indices"][0])
+    table["distance_constraints"] = dict(
+        particle_indices=[[b, a]], distance=puw.quantity([0.16], "nm")
+    )
+    after = build(table, non_bonded_method="no cutoff")
+    assert _constraints(after) == [(b, a, 0.16)]
+    assert _force_xml(before) == _force_xml(after)
+
+
+def test_mixed_mobile_and_fixed_endpoints_are_rejected(prepared):
+    table = read(*prepared)
+    table["distance_constraints"] = dict(
+        particle_indices=[[1, 0]], distance=puw.quantity([0.15], "nm")
+    )
+    table["mass"][0] = puw.quantity(0, "Da")
+    with pytest.raises(StructuralInconsistencyError, match="fixed"):
+        build(table, non_bonded_method="no cutoff")
+    table["mass"][1] = puw.quantity(0, "Da")
+    system = build(table, non_bonded_method="no cutoff")
+    assert _constraints(system) == [(1, 0, 0.15)]
+    assert msm.molecular_mechanics.get_degrees_of_freedom(system) == 60
 
 
 def test_compilation_uses_edited_values_and_no_source_system(prepared):
@@ -247,9 +379,15 @@ def test_refuse_out_of_scope_or_invalid_tables(prepared, change):
     elif change == "mixing":
         table["combining_rule"] = "geometric"
     elif change == "geometry":
-        table["distance_constraints"] = dict(
-            particle_indices=[[0, 1]], distance=puw.quantity([0.1], "nm")
-        )
+        table["mass"][2] = puw.quantity(0, "Da")
+        table["virtual_sites"] = [
+            dict(
+                kind="weighted_average",
+                site_indices=[2],
+                parent_indices=[[0, 1]],
+                weights=[[0.5, 0.5]],
+            )
+        ]
     elif change == "pbc":
         table["periodic_torsions"]["pbc"][1] = True
     elif change == "map":
@@ -268,7 +406,6 @@ def test_refuse_out_of_scope_or_invalid_tables(prepared, change):
 @pytest.mark.parametrize(
     "options,reason",
     [
-        (dict(constraints="hbonds"), "particle_geometry"),
         (dict(remove_cm_motion=True), "unsupported_force"),
         (dict(implicit_solvent="OBC2"), "unsupported_force"),
         (
@@ -373,11 +510,11 @@ def test_invalid_public_inputs_and_detached_model(prepared):
 
 
 def test_recorda_connects_the_two_systems_by_particle_content(
-    prepared, tmp_path, monkeypatch
+    transferable, tmp_path, monkeypatch
 ):
     recorda = pytest.importorskip("recorda")
     monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path / "journals"))
-    source, model = prepared
+    source, model, policy = transferable
     table, first = read(source, model, return_recorda=True)
     result, second = build(
         _transport(source, table, tmp_path),
@@ -393,6 +530,7 @@ def test_recorda_connects_the_two_systems_by_particle_content(
         op = next(op for op in journal.operations if op["id"] == receipt.operation_id)
         facts = op["outputs"]["particle_transfer"]
         assert facts["method"] == method
+        assert facts["n_distance_constraints"] == (0 if policy is None else 12)
         assert (
             facts["system_sha256"]
             == sha256(mm.XmlSerializer.serialize(system).encode()).hexdigest()

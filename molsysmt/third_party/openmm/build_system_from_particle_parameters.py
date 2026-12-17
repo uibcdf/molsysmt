@@ -50,8 +50,11 @@ def build_system_from_particle_parameters(
     -----
     This experimental operation applies the declared terms directly. Supply
     Lorentz-Berthelot mixing, explicit exceptions, harmonic bonds and angles,
-    periodic torsions and explicitly empty distance constraints and virtual
-    sites. All spatial interactions must be nonperiodic. The System uses force
+    periodic torsions, distance constraints and an empty virtual site list.
+    Use an empty constraint table for a known absence. Each target distance
+    is applied in nm independently of any harmonic bond on the same pair.
+    OpenMM rejects a constraint between a mobile and a fixed particle.
+    All spatial interactions must be nonperiodic. The System uses force
     group zero without a center-of-mass motion remover. Keep torsion labels
     and the particle map separately. OpenMM uses only the ordered quartets,
     periodicities, phases and amplitudes. The caller must establish that the
@@ -68,12 +71,14 @@ def build_system_from_particle_parameters(
     >>> bridge = msm.third_party.openmm
     >>> source = msm.build.build_peptide("AceAlaNme")
     >>> model = bridge.build_parameterized_system(
-    ...     source, {}, constraints="none", remove_cm_motion=False)
+    ...     source, {}, constraints="hbonds", remove_cm_motion=False)
     >>> table = bridge.get_particle_parameters(source, model)
     >>> system = bridge.build_system_from_particle_parameters(
     ...     table, non_bonded_method="no cutoff")
     >>> system.getNumParticles(), system.getNumConstraints()
-    (22, 0)
+    (22, 12)
+    >>> msm.molecular_mechanics.get_degrees_of_freedom(system)
+    54
 
     .. admonition:: User guide
 

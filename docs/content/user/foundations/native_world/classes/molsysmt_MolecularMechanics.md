@@ -360,6 +360,14 @@ constraint cannot include a dependent site. Replace the full table on
 update. Use `{}` for a known absence of constraints and `[]` for a known
 absence of sites. Omit a field when its coverage is unknown.
 
+A constraint fixes a distance. A harmonic stretch contributes potential
+energy. Store both when the model declares both, independently of the
+chemical bond list. For example, a rigid TIP3P water has two O–H bonds
+in `ChemicalStates` and three distance constraints in `MolecularMechanics`.
+The H–H target fixes the angle. The {ref}`OpenMM bridge <Tutorial_OpenMM_particle_transfer>`
+reads all three even when the general constraint setting is `"none"` and
+`rigid_water=True`. The bridge currently requires an empty virtual site list.
+
 Each block holds one row per site, with the same number of distinct
 ordered parents per row. All weights are dimensionless except `cross_weight`.
 
