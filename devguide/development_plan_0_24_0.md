@@ -11,6 +11,7 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 
 Continue on Forgejo `MolI/molsysmt` from `main` after the
 [16 December handoff](#resume-on-16-december-2026). Start with
+[ParmEd structural projections](#checking-parmed-structural-projections),
 [intermediate conversion losses](#checking-intermediate-conversion-losses),
 [the OpenFF route comparison](#comparing-openff-export-routes),
 [OpenFF atom assignments](#reading-openff-atom-assignments),
@@ -21,9 +22,9 @@ Continue on Forgejo `MolI/molsysmt` from `main` after the
 [work to resume](#work-to-resume) for
 [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
 Keep the direct OpenFF routes where they preserve additional information.
-Next, compare the source evidence for a ParmEd Structure with the native
-projection used by a composed export. Check effective coefficients and
-exclusions before assuming that a successful graph transfer retained a potential.
+Next, compare direct ParmEd file exports with their reopened contents.
+Check selected atom identities and charges before relying on the output.
+Keep the explicit mapped potential for energy and force calculations.
 Keep complete force-field parameter collections with Interchange and
 AMBER type definitions with the original parameter source.
 See also [the GROMACS feasibility assessment](#evaluating-gromacs-as-a-second-engine).
@@ -519,7 +520,9 @@ validation or the deferred platform matrix.
    labels and fractional bond orders. The [route comparison](#comparing-openff-export-routes)
    identifies distinct contracts for RDKit and OpenMM. The [composed
    reports](#checking-intermediate-conversion-losses) cover selected OpenFF
-   and RDKit projections. Compare ParmEd next. Verify Interchange availability before
+   and RDKit projections. The [ParmEd inspection](#checking-parmed-structural-projections)
+   identifies omitted force terms and guards automatic model construction.
+   Compare direct file exports next. Verify Interchange availability before
    designing any transfer of complete parameter collections.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
@@ -1166,6 +1169,91 @@ sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
 
+### Checking ParmEd structural projections
+
+**Implemented at [`88b95e1cd`](https://git.uibcdf.org/MolI/molsysmt/src/commit/88b95e1cd246378d023e145049cc5ce269e91bc0) and checked locally on 17 December 2026.**
+The [provider inspection](../molsysmt/form/parmed_Structure/_projection.py)
+serves the preflight report, the executed [Recorda leg](recorda_provenance.md)
+and the check before automatic model construction. Follow the [contract](forms_and_conversions.md#parmed-structural-projections)
+and repeat the [return experiment](../docs/content/user/cookbook/delivering_coordinates.md#checking-what-comes-back).
+
+**Result.** On the capped pentalanine control, ordinary conversion
+through MolSys retained all 62 atoms, working charges and 61 chemical
+bonds. None of the 61 returned bonds had a spring constant. The report
+identified 62 masses, 62 Lennard-Jones assignments, 61 bond terms,
+108 angles, 184 torsion objects and 310 explicit pair adjustments
+omitted on import. The [test](../tests/form/parmed_Structure/test_parameterized_structure.py)
+records 141 torsions marked to carry a 1–4 pair and the precedence
+of the explicit adjustment table. Keep the original table with its map.
+The [explicit transfer tests](../tests/third_party/openmm/test_particle_transfer.py)
+compare energies and Cartesian forces at two poses for each of four
+capped peptides. Absolute tolerances on OpenMM Reference are 1e-9 kJ/mol
+and 1e-8 kJ/(mol nm). A separate control changes native bonded terms and
+an exceptional pair.
+
+**Automatic construction.** Without a charge assignment on the oxygen,
+a water molecule with sigma 0.35 nm and epsilon 0.523 kJ/mol previously
+received TIP3P values near 0.315075 nm and 0.635968 kJ/mol through
+`convert` to `openmm.System`. The constructor had checked the generic
+charge attribute and missed the provider's force parameters.
+The [controls](../tests/form/parmed_Structure/test_projection.py)
+now require refusal before assigning the new model. They also check
+explicit zero, ordinary untyped water, capture policies on failed
+operations, insertion codes and distinct occurrences of the same chain
+label across a skipped chain. Keep the [on-demand minimization](../tests/molecular_mechanics/potential_energy_minimization/test_on_demand.py)
+controls in the replay. Storing a model remains optional.
+
+**Reproduction.** Follow the [local import checks](#first-check-from-an-independent-checkout)
+in `MolI_dev@3.14` with the checkout on the import path. Use private
+scratch and one CPU thread. Add `$HOME/repos@others/AmberClassic/bin`
+to the front of `PATH` for the independent LEaP fixtures.
+
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -p pytest_receptor.plugin \
+    -p no:cacheprovider --receptor=llm --tb=short -rs -m 'not heavy and not network' \
+    tests/form/parmed_Structure \
+    tests/third_party/parmed \
+    tests/form/molsysmt_MolSys/test_to_parmed_Structure.py \
+    tests/form/openmm_Topology/test_to_parmed_Structure.py \
+    tests/third_party/openmm/test_particle_transfer.py::test_parmed_structure_and_copy_retain_the_stored_potential \
+    tests/third_party/openmm/test_particle_transfer.py::test_parmed_uses_modified_native_terms_including_a_bonded_pair \
+    devtools/tests/test_audit_native_conversion_routes.py::test_chemical_bridges_check_charges_graph_and_parent_labels \
+    tests/basic/convert/test_conversion_preflight.py \
+    tests/basic/test_get_conversion_report.py \
+    tests/basic/test_recorda_call_provenance.py \
+    tests/form/openff_Molecule \
+    tests/form/openff_Topology \
+    tests/form/rdkit_Mol \
+    tests/form/file_h5msm/test_mechanics_interchange.py \
+    tests/form/file_h5msm/test_mechanics_presence.py \
+    tests/conversion_truth/test_native_bond_seam_adapters.py \
+    tests/conversion_truth/test_declared_native_edges.py \
+    tests/basic/convert/test_stored_mechanics_options.py \
+    tests/molecular_mechanics/test_model_recipe.py \
+    tests/molecular_mechanics/test_query_recorda.py \
+    tests/molecular_mechanics/potential_energy_minimization/test_on_demand.py \
+    tests/molecular_mechanics/potential_energy_minimization/test_recorda.py \
+    tests/molecular_mechanics/get_potential_energy \
+    tests/molecular_mechanics/get_forces
+```
+
+**Local result.** 765 passed and four PyTraj cases skipped because
+the package was absent. A pre-existing pandas deprecation appeared in
+`test_native_bond_seam_adapters.py`. All 53 collected docstring examples
+passed. The cookbook reproduced the projected counts and its Recorda
+operation reopened. The five edited notebooks retained their code and
+outputs, and the targeted Sphinx links resolved. The editable version
+stamp remains stale as [previously recorded](#checking-intermediate-conversion-losses).
+No installed-build or release qualification ran.
+
+**Scope and next check.** The evidence describes the selected terms.
+It cannot certify arbitrary custom forces, virtual sites or changes
+in mass. Compare the direct ParmEd PDB, MOL2 and PSF writers against
+their reopened artifacts and the native route. Check the output atom
+order, chain labels, insertion codes, partial charges and type names
+before extending the report. Continue [BindingMT replay](#bounded-solvent-relaxation)
+and [getter review](#getter-and-attribute-review-by-form) separately.
+
 ### Checking intermediate conversion losses
 
 **Implemented at [`16d29c011`](https://git.uibcdf.org/MolI/molsysmt/src/commit/16d29c01106e817aea358088d8445873763d80f8) and checked locally on 17 December 2026.**
@@ -1244,9 +1332,9 @@ Sphinx links resolved. No installed-package or release gate ran.
 source when checking older reports. For several molecules, opt into
 shared placement on an explicit OpenFF Topology to MolSys conversion
 only when the first conformers share a coordinate system. The standalone
-report uses defaults for adapter-specific options. Compare ParmEd
-Structure to native import and then a specific export, measuring which
-parameters survive each step independently. Keep [BindingMT replay](#bounded-solvent-relaxation),
+report uses defaults for adapter-specific options. See the subsequent
+[ParmEd comparison](#checking-parmed-structural-projections) for the
+parameters retained at each step. Keep [BindingMT replay](#bounded-solvent-relaxation),
 the [getter inventory](#getter-and-attribute-review-by-form) and the
 other [open handoffs](#work-to-resume) separate.
 

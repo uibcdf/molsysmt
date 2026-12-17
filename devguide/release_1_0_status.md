@@ -35,6 +35,16 @@ original selection against the delivered atom and structure axes. A second
 application of explicit indices could address the wrong native positions
 or fail even when the source selection was valid.
 
+For [earlier ParmEd imports](development_plan_0_24_0.md#checking-parmed-structural-projections),
+verify chain membership against the original Structure when a label
+reappears after a different chain. Inspect insertion codes on the source.
+An equivalent report could accompany a structural import that omitted
+potential terms. Retain the original parameters or a verified mapped
+table before reusing the graph for energy or force calculations.
+Review models built automatically from a Structure without assigned
+charges. A fresh force field could previously replace a supplied
+Lennard-Jones interaction without reporting the substitution.
+
 The [offline prediction reader](development_plan_0_24_0.md#full-chain-structure-prediction-proposal)
 for [Forgejo #755](https://git.uibcdf.org/MolI/molsysmt/issues/755) has
 synthetic transport controls. A complete original Boltz-2 monomer output
