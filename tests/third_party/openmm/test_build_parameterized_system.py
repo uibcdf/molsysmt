@@ -8,6 +8,7 @@ import pytest
 
 import molsysmt as msm
 from molsysmt import pyunitwizard as puw
+from molsysmt._private.smonitor import UnusedMechanicalParametersWarning
 
 pytest.importorskip("openmm")
 
@@ -162,3 +163,54 @@ def test_additional_parameters_are_consumed_and_fingerprinted(tmp_path, alanine_
             "sha256": sha256(parameter_file.read_bytes()).hexdigest(),
         },
     )
+
+
+def test_mapped_builder_takes_charges_and_forces_from_the_declared_force_field():
+    import openmm
+    from openmm import app, unit
+
+    path = msm.systems["trialanine"]["ala3.pdb"]
+    source = msm.convert(path)
+    n = source.get_n_atoms()
+    msm.set(source, partial_charge=np.zeros(n))
+    with pytest.warns(UnusedMechanicalParametersWarning, match="partial_charge"):
+        model = msm.third_party.openmm.build_parameterized_system(
+            source, {}, forcefield="AMBER14", constraints=None, rigid_water=False
+        )
+    assert model["report"]["unused_stored_parameters"] == ["partial_charge"]
+    pdb = app.PDBFile(str(path))
+    expected = app.ForceField("amber14-all.xml").createSystem(
+        pdb.topology, nonbondedMethod=app.NoCutoff, constraints=None, rigidWater=False
+    )
+
+    def evaluate(system, positions):
+        (force,) = [
+            f for f in system.getForces() if isinstance(f, openmm.NonbondedForce)
+        ]
+        charges = [
+            force.getParticleParameters(i)[0].value_in_unit(unit.elementary_charge)
+            for i in range(n)
+        ]
+        context = openmm.Context(
+            system,
+            openmm.VerletIntegrator(0.001),
+            openmm.Platform.getPlatformByName("Reference"),
+        )
+        context.setPositions(positions)
+        state = context.getState(getEnergy=True, getForces=True)
+        return (
+            np.asarray(charges),
+            state.getPotentialEnergy().value_in_unit(unit.kilojoule_per_mole),
+            state.getForces(asNumpy=True).value_in_unit(
+                unit.kilojoule_per_mole / unit.nanometer
+            ),
+        )
+
+    xyz = puw.get_value(model["coordinates"], to_unit="nm")[0]
+    observed = evaluate(model["system"], xyz * unit.nanometer)
+    reference = evaluate(expected, pdb.positions)
+    assert abs(observed[0].sum()) < 1e-10
+    assert np.max(np.abs(observed[0])) > 0.5
+    for actual, expected in zip(observed, reference, strict=True):
+        np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-8)
+    np.testing.assert_array_equal(msm.get(source, partial_charge=True), np.zeros(n))

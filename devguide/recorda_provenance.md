@@ -252,6 +252,14 @@ provider choice unchanged. A null effective value means this control does
 not apply to the recipe, even if the raw force has a stored dielectric.
 See the [mapped reaction-field controls](../tests/third_party/openmm/test_reaction_field_dielectric.py).
 
+The builder lists `unused_stored_parameters` and records
+`stored_parameters_sha256` separately from construction identity version 2.
+The digest covers working atom columns and the canonical particle table.
+It excludes saved alternatives, settings and assignment reports.
+The verifier's `stored_parameters` compares construction and current
+digests and reports `changed`. Missing evidence gives null. Changes here
+alone do not invalidate a template-built model.
+
 The builder's `openmm_parameterization.identity` binds the selected
 prepared chemistry, native and particle coordinates, scope, immediate
 map, topology, recipe and OpenMM System to their construction digests.
@@ -284,6 +292,14 @@ reopen the owning operation by ID. Its `model_selection` identifies
 `control_origins` describes construction choices made in this call.
 A supplied model has no such choices. Use a verified prepared report for
 known settings. Never infer the force field from a live Context.
+
+Mapped `model_selection` reports `unused_stored_parameters` on the
+current carrier, even when the construction used a different collection
+of working values. The builder and minimizer each own their observations.
+The minimizer's `parameterization_check.stored_parameters` carries
+the separate comparison for an immediate mapped source. A precursor
+cannot establish the original working values. A builder without an
+identity cannot establish model continuity.
 
 The ordinary path records the System digest, live globals, initial box
 and initial and final particle position digests in nm. The mapped path

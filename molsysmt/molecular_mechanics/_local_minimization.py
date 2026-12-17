@@ -71,7 +71,6 @@ def _coordinates_nm(source):
 
 def _resolve_model(source, recipe, model, method):
     from molsysmt._private.mechanical_model import reject_unsupported
-    from molsysmt._recorda import captures_outputs
     from molsysmt.basic import get, has_attribute
     from molsysmt.third_party.openmm import build_parameterized_system
 
@@ -93,7 +92,7 @@ def _resolve_model(source, recipe, model, method):
             reason="Supply exactly one physical model.",
         )
     if model is not None:
-        return model, {}
+        return model, dict(source="prepared_model", control_origins={})
     if "forcefield" not in recipe:
         raise ArgumentError(
             "recipe", caller=_CALLER, message="Specify the force field explicitly."
@@ -122,7 +121,11 @@ def _resolve_model(source, recipe, model, method):
         **recipe,
     }
     reject_unsupported(
-        source, caller=_CALLER, overrides=options, supported=_RECIPE_CONTROLS
+        source,
+        caller=_CALLER,
+        overrides=options,
+        supported=_RECIPE_CONTROLS,
+        fresh_parameters=not automatic,
     )
     try:
         model = build_parameterized_system(source, **options)
@@ -131,15 +134,17 @@ def _resolve_model(source, recipe, model, method):
             reason=f"Local model parameterization failed: {error}",
             caller=_CALLER,
         ) from error
-    if not captures_outputs():
-        return model, {}
     origins = dict.fromkeys(_RECIPE_CONTROLS, "builder_default")
     origins.update(constraints="local_default", rigid_water="local_default")
     origins.update(dict.fromkeys(recorded, "stored"))
     origins.update(dict.fromkeys(recipe.keys() & origins.keys(), "recipe"))
     if automatic:
         origins["forcefield"] = "stored" if stored_forcefield else "molsysmt_default"
-    return model, origins
+    return model, dict(
+        source="on_demand" if automatic else "recipe",
+        control_origins=origins,
+        unused_stored_parameters=list(model["report"]["unused_stored_parameters"]),
+    )
 
 
 def _optimize(
@@ -254,7 +259,7 @@ def local_minimize(
 
     coordinates = _coordinates_nm(source)
     mobile = _mobile_atoms(source, selection)
-    model, origins = _resolve_model(source, recipe, model, method)
+    model, choice = _resolve_model(source, recipe, model, method)
     prepared = prepare_local_model(
         source,
         model,
@@ -264,6 +269,12 @@ def local_minimize(
         inputs=model_inputs,
         caller=_CALLER,
     )
+    if choice["source"] == "prepared_model":
+        from molsysmt._private.mechanical_model import disclose_unused_parameters
+
+        choice["unused_stored_parameters"] = disclose_unused_parameters(
+            source, caller=_CALLER
+        )
     requested = force_tolerance_value(force_tolerance)
     after, report = _optimize(
         prepared,
@@ -274,6 +285,7 @@ def local_minimize(
         max_iterations,
         history_stride,
     )
+    report["model_selection"] = choice
     if method == "FIRE" and not report["converged"] and not return_report:
         raise StructuralInconsistencyError(
             caller=_CALLER,
@@ -296,17 +308,13 @@ def local_minimize(
     if captures_outputs():
         from molsysmt.third_party.openmm._system_identity import system_sha256
 
-        choice = "recipe" if recipe is not None else "on_demand"
-        if not origins:
-            choice = "prepared_model"
         verified = report.get("parameterization_check", {}).get("status") == "verified"
         # Legacy prepared models can contain unsupported construction claims.
-        settings = report["parameterization"] if origins or verified else {}
+        trusted = choice["source"] != "prepared_model" or verified
         record_model_selection(
-            choice,
-            prepared.working,
-            settings,
-            origins,
+            **choice,
+            system=prepared.working,
+            settings=report["parameterization"] if trusted else {},
             working_system_sha256=relaxation["working_system_sha256"]
             if relaxation is not None
             else system_sha256(prepared.working),

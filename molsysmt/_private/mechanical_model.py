@@ -14,6 +14,7 @@ SUPPORTED = (
     "dispersion_correction",
     "ewald_error_tolerance",
 )
+_ASSIGNMENTS = ("partial_charge", "atom_ff_type", "particle_parameters")
 UNSUPPORTED = (
     "cutoff_distance",
     "flexible_constraints",
@@ -23,9 +24,7 @@ UNSUPPORTED = (
     "kappa",
     "solute_dielectric",
     "solvent_dielectric",
-    "partial_charge",
-    "atom_ff_type",
-    "particle_parameters",
+    *_ASSIGNMENTS,
 )
 PARAMETERIZED = {"openmm.System", "openmm.Context", "openmm.Simulation"}
 CONSTRUCTION_TARGETS = {"openmm.System", "openmm.Context", "openmm.Simulation"}
@@ -57,7 +56,23 @@ def forms(source):
     return [result] if isinstance(result, str) else list(result)
 
 
-def reject_unsupported(source, *, caller, overrides=None, supported=SUPPORTED):
+def disclose_unused_parameters(source, *, caller):
+    """Identify current assignments excluded by an independently chosen model."""
+    from molsysmt._private.smonitor import UnusedMechanicalParametersWarning, warn
+    from molsysmt.basic import has_attribute
+
+    fields = [name for name in _ASSIGNMENTS if has_attribute(source, name)]
+    if fields:
+        warn(
+            UnusedMechanicalParametersWarning(caller=caller, fields=fields),
+            stacklevel=3,
+        )
+    return fields
+
+
+def reject_unsupported(
+    source, *, caller, overrides=None, supported=SUPPORTED, fresh_parameters=False
+):
     from molsysmt.basic import has_attribute
     from molsysmt.native import MolecularMechanics, MolSys
 
@@ -65,15 +80,18 @@ def reject_unsupported(source, *, caller, overrides=None, supported=SUPPORTED):
     if PARAMETERIZED.intersection(source_forms):
         return
     overrides = overrides or {}
-    unsupported = [
-        name
-        for name in (*UNSUPPORTED, *SUPPORTED)
-        if name not in supported
-        and (
-            (name in overrides and overrides[name] is not None)
-            or has_attribute(source, name)
-        )
-    ]
+    unsupported = []
+    for name in (*UNSUPPORTED, *SUPPORTED):
+        if name in supported:
+            continue
+        # A fresh recipe replaces the source of particle data. It still
+        # cannot apply a charge, type or particle override supplied by the caller.
+        if fresh_parameters and name in _ASSIGNMENTS:
+            if name in overrides:
+                unsupported.append(name)
+            continue
+        if overrides.get(name) is not None or has_attribute(source, name):
+            unsupported.append(name)
     parts = source if isinstance(source, (list, tuple)) else [source]
     for part, form in zip(parts, source_forms, strict=True):
         if form == "molsysmt.MolecularMechanicsDict" and has_attribute(

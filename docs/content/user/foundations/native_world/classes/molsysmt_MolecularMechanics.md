@@ -93,6 +93,26 @@ field remains unknown. If you disable output capture, the journal omits
 the fields inspected above. Without a session or a per-call request,
 there is no journal to reopen.
 
+(Mechanical_Stored_Assignments)=
+## Choosing the source of the parameters
+
+A stored partial charge is a value you can query. How it enters an
+energy calculation depends on the model you select.
+
+| Request | Source of atom and particle parameters |
+|---|---|
+| Ordinary OpenMM conversion, ordinary L-BFGS or automatic FIRE | Stored partial charges, force-field atom types or a working particle table make the request ambiguous. Construction stops. |
+| Mapped minimization with an explicit `recipe` naming a force field | OpenMM assigns fresh parameters from the templates. Supported stored settings such as the solvent model still apply unless overridden. |
+| Mapped minimization with a `prepared_model` | The supplied System provides the parameters. Check the map and the construction evidence before reuse. |
+
+The two mapped choices warn about unused working values and list their
+names in `report["model_selection"]["unused_stored_parameters"]`. The
+original assignments and saved alternatives remain available. Passing
+charges inside a recipe still raises an error. If a calculation requires
+specific charges, verify the individual particle terms and the associated
+interactions in the supplied model. The total charge alone cannot establish
+agreement. Try {ref}`editing a stored charge column <Cookbook_Stored_Charges>`.
+
 ## Querying and editing individual fields
 
 Use {func}`molsysmt.get` and {func}`molsysmt.set` on the object, a

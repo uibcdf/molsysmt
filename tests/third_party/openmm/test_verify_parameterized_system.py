@@ -105,7 +105,7 @@ def test_replica_geometry_and_indexed_source(original):
 
 @pytest.mark.parametrize(
     "key",
-    ["formal_charge", "bond", "atom_id", "group_name", "partial_charge", "bond_order"],
+    ["formal_charge", "bond", "atom_id", "group_name", "bond_order"],
 )
 def test_independent_source_chemistry_changes(original, key):
     source, model = original
@@ -120,13 +120,48 @@ def test_independent_source_chemistry_changes(original, key):
         msm.set(changed, selection=[0], formal_charge=[1])
     elif key == "bond_order":
         msm.set(changed, element="bond", selection=[0], bond_order=[2])
-    else:
-        changed.molecular_mechanics.partial_charge = np.ones(changed.topology.n_atoms)
     check = verify(changed, model)
     assert check["status"] == "mismatch" and check["changed_fields"] == [
         "chemistry_sha256"
     ]
     assert verify(source, model)["status"] == "verified"
+
+
+@pytest.mark.parametrize(
+    "field", ["partial_charge", "atom_ff_type", "particle_parameters"]
+)
+def test_working_values_have_independent_evidence(original, field):
+    source, model = original
+    changed = source.copy()
+    n = changed.topology.n_atoms
+    if field == "particle_parameters":
+        value = dict(
+            atom_to_particle=np.arange(n),
+            mass=puw.quantity(np.ones(n), "Da"),
+            charge=puw.quantity(np.zeros(n), "elementary_charge"),
+            sigma=puw.quantity(np.zeros(n), "nm"),
+            epsilon=puw.quantity(np.zeros(n), "kJ/mol"),
+        )
+    elif field == "partial_charge":
+        value = np.ones(n)
+    else:
+        value = ["CT"] * n
+    msm.set(changed, **{field: value})
+    check = verify(changed, model)
+    assert check["status"] == "verified"
+    assert check["observed"] == check["expected"]
+    stored = check["stored_parameters"]
+    assert stored["changed"]
+    assert stored["construction_sha256"] == model["report"]["stored_parameters_sha256"]
+    assert stored["current_sha256"] != stored["construction_sha256"]
+    assert not verify(source, model)["stored_parameters"]["changed"]
+    # A concurrent state edit must still fail verification.
+    msm.set(changed, selection=[0], formal_charge=[1])
+    check = verify(changed, model)
+    assert check["status"] == "mismatch" and check["changed_fields"] == [
+        "chemistry_sha256"
+    ]
+    assert check["stored_parameters"] == stored
 
 
 @pytest.mark.parametrize(
@@ -164,6 +199,15 @@ def test_exported_residue_and_system_particle_mutations(original):
 
 def test_missing_or_invalid_evidence_and_invalid_units(original):
     source, model = original
+    missing = dict(model, report=dict(model["report"]))
+    del missing["report"]["stored_parameters_sha256"]
+    check = verify(source, missing)
+    assert check["status"] == "verified" and check["stored_parameters"] is None
+    previous = dict(model, report=deepcopy(model["report"]))
+    previous["report"]["identity"]["schema"] = (
+        "molsysmt.openmm_parameterization_identity@1"
+    )
+    assert verify(source, previous)["reason"] == "invalid_identity"
     legacy = dict(model, report=dict(model["report"]))
     del legacy["report"]["identity"]
     assert verify(source, legacy)["reason"] == "missing_identity"

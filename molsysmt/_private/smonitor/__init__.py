@@ -65,6 +65,7 @@ from .warnings import (
     UnassessedResidueWarning,
     UnexpectedProtonationWarning,
     UnknownAtomNameWarning,
+    UnusedMechanicalParametersWarning,
     UserMolSysMTWarning,
 )
 
@@ -92,6 +93,7 @@ __all__ = [
     "GpuNotAvailableWarning",
     "PrecisionFallbackWarning",
     "StructuralAttributeDropWarning",
+    "UnusedMechanicalParametersWarning",
     "UnassessedResidueWarning",
     "UnassessedPeptideBackboneWarning",
     "StructuralAttributeOffAxisWarning",

@@ -26,9 +26,16 @@ result = msm.molecular_mechanics.potential_energy_minimization(
 print(result["report"]["stop_reason"], result["report"]["force_rms"])
 ```
 
-With a recipe, supported controls on the input apply unless explicitly
-overridden. The minimizer raises an error for stored controls it cannot
-apply. Supply a selection expression, explicit source atom indices or a
+With a recipe, supported settings on the input apply unless explicitly
+overridden. The minimizer raises an error for stored settings it cannot
+apply. A named recipe assigns fresh parameters. A supplied model carries
+its own parameters. Both choices warn about unused `partial_charge`,
+`atom_ff_type` and `particle_parameters` on the current MolSys. The
+warning also appears without a report or journal. With `return_report=True`,
+inspect `result["report"]["model_selection"]` for the source, control
+origins and unused fields. See {ref}`Mechanical_Stored_Assignments`.
+
+Supply a selection expression, explicit source atom indices or a
 complete boolean selection. Pass `mobile_selection="all"` with
 `prepared_model=model` to minimize all prepared atoms using the mapped
 profile. The returned MolSys already uses the original atom order. Apply
@@ -57,6 +64,11 @@ record stops the operation before coordinate writeback.
 
 Read `result["report"]["parameterization_check"]` to find the selected
 map, the observed SHA-256 values and any unchecked fields.
+Its separate `stored_parameters` comparison can report `changed=True`
+while the model remains verified. For example, editing a stored partial
+charge leaves the template parameters in the supplied System unchanged.
+Editing a chemical formal charge changes the state used for verification.
+When only a precursor is available, the comparison is `None`.
 
 | Input | Status | What you can establish |
 | --- | --- | --- |

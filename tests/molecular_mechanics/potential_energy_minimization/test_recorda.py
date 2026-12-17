@@ -8,6 +8,7 @@ import pytest
 
 import molsysmt as msm
 from molsysmt import pyunitwizard as puw
+from molsysmt._private.smonitor import UnusedMechanicalParametersWarning
 
 openmm = pytest.importorskip("openmm")
 recorda = pytest.importorskip("recorda")
@@ -253,3 +254,75 @@ def test_fire_records_how_the_automatic_recipe_was_selected(peptide, tmp_path, s
     )
     assert choice["control_origins"]["constraints"] == "local_default"
     assert choice["n_constraints"] == 0
+
+
+@pytest.mark.parametrize("supplied", [False, True])
+def test_exclusions_follow_the_current_carrier_at_each_call(
+    peptide, tmp_path, supplied
+):
+    n = peptide.get_n_atoms()
+    msm.set(peptide, partial_charge=np.zeros(n))
+    recipe = dict(forcefield="AMBER14", constraints=None, rigid_water=False)
+    options = dict(recipe=recipe)
+    path = tmp_path / "exclusions.jsonl"
+    with recorda.session("exclusions", path=path):
+        if supplied:
+            with pytest.warns(
+                UnusedMechanicalParametersWarning, match="partial_charge"
+            ):
+                model, build = msm.third_party.openmm.build_parameterized_system(
+                    peptide, {}, **recipe, return_recorda=True
+                )
+            options = dict(prepared_model=model)
+            msm.set(peptide, partial_charge=None)
+        particles = dict(
+            atom_to_particle=np.arange(n),
+            mass=puw.quantity(np.ones(n), "Da"),
+            charge=puw.quantity(np.zeros(n), "elementary_charge"),
+            sigma=puw.quantity(np.zeros(n), "nm"),
+            epsilon=puw.quantity(np.zeros(n), "kJ/mol"),
+        )
+        msm.set(peptide, particle_parameters=particles)
+        before = _digest(peptide)
+        with pytest.warns(
+            UnusedMechanicalParametersWarning, match="particle_parameters"
+        ) as warnings:
+            result, receipt = minimize(
+                peptide,
+                platform="Reference",
+                mobile_selection="all",
+                in_place=True,
+                max_iterations=2,
+                return_report=True,
+                return_recorda=True,
+                **options,
+            )
+    assert len(warnings) == 1
+    expected = ["particle_parameters"]
+    if supplied:
+        assert _outputs(build)["openmm_parameterization"][
+            "unused_stored_parameters"
+        ] == ["partial_charge"]
+        assert model["report"]["unused_stored_parameters"] == ["partial_charge"]
+    else:
+        expected.insert(0, "partial_charge")
+    choice = result["report"]["model_selection"]
+    assert choice["source"] == ("prepared_model" if supplied else "recipe")
+    assert choice["unused_stored_parameters"] == expected
+    facts = _outputs(receipt)
+    for key, value in choice.items():
+        assert facts["model_selection"][key] == value
+    check = facts["parameterization_check"]
+    assert check["status"] == "verified"
+    assert check["stored_parameters"]["changed"] is supplied
+    if supplied:
+        assert (
+            check["stored_parameters"]["construction_sha256"]
+            == _outputs(build)["openmm_parameterization"]["stored_parameters_sha256"]
+        )
+    assert facts["coordinate_update"]["stored_mechanics"]["n_particles"] == n
+    assert _digest(peptide) != before
+    stored = msm.get(peptide, particle_parameters=True)
+    np.testing.assert_array_equal(
+        puw.get_value(stored["mass"], to_unit="Da"), np.ones(n)
+    )

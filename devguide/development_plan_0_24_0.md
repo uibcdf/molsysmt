@@ -248,10 +248,10 @@ Two distinctions matter for design.
   `None` still allowed ordinary minimization. `set` could no longer store
   a force field or partial charge, and [mechanics merge](../molsysmt/form/molsysmt_MolecularMechanics/merge.py)
   tried to copy the missing first input. This assignment is an internal
-  probe. Keep the public empty container. Separately, a stored partial
-  charge column currently blocks both ordinary OpenMM construction and
-  an explicit local force-field recipe. The adapter cannot apply such
-  a column as a force-field override.
+  probe. Keep the public empty container. At `c08eff1a3`, a stored
+  partial charge column blocked both ordinary OpenMM construction and
+  an explicit local force-field recipe. The direct mapped builder
+  already used fresh charges without disclosing the unused column.
 - **Model and optimizer.** On the same 33 trialanine atoms, OpenMM 8.6.1
   Reference gave 30.791018 kJ/mol with AMBER14 and 17 constrained
   covalent bonds involving hydrogen, and 41.853756 kJ/mol without
@@ -262,19 +262,43 @@ Two distinctions matter for design.
   and Cartesian forces. The fixed-particle optimizer requires an
   unconstrained model. These construction checks do not extend that scope.
 
+**Explicit model selection (16 December 2026).** The
+[mapped builder control](../tests/third_party/openmm/test_build_parameterized_system.py)
+compares charges, potential energy and Cartesian forces with an independent
+OpenMM construction from the trialanine PDB and `amber14-all.xml`.
+On OpenMM 8.6.1 Reference, an artificial all-zero column and the AMBER14
+assignment both summed to zero. The largest individual difference was
+0.8055 e. The [mapped selection contract](CORE_SPECIFICATION.md#parameterization-on-demand)
+now distinguishes a requested recipe from an automatic calculation.
+The direct builder and mapped minimizer disclose unused working data
+even without a report. Keep unsupported explicit overrides rejected.
+
+The previous identity combined working atom values with chemical state
+assignments. The mapped builder now uses identity version 2. Rebuild
+version 1 evidence from trusted inputs. The separate working comparison
+can change while the model still verifies. Check this with the
+[verifier](../tests/third_party/openmm/test_verify_parameterized_system.py)
+and [reopened journals](../tests/molecular_mechanics/potential_energy_minimization/test_recorda.py).
+This change leaves the periodic AMBER carrier digest intact.
+
+```bash
+python -m pytest --receptor=llm --tb=short \
+    tests/molecular_mechanics/potential_energy_minimization/test_on_demand.py \
+    tests/molecular_mechanics/potential_energy_minimization/test_recorda.py \
+    tests/third_party/openmm/test_build_parameterized_system.py \
+    tests/third_party/openmm/test_verify_parameterized_system.py
+```
+
 **Development order after the integrity fixes.** Keep the [native evidence
 and edit contract](CORE_SPECIFICATION.md#mechanical-evidence-and-edits)
 as the common reference for [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
 
-1. Review how a call selects a physical model before expanding edit
-   restrictions. Use the [existing control resolver](../molsysmt/_private/mechanical_model.py)
-   and [mapped recipe](../molsysmt/molecular_mechanics/_local_minimization.py)
-   as starting points. Distinguish a fresh calculation from reuse of a
-   prepared model. Make the source of each setting explicit in the report.
-   Test the same geometry under matched constraints and a conflicting
-   stored charge column. A deliberate fresh parameterization must disclose
-   unused data, preserve the source and leave no settings behind. Retain
-   the current rejection of ambiguous requests until that choice is clear.
+1. Evaluate the explicit recipe contract on real workflows before
+   extending it to ordinary calculation and conversion. Check both
+   [control resolution](../molsysmt/_private/mechanical_model.py)
+   and [mapped selection](../molsysmt/molecular_mechanics/_local_minimization.py)
+   when a second form supplies conflicting data. A supplied atom column
+   must never silently become a request to assign new parameters.
 2. Extend the edit audit to combined sources and foreign outputs. The
    repair and solvation transfer rules above cover a single native MolSys
    returned as a native MolSys. Check where a complementary source supplies

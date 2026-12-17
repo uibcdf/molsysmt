@@ -191,6 +191,7 @@ def _check_construction(source, model, map_name, caller):
         reason=check["reason"],
         map_name=map_name,
         observed=check["observed"],
+        stored_parameters=check["stored_parameters"],
         unchecked_fields=[key for key in DIGESTS if key not in check["observed"]],
     )
 

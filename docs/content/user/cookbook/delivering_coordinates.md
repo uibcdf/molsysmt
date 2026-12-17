@@ -324,6 +324,8 @@ keep the exact System, atom correspondence and report with the coordinates.
 To relax a selected region while keeping its surroundings fixed, save
 the prepared source with the model. Here the same prepared MolSys goes
 to the builder and the minimizer. One iteration exercises the check.
+This peptide already carries force-field atom types. Expect a warning
+from each operation because the mapped model supplies its own types.
 
 ```python
 import molsysmt as msm
@@ -332,6 +334,7 @@ source = msm.build.build_peptide("AceAlaNme")
 model = msm.third_party.openmm.build_parameterized_system(
     source, {}, constraints=None, rigid_water=False,
 )
+assert model["report"]["unused_stored_parameters"] == ["atom_ff_type"]
 trial, operation = msm.molecular_mechanics.potential_energy_minimization(
     source, mobile_selection=[0, 1], prepared_model=model, platform="Reference",
     max_iterations=1, return_report=True, return_recorda=True,
@@ -346,6 +349,38 @@ print(trial["report"]["stop_reason"], trial["report"]["converged"])
 The check describes the inputs at the start of minimization. Assess the
 returned geometry and convergence separately. If you only have the
 precursor, inspect the {ref}`limits of the comparison <Tutorial_Local_Parameterization_Check>`.
+
+(Cookbook_Stored_Charges)=
+### Editing charges after construction
+
+Use the same prepared peptide and model as above. Add an artificial
+zero-charge column to a copy to test which data enter the calculation.
+These zeros are for this diagnostic only.
+
+```python
+changed = source.copy()
+msm.set(changed, partial_charge=[0.0] * changed.get_n_atoms())
+check = msm.third_party.openmm.verify_parameterized_system(changed, model)
+assert check["status"] == "verified"
+assert check["stored_parameters"]["changed"]
+
+fresh = msm.molecular_mechanics.potential_energy_minimization(
+    changed, mobile_selection=[0, 1], platform="Reference",
+    recipe={"forcefield": "AMBER14", "constraints": None, "rigid_water": False},
+    max_iterations=1, return_report=True,
+)
+choice = fresh["report"]["model_selection"]
+assert choice["unused_stored_parameters"] == ["partial_charge", "atom_ff_type"]
+assert fresh["report"]["initial_energy"] == trial["report"]["initial_energy"]
+assert all(q == 0.0 for q in msm.get(fresh["molecular_system"], partial_charge=True))
+```
+
+The new warning names both unused columns. The recipe assigns AMBER14
+parameters at the same
+starting positions and with the same constraints. The working column
+survives the coordinate update. A later ordinary minimization would still
+reject the ambiguous charge request. Choose the model explicitly for that
+calculation too.
 
 ## Capturing an OpenMM state
 

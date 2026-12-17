@@ -308,6 +308,7 @@ def test_local_model_matches_prepared_and_upstream_atoms_after_hydrogenation(
             assert len(checked["observed"]) == 9
         else:
             assert checked["status"] == "partial"
+            assert checked["stored_parameters"] is None
             assert checked["reason"] == "prepared_source_unavailable"
             assert checked["unchecked_fields"] == [
                 "chemistry_sha256",

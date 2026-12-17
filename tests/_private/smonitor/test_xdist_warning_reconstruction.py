@@ -149,6 +149,13 @@ SAMPLES = {
         {"attributes": ["occupancy"], "caller": "molsysmt.append_structures"},
         "occupancy",
     ),
+    "UnusedMechanicalParametersWarning": (
+        {
+            "fields": ["partial_charge"],
+            "caller": "molsysmt.third_party.openmm.build_parameterized_system",
+        },
+        "partial_charge",
+    ),
     "IncompatibleBoxWarning": (
         {"reason": "the boxes differ", "caller": "molsysmt.basic.add"},
         "the boxes differ",

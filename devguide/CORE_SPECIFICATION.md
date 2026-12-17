@@ -158,6 +158,24 @@ override a supported setting for one call. The returned coordinates alone
 cannot identify the model that produced them. See the [PDB controls](../tests/molecular_mechanics/potential_energy_minimization/test_on_demand.py)
 and [Recorda contract](recorda_provenance.md).
 
+For a mapped minimization, an explicit recipe naming a force field
+requests freshly assigned parameters. Supported scalar settings on the
+MolSys remain defaults for that recipe. A supplied model owns its own
+parameters. Both paths warn about unused working `partial_charge`,
+`atom_ff_type` and `particle_parameters` fields. Preserve their values
+and the saved sets. The direct mapped builder takes its settings from
+its arguments. Ordinary OpenMM conversion and automatic minimization
+continue to reject ambiguous working parameters. Never treat an explicit
+override of a particle field as permission to omit it.
+
+In the mapped builder's version 2 construction identity, chemical state
+assignments, including formal charges, enter the chemistry digest. The
+serialized System binds the effective model. Compare unused working
+atom columns and particle values separately. Editing those values alone
+leaves the nine construction checks unchanged. Retain the independent
+carrier contract for the periodic AMBER profile. See the
+[verification controls](../tests/third_party/openmm/test_verify_parameterized_system.py).
+
 #### Mechanical evidence and edits
 
 Distinguish five questions when interpreting a model.

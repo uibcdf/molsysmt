@@ -113,7 +113,11 @@ def build_parameterized_system(
     Notes
     -----
     The selected state's covalent graph supplies OpenMM's template matching.
-    The declared force-field recipes supply mechanical parameters.
+    The declared force-field recipes supply mechanical parameters. The builder
+    warns about stored partial charges, force-field atom types or particle
+    tables and lists them in 'unused_stored_parameters'. The source keeps
+    those values. The 'stored_parameters_sha256' digest lets the verifier
+    detect subsequent edits independently of the model's identity.
     This operation applies neither protonation nor bond inference and never
     modifies the prepared input. The returned System can be converted to an
     OpenMM Context using the returned coordinates.
@@ -153,6 +157,8 @@ def build_parameterized_system(
 
     from molsysmt import __version__, get_form
     from molsysmt import pyunitwizard as puw
+    from molsysmt._private.mechanical_identity import stored_parameters_sha256
+    from molsysmt._private.mechanical_model import disclose_unused_parameters
     from molsysmt._private.scientific_attribution import credit_executed_software
     from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
     from molsysmt.element.atom import compose_atom_maps
@@ -282,6 +288,10 @@ def build_parameterized_system(
         )
     identity = dict(schema=SCHEMA, **fingerprint(molecular_system, result))
     result["report"]["identity"] = identity
+    stored = stored_parameters_sha256(molecular_system)
+    result["report"]["stored_parameters_sha256"] = stored
+    unused = disclose_unused_parameters(molecular_system, caller=caller)
+    result["report"]["unused_stored_parameters"] = unused
     if captures_outputs():
         if rigid_water is True:
             record_selection("rigid_water_groups", normalized_group_indices=renamed)
@@ -298,6 +308,8 @@ def build_parameterized_system(
             "openmm_parameterization",
             method="ForceField.createSystem",
             identity=identity,
+            stored_parameters_sha256=stored,
+            unused_stored_parameters=unused,
             forcefield=forcefield,
             recipe_files=list(recipe_files),
             parameter_file_sha256=[sha256(data).hexdigest() for data in documents],

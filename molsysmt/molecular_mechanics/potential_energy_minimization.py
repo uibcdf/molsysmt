@@ -109,7 +109,10 @@ def potential_energy_minimization(
     recipe : dict or None, default=None
         Explicit OpenMM parameterization keywords, including forcefield, for
         local mode. Supported controls stored on the input apply unless the
-        recipe overrides them. The builder rejects unsupported stored controls.
+        recipe overrides them. A named recipe supplies fresh parameters.
+        The builder warns about unused working charges, force-field atom
+        types and particle parameters. Direct overrides of those fields
+        and unsupported stored settings raise an error.
         Pass either a recipe or a prepared_model. FIRE can also build a model
         using stored settings and the configured default force field.
     prepared_model : dict or None, default=None
@@ -229,10 +232,18 @@ def potential_energy_minimization(
     actual model and optimizer stop. Local models exclude virtual sites.
     Only validated mobile positions are written.
 
+    In local mode, 'model_selection' records the model source, control
+    origins and unused_stored_parameters. The latter lists current working
+    assignments excluded from the calculation. A prepared model supplies
+    its own parameters. Ordinary L-BFGS and automatic FIRE still reject
+    ambiguous stored assignments. The working data and saved alternatives
+    remain on the MolSys.
+
     For build_parameterized_system inputs, 'parameterization_check' reports
     the construction evidence used by local L-BFGS and FIRE. The prepared
-    source permits full verification. With a precursor such as a structure
-    before hydrogen addition, only the export can be checked. The result
+    source permits full verification. Its 'stored_parameters' comparison
+    reports edits to unused working values separately. With a precursor such
+    as a structure before hydrogen addition, only the export can be checked. The result
     then lists the unchecked source fields and marks verification partial.
     Legacy maps without construction digests remain usable with status
     'unevaluated'. Preserve the original trusted report separately.

@@ -115,14 +115,16 @@ it does not claim to characterize every possible custom energy expression.
 | non_bonded_method, switch_distance, dispersion_correction, ewald_error_tolerance | Forwarded through supported construction routes; configured engine values are inspected |
 | cutoff_distance, flexible_constraints, rigid_water, hydrogen_mass | Nonempty independent requests are rejected |
 | salt_concentration, kappa, solute_dielectric, solvent_dielectric | Nonempty independent requests are rejected; standard OBC recipes remain available |
-| partial_charge, atom_ff_type | Stored per-atom overrides are rejected because this constructor does not apply them |
+| partial_charge, atom_ff_type, particle_parameters | This constructor rejects stored assignments because it cannot apply them as overrides |
 | legacy MolecularMechanics.formal_charge | Rejected as a mechanics override; ChemicalStates formal charges remain chemical assignments |
 
-The same admission protects public construction of System/Context/Simulation,
-energy, forces and minimization. It never silently discards an unsupported
-request. A refusal identifies the actual fields with catalog diagnostic
-`MSM-ERR-MECH-001`. Supplying an already parameterized engine model is a separate
-route: that model is authoritative, including its own custom parameters.
+The same checks apply to ordinary System, Context and Simulation conversions,
+energy and force evaluation and automatic minimization. A refusal identifies
+the fields with catalog diagnostic `MSM-ERR-MECH-001`. A supplied engine model
+provides its own parameters. To request fresh template parameters while
+retaining existing assignments, see {ref}`Mechanical_Stored_Assignments`.
+Mapped minimization reports the unused values by field name and issues
+`MSM-WARN-MECH-001`.
 
 ## Structure and provenance
 

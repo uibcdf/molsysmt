@@ -50,20 +50,36 @@ def _table(frame):
     return frame.astype(object).where(frame.notna(), None).to_dict(orient="list")
 
 
-def chemistry_sha256(source, index):
-    """Bind native prepared chemistry separately from geometry and engine terms."""
+def chemistry_sha256(source, index, *, include_atom_parameters=True):
+    """Bind the chemical inventory, with atom columns for full AMBER carriers."""
     from molsysmt.chemical_states._chemical_graph import chemical_graph_digest
 
-    # Include native labels and stored force-field assignments as well as the
-    # chemical graph. The System digest covers the actual mechanical charges.
     topology = source.topology
+    fields = dict(
+        graph=chemical_graph_digest(source, index, include_template_names=True),
+        atom_ids=topology.atoms["atom_id"].tolist(),
+        groups=_table(topology.groups),
+        chains=_table(topology.chains),
+        state_id=source.chemical_states._resolve_chemical_state(index).state_id,
+    )
+    if include_atom_parameters:
+        fields["atoms_ff"] = _table(
+            getattr(source.molecular_mechanics, "atoms_ff", None)
+        )
+    return json_sha256(fields)
+
+
+def stored_parameters_sha256(source):
+    """Identify working atom and particle values independently of any engine."""
+    from molsysmt.native._particle_parameters import evidence
+
+    domain = source.molecular_mechanics
+    block = getattr(domain, "_particle_parameters", None)
     return json_sha256(
         dict(
-            graph=chemical_graph_digest(source, index, include_template_names=True),
-            atom_ids=topology.atoms["atom_id"].tolist(),
-            groups=_table(topology.groups),
-            chains=_table(topology.chains),
-            state_id=source.chemical_states._resolve_chemical_state(index).state_id,
-            atoms_ff=_table(getattr(source.molecular_mechanics, "atoms_ff", None)),
+            atoms_ff=_table(getattr(domain, "atoms_ff", None)),
+            particles=None
+            if block is None
+            else evidence(block, source.topology.n_atoms)["particle_parameters_sha256"],
         )
     )

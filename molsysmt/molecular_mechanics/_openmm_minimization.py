@@ -140,7 +140,7 @@ def force_tolerance_value(force_tolerance):
     return float(puw.get_value(force_tolerance, to_unit="kJ/(mol*nm)"))
 
 
-def record_model_selection(source, system, settings, origins, **facts):
+def record_model_selection(source, system, settings, control_origins, **facts):
     """Identify the physical request and the System used for optimization."""
     from molsysmt._recorda import record_execution
     from molsysmt.third_party.openmm._system_inspection import (
@@ -150,7 +150,7 @@ def record_model_selection(source, system, settings, origins, **facts):
 
     facts.update(
         source=source,
-        control_origins=origins,
+        control_origins=control_origins,
         forcefield=settings.get("forcefield"),
         water_model=settings.get("water_model"),
         implicit_solvent=settings.get("implicit_solvent"),

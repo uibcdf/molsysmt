@@ -6,6 +6,7 @@ import pytest
 
 import molsysmt as msm
 from molsysmt import pyunitwizard as puw
+from molsysmt._private.smonitor import UnusedMechanicalParametersWarning
 
 pytest.importorskip("openmm")
 mm = msm.molecular_mechanics
@@ -171,3 +172,113 @@ def test_same_trialanine_model_gives_same_energy_and_forces_before_minimization(
             atol=1e-8,
         )
     _check_empty(peptide)
+
+
+@pytest.mark.parametrize("method", ["L-BFGS", "FIRE"])
+def test_explicit_recipe_keeps_conflicting_assignments_and_saved_set(
+    peptide, method, tmp_path
+):
+    n = peptide.get_n_atoms()
+    start = _positions(peptide)
+    recipe = dict(forcefield="AMBER14", constraints=None, rigid_water=False)
+    options = dict(
+        method=method,
+        mobile_selection="all",
+        recipe=recipe,
+        platform="Reference",
+        max_iterations=3,
+        return_report=True,
+    )
+    msm.set(peptide, water_model="TIP3P")
+    reference = mm.potential_energy_minimization(peptide, **options)
+    msm.set(
+        peptide,
+        forcefield="CHARMM36",
+        partial_charge=np.zeros(n),
+        atom_ff_type=["CT"] * n,
+    )
+    peptide.save_mechanical_parameters()
+    msm.set(peptide, selection=[0, 1], partial_charge=[0.4, -0.4])
+    before = msm.get(peptide, partial_charge=True)
+    with pytest.warns(
+        UnusedMechanicalParametersWarning, match="partial_charge.*atom_ff_type"
+    ) as warnings:
+        result = mm.potential_energy_minimization(peptide, **options)
+    assert len(warnings) == 1
+    report = result["report"]
+    choice = report["model_selection"]
+    assert choice["source"] == "recipe"
+    assert choice["control_origins"]["forcefield"] == "recipe"
+    assert choice["control_origins"]["water_model"] == "stored"
+    assert choice["unused_stored_parameters"] == ["partial_charge", "atom_ff_type"]
+    assert warnings[0].message.extra["fields"] == choice["unused_stored_parameters"]
+    assert report["parameterization"]["forcefield"] == "AMBER14"
+    assert report["parameterization"]["water_model"] == "TIP3P"
+    assert report["initial_energy"] == reference["report"]["initial_energy"]
+    output = result["molecular_system"]
+    np.testing.assert_array_equal(
+        _positions(output), _positions(reference["molecular_system"])
+    )
+    np.testing.assert_array_equal(_positions(peptide), start)
+    assert not np.array_equal(start, _positions(output))
+    path = tmp_path / "charge.h5msm"
+    msm.h5msm.write(output, path)
+    for target in (peptide, output, msm.h5msm.read(path)):
+        np.testing.assert_array_equal(msm.get(target, partial_charge=True), before)
+        np.testing.assert_array_equal(msm.get(target, atom_ff_type=True), ["CT"] * n)
+        assert msm.get(target, forcefield=True) == "CHARMM36"
+        assert not msm.has_attribute(target, "constraints")
+        assert not msm.has_attribute(target, "particle_parameters")
+        assert target.molecular_mechanics.n_parameter_sets == 1
+        np.testing.assert_array_equal(
+            target.get_mechanical_parameters().partial_charge, np.zeros(n)
+        )
+
+
+@pytest.mark.parametrize(
+    "mode", ["ordinary", "automatic_fire", "explicit_charge", "unsupported_setting"]
+)
+def test_recipe_exception_does_not_hide_a_requested_override(peptide, mode):
+    charges = np.zeros(peptide.get_n_atoms())
+    msm.set(peptide, partial_charge=charges)
+    before = _positions(peptide)
+    options = {}
+    expected = ["partial_charge"]
+    if mode == "automatic_fire":
+        options["method"] = "FIRE"
+    elif mode in ("explicit_charge", "unsupported_setting"):
+        recipe = dict(forcefield="AMBER14")
+        options.update(mobile_selection="all", recipe=recipe)
+        if mode == "explicit_charge":
+            recipe["partial_charge"] = charges
+        else:
+            msm.set(peptide, solute_dielectric=2.0)
+            expected = ["solute_dielectric"]
+    with pytest.raises(msm.UnsupportedMechanicalControlError) as exc:
+        mm.potential_energy_minimization(
+            peptide, platform="Reference", max_iterations=1, in_place=True, **options
+        )
+    assert exc.value.extra["arguments"] == expected
+    np.testing.assert_array_equal(_positions(peptide), before)
+
+
+def test_unused_parameters_are_visible_without_report_and_before_motion(peptide):
+    import warnings
+
+    msm.set(peptide, partial_charge=np.zeros(peptide.get_n_atoms()))
+    before = _positions(peptide)
+    options = dict(
+        mobile_selection="all",
+        recipe=dict(forcefield="AMBER14"),
+        platform="Reference",
+        max_iterations=1,
+        in_place=True,
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UnusedMechanicalParametersWarning)
+        with pytest.raises(UnusedMechanicalParametersWarning, match="partial_charge"):
+            mm.potential_energy_minimization(peptide, **options)
+    np.testing.assert_array_equal(_positions(peptide), before)
+    with pytest.warns(UnusedMechanicalParametersWarning, match="partial_charge"):
+        assert mm.potential_energy_minimization(peptide, **options) is None
+    assert not np.array_equal(_positions(peptide), before)

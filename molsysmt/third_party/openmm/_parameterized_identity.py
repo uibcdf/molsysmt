@@ -10,12 +10,13 @@ from molsysmt._private.mechanical_identity import (
     chemistry_sha256,
     coordinates_nm_sha256,
     json_sha256,
+    stored_parameters_sha256,
 )
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 
 from ._system_identity import system_sha256
 
-SCHEMA = "molsysmt.openmm_parameterization_identity@1"
+SCHEMA = "molsysmt.openmm_parameterization_identity@2"
 MODEL_SCHEMA = "molsysmt.openmm_parameterization@1"
 SOURCE_DIGESTS = (
     "chemistry_sha256",
@@ -121,7 +122,7 @@ def fingerprint(source, model):
     )
     box = source.structures.get_box(structure_indices=[structure])
     return dict(
-        chemistry_sha256=chemistry_sha256(source, state),
+        chemistry_sha256=chemistry_sha256(source, state, include_atom_parameters=False),
         source_coordinates_nm_sha256=_coordinates(
             source.structures.get_coordinates(structure_indices=[structure]),
             source.topology.n_atoms,
@@ -184,6 +185,7 @@ def compare_parameterization(molecular_system, prepared_model):
         expected=None,
         observed=None,
         changed_fields=[],
+        stored_parameters=None,
     )
     metadata = prepared_model.get("report")
     if not isinstance(metadata, dict):
@@ -219,6 +221,19 @@ def compare_parameterization(molecular_system, prepared_model):
             if export_only
             else fingerprint(molecular_system, prepared_model)
         )
+        # A precursor cannot establish the prepared carrier's original values.
+        stored = metadata.get("stored_parameters_sha256")
+        if (
+            not export_only
+            and type(stored) is str
+            and fullmatch("[0-9a-f]{64}", stored)
+        ):
+            current = stored_parameters_sha256(molecular_system)
+            report["stored_parameters"] = dict(
+                construction_sha256=stored,
+                current_sha256=current,
+                changed=stored != current,
+            )
     except (
         ArgumentError,
         StructuralInconsistencyError,

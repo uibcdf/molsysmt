@@ -247,6 +247,18 @@ class UnassessedResidueWarning(UserMolSysMTWarning):
         )
 
 
+class UnusedMechanicalParametersWarning(UserMolSysMTWarning):
+    """Stored parameters remain available but do not enter the selected model."""
+
+    catalog_key = "UnusedMechanicalParametersWarning"
+
+    def __init__(self, message=None, *, caller=None, fields=None):
+        if message is not None:
+            super().__init__(message)
+            return
+        super().__init__(message, extra={"caller": caller, "fields": fields})
+
+
 class StructuralAttributeDropWarning(UserMolSysMTWarning):
     """Warning about molecular attributes lost when combining or selecting data."""
 
@@ -448,6 +460,7 @@ __all__ = [
     "NotDigestedArgumentWarning",
     "MolecularSystemMismatchWarning",
     "StructuralAttributeDropWarning",
+    "UnusedMechanicalParametersWarning",
     "UnexpectedProtonationWarning",
     "UnassessedResidueWarning",
     "UnassessedPeptideBackboneWarning",

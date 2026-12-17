@@ -35,7 +35,10 @@ def verify_parameterized_system(
     dict or tuple
         JSON-compatible report with status 'verified', 'mismatch' or 'unevaluated',
         reason, selected structure and chemical state, expected and observed
-        SHA-256 digests, and changed fields. Only 'verified' establishes agreement.
+        SHA-256 digests, and changed fields. Only 'verified' establishes agreement
+        for the model inputs and export. The separate 'stored_parameters'
+        comparison gives the construction and current digests of unused native
+        atom and particle data and a 'changed' flag, or None without evidence.
         With return_recorda, the second tuple item is the operation view.
 
     Raises
@@ -45,9 +48,12 @@ def verify_parameterized_system(
 
     Notes
     -----
-    Chemistry covers the prepared inventory, selected assignments, bonds and
-    stored per-atom force-field columns independently of geometry. Coordinate
-    digests use little-endian float64 nm in source and particle order. Comparison
+    Chemistry covers the prepared inventory, selected state assignments and
+    bonds independently of geometry. Changes to stored working parameters
+    alone leave a model constructed from force-field templates valid. A
+    change to a chemical formal charge or to the System itself fails the
+    construction check. Coordinate digests use little-endian float64 nm in
+    source and particle order. Comparison
     is exact after unit conversion. The complete immediate map, exported topology,
     selected scope, recipe and serialized System have separate digests.
     The optional upstream source_atom_map lies outside this verification.

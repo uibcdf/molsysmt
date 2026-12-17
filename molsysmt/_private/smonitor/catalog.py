@@ -54,6 +54,12 @@ CATALOG = {
         },
     },
     "warnings": {
+        "UnusedMechanicalParametersWarning": {
+            "code": "MSM-WARN-MECH-001",
+            "source": "molsysmt.warning.mechanical_model.unused_parameters",
+            "category": "scientific_integrity",
+            "level": "WARNING",
+        },
         "PDBBondInferenceWarning": {
             "code": "MSM-WARN-PDB-001",
             "source": "molsysmt.form.molsysmt_PDBFileHandler",
@@ -384,6 +390,17 @@ CATALOG = {
 }
 
 CODES = {
+    "MSM-WARN-MECH-001": {
+        "title": "Stored mechanical parameters unused",
+        "user_message": "{caller} uses the selected model and leaves these stored parameters unused on the MolSys: {fields}.",
+        "user_hint": "Inspect the model's particle parameters before comparing energies.",
+        "dev_message": "{caller} leaves stored parameters unused: {fields}.",
+        "dev_hint": "Keep the input assignments intact and report the selected model.",
+        "qa_message": "{caller} leaves stored parameters unused: {fields}.",
+        "qa_hint": "Compare individual charges, energies and forces with an independent construction.",
+        "agent_message": "{caller} leaves stored parameters unused: {fields}.",
+        "agent_hint": "Verify the actual model and preserve the original assignments.",
+    },
     "MSM-ERR-MECH-001": {
         "title": "Unsupported mechanical overrides",
         "user_message": "Unsupported mechanical overrides for {method}: {arguments}.",
