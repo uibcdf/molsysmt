@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 import molsysmt as msm
+from molsysmt._private.smonitor import StructuralInconsistencyError
 
 if find_spec("openff") is None or find_spec("openff.toolkit") is None:
     pytest.skip("OpenFF Toolkit is an optional backend", allow_module_level=True)
@@ -60,3 +61,28 @@ def test_openff_ez_stereo_and_reference_atoms_are_preserved():
     assert all(not pd.isna(value) for value in stereo_references[stereo_index])
     assert report.outcome == "equivalent"
     assert report.issues == ()
+
+
+@pytest.mark.parametrize("value", [0.5, float("nan"), 32768])
+def test_invalid_formal_charge_is_never_truncated_or_erased(value):
+    from openff.units import unit
+
+    molecule = Molecule.from_smiles("O")
+    topology = molecule.to_topology()
+    for source in (molecule, topology):
+        source.atom(0).formal_charge = value * unit.elementary_charge
+        with pytest.raises(StructuralInconsistencyError, match="integer counts"):
+            msm.get(source, element="atom", formal_charge=True)
+        with pytest.raises(StructuralInconsistencyError, match="integer counts"):
+            msm.convert(source, to_form="molsysmt.MolSys")
+    if find_spec("openmm") is not None:
+        with pytest.raises(StructuralInconsistencyError, match="integer counts"):
+            msm.convert(topology, to_form="openmm.Topology")
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), "unknown"])
+def test_invalid_fractional_bond_order_is_never_erased(value):
+    molecule = Molecule.from_smiles("C=O")
+    molecule.bonds[0].fractional_bond_order = value
+    with pytest.raises(StructuralInconsistencyError, match="fractional bond orders"):
+        msm.convert(molecule, to_form="molsysmt.MolSys")

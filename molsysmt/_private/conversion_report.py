@@ -1317,16 +1317,44 @@ def _engine_topology_issues(item, source, selection, syntax, state_index):
                 kind="adapter_limitation",
                 reason="ParmEd bond parameter objects cannot enter the destination topology.",
             )
-    elif source == "openff.Topology":
-        if any(
-            (retained is None or index in retained)
-            and atom.molecule.partial_charges is not None
-            for index, atom in enumerate(item.atoms)
-        ):
-            yield ConversionIssue(
-                attribute="partial_charge",
-                reason="The OpenMM topology has no mechanical partial charge field.",
+
+
+def _audit_openff_atoms(item, target, selection, syntax):
+    """Distinguish source map labels from charges on the retained atom axis."""
+    from molsysmt.form.openff_Molecule._atom_data import selected_assignments
+
+    drops_charges = target in {
+        "molsysmt.Structures",
+        "molsysmt.Topology",
+        "openmm.Topology",
+        "string:smiles",
+    }
+    if not drops_charges and target not in {
+        "molsysmt.MolSys",
+        "molsysmt.MolecularMechanics",
+        "molsysmt.MolecularMechanicsDict",
+        "file:h5msm",
+    }:
+        return (), ()
+    mapped, charged = selected_assignments(item, selection, syntax)
+    issues = []
+    if mapped:
+        issues.append(
+            ConversionIssue(
+                attribute="atom_map",
+                scope="source_metadata",
+                reason=f"{target} omits the selected OpenFF atom map labels.",
             )
+        )
+    if charged and drops_charges:
+        issues.append(
+            ConversionIssue(
+                attribute="partial_charge",
+                scope="molecular_mechanics",
+                reason=f"{target} cannot store the selected OpenFF partial charges.",
+            )
+        )
+    return issues, ("source_metadata", "molecular_mechanics")
 
 
 def _audit_mechanics_transfer(source, target_form, selection, syntax, options):
@@ -1754,16 +1782,12 @@ def build_conversion_report(
                     )
                 )
 
-        if (
-            source_form in {"molsysmt.MolSys", "parmed.Structure"}
-            and target_form
-            in {
-                "openmm.Topology",
-                "openmm.Modeller",
-                "mdtraj.Topology",
-                "mdtraj.Trajectory",
-            }
-        ) or (source_form == "openff.Topology" and target_form == "openmm.Topology"):
+        if source_form in {"molsysmt.MolSys", "parmed.Structure"} and target_form in {
+            "openmm.Topology",
+            "openmm.Modeller",
+            "mdtraj.Topology",
+            "mdtraj.Trajectory",
+        }:
             issues.extend(
                 _engine_topology_issues(
                     source_item, source_form, selection, syntax, chemical_state_index
@@ -1839,6 +1863,15 @@ def build_conversion_report(
             )
         )
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, "molecular_mechanics")))
+    if (
+        source_form in {"openff.Molecule", "openff.Topology"}
+        and source_item is not None
+    ):
+        atom_issues, scopes = _audit_openff_atoms(
+            source_item, target_form, selection, syntax
+        )
+        issues.extend(atom_issues)
+        audited_scopes = tuple(dict.fromkeys((*audited_scopes, *scopes)))
     if (
         source_form == "openff.Topology"
         and source_item is not None

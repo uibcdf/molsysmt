@@ -233,6 +233,10 @@ def get(
       units from the current OpenMM or MDTraj topology. Zero is a known
       value. Unknown charges and unlabelled ``bond_is_aromatic`` entries
       return ``None``. An aromatic bond label supplies no atom assignment.
+    - OpenFF ``partial_charge`` queries return an independent quantity in
+      elementary charge units. When only some molecules have assignments,
+      unassigned atoms read as NaN. When the entire source lacks assignments,
+      the result is None. A supplied zero is a known charge.
     - Native ``isotope`` queries return mass numbers as Python integers,
       with ``None`` for unknown entries. The stable inventory supplies these
       values independently of the selected chemical state.

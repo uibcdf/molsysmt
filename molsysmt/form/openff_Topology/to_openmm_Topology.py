@@ -33,13 +33,14 @@ def to_openmm_Topology(item, skip_digestion=False, *, atom_indices="all"):
     from molsysmt._private.resident_inventory import retained_atoms
     from molsysmt._recorda import captures_outputs, record_conversion_result
 
-    from ..openff_Molecule._read_native import _formal_charge_value
+    from ..openff_Molecule._atom_data import formal_charge_value
     from ..openmm_Topology.extract import extract
 
     atoms = retained_atoms(item, atom_indices, to_openmm_Topology, provider="openff")
+    charges = [formal_charge_value(atom) for atom in item.atoms]
     topology = item.to_openmm()
-    for source, output in zip(item.atoms, topology.atoms(), strict=True):
-        output.formalCharge = _formal_charge_value(source)
+    for charge, output in zip(charges, topology.atoms(), strict=True):
+        output.formalCharge = charge
     result = extract(
         topology, atom_indices=atoms, copy_if_all=False, skip_digestion=True
     )

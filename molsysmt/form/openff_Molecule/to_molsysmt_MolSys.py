@@ -12,9 +12,9 @@ def to_molsysmt_MolSys(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenFF Molecule supplying atom identities and chemical assignments.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Source atom positions. Each selected atom appears once in source order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -23,24 +23,20 @@ def to_molsysmt_MolSys(
     Returns
     -------
     molsysmt.MolSys
-        Resulting object in molsysmt.MolSys form.
+        Unique atoms in source order with any supplied partial charges.
 
 
     .. versionadded:: 1.0.0
     """
+    from molsysmt._private.resident_inventory import retained_atoms
 
-    from molsysmt._private.variables import is_all
-
-    # Match the canonical native topology order across every source domain.
-    if not is_all(atom_indices):
-        atom_indices = sorted(atom_indices)
-
-    from molsysmt._private.variables import is_all
-    from molsysmt.native import MolecularMechanics
-
+    from ._atom_data import native_mechanics
     from ._read_native import read_native
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
+    atom_indices = retained_atoms(
+        item, atom_indices, to_molsysmt_MolSys, provider="openff"
+    )
     tmp_item = read_native(item, atom_indices=atom_indices, skip_digestion=True)
     tmp_item.structures = to_molsysmt_Structures(
         item,
@@ -48,25 +44,5 @@ def to_molsysmt_MolSys(
         structure_indices=structure_indices,
         skip_digestion=True,
     )
-
-    import numpy as np
-
-    partial_charge = None
-    charges = getattr(item, "partial_charges", None)
-    if charges is not None:
-        try:
-            partial_charge = np.asarray(
-                charges.m_as("elementary_charge"), dtype=np.float64
-            )
-        except Exception:
-            try:
-                partial_charge = np.asarray(charges, dtype=np.float64)
-            except Exception:
-                partial_charge = None
-
-    if partial_charge is not None and not is_all(atom_indices):
-        partial_charge = partial_charge[atom_indices]
-
-    tmp_item.molecular_mechanics = MolecularMechanics(partial_charge=partial_charge)
-
+    tmp_item.molecular_mechanics = native_mechanics(item, atom_indices)
     return tmp_item

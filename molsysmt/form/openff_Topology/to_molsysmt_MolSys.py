@@ -17,9 +17,9 @@ def to_molsysmt_MolSys(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenFF Topology supplying atom identities and chemical assignments.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Source atom positions. Each selected atom appears once in source order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -32,18 +32,15 @@ def to_molsysmt_MolSys(
     Returns
     -------
     molsysmt.MolSys
-        Resulting object in molsysmt.MolSys form.
+        Unique atoms in source order with any supplied partial charges.
 
 
     .. versionadded:: 1.0.0
     """
-
     from molsysmt._private.resident_inventory import retained_atoms
-    from molsysmt._private.variables import is_all
-    from molsysmt.native import MolecularMechanics
 
+    from ..openff_Molecule._atom_data import native_mechanics
     from ._read_native import read_native
-    from .get_mechanical_attributes import _partial_charges
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
     atom_indices = retained_atoms(
@@ -57,8 +54,5 @@ def to_molsysmt_MolSys(
         use_first_conformers=use_first_conformers,
         skip_digestion=True,
     )
-    partial_charge = _partial_charges(item)
-    if partial_charge is not None and not is_all(atom_indices):
-        partial_charge = partial_charge[atom_indices]
-    tmp_item.molecular_mechanics = MolecularMechanics(partial_charge=partial_charge)
+    tmp_item.molecular_mechanics = native_mechanics(item, atom_indices)
     return tmp_item

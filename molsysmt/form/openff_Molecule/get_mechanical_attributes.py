@@ -1,10 +1,6 @@
-"""Delivering optional OpenFF molecular-mechanics atom metadata."""
+"""Delivering assigned OpenFF partial charges on the atom axis."""
 
-import numpy as np
-
-from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.variables import is_all
 
 
 @arg_digest(form="openff.Molecule")
@@ -16,29 +12,24 @@ def get_partial_charge_from_atom(item, indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        OpenFF Molecule supplying the atom order and charge assignments.
+    indices : array-like, default='all'
+        Atom positions to read in request order, including repetitions.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    quantity or None
+        Independent partial charges in elementary charge units, or None
+        when the source has no assignments.
 
 
     .. versionadded:: 1.0.0
     """
+    from ._atom_data import partial_charge_quantity
 
-    if item.partial_charges is None:
-        return None
-    values = np.asarray(
-        item.partial_charges.m_as("elementary_charge"), dtype=np.float64
-    )
-    if not is_all(indices):
-        values = values[indices]
-    return puw.quantity(values, "elementary_charge", standardized=True)
+    return partial_charge_quantity(item, indices)
 
 
 @arg_digest(form="openff.Molecule")
@@ -50,14 +41,15 @@ def get_partial_charge_from_system(item, skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenFF Molecule supplying the atom order and charge assignments.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    quantity or None
+        Independent partial charges in elementary charge units, or None
+        when the source has no assignments.
 
 
     .. versionadded:: 1.0.0

@@ -1161,6 +1161,10 @@ def convert(
       and MolSys. Pass ``use_first_conformers=True`` for multiple molecules
       only when their first conformers share a coordinate system. The box
       travels independently. Use OpenFF Molecule to keep all conformers.
+      MolSys retains supplied partial charges and leaves gaps for molecules
+      without assignments. Formal charges must be integer counts of elementary
+      charge. Check the report for selected OpenFF atom map labels omitted
+      from native inventories and partial charges omitted by topology exports.
     - In a reference-plus-trajectory composition, structure indices address the
       trajectory axis. The off-axis reference contributes inventory, not
       broadcast observations; its own representative is never indexed using

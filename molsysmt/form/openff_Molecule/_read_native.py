@@ -1,29 +1,25 @@
 """Converting an OpenFF molecule into normalized native chemical-state storage."""
 
+from numbers import Real
+
+import numpy as np
 from depdigest import dep_digest
 
+from molsysmt._private.smonitor import StructuralInconsistencyError
 from molsysmt._private.variables import is_all
 
-
-def _formal_charge_value(atom):
-    charge = getattr(atom, "formal_charge", None)
-    try:
-        return int(charge.m)
-    except Exception:
-        try:
-            return int(charge)
-        except Exception:
-            return None
+from ._atom_data import formal_charge_value
 
 
 def _fractional_order_value(bond):
-    value = getattr(bond, "fractional_bond_order", None)
+    value = bond.fractional_bond_order
     if value is None:
         return None
-    try:
-        return float(value)
-    except Exception:
-        return None
+    if isinstance(value, bool) or not isinstance(value, Real) or not np.isfinite(value):
+        raise StructuralInconsistencyError(
+            reason="OpenFF fractional bond orders must be finite numbers"
+        )
+    return float(value)
 
 
 @dep_digest("rdkit")
@@ -46,28 +42,7 @@ def _bond_stereo_metadata(item):
 
 
 def read_native(item, atom_indices="all", skip_digestion=False):
-    """
-    Converting from openff.Molecule to molsysmt.Topology.
-
-
-    Parameters
-    ----------
-    item : molecular system
-        Argument item.
-    atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
-    skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
-
-    Returns
-    -------
-    molsysmt.Topology
-        Resulting object in molsysmt.Topology form.
-
-
-    .. versionadded:: 1.0.0
-    """
-
+    """Build a MolSys inventory and chemical state before adding poses and mechanics."""
     import pandas as pd
 
     from molsysmt.native import MolSys
@@ -84,7 +59,7 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     tmp_item.atoms["atom_type"] = [atom.symbol for atom in atoms]
 
     atom_attributes = {
-        "formal_charge": [_formal_charge_value(atom) for atom in atoms],
+        "formal_charge": [formal_charge_value(atom) for atom in atoms],
         "is_aromatic": [bool(atom.is_aromatic) for atom in atoms],
         "stereochemistry": [
             atom.stereochemistry if atom.stereochemistry is not None else pd.NA
@@ -110,8 +85,7 @@ def read_native(item, atom_indices="all", skip_digestion=False):
             [[bond.atom1_index, bond.atom2_index] for bond in bonds],
             bond_id=[str(index) for index in range(len(bonds))],
             bond_order=[
-                pd.NA if bond.bond_order is None else int(bond.bond_order)
-                for bond in bonds
+                pd.NA if bond.bond_order is None else bond.bond_order for bond in bonds
             ],
             fractional_bond_order=[_fractional_order_value(bond) for bond in bonds],
             bond_type=["covalent"] * len(bonds),

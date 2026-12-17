@@ -1,47 +1,7 @@
-"""Converting an OpenFF molecule into normalized native chemical-state storage."""
-
-from depdigest import dep_digest
+"""Converting an OpenFF molecule to a native atom inventory."""
 
 from molsysmt._private.argdigest import arg_digest
-
-
-def _formal_charge_value(atom):
-    charge = getattr(atom, "formal_charge", None)
-    try:
-        return int(charge.m)
-    except Exception:
-        try:
-            return int(charge)
-        except Exception:
-            return None
-
-
-def _fractional_order_value(bond):
-    value = getattr(bond, "fractional_bond_order", None)
-    if value is None:
-        return None
-    try:
-        return float(value)
-    except Exception:
-        return None
-
-
-@dep_digest("rdkit")
-def _bond_stereo_metadata(item):
-    """Return OpenFF E/Z labels with the reference atoms chosen by RDKit."""
-
-    molecule = item.to_rdkit()
-    metadata = {}
-    for bond in molecule.GetBonds():
-        stereo = str(bond.GetStereo())
-        if stereo not in {"STEREOE", "STEREOZ"}:
-            continue
-        references = list(bond.GetStereoAtoms())
-        if len(references) != 2:
-            continue
-        key = frozenset((bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()))
-        metadata[key] = (stereo[-1], references[0], references[1])
-    return metadata
+from molsysmt._private.resident_inventory import retained_atoms
 
 
 @arg_digest(form="openff.Molecule")
@@ -53,16 +13,16 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenFF Molecule supplying local atom indices, names and elements.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Source atom positions. Each selected atom appears once in source order.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     molsysmt.Topology
-        Resulting object in molsysmt.Topology form.
+        Stable inventory. Use MolSys to keep chemistry and partial charges.
 
 
     .. versionadded:: 1.0.0
@@ -70,4 +30,5 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
 
     from ._read_native import read_native
 
-    return read_native(item, atom_indices=atom_indices, skip_digestion=True).topology
+    atoms = retained_atoms(item, atom_indices, to_molsysmt_Topology, provider="openff")
+    return read_native(item, atom_indices=atoms, skip_digestion=True).topology

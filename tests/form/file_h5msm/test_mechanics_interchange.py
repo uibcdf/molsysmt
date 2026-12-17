@@ -106,3 +106,25 @@ def test_openff_partial_charges_survive_h5msm_without_new_assignment(
         np.testing.assert_array_equal(
             msm.convert(item, to_form=DICT)["partial_charge"], values
         )
+
+
+def test_openff_missing_molecule_charges_survive_h5msm(tmp_path):
+    toolkit = pytest.importorskip("openff.toolkit")
+    unit = pytest.importorskip("openff.units").unit
+    carbonyl = toolkit.Molecule.from_smiles("C=O")
+    carbonyl.partial_charges = (
+        np.array([0.0, -0.4, 0.15, 0.25]) * unit.elementary_charge
+    )
+    source = toolkit.Topology.from_molecules(
+        [carbonyl, toolkit.Molecule.from_smiles("[NH4+]")]
+    )
+    path = tmp_path / "mixed.h5msm"
+    msm.convert(source, to_form=path, strict=True)
+    restored = msm.h5msm.read(path)
+    expected = [0.0, -0.4, 0.15, 0.25] + [np.nan] * 5
+    for item in (path, restored):
+        np.testing.assert_allclose(
+            msm.get(item, element="atom", partial_charge=True), expected
+        )
+    assert restored.molecular_mechanics.partial_charge_assignment is None
+    assert restored.molecular_mechanics.particle_parameters is None

@@ -21,7 +21,8 @@ def has_attribute(item, attribute, include_none=False, skip_digestion=False):
     Returns
     -------
     bool
-        True if condition is satisfied, False otherwise.
+        For partial charges, True if at least one molecule has assignments.
+        With include_none, report form support regardless of stored values.
 
 
     .. versionadded:: 1.0.0
@@ -47,8 +48,5 @@ def has_attribute(item, attribute, include_none=False, skip_digestion=False):
     if attribute == "fractional_bond_order":
         return any(bond.fractional_bond_order is not None for bond in item.bonds)
     if attribute == "partial_charge":
-        molecules = list(item.molecules)
-        return bool(molecules) and all(
-            molecule.partial_charges is not None for molecule in molecules
-        )
+        return any(molecule.partial_charges is not None for molecule in item.molecules)
     return attributes.get(attribute, False)

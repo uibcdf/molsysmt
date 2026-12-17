@@ -1,19 +1,6 @@
-"""Delivering complete partial-charge arrays from OpenFF topologies."""
+"""Delivering assigned OpenFF partial charges on the atom axis."""
 
-import numpy as np
-
-from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.variables import is_all
-
-
-def _partial_charges(item):
-    molecules = list(item.molecules)
-    if not molecules or any(molecule.partial_charges is None for molecule in molecules):
-        return None
-    return np.concatenate(
-        [molecule.partial_charges.m_as("elementary_charge") for molecule in molecules]
-    ).astype(np.float64, copy=False)
 
 
 @arg_digest(form="openff.Topology")
@@ -25,27 +12,25 @@ def get_partial_charge_from_atom(item, indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        OpenFF Topology supplying the atom order and charge assignments.
+    indices : array-like, default='all'
+        Atom positions to read in request order, including repetitions.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    quantity or None
+        Independent partial charges in elementary charge units, or None
+        when the source has no assignments.
+        Unassigned molecules contribute NaN at their atom positions.
 
 
     .. versionadded:: 1.0.0
     """
+    from ..openff_Molecule._atom_data import partial_charge_quantity
 
-    values = _partial_charges(item)
-    if values is None:
-        return None
-    if not is_all(indices):
-        values = values[indices]
-    return puw.quantity(values, "elementary_charge", standardized=True)
+    return partial_charge_quantity(item, indices)
 
 
 @arg_digest(form="openff.Topology")
@@ -57,14 +42,16 @@ def get_partial_charge_from_system(item, skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        OpenFF Topology supplying the atom order and charge assignments.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    quantity or None
+        Independent partial charges in elementary charge units, or None
+        when the source has no assignments.
+        Unassigned molecules contribute NaN at their atom positions.
 
 
     .. versionadded:: 1.0.0
