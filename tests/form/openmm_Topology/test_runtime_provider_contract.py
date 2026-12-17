@@ -1,4 +1,4 @@
-"""Ground the optional OpenMM floor in native atom export and charge preservation."""
+"""Check the OpenMM reference floor, native atom export and charge preservation."""
 
 import tomllib
 from pathlib import Path
@@ -13,7 +13,7 @@ from molsysmt._private.smonitor import ArgumentError
 from molsysmt.native import MolSys, Structures
 
 
-def test_optional_requirement_excludes_the_pre_formal_charge_api():
+def test_optional_requirement_includes_the_live_offset_reference():
     project = tomllib.loads(
         (Path(__file__).resolve().parents[3] / "pyproject.toml").read_text()
     )["project"]
@@ -22,10 +22,9 @@ def test_optional_requirement_excludes_the_pre_formal_charge_api():
         for r in map(Requirement, project["optional-dependencies"]["soft"])
         if r.name.lower() == "openmm"
     )
-    assert requirement.specifier.contains("8.2.0")
-    assert not requirement.specifier.contains("8.1.2"), (
-        "Native atom exports pass formalCharge, including None; OpenMM first "
-        "accepts this keyword in the stable 8.2.0 API."
+    assert requirement.specifier.contains("8.6.1")
+    assert not requirement.specifier.contains("8.6.0"), (
+        "OpenMM 8.6.1 is the reference for live particle and exception offset updates."
     )
     assert not any(
         Requirement(raw).name.lower() == "openmm" for raw in project["dependencies"]
