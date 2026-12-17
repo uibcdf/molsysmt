@@ -162,6 +162,8 @@ def add_missing_hydrogens(
 
     For a native MolSys, OpenMM and PDBFixer rebuild the topology in pH
     mode. Independent settings such as the force-field request survive.
+    On a round trip with separate native mechanics, each returned item
+    keeps its own requests. Use return_report only with a single MolSys.
     A warning identifies discarded atom parameters, assignment reports,
     particle parameters and saved sets. This applies even when no new H
     appears. Use apply_hydrogen_addition on the original MolSys to transfer
@@ -1049,9 +1051,7 @@ def add_missing_hydrogens(
         raise NotImplementedError
 
     if engine in ("OpenMM", "PDBFixer"):
-        from molsysmt.native._mechanical_parameter_sets import (
-            transfer_after_rebuild,
-        )
+        from molsysmt.build._mechanical_rebuild import transfer_after_rebuild
 
         dropped = transfer_after_rebuild(
             molecular_system, output_molecular_system, engine=engine, caller=caller

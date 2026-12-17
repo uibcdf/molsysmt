@@ -588,6 +588,29 @@ The last two checks use Recorda with output capture enabled. The
 PDBFixer operation rebuilds a native MolSys. Use the Recorda output
 to inspect the losses in that case.
 
+Now keep the water request separate from the peptide. The OpenMM pH
+report requires a single native MolSys, so use the operation receipt
+to inspect the two inputs. The saved set remains on the original peptide.
+
+```python
+settings = {"water_model": "TIP3P", "rigid_water": False}
+parts, receipt = msm.build.add_missing_hydrogens(
+    [source, settings], engine="OpenMM", random_seed=17, return_recorda=True,
+)
+peptide, companion = parts
+assert peptide.molecular_mechanics.forcefield == "AMBER14"
+assert companion["rigid_water"] is False
+assert msm.get(parts, water_model=True) == "TIP3P"
+operation = next(op for op in receipt.operations if op["id"] == receipt.operation_id)
+facts = operation["outputs"]
+assert facts["mechanical_sources"]["forcefield"] == [0]
+assert facts["mechanical_sources"]["water_model"] == [1]
+assert facts["mechanical_inventory_drop"]["fields"] == ["parameter_sets"]
+```
+
+Keep the returned pair together when passing these settings to another
+operation. Check the complete chemical state before parameterizing it.
+
 ## Transferring relaxed hydrogen coordinates
 
 After a reported OpenMM pH placement, retain the original system and

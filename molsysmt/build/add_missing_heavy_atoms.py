@@ -52,7 +52,9 @@ def add_missing_heavy_atoms(
         For a native MolSys, PDBFixer rebuilds the topology and keeps
         independent mechanical requests. A warning lists discarded atom
         parameters, assignment reports, particle parameters and saved sets,
-        even when the final atom count is unchanged.
+        even when the final atom count is unchanged. On a round trip with
+        separate native mechanics, PDBFixer leaves requests on their
+        corresponding outputs.
         With a native result, {'occupancy': 'preserve', 'b_factor': 'preserve'}
         carries either or both requested source fields by atom map. Generated
         sites receive NaN. Absent fields remain absent. Unlisted fields use
@@ -786,9 +788,7 @@ def add_missing_heavy_atoms(
     else:
         raise NotImplementedMethodError
 
-    from molsysmt.native._mechanical_parameter_sets import (
-        transfer_after_rebuild,
-    )
+    from molsysmt.build._mechanical_rebuild import transfer_after_rebuild
 
     transfer_after_rebuild(
         molecular_system,

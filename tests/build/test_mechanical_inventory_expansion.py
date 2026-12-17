@@ -196,6 +196,83 @@ def test_openmm_requests_alone_survive_without_a_loss_warning():
 
 
 @pytest.mark.parametrize(
+    "operation,engine,kwargs,kind,reverse",
+    [
+        ("add_missing_hydrogens", "OpenMM", {"random_seed": 17}, "typed", False),
+        ("add_missing_heavy_atoms", "PDBFixer", {}, "native", True),
+        (
+            "add_missing_terminal_cappings",
+            "PDBFixer",
+            {"N_terminal": "ACE", "C_terminal": "NME"},
+            "flat",
+            False,
+        ),
+        ("mutate", "PDBFixer", {"mutations": {1: "GLY"}}, "typed", True),
+    ],
+)
+def test_external_rebuild_keeps_requests_on_their_own_inputs(
+    operation, engine, kwargs, kind, reverse, tmp_path, monkeypatch
+):
+    pytest.importorskip("openmm")
+    if engine == "PDBFixer":
+        pytest.importorskip("pdbfixer")
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path / "journals"))
+    source = _peptide(missing_cb=operation == "add_missing_heavy_atoms")
+    n = source.get_n_atoms()
+    _prepare(source)
+    companion = source.molecular_mechanics
+    companion.forcefield = "CHARMM36"
+    source.molecular_mechanics = msm.native.MolecularMechanics(
+        forcefield="AMBER14", partial_charge=np.linspace(-0.1, 0.1, n)
+    )
+    if kind == "typed":
+        companion = msm.convert(
+            companion, to_form="molsysmt.MolecularMechanicsDict", format_version="1.0"
+        )
+    elif kind == "flat":
+        companion = {"forcefield": "CHARMM36", "rigid_water": False}
+        _prepare(source)
+    inputs = [companion, source] if reverse else [source, companion]
+    with pytest.warns(StructuralAttributeDropWarning) as warnings:
+        output, receipt = getattr(msm.build, operation)(
+            inputs, engine=engine, return_recorda=True, **kwargs
+        )
+    (warning,) = warnings
+    expected = {"atoms_ff", "particle_parameters", "parameter_sets"}
+    assert all(name in str(warning.message) for name in expected)
+    repaired, settings = output[::-1] if reverse else output
+    assert repaired.get_n_atoms() != n
+    assert type(settings) is type(companion)
+    assert repaired.molecular_mechanics.forcefield == "AMBER14"
+    assert msm.get(settings, forcefield=True) == "CHARMM36"
+    assert msm.get(settings, rigid_water=True) is False
+    assert msm.get(output, forcefield=True) == ("AMBER14" if reverse else "CHARMM36")
+    _assert_removed(repaired)
+    assert not msm.has_attribute(settings, "particle_parameters")
+    if kind != "flat":
+        assert msm.get(settings, n_parameter_sets=True) == 0
+        assert msm.get(companion, n_parameter_sets=True) == 1
+        assert msm.get(companion, n_particles=True) == n + 1
+    msm.set(settings, forcefield="AMBER14")
+    assert msm.get(companion, forcefield=True) == "CHARMM36"
+    assert source.molecular_mechanics.partial_charge.size == n
+    journal = recorda.inspect_operation(receipt.journal_path, receipt.operation_id)
+    parent = next(op for op in journal.operations if op["id"] == receipt.operation_id)
+    facts = parent["outputs"]
+    assert facts["mechanical_sources"]["forcefield"] == [0, 1]
+    assert facts["mechanical_sources"]["atoms_ff"] == [int(reverse)]
+    owner = int(reverse) if kind == "flat" else int(not reverse)
+    assert facts["mechanical_sources"]["parameter_sets"] == [owner]
+    loss = facts["mechanical_inventory_drop"]
+    assert set(loss["fields"]) == expected
+    assert loss["n_particles"] == n + 1 and loss["n_parameter_sets"] == 1
+    assert (
+        loss["n_source_atoms"] == n and loss["n_output_atoms"] == repaired.get_n_atoms()
+    )
+
+
+@pytest.mark.parametrize(
     "mode,expected",
     [
         ("working", {"particle_parameters"}),

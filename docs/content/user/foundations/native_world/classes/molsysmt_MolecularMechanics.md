@@ -444,7 +444,13 @@ charge or type assignment reports, working particle table and saved
 parameter sets. Reparameterize the rebuilt system before evaluating its
 energy. A request is independent of the model used during repair.
 
-With OpenMM, inspect `report["dropped_mechanical_attributes"]` in the
+If you pass a MolSys and a separate native mechanics object or dictionary,
+keep both returned items. Each retains its own settings, including an
+explicit `False`. Returning a versioned dictionary preserves its format.
+Use the [two-input example](../../../cookbook/delivering_coordinates.md#checking-mechanical-data-after-a-rebuild)
+to trace a request to its source.
+
+With one MolSys and OpenMM, inspect `report["dropped_mechanical_attributes"]` in the
 {ref}`pH placement <Tutorial_Add_missing_hydrogens>`. If you need the
 original graph, {ref}`project the generated positions <Tutorial_Apply_Hydrogen_Addition>`
 onto a copy of the original MolSys. An empty projection preserves the
@@ -466,6 +472,13 @@ For example, a stored OBC2 request must not select an implicit model
 on the hydrated system. Its salt concentration does not request ions
 in the box. Set the added salt with `ionic_strength`. Verify the resulting
 composition, charge and water model before calculating an energy.
+
+With complementary inputs, request `to_form="molsysmt.MolSys"` to collect
+the independent settings in one object. The last populated input for
+each setting wins. If you request `openmm.Modeller` or `molsysmt.Topology`,
+the warning also lists the native requests that the output cannot hold.
+A force field can participate in building the box even when its name
+does not survive the export. Inspect the builder's `solvation` record.
 
 ## Updating parameters
 

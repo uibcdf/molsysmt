@@ -73,7 +73,8 @@ def add_missing_terminal_cappings(
         On a native MolSys, a PDBFixer rebuild keeps independent mechanical
         requests and warns about discarded atom parameters, assignment reports,
         particle parameters and saved sets. An empty selection bypasses the
-        rebuild and copies the source.
+        rebuild and copies the source. On a round trip with separate native
+        mechanics, PDBFixer leaves requests on their corresponding outputs.
         With a native result, {'occupancy': 'preserve', 'b_factor': 'preserve'}
         carries either or both requested source fields by atom map. Generated
         sites receive NaN. Absent fields remain absent. Unlisted fields use
@@ -468,9 +469,7 @@ def add_missing_terminal_cappings(
         if keep_ids:
             raise NotImplementedError
 
-        from molsysmt.native._mechanical_parameter_sets import (
-            transfer_after_rebuild,
-        )
+        from molsysmt.build._mechanical_rebuild import transfer_after_rebuild
 
         transfer_after_rebuild(
             molecular_system,

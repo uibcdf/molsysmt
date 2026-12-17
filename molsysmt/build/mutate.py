@@ -136,7 +136,8 @@ def mutate(
     For a native MolSys the PDBFixer rebuild retains independent mechanical
     requests. A warning lists discarded atom parameters, assignment reports,
     particle parameters and saved sets. A request without target groups
-    returns a copy with the original model.
+    returns a copy with the original model. On a round trip with separate
+    native mechanics, PDBFixer leaves requests on their corresponding outputs.
     PDBFixer heavy-atom repair and hydrogen completion in either engine retain
     their whole-system scope: selection restricts substitutions, not every
     possible repair. Native heavy-atom repair is restricted to target groups.
@@ -217,10 +218,8 @@ def mutate(
     group_indices, to_group_names = map(list, zip(*targets))
 
     if engine == "PDBFixer":
+        from molsysmt.build._mechanical_rebuild import transfer_after_rebuild
         from molsysmt.build._mutation_targets import pdbfixer_mutation_arguments
-        from molsysmt.native._mechanical_parameter_sets import (
-            transfer_after_rebuild,
-        )
 
         form_in = get_form(molecular_system)
         had_h = contains(molecular_system, selection='atom_type=="H"')

@@ -317,8 +317,11 @@ def solvate(
     default. PDBFixer builds its own force field. Native solvation tiles a
     water template.
 
-    For a native MolSys input and output, independent mechanical requests
-    survive. A warning identifies discarded atom and particle parameters,
+    With native mechanics, returning the same forms keeps independent
+    requests on their respective outputs. A single MolSys takes the last
+    supplied value of each populated setting. Outputs such as openmm.Modeller
+    cannot carry these native requests. A warning identifies omitted
+    requests and discarded atom and particle parameters,
     assignment reports, saved sets, implicit solvent controls and any
     conflicting water request. Check the water model and parameterize the
     complete system before computing energies.
@@ -377,7 +380,11 @@ def solvate(
 
     from molsysmt.basic import convert, get, get_form
     from molsysmt.build._ion_replacement import scalar_quantity
-    from molsysmt.native.molsys import MolSys
+    from molsysmt.build._mechanical_rebuild import (
+        atom_count,
+        mechanical_inputs,
+        transfer_after_rebuild,
+    )
 
     if not isinstance(skip_digestion, bool):
         from molsysmt._private.argdigest.argument.skip_digestion import (
@@ -434,8 +441,6 @@ def solvate(
     requested_water = water_model
 
     def finish(output, *, template, history=None, forcefield_files=None):
-        from molsysmt.native._mechanical_parameter_sets import transfer_after_rebuild
-
         transfer_after_rebuild(
             molecular_system,
             output,
@@ -484,12 +489,8 @@ def solvate(
                     ionic_strength_molar=concentration,
                 ),
                 ion_placement=placement,
-                n_source_atoms=molecular_system.get_n_atoms()
-                if isinstance(molecular_system, MolSys)
-                else None,
-                n_output_atoms=output.get_n_atoms()
-                if isinstance(output, MolSys)
-                else None,
+                n_source_atoms=atom_count(molecular_system),
+                n_output_atoms=atom_count(output),
                 to_form=to_form,
             )
         return output
@@ -1088,7 +1089,7 @@ def solvate(
         # ── 7. Merge solute + water and set box vectors ───────────────────────
         # The translated solute is private. Transfer the source requests and
         # report losses once on the final inventory, after ion replacement.
-        if isinstance(molecular_system, MolSys) and to_form == "molsysmt.MolSys":
+        if mechanical_inputs(molecular_system):
             from molsysmt.native.molecular_mechanics import MolecularMechanics
 
             solute.molecular_mechanics = MolecularMechanics()
