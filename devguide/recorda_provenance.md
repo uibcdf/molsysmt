@@ -163,7 +163,11 @@ count, box delivery and selected source axes. The source can be absent,
 incomplete, independent molecules or OpenFF `get_positions`. The requested
 structure axis and emitted row count distinguish an empty selection.
 For native inventory targets, `openff_inventory` describes the unique
-retained atoms in source order.
+retained atoms in source order. For native Topology and MolSys,
+`openff_hierarchy` counts the resulting groups, chains and molecules and
+the atoms without a group or chain. Compare these counts with the
+[declared parents](../tests/form/openff_Topology/test_chemical_contract.py)
+and inspect the report for omitted insertion codes.
 
 For either OpenFF form to MolSys, `openff_partial_charges` records the
 assigned and missing atom counts after selection, the unit and the SHA-256
@@ -175,10 +179,15 @@ The [capture checks](../tests/form/openff_Topology/test_chemical_contract.py)
 compare the journal with the selected values after reopening the file and
 check the caller's output suppression policy. No charge model is inferred.
 
-For OpenFF to RDKit, `rdkit_molecule` records the output inventory and
-presence of charges. On the return leg, `openff_molecule` records the
-charge property, the number of source stereo reassignments and the
-hydrogen expansion count. The [round-trip checks](../tests/form/rdkit_Mol/test_openff_bridge.py)
+For RDKit to MolSys, `rdkit_partial_charges` uses the same counts, units
+and digest and identifies the charge property in `property_name`.
+Check coverage even if a second model supplied a complete set.
+
+For OpenFF Molecule or MolSys to RDKit, `rdkit_molecule` counts atoms,
+conformers, assigned charges, mapped atoms and explicit fractional bond
+properties on the output. On the return leg, `openff_molecule` records
+the charge property, mapped atoms, explicit fractional orders, source
+stereo reassignments and hydrogen expansion count. The [round-trip checks](../tests/form/rdkit_Mol/test_openff_bridge.py)
 reopen the operation and compare the selected conformer count.
 
 ### Reading PDB and MOL2 projections

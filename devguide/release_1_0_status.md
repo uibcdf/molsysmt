@@ -22,6 +22,13 @@ partial charges on native import, even when the selection kept only assigned
 atoms. An existing H5MSM file cannot recover these values by itself.
 Reimport from the original source when affected. Retain the source for
 mapped atom labels, which the native inventory still omits.
+The [route comparison](development_plan_0_24_0.md#comparing-openff-export-routes)
+also found that earlier RDKit exports through MolSys could lose
+independent fractional bond orders or deliver a different atom order
+from the direct route. Verify affected transfers by endpoints and
+atom correspondence against the original graph. For mixed charge
+coverage on RDKit molecules, reread the original atom properties.
+Previous native imports could ignore an incomplete native charge column.
 
 The [offline prediction reader](development_plan_0_24_0.md#full-chain-structure-prediction-proposal)
 for [Forgejo #755](https://git.uibcdf.org/MolI/molsysmt/issues/755) has

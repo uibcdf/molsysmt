@@ -1276,6 +1276,37 @@ and `np.isfinite(partial).all()` before summing the whole system.
 For a selection, query positions on the global atom axis. The local atom
 IDs of the two molecules both start at `"0"`.
 
+(Cookbook_OpenFF_routes)=
+## Comparing OpenFF and native exports to RDKit
+
+Which annotations survive when you reorder a graph? This example requires
+OpenFF Toolkit and RDKit. Use the dimensionless value 1.82 as a transport
+marker on a formal double bond. The two atom map labels identify the
+carbon and oxygen independently of their positions in the output.
+
+```python
+import molsysmt as msm
+from openff.toolkit import Molecule
+
+source = Molecule.from_smiles("[CH2:7]=[O:12]")
+source.bonds[0].fractional_bond_order = 1.82
+molsys, report = msm.convert(source, to_form="molsysmt.MolSys", return_report=True)
+assert "atom_map" in {issue.attribute for issue in report.issues}
+for item in (source, molsys):
+    rd = msm.convert(item, to_form="rdkit.Mol", selection=[3, 1, 0, 2])
+    bond = rd.GetBondBetweenAtoms(1, 2)
+    assert bond.GetBondTypeAsDouble() == 2
+    assert bond.GetDoubleProp("fractional_bond_order") == 1.82
+    print([atom.GetAtomMapNum() for atom in rd.GetAtoms()])
+```
+
+The direct route gives `[0, 12, 7, 0]`. RDKit uses zero for an unlabelled
+atom. The route through MolSys gives four zeros because the native
+inventory omits those labels. Use the direct route if you need the
+map. To guard against its loss, request `strict=True` on the first
+conversion. Preserve all hydrogen atoms and stereo references when
+checking the return to OpenFF.
+
 ## Matching atoms to their groups
 
 Use an explicit atom selection to keep the correspondence between positions,

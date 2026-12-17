@@ -11,6 +11,7 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 
 Continue on Forgejo `MolI/molsysmt` from `main` after the
 [16 December handoff](#resume-on-16-december-2026). Start with
+[the OpenFF route comparison](#comparing-openff-export-routes),
 [OpenFF atom assignments](#reading-openff-atom-assignments),
 [the ParmEd Structure export](#exporting-a-native-potential-to-parmed),
 [the periodic AMBER source checks](#keeping-the-same-prmtop-during-solvation),
@@ -18,9 +19,9 @@ Continue on Forgejo `MolI/molsysmt` from `main` after the
 [checking AMBER pair precision](#checking-amber-pair-precision) and
 [work to resume](#work-to-resume) for
 [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
-Next, compare the direct OpenFF to RDKit and OpenMM routes with their
-native equivalents on the same reordered molecular graphs. Check the
-metadata and charge losses before simplifying the conversion graph.
+Keep the direct OpenFF routes where they preserve additional information.
+Next, check which composed conversion reports describe the actual
+intermediate projections before simplifying the conversion graph.
 Keep complete force-field parameter collections with Interchange and
 AMBER type definitions with the original parameter source.
 See also [the GROMACS feasibility assessment](#evaluating-gromacs-as-a-second-engine).
@@ -513,8 +514,9 @@ validation or the deferred platform matrix.
    now distinguishes an explicit table from a checked saved set. Keep
    force-field assignment and execution separate. The [OpenFF checks](#reading-openff-atom-assignments)
    now cover reordered atoms, mixed partial charge coverage, omitted map
-   labels and fractional bond orders. Compare the direct and native routes
-   to RDKit and OpenMM next. Verify Interchange availability before
+   labels and fractional bond orders. The [route comparison](#comparing-openff-export-routes)
+   identifies distinct contracts for RDKit and OpenMM. Check composed
+   reports next. Verify Interchange availability before
    designing any transfer of complete parameter collections.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
@@ -1161,6 +1163,71 @@ sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
 
+### Comparing OpenFF export routes
+
+**Implemented at [`12ad4a128`](https://git.uibcdf.org/MolI/molsysmt/src/commit/12ad4a128309d493b5539f65a09f3845ea9f8a91) and checked locally on 17 December 2026.**
+With OpenFF Toolkit 0.19.1,
+OpenFF Units 0.4.0, RDKit 2026.09.2 and OpenMM 8.6.1, keep both direct
+adapters. Compare their effective inventories and the specific information
+at risk before redirecting a conversion through MolSys.
+
+**RDKit.** At `20d21c468`, a formal double bond with an independent
+order of 1.82 lost the fractional value on native export. The RDKit
+getter also ignored the double property set by OpenFF. The [paired
+checks](../tests/form/rdkit_Mol/test_openff_bridge.py) match endpoints,
+atom names, explicit hydrogen policy, graph stereo, charges and three
+selected conformers after a nonmonotonic permutation. Both routes now
+deliver RDKit atoms in request order. Native extraction still uses source
+order. A second control uses 1.43 on one aromatic bond. The
+[graph control](../tests/form/rdkit_Mol/test_chemical_metadata.py)
+prevents plain aromatic 1.5 values from becoming invented calculations.
+
+OpenFF formerly copied map labels as molecule text. The direct route
+uses RDKit atom map numbers and reconstructs the dictionary on return.
+Native import still reports map loss. See the
+[cookbook comparison](../docs/content/user/cookbook/delivering_coordinates.md#comparing-openff-and-native-exports-to-rdkit).
+The [mixed charge case](#reading-openff-atom-assignments) exposed a second
+loss. RDKit held all four native values, but reimport returned none.
+The [charge reader](../molsysmt/form/rdkit_Mol/get_mechanical_attributes.py)
+now retains the five missing entries even beside a complete unrelated
+model. One OpenFF Molecule requires all or none of the selected charges.
+
+**OpenMM.** Previously, conversion through MolSys lacked groups even
+when the source declared them. The [hierarchy reader](../molsysmt/form/openff_Molecule/_hierarchy.py)
+retains declared parents without inventing labels. The
+[paired exports](../tests/form/openff_Topology/test_chemical_contract.py)
+agree on the selected names, group and chain labels, formal charges,
+edges, bond orders and periodic vectors. The direct route keeps Toolkit
+defaults, one-based global IDs and insertion codes. Native IDs remain
+local and may repeat. Native groups retain insertion boundaries and report
+the code loss. Missing groups still prevent native OpenMM export.
+The [provider check](../tests/form/openmm_Topology/test_runtime_provider_contract.py)
+now follows the 8.6.1 baseline set by `c576eb9d9` for live offsets.
+
+**Checks on Python 3.14.** Run the selection under
+[OpenFF atom assignments](#reading-openff-atom-assignments) with the
+entire `tests/form/rdkit_Mol` directory in place of its single bridge
+file. Add `tests/form/string_smiles`, `tests/form/file_smi`,
+`tests/form/molsysmt_MolSys/test_to_rdkit_Mol.py`,
+`tests/form/openmm_Topology/test_runtime_provider_contract.py` and
+`tests/molecular_mechanics/get_non_bonded_potential_energy/test_get_non_bonded_potential_energy.py::test_live_offsets_follow_each_subset_without_mutating_the_context`.
+The run passed 480 cases, including six live offset controls on Reference
+and CPU. It skipped the SMILES test for an absent RDKit. That test passed
+in a separate interpreter with RDKit imports blocked. No installed
+dependencies changed. All 75 examples in the get, convert and conversion
+report docstrings passed. Both OpenFF cookbook exercises ran locally.
+The Sphinx check covered the new links in the selected pages and the
+course. These checks concern local behavior only.
+
+**Next.** Check how the [conversion report](../molsysmt/_private/conversion_report.py)
+can reuse the route selected for execution across other providers.
+The OpenFF checks already consult the registered direct adapters for
+RDKit and OpenMM. They cover selected intermediate losses, including
+maps, omitted conformers and boxes. Avoid growing a second route
+registry in the preflight. Any replacement must preserve the independence of preflight
+from target creation. See the [conversion rules](forms_and_conversions.md#contractual-chemical-interoperability-forms)
+and [Recorda fields](recorda_provenance.md).
+
 ### Reading OpenFF atom assignments
 
 **Implemented at [`25dd71a6b`](https://git.uibcdf.org/MolI/molsysmt/src/commit/25dd71a6b7234b5fe6eee35d6ee57178dd5ac0ce) and checked locally on 17 December 2026.**
@@ -1213,9 +1280,8 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -p pytest_receptor.plugin \
 
 **Limits.** Toolkit charges provide neither parameter collections nor evidence
 of how those charges were obtained. Interchange remains unavailable here.
-The next comparison should follow the same selected atoms through direct
-and native routes, checking stereo references, explicit hydrogens, map
-labels and losses before comparing any parameterized models.
+The subsequent [export comparison](#comparing-openff-export-routes)
+follows the same selected atoms through direct and native routes.
 
 ### Exporting a native potential to ParmEd
 

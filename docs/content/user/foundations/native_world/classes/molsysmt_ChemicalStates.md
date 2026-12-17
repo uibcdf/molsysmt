@@ -196,6 +196,13 @@ atom indices per edge, including `[None, None]` if neither is known. Empty bond
 selections return `[]`. Bond order is dimensionless; direction and component
 participation are read as declared, never inferred during querying.
 
+In the {ref}`OpenFF and RDKit comparison <Cookbook_OpenFF_routes>`,
+the same pair has a formal double bond and an independent fractional
+order of 1.82. Match the two atom positions before comparing bond lists.
+On RDKit import, an explicit finite `fractional_bond_order` property
+takes precedence over the value derived from the graph. A graph-only
+aromatic order of 1.5 carries no evidence of a calculation.
+
 `component_id`, `component_name` and `component_type` can be read from
 `element='component'` or projected to `element='atom'`. Unknown component
 membership gives `None`, even if other component rows have labels. Bond and

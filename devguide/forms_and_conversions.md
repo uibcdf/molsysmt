@@ -1058,9 +1058,29 @@ chemical contracts:
 
 - RDKit preserves supported native graph fields, atom and bond stereo,
   aromaticity, isotope, formal charge, conformers, namespaced identity, and
-  complete supported partial-charge properties. Native export rejects changes
+  supported partial-charge properties. Read `_MolSysMTPartialCharge` in e
+  on the source axis before selection. If any entry exists, the native
+  column is authoritative. Keep gaps, refuse nonfinite values and avoid
+  filling gaps from other charge models. Without that column retain the
+  first complete finite external property. The [shared importer](../molsysmt/form/_charge_import.py)
+  gives OpenFF and RDKit the same nullable storage and evidence semantics.
+  Native export rejects changes
   to explicitly declared radical electron counts during RDKit sanitation. This
   includes open fragments whose covalent cut changes the perceived valence.
+  On export to RDKit, both MolSys and OpenFF Molecule accept unique atom
+  indices in request order. MolSys extracts the induced graph in source
+  order and applies the requested permutation to the final RDKit graph
+  and conformers. RDKit atom map numbers pass directly between OpenFF
+  and RDKit. They are separate from native atom IDs. Native imports report
+  map numbers omitted on the selected atoms.
+  The [RDKit reader](../molsysmt/form/rdkit_Mol/_annotations.py) checks the
+  OpenFF double property `fractional_bond_order` independently of the graph
+  order. Where present it supplies the native fractional value. A native
+  fractional value alongside an integer order, or different from the
+  graph order, is exported as this property. A graph-only aromatic bond
+  still supplies 1.5 on import. Without a nominal integer order, an explicit
+  1.5 and this graph default are indistinguishable on native readback.
+  Avoid inferring a calculated order from that value.
 - OpenFF Molecule preserves conformers, atom and bond chemistry and E/Z
   reference atoms on native import. [OpenFF atom data](../molsysmt/form/openff_Molecule/_atom_data.py)
   uses the global molecule order for both OpenFF forms. Each molecule can
@@ -1079,6 +1099,21 @@ chemical contracts:
   Topology and SMILES it also reports selected partial charge loss in
   the molecular mechanics scope. See the [reordered and mixed cases](../tests/form/openff_Topology/test_chemical_contract.py).
   OpenFF Topology combines graphs independently of conformer counts.
+  Conversion from OpenFF Topology to RDKit goes through MolSys. Its report
+  includes selected map labels, omitted group and chain labels, omitted
+  conformers and a dropped periodic box where present. A direct OpenFF
+  Molecule export retains the full selected ensemble and map labels.
+  Native import preserves the source molecule as one owner, even with
+  multiple groups or atoms missing group labels. A contiguous run of
+  matching `residue_name`, `residue_number`, `chain_id` and `insertion_code`
+  within one molecule defines a group if the name and number are present.
+  Chains use contiguous declared IDs and restart on each molecule.
+  Missing parents stay unknown. Native import reports incomplete group
+  labels and omitted insertion codes. Direct OpenMM export retains the
+  insertion codes and uses Toolkit defaults for missing parents. Native
+  OpenMM export requires groups for every selected atom. OpenFF hydrogen
+  atoms are explicit. Its native chemical state forbids implicit hydrogen
+  addition on export to RDKit.
   Its native MolSys and Structures adapters transport a periodic box independently of
   positions. A single molecule supplies the first pose. With multiple
   molecules, require `use_first_conformers=True` before calling OpenFF

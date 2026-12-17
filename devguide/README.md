@@ -35,7 +35,8 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-Start with [OpenFF atom assignments](development_plan_0_24_0.md#reading-openff-atom-assignments),
+Start with [the OpenFF route comparison](development_plan_0_24_0.md#comparing-openff-export-routes),
+[OpenFF atom assignments](development_plan_0_24_0.md#reading-openff-atom-assignments),
 [the ParmEd Structure export](development_plan_0_24_0.md#exporting-a-native-potential-to-parmed),
 [the periodic AMBER source checks](development_plan_0_24_0.md#keeping-the-same-prmtop-during-solvation),
 [the native to ParmEd checks](development_plan_0_24_0.md#testing-native-transfer-to-parmed),
