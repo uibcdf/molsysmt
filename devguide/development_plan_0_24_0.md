@@ -11,17 +11,18 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 
 Continue on Forgejo `MolI/molsysmt` from `main` after the
 [16 December handoff](#resume-on-16-december-2026). Start with
+[OpenFF atom assignments](#reading-openff-atom-assignments),
 [the ParmEd Structure export](#exporting-a-native-potential-to-parmed),
 [the periodic AMBER source checks](#keeping-the-same-prmtop-during-solvation),
 [testing native transfer to ParmEd](#testing-native-transfer-to-parmed),
 [checking AMBER pair precision](#checking-amber-pair-precision) and
 [work to resume](#work-to-resume) for
 [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
-Next, review the OpenFF Toolkit adapters on reordered atoms and multiple
-molecules. Compare chemical assignments, partial charges and explicit
-losses against the native route. Keep complete force-field parameter
-collections with Interchange and AMBER type definitions with the original
-parameter source.
+Next, compare the direct OpenFF to RDKit and OpenMM routes with their
+native equivalents on the same reordered molecular graphs. Check the
+metadata and charge losses before simplifying the conversion graph.
+Keep complete force-field parameter collections with Interchange and
+AMBER type definitions with the original parameter source.
 See also [the GROMACS feasibility assessment](#evaluating-gromacs-as-a-second-engine).
 The published source tag remains `0.24.0`. No release is scheduled.
 
@@ -510,12 +511,10 @@ validation or the deferred platform matrix.
    now cover source changes during solvation and unsupported tables.
    The [ParmEd Structure export](#exporting-a-native-potential-to-parmed)
    now distinguishes an explicit table from a checked saved set. Keep
-   force-field assignment and execution separate. Next compare the
-   [OpenFF Molecule](../molsysmt/form/openff_Molecule/_read_native.py)
-   and [Topology](../molsysmt/form/openff_Topology/_read_native.py)
-   routes on the same molecules. Check formal charges, missing and
-   assigned partial charges, maps and bond orders independently. Start
-   with the installed Toolkit. Verify Interchange availability before
+   force-field assignment and execution separate. The [OpenFF checks](#reading-openff-atom-assignments)
+   now cover reordered atoms, mixed partial charge coverage, omitted map
+   labels and fractional bond orders. Compare the direct and native routes
+   to RDKit and OpenMM next. Verify Interchange availability before
    designing any transfer of complete parameter collections.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
@@ -1161,6 +1160,62 @@ nonbonded heavy-atom distance changed from 0.155 to 0.167 nm. This
 sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
+
+### Reading OpenFF atom assignments
+
+**Implemented at [`25dd71a6b`](https://git.uibcdf.org/MolI/molsysmt/src/commit/25dd71a6b7234b5fe6eee35d6ee57178dd5ac0ce) and checked locally on 17 December 2026.**
+The [shared reader](../molsysmt/form/openff_Molecule/_atom_data.py)
+uses the source molecule order for both Toolkit forms. See the
+[conversion contract](forms_and_conversions.md#contractual-chemical-interoperability-forms)
+and [Recorda evidence](recorda_provenance.md). The
+[exercise](../docs/content/user/cookbook/delivering_coordinates.md#checking-partial-charge-coverage-in-openff)
+uses synthetic markers in e. It checks transport only.
+
+**Reproduction at `53ff25b5a`.** Combine ammonium without partial charges
+and formaldehyde with four supplied values, including a zero. An OpenFF
+Topology query returned None for all nine atoms and for positions
+`[8, 5, 8]`. Conversion to MolSys or H5MSM discarded all four values
+and reported equivalence. On a single Molecule, editing the returned array
+could edit the source. A formal charge of 0.5 e entered the native state
+as zero. The [chemical checks](../tests/form/openff_Molecule/test_chemical_metadata.py)
+now refuse that value and nonfinite inputs.
+
+**Receiving controls.** The [mixed topology](../tests/form/openff_Topology/test_chemical_contract.py)
+moves the carbonyl oxygen to local position zero. Its double bond lands at
+global positions 5 and 7 and retains its separate fractional order of 1.82.
+Check five gaps and four assigned values through MolSys, MolecularMechanics,
+the versioned dictionary and [H5MSM](../tests/form/file_h5msm/test_mechanics_interchange.py).
+Check the reverse molecule order, repeated queries and a selection with
+no known charge. The native inventory retains each position once.
+The [Molecule checks](../tests/form/openff_Molecule/test_structures_and_subset.py)
+also reverse conformers. A mapped SMILES control checks omission of
+the two source labels and strict refusal before writing H5MSM. Keep the
+original OpenFF molecules when atom map labels matter.
+
+Use the [local test environment](#first-check-from-an-independent-checkout)
+with OpenFF Toolkit 0.19.1, Units 0.4.0 and RDKit. The following selection
+passed 359 tests on Python 3.14. The 75 doctests for get, convert and
+the two report modules also passed. The cookbook example reproduced
+the Recorda counts. A focused Sphinx check resolved the links in the
+two form pages, Foundations and course module 20.
+
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -p pytest_receptor.plugin \
+    -p no:cacheprovider --receptor=llm --tb=short \
+    tests/form/openff_Molecule tests/form/openff_Topology \
+    tests/form/file_h5msm/test_mechanics_interchange.py tests/form/rdkit_Mol/test_openff_bridge.py \
+    tests/test_openff_dependency_contract.py tests/basic/test_get_conversion_report.py \
+    tests/basic/convert/test_conversion_preflight.py tests/basic/test_recorda_call_provenance.py \
+    tests/native/test_molecular_mechanics_parameters.py tests/basic/test_mechanics_read_write.py \
+    tests/form/file_h5msm/test_mechanics_presence.py tests/basic/test_set_formal_charge.py \
+    tests/basic/test_set_partial_charge.py -m 'not heavy and not network'
+```
+
+**Limits.** Toolkit charges provide neither parameter collections nor evidence
+of how those charges were obtained. Interchange remains unavailable here.
+The next comparison should follow the same selected atoms through direct
+and native routes, checking stereo references, explicit hydrogens, map
+labels and losses before comparing any parameterized models.
 
 ### Exporting a native potential to ParmEd
 

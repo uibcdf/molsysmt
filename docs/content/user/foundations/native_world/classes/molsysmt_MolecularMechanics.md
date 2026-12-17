@@ -137,6 +137,14 @@ remain independent after reopening H5MSM. Edit the parent to change the
 chemical assignment. Use the bulk update below when the whole set of
 fields must pass validation together or when you need a Recorda journal.
 
+An {ref}`OpenFF Topology <Tutorial_Form_openff_Topology>` can combine
+molecules with and without partial charges. MolSys stores each supplied
+value in elementary charge units and leaves the other atoms unassigned.
+The native atom query returns `NaN` for these gaps, or `None` when the
+entire assignment is absent. Check {ref}`coverage <Cookbook_OpenFF_charges>`
+before computing a total. Importing the values creates neither a named
+assignment report nor a particle parameter table.
+
 (Mechanical_Companions)=
 ### Combining a structure with mechanical data
 

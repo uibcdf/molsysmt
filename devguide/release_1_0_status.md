@@ -16,6 +16,13 @@ and individual values. Reopen stored systems and verify their inventory
 before reusing them as reference inputs. These development checks leave
 release qualification deferred.
 
+For earlier OpenFF imports, [verify the charge coverage](development_plan_0_24_0.md#reading-openff-atom-assignments)
+against the original molecules. An unassigned molecule could erase all
+partial charges on native import, even when the selection kept only assigned
+atoms. An existing H5MSM file cannot recover these values by itself.
+Reimport from the original source when affected. Retain the source for
+mapped atom labels, which the native inventory still omits.
+
 The [offline prediction reader](development_plan_0_24_0.md#full-chain-structure-prediction-proposal)
 for [Forgejo #755](https://git.uibcdf.org/MolI/molsysmt/issues/755) has
 synthetic transport controls. A complete original Boltz-2 monomer output

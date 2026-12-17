@@ -1061,10 +1061,25 @@ chemical contracts:
   complete supported partial-charge properties. Native export rejects changes
   to explicitly declared radical electron counts during RDKit sanitation. This
   includes open fragments whose covalent cut changes the perceived valence.
-- OpenFF Molecule preserves conformers, complete partial charges, rich atom and
-  bond chemistry, and E/Z reference atoms. OpenFF Topology combines molecule
-  graphs and complete charges independently of conformer counts. Its native
-  MolSys and Structures adapters transport a periodic box independently of
+- OpenFF Molecule preserves conformers, atom and bond chemistry and E/Z
+  reference atoms on native import. [OpenFF atom data](../molsysmt/form/openff_Molecule/_atom_data.py)
+  uses the global molecule order for both OpenFF forms. Each molecule can
+  supply a complete finite vector of partial charges in e or leave it absent.
+  Presence means at least one molecule supplies values. Queries return a
+  detached quantity in request order with NaN on missing molecules, or
+  None if the source has no values. MolSys stores the retained values as
+  nullable atom assignments. If none survive selection, the field is absent.
+  Reading charges implies no method, force field or particle table.
+  Formal charges must be integer counts in the native Int16 range. Keep
+  fractional bond orders finite and separate from integer orders.
+  Atom IDs use local source indices and can repeat. OpenFF
+  `properties["atom_map"]` labels have different semantics. The preflight
+  reports selected labels omitted by native import, H5MSM, OpenMM Topology
+  or SMILES as source metadata. For native Topology, Structures, OpenMM
+  Topology and SMILES it also reports selected partial charge loss in
+  the molecular mechanics scope. See the [reordered and mixed cases](../tests/form/openff_Topology/test_chemical_contract.py).
+  OpenFF Topology combines graphs independently of conformer counts.
+  Its native MolSys and Structures adapters transport a periodic box independently of
   positions. A single molecule supplies the first pose. With multiple
   molecules, require `use_first_conformers=True` before calling OpenFF
   `get_positions()`. The caller vouches for shared placement. No pose is

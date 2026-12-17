@@ -1239,6 +1239,43 @@ For one molecule the first pose is available by default. To keep its full
 ensemble, convert the OpenFF Molecule itself. A periodic box can be present
 even if positions are absent. Use `strict=True` to reject known losses.
 
+(Cookbook_OpenFF_charges)=
+## Checking partial charge coverage in OpenFF
+
+An ammonium ion has a formal charge of +1 e. That tells us the net charge
+of the ion, but leaves the individual partial charges undetermined.
+Combine it with a second molecule whose four values in e serve as test
+markers. These values illustrate transport only. This exercise uses the
+OpenFF Toolkit and Recorda.
+
+```python
+import numpy as np
+import molsysmt as msm
+from openff.toolkit import Molecule, Topology
+from openff.units import unit
+
+ion = Molecule.from_smiles("[NH4+]")
+carbonyl = Molecule.from_smiles("C=O")
+carbonyl.partial_charges = np.array([0.0, -0.4, 0.15, 0.25]) * unit.elementary_charge
+topology = Topology.from_molecules([ion, carbonyl])
+(molsys, report), view = msm.convert(
+    topology, to_form="molsysmt.MolSys", return_report=True, return_recorda=True
+)
+formal, partial = msm.get(molsys, element="atom", formal_charge=True, partial_charge=True)
+assert sum(formal[:5]) == 1
+assert np.isnan(partial[:5]).all()
+np.testing.assert_allclose(partial[5:], [0.0, -0.4, 0.15, 0.25])
+leg = view.operations[0]["outputs"]["conversion_path"][-1]
+print(report.outcome, leg["openff_partial_charges"])
+```
+
+Recorda counts four assigned atoms and five missing values. The zero at
+position 5 is an assignment. Summing only the finite values would give the
+charge of the second molecule and omit the ion. Check `partial is not None`
+and `np.isfinite(partial).all()` before summing the whole system.
+For a selection, query positions on the global atom axis. The local atom
+IDs of the two molecules both start at `"0"`.
+
 ## Matching atoms to their groups
 
 Use an explicit atom selection to keep the correspondence between positions,

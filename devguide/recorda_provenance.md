@@ -165,6 +165,16 @@ structure axis and emitted row count distinguish an empty selection.
 For native inventory targets, `openff_inventory` describes the unique
 retained atoms in source order.
 
+For either OpenFF form to MolSys, `openff_partial_charges` records the
+assigned and missing atom counts after selection, the unit and the SHA-256
+of the ordered little-endian float64 values in e. Unassigned molecules
+contribute NumPy NaN in this digest. If every retained charge is missing,
+the digest is absent (`None`). Read the counts alongside `openff_inventory`.
+For H5MSM, look for the import leg in the nested conversion to MolSys.
+The [capture checks](../tests/form/openff_Topology/test_chemical_contract.py)
+compare the journal with the selected values after reopening the file and
+check the caller's output suppression policy. No charge model is inferred.
+
 For OpenFF to RDKit, `rdkit_molecule` records the output inventory and
 presence of charges. On the return leg, `openff_molecule` records the
 charge property, the number of source stereo reassignments and the
