@@ -75,10 +75,12 @@ Attach the {ref}`H5MSM reporter <Tutorial_OpenMM_H5MSMReporter>` to your
 OpenMM Simulation. Starting from step zero, `reportInterval=10, steps=20`
 includes steps 0, 10 and 20 by default. Use `temperature=True` for the
 instantaneous temperature of the whole system, including when saving a
-selection. Set `constantBox=False` if the box changes. Remove and close the
-reporter in a `finally` block. Read the saved values with
-`msm.get(path, temperature=True)`. The reporter still writes H5MSM 0.4.
-Keep the simulation model separately.
+selection. Use a fresh path and remove and close the reporter in a
+`finally` block. You can inspect the actual step IDs with
+`msm.h5msm.read(path).structures.structure_id` and the saved temperatures
+with `msm.get(path, temperature=True)`. For large trajectories choose
+`structure_indices` in `msm.get` to read a subset. H5MSM 1.0 stores the
+reported box at every sample. Keep the simulation model separately.
 
 ## Checking a MOL2 fragment in OpenMM
 

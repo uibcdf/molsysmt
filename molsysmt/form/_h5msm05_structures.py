@@ -118,6 +118,28 @@ def _atom_rows(dataset, frame_indices, atom_indices):
     return selected[frame_inverse][:, atom_inverse, ...]
 
 
+def _series_shape(name, n_structures, n_atoms):
+    shape = (n_structures,)
+    if name in _ATOM_FIELDS:
+        if n_atoms < 0:
+            raise ValueError(f"Structural series {name!r} requires a known atom axis.")
+        shape += (n_atoms,)
+    if name in _VECTOR_FIELDS:
+        shape += (3,)
+    if name == "box":
+        shape += (3,)
+    return shape
+
+
+def empty_structures(fields, n_atoms):
+    """Declare the typed zero-row series of a new trajectory."""
+    arrays = {
+        name: np.empty(_series_shape(name, 0, n_atoms), dtype=_FIELDS[name][3])
+        for name in fields
+    }
+    return Structures(**arrays, skip_digestion=True)
+
+
 def _prepared_series(structures):
     if not isinstance(structures, Structures):
         raise TypeError("The structures layer requires native Structures.")
@@ -132,13 +154,7 @@ def _prepared_series(structures):
         if value is None:
             continue
         array = _series_values(value)
-        expected = (n_structures,)
-        if name in _ATOM_FIELDS:
-            expected += (n_atoms,)
-        if name in _VECTOR_FIELDS:
-            expected += (3,)
-        if name == "box":
-            expected += (3,)
+        expected = _series_shape(name, n_structures, n_atoms)
         if array.ndim != ndim or array.shape != expected:
             raise ValueError(
                 f"Structural series {name!r} has shape {array.shape}, expected {expected}."
@@ -194,7 +210,13 @@ def write_independent_structures(
         if name == "structure_id" and id_kind == "string":
             array = array.astype(object)
         options = {"compression": compression} if compression is not None else {}
-        if name == "coordinates" and isinstance(array, _StructureArray):
+        if name in {"coordinates", "velocities"} and not n_structures and n_atoms > 0:
+            # Incremental writers flush one structure at a time.
+            atoms = min(
+                n_atoms, max(1, _GEOMETRY_CHUNK_BYTES // (3 * np.dtype(dtype).itemsize))
+            )
+            options["chunks"] = (1, atoms, 3)
+        elif name == "coordinates" and isinstance(array, _StructureArray):
             chunks = _coordinate_chunks(array, block_size)
             if chunks is not None:
                 options["chunks"] = chunks
@@ -388,15 +410,7 @@ def _validate_structure_series(group, name, n_structures, n_atoms):
     """Validate one stored series without reading its payload."""
     dataset = group[name]
     _, unit, ndim, _ = _FIELDS[name]
-    expected = (n_structures,)
-    if name in _ATOM_FIELDS:
-        if n_atoms < 0:
-            raise ValueError(f"Structural series {name!r} requires a known atom axis.")
-        expected += (n_atoms,)
-    if name in _VECTOR_FIELDS:
-        expected += (3,)
-    if name == "box":
-        expected += (3,)
+    expected = _series_shape(name, n_structures, n_atoms)
     if dataset.ndim != ndim or dataset.shape != expected:
         raise ValueError(f"Structural series {name!r} has an invalid shape.")
     if unit is not None and dataset.attrs.get("unit") != unit:

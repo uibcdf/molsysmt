@@ -47,6 +47,17 @@ existing destination. Mechanical model requests, parameter values and original
 assignment reports are persisted as supplied. Reading them preserves their
 assessment status.
 
+## Streaming an OpenMM trajectory
+
+The {ref}`OpenMM reporter <Tutorial_OpenMM_H5MSMReporter>` creates a new
+H5MSM 1.0 file on the first simulation step. It extends the requested
+structural series with each sample. With topology enabled, the file
+includes a fixed inventory, its declared chemistry and explicit assignments
+to state 0. With `topology=False`, read the structures layer alone.
+The simulation retains the mechanical model. Save that model separately
+when you need its parameters. Close the reporter before sharing the file.
+A new trajectory needs its own path.
+
 ## Saving mechanics on its own
 
 ```python

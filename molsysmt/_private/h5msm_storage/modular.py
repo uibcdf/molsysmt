@@ -216,6 +216,7 @@ def write_modular_file(
     associations=None,
     format_version="0.6",
     migration_source=None,
+    structure_compression="gzip",
 ):
     """Stage a complete modular file and publish only after successful close."""
     if format_version not in MECHANICS_VERSIONS:
@@ -271,7 +272,9 @@ def write_modular_file(
             if chemical_states is not None:
                 write_independent_chemical_states(file, chemical_states)
             if structures is not None:
-                write_independent_structures(file, structures)
+                write_independent_structures(
+                    file, structures, compression=structure_compression
+                )
             if interactions is not None:
                 write_named_analyses(file.create_group("interactions"), interactions)
             write_associations(file, links)

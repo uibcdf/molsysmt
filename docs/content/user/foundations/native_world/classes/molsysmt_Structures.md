@@ -36,7 +36,9 @@ retain the shapes below; other series use numeric arrays or metadata lists:
 For trajectories from the {ref}`OpenMM H5MSM reporter <Tutorial_OpenMM_H5MSMReporter>`,
 the temperature and energy series refer to the entire simulation even when
 only a subset of coordinates was saved. Instantaneous temperatures can
-fluctuate around a thermostat target.
+fluctuate around a thermostat target. In H5MSM 1.0 each reported structure
+has its actual OpenMM step ID. The first stored structure has index zero
+even when a simulation starts at a later step.
 
 Occupancy and B-factor queries return `None` for an absent field. In a present
 array, NaN marks an unmeasured atom and a numeric zero remains a value. Both
