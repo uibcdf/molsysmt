@@ -32,10 +32,12 @@ def assigned_partial_charges(item):
     ``_charge`` is the provider's stored atom assignment; an assigned AtomType
     can supply the charge when that field is absent. No chemistry is perceived.
     """
-    values = []
-    for atom in item.atoms:
-        value = getattr(atom, "_charge", None)
-        if value is None:
-            value = getattr(getattr(atom, "atom_type", None), "charge", None)
-        values.append(None if value is None else float(atom.charge))
-    return values
+    return [assigned_partial_charge(atom) for atom in item.atoms]
+
+
+def assigned_partial_charge(atom):
+    """Distinguish an assigned zero from ParmEd's fallback for missing data."""
+    value = getattr(atom, "_charge", None)
+    if value is None:
+        value = getattr(getattr(atom, "atom_type", None), "charge", None)
+    return None if value is None else float(atom.charge)

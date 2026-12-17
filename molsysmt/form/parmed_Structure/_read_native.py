@@ -63,14 +63,15 @@ def _read_inventory(item):
     n_atoms = len(item.atoms)
     n_groups = len(item.residues)
 
-    # ParmEd doesn't have a direct 'chains' attribute like OpenMM,
-    # but residues have a 'chain' attribute.
-    unique_chain_ids = []
+    # A chain label can recur after a different chain. Establish the runs
+    # before selection so that skipping the separating chain cannot merge them.
+    chain_ids = []
+    chain_index_of_groups = []
     for residue in item.residues:
-        if residue.chain not in unique_chain_ids:
-            unique_chain_ids.append(residue.chain)
-    n_chains = len(unique_chain_ids)
-    chain_id_to_index = {cid: i for i, cid in enumerate(unique_chain_ids)}
+        if not chain_ids or residue.chain != chain_ids[-1]:
+            chain_ids.append(residue.chain)
+        chain_index_of_groups.append(len(chain_ids) - 1)
+    n_chains = len(chain_ids)
 
     native = MolSys(n_atoms=n_atoms, n_groups=n_groups, n_chains=n_chains)
 
@@ -101,13 +102,11 @@ def _read_inventory(item):
     group_id = []
     group_name = []
     group_type = []
-    chain_index_of_groups = []
 
     for residue in item.residues:
         group_id.append(str(residue.number))
         group_name.append(residue.name)
         group_type.append(get_group_type_from_group_name(residue.name))
-        chain_index_of_groups.append(chain_id_to_index[residue.chain])
 
     tmp_item.groups["group_id"] = group_id
     tmp_item.groups["group_name"] = group_name
@@ -117,17 +116,10 @@ def _read_inventory(item):
     _gi_atom = np.array(group_index_of_atoms, dtype=int)
     tmp_item.atoms["chain_index"] = _ci_grp[_gi_atom]
 
-    # Chains
-    chain_id = []
-    chain_name = []
-    for cid in unique_chain_ids:
-        # An explicit empty external label is still a label, not a request to
-        # generate or rename a chain.
-        chain_id.append(str(cid))
-        chain_name.append(str(cid))
-
-    tmp_item.chains["chain_id"] = chain_id
-    tmp_item.chains["chain_name"] = chain_name
+    # Empty external labels stay empty.
+    labels = [str(cid) for cid in chain_ids]
+    tmp_item.chains["chain_id"] = labels
+    tmp_item.chains["chain_name"] = labels
 
     formal_charges = [getattr(atom, "formal_charge", None) for atom in item.atoms]
     if any(value is not None for value in formal_charges):

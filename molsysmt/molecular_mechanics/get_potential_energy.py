@@ -2,11 +2,12 @@ from depdigest import dep_digest
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.mechanical_model import rejected_controls
 from molsysmt._private.variables import is_all
 from molsysmt._recorda import recorded_call
 
 
-@recorded_call(__name__, "molecular_mechanics")
+@recorded_call(__name__, "molecular_mechanics", rejection=rejected_controls)
 @arg_digest()
 @dep_digest("openmm", when={"engine": "OpenMM"})
 def get_potential_energy(
@@ -60,7 +61,9 @@ def get_potential_energy(
         None requests the total. Requires selection='all' and decomposition=False.
     return_recorda : bool, default=False
         Request the Recorda operation view for this call. Requires Recorda
-        and respects the active session's capture policy.
+        and respects the active session's capture policy. On a rejected
+        model construction, enabled output capture records the names of
+        unsupported controls in the failed operation.
 
     Returns
     -------

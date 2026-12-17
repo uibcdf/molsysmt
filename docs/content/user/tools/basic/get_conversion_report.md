@@ -61,6 +61,14 @@ no charge to lose. To see which adapters ran, request
 `view.operations[0]["outputs"]["conversion_path"]` on the returned
 Recorda view. A preflight query alone runs no destination writer.
 
+For a {ref}`ParmEd Structure <Tutorial_Form_parmed_Structure>`, check
+`source_metadata` for lost insertion codes and `molecular_mechanics` for
+omitted assignments. A typed bond can lose its force constant while its
+chemical bond order survives. An interaction contributes to this check
+when you keep all its atoms. A pair of atoms you excluded from the
+selection is different from an exclusion stored in the force field.
+See the {ref}`pentalanine comparison <Cookbook_ParmEd_projection>`.
+
 ## Selecting a chemical state for OpenMM
 
 When converting a native MolSys to OpenMM, the default uses the source's reference

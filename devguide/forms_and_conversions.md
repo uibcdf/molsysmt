@@ -1159,10 +1159,13 @@ chemical contracts:
   [Engine exports](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#chemical-bridges-through-molsys)
   rebuild the selected hierarchy without editing ParmEd's cached topology.
   They retain each atom once in source order and use the one-based source
-  position for an absent serial. OpenMM keeps insertion codes. Check
-  `get_conversion_report` for omitted mechanical partial charges, bond
-  parameters and nonrepresentable relationships on the selected graph.
-  The native and direct OpenMM and MDTraj routes both omit dative edges.
+  position for an absent serial. Direct OpenMM Topology and Modeller
+  exports keep insertion codes. Native inventory keeps each group boundary
+  and number and omits the code. Identify contiguous runs of the same
+  chain label before atom selection. Two runs separated by an omitted
+  chain remain distinct. Both the direct and native routes to OpenMM and
+  MDTraj omit dative edges. Native ChemicalStates can retain them.
+  See [ParmEd structural projections](#parmed-structural-projections).
 - SMILES strings and SMI files are reduced graph forms without partial charges
   or structures. Invalid SMI records fail with their source line, and multiple
   records become disconnected components in one requested `rdkit.Mol` target.
@@ -2055,6 +2058,50 @@ saved alternative, choose the same state when saving. The [mapping
 controls](development_plan_0_24_0.md#mapping-amber-particles-to-a-chemical-state)
 exercise the two directions. The public ParmEd Structure and prmtop
 conversions retain their existing scope.
+
+### ParmEd structural projections
+
+Ordinary `parmed.Structure` to MolSys conversion carries working partial
+charges and atom force-field labels. It imports no effective particle
+table. The [provider inspection](../molsysmt/form/parmed_Structure/_projection.py)
+serves both [preflight](../molsysmt/_private/conversion_report.py) and
+[Recorda](recorda_provenance.md). Use the selected source positions,
+including when the first step of a composed export builds a MolSys.
+Inspect the original assignments before any projection. Check all endpoints
+of each interaction against the retained inventory. Do not infer parameter
+losses from unused types, a chemical bond order or a numeric getter alone.
+
+- ParmEd supplies a zero fallback for an absent charge, radius or well
+  depth. Inspect assignments on both atoms and their types. A stored zero
+  counts. A zero mass alone is ambiguous because ParmEd defaults to zero.
+- Count typed bonds, angles, torsion objects, separate improper terms,
+  Urey–Bradley terms and CMAPs. A torsion object can hold several Fourier
+  terms. A zero amplitude does not remove its pair role.
+- Keep explicit adjustments, additional exclusion partners and NBFIX
+  type pairs separate. Use ParmEd's filtered exclusion partners, counting
+  an unordered pair once. A selected NBFIX type pair requires two retained
+  atoms. Report nondefault mixing and exclusion rules for selections of
+  at least two atoms. These counts describe assignments and settings.
+  They do not reconstruct the complete effective pair list.
+- Direct engine topologies omit the working charges and force-field labels.
+  Use the molecular mechanics scope for these losses on both the direct
+  and staged route. Check [source labels and selections](../tests/form/parmed_Structure/test_projection.py)
+  and [parameter counts](../tests/form/parmed_Structure/test_parameterized_structure.py).
+
+Automatic OpenMM construction checks the source before selection,
+as it does for native working columns. Reuse the provider inspection
+to reject detected force-field labels, typed terms, nonbonded parameters
+and pair overrides. The generic charge check already covers assigned
+zero. Masses alone remain compatible with untyped structure readers.
+This policy cannot distinguish an edited mass from an elemental mass.
+Leave deliberate parameterization of a prepared MolSys to the explicit
+builder. Keep the source and inspect both reports.
+
+The audit is partial. It covers native structural projections, the four
+direct OpenMM and MDTraj projections and identified losses in conversions
+through MolSys. File adapters with their own direct routes, arbitrary
+custom potentials and virtual-site geometry need independent checks.
+Use the explicit mapped AMBER reader for its supported potential.
 
 ### Testing a native potential in ParmEd
 

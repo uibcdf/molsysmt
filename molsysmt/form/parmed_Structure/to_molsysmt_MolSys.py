@@ -30,6 +30,11 @@ def to_molsysmt_MolSys(
         None in the existing nullable mechanics column. Box-only objects retain
         their structure axis without invented coordinates. Repeated atom
         positions retain each selected atom once in source order.
+        Contiguous runs of chain labels are distinct even after selection.
+        Group boundaries survive but insertion codes do not. The conversion
+        imports no effective particle table, bonded force constants or
+        nonbonded exceptions. Inspect the original with get_conversion_report
+        before relying on a structural projection.
 
 
     .. versionadded:: 1.0.0
@@ -42,14 +47,15 @@ def to_molsysmt_MolSys(
     from molsysmt.native import MolecularMechanics
 
     from ._mechanical import assigned_partial_charges
+    from ._projection import record_projection
     from ._read_native import read_native
-    from .to_molsysmt_Structures import to_molsysmt_Structures
+    from .to_molsysmt_Structures import _read_structures
 
     atom_indices = retained_atoms(
         item, atom_indices, to_molsysmt_MolSys, provider="parmed"
     )
     tmp_item = read_native(item, skip_digestion=True)
-    tmp_item.structures = to_molsysmt_Structures(item, skip_digestion=True)
+    tmp_item.structures = _read_structures(item, "all", "all")
     partial_charge = assigned_partial_charges(item)
     ff_types = [
         None if atom.type in {None, ""} else str(atom.type) for atom in item.atoms
@@ -71,4 +77,5 @@ def to_molsysmt_MolSys(
             skip_digestion=True,
         )
 
+    record_projection(item, atom_indices, "molsysmt.MolSys")
     return tmp_item

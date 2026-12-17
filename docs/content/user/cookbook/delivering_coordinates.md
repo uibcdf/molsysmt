@@ -484,6 +484,51 @@ can have zero torsional amplitude. Inspect the actual effective pairs in
 See the {ref}`ParmEd export profile <Tutorial_ParmEd_build_structure>`
 for the supported terms and omissions.
 
+(Cookbook_ParmEd_projection)=
+### Checking what comes back
+
+Take the parameterized `direct` object from the previous step. A
+structural conversion to MolSys can carry the charges even when the
+potential is lost. Predict the omissions before making a working copy.
+
+```python
+before = msm.get_conversion_report(direct)
+fields = {
+    issue.attribute for issue in before.issues
+    if issue.scope == "molecular_mechanics"
+}
+assert {"bond_mechanical_parameters", "exceptions"} <= fields
+(projected, after), journal = msm.convert(
+    direct, return_report=True, return_recorda=True
+)
+assert after == before and after.is_lossy
+assert projected.molecular_mechanics.n_particles is None
+np.testing.assert_allclose(
+    np.asarray(projected.molecular_mechanics.partial_charge, dtype=float),
+    [atom.charge for atom in direct.atoms],
+)
+(leg,) = journal.operations[0]["outputs"]["conversion_path"]
+evidence = leg["parmed_projection"]
+assert evidence["omitted_parameters"]["exceptions"] == len(direct.adjusts) == 310
+again = msm.convert(projected, to_form="parmed.Structure")
+assert len(again.bonds) == 61
+assert all(bond.type is None for bond in again.bonds)
+assert not (again.angles or again.dihedrals or again.adjusts)
+```
+
+All 61 bonds still describe connectivity. None has a spring constant.
+If you need the same potential, keep the original table and its mapping
+or the verified saved set. Use `strict=True` on the first structural
+conversion to stop when the {ref}`report <Tutorial_Get_Conversion_Report>`
+detects losses.
+
+A fresh force field could change the energy even with identical atoms
+and coordinates. Automatic construction from a ParmEd Structure rejects
+detected force-field assignments, including an explicitly stored zero
+well depth. For an intentional replacement, inspect the structural
+projection, then request a fresh model on the prepared MolSys. Keep
+the original Structure for comparison.
+
 (Cookbook_OpenMM_particle_transfer)=
 ## Reusing a potential after saving the peptide
 

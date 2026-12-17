@@ -4,10 +4,11 @@ from depdigest import dep_digest
 from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.mechanical_model import rejected_controls
 from molsysmt._recorda import recorded_call
 
 
-@recorded_call(__name__, "molecular_mechanics")
+@recorded_call(__name__, "molecular_mechanics", rejection=rejected_controls)
 @signal(tags=["api", "molecular_mechanics"])
 @arg_digest()
 @dep_digest("openmm", when={"engine": "OpenMM"})
@@ -40,7 +41,9 @@ def get_model_recipe(
         Whether to skip argument digestion for already validated inputs.
     return_recorda : bool, default=False
         Request the Recorda operation view for this call. Requires Recorda
-        and respects the active session's capture policy.
+        and respects the active session's capture policy. On a rejected
+        model construction, enabled output capture records the names of
+        unsupported controls in the failed operation.
 
     Returns
     -------

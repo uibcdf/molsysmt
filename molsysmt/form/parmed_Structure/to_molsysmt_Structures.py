@@ -26,12 +26,22 @@ def to_molsysmt_Structures(
     molsysmt.Structures
         Selected structures with coordinates and cell vectors in nanometers.
         A box-only source retains its selected structure axis and has no
-        coordinates; absent coordinates are never synthesized.
+        coordinates. Absent coordinates are never synthesized. Use the
+        conversion report to check omitted ParmEd assignments.
 
 
     .. versionadded:: 1.0.0
     """
 
+    from ._projection import record_projection
+
+    result = _read_structures(item, atom_indices, structure_indices)
+    record_projection(item, atom_indices, "molsysmt.Structures")
+    return result
+
+
+def _read_structures(item, atom_indices, structure_indices):
+    """Read coordinates and cells for either a full import or a structures projection."""
     from molsysmt.native.structures import Structures
 
     from . import (

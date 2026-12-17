@@ -39,6 +39,18 @@ def rejected_controls(error):
             allowed = (
                 *SUPPORTED,
                 *UNSUPPORTED,
+                "lennard_jones_parameters",
+                "bond_mechanical_parameters",
+                "angle_mechanical_parameters",
+                "torsion_mechanical_parameters",
+                "improper_mechanical_parameters",
+                "urey_bradleys",
+                "cmaps",
+                "exceptions",
+                "exclusions",
+                "nbfix",
+                "nrexcl",
+                "combining_rule",
                 "MolecularMechanics.formal_charge",
                 "MolecularMechanicsDict.formal_charge",
             )
@@ -94,6 +106,14 @@ def reject_unsupported(
             unsupported.append(name)
     parts = source if isinstance(source, (list, tuple)) else [source]
     for part, form in zip(parts, source_forms, strict=True):
+        if form == "parmed.Structure" and not fresh_parameters:
+            from molsysmt.form.parmed_Structure._projection import (
+                construction_assignments,
+            )
+
+            for field in construction_assignments(part):
+                if field not in unsupported:
+                    unsupported.append(field)
         if form == "molsysmt.MolecularMechanicsDict" and has_attribute(
             part, "formal_charge"
         ):

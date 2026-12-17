@@ -114,6 +114,9 @@ def _selected_topology(item, atom_indices, *, target="openmm.Topology"):
         )
         result.addBond(atoms[left], atoms[right], type=kind, order=order)
     if captures_outputs():
+        from ._projection import record_projection
+
+        record_projection(item, atom_indices, target)
         record_conversion_result(
             "parmed_topology",
             target=target,

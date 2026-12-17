@@ -150,6 +150,13 @@ controls, force-field names and resources remain unknown rather than being
 inferred from particle counts. A compact report cannot recreate arbitrary
 custom forces; retain the original parameterized model for exact reproduction.
 
+When a ParmEd Structure supplies force-field assignments, automatic
+OpenMM construction can reject the request before any energy evaluation.
+For example, a stored well depth of zero counts as an assignment.
+With Recorda output capture enabled, inspect `outputs["rejection"]["fields"]`
+on the failed operation. Compare with the
+{ref}`ParmEd return experiment <Cookbook_ParmEd_projection>`.
+
 With {ref}`Recorda <Cookbook_Recording_Molecular_Operations>` installed, add
 `return_recorda=True` and unpack `recipe, operation`. When outputs are
 enabled, inspect `operation.operations[0]["outputs"]["model_recipe"]`.

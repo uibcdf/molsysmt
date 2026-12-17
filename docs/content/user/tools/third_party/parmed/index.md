@@ -162,6 +162,29 @@ parameters cannot reconstruct the original AMBER type definitions.
 See the {ref}`worked example <Cookbook_ParmEd_build_structure>` for both
 sources and the corresponding Recorda evidence.
 
+A structural conversion back to MolSys can recover charges and the
+chemical graph without the effective potential. In the
+{ref}`return experiment <Cookbook_ParmEd_projection>`, compare
+`omitted_parameters` on the ParmEd conversion leg with the source
+interaction counts. The 1–4 carrier count describes torsion flags.
+When the source defines explicit adjustments, ParmEd uses that table
+in preference to scaling the pairs from the torsions.
+
+## Choosing a new model
+
+An untyped water molecule can receive a model on demand, even when
+ParmEd supplies the element masses. If you set the oxygen well depth
+to zero, automatic OpenMM construction rejects the request. An explicit
+zero suppresses that ordinary interaction. A missing assignment leaves
+the model free to set it. The check covers the supplied Structure before
+selection. Masses alone do not prevent construction, so verify isotope
+or mass changes separately.
+
+For a deliberate change, inspect the conversion to a prepared MolSys
+and call `msm.third_party.openmm.build_parameterized_system` with the
+desired recipe. Inspect the conversion report for omitted terms and the
+builder report for unused working assignments.
+
 ## Keeping enough information for reuse
 
 Keep the original prmtop when you need AMBER output. The particle table

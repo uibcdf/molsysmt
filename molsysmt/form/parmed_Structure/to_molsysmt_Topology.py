@@ -19,12 +19,20 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
     Returns
     -------
     molsysmt.Topology
-        Resulting object in molsysmt.Topology form.
+        Stable inventory in source order with distinct contiguous chain runs.
+        The selected groups retain their numbers and boundaries. Insertion
+        codes and mechanical assignments are absent from this projection.
 
 
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt._private.resident_inventory import retained_atoms
+
+    from ._projection import record_projection
     from ._read_native import read_native
 
-    return read_native(item, atom_indices=atom_indices, skip_digestion=True).topology
+    atoms = retained_atoms(item, atom_indices, to_molsysmt_Topology, provider="parmed")
+    result = read_native(item, atom_indices=atoms, skip_digestion=True).topology
+    record_projection(item, atoms, "molsysmt.Topology")
+    return result

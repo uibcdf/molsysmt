@@ -88,6 +88,7 @@ def test_parmed_reports_mechanics_and_nonbonded_relationship_loss():
     assert {issue.attribute for issue in report.issues} == {
         "bond_type",
         "bond_mechanical_parameters",
+        "atom_ff_type",
         "atom_is_aromatic",
         "bond_evidence",
         "bond_is_aromatic",

@@ -165,6 +165,26 @@ relationships) or `openff_topology` (formal charges, bonds and box).
 A native export that omits dative bonds records
 `engine_bond_projection.n_omitted_dative`. Compare these counts with the
 [conversion report](forms_and_conversions.md) on the same selection.
+A ParmEd structural conversion records `parmed_projection` on the
+leg reading the original Structure. Compare `n_assigned_charges`,
+`n_atom_ff_types` and `n_insertion_codes` with the transfer flags.
+`omitted_parameters` counts selected source assignments per family.
+A later export may drop working columns retained by this first leg.
+`n_14_carriers` counts typed torsion objects with active endpoints.
+When `explicit_adjustments_take_precedence` is true, the source has an
+explicit adjustment table. Do not add its pair count to the carrier
+count. `nrexcl` and `combining_rule` describe the source. They cannot
+prove preservation of the effective interactions. The
+[return experiment](../docs/content/user/cookbook/delivering_coordinates.md#checking-what-comes-back)
+compares the reopened graph with the source potential.
+
+If automatic model construction rejects detected assignments, inspect
+`outputs["rejection"]` on the failed conversion, recipe, energy or force
+operation. With outputs enabled the reason is
+`unsupported_mechanical_controls` and `fields` contains recognized names.
+Keep input values and exception text out of this summary. Test both
+[capture policies](../tests/form/parmed_Structure/test_projection.py).
+
 For OpenFF Topology to native Structures and MolSys, `openff_geometry`
 records the placement opt-in, position source, omitted molecular conformer
 count, box delivery and selected source axes. The source can be absent,

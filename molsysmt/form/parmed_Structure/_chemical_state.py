@@ -37,51 +37,10 @@ def _engine_omission(bond):
     return None
 
 
-def has_unsupported_relationships(structure):
-    """
-    Performing has unsupported relationships on form parmed.Structure.
-
-
-    Parameters
-    ----------
-    structure : object
-        Argument structure.
-
-    Returns
-    -------
-    object
-        Resulting object in object form.
-
-
-    .. versionadded:: 1.0.0
-    """
-
-    return any(
-        _qualitative_name(bond) in _UNSUPPORTED_RELATIONSHIPS
-        for bond in structure.bonds
-    )
-
-
-def has_mechanical_bond_types(structure):
-    """
-    Performing has mechanical bond types on form parmed.Structure.
-
-
-    Parameters
-    ----------
-    structure : object
-        Argument structure.
-
-    Returns
-    -------
-    object
-        Resulting object in object form.
-
-
-    .. versionadded:: 1.0.0
-    """
-
-    return any(getattr(bond, "type", None) is not None for bond in structure.bonds)
+def _native_omission(bond):
+    """Native chemistry keeps dative edges outside the covalent components."""
+    name = _qualitative_name(bond)
+    return name if name in _UNSUPPORTED_RELATIONSHIPS else None
 
 
 def bond_table_from_structure(structure):

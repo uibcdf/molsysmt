@@ -1238,94 +1238,112 @@ def _retained_atoms(item, selection, syntax):
     return set(select(item, selection=selection, syntax=syntax, skip_digestion=True))
 
 
-def _engine_topology_issues(item, source, selection, syntax, state_index):
-    """Report selected mechanics and relationships omitted from engine topologies."""
+def _engine_topology_issues(item, selection, syntax, state_index):
+    """Report native assignments and relationships omitted from engine topologies."""
+    from molsysmt.form._engine_bonds import _dative_mask
+
     retained = _retained_atoms(item, selection, syntax)
-    if source == "molsysmt.MolSys":
-        from molsysmt.form._engine_bonds import _dative_mask
-
-        if item.chemical_states is not None and state_index is not None:
-            bonds = item.chemical_states._get_chemical_state_bonds(state_index)
-            mask = _dative_mask(bonds)
-            if mask is not None and retained is not None:
-                mask &= bonds["atom1_index"].isin(retained) & bonds["atom2_index"].isin(
-                    retained
-                )
-            if mask is not None and mask.any():
-                yield ConversionIssue(
-                    attribute="bond_type",
-                    kind="adapter_limitation",
-                    reason="The destination covalent graph omits dative bonds.",
-                )
-        mechanics = item.molecular_mechanics
-        if mechanics is not None and mechanics.partial_charge is not None:
-            import pandas as pd
-
-            if any(
-                pd.notna(q) and (retained is None or i in retained)
-                for i, q in enumerate(mechanics.partial_charge)
-            ):
-                yield ConversionIssue(
-                    attribute="partial_charge",
-                    reason="The destination topology has no mechanical partial charge field.",
-                )
-    elif source == "parmed.Structure":
-        from molsysmt.form.parmed_Structure._chemical_state import _engine_omission
-        from molsysmt.form.parmed_Structure._mechanical import assigned_partial_charges
-
-        charges = assigned_partial_charges(item)
-        if any(
-            value is not None and (retained is None or i in retained)
-            for i, value in enumerate(charges)
-        ):
-            yield ConversionIssue(
-                attribute="partial_charge",
-                reason="The destination topology has no mechanical partial charge field.",
+    if item.chemical_states is not None and state_index is not None:
+        bonds = item.chemical_states._get_chemical_state_bonds(state_index)
+        mask = _dative_mask(bonds)
+        if mask is not None and retained is not None:
+            mask &= bonds["atom1_index"].isin(retained) & bonds["atom2_index"].isin(
+                retained
             )
-        omitted = set()
-        mechanical_terms = False
-        for bond in item.bonds:
-            if retained is not None and (
-                bond.atom1.idx not in retained or bond.atom2.idx not in retained
-            ):
-                continue
-            label = _engine_omission(bond)
-            if label is not None:
-                omitted.add(label)
-            mechanical_terms |= bond.type is not None
-        if omitted:
+        if mask is not None and mask.any():
             yield ConversionIssue(
                 attribute="bond_type",
                 kind="adapter_limitation",
-                reason=f"The covalent graph omits ParmEd relationships {', '.join(sorted(omitted))}.",
+                reason="The destination covalent graph omits dative bonds.",
             )
-        if mechanical_terms:
-            yield ConversionIssue(
-                attribute="bond_mechanical_parameters",
+    mechanics = item.molecular_mechanics
+    if mechanics is not None:
+        import pandas as pd
+
+        for field in ("partial_charge", "atom_ff_type"):
+            values = getattr(mechanics, field)
+            if values is not None and any(
+                pd.notna(value) and (retained is None or i in retained)
+                for i, value in enumerate(values)
+            ):
+                yield ConversionIssue(
+                    attribute=field,
+                    scope="molecular_mechanics",
+                    reason=f"The destination topology omits the selected {field} assignments.",
+                )
+
+
+_WITHOUT_PARTIAL_CHARGES = {
+    "molsysmt.Structures",
+    "molsysmt.Topology",
+    "molsysmt.TopologyDict",
+    "molsysmt.ChemicalStates",
+    "molsysmt.ChemicalStatesDict",
+    "molsysmt.MolSysBuilder",
+    "molsysmt.MolSysDict",
+    "openmm.Topology",
+    "openmm.Modeller",
+    "mdtraj.Topology",
+    "mdtraj.Trajectory",
+    "XYZ",
+    "file:sdf",
+    "file:pdb",
+    "string:pdb_text",
+}
+
+
+def _audit_parmed_projection(item, first, target, selection, syntax):
+    """Check selected ParmEd evidence before a structural import or engine export."""
+    from molsysmt._private.mechanical_model import CONSTRUCTION_TARGETS
+    from molsysmt.form.parmed_Structure._projection import projection_facts
+
+    facts = projection_facts(item, _retained_atoms(item, selection, syntax), first)
+    if facts is None:
+        return (), ()
+    issues = []
+    if facts["n_insertion_codes"] and not facts["insertion_codes_transferred"]:
+        issues.append(
+            ConversionIssue(
+                attribute="insertion_code",
+                scope="source_metadata",
+                reason=f"The projection to {first} omits selected ParmEd insertion codes.",
+            )
+        )
+    if facts["omitted_relationships"]:
+        labels = ", ".join(sorted(facts["omitted_relationships"]))
+        issues.append(
+            ConversionIssue(
+                attribute="bond_type",
                 kind="adapter_limitation",
-                reason="ParmEd bond parameter objects cannot enter the destination topology.",
+                reason=f"The destination graph omits ParmEd relationships {labels}.",
             )
+        )
+    omitted = facts["omitted_parameters"].copy()
+    drops_assignments = (
+        target in _WITHOUT_PARTIAL_CHARGES or target in CONSTRUCTION_TARGETS
+    )
+    if drops_assignments and facts["n_assigned_charges"]:
+        omitted["partial_charge"] = facts["n_assigned_charges"]
+    if (drops_assignments or target == "rdkit.Mol") and facts["n_atom_ff_types"]:
+        omitted["atom_ff_type"] = facts["n_atom_ff_types"]
+    for field, count in omitted.items():
+        issues.append(
+            ConversionIssue(
+                attribute=field,
+                kind="adapter_limitation",
+                scope="molecular_mechanics",
+                reason=f"The conversion to {target} omits selected ParmEd {field} data (count {count}).",
+            )
+        )
+    return issues, ("source_metadata", "molecular_mechanics")
 
 
 def _audit_imported_atoms(item, source, first, target, selection, syntax):
     """Check atom labels during import and charge assignments on export."""
     native_inventory = first in {"molsysmt.MolSys", "molsysmt.Topology"}
-    drops_charges = target in {
-        "molsysmt.Structures",
-        "molsysmt.Topology",
-        "molsysmt.TopologyDict",
-        "molsysmt.ChemicalStates",
-        "molsysmt.ChemicalStatesDict",
-        "molsysmt.MolSysBuilder",
-        "molsysmt.MolSysDict",
-        "openmm.Topology",
-        "mdtraj.Topology",
-        "mdtraj.Trajectory",
-        "XYZ",
-        "file:sdf",
-        "file:pdb",
-        "string:pdb_text",
-    } or (source == "openff.Molecule" and target == "string:smiles")
+    drops_charges = target in _WITHOUT_PARTIAL_CHARGES or (
+        source == "openff.Molecule" and target == "string:smiles"
+    )
     if not (native_inventory or drops_charges):
         return (), ()
 
@@ -1904,50 +1922,6 @@ def build_conversion_report(
                     )
                 )
 
-        if source_form in {"molsysmt.MolSys", "parmed.Structure"} and target_form in {
-            "openmm.Topology",
-            "openmm.Modeller",
-            "mdtraj.Topology",
-            "mdtraj.Trajectory",
-        }:
-            issues.extend(
-                _engine_topology_issues(
-                    source_item, source_form, selection, syntax, chemical_state_index
-                )
-            )
-
-        if source_form == "parmed.Structure" and target_form in {
-            "molsysmt.Topology",
-            "molsysmt.MolSys",
-        }:
-            from molsysmt.form.parmed_Structure._chemical_state import (
-                has_mechanical_bond_types,
-                has_unsupported_relationships,
-            )
-
-            if has_unsupported_relationships(source_item):
-                issues.append(
-                    ConversionIssue(
-                        attribute="bond_type",
-                        reason=(
-                            "ParmEd contains ionic, hydrogen, three-center, or other "
-                            "relationships that do not belong to the native covalent bond graph."
-                        ),
-                        kind="adapter_limitation",
-                    )
-                )
-            if has_mechanical_bond_types(source_item):
-                issues.append(
-                    ConversionIssue(
-                        attribute="bond_mechanical_parameters",
-                        reason=(
-                            "ParmEd bond parameter objects belong to molecular mechanics and "
-                            "are not imported by this topology conversion."
-                        ),
-                        kind="adapter_limitation",
-                    )
-                )
-
         if source_form == "mmcif.PdbxContainers.DataContainer" and target_form in {
             "molsysmt.Topology",
             "molsysmt.MolSys",
@@ -1969,6 +1943,21 @@ def build_conversion_report(
                 )
     same_form = source_form == target_form
     audited_scopes = get_conversion_audit_scopes(source_form, target_form)
+    if source_form == "molsysmt.MolSys" and target_form in {
+        "openmm.Topology",
+        "openmm.Modeller",
+        "mdtraj.Topology",
+        "mdtraj.Trajectory",
+    }:
+        for issue in _engine_topology_issues(
+            source_item,
+            (converter_options or {}).get("atom_indices", selection),
+            syntax,
+            chemical_state_index,
+        ):
+            issues.append(issue)
+            if issue.scope not in audited_scopes:
+                audited_scopes += (issue.scope,)
     if target_form in {
         "molsysmt.MolecularMechanicsDict",
         "molsysmt.MolecularMechanics",
@@ -1986,32 +1975,40 @@ def build_conversion_report(
         )
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, "molecular_mechanics")))
     if (
-        source_form in {"rdkit.Mol", "openff.Molecule", "openff.Topology"}
+        source_form
+        in {"rdkit.Mol", "openff.Molecule", "openff.Topology", "parmed.Structure"}
         and source_item is not None
     ):
         route = conversion_targets(source_form, target_form)
         if route:
             options = converter_options or {}
-            atom_issues, scopes = _audit_imported_atoms(
-                source_item,
-                source_form,
-                route[0],
-                target_form,
-                options.get("atom_indices", selection),
-                syntax,
-            )
-            issues.extend(atom_issues)
-            geometry_issues = _audit_imported_geometry(
-                source_item,
-                source_form,
-                route[0],
-                target_form,
-                structure_indices,
-                options,
-            )
-            if geometry_issues is not None:
-                issues.extend(geometry_issues)
-                scopes = (*scopes, "structures")
+            atom_selection = options.get("atom_indices", selection)
+            if source_form == "parmed.Structure":
+                projected, scopes = _audit_parmed_projection(
+                    source_item, route[0], target_form, atom_selection, syntax
+                )
+                issues.extend(projected)
+            else:
+                atom_issues, scopes = _audit_imported_atoms(
+                    source_item,
+                    source_form,
+                    route[0],
+                    target_form,
+                    atom_selection,
+                    syntax,
+                )
+                issues.extend(atom_issues)
+                geometry_issues = _audit_imported_geometry(
+                    source_item,
+                    source_form,
+                    route[0],
+                    target_form,
+                    structure_indices,
+                    options,
+                )
+                if geometry_issues is not None:
+                    issues.extend(geometry_issues)
+                    scopes = (*scopes, "structures")
             audited_scopes = tuple(dict.fromkeys((*audited_scopes, *scopes)))
     if target_form == "parmed.Structure" and source_form in {
         "molsysmt.MolSys",

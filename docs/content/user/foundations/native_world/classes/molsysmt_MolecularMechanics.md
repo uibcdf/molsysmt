@@ -261,6 +261,11 @@ for atom type definitions. See the
 {ref}`pentalanine export <Cookbook_ParmEd_build_structure>` for the
 difference between supplied and saved assignments.
 
+Converting that ParmEd Structure back into MolSys retains the assigned
+partial charges. Recreating the same potential also requires the
+particle masses, nonbonded coefficients, pair exceptions and bonded
+terms. Keep the mapped table for this purpose. The {ref}`return experiment <Cookbook_ParmEd_projection>` shows how to check each step.
+
 Adding terminal atoms or reconstructing missing atoms with the native
 tools changes the inventory. Working atom parameters, their reports,
 the particle table and saved sets no longer apply. See

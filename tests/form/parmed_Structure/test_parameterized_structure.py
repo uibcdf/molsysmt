@@ -212,3 +212,50 @@ def test_unrepresentable_terms_are_refused_before_delivery(mapped, fault, reason
     with pytest.raises(ValueError, match=reason):
         build(source, block, 0)
     assert source.molecular_mechanics.n_particles is None
+
+
+def test_ordinary_import_identifies_the_potential_it_omits(
+    mapped, tmp_path, monkeypatch
+):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    source, block, _ = mapped
+    structure = build(source, block, 0)
+    (result, report), view = msm.convert(
+        structure, return_report=True, return_recorda=True
+    )
+    assert report == msm.get_conversion_report(structure)
+    expected = {
+        "particle_mass": 62,
+        "lennard_jones_parameters": 62,
+        "bond_mechanical_parameters": 61,
+        "angle_mechanical_parameters": 108,
+        "torsion_mechanical_parameters": 184,
+        "exceptions": 310,
+    }
+    assert {
+        i.attribute for i in report.issues if i.scope == "molecular_mechanics"
+    } == set(expected)
+    assert result.molecular_mechanics.n_particles is None
+    np.testing.assert_allclose(
+        np.asarray(result.molecular_mechanics.partial_charge, dtype=float),
+        [a.charge for a in structure.atoms],
+    )
+    assert result.chemical_states._get_chemical_state_bonds().shape[0] == 61
+    (leg,) = view.operations[0]["outputs"]["conversion_path"]
+    facts = leg["parmed_projection"]
+    assert facts["omitted_parameters"] == expected
+    assert facts["n_14_carriers"] == 141
+    assert facts["explicit_adjustments_take_precedence"]
+    assert (facts["nrexcl"], facts["combining_rule"]) == (3, "lorentz")
+    exported = msm.convert(result, to_form="parmed.Structure")
+    assert len(exported.atoms) == 62 and len(exported.bonds) == 61
+    assert all(bond.type is None for bond in exported.bonds)
+    assert not (exported.angles or exported.dihedrals or exported.adjusts)
+    np.testing.assert_allclose(
+        [a.charge for a in exported.atoms], [a.charge for a in structure.atoms]
+    )
+    assert facts["n_assigned_charges"] == 62 and facts["atom_assignments_transferred"]
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    with pytest.raises(NotCompatibleConversionError, match="exceptions"):
+        msm.convert(structure, strict=True)

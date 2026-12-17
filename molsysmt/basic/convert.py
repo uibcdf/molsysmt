@@ -8,6 +8,7 @@ from molsysmt._private.conversion_route import (
     conversion_targets,
     h5msm_input_form,
 )
+from molsysmt._private.mechanical_model import rejected_controls
 from molsysmt._private.pdb_reader import with_pdb_readers
 from molsysmt._private.smonitor import (
     NotCompatibleConversionError,
@@ -993,7 +994,7 @@ from smonitor import signal  # noqa: E402
 
 
 @signal(tags=["api", "conversion"])
-@recorded_call("molsysmt.convert", "molecular_conversion")
+@recorded_call("molsysmt.convert", "molecular_conversion", rejection=rejected_controls)
 @with_pdb_readers
 @arg_digest()
 def convert(
@@ -1129,6 +1130,13 @@ def convert(
     - RDKit export from MolSys and OpenFF Molecule keeps unique atoms in
       request order and carries independent fractional bond orders. The
       direct OpenFF route also keeps atom map numbers on their atoms.
+    - A ParmEd Structure supplies atom type labels and assigned partial
+      charges to MolSys. The structural import omits the effective potential.
+      Inspect the report before reusing the result for mechanics. Direct
+      export to OpenMM Topology or Modeller retains insertion codes.
+      Automatic OpenMM model construction rejects detected force-field
+      assignments on the source, including explicit zero interactions.
+      Atomic masses alone do not prevent on-demand parameterization.
     - For a single source, a registered direct adapter takes priority over
       a fallback through MolSys. On that fallback, select on the source
       once. The final writer receives the selected native inventory and

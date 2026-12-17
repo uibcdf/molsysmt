@@ -62,6 +62,10 @@ def get_conversion_report(
     scope. Adding naming context reports invalidation of selected evaluated
     coverage on the independent result, including evaluated-empty structures;
     unchanged declarations or unselected coverage do not invent this loss.
+    For a ParmEd Structure, inspect selected insertion codes, force-field
+    labels, partial charges, bonded parameters and nonbonded pair data.
+    Terms require all their endpoints in the selection. A structural import
+    can preserve connectivity and charges while omitting the potential.
     The OpenFF and RDKit checks follow the registered route for a single
     source. An intermediate MolSys can omit atom map numbers even when
     the destination supports them. Inspect the selected source atoms with
