@@ -345,6 +345,13 @@ The scene exporter identities are `0.20.1+6.g3a2aaaf3.dirty` (47 exports),
 `0.24.0+97.gdf4bf477.dirty` (one export). Basic → Add is in the first
 group and loads the current shared `0.24.0+97.gdf4bf477.dirty` asset.
 
+On 16 December the [peptide geometry correction](development_plan_0_24_0.md#placing-the-amide-nitrogen)
+required nine scene updates. The KLVFF course scene, Add, Merge,
+Append structures, Concatenate structures, both Build peptide scenes,
+Quickstart 2 and the dialanine Monte Carlo input now use the shared
+runtime. The 25 November counts above are historical. This partial
+update leaves the coordinated qualification under #631 open.
+
 Regenerate both asset routes once [MolSysViewer #353](https://git.uibcdf.org/MolI/molsysviewer/issues/353)
 delivers the exact 1.0 exporter and runtime. Verify the generated inventory
 against the referenced HTML, rebuild Sphinx with warnings treated as errors,

@@ -104,6 +104,17 @@ stores distance constraints and five site construction families. Explicit
 rigid water now verifies all three distances, including for `WAT` inputs
 declared as water. Elementless sites keep a matching saved mechanical
 binding after H5MSM readback.
+
+**Initial peptide geometry.** In `8d28d8cd3` two C–N–H angles in the
+native AceAlaNme starting model were 52.30° and 21.69°. Check earlier
+models for compressed amides before reusing them. Rebuild affected
+starting structures and repeat geometry-dependent measurements. The
+[placement correction](development_plan_0_24_0.md#placing-the-amide-nitrogen)
+gives 120.85° for both in the template example. Proline and missing
+templates have separate placement paths. [ParmEd comparisons](development_plan_0_24_0.md#comparing-ff14sb-with-parmed)
+now cover one independently assigned ff14SB peptide. Broader ParmEd
+parameter transfer remains open.
+
 The [AceAlaNme transfer](development_plan_0_24_0.md#transferring-the-acealanme-potential)
 now covers the complete NoCutoff potential with and without HBonds.
 [Distance checks](development_plan_0_24_0.md#transferring-distance-constraints)

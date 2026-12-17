@@ -66,6 +66,7 @@ capture policy for inputs, outputs and profiles.
 | `topology.get_sequence_alignment` | `alignment`, `alignment_columns` | The executed Biopython route and the per-column source axes when requested in the scientific report. Non-default profiles include the resolved scores, optimum and software version. Identity delegates its alignment to this operation. |
 | `topology.assess_sequence_alignment_region` | `sequence_axes`, `sequence_alignment_region` | Selected and requested axes, status, provider, budgets, counts and stop reason. Non-default scoring is retained. At most two witnesses are included for regions of up to 128 positions. Larger regions record the witness count and omission flag. |
 | `build.mutate` | `mutation_targets`, `mutation` | Source group indices, engine, policy, up to 32 effective targets, hydrogen completion and map availability. Mapped native edits also report counts, measurement coverage, reconstruction index and SHA-256 of the output-to-source vector encoded as little-endian int64. The native preparation history keeps the complete map. |
+| `build.build_peptide` | `molecular_preparation` | [Construction evidence](#checking-peptide-construction) covers the ordered sequence, engine, inventory, placement methods and initial coordinate digest. |
 | `build.solvate` | `molecular_preparation` | `solvation` records the water argument, effective model and template, external providers, force-field files used by the OpenMM route, box request, ion engine and charge source. For native ion placement it also carries realized counts and seed. |
 | `build.make_bioassembly` | `molecular_preparation` | The assembly identifier, selected structures and chains, bounded transforms and source/output chain copies. The native report carries full atom maps. |
 | `build.add_missing_residues` | `molecular_preparation` | Source insertion sites, template references, atom counts, junction summary and measurement coverage. The native report carries maps and geometry. |
@@ -228,6 +229,26 @@ engine, policy and resulting coverage. Missing entries count all structure
 and atom positions, including pre-existing gaps. Absent fields report a
 null count. Keep incoming confidence metadata distinct from experimental
 measurements. Use the original source documentation for interpretation.
+
+### Checking peptide construction
+
+Request `return_recorda=True` and inspect
+`view.operations[0]["outputs"]["peptide_construction"]` under the
+`molecular_preparation` profile. The builder reports the ordered group
+name digest (compact JSON), group, atom and bond counts, and the digest
+of the initial Cartesian coordinates (C-ordered little-endian float64 nm)
+before any requested output conversion. The builder does no minimization.
+
+The native route records counts by template source and the bundled
+template identity when used. Inspect `junction_counts` for the actual
+`planar_amide`, `proline` and `steric_search` placements. Unlinked
+neighboring groups are counted separately. The minimum heavy-atom distance
+excludes directly bonded pairs, uses nm and is null without an eligible
+pair. It cannot assess hydrogen placement. Keep the full structure for
+inspection. The LEaP route records the requested ff14SB recipe, mbondi2
+radii and engine warning count. Keep the external installation identity
+separately for exact replay. The [receipt tests](../tests/build/build_peptide/test_amide_geometry.py)
+reopen both records and compare each digest with the returned native model.
 
 ### Checking terminal completion
 

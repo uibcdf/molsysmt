@@ -10,6 +10,8 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 ## Resume on 16 December 2026
 
 For the latest local evidence and next adapter experiment, see
+[the ParmEd comparison](#comparing-ff14sb-with-parmed),
+[the amide placement correction](#placing-the-amide-nitrogen),
 [the six original water atoms](#keeping-the-original-water-atoms),
 [the water pair controls](#transferring-mapped-virtual-sites),
 [the constrained model](#transferring-distance-constraints),
@@ -21,7 +23,7 @@ and [earlier development regression](#repeating-the-mechanics-regression)
 with their original revisions.
 
 Continue on Forgejo `MolI/molsysmt` from `main`. The latest product
-revision at this handoff is [`894060178`](https://git.uibcdf.org/MolI/molsysmt/src/commit/894060178adad4a098eb5c6a5731c3613665d949).
+revision at this handoff is [`f27ea27cb`](https://git.uibcdf.org/MolI/molsysmt/src/commit/f27ea27cbead26621d08f7b658bdc4fcec71b660).
 The isolated replay below remains pinned to `a3bbbc188`.
 The published source tag `0.24.0` points to `600e76ad4`. The December 5
 pause below describes an earlier baseline. No new release, package build
@@ -475,13 +477,14 @@ validation or the deferred platform matrix.
    now pass on both. Keep consumer protocol decisions with BindingMT.
    Use the [mapped AMBER bridge](#mapped-amber-operations-in-openmm) for
    new code. The [single-state transfer](#keeping-the-original-water-atoms)
-   now covers six original atoms and eight or ten particles. Next, compare
-   the [AceAlaNme control](#transferring-the-acealanme-potential) with
-   an independently parameterized ParmEd input. Establish matching units,
-   atom order, bond and torsion conventions, exclusions and 1–4 scaling
-   before adding another conversion route. Compare energies and forces
-   at each pose. Keep unsupported terms explicit and existing imports
-   available.
+   now covers six original atoms and eight or ten particles. The
+   [ParmEd control](#comparing-ff14sb-with-parmed) qualifies the first
+   ff14SB example. Next, read effective parameters directly from a
+   fully parameterized ParmEd AmberParm for this profile. Preserve
+   proper and improper labels, term multiplicities and the complete
+   exception inventory, including zero-amplitude carrier rows. Test
+   missing parameters, unsupported terms and pair overrides before
+   exposing a general conversion. Keep current user imports available.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -977,7 +980,125 @@ checks the O–H and H–H targets even for groups named `WAT`. The
 [site transfer checks](#transferring-mapped-virtual-sites) now exercise
 the public bridge on single waters and interacting pairs.
 
+### Placing the amide nitrogen
+
+**Observed on 16 December 2026.** Comparing the same three AceAlaNme
+poses across parameter sources exposed a separate construction defect.
+In `8d28d8cd3` the two C–N–H angles in the native starting coordinates
+were 52.30° and 21.69°. Together they contributed about 908 kJ/mol to
+the ff14SB angular energy of 972.68 kJ/mol. Both parameter sources
+reproduced that high energy. Agreement at a fixed pose can coexist
+with a physically implausible pose. Recheck earlier starting coordinates
+and repeat geometry-dependent measurements on corrected models.
+
+The previous placement translated each incoming N to the requested
+C–N distance and optimized heavy contacts. Rotating about C–N leaves
+the C–N–H angle unchanged and the subsequent tilt could distort the
+amide. The [native builder](../molsysmt/build/build_peptide.py) now
+uses a common carbonyl direction for amino acids and ACE. At a
+template N with two neighbors including H, align the external bisector
+of the two unit directions toward the preceding C. Align their difference
+in the carbonyl plane, with the carbon substituent on the O side. The
+two right-handed frames define a proper rotation of the complete group.
+Keep this plane fixed during clash relief. Proline retains its ring
+search. An absent template does not qualify for this rule.
+
+The [geometry and journal tests](../tests/build/build_peptide/test_amide_geometry.py)
+exercise ordinary, capped and proline-containing sequences and inspect
+the actual [construction method](recorda_provenance.md#checking-peptide-construction).
+The two corrected angles are 120.85°, retaining the template H–N–C
+angle of 118.30°. LEaP places C–N–H at about 120° and C–N–C at 121.9°.
+The native angular energy is 5.55 kJ/mol at the starting pose, without
+minimization. In the forty seeded ten-residue cases the smallest
+nonbonded heavy-atom distance changed from 0.155 to 0.167 nm. This
+sample cannot establish clash freedom. When tests remove the template
+database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
+or 0.080 nm contacts, reproduced independently on the preceding revision.
+
+### Comparing ff14SB with ParmEd
+
+The [independent reference](../tests/conftest.py) runs a literal
+`sequence { ACE ALA NME }` under `leaprc.protein.ff14SB`. The
+[comparison](../tests/third_party/openmm/test_particle_transfer.py)
+reads the resulting prmtop with ParmEd and uses a separate AMBER14
+XML assignment on the heavy-atoms-first MolSys. Derive both maps by
+group index and atom name, unique for this fixture. Save the XML
+parameters against the native state, clear the working values, recover
+through H5MSM and the typed dictionary, and build a fresh System.
+Compare on the same three poses in each order. Both evaluations use
+OpenMM Reference, NoCutoff, no constraints and no center-of-mass
+remover. This isolates the assignments and transport. It does not
+compare two independent energy kernels.
+
+**Term checks.** Compare all 22 masses, charges and Lennard-Jones
+parameters, 21 bonds and 36 angles. The AMBER harmonic constants
+multiply a full squared displacement. Multiply by two when converting
+to the native half-spring convention, with 4.184 kJ per kcal and ten
+angstroms per nm. Use full tuple reversal only when matching ordered
+torsions. Keep the multiplicity of repeated rows and the four ordered
+impropers. The XML force leaves their chemical roles unknown.
+
+ParmEd has 67 dihedral rows, of which 42 contribute nonzero amplitudes.
+The others still matter. Of the 41 rows with `ignore_end=False`, 17
+have zero amplitude. Recover the endpoint pairs before considering
+any removal of zero-energy terms. The raw one-based exclusion list
+contains 98 real pairs and one zero placeholder. Check the 57 fully
+excluded pairs and 41 modified pairs, with the charge product divided
+by SCEE = 1.2 and the 1–4 well depth divided by SCNB = 2.
+
+**Measured on Linux with Python 3.14.10, ParmEd 4.3.1, OpenMM 8.6.1
+and AmberClassic `656e5c6f`.** The first two numeric columns use kJ/mol.
+Force errors are maximum absolute Cartesian differences in kJ/(mol nm).
+
+| Backbone angles in degrees | XML after transport | LEaP through ParmEd | Raw force error | Force error after matching angular precision |
+| --- | ---: | ---: | ---: | ---: |
+| Input | −38.2267941331 | −38.2267688385 | 0.003776 | 1.43e-6 |
+| −67, −41 | −45.4397386426 | −45.4397004968 | 0.003174 | 1.74e-6 |
+| −110, 130 | −58.0698695530 | −58.0698387673 | 0.003174 | 7.77e-7 |
+
+The largest absolute energy difference was 3.82e-5 kJ/mol. AmberClassic
+[defines DEGTORAD](https://github.com/Amber-MD/AmberClassic/blob/656e5c6fcb05149e6aa936e1d69d1426b37ea3c7/src/leap/basics.h#L305)
+as 0.0174533 and [applies it](https://github.com/Amber-MD/AmberClassic/blob/656e5c6fcb05149e6aa936e1d69d1426b37ea3c7/src/leap/amber.c#L281)
+to angular inputs. Thus a 180° phase becomes 3.141594 radians.
+The test also accounts for E16.8 storage of torsion amplitudes in
+kcal/mol. Repeating the measurement on a diagnostic copy with only
+angle targets and phases at LEaP precision reduced the maximum energy
+difference to 6.77e-7 kJ/mol. Keep the actual stored values in a
+future reader. Never apply the diagnostic rounding to production data.
+
+Comparing XML with its own native round trip gave maximum differences
+of 7.11e-15 kJ/mol and 3.42e-13 kJ/(mol nm), both unconstrained and with
+HBonds. The first serialized torsion now has zero energy and derivative
+at trans. The amplitude edit test uses a named phi quartet at −67° and
+−110° and checks the analytic change and unaffected force rows.
+
+Use the development interpreter with ParmEd, Recorda, OpenMM and a
+working `tleap` on PATH. On Ixtlilton the local AmberClassic checkout
+supplied the executable via `export PATH="$HOME/repos@others/AmberClassic/bin:$PATH"`.
+Check the pass count because missing optional providers can skip tests.
+
+```bash
+python -m pytest --receptor=llm --tb=short --doctest-modules \
+    tests/third_party/openmm/test_particle_transfer.py \
+    tests/build/build_peptide/test_amide_geometry.py \
+    tests/scientific_truth/external/ambertools molsysmt/build/build_peptide.py
+```
+
+**Local regression at `f27ea27cb`.** The command above passed all 68
+tests with six warnings about unused stored parameters. Separate
+overlapping selections passed 370 peptide and terminal construction
+checks, 1,907 mechanics and integration checks, and 437 documentation
+and workflow checks. The last two excluded heavy and network cases.
+The construction selection included peptide parity. The nine updated
+[scenes](notebook_compilation_and_visualization.md) rendered in headless
+Chrome with the shared runtime. This leaves the full Sphinx build,
+interactive review, remote CI and platform matrix outstanding.
+
 ### Transferring the AceAlaNme potential
+
+**Historical pose.** The measurements below precede the [amide placement
+correction](#placing-the-amide-nitrogen). Use the [ParmEd comparison](#comparing-ff14sb-with-parmed)
+for current values and the updated edit control.
 
 The first [explicit OpenMM transfer](forms_and_conversions.md#transferring-an-openmm-potential)
 starts with the AMBER14 XML model of AceAlaNme. Use a nonperiodic
@@ -1043,7 +1164,7 @@ transport preserves each ordered pair and distance. The direct OpenMM
 reference and reconstructed models agree on every particle mass and
 individual force XML.
 
-For the three poses in the preceding section the constrained Reference
+For the three historical poses before the amide correction, the constrained Reference
 energies were 938.6888434620, 938.3877146661 and 940.0363948760 kJ/mol.
 Maximum transfer differences were 1.14e-13 kJ/mol and 3.64e-12 kJ/(mol nm).
 Central differences of the potential on the 198 Cartesian components
