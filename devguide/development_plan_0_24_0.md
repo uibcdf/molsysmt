@@ -9,9 +9,11 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 
 ## Resume on 16 December 2026
 
-For the subsequent corrections and revised order, see
-[Mechanics integrity and next checks](#mechanics-integrity-and-next-checks)
-and the [development regression](#repeating-the-mechanics-regression).
+For the latest local evidence and next adapter experiment, see
+[complementary mechanical inputs](#complementary-mechanical-inputs)
+and [work to resume](#work-to-resume). Keep the [mechanics integrity review](#mechanics-integrity-and-next-checks)
+and [earlier development regression](#repeating-the-mechanics-regression)
+with their original revisions.
 
 Continue on Forgejo `MolI/molsysmt` from `main`. The latest product
 revision at this handoff is [`a3bbbc188`](https://git.uibcdf.org/MolI/molsysmt/src/commit/a3bbbc18878ffee42a2d6d591dca02378197f078).
@@ -324,6 +326,39 @@ The 33 warnings covered OBC2 parameters (13), unused mechanical assignments
 (10), off-axis structural attributes (9) and a PDB unit cell (1).
 The historical charge audit in #764 remains separate.
 
+**Reconstruction with a companion.** At `f0a9fc0f8`, four external repairs
+returned empty settings. OpenMM and PDBFixer solvation lost requests
+without a warning. Native solvation retained OBC2 in an explicit water
+box. The [repair controls](../tests/build/test_mechanical_inventory_expansion.py)
+exercise native, flat and versioned companions, both input orders and
+particle and saved-set owners. The [solvation controls](../tests/build/solvate/test_mechanical_inventory.py)
+compare single native outputs from all three engines and OpenMM export
+to Modeller and native Topology. Reopen the parent operation to inspect
+`mechanical_sources` and `mechanical_inventory_drop`. See the
+[edit contract](CORE_SPECIFICATION.md#mechanical-evidence-and-edits).
+
+```bash
+python -m pytest --receptor=llm --tb=short \
+    tests/build/test_mechanical_inventory_expansion.py \
+    tests/build/solvate/test_mechanical_inventory.py
+```
+
+At `6aa4618e9`, the focused command passed 40 tests on Python 3.14.10,
+OpenMM 8.6.1 and PDBFixer 1.12.0. This final selection added three
+same-form solvation cases and checked the AMBER14 and TIP3P XML names
+against the OpenMM execution record. The [worked example](../docs/content/user/cookbook/delivering_coordinates.md#checking-mechanical-data-after-a-rebuild)
+ran locally. Its parent operation recorded 19 input atoms, 42 output
+atoms and one saved set remaining on the input.
+
+Before the last test additions, the wider selection passed 869 tests
+including the five changed build docstrings, preparation, native model,
+composition, periodic AMBER and local course controls. Its 275 warnings
+included discarded fields, unassessed chemistry and 26 OpenMM OBC2
+diagnostics. The two selections overlap. Neither certifies the full course
+systems or a complete engine round trip. The next numerical control is in
+[work to resume](#work-to-resume). Keep independent BindingMT replay and
+the platform matrix pending.
+
 #### Development order after the integrity fixes
 
 Keep the [native evidence
@@ -336,11 +371,11 @@ as the common reference for [#762](https://git.uibcdf.org/MolI/molsysmt/issues/7
    and [mapped selection](../molsysmt/molecular_mechanics/_local_minimization.py)
    when a second form supplies conflicting data. A supplied atom column
    must never silently become a request to assign new parameters.
-2. Extend the edit audit to combined sources and foreign outputs. The
-   repair and solvation transfer rules above cover a single native MolSys
-   returned as a native MolSys. Check where a complementary source supplies
-   settings, which source owns atom data and which destination can represent
-   them before changing any transfer rule.
+2. Apply the [combined repair checks](#complementary-mechanical-inputs)
+   when extending a builder to another output. File-backed input, unrelated
+   multi-target exports and the preservation of non-mechanical observations
+   need their own evidence. Keep the next adapter experiment independent
+   of full coverage of every form.
 3. Use the experimental whole-inventory charge check when a model has
    a known charge convention and reference. Verify the actual map, individual
    parameters and unknown term coverage separately on each new adapter.
@@ -409,7 +444,8 @@ validation or the deferred platform matrix.
 ### Work to resume
 
 1. **Native mechanics, [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).**
-   Start with [parameterization on demand](#parameterizing-on-demand).
+   Start with [complementary inputs](#complementary-mechanical-inputs)
+   and [parameterization on demand](#parameterizing-on-demand).
    Read the [native contract and remaining design](#native-mechanics-interoperation)
    and the [ownership table](#ownership-of-the-sixteen-exports).
    `ChemicalStates` owns formal charge and bonds. `MolecularMechanics`
@@ -432,8 +468,12 @@ validation or the deferred platform matrix.
    The [one-iteration provider controls](#bounded-solvent-relaxation)
    now pass on both. Keep consumer protocol decisions with BindingMT.
    Use the [mapped AMBER bridge](#mapped-amber-operations-in-openmm) for
-   new code. Check remaining engine-specific edits for mechanical data
-   loss before extending parameter conversion. Keep the current imports
+   new code. For the first complete numerical round trip, reuse
+   [the AceAlaNme controls](#native-mechanics-interoperation). Start with
+   the unconstrained, nonperiodic model. Compare all term families together
+   at several poses, including a changed torsion. Require agreement on
+   atom correspondence, explicit exceptions, energy and Cartesian forces.
+   Reject unsupported forces explicitly. Keep the current imports
    available to consumers during that work.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring

@@ -113,8 +113,19 @@ even when both atom counts match. The OpenMM hydrogen report lists
 `dropped_mechanical_attributes` independently of Recorda. Projecting
 zero additions onto the original MolSys preserves its binding.
 
-For [solvation](../tests/build/solvate/test_mechanical_inventory.py) of
-one native MolSys to another, the drop reason is `explicit_solvation`.
+For complementary inputs to these rebuilds and to solvation,
+`mechanical_sources` lists the zero-based input positions for each populated
+setting and each atom-bound field, subject to the normal index limit.
+These positions identify stored requests, independently of any force field
+used by the engine. The same ordered forms keep settings per input.
+A single MolSys receives the last retained value per field. Inspect
+`mechanical_inventory_drop.fields` for requests absent from a Modeller
+or Topology output. Particle and saved-set counts are null for competing
+inventories of that kind. The atom counts can be null for uninspected forms.
+See the [round-trip controls](../tests/build/test_mechanical_inventory_expansion.py).
+
+For [solvation](../tests/build/solvate/test_mechanical_inventory.py), the
+drop reason is `explicit_solvation`.
 Compare `requested_water_model` with `water_model` and `water_template`.
 Only OpenMM consults a stored water request. PDBFixer uses its own force
 field and OpenMM's default TIP3P template. The external package versions
