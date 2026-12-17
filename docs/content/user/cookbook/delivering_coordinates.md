@@ -1307,6 +1307,26 @@ map. To guard against its loss, request `strict=True` on the first
 conversion. Preserve all hydrogen atoms and stereo references when
 checking the return to OpenFF.
 
+Now use the same molecule inside an OpenFF Topology. Compare the
+{ref}`preflight <Tutorial_Get_Conversion_Report>` with the executed steps.
+This check also requires Recorda.
+
+```python
+topology = source.to_topology()
+before = msm.get_conversion_report(topology, to_form="rdkit.Mol")
+assert "atom_map" in {issue.attribute for issue in before.issues}
+(rd, after), view = msm.convert(
+    topology, to_form="rdkit.Mol", return_report=True, return_recorda=True
+)
+assert after == before
+steps = view.operations[0]["outputs"]["conversion_path"]
+assert [step["target_form"] for step in steps] == ["molsysmt.MolSys", "rdkit.Mol"]
+assert all(atom.GetAtomMapNum() == 0 for atom in rd.GetAtoms())
+```
+
+The first step already omits the labels. If your analysis needs them,
+retain the original molecule and use its direct export.
+
 ## Matching atoms to their groups
 
 Use an explicit atom selection to keep the correspondence between positions,

@@ -285,3 +285,116 @@ def test_topology_route_reports_losses_on_the_intermediate_molsys(tmp_path):
         topology, to_form=tmp_path / "source.h5msm", return_report=True
     )
     assert {i.attribute for i in report.issues} == {"atom_map", "coordinates"}
+
+
+def test_preflight_follows_registered_route_without_running_it(monkeypatch):
+    from molsysmt.form import _dict_modules
+
+    source = _source("[CH2:7]=[O:12]")
+    routes = _dict_modules["openff.Molecule"]._convert_to
+    monkeypatch.setitem(routes, "rdkit.Mol", "unloaded_direct_adapter")
+    assert not msm.get_conversion_report(source, to_form="rdkit.Mol").is_lossy
+
+    monkeypatch.delitem(routes, "rdkit.Mol")
+    rd, report = msm.convert(source, to_form="rdkit.Mol", return_report=True)
+    assert rd.GetNumConformers() == 3
+    assert all(atom.GetAtomMapNum() == 0 for atom in rd.GetAtoms())
+    assert [issue.attribute for issue in report.issues] == ["atom_map"]
+    assert not report.is_exhaustive
+
+    monkeypatch.setitem(routes, "molsysmt.MolSys", "unloaded_native_adapter")
+    assert msm.get_conversion_report(source, to_form="rdkit.Mol") == report
+    with pytest.raises(msm.NotCompatibleConversionError, match="atom_map"):
+        msm.convert(source, to_form="rdkit.Mol", strict=True)
+
+    with monkeypatch.context() as patch:
+        patch.delitem(_dict_modules["molsysmt.MolSys"]._convert_to, "rdkit.Mol")
+        missing_writer = msm.get_conversion_report(source, to_form="rdkit.Mol")
+        assert not any(i.attribute == "atom_map" for i in missing_writer.issues)
+
+    monkeypatch.delitem(routes, "molsysmt.MolSys")
+    unavailable = msm.get_conversion_report(source, to_form="rdkit.Mol")
+    assert not any(issue.attribute == "atom_map" for issue in unavailable.issues)
+    with pytest.raises(msm.NotImplementedConversionError):
+        msm.convert(source, to_form="rdkit.Mol")
+
+
+def test_builder_reports_losses_at_both_steps():
+    source = _source("[CH2:7]=[O:12]").to_topology()
+    source.box_vectors = np.eye(3) * 2 * unit.nanometer
+    builder, report = msm.convert(
+        source, to_form="molsysmt.MolSysBuilder", return_report=True
+    )
+    assert builder.n_structures == 1
+    np.testing.assert_allclose(
+        msm.pyunitwizard.get_value(builder.structures.coordinates, to_unit="nm")[0],
+        source.molecule(0).conformers[0].m_as("nm"),
+    )
+    np.testing.assert_allclose(
+        msm.pyunitwizard.get_value(builder.structures.box, to_unit="nm")[0],
+        np.eye(3) * 2,
+    )
+    assert report == msm.get_conversion_report(source, to_form="molsysmt.MolSysBuilder")
+    assert {(i.attribute, i.scope) for i in report.issues} == {
+        ("atom_map", "source_metadata"),
+        ("coordinates", "structures"),
+        ("partial_charge", "molecular_mechanics"),
+    }
+    assert not report.is_exhaustive
+    assert not msm.has_attribute(builder, "partial_charge")
+    assert source.molecule(0).n_conformers == 3
+
+
+def test_source_indices_are_consumed_once_and_recorded(tmp_path, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    source = _source("[CH2:7]=[O:12]")
+    source.partial_charges = None
+    target = "molsysmt.MolSysBuilder"
+    (builder, report), view = msm.convert(
+        source,
+        to_form=target,
+        atom_indices=[2, 3],
+        structure_indices=[2, 0],
+        return_recorda=True,
+        return_report=True,
+        strict=True,
+    )
+    assert report == msm.get_conversion_report(
+        source, to_form=target, selection=[2, 3], structure_indices=[2, 0]
+    )
+    assert not report.is_lossy
+    assert builder.topology.atoms["atom_name"].tolist() == ["E2", "E3"]
+    np.testing.assert_allclose(
+        msm.pyunitwizard.get_value(builder.structures.coordinates, to_unit="nm"),
+        [source.conformers[row].m_as("nm")[[2, 3]] for row in [2, 0]],
+    )
+    first, second = view.operations[0]["outputs"]["conversion_path"]
+    assert first["target_form"] == second["source_form"] == "molsysmt.MolSys"
+    assert first["adapter_indices"] == {
+        "atom_indices": [2, 3],
+        "structure_indices": [2, 0],
+    }
+    assert second["adapter_indices"] == {
+        "atom_indices": "all",
+        "structure_indices": "all",
+    }
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    with pytest.raises(msm.NotCompatibleConversionError, match="atom_map"):
+        msm.convert(source, to_form=target, atom_indices=[1, 3], strict=True)
+
+
+@pytest.mark.parametrize("source_form", ["openff.Molecule", "rdkit.Mol"])
+def test_topology_dictionary_omits_selected_molecular_conformers(source_form):
+    molecule = _source("O")
+    if source_form == "rdkit.Mol":
+        molecule = msm.convert(molecule, to_form=source_form)
+    inventory, report = msm.convert(
+        molecule,
+        to_form="molsysmt.TopologyDict",
+        structure_indices=[1],
+        return_report=True,
+    )
+    assert len(inventory.to_dict()["atoms"]) == 3
+    assert {i.attribute for i in report.issues} >= {"coordinates", "partial_charge"}
+    assert not report.is_exhaustive

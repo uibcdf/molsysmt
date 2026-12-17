@@ -213,3 +213,44 @@ def test_invalid_native_charge_cannot_switch_to_external_properties(value):
         atom.SetDoubleProp("_MolSysMTPartialCharge", value)
     with pytest.raises(StructuralInconsistencyError, match="_MolSysMTPartialCharge"):
         msm.convert(source, to_form="molsysmt.MolSys")
+
+
+def test_composed_sdf_write_checks_loss_before_opening_path(tmp_path):
+    mol = Chem.AddHs(Chem.MolFromSmiles("[CH2:7]=O"))
+    pose = Chem.Conformer(mol.GetNumAtoms())
+    for i in range(mol.GetNumAtoms()):
+        pose.SetAtomPosition(i, (float(i), 0.25 * i, -0.5))
+    mol.AddConformer(pose)
+    destination = tmp_path / "selected.sdf"
+    destination.write_bytes(b"existing data")
+    report = msm.get_conversion_report(mol, to_form=destination)
+    assert any(issue.attribute == "atom_map" for issue in report.issues)
+    with pytest.raises(msm.NotCompatibleConversionError, match="atom_map"):
+        msm.convert(mol, to_form=destination, strict=True)
+    assert destination.read_bytes() == b"existing data"
+
+    written, actual = msm.convert(
+        mol, to_form=destination, ctfile_version="V3000", return_report=True
+    )
+    assert actual == report
+    assert str(written) == str(destination)
+    assert "V3000" in destination.read_text()
+    restored = Chem.SDMolSupplier(str(destination), removeHs=False)[0]
+    assert restored.GetNumAtoms() == mol.GetNumAtoms()
+    assert restored.GetAtomWithIdx(0).GetAtomMapNum() == 0
+    assert mol.GetAtomWithIdx(0).GetAtomMapNum() == 7
+    np.testing.assert_allclose(
+        restored.GetConformer().GetPositions(), mol.GetConformer().GetPositions()
+    )
+
+
+def test_builder_audits_only_assigned_charges_on_selected_rdkit_atoms():
+    mol = Chem.AddHs(Chem.MolFromSmiles("O"))
+    mol.GetAtomWithIdx(0).SetDoubleProp("_MolSysMTPartialCharge", -0.8)
+    for atom in mol.GetAtoms():
+        atom.SetDoubleProp("PartialCharge", 9.0)
+    for indices, expected in [([1, 2], []), ([0, 2], ["partial_charge"])]:
+        report = msm.get_conversion_report(
+            mol, to_form="molsysmt.MolSysBuilder", selection=indices
+        )
+        assert [issue.attribute for issue in report.issues] == expected

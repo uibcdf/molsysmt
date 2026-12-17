@@ -144,6 +144,14 @@ identifies the serial and group label sources. The trajectory leg adds
 policy. A subsequent MDTraj PDB export records label conversion and
 provider numbering in `mdtraj_pdb`.
 
+For an ordinary conversion through MolSys, inspect both entries of
+`conversion_path`. The first adapter receives the source indices and
+the second receives `"all"` on the newly selected inventory. Check
+`adapter_indices` on each leg against the [selected result](../tests/form/rdkit_Mol/test_openff_bridge.py).
+In particular, `openff_partial_charges` describes the import into MolSys.
+A final builder can omit those charges. Consult the conversion report
+for that loss. A preflight prediction adds no executed adapter to the path.
+
 For a Universe, `mdanalysis_structures` records the series read together,
 unavailable series and the restored frame. These facts describe the read.
 Check the final destination separately. For example, MDTraj Trajectory

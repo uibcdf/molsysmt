@@ -204,3 +204,64 @@ def test_incomplete_position_set_cannot_be_opted_in():
     assert not msm.has_attribute(source, "fractional_bond_order")
     assert not msm.has_attribute(source, "atom_stereochemistry")
     assert msm.has_attribute(source, "fractional_bond_order", include_none=True)
+
+
+def test_static_exports_separate_assigned_charges_from_positions(monkeypatch):
+    source = Topology.from_molecules([_water()])
+    source.box_vectors = 2 * np.eye(3) * unit.nanometer
+    targets = ["molsysmt.TopologyDict", "molsysmt.MolecularMechanics"]
+    with monkeypatch.context() as patch:
+
+        def unread(*args):
+            pytest.fail("Preflight must not copy positions")
+
+        patch.setattr(Topology, "get_positions", unread)
+        topology, mechanics = msm.get_conversion_report(source, to_form=targets)
+    assert {i.attribute for i in topology.issues} >= {
+        "box",
+        "coordinates",
+        "partial_charge",
+    }
+    assert {i.attribute for i in mechanics.issues if i.scope == "structures"} == {
+        "box",
+        "coordinates",
+    }
+    assert all(i.attribute != "partial_charge" for i in mechanics.issues)
+    result, actual = msm.convert(
+        source, to_form=targets[1], atom_indices=[1, 2], return_report=True
+    )
+    assert actual == msm.get_conversion_report(
+        source, to_form=targets[1], selection=[1, 2]
+    )
+    np.testing.assert_allclose(
+        np.asarray(result.partial_charge, dtype=float), [0.4, 0.4]
+    )
+    empty = msm.get_conversion_report(source, to_form=targets[0], structure_indices=[])
+    assert all(i.scope != "structures" for i in empty.issues)
+
+
+def test_composed_pdb_path_receives_retained_atoms_in_source_order(tmp_path):
+    molecule = _water(30)
+    for atom, name in zip(molecule.atoms, ["O", "H1", "H2"], strict=True):
+        atom.name = name
+        atom.metadata.update(residue_name="HOH", residue_number=2, chain_id="A")
+    path = tmp_path / "selected.pdb"
+    molecule.properties["atom_map"] = {0: 11}
+    source = molecule.to_topology()
+    written, report = msm.convert(
+        source, to_form=path, atom_indices=[2, 1], return_report=True
+    )
+    assert str(written) == str(path)
+    assert report == msm.get_conversion_report(source, to_form=path, selection=[2, 1])
+    assert not any(i.attribute == "atom_map" for i in report.issues)
+    assert any(i.attribute == "partial_charge" for i in report.issues)
+    records = [
+        line
+        for line in path.read_text().splitlines()
+        if line.startswith(("ATOM  ", "HETATM"))
+    ]
+    assert [line[12:16].strip() for line in records] == ["H1", "H2"]
+    np.testing.assert_allclose(
+        [[float(line[i : i + 8]) for i in [30, 38, 46]] for line in records],
+        np.arange(33, 39).reshape(2, 3),
+    )

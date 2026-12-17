@@ -10,6 +10,26 @@ Use Topology for stable inventory, Structures for coordinate series,
 ChemicalStates for chemical assignments with sufficient context and MolSys
 for joined domains. Supply additional context explicitly.
 
+For an ordinary single source, [resolve the destinations](../molsysmt/_private/conversion_route.py)
+from the live adapter registry. Prefer a registered direct converter. A
+fallback through MolSys requires both registrations. Resolve the output
+form once and pass the path to the final writer only. Consume explicit
+element indices on the adapter that selects the source inventory. The
+next adapter receives all retained atoms and structures. Preserve the
+dedicated H5MSM writer and its choice of native input, including isolated
+domains. Complementary sources and source naming have their own rules.
+
+The OpenFF and RDKit [preflight checks](../molsysmt/_private/conversion_report.py)
+consult the same destinations without running the converters to construct
+an intermediate system. Inspect selected atom labels, assignments,
+conformer counts and cell presence on the source. Distinguish a label
+lost at native import from a charge omitted by the final export. A
+selected zero charge is an assignment. An unassigned atom carries no
+charge to lose. Keep this coverage partial. Neither the existence of
+an adapter nor a complete transfer follows from an empty issue list.
+See the [registry and axis tests](../tests/form/rdkit_Mol/test_openff_bridge.py)
+and [pre-write checks](../tests/form/rdkit_Mol/test_chemical_metadata.py).
+
 Run `python devtools/scripts/audit_native_conversion_routes.py --routes`
 for the graph. It counts nonidentity pairs with neither endpoint in the
 `molsysmt.` namespace. On 11 December, 162 of 230 such edges had at least one

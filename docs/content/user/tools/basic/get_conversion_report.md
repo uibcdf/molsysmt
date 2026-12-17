@@ -46,6 +46,21 @@ remain arguments of `convert`; the report query does not interpret them. For
 example, you can inspect SD property loss without first authorizing its discard,
 but a later SDF conversion still requires explicit authorization.
 
+## Checking intermediate losses
+
+An OpenFF Molecule can pass atom map labels directly to RDKit. An OpenFF
+Topology reaches RDKit through MolSys, where those labels are lost.
+The report checks the selected atoms against the route available for
+that source. A later adapter cannot recover a missing label from the
+atom index. See the {ref}`paired exports <Cookbook_OpenFF_routes>`.
+
+When exporting to MolSysBuilder, also check for partial charges. A
+charge of zero is an assignment. An atom with no assigned value has
+no charge to lose. To see which adapters ran, request
+`return_recorda=True` on the conversion and inspect
+`view.operations[0]["outputs"]["conversion_path"]` on the returned
+Recorda view. A preflight query alone runs no destination writer.
+
 ## Selecting a chemical state for OpenMM
 
 When converting a native MolSys to OpenMM, the default uses the source's reference

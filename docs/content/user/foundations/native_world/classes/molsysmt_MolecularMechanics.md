@@ -145,6 +145,12 @@ entire assignment is absent. Check {ref}`coverage <Cookbook_OpenFF_charges>`
 before computing a total. Importing the values creates neither a named
 assignment report nor a particle parameter table.
 
+A MolSysBuilder retains the editable atom inventory, chemistry and
+structures. It omits mechanical assignments. Before sending an OpenFF
+or RDKit molecule to the builder, {ref}`inspect the conversion <Tutorial_Get_Conversion_Report>`
+for selected partial charges. Keep the source and check atom correspondence
+after editing before reusing any assignment.
+
 (Mechanical_Companions)=
 ### Combining a structure with mechanical data
 

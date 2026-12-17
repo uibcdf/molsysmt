@@ -3,6 +3,11 @@ import inspect
 import numpy as np
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.conversion_route import (
+    canonical_target_form,
+    conversion_targets,
+    h5msm_input_form,
+)
 from molsysmt._private.pdb_reader import with_pdb_readers
 from molsysmt._private.smonitor import (
     NotCompatibleConversionError,
@@ -23,55 +28,60 @@ def _convert_one_to_one(
     syntax="MolSysMT",
     *,
     _model_controls=None,
-    **kwargs,
+    **options,
 ):
     """Internal helper: convert a single input from one form to another (one-to-one path)."""
 
     from molsysmt.attribute import attributes
-    from molsysmt.element import _element_index, _element_indices
-    from molsysmt.form import _dict_modules, is_file, is_item, load_converter
+    from molsysmt.element import _element_indices
+    from molsysmt.form import _dict_modules, load_converter
 
-    from . import get, get_form, has_attribute, select
+    from . import get, has_attribute, select
 
     output = None
-
-    # Conversion arguments
-
-    conversion_arguments = {}
-
-    # If to_form is a file
-
-    if is_item(to_form):
-        if is_file(to_form):
-            conversion_arguments["output_filename"] = to_form
-            to_form = get_form(to_form)
-
-    # Straight conversion
-
-    if to_form in _dict_modules[from_form]._convert_to:
-        function = _dict_modules[from_form]._convert_to[to_form]
-
-        function = load_converter(_dict_modules[from_form], function)
-
-        input_arguments = set(inspect.signature(function).parameters)
+    destination = canonical_target_form(to_form)
+    for target in conversion_targets(from_form, destination):
+        module = _dict_modules[from_form]
+        function = load_converter(module, module._convert_to[target])
+        parameters = inspect.signature(function).parameters
+        input_arguments = set(parameters)
+        conversion_arguments = {}
+        if target == destination:
+            kwargs = options
+            if destination != to_form:
+                conversion_arguments["output_filename"] = to_form
+        else:
+            # Leave writer options and the destination path for the final leg.
+            accepts_all = any(
+                p.kind is inspect.Parameter.VAR_KEYWORD for p in parameters.values()
+            )
+            kwargs = {
+                name: value
+                for name, value in options.items()
+                if name in parameters or accepts_all
+            }
+            # Source indices no longer address the selected native inventory.
+            for axis in _element_indices.values():
+                if axis in parameters:
+                    options.pop(axis, None)
 
         if "structure_indices" in input_arguments:
             conversion_arguments["structure_indices"] = structure_indices
 
-        for element, element_index in _element_index.items():
-            if _element_indices[element] in input_arguments:
-                if _element_indices[element] in kwargs:
+        for element, axis in _element_indices.items():
+            if axis in input_arguments:
+                if axis in kwargs:
                     if not is_all(selection):
                         from molsysmt._private.smonitor import ArgumentError
 
                         raise ArgumentError(
-                            _element_indices[element],
+                            axis,
                             caller="molsysmt.convert",
                             message="Use either selection or explicit element indices, not both.",
                         )
                     break
                 if not is_all(selection):
-                    conversion_arguments[_element_indices[element]] = select(
+                    conversion_arguments[axis] = select(
                         molecular_system,
                         element=element,
                         selection=selection,
@@ -79,7 +89,7 @@ def _convert_one_to_one(
                         skip_digestion=True,
                     )
                 else:
-                    conversion_arguments[_element_indices[element]] = "all"
+                    conversion_arguments[axis] = "all"
                 break
 
         kwargs["skip_digestion"] = True
@@ -94,10 +104,10 @@ def _convert_one_to_one(
             requested,
         )
 
-        model_defaults = _model_controls or {}
+        model_defaults = (_model_controls or {}) if target == destination else {}
         if (
             _model_controls is None
-            and to_form in CONSTRUCTION_TARGETS
+            and target in CONSTRUCTION_TARGETS
             and from_form not in PARAMETERIZED
         ):
             model_defaults, _, _ = requested(
@@ -135,64 +145,26 @@ def _convert_one_to_one(
         if "get_missing_bonds" in kwargs and "get_missing_bonds" not in input_arguments:
             del kwargs["get_missing_bonds"]
 
-        if len(missing_arguments) > 0:
-            if hasattr(_dict_modules[from_form], "_conversion_opt_kwargs"):
-                if to_form in _dict_modules[from_form]._conversion_opt_kwargs:
-                    for opt_kwarg in _dict_modules[from_form]._conversion_opt_kwargs[
-                        to_form
-                    ]:
-                        if opt_kwarg in missing_arguments:
-                            missing_arguments.discard(opt_kwarg)
+        optional = getattr(module, "_conversion_opt_kwargs", {})
+        missing_arguments.difference_update(optional.get(target, ()))
+        missing_arguments.difference_update(
+            {
+                "compression",
+                "compression_opts",
+                "int_precision",
+                "float_precision",
+                "get_missing_bonds",
+                "from_naming_scheme",
+            }
+        )
+        if missing_arguments:
+            raise NotCompatibleConversionError(from_form, target, missing_arguments)
 
-            missing_arguments.discard("compression")
-            missing_arguments.discard("compression_opts")
-            missing_arguments.discard("int_precision")
-            missing_arguments.discard("float_precision")
-            missing_arguments.discard("get_missing_bonds")
-            missing_arguments.discard("from_naming_scheme")
-
-            if len(missing_arguments) > 0:
-                raise NotCompatibleConversionError(
-                    from_form, to_form, missing_arguments
-                )
-
-        record_conversion(from_form, to_form, function, conversion_arguments, kwargs)
+        record_conversion(from_form, target, function, conversion_arguments, kwargs)
         output = function(molecular_system, **conversion_arguments, **kwargs)
 
-    elif ("molsysmt.MolSys" in _dict_modules[from_form]._convert_to) and (
-        to_form in _dict_modules["molsysmt.MolSys"]._convert_to
-    ):
-        intermediate_function = _dict_modules[from_form]._convert_to["molsysmt.MolSys"]
-        intermediate_function = load_converter(
-            _dict_modules[from_form], intermediate_function
-        )
-
-        intermediate_signature = inspect.signature(intermediate_function)
-        accepts_arbitrary_kwargs = any(
-            parameter.kind is inspect.Parameter.VAR_KEYWORD
-            for parameter in intermediate_signature.parameters.values()
-        )
-        if accepts_arbitrary_kwargs:
-            intermediate_kwargs = kwargs
-        else:
-            intermediate_kwargs = {
-                key: value
-                for key, value in kwargs.items()
-                if key in intermediate_signature.parameters
-            }
-
-        output = _convert_one_to_one(
-            molecular_system,
-            from_form,
-            to_form="molsysmt.MolSys",
-            selection=selection,
-            structure_indices=structure_indices,
-            syntax=syntax,
-            **intermediate_kwargs,
-        )
-        output = _convert_one_to_one(
-            output, "molsysmt.MolSys", to_form=to_form, **kwargs
-        )
+        molecular_system, from_form = output, target
+        selection = structure_indices = "all"
 
     return output
 
@@ -887,7 +859,6 @@ def _convert_to_h5msm(
 ):
     """Write an explicitly selected modular schema through its owned codec."""
     from molsysmt import h5msm
-    from molsysmt.form import _dict_modules
 
     if output_filename is None:
         raise ValueError("output_filename is required for H5MSM conversion.")
@@ -949,12 +920,13 @@ def _convert_to_h5msm(
         if rewrite_as_v1(molecular_system, output_filename):
             return output_filename
 
-    if from_form in ("molsysmt.MolecularMechanics", "molsysmt.MolecularMechanicsDict"):
+    target = h5msm_input_form(from_form)
+    if target == "molsysmt.MolecularMechanics":
         from molsysmt._private.smonitor import ArgumentError
 
         mechanics = convert(
             molecular_system,
-            to_form="molsysmt.MolecularMechanics",
+            to_form=target,
             selection=selection,
             structure_indices=structure_indices,
             syntax=syntax,
@@ -973,21 +945,6 @@ def _convert_to_h5msm(
             mechanics_n_atoms=mechanics._atom_count(),
             format_version=version,
         )
-
-    if isinstance(from_form, str):
-        routes = _dict_modules[from_form]._convert_to
-        if from_form == "molsysmt.Structures" or (
-            "molsysmt.MolSys" not in routes and "molsysmt.Structures" in routes
-        ):
-            target = "molsysmt.Structures"
-        elif from_form == "molsysmt.ChemicalStates" or (
-            "molsysmt.MolSys" not in routes and "molsysmt.ChemicalStates" in routes
-        ):
-            target = "molsysmt.ChemicalStates"
-        else:
-            target = "molsysmt.MolSys"
-    else:
-        target = "molsysmt.MolSys"
 
     if (
         from_form == target
@@ -1172,6 +1129,13 @@ def convert(
     - RDKit export from MolSys and OpenFF Molecule keeps unique atoms in
       request order and carries independent fractional bond orders. The
       direct OpenFF route also keeps atom map numbers on their atoms.
+    - For a single source, a registered direct adapter takes priority over
+      a fallback through MolSys. On that fallback, select on the source
+      once. The final writer receives the selected native inventory and
+      the requested output path. Check the report for OpenFF and RDKit
+      map labels lost on import and for partial charges omitted by the
+      destination, for example MolSysBuilder. Recorda captures the axes
+      used by each adapter in the executed conversion path.
     - In a reference-plus-trajectory composition, structure indices address the
       trajectory axis. The off-axis reference contributes inventory, not
       broadcast observations; its own representative is never indexed using

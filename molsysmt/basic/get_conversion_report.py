@@ -62,6 +62,10 @@ def get_conversion_report(
     scope. Adding naming context reports invalidation of selected evaluated
     coverage on the independent result, including evaluated-empty structures;
     unchanged declarations or unselected coverage do not invent this loss.
+    The OpenFF and RDKit checks follow the registered route for a single
+    source. An intermediate MolSys can omit atom map numbers even when
+    the destination supports them. Inspect the selected source atoms with
+    the same selection that you intend to convert.
     A report without detected losses is a preservation guarantee only within
     its audited scopes. Check is_exhaustive before drawing broader conclusions.
     A subset of a parameterized MolSys can lose ``particle_parameters`` or
