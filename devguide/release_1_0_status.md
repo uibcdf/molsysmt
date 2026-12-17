@@ -115,9 +115,10 @@ found independent placement errors in native ACE/NME attachment,
 amide hydrogen repair and proline construction through `46de983b8`.
 Recheck existing caps for planar trans junctions and short contacts.
 Reconstruction without templates remains approximate. [ParmEd comparisons](development_plan_0_24_0.md#comparing-ff14sb-with-parmed)
-now cover one independently assigned ff14SB peptide through native
-storage. The [private reader](development_plan_0_24_0.md#reading-amberparm-parameters-directly)
-has a bounded nonperiodic profile. General ParmEd transfer remains open.
+include an independent XML assignment for AceAlaNme. The [private
+reader](development_plan_0_24_0.md#mapping-amber-particles-to-a-chemical-state)
+now covers seven nonperiodic ff14SB peptides with reordered atoms through
+native storage. General ParmEd transfer remains open.
 
 The [AceAlaNme transfer](development_plan_0_24_0.md#transferring-the-acealanme-potential)
 now covers the complete NoCutoff potential with and without HBonds.

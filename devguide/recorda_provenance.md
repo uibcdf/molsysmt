@@ -526,6 +526,11 @@ index, outcome, available source and parameter digests and the reason
 for withholding a result. Full charge vectors and atom maps stay in the
 native report and H5MSM. The [reopen control](../tests/native/test_mechanical_parameter_sets.py)
 matches an initial capture and a stale retrieval through the binding digest.
+The [mapped ParmEd control](../tests/form/parmed_Structure/test_amber_parameters.py)
+checks the saved state and parameter digests and a subsequent bond edit.
+The private reader has no separate capture boundary. Those native records
+do not identify a provider, a source file or a cap translation. An eventual
+public import must record these facts and its effective coverage.
 
 The seven mapped AMBER operations live in `molsysmt.third_party.openmm.amber`.
 Both public paths share the original `molecular_mechanics` capture profile

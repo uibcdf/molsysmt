@@ -1946,6 +1946,27 @@ Reject unsupported particle data in the ParmEd structural exporter and
 OpenMM settings constructor. The [receiving controls](../tests/native/test_particle_parameters.py)
 include an isolated energy and force comparison with OpenMM Reference.
 
+### Matching a nonperiodic AmberParm
+
+The [private reader](../molsysmt/form/parmed_Structure/_amber_parameters.py)
+uses the ParmEd particle order for all numerical columns and interaction
+indices. With a native reference, preserve group order and require exact
+group labels, unique atom names within each group, equivalent elements
+and the same bond endpoints in the selected state. Check formal charges
+where both sources supply them. Reject declared isotopes, dative edges,
+subsets, extra particles and ambiguous matches. Leave unknown chemical
+assignments unknown. A successful comparison does not verify
+stereochemistry, bond order or protonation.
+
+The optional cap rule only translates between complete ACE and NME
+layouts in the [local catalogue](../molsysmt/_private/terminal_cap_templates.py).
+Use methyl numbers and require matching local bonds. Preserve original
+names in both inventories. Keep both maps on the returned table. For a
+saved alternative, choose the same state when saving. The [mapping
+controls](development_plan_0_24_0.md#mapping-amber-particles-to-a-chemical-state)
+exercise the two directions. The public ParmEd Structure and prmtop
+conversions retain their existing scope.
+
 ### Transferring an OpenMM potential
 
 The experimental [OpenMM operations](../docs/content/user/tools/third_party/openmm/index.md#transferring-a-complete-potential)

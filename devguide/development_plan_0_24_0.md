@@ -10,6 +10,7 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 ## Resume on 16 December 2026
 
 For the latest local evidence and next adapter experiment, see
+[mapping AMBER particles to a chemical state](#mapping-amber-particles-to-a-chemical-state),
 [peptide planes in construction and repair](#building-and-repairing-peptide-planes),
 [the direct AMBER reader](#reading-amberparm-parameters-directly),
 [the ParmEd comparison](#comparing-ff14sb-with-parmed),
@@ -25,7 +26,7 @@ and [earlier development regression](#repeating-the-mechanics-regression)
 with their original revisions.
 
 Continue on Forgejo `MolI/molsysmt` from `main`. The latest product
-revision at this handoff is [`05d119d6e`](https://git.uibcdf.org/MolI/molsysmt/src/commit/05d119d6e6913b5cbe62d2f0a0fe7c84d28be660).
+revision at this handoff is [`00b7b3ddd`](https://git.uibcdf.org/MolI/molsysmt/src/commit/00b7b3ddd5a95c9606638eed5f07404267647637).
 The isolated replay below remains pinned to `a3bbbc188`.
 The published source tag `0.24.0` points to `600e76ad4`. The December 5
 pause below describes an earlier baseline. No new release, package build
@@ -483,11 +484,13 @@ validation or the deferred platform matrix.
    [ParmEd control](#comparing-ff14sb-with-parmed) qualifies the first
    ff14SB example. The [private reader](#reading-amberparm-parameters-directly)
    now obtains those effective parameters without an energy engine.
-   Next, verify the binding between an imported particle table and a
-   specific native atom inventory and chemical state. Exercise changed
-   order, repeated labels, stale source data and more independent files.
-   Check losses and Recorda evidence at the owning public boundary
-   before exposing a conversion. Keep current user imports available.
+   The [mapped comparison](#mapping-amber-particles-to-a-chemical-state)
+   now covers changed atom order, repeated groups and state-specific
+   binding. Next, choose the explicit parameter import boundary.
+   Distinguish an immutable file from edited ParmEd data. Report
+   assignment coverage, label translations, skipped fields and rejected
+   interactions through the public operation and its optional Recorda
+   capture. Preserve the ordinary conversion path and current imports.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -1132,6 +1135,87 @@ nonbonded heavy-atom distance changed from 0.155 to 0.167 nm. This
 sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
+
+### Mapping AMBER particles to a chemical state
+
+**Observed on 16 December 2026.** The earlier comparison reordered
+the carrier before saving. A table with an identity map would then pass
+without exercising a different native atom order. The [reader](../molsysmt/form/parmed_Structure/_amber_parameters.py)
+now also accepts a native reference and a chemical state. Use the
+[matching contract](forms_and_conversions.md#matching-a-nonperiodic-amberparm).
+This is a private adapter experiment. A detached table alone cannot
+identify its chemical state. Bind it explicitly through native storage.
+
+The [axis check](../molsysmt/form/parmed_Structure/_amber_axis.py)
+uses the same exact name and element matcher as
+[get_atom_name_correspondence](../molsysmt/topology/get_atom_name_correspondence.py)
+within aligned group occurrences. Atom IDs may repeat. Group index is
+a supplied correspondence and group names must agree in order.
+No chemical equivalence of reordered groups is inferred. Compare the
+mapped endpoints with the selected state's bonds. An untyped edge
+can establish a pair, while formal charges, bond order and stereochemistry
+may remain unknown. The provider must supply stored atomic numbers.
+ParmEd can otherwise assign elements from masses.
+
+Compare packed AMBER Cartesian offsets, type references, multiplicities
+and torsion signs with the live term lists. A changed angle or internal
+torsion atom can evade both term counts and the exclusion check.
+Preserve the order of live rows and effective coefficient values.
+Reject stale assignments even if counts still agree.
+
+**Two readers of the same file.** In solvent-free bundled pentalanine,
+ParmEd preserved HH31 through HH33 on ACE and NME and CH3 on NME.
+OpenMM 8.6.1 replaced them with H1 through H3 and C respectively
+using its `pdbNames.xml` rules. The exact comparison rejects all
+seven differences. With `match_terminal_caps=True`, check the complete
+catalogued layouts before using the methyl labels. The [test](../tests/form/parmed_Structure/test_amber_parameters.py)
+permutes the 62 atoms including two H atoms on one methyl, recovers
+a 1–4 charge product without coordinates and rejects a mixed layout.
+The native cap builder exercises the reverse spelling on ACE.
+An independent process with OpenMM and OpenFF imports blocked also
+mapped all 32 atoms of ACE–ALA–ALA–NME with ParmEd present.
+
+**Energy and forces.** The [transport check](../tests/third_party/openmm/test_particle_transfer.py)
+uses ACE and NME around A, AA, PP, AVP, K, E and AGA. Interleave the atom
+axis, save a set, clear the working table, reopen H5MSM and pass the set
+through the typed dictionary. Charge vectors matched ParmEd exactly.
+The largest absolute residual against integer charge was 7.14e−9 e
+rounded up. Use 1e−8 e only for the total in this comparison.
+
+For the initial and a displaced pose of each peptide, put coordinates
+in particle order and gather Cartesian forces in atom order. Compare
+with ParmEd's own System using the independently known permutation.
+Across 14 poses on OpenMM Reference the maximum absolute differences
+were below 9.10e−13 kJ/mol and 2.19e−11 kJ/(mol nm). Both routes use
+the same energy engine. The [state test](../tests/form/parmed_Structure/test_amber_parameters.py)
+rejects a different bond graph, preserves the saved set after changing
+coordinates and withholds it after editing a formal charge on its state.
+See the [Recorda limits](recorda_provenance.md).
+
+**Reproduce at `00b7b3ddd`.** Use the [16 December environment](#comparing-ff14sb-with-parmed)
+with `tleap` on PATH, Recorda installed and the [local resource controls](#repeating-the-mechanics-regression).
+Check the optional provider tests for skips.
+
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 OPENMM_CPU_THREADS=1 OPENMM_DEFAULT_PLATFORM=CPU \
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+    NUMEXPR_NUM_THREADS=1 RAYON_NUM_THREADS=1 CUDA_VISIBLE_DEVICES="" \
+    python -B -m pytest -p pytest_receptor.plugin -p no:cacheprovider \
+    --receptor=llm --tb=short --doctest-modules -m "not network and not heavy" \
+    tests/form/parmed_Structure/test_amber_parameters.py \
+    tests/topology/test_get_atom_name_correspondence.py \
+    tests/third_party/openmm/test_particle_transfer.py \
+    molsysmt/topology/get_atom_name_correspondence.py tests/form/file_prmtop \
+    tests/molecular_mechanics/test_import_amber_model.py \
+    tests/native/test_mechanical_parameter_sets.py \
+    tests/build/test_get_residue_chemical_coverage.py
+```
+
+The local selection passed 219 tests with 90 OBC2 and six unused
+parameter warnings. An overlapping selection passed 719 tests with
+102 warnings, including short contacts and attribute loss during
+reconstruction. These checks leave public import, installed-package
+validation and the platform matrix outstanding.
 
 ### Reading AmberParm parameters directly
 
