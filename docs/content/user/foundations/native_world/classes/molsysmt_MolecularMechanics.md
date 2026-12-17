@@ -21,6 +21,42 @@ particle map, actual force terms, constraints and construction evidence.
 Keep those with the engine model. Two models can use the same atoms
 and different effective parameters.
 
+(Mechanical_Parameterization_On_Demand)=
+## Temporary models
+
+A new MolSys gives you a place to store mechanical data. Even when
+`repr(molsys)` shows `molecular_mechanics=True`, that container can be
+empty. For example, the bundled trialanine PDB already has the atoms
+needed for OpenMM to assign parameters. You can minimize it directly.
+
+```python
+import molsysmt as msm
+
+molsys = msm.convert(msm.systems["trialanine"]["ala3.pdb"], to_form="molsysmt.MolSys")
+assert not msm.has_attribute(molsys, "forcefield")
+result = msm.molecular_mechanics.potential_energy_minimization(
+    molsys, platform="Reference", return_report=True
+)
+minimized = result["molecular_system"]
+assert result["report"]["converged"]
+assert not msm.has_attribute(minimized, "forcefield")
+assert not msm.has_attribute(minimized, "particle_parameters")
+```
+
+OpenMM constructs a model for this calculation. The result contains
+the new coordinates. Writing it to H5MSM leaves out the empty mechanical
+layer. With `in_place=True`, the original system receives the coordinates
+and its mechanical data also stay unchanged. Other PDB inputs may require
+hydrogen placement, bond corrections or additional templates first.
+
+Inspect the {ref}`model recipe <Tutorial_Get_model_recipe>` to see the
+settings an ordinary calculation would use. If you override a stored
+AMBER14 request with a CHARMM36 recipe in a mapped minimization, the
+returned MolSys still carries the AMBER14 request. For an energy comparison,
+use the same model for both structures. Check the constraints as well as
+the force field. Keep the calculation report and the construction inputs
+if you need to reproduce how the coordinates were obtained.
+
 ## Querying and editing individual fields
 
 Use {func}`molsysmt.get` and {func}`molsysmt.set` on the object, a

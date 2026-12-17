@@ -141,6 +141,23 @@ the current chemical assignment. The flat dictionary exports working
 values alone.
 See the [binding contract](development_plan_0_24_0.md#native-mechanics-interoperation).
 
+#### Parameterization on demand
+
+A new MolSys exposes a writable, empty MolecularMechanics domain. Its
+presence in `repr` says nothing about stored values or readiness for a
+calculation. Ordinary native H5MSM output omits that domain when empty.
+The [presence check](../molsysmt/native/_mechanics_presence.py) includes
+assignment evidence and saved sets. The flat dictionary omits some of
+these fields. An explicitly declared independent layer has its own
+[storage contract](h5msm_format.md).
+
+For a prepared native MolSys, ordinary OpenMM L-BFGS can construct a
+temporary model. Coordinate writeback does not install default settings,
+effective parameters, or a new saved set. A mapped calculation can also
+override a supported setting for one call. The returned coordinates alone
+cannot identify the model that produced them. See the [PDB controls](../tests/molecular_mechanics/potential_energy_minimization/test_on_demand.py)
+and [Recorda contract](recorda_provenance.md).
+
 #### Mechanical evidence and edits
 
 Distinguish five questions when interpreting a model.

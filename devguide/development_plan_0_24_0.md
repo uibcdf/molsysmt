@@ -207,29 +207,82 @@ OpenMM's OBC2 parameter check and two from pandas. Reassess GB parameters
 before interpreting an implicit solvent calculation. These controls do
 not qualify new force-field profiles.
 
+### Parameterizing on demand
+
+**Review of [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762), 16 December 2026.**
+For a prepared PDB, a calculation can own the OpenMM model for its
+lifetime. Keep model storage optional. Retain the empty writable native
+domain for now. Its removal would change the supported write and merge
+paths without removing any force-field data from the file. Use the
+[storage and execution contract](CORE_SPECIFICATION.md#parameterization-on-demand)
+when evaluating a change.
+
+On `805061b8b`, ordinary minimization of the bundled `trialanine/ala3.pdb`
+changed coordinates without installing mechanical parameters. The
+[controls](../tests/molecular_mechanics/potential_energy_minimization/test_on_demand.py)
+cover both writeback modes, H5MSM and the Recorda construction evidence.
+With a saved AMBER14 request, a mapped CHARMM36 call reproduced the
+starting energy of an independent OpenMM PDB and XML construction.
+The result still held the AMBER14 request. A subsequent calculation
+using that request would evaluate a different model.
+
+```bash
+python -m pytest --receptor=llm --tb=short \
+    tests/molecular_mechanics/potential_energy_minimization/test_on_demand.py
+```
+
+Two distinctions matter for design.
+
+- **Storage and use.** In a diagnostic copy, replacing the domain with
+  `None` still allowed ordinary minimization. `set` could no longer store
+  a force field or partial charge, and [mechanics merge](../molsysmt/form/molsysmt_MolecularMechanics/merge.py)
+  tried to copy the missing first input. This assignment is an internal
+  probe. Keep the public empty container. Separately, a stored partial
+  charge column currently blocks both ordinary OpenMM construction and
+  an explicit local force-field recipe. The adapter cannot apply such
+  a column as a force-field override.
+- **Model and optimizer.** On the same 33 trialanine atoms, OpenMM 8.6.1
+  Reference gave 30.791018 kJ/mol with AMBER14 and 17 constrained
+  covalent bonds involving hydrogen, and 41.853756 kJ/mol without
+  constraints. These are initial energies at the deposited positions.
+  Ordinary defaults choose the first policy. [Local construction](../molsysmt/molecular_mechanics/_local_minimization.py)
+  with only a force field chooses the second even for `mobile_selection="all"`.
+  With either policy set explicitly, the two constructors agree on energy
+  and Cartesian forces. The fixed-particle optimizer requires an
+  unconstrained model. These construction checks do not extend that scope.
+
 **Development order after the integrity fixes.** Keep the [native evidence
 and edit contract](CORE_SPECIFICATION.md#mechanical-evidence-and-edits)
 as the common reference for [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
 
-1. Extend the edit audit to combined sources and foreign outputs. The
+1. Review how a call selects a physical model before expanding edit
+   restrictions. Use the [existing control resolver](../molsysmt/_private/mechanical_model.py)
+   and [mapped recipe](../molsysmt/molecular_mechanics/_local_minimization.py)
+   as starting points. Distinguish a fresh calculation from reuse of a
+   prepared model. Make the source of each setting explicit in the report.
+   Test the same geometry under matched constraints and a conflicting
+   stored charge column. A deliberate fresh parameterization must disclose
+   unused data, preserve the source and leave no settings behind. Retain
+   the current rejection of ambiguous requests until that choice is clear.
+2. Extend the edit audit to combined sources and foreign outputs. The
    repair and solvation transfer rules above cover a single native MolSys
    returned as a native MolSys. Check where a complementary source supplies
    settings, which source owns atom data and which destination can represent
    them before changing any transfer rule.
-2. Use the experimental whole-inventory charge check when a model has
+3. Use the experimental whole-inventory charge check when a model has
    a known charge convention and reference. Verify the actual map, individual
    parameters and unknown term coverage separately on each new adapter.
-3. Obtain independent BindingMT replay of the [fixed-solute control](#bounded-solvent-relaxation)
+4. Obtain independent BindingMT replay of the [fixed-solute control](#bounded-solvent-relaxation)
    for [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759). The provider
    has checked both complexes, both atom maps and the original Systems.
-4. Qualify bounded effective-parameter profiles in order, starting with
+5. Qualify bounded effective-parameter profiles in order, starting with
    OpenMM, then ParmEd and OpenFF. Compare energies and Cartesian forces
    at multiple poses against independent references. Test exclusions,
    constraints, virtual-site parents and refusals for unsupported forces.
-5. Follow the [migration order](#migration-order-and-acceptance) only on
+6. Follow the [migration order](#migration-order-and-acceptance) only on
    verified routes. Retain consumer paths until replayed. Keep the flat
    dictionary default and file schemas compatible during this work.
-6. Measure memory, time and precision on representative inputs before
+7. Measure memory, time and precision on representative inputs before
    changing default routes. Keep the compact rules and sparse exceptions
    proportional to the stored inventory. Run installed and independent
    checks separately from the deferred release decision.
@@ -284,6 +337,7 @@ validation or the deferred platform matrix.
 ### Work to resume
 
 1. **Native mechanics, [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).**
+   Start with [parameterization on demand](#parameterizing-on-demand).
    Read the [native contract and remaining design](#native-mechanics-interoperation)
    and the [ownership table](#ownership-of-the-sixteen-exports).
    `ChemicalStates` owns formal charge and bonds. `MolecularMechanics`

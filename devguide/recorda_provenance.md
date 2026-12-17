@@ -275,6 +275,14 @@ callback policy, retained indices, omissions and final budget projection.
 Keep the returned unit-bearing array separately. The [callback controls](../tests/molecular_mechanics/potential_energy_minimization/test_callback_positions.py)
 reopen the journal and compare the coordinates against OpenMM.
 
+For ordinary L-BFGS on a prepared native MolSys, a captured child
+conversion carries `openmm_parameterization` on the `conversion_path`
+leg that creates the Context. With both operations and their outputs
+enabled, inspect that leg for the effective force field, particle count
+and constraints. The parent reports the optimization. Neither step
+populates a previously empty mechanical domain. The [trialanine control](../tests/molecular_mechanics/potential_energy_minimization/test_on_demand.py)
+checks these observations against the compiled recipe and native storage.
+
 For mapped OpenMM builder inputs, inspect
 `view.operations[0]["outputs"]["parameterization_check"]`. The minimizer
 owns this comparison. The journal identifies the chosen map, observed

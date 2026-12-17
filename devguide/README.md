@@ -35,7 +35,8 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-Start with the [mechanics integrity review](development_plan_0_24_0.md#mechanics-integrity-and-next-checks)
+Start with [parameterization on demand](development_plan_0_24_0.md#parameterizing-on-demand),
+the [mechanics integrity review](development_plan_0_24_0.md#mechanics-integrity-and-next-checks)
 and the [16 December handoff](development_plan_0_24_0.md#resume-on-16-december-2026).
 Use the isolated replay for the historical baseline and the
 [development regression](development_plan_0_24_0.md#repeating-the-mechanics-regression)
