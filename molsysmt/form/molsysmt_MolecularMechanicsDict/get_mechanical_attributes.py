@@ -117,7 +117,7 @@ def get_formal_charge_from_atom(item, indices="all", skip_digestion=False):
 @arg_digest(form=form)
 def get_partial_charge_from_atom(item, indices="all", skip_digestion=False):
     """
-    Getting partial charge from atom in form molsysmt.MolecularMechanicsDict.
+    Reading partial charges from a mechanical dictionary in atom order.
 
     Parameters
     ----------
@@ -130,8 +130,10 @@ def get_partial_charge_from_atom(item, indices="all", skip_digestion=False):
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    array-like or None
+        Detached charges in elementary charge. The typed representation
+        returns float64 values with NaN for missing entries, or None when
+        all values are missing. A flat dictionary preserves its vector type.
 
     .. versionadded:: 1.0.0
     """

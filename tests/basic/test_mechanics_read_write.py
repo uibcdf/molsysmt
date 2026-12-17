@@ -104,3 +104,121 @@ def test_parent_uses_chemical_formal_charge_even_with_a_separate_mechanics_colum
         )
         msm.set(item, partial_charge=[0.4, 0.1, -0.5])
         np.testing.assert_array_equal(msm.get(item, formal_charge=True), [0, 1, -1])
+
+
+@pytest.mark.parametrize("form", ["native", "dict", "typed"])
+@pytest.mark.parametrize("first", [True, False])
+def test_companion_axis_checked_before_reads_edits_and_selections(form, first):
+    system = MolSys(n_atoms=3)
+    parameters = _source(form)
+    msm.set(parameters, partial_charge=[0.1, -0.1])
+    parts = [parameters, system] if first else [system, parameters]
+    for action in (
+        lambda: msm.get(parts, partial_charge=True),
+        lambda: msm.get(parts, selection=[0], partial_charge=True),
+        lambda: msm.set(parts, selection=[0], partial_charge=[0.2]),
+        lambda: msm.convert(parts, selection=[0]),
+    ):
+        with pytest.raises(msm.StructuralInconsistencyError):
+            action()
+    np.testing.assert_array_equal(msm.get(parameters, partial_charge=True), [0.1, -0.1])
+
+
+@pytest.mark.parametrize("form", ["native", "dict", "typed"])
+@pytest.mark.parametrize("element", [None, "atom"])
+def test_first_companion_column_uses_the_whole_parent_axis(form, element):
+    system, parameters = MolSys(n_atoms=3), _source(form)
+    parts = (system, parameters)
+    with pytest.raises(msm.ArgumentError):
+        msm.set(parts, element=element, partial_charge=[0.1, -0.1])
+    assert not msm.has_attribute(parameters, "partial_charge")
+    msm.set(
+        parts,
+        element=element,
+        selection=[2, 0],
+        partial_charge=msm.pyunitwizard.quantity([0.25, -0.25], "elementary_charge"),
+    )
+    assert msm.get(parameters, n_atoms=True) == 3
+    np.testing.assert_array_equal(
+        msm.get(parts, selection=[0, 2], partial_charge=True), [-0.25, 0.25]
+    )
+    assert msm.get(system, partial_charge=True) is None
+    charges = msm.get(parameters, partial_charge=True)
+    if form == "dict":
+        assert charges[1] is None
+    else:
+        assert charges.dtype == np.float64 and np.isnan(charges[1])
+
+
+@pytest.mark.parametrize("form", ["native", "dict", "typed"])
+@pytest.mark.parametrize("first", [True, False])
+def test_chemical_state_owns_formal_charge_alongside_mechanics(form, first):
+    system, parameters = MolSys(n_atoms=3), _source(form)
+    parts = [parameters, system] if first else [system, parameters]
+    msm.set(parameters, formal_charge=[2, 0, -2])
+    assert msm.where_is_attribute(parts, "formal_charge")[0] is system
+    assert not msm.has_attribute(parts, "formal_charge")
+    assert "formal_charge" not in msm.get_attributes(parts)
+    assert msm.get(parts, formal_charge=True) is None
+    msm.set(parts, formal_charge=[1, 0, -1])
+    assert msm.has_attribute(parts, "formal_charge")
+    assert "formal_charge" in msm.get_attributes(parts)
+    np.testing.assert_array_equal(msm.get(parts, formal_charge=True), [1, 0, -1])
+    np.testing.assert_array_equal(msm.get(system, formal_charge=True), [1, 0, -1])
+    np.testing.assert_array_equal(msm.get(parameters, formal_charge=True), [2, 0, -2])
+
+
+@pytest.mark.parametrize("form", ["native", "typed"])
+def test_first_particle_table_uses_parent_atom_count_not_particle_count(form):
+    parent, parameters = MolSys(n_atoms=3), _source(form)
+    q = msm.pyunitwizard.quantity
+    table = dict(
+        atom_to_particle=[1, 0],
+        mass=q([12, 1, 1, 0], "Da"),
+        charge=q([0, 0, 0, 0], "elementary_charge"),
+        sigma=q([0] * 4, "nm"),
+        epsilon=q([0] * 4, "kJ/mol"),
+    )
+    with pytest.raises(msm.ArgumentError):
+        msm.set([parent, parameters], particle_parameters=table)
+    assert not msm.has_attribute(parameters, "particle_parameters")
+    table["atom_to_particle"] = [1, 0, 2]
+    msm.set([parent, parameters], particle_parameters=table)
+    assert msm.get(parameters, n_atoms=True) == 3
+    assert msm.get(parameters, n_particles=True) == 4
+    assert not msm.has_attribute(parent, "particle_parameters")
+
+
+def test_equal_length_columns_are_positional_but_saved_sets_check_order():
+    source = MolSys(n_atoms=3)
+    msm.set(
+        source,
+        atom_id=["A", "B", "C"],
+        formal_charge=[1, 0, -1],
+        partial_charge=[0.5, 0, -0.5],
+    )
+    saved = source.copy()
+    saved.save_mechanical_parameters()
+    companion = saved.molecular_mechanics
+    order = [2, 0, 1]
+    moved = msm.permute_atoms(source, order)
+    mismatched = msm.convert([moved, companion])
+    np.testing.assert_array_equal(
+        msm.get(mismatched, partial_charge=True), [0.5, 0, -0.5]
+    )
+    snapshot, check = mismatched.get_mechanical_parameters(0, return_report=True)
+    assert snapshot is None and check["status"] == "stale"
+    aligned = msm.permute_atoms(msm.convert([source, companion]), order)
+    assert list(msm.get(aligned, element="atom", atom_id=True)) == ["C", "A", "B"]
+    snapshot, check = aligned.get_mechanical_parameters(0, return_report=True)
+    assert check["status"] == "matched"
+    np.testing.assert_array_equal(snapshot.partial_charge, [-0.5, 0.5, 0])
+    np.testing.assert_array_equal(
+        msm.get(aligned, partial_charge=True), snapshot.partial_charge
+    )
+
+
+def test_conflicting_flat_mechanics_columns_fail_even_on_scalar_read():
+    bad = {"partial_charge": [1, 0, -1], "atom_ff_type": ["CT", "CT"]}
+    with pytest.raises(msm.StructuralInconsistencyError):
+        msm.get([MolSys(n_atoms=3), bad], n_atoms=True)

@@ -122,3 +122,89 @@ def test_unapplied_or_invalid_requests_fail_before_construction(source):
         msm.convert(
             [openmm.System(), dict(constraints="none")], to_form="openmm.System"
         )
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_reopened_control_providers_match_the_executed_system(tmp_path, reverse):
+    source = msm.convert(msm.systems["trialanine"]["ala3.pdb"])
+    recorda = pytest.importorskip("recorda")
+    msm.set(source, forcefield="AMBER14", constraints="none")
+    settings = MolecularMechanics(forcefield="CHARMM36", constraints="hbonds")
+    solvent = {"water_model": "TIP3P"}
+    inputs = [source, settings, solvent] if not reverse else [settings, source, solvent]
+    carrier = int(reverse)
+    expected = dict(
+        forcefield="AMBER14" if reverse else "CHARMM36",
+        constraints="none" if reverse else "hbonds",
+        water_model="TIP3P",
+    )
+    direct = msm.convert(source, to_form="openmm.System", **expected)
+    providers = {"forcefield": [0, 1], "constraints": [0, 1], "water_model": [2]}
+    mm = msm.molecular_mechanics
+    path = tmp_path / "providers.jsonl"
+    with recorda.session("compose", path=path):
+        model, build = msm.convert(inputs, to_form="openmm.System", return_recorda=True)
+        overridden, override = msm.convert(
+            inputs, to_form="openmm.System", constraints=None, return_recorda=True
+        )
+        recipe, inspect = mm.get_model_recipe(inputs, return_recorda=True)
+    assert _forces(model) == _forces(direct)
+    assert (
+        model.getNumConstraints()
+        == direct.getNumConstraints()
+        == (0 if reverse else 17)
+    )
+    assert overridden.getNumConstraints() == 0
+    assert recipe["control_providers"] == providers
+    for field, value in expected.items():
+        assert recipe["requested"][field] == dict(origin="stored", value=value)
+    for receipt in (build, override, inspect):
+        operation = recorda.inspect_operation(path, receipt.operation_id)
+        outputs = next(
+            o for o in operation.operations if o["id"] == receipt.operation_id
+        )["outputs"]
+        assert outputs["control_providers"] == providers
+        if receipt is not inspect:
+            composition = outputs["mechanics_composition"]
+            assert composition["carrier_index"] == carrier
+            assert composition["origins"]["constraints"] == (
+                "argument" if receipt is override else "stored"
+            )
+
+
+@pytest.mark.parametrize("carrier", [0, 1])
+def test_mechanics_only_minimization_reports_actual_coordinate_owner(
+    source, tmp_path, carrier
+):
+    recorda = pytest.importorskip("recorda")
+    import numpy as np
+
+    msm.set(source, forcefield="AMBER14", constraints="none")
+    settings = {"forcefield": "AMBER14", "constraints": "hbonds"}
+    inputs = [source, settings] if carrier == 0 else [settings, source]
+    path = tmp_path / "minimize.jsonl"
+    old = msm.pyunitwizard.get_value(source.structures.coordinates, to_unit="nm").copy()
+    policy = recorda.CapturePolicy(profiles=["molecular_mechanics"])
+    with recorda.session("minimize", path=path, capture_policy=policy):
+        output, receipt = msm.molecular_mechanics.potential_energy_minimization(
+            inputs,
+            platform="Reference",
+            in_place=bool(carrier),
+            max_iterations=2,
+            return_recorda=True,
+        )
+    journal = recorda.inspect_operation(path, receipt.operation_id)
+    (op,) = journal.operations
+    facts = op["outputs"]
+    assert facts["control_providers"] == {"forcefield": [0, 1], "constraints": [0, 1]}
+    assert facts["model_selection"]["n_constraints"] == (0 if carrier else 12)
+    target = source if carrier else output[carrier]
+    after = msm.pyunitwizard.get_value(target.structures.coordinates, to_unit="nm")
+    assert not np.array_equal(after, old)
+    assert facts["coordinate_update"]["target_index"] == carrier
+    assert facts["coordinate_update"]["stored_mechanics"]["forcefield"] == "AMBER14"
+    assert settings == {"forcefield": "AMBER14", "constraints": "hbonds"}
+    if not carrier:
+        np.testing.assert_array_equal(
+            msm.pyunitwizard.get_value(source.structures.coordinates, to_unit="nm"), old
+        )

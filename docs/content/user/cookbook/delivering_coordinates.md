@@ -102,6 +102,7 @@ when the selected atoms have assigned mechanical charges. A `bond_type`
 issue can also indicate an omitted dative bond. Check its endpoints in the
 source before using the exported graph.
 
+(Cookbook_Charge_Order)=
 ## Keeping chemical and mechanical charges together
 
 These illustrative values show how to attach a charge model to a shared
@@ -128,6 +129,27 @@ with TemporaryDirectory() as directory:
 The two sums happen to agree for this whole example. That check alone
 cannot establish which atom received which charge. Preserve the atom map
 and the charge assignment report when available.
+
+To put the third atom first, permute the combined system. Here each
+formal charge and partial charge stays with its atom. A selection of
+two atoms would still require a companion describing all three atoms.
+
+```python
+msm.set(source, atom_id=["A", "B", "C"])
+combined = msm.convert([source, parameters], to_form="molsysmt.MolSys")
+combined.save_mechanical_parameters()
+moved = msm.permute_atoms(combined, atom_indices=[2, 0, 1])
+assert list(msm.get(moved, element="atom", atom_id=True)) == ["C", "A", "B"]
+assert list(msm.get(moved, formal_charge=True)) == [-1, 0, 1]
+snapshot, check = moved.get_mechanical_parameters(0, return_report=True)
+assert check["status"] == "matched"
+assert list(snapshot.partial_charge) == [-0.75, 0.25, 0.5]
+```
+
+If you supply the original dictionary alongside the permuted inventory,
+its values still follow their original positions. The dictionary has no
+map that could identify the intended correspondence. A saved set with a
+binding can detect a different inventory when you retrieve it.
 
 When importing a charge vector, check the individual magnitudes in elementary
 charge. These two opposite charges would still sum to zero if a reader lost

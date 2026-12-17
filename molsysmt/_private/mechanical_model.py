@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 
+from molsysmt._private.mechanics_parameters import MECHANICS_FORMS
 from molsysmt._private.smonitor import UnsupportedMechanicalControlError
 
 SUPPORTED = (
@@ -28,7 +29,6 @@ UNSUPPORTED = (
 )
 PARAMETERIZED = {"openmm.System", "openmm.Context", "openmm.Simulation"}
 CONSTRUCTION_TARGETS = {"openmm.System", "openmm.Context", "openmm.Simulation"}
-MECHANICS_FORMS = {"molsysmt.MolecularMechanics", "molsysmt.MolecularMechanicsDict"}
 
 
 def rejected_controls(error):
@@ -148,17 +148,23 @@ def requested(
     source, overrides=None, caller="molsysmt.molecular_mechanics.get_model_recipe"
 ):
     from molsysmt._private.smonitor import ArgumentConflictError
+    from molsysmt._recorda import record_selection
     from molsysmt.basic import get, has_attribute
     from molsysmt.configure import default_attribute
 
     overrides = overrides or {}
-    result, defaults = {}, {}
+    items = source if isinstance(source, (tuple, list)) else (source,)
+    result, defaults, providers = {}, {}, {}
     for name in SUPPORTED:
-        stored = has_attribute(source, name)
+        # Resolve each setting independently in caller order. Keep competing
+        # providers visible even when an explicit argument wins.
+        stored = [i for i, item in enumerate(items) if has_attribute(item, name)]
+        if stored and len(items) > 1:
+            providers[name] = stored
         if name in overrides:
             value, origin = overrides[name], "argument"
         elif stored:
-            value, origin = get(source, **{name: True}), "stored"
+            value, origin = get(items[stored[-1]], **{name: True}), "stored"
         else:
             value, origin = default_attribute[name], "molsysmt_default"
         result[name] = dict(value=deepcopy(value), origin=origin)
@@ -181,7 +187,9 @@ def requested(
             inactive_default=entry["value"], value=None, origin="inapplicable_default"
         )
         defaults[inactive] = None
-    return result, defaults
+    if len(items) > 1:
+        record_selection("control_providers", **providers)
+    return result, defaults, providers
 
 
 def context_request(source):
@@ -192,7 +200,7 @@ def context_request(source):
     if PARAMETERIZED.intersection(forms(source)):
         controls, missing = {}, {}
     else:
-        controls, missing = requested(source)
+        controls, missing, _ = requested(source)
     for name in ("integrator", "temperature", "friction", "time_step"):
         if not has_attribute(source, name):
             missing[name] = default_attribute[name]
@@ -321,7 +329,7 @@ def make_recipe(molecular_system, structure_indices, engine):
                 method="composite parameterized model inspection", caller=caller
             )
         system = supplied_system(molecular_system, source_forms[0])
-        controls, resources, consumed = {}, [], []
+        controls, resources, consumed, providers = {}, [], [], {}
         source_frames = []
         provenance = "provided_parameterized_model"
     else:
@@ -329,7 +337,7 @@ def make_recipe(molecular_system, structure_indices, engine):
         source, scope, source_frames = model_context(
             molecular_system, structure_indices, caller
         )
-        controls, defaults = requested(source)
+        controls, defaults, providers = requested(source)
         system = convert(
             source, to_form="openmm.System", structure_indices=scope, **defaults
         )
@@ -365,6 +373,7 @@ def make_recipe(molecular_system, structure_indices, engine):
         schema="molsysmt.model_recipe@1",
         method="parameterized_model_inspection",
         requested=controls,
+        control_providers=providers,
         consumed_controls=consumed,
         unsupported_controls=list(UNSUPPORTED),
         unsupported_legacy_annotations=["MolecularMechanics.formal_charge"],

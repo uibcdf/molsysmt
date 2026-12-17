@@ -4,7 +4,7 @@ from copy import deepcopy
 
 from molsysmt._private.mechanics_parameters import (
     ATOM_UNITS,
-    assign_vector,
+    assign_atom_data,
     atom_count,
     validate_setting,
 )
@@ -42,6 +42,8 @@ def read(item, name):
         table = _read_table(item.data["atoms_ff"], count)
         if table is None or name not in table or table[name].isna().all():
             return None
+        if name == "partial_charge":
+            return table[name].to_numpy(dtype=float, na_value=float("nan"), copy=True)
         return table[name].to_numpy(dtype=object, copy=True)
     value = item.data["settings"][name]
     validate_setting(name, value)
@@ -51,23 +53,11 @@ def read(item, name):
 def assign(item, name, value, indices="all"):
     from molsysmt.native.molecular_mechanics import _normalize_parameter
 
-    typed = isinstance(item, MolecularMechanicsDict)
-    staged = _decode_mechanics(item) if typed else item
-    if name == "particle_parameters":
-        if not typed:
-            from molsysmt._private.smonitor import ArgumentError
-
-            raise ArgumentError(
-                name,
-                caller="molsysmt.set",
-                message="Upgrade to format_version='1.0' before attaching particles.",
-            )
-        staged.particle_parameters = value
-    elif name in ATOM_UNITS:
-        assign_vector(staged, name, indices, value)
-    elif typed:
+    if name in ATOM_UNITS or name == "particle_parameters":
+        assign_atom_data(item, name, indices, value)
+    elif isinstance(item, MolecularMechanicsDict):
+        staged = _decode_mechanics(item)
         setattr(staged, name, _normalize_parameter(name, value, None, "molsysmt.set"))
-    else:
-        staged[name] = value
-    if typed:
         item.data = _encode_mechanics(staged).data
+    else:
+        item[name] = value

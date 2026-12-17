@@ -123,6 +123,11 @@ def get(
     setting returns None without filling defaults or constructing an engine
     model. Physical parameter values belong to setters/converters, not flags.
 
+    Complementary mechanics rows must span the same atom axis before
+    selection. Matching lengths alone cannot establish atom order.
+    A chemical provider owns formal charges even when the accompanying
+    mechanical domain has a populated formal-charge annotation.
+
     Native atom-level group identities preserve missing parent membership as
     None per selected atom when the hierarchy is partially populated. The same
     missing-parent mapping applies to group-based molecule/entity identities.

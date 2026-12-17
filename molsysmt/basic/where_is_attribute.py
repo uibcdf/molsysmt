@@ -41,6 +41,8 @@ def where_is_attribute(
     -----
     - Supported molecular-system forms are described in :ref:`Introduction_Forms`.
     - If multiple items contain the same attribute, the last matching one is returned.
+    - A chemical formal-charge provider takes precedence over standalone
+      mechanics annotations, including when the chemical values are absent.
     - A **structural** attribute is only looked for in items spanning the structure axis of
       the molecular system, which is the largest number of structures any of its items
       carries. An item holding a single reference conformation therefore does not supply a
@@ -95,7 +97,6 @@ def where_is_attribute(
         molecular_system = [molecular_system]
 
     forms_in = get_form(molecular_system)
-
     # A structural attribute may only come from an item spanning the structure axis of
     # the system. Without this, the tie-break below would choose between items that are
     # not interchangeable -- a single reference conformation and a whole trajectory --
@@ -113,11 +114,17 @@ def where_is_attribute(
             if axis is not None:
                 spans_axis = [count == axis for count in counts]
 
+    candidates = list(zip(spans_axis, forms_in, molecular_system))
+    if attribute == "formal_charge" and len(forms_in) > 1:
+        from molsysmt._private.mechanics_parameters import formal_charge_sources
+
+        owners = formal_charge_sources(forms_in)
+        candidates = [entry for entry in candidates if entry[1] in owners]
     where_form = []
     where_item = []
     dropped_forms = []
 
-    for spans, form_in, item in zip(spans_axis, forms_in, molecular_system):
+    for spans, form_in, item in candidates:
         if _dict_modules[form_in].has_attribute(
             item, attribute, include_none=include_none, skip_digestion=True
         ):
@@ -132,7 +139,7 @@ def where_is_attribute(
         output_form = where_form[-1]
     elif not include_none:
         # Fallback to include_none=True to find where the attribute can be defined
-        for spans, form_in, item in zip(spans_axis, forms_in, molecular_system):
+        for spans, form_in, item in candidates:
             if not spans:
                 continue
             if _dict_modules[form_in].has_attribute(

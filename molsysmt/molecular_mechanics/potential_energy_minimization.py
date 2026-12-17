@@ -197,6 +197,9 @@ def potential_energy_minimization(
     A temporary model is not installed on the MolSys. For a supplied
     Context, its current state identifies the calculation and the original
     force-field choice can remain unknown.
+    For ordinary construction from complementary forms, control_providers
+    lists input positions supplying each stored setting. The coordinate
+    update identifies the receiving item when it is part of a collection.
 
     Experimental FIRE uses velocity Verlet, adaptive steps and velocity mixing
     (Bitzek et al., DOI 10.1103/PhysRevLett.97.170201). Each trial limits
@@ -536,10 +539,18 @@ def potential_energy_minimization(
 def _record_update(target, in_place):
     """Report the actual coordinate destination separately from the engine model."""
     from molsysmt._private.mechanics_parameters import SETTINGS
-    from molsysmt.basic import get_form
+    from molsysmt.basic import get_form, where_is_attribute
     from molsysmt.native import MolSys
     from molsysmt.native._mechanical_parameter_sets import atom_bound_fields
 
+    target_form = get_form(target)
+    target_index = None
+    if isinstance(target, (list, tuple)):
+        owner, _ = where_is_attribute(target, "coordinates", skip_digestion=True)
+        target_index = next(
+            (i for i in reversed(range(len(target))) if target[i] is owner), None
+        )
+        target = owner
     stored = None
     if isinstance(target, MolSys) and target.molecular_mechanics is not None:
         domain = target.molecular_mechanics
@@ -557,7 +568,8 @@ def _record_update(target, in_place):
     record_execution(
         "coordinate_update",
         in_place=in_place,
-        target_form=get_form(target),
+        target_form=target_form,
+        target_index=target_index,
         stored_mechanics=stored,
     )
 

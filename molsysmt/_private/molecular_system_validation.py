@@ -122,11 +122,14 @@ def assess_molecular_system(molecular_system) -> MolecularSystemAssessment:
             forms=forms,
         )
 
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+
     topology_items = 0
     instance_counts = []
+    mechanical_conflict = None
     try:
         from molsysmt._private.h5msm import modular_h5msm_axes
-        from molsysmt.native import MolSys, Structures
+        from molsysmt.native import MolecularMechanics, MolSys, Structures
 
         for item, form in zip(items, forms):
             axes = modular_h5msm_axes(item) if form == "file:h5msm" else None
@@ -138,6 +141,24 @@ def assess_molecular_system(molecular_system) -> MolecularSystemAssessment:
             elif isinstance(item, MolSys):
                 topology_items += item.topology is not None
                 count = item._get_n_atoms()
+                counts = [] if count is None else [count]
+                if item.molecular_mechanics is not None:
+                    rows = item.molecular_mechanics._atom_count()
+                    if rows is not None and rows != count:
+                        counts.append(rows)
+                        if count is not None:
+                            mechanical_conflict = (
+                                f"The MolSys has {rows} mechanical atom rows for a "
+                                f"declared atom domain of {count} atoms"
+                            )
+                instance_counts.append(counts)
+            elif isinstance(item, MolecularMechanics):
+                count = item._atom_count()
+                instance_counts.append([] if count is None else [count])
+            elif form == "molsysmt.MolecularMechanicsDict":
+                from molsysmt.form.molsysmt_MolecularMechanicsDict._access import size
+
+                count = size(item)
                 instance_counts.append([] if count is None else [count])
             elif isinstance(item, Structures):
                 count = item._atom_axis_size()
@@ -145,6 +166,14 @@ def assess_molecular_system(molecular_system) -> MolecularSystemAssessment:
             else:
                 topology_items += _provides_primary_topology(_dict_modules[form])
                 instance_counts.append(None)
+    except StructuralInconsistencyError as error:
+        return MolecularSystemAssessment(
+            MolecularSystemKind.SINGLE,
+            ValidationStatus.INVALID,
+            forms=forms,
+            reason=error.extra["reason"],
+            cause=error,
+        )
     except Exception as error:
         return MolecularSystemAssessment(
             MolecularSystemKind.SINGLE,
@@ -211,7 +240,8 @@ def assess_molecular_system(molecular_system) -> MolecularSystemAssessment:
             ValidationStatus.INVALID,
             forms=forms,
             atom_counts=tuple(atom_counts),
-            reason=f"Complementary items have different atom counts: {atom_counts}.",
+            reason=mechanical_conflict
+            or f"Complementary items have different atom counts: {atom_counts}",
         )
 
     return MolecularSystemAssessment(

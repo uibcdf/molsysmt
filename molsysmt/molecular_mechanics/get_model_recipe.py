@@ -50,6 +50,9 @@ def get_model_recipe(
         count, periodic box rows, engine/version, resource names and attribution. Length quantities
         use the active PyUnitWizard policy. Supplied parameterized models retain
         unknown construction provenance rather than inventing a force field.
+        For complementary inputs, control_providers maps each stored setting
+        to the zero-based input positions supplying it, in caller order.
+        The last listed input supplies the stored value.
         With return_recorda=True, return (result, operation_record).
 
     Raises

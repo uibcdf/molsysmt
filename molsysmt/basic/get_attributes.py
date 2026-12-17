@@ -51,6 +51,8 @@ def get_attributes(
 
     Notes
     -----
+    - For complementary inputs with a chemical formal-charge provider,
+      discovery excludes the standalone mechanical formal-charge column.
     - For an MDTraj HDF5 path or reader, field discovery checks the stored
       datasets and embedded topology without reading trajectory records.
       With ``include_none=True``, optional fields are listed even if absent.
@@ -128,6 +130,9 @@ def get_attributes(
                 if _all_attributes[ii][attribute_type]
             }
 
+        from molsysmt._private.mechanics_parameters import formal_charge_sources
+
+        charge_sources = formal_charge_sources(forms_in)
         for form_in, item in zip(forms_in, molecular_system):
             adapter = _dict_modules[form_in]
             discover = getattr(adapter, "_present_attributes", None)
@@ -141,6 +146,8 @@ def get_attributes(
                     output[key] = True
                 continue
             for key, value in adapter.attributes.items():
+                if key == "formal_charge" and form_in not in charge_sources:
+                    continue
                 if value and key in output:
                     if _dict_modules[form_in].has_attribute(
                         item, key, include_none=include_none, skip_digestion=True

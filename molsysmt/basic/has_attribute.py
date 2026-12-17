@@ -53,6 +53,8 @@ def has_attribute(
 
     Notes
     -----
+    - With complementary forms, a mechanical annotation cannot fill a
+      missing formal charge on a provider of chemical assignments.
     - Supported molecular-system forms are summarized in :ref:`Introduction_Forms`.
     - Selection strings must follow one of the syntaxes described in
       :ref:`Introduction_Selection`.
@@ -112,9 +114,16 @@ def has_attribute(
         forms_in = [forms_in]
         molecular_system = [molecular_system]
 
+    owners = None
+    if attribute == "formal_charge" and len(forms_in) > 1:
+        from molsysmt._private.mechanics_parameters import formal_charge_sources
+
+        owners = formal_charge_sources(forms_in)
     output = False
 
     for form_in, item in zip(forms_in, molecular_system):
+        if owners is not None and form_in not in owners:
+            continue
         if _dict_modules[form_in].has_attribute(
             item, attribute, include_none=include_none
         ):

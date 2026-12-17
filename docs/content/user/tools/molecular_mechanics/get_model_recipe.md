@@ -36,6 +36,7 @@ source = msm.convert(msm.systems["alanine dipeptide"]["alanine_dipeptide.h5msm"]
 settings = {"forcefield": "AMBER14", "implicit_solvent": "OBC2", "constraints": "none"}
 system = msm.convert([source, settings], to_form="openmm.System")
 recipe = msm.molecular_mechanics.get_model_recipe([source, settings])
+assert recipe["control_providers"]["constraints"][-1] == 1
 assert system.getNumConstraints() == recipe["effective"]["n_constraints"] == 0
 assert "CustomGBForce" in recipe["effective"]["provider_force_types"]
 ```
@@ -44,6 +45,13 @@ This route builds the requested model with OpenMM templates. Unsupported
 requests such as replacing per-atom charges through that constructor raise
 an error. With `return_recorda=True` on `convert`, `mechanics_composition`
 records the input forms, carrier index and origin of each control.
+The separate `control_providers` field in the recipe and in Recorda
+lists zero-based input positions for each populated setting. For example,
+`[0, 1]` means both inputs supply a value. Position 1 wins unless the
+conversion has an explicit argument for this setting, including an
+explicit `None`. A setting with only a default has no provider entry.
+Check the {ref}`shared atom axis <Mechanical_Companions>` before using
+an atom-level column alongside a structure.
 
 ## Comparing two saved requests
 

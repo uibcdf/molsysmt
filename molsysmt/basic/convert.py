@@ -100,7 +100,7 @@ def _convert_one_to_one(
             and to_form in CONSTRUCTION_TARGETS
             and from_form not in PARAMETERIZED
         ):
-            model_defaults, _ = requested(
+            model_defaults, _, _ = requested(
                 molecular_system, overrides=kwargs, caller="molsysmt.basic.convert"
             )
         stored_mechanics = False
@@ -1131,6 +1131,11 @@ def convert(
     - Selection strings must follow one of the syntaxes described in
       :ref:`Introduction_Selection`.
     - Explicit structure indices are validated before a conversion adapter is called.
+    - Mechanical companions must agree with the complete atom count before
+      selection. Match their atom order before composition. For an OpenMM
+      constructor, Recorda output capture identifies the populated sources
+      of each supported setting in 'control_providers'. Explicit arguments
+      take precedence over the last populated source.
     - For a PDB path, OpenMM PDBFile preserves model order and repetitions.
       Modeller and Simulation use the first selected model. PDBFixer reads
       model zero by default or a single explicit position. The direct readers

@@ -109,12 +109,15 @@ def set(
     MolSys, MolecularMechanics and MolecularMechanicsDict accept system
     mechanics settings. Pass None to clear a setting. On MolSys, formal
     charge belongs to the selected chemical state. Editing the standalone
-    mechanics formal-charge column has no effect on that state.
+    mechanics formal-charge column has no effect on that state. When both
+    inputs are supplied, the chemical provider owns formal-charge edits.
 
     Native MolecularMechanics and MolecularMechanicsDict atom assignments accept one-dimensional string
     atom_ff_type labels or explicit partial-charge vectors. Values follow the
-    selected atom order. A subset requires an existing mechanical atom axis;
-    invalid lengths fail before mutation. Manual replacement clears the named
+    selected atom order. A subset requires a declared atom axis. A companion
+    can supply that axis for the first assignment. Atom columns and particle
+    maps must cover the full shared axis. Invalid lengths fail before writing
+    that field. Manual replacement clears the named
     provenance of the replaced mechanical attribute. On a versioned
     MolecularMechanicsDict each edit validates the payload before replacing
     the working field. Saved parameter sets retain their original values.
@@ -262,18 +265,17 @@ def set(
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt._private.mechanics_parameters import (
+        ATOM_UNITS,
+        MECHANICS_FORMS,
+        assign_atom_data,
+    )
     from molsysmt.attribute import attributes
     from molsysmt.form import _dict_modules
 
     from . import select, where_is_attribute
 
-    value_of_in_attribute = {}
-    for key in kwargs.keys():
-        value_of_in_attribute[key] = kwargs[key]
-
-    # selection
-
-    in_attributes = value_of_in_attribute.keys()
+    in_attributes = kwargs.keys()
     if "particle_parameters" in in_attributes and not is_all(selection):
         from molsysmt._private.smonitor import ArgumentError
 
@@ -292,100 +294,58 @@ def set(
             molecular_system, structure_indices, "molsysmt.set"
         )
 
+    # Resolve every selection before applying the first edit.
     element_indices = {}
-
-    if element is None:
-        for in_attribute in in_attributes:
-            if attributes[in_attribute]["runs_on_elements"]:
-                element = attributes[in_attribute]["set_to"]
-                if element not in element_indices:
-                    if is_all(selection):
-                        element_indices[element] = "all"
-                    else:
-                        element_indices[element] = select(
-                            molecular_system,
-                            element=element,
-                            selection=selection,
-                            chemical_state=chemical_state,
-                            syntax=syntax,
-                        )
-
-        for in_attribute in in_attributes:
-            element = attributes[in_attribute]["set_to"]
-
-            dict_indices = {}
-            if element != "system":
-                if attributes[in_attribute]["runs_on_elements"]:
-                    dict_indices["indices"] = element_indices[element]
-            if attributes[in_attribute]["runs_on_structures"]:
-                dict_indices["structure_indices"] = structure_indices
-
-            item, form = where_is_attribute(
-                molecular_system, in_attribute, include_none=False
-            )
-            if form is None:
-                from molsysmt._private.smonitor import NotWithThisFormError
-
-                raise NotWithThisFormError(
-                    caller="molsysmt.set",
-                    requested_attribute=in_attribute,
-                    message=f"No supplied domain can store {in_attribute!r}.",
-                )
-            in_value = value_of_in_attribute[in_attribute]
-            set_function = _attribute_setter(
-                _dict_modules[form], in_attribute, element, form
-            )
-            if (
-                form
-                in {"molsysmt.MolecularMechanics", "molsysmt.MolecularMechanicsDict"}
-                and "indices" in dict_indices
-            ):
-                dict_indices["atom_indices"] = dict_indices.pop("indices")
-            set_function(item, **dict_indices, value=in_value)
-
-    else:
-        indices = None
-        if element != "system":
-            if is_all(selection):
-                indices = "all"
-            else:
-                indices = select(
+    for name in in_attributes:
+        target = element or attributes[name]["set_to"]
+        if target == "system" or target in element_indices:
+            continue
+        if element is not None or attributes[name]["runs_on_elements"]:
+            element_indices[target] = (
+                "all"
+                if is_all(selection)
+                else select(
                     molecular_system,
-                    element=element,
+                    element=target,
                     selection=selection,
                     chemical_state=chemical_state,
                     syntax=syntax,
                 )
-
-        # doing the work here
-        for in_attribute in in_attributes:
-            dict_indices = {}
-            if element != "system":
-                dict_indices["indices"] = indices
-            if attributes[in_attribute]["runs_on_structures"]:
-                dict_indices["structure_indices"] = structure_indices
-
-            item, form = where_is_attribute(
-                molecular_system, in_attribute, include_none=False
             )
-            if form is None:
-                from molsysmt._private.smonitor import NotWithThisFormError
 
-                raise NotWithThisFormError(
-                    caller="molsysmt.set",
-                    requested_attribute=in_attribute,
-                    message=f"No supplied domain can store {in_attribute!r}.",
-                )
-            in_value = value_of_in_attribute[in_attribute]
-            set_function = _attribute_setter(
-                _dict_modules[form], in_attribute, element, form
+    for name, value in kwargs.items():
+        target = element or attributes[name]["set_to"]
+        item, form = where_is_attribute(molecular_system, name, include_none=False)
+        if form is None:
+            from molsysmt._private.smonitor import NotWithThisFormError
+
+            raise NotWithThisFormError(
+                caller="molsysmt.set",
+                requested_attribute=name,
+                message=f"No supplied domain can store {name!r}.",
             )
-            if (
-                form
-                in {"molsysmt.MolecularMechanics", "molsysmt.MolecularMechanicsDict"}
-                and "indices" in dict_indices
-            ):
-                dict_indices["atom_indices"] = dict_indices.pop("indices")
-            set_function(item, **dict_indices, value=in_value)
+        setter = _attribute_setter(_dict_modules[form], name, target, form)
+        scope = {}
+        if target != "system" and (
+            element is not None or attributes[name]["runs_on_elements"]
+        ):
+            key = "atom_indices" if form in MECHANICS_FORMS else "indices"
+            scope[key] = element_indices[target]
+        if attributes[name]["runs_on_structures"]:
+            scope["structure_indices"] = structure_indices
 
-    pass
+        if (
+            form in MECHANICS_FORMS
+            and isinstance(molecular_system, (tuple, list))
+            and len(molecular_system) > 1
+            and (name in ATOM_UNITS or name == "particle_parameters")
+        ):
+            from . import get
+
+            # A settings-only companion has no rows until its first assignment.
+            size = get(molecular_system, n_atoms=True)
+            assign_atom_data(
+                item, name, scope.get("atom_indices", "all"), value, parent_size=size
+            )
+        else:
+            setter(item, **scope, value=value)

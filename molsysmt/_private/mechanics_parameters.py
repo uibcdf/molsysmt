@@ -28,6 +28,24 @@ ATOM_UNITS = {
 }
 
 
+MECHANICS_FORMS = {"molsysmt.MolecularMechanics", "molsysmt.MolecularMechanicsDict"}
+
+
+def formal_charge_sources(forms):
+    """Keep standalone mechanical annotations behind chemical charge providers."""
+    from molsysmt.form import _dict_modules
+
+    if len(forms) == 1 or MECHANICS_FORMS.isdisjoint(forms):
+        return forms
+    chemical = {
+        form
+        for form in forms
+        if form not in MECHANICS_FORMS
+        and _dict_modules[form].attributes.get("formal_charge")
+    }
+    return chemical or set(forms)
+
+
 def atom_count(parameters):
     """Check that every supplied vector uses the same complete atom axis."""
     from molsysmt._private.smonitor import StructuralInconsistencyError
@@ -58,6 +76,34 @@ def checked_positions(indices, size):
     if positions is None or np.any(positions >= size):
         raise ArgumentError("atom_indices", value=indices, caller=caller)
     return positions
+
+
+def assign_atom_data(item, name, indices, value, *, parent_size=None):
+    """Apply an axis-bound edit to a mechanical domain or dictionary."""
+    from molsysmt.native.molecular_mechanics_dict import (
+        MolecularMechanicsDict,
+        _decode_mechanics,
+        _encode_mechanics,
+    )
+
+    typed = isinstance(item, MolecularMechanicsDict)
+    staged = _decode_mechanics(item) if typed else item
+    if name == "particle_parameters":
+        from molsysmt._private.smonitor import ArgumentError
+        from molsysmt.native._particle_parameters import normalize
+
+        if isinstance(staged, dict):
+            raise ArgumentError(
+                name,
+                caller="molsysmt.set",
+                message="Upgrade to format_version='1.0' before attaching particles.",
+            )
+        count = staged._atom_count() if parent_size is None else parent_size
+        staged._particle_parameters = normalize(value, count, "molsysmt.set")
+    else:
+        assign_vector(staged, name, indices, value, parent_size=parent_size)
+    if typed:
+        item.data = _encode_mechanics(staged).data
 
 
 def assign_vector(item, name, indices, value, *, parent_size=None):

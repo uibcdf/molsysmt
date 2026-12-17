@@ -137,6 +137,26 @@ remain independent after reopening H5MSM. Edit the parent to change the
 chemical assignment. Use the bulk update below when the whole set of
 fields must pass validation together or when you need a Recorda journal.
 
+(Mechanical_Companions)=
+### Combining a structure with mechanical data
+
+You can pass a MolSys and a separate mechanics object or dictionary
+together. MolSysMT checks all declared atom counts before selection.
+A settings-only companion has no atom count. Its first partial assignment
+can use the shared axis and leaves the other positions unknown. A particle
+table must map every atom, even when it contains additional particles.
+
+For a field such as `constraints`, the last input with a value supplies
+it. To review the alternatives, inspect
+{ref}`the model recipe <Tutorial_Get_model_recipe>`. For `formal_charge`,
+the chemical provider owns reads and edits in either input order. A
+mechanical annotation cannot fill an unknown chemical assignment. Query
+that annotation on the mechanics object itself.
+
+Equal counts cannot establish atom correspondence. A free charge vector
+follows positions. Attach it to the original inventory before
+{ref}`permuting atoms and parameters together <Cookbook_Charge_Order>`.
+
 The constructor and direct column assignments accept charge quantities.
 They convert to elementary charge before storing values. Bare numbers use
 that unit. Supply values in atom order, even for a pandas Series with its
