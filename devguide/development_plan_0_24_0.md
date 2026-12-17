@@ -289,7 +289,44 @@ python -m pytest --receptor=llm --tb=short \
     tests/third_party/openmm/test_verify_parameterized_system.py
 ```
 
-**Development order after the integrity fixes.** Keep the [native evidence
+#### Complementary mechanical inputs
+
+On 16 December 2026 at `52e8c7685`, a native
+33-atom trialanine combined with 32 mechanical charges passed assessment.
+A read returned 32 values. A two-atom selection also succeeded. A first
+write to a settings-only companion could create this mismatch. A mechanical
+formal-charge annotation could also take precedence over ChemicalStates.
+The [composition contract](forms_and_conversions.md#mechanical-parameters-and-complementary-forms)
+now governs these reads and writes. Keep the raw positional contract
+visible. Moving only one inventory can change charge correspondence
+without changing the count. The saved binding detects this case.
+
+With AMBER14 and CHARMM36 requests on different inputs, the
+[construction controls](../tests/basic/convert/mult_to_one/test_composed_openmm_settings.py)
+compare serialized forces with direct constructors and check zero versus
+17 constraints on trialanine. A third input supplies the water model.
+Reopen Recorda to distinguish sources of stored settings from explicit
+arguments and from the coordinate destination. The mapped minimizer still
+requires a single prepared native MolSys.
+
+```bash
+python -m pytest --receptor=llm --tb=short \
+    tests/basic/test_mechanics_read_write.py \
+    tests/basic/convert/mult_to_one/test_composed_openmm_settings.py \
+    tests/basic/convert/mult_to_one/test_native_mechanics_composition.py
+```
+
+At `5a2f0915d`, the wider local selection passed 1,503 tests on Python
+3.14.10 and OpenMM 8.6.1. It covered basic queries and edits, complementary
+conversions, native mechanics, H5MSM, energy, forces, minimization and
+the changed docstrings. The command above repeats the focused subset.
+The 33 warnings covered OBC2 parameters (13), unused mechanical assignments
+(10), off-axis structural attributes (9) and a PDB unit cell (1).
+The historical charge audit in #764 remains separate.
+
+#### Development order after the integrity fixes
+
+Keep the [native evidence
 and edit contract](CORE_SPECIFICATION.md#mechanical-evidence-and-edits)
 as the common reference for [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
 
@@ -1101,6 +1138,10 @@ in its first line. Two fresh writes produced four differences, all
 references to the changed topology file. Keep the entire file in the
 hash, including that line.
 
+This comparison predates [mapped XML identity version 2](#parameterizing-on-demand).
+Rebuild those models from trusted inputs. Unused working parameters now have
+a separate comparison. The periodic AMBER carrier retains its original encoding.
+
 ### Local model evidence
 
 On `3685b7072`, changing one particle mass by 1 Da in a prepared System
@@ -1379,7 +1420,9 @@ producer at the OpenMM boundary first, then expose its operations there.
    hashes exact System XML. [Atom maps](../molsysmt/_private/atom_maps.py)
    use the v1 source size and ordered reverse indices with the original
    JSON spaces. [Prepared chemistry](../molsysmt/_private/mechanical_identity.py)
-   uses compact sorted JSON, including stored force-field columns.
+   uses compact sorted JSON. The AMBER carrier includes stored force-field
+   columns. Mapped XML identity version 2 excludes those columns and
+   compares working parameters separately.
    Both producers hash validated nm coordinates in Cartesian order as
    little-endian float64. Keep the dry carrier graph, file bytes, XML
    topology, complete immediate mapping and recipe specific to their

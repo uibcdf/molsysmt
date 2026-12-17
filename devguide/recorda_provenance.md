@@ -365,8 +365,16 @@ reopen both records.
 
 When `convert` builds an OpenMM model with a separate mechanics input,
 `mechanics_composition` records the ordered source forms, the constructor's
-carrier index and the origin of each request. Check the resulting forces
-and constraints separately. On conversion to a parameter dictionary,
+carrier index and the origin of each request. For complementary inputs,
+`control_providers` lists the input positions carrying each supported
+setting in caller order, even when an explicit argument supersedes them.
+The final index supplies the stored value. Ordinary minimization and
+recipe inspection keep this evidence under their own capture boundaries.
+The usual selection limit applies. For a collection receiving coordinates,
+`coordinate_update.target_index` identifies the item and `stored_mechanics`
+describes that item when native. A single target has a null index.
+Check the [observed forces and constraints](../tests/basic/convert/mult_to_one/test_composed_openmm_settings.py)
+separately. On conversion to a parameter dictionary,
 inspect `mechanics_projection.omitted_reports` on the conversion path
 for discarded assignment evidence. The same conversion leg records
 `format_version`, the retained `n_parameter_sets` and

@@ -1875,6 +1875,20 @@ check both directions, including stale evidence and malformed inputs.
 
 Check all supplied atom counts before subsetting. Standalone parameter
 vectors use positional gathers in caller order, including repeats.
+The [system assessment](../molsysmt/_private/molecular_system_validation.py)
+counts native mechanics rows, flat vectors and typed dictionary headers.
+A settings-only input contributes no axis. A particle table contributes
+the length of its atom map. The first write on a separate mechanical
+provider can use the shared atom count. A subset initializes the remaining
+positions as missing. No identifier matching is inferred. Attach data
+on the known original axis before permuting the combined system.
+
+For a composite with a chemical formal-charge provider, discovery,
+lookup and editing exclude mechanical formal-charge annotations. Query
+or edit a standalone annotation directly. The OpenMM constructor still
+rejects an unsupported mechanical override. See the
+[read and write controls](../tests/basic/test_mechanics_read_write.py).
+
 Selections through a MolSys use its inventory order and the parent's
 assignment projection. Require the parent to project named evidence.
 Converting to a flat MolecularMechanicsDict drops assignment reports. List those
