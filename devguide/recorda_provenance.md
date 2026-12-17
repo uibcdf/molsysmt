@@ -75,7 +75,7 @@ capture policy for inputs, outputs and profiles.
 | `build.add_missing_terminal_cappings` | `molecular_preparation` | Terminal request, selected source atoms, effective reconstruction, generated atoms, bond evidence, losses and measurement coverage. |
 | `build.load_structure_prediction` | `molecular_preparation` | Inspect `operation.operations[0]["outputs"]["structure_prediction"]` for the offline reader, schema, provider profile, manifest and sequence digests, external pin use, counts by status and up to 16 reason counts. The journal describes the read. Prior execution details are declarations in the manifest. |
 | `build.apply_hydrogen_addition` | `molecular_preparation` | Verified source and placement digests, pH and placement policy, bounded source parent selection, attached and skipped counts, coordinate origin, attached coordinate digest, observation coverage and losses. Both complete maps belong to the output history and scientific report. |
-| `build.add_missing_hydrogens` | `molecular_preparation` | OpenMM pH, version, number of added atoms and effective placement policy. Preservation records the engine, policy and measurement coverage. The native report carries hydrogen indices, parent atom maps and selected variants. |
+| `build.add_missing_hydrogens` | `molecular_preparation` | Native pH `hydrogen_placement` reports the policy, added atoms, planar amide H count and unexpected H atoms retained. OpenMM records pH, version, number of added atoms and effective placement policy. Preservation records the engine, policy and measurement coverage. The native report carries hydrogen indices, parent atom maps and selected variants. |
 
 The [preparation coverage assessment](development_plan_0_24_0.md#preparation-coverage)
 tracks the next proposed boundaries. The
@@ -241,11 +241,14 @@ before any requested output conversion. The builder does no minimization.
 
 The native route records counts by template source and the bundled
 template identity when used. Inspect `junction_counts` for the actual
-`planar_amide`, `proline` and `steric_search` placements. Unlinked
-neighboring groups are counted separately. The minimum heavy-atom distance
-excludes directly bonded pairs, uses nm and is null without an eligible
-pair. It cannot assess hydrogen placement. Keep the full structure for
-inspection. The LEaP route records the requested ff14SB recipe, mbondi2
+`planar_amide` and `steric_search` placements. Template proline now uses
+the same planar rule. Older records identify the former ring search as
+`proline`. Unlinked neighboring groups are counted separately.
+Compare `minimum_nonbonded_heavy_distance_nm` with
+`minimum_nonbonded_distance_nm`, which includes hydrogens. Both exclude
+direct bonds and return null without an eligible pair. The 0.12 nm
+warning threshold detects very short contacts. Keep the full structure
+for an atom-specific steric assessment. The LEaP route records the requested ff14SB recipe, mbondi2
 radii and engine warning count. Keep the external installation identity
 separately for exact replay. The [receipt tests](../tests/build/build_peptide/test_amide_geometry.py)
 reopen both records and compare each digest with the returned native model.
@@ -257,7 +260,12 @@ For a native repair, inspect `terminal_selection`, `terminal_request` and
 `terminal_completion`. The last output includes the number and evidence of
 introduced bonds, coverage, dropped attributes and unassessed count when an
 exact reconstruction report exists. An empty selection may return a copy
-without running the engine. External completion has no exact atom map.
+without running the engine. For explicit cap placement, inspect
+`terminal_caps` for the number of structures and trans links and
+`placement_counts` for the N-bound hydrogen, ring carbon, extended
+phi or carbonyl oxygen rules. Each cap step in the reconstruction
+report records its group and anchor indices on that step's input axis.
+External completion has no exact atom map.
 The [reconstruction report](BUILD_ECOSYSTEM.md#buildadd_missing_terminal_cappings)
 and preparation history retain the detailed native evidence.
 

@@ -35,7 +35,9 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-Start with [the ParmEd comparison](development_plan_0_24_0.md#comparing-ff14sb-with-parmed),
+Start with [peptide planes in construction and repair](development_plan_0_24_0.md#building-and-repairing-peptide-planes),
+[the direct AMBER reader](development_plan_0_24_0.md#reading-amberparm-parameters-directly),
+[the ParmEd comparison](development_plan_0_24_0.md#comparing-ff14sb-with-parmed),
 [peptide construction](development_plan_0_24_0.md#placing-the-amide-nitrogen),
 [the original water atoms](development_plan_0_24_0.md#keeping-the-original-water-atoms),
 [virtual site transfer](development_plan_0_24_0.md#transferring-mapped-virtual-sites),

@@ -10,6 +10,8 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 ## Resume on 16 December 2026
 
 For the latest local evidence and next adapter experiment, see
+[peptide planes in construction and repair](#building-and-repairing-peptide-planes),
+[the direct AMBER reader](#reading-amberparm-parameters-directly),
 [the ParmEd comparison](#comparing-ff14sb-with-parmed),
 [the amide placement correction](#placing-the-amide-nitrogen),
 [the six original water atoms](#keeping-the-original-water-atoms),
@@ -23,7 +25,7 @@ and [earlier development regression](#repeating-the-mechanics-regression)
 with their original revisions.
 
 Continue on Forgejo `MolI/molsysmt` from `main`. The latest product
-revision at this handoff is [`f27ea27cb`](https://git.uibcdf.org/MolI/molsysmt/src/commit/f27ea27cbead26621d08f7b658bdc4fcec71b660).
+revision at this handoff is [`05d119d6e`](https://git.uibcdf.org/MolI/molsysmt/src/commit/05d119d6e6913b5cbe62d2f0a0fe7c84d28be660).
 The isolated replay below remains pinned to `a3bbbc188`.
 The published source tag `0.24.0` points to `600e76ad4`. The December 5
 pause below describes an earlier baseline. No new release, package build
@@ -479,12 +481,13 @@ validation or the deferred platform matrix.
    new code. The [single-state transfer](#keeping-the-original-water-atoms)
    now covers six original atoms and eight or ten particles. The
    [ParmEd control](#comparing-ff14sb-with-parmed) qualifies the first
-   ff14SB example. Next, read effective parameters directly from a
-   fully parameterized ParmEd AmberParm for this profile. Preserve
-   proper and improper labels, term multiplicities and the complete
-   exception inventory, including zero-amplitude carrier rows. Test
-   missing parameters, unsupported terms and pair overrides before
-   exposing a general conversion. Keep current user imports available.
+   ff14SB example. The [private reader](#reading-amberparm-parameters-directly)
+   now obtains those effective parameters without an energy engine.
+   Next, verify the binding between an imported particle table and a
+   specific native atom inventory and chemical state. Exercise changed
+   order, repeated labels, stale source data and more independent files.
+   Check losses and Recorda evidence at the owning public boundary
+   before exposing a conversion. Keep current user imports available.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -980,6 +983,120 @@ checks the O–H and H–H targets even for groups named `WAT`. The
 [site transfer checks](#transferring-mapped-virtual-sites) now exercise
 the public bridge on single waters and interacting pairs.
 
+### Building and repairing peptide planes
+
+**Observed on 16 December 2026.** After `46de983b8` the ordinary template
+builder was correct for AceAlaNme, but three other paths made their
+own choices about the same plane. In particular, an angle around the
+N–CA or CA–C bond cannot determine the omega dihedral about C–N.
+
+- ACE used the first backbone C even with an observed N–H. NME used
+  the last backbone N, ignored the carbonyl O and put its methyl on
+  the CA side. Hydrogen placement on NME used tetrahedral geometry.
+- Native hydrogen repair collected the preceding carbon but counted
+  only intra-group heavy neighbors when choosing the geometry. Both
+  caps and ordinary groups now use the same parent loop and include the
+  inter-group bond. Removing and rebuilding H in ACE–ALA–GLY–NME changed
+  the three C–N–H angles from the old repair's 106.56° to 119.57°.
+- The proline builder could rotate a whole ring out of the peptide
+  plane to increase heavy-atom separation. The starting omega of AP
+  was 139.25° and that of PP was 145.57°. Both are now 180°, matching
+  independent LEaP construction to 0.001°. Rigid alignment of CA and
+  CD around N preserves the complete template ring. No orientation
+  search is needed for this case.
+
+The [native placement rules](BUILD_ECOSYSTEM.md#buildadd_missing_terminal_cappings)
+now use the external bisector for the missing direction of a trigonal
+center. The new methyl lies across the peptide link from CA. A missing
+N-bound H leaves one free orientation. Record the extended phi assumption.
+Reject incompatible terminal atoms and undefined planes. Existing
+coordinates remain fixed. Inspect the [Recorda evidence](recorda_provenance.md#checking-terminal-completion)
+and screen for contacts with the environment. The builder assumes trans
+for **new** links and does not convert an observed cis peptide to trans.
+
+**Withheld positions.** Take groups 1 through 34 inclusive of the
+bundled `1vii.pdb`. Attach both caps using the [public example](../docs/content/user/cookbook/applying_chemical_templates.md#retaining-reconstruction-evidence).
+Measure the resulting junctions without minimization.
+
+| Quantity | At `46de983b8` | After the correction |
+| --- | ---: | ---: |
+| ACE C–N–H (degrees) | 53.82 | 120.22 |
+| O–C–N of the NME link (degrees) | 18.06 | 119.51 |
+| NME C–N–H (degrees) | 106.78 | 120.00 |
+| NME omega (degrees) | 0 | 180 |
+| Carbonyl O to NME N (nm) | 0.04151 | 0.22005 |
+
+[The regression](../tests/build/add_missing_terminal_cappings/test_cap_geometry.py)
+keeps the 556 original atoms in both structures, rotates and translates
+the second one and checks every generated position. ACE C and NME N
+are within 0.00343 and 0.00484 nm of the withheld C and N. Repeating
+on the 30 overlapping five-group fragments starting at indices 1 to 30
+gave median errors 0.00305 and 0.00545 nm and maxima 0.00482 and
+0.00932 nm. These are local controls on one protein. The
+[missing-template limitation](#placing-the-amide-nitrogen) remains.
+
+**Side chains.** Orienting the rings exposed a 0.0924 nm contact
+between VAL HG23 and PRO HD2 in ACE–ALA–VAL–PRO–NME. A heavy-atom
+minimum of 0.2214 nm hid it. Among orientations with equal heavy-atom
+clearance, the native search now uses all pairs across the rotating
+bond, excluding direct bonds. Stop resolving a tie once the closest
+such pair reaches 0.12 nm. Measuring only across this cut allows
+independent contacts to improve even when another pair is just as
+close elsewhere, as in GRKFRRKFKK. The peptide plane stays fixed.
+
+With the same planar placement, switching from heavy-only scoring to
+this tie rule raised the first example's minimum to 0.1545 nm and
+the second's from 0.0768 to 0.1289 nm. In the [40 ten-residue sequences](../tests/build/build_peptide/test_build_peptide_molsysmt_MolSys.py)
+from seed 20260216, 28 had a pair below 0.12 nm before the tie rule
+and none did afterwards. The smallest heavy-atom distance increased
+from 0.167 to 0.202 nm. This coarse screen does not replace a steric
+assessment, parameter validation or minimization.
+
+The change also altered the starting conformations of two side-chain
+tests. Keep the [conflicting valine](../tests/build/add_missing_heavy_atoms/test_add_missing_heavy_atoms_parity.py)
+at a specified N–CA–CB–CG1 torsion of 60° and the [partial proline](../tests/build/add_missing_heavy_atoms/test_side_chain_rotamers.py)
+at a preceding C–N–CA–CB torsion of 142.5° after removing CG and CD.
+The first still rejects the inconsistent fit and the second still
+rejects the exo candidate before choosing endo. The new starting
+proline with the same two missing atoms accepts the exo candidate.
+
+Four mutation checks had depended on the old starting phi of AceValNme.
+[Use a fixed phi](../tests/build/mutate/test_mutation_report.py)
+of −65° to exercise successful ring closure. At −180° with a fixed
+backbone the mutation correctly reports incomplete reconstruction
+and leaves CB, CG and CD missing. The [worked mutation](../docs/content/user/tools/build/mutate.ipynb)
+now sets the angle on the synthetic input.
+
+**Local checks at `05d119d6e`.** Repeat the construction selection with
+the development tools and [LEaP setup](#comparing-ff14sb-with-parmed).
+Run from Bash in a fresh temporary workspace as for the [mechanics
+regression](#repeating-the-mechanics-regression).
+
+```bash
+python -B -m pytest --receptor=llm --tb=short --doctest-modules \
+    -m "peptide_parity or (not network and not heavy)" \
+    tests/build/mutate tests/documentation/test_mutation_examples.py \
+    tests/build/add_missing_terminal_cappings/test_{cap_geometry,add_missing_terminal_cappings}.py \
+    tests/build/build_peptide tests/build/test_native_placers.py \
+    tests/build/add_missing_hydrogens/test_add_missing_hydrogens_engine_MolSysMT.py \
+    tests/build/add_missing_heavy_atoms/test_{side_chain_rotamers,add_missing_heavy_atoms_parity}.py \
+    tests/third_party/openmm/test_particle_transfer.py tests/scientific_truth/external/ambertools \
+    molsysmt/build/{add_missing_hydrogens,build_peptide,add_missing_terminal_cappings}.py \
+    tests/documentation/test_peptide_synthesis_course.py devtools/tests/test_static_view_transparency.py
+```
+
+The selection passed 538 tests with 117 warnings, including discarded
+attributes, unresolved groups and short contacts in other inputs.
+Review models built before `be43509b5` and reconstruct affected ends
+from the source. Loading a system leaves observed coordinates alone.
+The [four regenerated scenes](notebook_compilation_and_visualization.md)
+include the capped course peptide. A separate 279-test selection passed
+with 77 warnings after restoring `return_recorda` on the MolSysViewer
+[peptide](../tests/molsysviewer_molsysmt/test_build_sequence_tools.py)
+and [solvent](../tests/molsysviewer_molsysmt/test_solvation_tools.py)
+methods in `9a6b97194`. The checks reopen both native operations and
+verify that the original scene is unchanged.
+
 ### Placing the amide nitrogen
 
 **Observed on 16 December 2026.** Comparing the same three AceAlaNme
@@ -1000,8 +1117,9 @@ template N with two neighbors including H, align the external bisector
 of the two unit directions toward the preceding C. Align their difference
 in the carbonyl plane, with the carbon substituent on the O side. The
 two right-handed frames define a proper rotation of the complete group.
-Keep this plane fixed during clash relief. Proline retains its ring
-search. An absent template does not qualify for this rule.
+Keep this plane fixed during clash relief. At this checkpoint proline
+retained the ring search, now [superseded](#building-and-repairing-peptide-planes).
+An absent template does not qualify for this rule.
 
 The [geometry and journal tests](../tests/build/build_peptide/test_amide_geometry.py)
 exercise ordinary, capped and proline-containing sequences and inspect
@@ -1014,6 +1132,57 @@ nonbonded heavy-atom distance changed from 0.155 to 0.167 nm. This
 sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
+
+### Reading AmberParm parameters directly
+
+**Observed on 16 December 2026.** The private [ParmEd reader](../molsysmt/form/parmed_Structure/_amber_parameters.py)
+reads a populated, nonperiodic AmberParm in provider order. It returns
+a detached particle table for an unconstrained additive potential with
+one massive particle per atom. It does not assign a force field, create
+an OpenMM System or bind parameters to a MolSys. The existing public
+conversion and charge import retain their own contracts.
+
+The [term checks](../tests/form/parmed_Structure/test_amber_parameters.py)
+compare inventory counts, inspect assigned values and check one-based
+exclusions against the bond graph and individual 1–4 carriers. Missing
+assignments, pair overrides, additional exclusions, 12–6–4 coefficients
+and unsupported terms are rejected. Keep the AMBER harmonic factor of
+two and all 67 ordered torsions for the [ff14SB control](#comparing-ff14sb-with-parmed).
+The stored charge sum is about −5.49e−10 e. The 1e−9 e tolerance in
+this example applies only to its total. Each transported charge must
+equal the corresponding ParmEd value exactly.
+
+The [transport comparison](../tests/third_party/openmm/test_particle_transfer.py)
+explicitly reorders a carrier, saves a set on it, reopens H5MSM and
+passes through the typed dictionary before measuring the potential on
+three poses. Direct evaluation of the table before storage against
+ParmEd's own System gave maximum absolute differences of 1.99e−13 kJ/mol
+and 1.03e−12 kJ/(mol nm). Both evaluations used OpenMM Reference.
+
+A separate local check compared these constructions on seven ff14SB
+sequences with ACE and NME around A, V, P, AG, AP, PP and AVP. For each
+sequence use coordinates from LEaP, native construction and native
+attachment to the uncapped peptide. Match group index and atom name,
+mapping ACE HH31 through HH33 to H1 through H3 for this comparison only.
+Across the 21 poses, energy differences were below 6.26e−13 kJ/mol and
+Cartesian force differences below 2.19e−11 kJ/(mol nm). Even the LEaP
+AVP pose had a VAL HG23 to PRO HD2 distance of 0.0576 nm. Check
+geometry independently of agreement between potentials.
+
+Use the [same local environment](#comparing-ff14sb-with-parmed) with
+`tleap` on PATH. This subset includes the transport comparison.
+
+```bash
+python -m pytest --receptor=llm --tb=short \
+    tests/form/parmed_Structure/test_amber_parameters.py \
+    tests/third_party/openmm/test_particle_transfer.py
+```
+
+The wider selection at `05d119d6e` passed 414 tests including ParmEd,
+native particle tables, H5MSM, AMBER model import and transfer.
+There were 90 OBC2 warnings and seven unused-parameter warnings.
+These local selections overlap. Full documentation builds, installed
+qualification and remote CI remain pending.
 
 ### Comparing ff14SB with ParmEd
 
@@ -1063,8 +1232,8 @@ to angular inputs. Thus a 180° phase becomes 3.141594 radians.
 The test also accounts for E16.8 storage of torsion amplitudes in
 kcal/mol. Repeating the measurement on a diagnostic copy with only
 angle targets and phases at LEaP precision reduced the maximum energy
-difference to 6.77e-7 kJ/mol. Keep the actual stored values in a
-future reader. Never apply the diagnostic rounding to production data.
+difference to 6.77e-7 kJ/mol. The [direct reader](#reading-amberparm-parameters-directly)
+keeps actual values. Never apply the diagnostic rounding to production data.
 
 Comparing XML with its own native round trip gave maximum differences
 of 7.11e-15 kJ/mol and 3.42e-13 kJ/(mol nm), both unconstrained and with

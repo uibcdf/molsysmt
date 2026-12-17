@@ -370,6 +370,15 @@ Key helpers in `build/_native_placers.py`:
   Both ACE and NME are placed **with all H atoms** (HH31/HH32/HH33 for ACE;
   H, H1/H2/H3 for NME), so a separate `add_missing_hydrogens` call is not
   needed for the capping groups themselves.
+  The [terminal controls](../tests/build/add_missing_terminal_cappings/test_cap_geometry.py)
+  compare withheld junction atoms in 1VII and check rigid rotations. At a
+  terminal N, use the external bisector of N–CA and N–H or proline N–CD.
+  Without H on an ordinary terminus use an extended phi and C–N–CA of
+  121°. At the terminal carbonyl use the bisector opposite CA and O.
+  Place the new center at 0.133 nm and its substituents at 120° in the
+  same plane with the methyl trans to CA. Use the plane to set methyl
+  azimuth. Reject degenerate anchors and a conflicting OXT or excess
+  N substituents. Do not silently delete observed atoms.
 
 The native placer assigns `bond_type="covalent"` and `evidence="inferred"`
 only to new parent links, cap-template bonds and peptide links. ChemicalStates
@@ -399,6 +408,16 @@ See [OpenMM lineage](../tests/build/add_missing_hydrogens/test_openmm_lineage.py
 residue via `get_expected_hydrogens(pH=pH, ...)`, identifies missing ones by
 set difference, and places them using geometric rules (bond lengths and angles
 from CHARMM/AMBER conventions).
+
+A single parent loop handles native amino-acid and cap templates.
+For backbone and NME nitrogens the heavy neighbors include the carbon
+across the stored peptide link. Use both directions to place the amide
+H in the plane. A free amine uses the terminal inventory. The shared
+[graph rule](../molsysmt/chemical_states/_peptide_termini.py) excludes
+dative bonds and accepts legacy untyped links. Native addition reuses
+the existing protonation assessment and leaves source components alone.
+The [tests](../tests/build/add_missing_hydrogens/test_add_missing_hydrogens_engine_MolSysMT.py)
+check the C–N–H geometry after removing all H atoms.
 
 pH model applied by `get_expected_hydrogens`:
 - **ASP**: deprotonated (no HD2) at pH ≥ 4.4

@@ -349,7 +349,12 @@ On 16 December the [peptide geometry correction](development_plan_0_24_0.md#plac
 required nine scene updates. The KLVFF course scene, Add, Merge,
 Append structures, Concatenate structures, both Build peptide scenes,
 Quickstart 2 and the dialanine Monte Carlo input now use the shared
-runtime. The 25 November counts above are historical. This partial
+runtime. The [follow-up](development_plan_0_24_0.md#building-and-repairing-peptide-planes)
+regenerated Add and Merge for AceProNme, Build peptide 2 for
+post-construction capping and the KLVFF course scene for side-chain
+contacts. All four rendered in headless Chrome. The [course check](../tests/documentation/test_peptide_synthesis_course.py)
+compares the 109 positions with the scientific cells under two unit policies.
+The 25 November counts above are historical. This partial
 update leaves the coordinated qualification under #631 open.
 
 Regenerate both asset routes once [MolSysViewer #353](https://git.uibcdf.org/MolI/molsysviewer/issues/353)
