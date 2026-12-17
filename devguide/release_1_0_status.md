@@ -107,9 +107,13 @@ binding after H5MSM readback.
 The [AceAlaNme transfer](development_plan_0_24_0.md#transferring-the-acealanme-potential)
 now covers the complete NoCutoff potential with and without HBonds.
 [Distance checks](development_plan_0_24_0.md#transferring-distance-constraints)
-also cover rigid TIP3P. Virtual sites remain outside the explicit transfer
-route. A complete engine-independent force model and the OpenMM ownership
-review remain open under #762.
+also cover rigid TIP3P. The [water pair controls](development_plan_0_24_0.md#transferring-mapped-virtual-sites)
+cover mapped TIP4P-Ew and TIP5P sites. Earlier private evaluations of
+energies and forces could use stale site coordinates after a parent edit.
+Recheck such results with sites recomputed. Live queries continue to
+read the caller's current state. Unmapped extra particles, a complete
+engine-independent force model and the OpenMM ownership review remain
+open under #762.
 
 The [OpenMM trajectory reporter](h5msm_format.md#incremental-openmm-trajectories)
 now writes H5MSM 1.0 and includes actual system temperatures when requested.

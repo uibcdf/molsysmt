@@ -1960,7 +1960,7 @@ persistence checks as for a user-supplied table.
 table and an explicit nonbonded method. It accepts one particle per atom,
 direct NoCutoff interactions, Lorentz-Berthelot mixing, complete exceptions,
 harmonic bonds and angles, periodic torsions, explicit distance constraints
-and an empty virtual site list. Each bonded row uses nonperiodic distance
+and mapped virtual sites. Each bonded row uses nonperiodic distance
 vectors. Missing families cannot establish zero coverage. A verified
 absence in the original System produces an empty table.
 
@@ -1973,14 +1973,52 @@ also reject mixed fixed/mobile pairs before OpenMM construction. A pair
 of fixed particles contributes zero independent mobile constraints.
 See the [constrained controls](development_plan_0_24_0.md#transferring-distance-constraints).
 
-Inspect all force objects before reading the first table. Require exactly
-one NonbondedForce, at most one object per supported bonded family, group
-zero, no parameter offsets or global settings, no switch and no other forces.
-Use `remove_cm_motion=False` when constructing the source. The native data
-carry physical rows and their order within a family. OpenMM carries no
-proper/improper labels. Keep the original model for names, cross-family
-force order, execution settings and any unused box. For measured accuracy
-see the [complete model control](development_plan_0_24_0.md#transferring-the-acealanme-potential).
+Read each [site definition](../molsysmt/third_party/openmm/_virtual_sites.py)
+in particle order and group rows by kind and parent count in order of
+first appearance. Recreate rules from the declared particle indices.
+Preserve parent order, the signs of cross weights in inverse nm and local
+positions in nm. Support weighted averages, out-of-plane terms and local
+frames. Reject symmetry sites and unmapped particles. Distinguish the
+prepared atom axis, which includes the elementless sites, from the
+original inventory before preparation.
+
+Inspect every Force before declaring complete coverage. Require group
+zero, one standard NonbondedForce, at most one object per supported bonded
+family, no offsets, no globals and no switching. Empty CustomTorsionForce
+and CMAPTorsionForce objects may carry unused definitions. Record their
+counts and reject any active terms. Allow one separate XML Lennard-Jones
+force only under the [coefficient checks](#tabulated-lennard-jones-interactions).
+Reject all other forces. Use `remove_cm_motion=False` when constructing
+the source. The native tables retain the order of terms within each
+family. OpenMM carries no proper/improper labels. Keep the original model
+for names, cross-family force order, execution settings and any unused box.
+For measured accuracy see the [complete model control](development_plan_0_24_0.md#transferring-the-acealanme-potential).
+
+#### Tabulated Lennard-Jones interactions
+
+The [OpenMM reader](../molsysmt/third_party/openmm/_lj_tables.py)
+accepts the XML generator's direct NoCutoff expression
+`acoef(type1,type2)/r^12 - bcoef(type1,type2)/r^6`. Require zero standard
+particle well depths and identical custom exclusions and standard
+exception pairs. Retain the exception parameters. Reject a second
+ordinary contribution, interaction groups, computed values, long-range
+corrections and unsupported expressions. Require one integer type per
+particle and finite symmetric discrete square tables on the same axis.
+AMBER inheritance shares these table checks but its separate expression
+squares the stored repulsive coefficient.
+
+For positive diagonal coefficients recover σ⁶ = A/B and ε = B/(4σ⁶).
+For two zero coefficients set ε to zero and retain the standard σ as an
+inactive value. Other diagonal cases are invalid. The
+[mechanics helper](../molsysmt/molecular_mechanics/_pair_parameters.py)
+recomputes both tables by Lorentz-Berthelot mixing over all type pairs.
+Allow 64 times float64 machine epsilon in relative error and zero absolute
+error. A nonzero override on a zero pair always fails. The
+[negative controls](../tests/third_party/openmm/test_tabulated_lj.py)
+cover incompatible cross terms, exclusions and force settings.
+Reconstruction combines the two contributions in one NonbondedForce.
+Compare total potential and forces across this change. Comparing the
+standard force in isolation would change the physical scope.
 
 ### Ordered mechanical terms
 

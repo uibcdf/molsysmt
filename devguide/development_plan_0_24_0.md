@@ -10,6 +10,7 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 ## Resume on 16 December 2026
 
 For the latest local evidence and next adapter experiment, see
+[the water pair controls](#transferring-mapped-virtual-sites),
 [the constrained model](#transferring-distance-constraints),
 [the AceAlaNme potential transfer](#transferring-the-acealanme-potential),
 [OpenMM trajectory output](#writing-openmm-trajectories),
@@ -19,7 +20,7 @@ and [earlier development regression](#repeating-the-mechanics-regression)
 with their original revisions.
 
 Continue on Forgejo `MolI/molsysmt` from `main`. The latest product
-revision at this handoff is [`cf17797e3`](https://git.uibcdf.org/MolI/molsysmt/src/commit/cf17797e3caeb9e9943eb1bdeb7babcc7f08c39a).
+revision at this handoff is [`4095345b1`](https://git.uibcdf.org/MolI/molsysmt/src/commit/4095345b1e4eb49a10e6644a914c81b529782a4d).
 The isolated replay below remains pinned to `a3bbbc188`.
 The published source tag `0.24.0` points to `600e76ad4`. The December 5
 pause below describes an earlier baseline. No new release, package build
@@ -472,12 +473,14 @@ validation or the deferred platform matrix.
    The [one-iteration provider controls](#bounded-solvent-relaxation)
    now pass on both. Keep consumer protocol decisions with BindingMT.
    Use the [mapped AMBER bridge](#mapped-amber-operations-in-openmm) for
-   new code. After [HBonds and rigid TIP3P](#transferring-distance-constraints),
-   extend the explicit transfer to mapped virtual sites. Start with the
-   existing TIP4P-Ew and TIP5P fixtures. Check ordered parents, construction
-   weights and local coordinates, positions, forces on parents and agreement
-   after native storage. Use an interacting system to exercise site charges.
-   Keep unsupported forces explicit and the current imports available.
+   new code. After [HBonds and rigid TIP3P](#transferring-distance-constraints)
+   and [mapped virtual sites](#transferring-mapped-virtual-sites), test the
+   same water pairs with six original atoms and eight or ten particles.
+   Use the explicit preparation map and distinguish constructed sites
+   from unmapped independent particles. Check state binding, charge,
+   coordinate gathering and parent force projection before relaxing the
+   bijection in the OpenMM bridge. Keep unsupported forces explicit and
+   the current imports available.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -969,9 +972,9 @@ The [geometry controls](../tests/native/test_particle_geometry.py) check
 distance constraints and ordered site definitions in the `@4` payload.
 The [water controls](../tests/third_party/openmm/test_rigid_water.py)
 exercise real TIP3P, TIP4P-Ew and TIP5P templates. Explicit rigid water
-checks the O–H and H–H targets even for groups named `WAT`. The site
-controls reconstruct selected terms explicitly. They give a reference
-for qualifying the future OpenMM adapters.
+checks the O–H and H–H targets even for groups named `WAT`. The
+[site transfer checks](#transferring-mapped-virtual-sites) now exercise
+the public bridge on single waters and interacting pairs.
 
 ### Transferring the AceAlaNme potential
 
@@ -1081,6 +1084,80 @@ one came from a legacy H5MSM 0.4 input. Both the
 and the [cookbook example](../docs/content/user/cookbook/delivering_coordinates.md#reusing-a-potential-after-saving-the-peptide)
 ran successfully. The test selections overlap. Installed packages and the
 deferred platform matrix remain unqualified.
+
+### Transferring mapped virtual sites
+
+The [transfer controls](../tests/third_party/openmm/test_particle_transfer.py)
+prepare two waters per model with `build.add_missing_virtual_sites`.
+Both start from the first six atoms of the 1 nm water box. Interleave
+the two groups on the prepared axis, then build with `rigid_water=True`,
+`constraints="none"`, `remove_cm_motion=False` and NoCutoff. The complete
+atom map includes the elementless entries. Keep the original System as
+the reference. Save the native table against the chemical state, clear
+the working table and recover the saved one through H5MSM 1.0 and
+`MolecularMechanicsDict` 1.0. Build a fresh System from those values.
+
+Each dimer has four chemical bonds, six distance constraints and twelve
+degrees of freedom. AMBER14/TIP4P-Ew has eight particles, two weighted
+sites at −1.04844 e and twelve exceptions. CHARMM36/TIP5P has ten particles,
+four local frame sites at −0.241 e and twenty exceptions. The
+[XML coefficients](forms_and_conversions.md#tabulated-lennard-jones-interactions)
+recover the TIP5P oxygen σ of 0.3119570951440212 nm and ε of 0.66944 kJ/mol.
+Retain the standard force's inactive σ for H and the sites. The original
+System carries its Lennard-Jones contribution separately. Rebuilding
+changes the force layout and the scope of standard-force-only queries.
+
+**Observed on OpenMM 8.6.1 Reference.** Set the site rows to zero, project
+the rigid triangles at relative tolerance 1e-10 and compare positions.
+Both reconstructions reproduced the projected positions exactly. Translate
+the second water by (0.12, 0.05, −0.14) nm to make a second pose. Reset
+site rows before each measurement. Recompute them after every parent
+displacement, without projecting the perturbed distances. The two O–O
+distances were approximately 0.51090834 and 0.32079618 nm.
+
+| Model | Reference energies in kJ/mol | Largest energy error in kJ/mol | Largest force error in kJ/(mol nm) | Largest parent force error against central differences in kJ/(mol nm) |
+| --- | --- | ---: | ---: | ---: |
+| TIP4P-Ew | −1.7243121385, −6.3467282175 | 0 | 0 | 7.04e-8 |
+| TIP5P | −1.7087629059, −6.5207415481 | 8.88e-15 | 5.68e-14 | 5.73e-8 |
+
+Central differences use ±1e-6 nm on each of the 18 parent components
+per pose. Every site carried a nonzero force. The six parent forces
+alone summed to zero within 5.69e-14 kJ/(mol nm) per component.
+The [single water probe](../tests/third_party/openmm/test_rigid_water.py)
+also isolates the force on the sites with a known external potential.
+These checks exercise geometry and parameter transfer. They do not
+qualify water thermodynamics, dynamics or other platforms.
+
+**Position edits.** Before `a1b6e00a5`, private energy and force evaluations
+could reuse stale site positions. The [analytic control](../tests/molecular_mechanics/test_virtual_site_evaluation.py)
+uses weights 0.25 and 0.75 on parents at x = 0.1 and 0.5 nm. The site
+belongs at 0.4 nm. With a supplied value of 0.9 nm and U = 50 x² in
+kJ/mol for x in nm, the previous calculation returned 40.5 kJ/mol.
+Recomputing the site gives 8 kJ/mol and parent forces of −10 and −30
+kJ/(mol nm). The original coordinates and the off-target parent distance
+stay unchanged. A live Context retains the original 40.5 kJ/mol until
+its owner refreshes the site. See the [policy and digests](recorda_provenance.md)
+and the [worked example](../docs/content/user/cookbook/delivering_coordinates.md#evaluating-a-water-pair-with-virtual-sites).
+
+```bash
+python -m pytest --receptor=llm --tb=short --doctest-modules \
+    tests/third_party/openmm/test_particle_transfer.py \
+    molsysmt/third_party/openmm/get_particle_parameters.py \
+    molsysmt/third_party/openmm/build_system_from_particle_parameters.py \
+    tests/third_party/openmm/test_rigid_water.py \
+    tests/molecular_mechanics/test_import_amber_model.py \
+    tests/third_party/openmm/test_tabulated_lj.py \
+    tests/molecular_mechanics/test_virtual_site_evaluation.py
+```
+
+The focused command passed 105 tests at `4095345b1`. An overlapping wider
+selection passed 1,717 tests on Linux with Python 3.14.10 and OpenMM 8.6.1. It
+included OpenMM adapters, native mechanics, H5MSM, typed dictionaries,
+argument validation, energy, force, minimization, site preparation and
+Recorda checks. Of 179 warnings, 90 concerned OBC2 parameters in AMBER
+tests, 88 disclosed unused assignments and one reported H5MSM 0.4 input.
+The two peptide examples and the water example ran locally. Installed
+packages and the deferred platform matrix remain unqualified.
 
 ### Writing OpenMM trajectories
 

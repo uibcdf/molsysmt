@@ -310,6 +310,12 @@ also includes the OpenMM version, nonbonded method, particle count, term
 counts and torsion kind counts. `n_distance_constraints` counts actual
 System rows, including any rigid-water targets. The particle digest binds
 the ordered pairs and target distances independently of harmonic terms.
+Check `n_virtual_sites` and `virtual_site_kind_counts` across both operations.
+The digest also binds site indices, ordered parents and construction rules.
+For XML input with a separate 12–6 force, `tabulated_lj` records `n_types`,
+`n_inactive_types` and the inactive σ source. `empty_torsion_forces`
+counts omitted zero-row force objects by class when present. Both are
+source observations. The rebuilt standard force has a different layout.
 The arrays stay outside the journal.
 With output capture enabled, refused profiles record a bounded reason
 under `rejection`. The [journal controls](../tests/third_party/openmm/test_particle_transfer.py)
@@ -540,6 +546,15 @@ compare the evidence with the live model and reopen each journal.
   [streaming adapter](../molsysmt/third_party/openmm/_potential_forces.py)
   hashes all submitted positions in nm and the periodic boxes in nm,
   in evaluation order across chunk boundaries. See the [H5MSM tests](../tests/molecular_mechanics/get_forces/test_native_contract.py).
+
+Check `virtual_site_policy` under `potential_energy`, `force_model` and
+`non_bonded_model`. A private evaluation uses `recompute`. An existing
+Context or Simulation uses `as_supplied`. The energy position digest
+covers the evaluated State. For streamed forces, `coordinates_nm_sha256`
+continues to cover the submitted positions. A model with virtual sites
+also records `evaluated_coordinates_nm_sha256` over the complete positions
+returned with the forces after recomputing sites. See the
+[repeated structure control](../tests/molecular_mechanics/test_virtual_site_evaluation.py).
 
 For total energy and force queries on an existing Context or Simulation,
 `system_sha256` identifies the XML exposed by `Context.getSystem()`.

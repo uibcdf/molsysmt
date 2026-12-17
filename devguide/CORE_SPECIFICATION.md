@@ -186,6 +186,13 @@ comparison at fixed positions cannot establish target equality. Check the
 ordered pairs, lengths and projected geometry separately. New Cartesian
 coordinates can then be supplied in particle order.
 
+A dependent site follows its ordered parents. Recompute sites when
+evaluating a fresh set of positions for energy or forces. Leave the
+parents at the supplied positions, even when a distance constraint is
+unsatisfied. A user-owned OpenMM Context or Simulation supplies its
+current state, including the current site positions. Reading that state
+must leave it unchanged. See the [evaluation controls](../tests/molecular_mechanics/test_virtual_site_evaluation.py).
+
 #### Mechanical evidence and edits
 
 Distinguish five questions when interpreting a model.
