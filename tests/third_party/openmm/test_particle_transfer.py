@@ -577,6 +577,182 @@ def test_complete_potential_in_atom_order_after_native_transport(
     assert mm.XmlSerializer.serialize(model["system"]) == original
 
 
+def _prmtop_precision(values):
+    """Apply the E16.8 representation in the units of the stored field."""
+    return np.array([float(f"{x:.8E}") for x in values])
+
+
+def _leap_radians(radians):
+    # This LEaP uses DEGTORAD=0.0174533 when reading ff14SB.
+    return _prmtop_precision(np.rad2deg(radians) * 0.0174533)
+
+
+def _check_ff14sb_bonded(parm, table, particles):
+    # A full reversal preserves the signed dihedral. Never sort an improper.
+    def key(axis):
+        axis = tuple(axis)
+        return min(axis, axis[::-1])
+
+    def indices(term, n):
+        return key(particles[getattr(term, f"atom{i}").idx] for i in range(1, n + 1))
+
+    def compare(family, reference, *columns):
+        actual = sorted(
+            (key(axis), *row)
+            for axis, *row in zip(
+                table[family]["particle_indices"], *columns, strict=True
+            )
+        )
+        expected = sorted(reference)
+        assert [item[0] for item in expected] == [item[0] for item in actual]
+        np.testing.assert_allclose(
+            [item[1:] for item in actual],
+            [item[1:] for item in expected],
+            atol=1e-10,
+            rtol=1e-14,
+        )
+
+    # AMBER harmonic constants multiply the full squared displacement.
+    bonds = table["harmonic_bonds"]
+    assert len(parm.bonds) == 21
+    compare(
+        "harmonic_bonds",
+        [(indices(b, 2), b.type.req / 10, 2 * 418.4 * b.type.k) for b in parm.bonds],
+        value(bonds["length"], to_unit="nm"),
+        value(bonds["force_constant"], to_unit="kJ/mol/nm**2"),
+    )
+    angles = table["harmonic_angles"]
+    assert len(parm.angles) == 36
+    compare(
+        "harmonic_angles",
+        [
+            (indices(a, 3), np.deg2rad(a.type.theteq), 2 * 4.184 * a.type.k)
+            for a in parm.angles
+        ],
+        _leap_radians(value(angles["angle"], to_unit="rad")),
+        value(angles["force_constant"], to_unit="kJ/mol/rad**2"),
+    )
+    torsions = table["periodic_torsions"]
+    active = [t for t in parm.dihedrals if t.type.phi_k != 0]
+    assert len(parm.dihedrals) == 67 and len(active) == 42
+    assert sum(t.improper for t in active) == 4
+    compare(
+        "periodic_torsions",
+        [
+            (indices(t, 4), t.type.per, np.deg2rad(t.type.phase), 4.184 * t.type.phi_k)
+            for t in active
+        ],
+        torsions["periodicity"],
+        _leap_radians(value(torsions["phase"], to_unit="rad")),
+        4.184 * _prmtop_precision(value(torsions["amplitude"], to_unit="kcal/mol")),
+    )
+
+
+def _check_ff14sb_pairs(parm, table, particles):
+    # Read the complete exclusion inventory from the one-based prmtop fields.
+    # Zero is a placeholder when an atom has no higher-index exclusion.
+    excluded = set()
+    entries = iter(parm.parm_data["EXCLUDED_ATOMS_LIST"])
+    for i, count in enumerate(parm.parm_data["NUMBER_EXCLUDED_ATOMS"]):
+        for _ in range(count):
+            j = next(entries)
+            if j:
+                excluded.add((i, j - 1))
+    assert not list(entries)
+    scaled = {}
+    for term in parm.dihedrals:
+        if not term.ignore_end:
+            pair = tuple(sorted((term.atom1.idx, term.atom4.idx)))
+            assert pair not in scaled
+            scaled[pair] = term.type
+    assert len(excluded) == 98 and len(scaled) == 41 and scaled.keys() <= excluded
+    assert sum(row.phi_k == 0 for row in scaled.values()) == 17
+
+    block = table["exceptions"]
+    rows = {tuple(sorted(pair)): i for i, pair in enumerate(block["particle_pairs"])}
+    assert len(rows) == len(excluded)
+    product_e2 = value(block["charge_product"], to_unit="elementary_charge**2")
+    sigma = value(block["sigma"], to_unit="nm")
+    epsilon = value(block["epsilon"], to_unit="kJ/mol")
+    for a, b in excluded:
+        i = rows[tuple(sorted((particles[a], particles[b])))]
+        if (a, b) not in scaled:
+            assert product_e2[i] == epsilon[i] == 0
+            continue
+        term = scaled[a, b]
+        assert (term.scee, term.scnb) == (1.2, 2.0)
+        first, second = parm.atoms[a], parm.atoms[b]
+        np.testing.assert_allclose(
+            [product_e2[i], sigma[i], epsilon[i]],
+            [
+                first.charge * second.charge / term.scee,
+                (first.sigma_14 + second.sigma_14) / 20,
+                4.184 * np.sqrt(first.epsilon_14 * second.epsilon_14) / term.scnb,
+            ],
+            atol=5e-9,
+            rtol=0,
+        )
+
+
+def test_ff14sb_against_independent_leap_and_parmed(prepared, leap_peptide, tmp_path):
+    """Compare two assignments on identical poses using the same Reference engine."""
+    parm = leap_peptide("ACE ALA NME")
+    source, model = prepared
+    table = _transport(source, read(source, model), tmp_path)
+    # Both correspondences are independent of the maps under test.
+    labels = [(a.residue.idx, a.name) for a in parm.atoms]
+    native = [
+        (int(a.group_index), a.atom_name) for a in source.topology.atoms.itertuples()
+    ]
+    exported = [(a.residue.index, a.name) for a in model["topology"].atoms()]
+    assert len(set(labels)) == len(labels) == len(native) == len(exported) == 22
+    atoms = np.array([native.index(key) for key in labels])
+    particles = np.array([exported.index(key) for key in labels])
+    assert not np.array_equal(atoms, particles)
+    np.testing.assert_array_equal(table["atom_to_particle"][atoms], particles)
+    # Charges and LJ coefficients pass through the finite precision prmtop columns.
+    for column, unit, factor in (
+        ("mass", "Da", 1),
+        ("charge", "elementary_charge", 1),
+        ("sigma", "nm", 0.1),
+        ("epsilon", "kJ/mol", 4.184),
+    ):
+        np.testing.assert_allclose(
+            value(table[column], to_unit=unit)[particles],
+            [factor * getattr(a, column) for a in parm.atoms],
+            atol=5e-9,
+            rtol=0,
+        )
+    _check_ff14sb_bonded(parm, table, particles)
+    _check_ff14sb_pairs(parm, table, particles)
+
+    poses = _poses(source)[:, atoms]
+    reference = parm.createSystem(
+        nonbondedMethod=app.NoCutoff,
+        constraints=None,
+        rigidWater=False,
+        removeCMMotion=False,
+    )
+    e, f, _ = _measure(reference, poses)
+    # Bound the raw discrepancy, then isolate the angular precision contribution
+    # on a detached diagnostic copy. Keep the actual model and charges intact.
+    rounded = deepcopy(table)
+    for family, column in (
+        ("harmonic_angles", "angle"),
+        ("periodic_torsions", "phase"),
+    ):
+        raw = value(table[family][column], to_unit="rad")
+        rounded[family][column] = puw.quantity(_leap_radians(raw), "rad")
+    for parameters, energy_atol, force_atol in (
+        (table, 5e-5, 5e-3),
+        (rounded, 1e-6, 3e-6),
+    ):
+        system = build(parameters, non_bonded_method="no cutoff")
+        observed, forces, _ = _measure(system, poses[:, np.argsort(particles)])
+        np.testing.assert_allclose(observed, e, rtol=0, atol=energy_atol)
+        np.testing.assert_allclose(forces[:, particles], f, rtol=0, atol=force_atol)
+
+
 def test_hbonds_moves_only_hydrogen_stretches_and_keeps_their_targets(prepared):
     source, model = prepared
     constrained = bridge.build_parameterized_system(
@@ -663,15 +839,31 @@ def test_mixed_mobile_and_fixed_endpoints_are_rejected(prepared):
 
 
 def test_compilation_uses_edited_values_and_no_source_system(prepared):
-    table = read(*prepared)
+    source, model = prepared
+    table = read(source, model)
     before = build(table, non_bonded_method="no cutoff")
-    positions = value(prepared[1]["coordinates"], to_unit="nm")
-    table["periodic_torsions"]["amplitude"][0] += puw.quantity(1, "kJ/mol")
+    # Select an actual phi term away from a stationary point. The first
+    # serialized torsion can have zero energy and derivative in a planar amide.
+    torsions = table["periodic_torsions"]
+    phi = table["atom_to_particle"][[1, 3, 4, 6]]
+    index = next(
+        i
+        for i, row in enumerate(torsions["particle_indices"])
+        if np.array_equal(row, phi) or np.array_equal(row, phi[::-1])
+    )
+    phase = value(torsions["phase"], to_unit="rad")[index]
+    period = torsions["periodicity"][index]
+    positions = _poses(source)[1:, table["particle_to_atom"]]
+    torsions["amplitude"][index] += puw.quantity(1, "kJ/mol")
     after = build(table, non_bonded_method="no cutoff")
     e1, f1, _ = _measure(before, positions)
     e2, f2, _ = _measure(after, positions)
-    assert abs(e1[0] - e2[0]) > 1e-5
-    assert np.max(abs(f1 - f2)) > 1e-4
+    expected = 1 + np.cos(period * np.deg2rad([-67, -110]) - phase)
+    assert np.all(expected > 1e-5)
+    np.testing.assert_allclose(e2 - e1, expected, rtol=0, atol=1e-9)
+    assert np.all(np.max(abs(f1 - f2), axis=(1, 2)) > 1e-4)
+    others = np.setdiff1d(np.arange(len(table["mass"])), phi)
+    np.testing.assert_allclose(f1[:, others], f2[:, others], rtol=0, atol=1e-9)
 
 
 @pytest.mark.parametrize(

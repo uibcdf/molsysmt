@@ -365,7 +365,10 @@ OpenMM groups the peptide atoms differently. Keep the particle map.
 import molsysmt as msm
 
 bridge = msm.third_party.openmm
-peptide = msm.build.build_peptide("AceAlaNme")
+peptide, construction = msm.build.build_peptide("AceAlaNme", return_recorda=True)
+initial = construction.operations[0]["outputs"]["peptide_construction"]
+assert initial["junction_counts"] == {"planar_amide": 2}
+assert initial["minimized"] is False
 order = [*msm.select(peptide, 'atom_type != "H"'), *msm.select(peptide, 'atom_type == "H"')]
 source = msm.permute_atoms(peptide, order)
 model = bridge.build_parameterized_system(
@@ -374,6 +377,12 @@ model = bridge.build_parameterized_system(
 table, reading = bridge.get_particle_parameters(source, model, return_recorda=True)
 assert source.molecular_mechanics.n_particles is None
 ```
+
+The {ref}`native builder <Tutorial_Build_peptide>` places the N–H bonds
+in their respective peptide planes. The coordinate digest in `initial`
+describes that starting model in its original order. A matching potential
+at fixed positions does not validate those positions. Inspect older
+starting models for compressed C–N–H angles before reusing them.
 
 The next step is optional. Store the table on a copy, save a state-bound
 set and clear the working table. Recover the saved set from a new H5MSM

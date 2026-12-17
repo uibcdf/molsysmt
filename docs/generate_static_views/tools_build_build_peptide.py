@@ -1,15 +1,18 @@
-import os
+from pathlib import Path
 
 import molsysmt as msm
 
-output_dir = "docs/_static/views"
-os.makedirs(output_dir, exist_ok=True)
+static_dir = Path(__file__).resolve().parents[1] / "_static"
+output_dir = static_dir / "views"
+output_dir.mkdir(parents=True, exist_ok=True)
 
 # View 1: AceAlaNme peptide
 molsys1 = msm.build.build_peptide("AceAlaNme")
-view1 = msm.view(molsys1)
-path1 = os.path.join(output_dir, "tools_build_build_peptide_1.html")
-view1.export.html(path1, background="transparent")
+path1 = output_dir / "tools_build_build_peptide_1.html"
+with msm.view(molsys1) as view:
+    view.export.html(
+        str(path1), shared_runtime=str(static_dir), background="transparent"
+    )
 print(f"Generated {path1}")
 
 # View 2: Solvated cationic peptide
@@ -22,7 +25,9 @@ molsys2 = msm.build.solvate(
     molsys2, box_shape="truncated octahedral", clearance="14.0 angstroms"
 )
 molsys2 = msm.pbc.wrap_to_mic(molsys2)
-view2 = msm.view(molsys2)
-path2 = os.path.join(output_dir, "tools_build_build_peptide_2.html")
-view2.export.html(path2, background="transparent")
+path2 = output_dir / "tools_build_build_peptide_2.html"
+with msm.view(molsys2) as view:
+    view.export.html(
+        str(path2), shared_runtime=str(static_dir), background="transparent"
+    )
 print(f"Generated {path2}")

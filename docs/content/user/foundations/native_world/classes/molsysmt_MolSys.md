@@ -791,6 +791,13 @@ the {ref}`assignment sources <Tutorial_Get_atomic_radius>`. The atom index
 links each assignment to the input, independently of witness truncation.
 Keep the same definition for a rotamer search and its starting geometry.
 
+A {ref}`peptide built from sequence <Tutorial_Build_peptide>` has initial
+positions in `Structures`. For a template amide the native builder orients
+the incoming group in the carbonyl plane. Proline has its own ring search.
+Inspect the construction method and check contacts before simulation.
+A planar starting model still needs a choice of chemical state and
+mechanical parameters.
+
 For a mapped OpenMM model, {func}`molsysmt.molecular_mechanics.get_non_bonded_pair_parameters`
 uses prepared atom indices even when export changes particle order. Its
 excluded pairs and modified exceptions describe the force. The radii used

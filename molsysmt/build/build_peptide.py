@@ -9,6 +9,7 @@ from molsysmt._private.smonitor import (
     ArgumentError,
     InternalAlgorithmError,
 )
+from molsysmt._recorda import captures_outputs, record_execution, recorded_call
 
 
 def _guess_atom_type(atom_name):
@@ -500,6 +501,50 @@ def _minimum_nonbonded_heavy_distance_full(
     )
 
 
+def _carbonyl_geometry(group, xyz, carbonyl):
+    """Locate the carbonyl plane for both amino acids and acetyl caps."""
+    names = group["atom_name_to_local_index"]
+    oxygen_index = names.get("O", names.get("OXT"))
+    alpha_index = names.get("CA", names.get("CH3"))
+    oxygen = None if oxygen_index is None else xyz[oxygen_index]
+    alpha = None if alpha_index is None else xyz[alpha_index]
+    direction = None
+    if oxygen is not None and alpha is not None:
+        to_oxygen = _normalize(oxygen - carbonyl)
+        to_alpha = _normalize(alpha - carbonyl)
+        if to_oxygen is not None and to_alpha is not None:
+            direction = _normalize(-to_oxygen - to_alpha)
+    return oxygen, alpha, direction
+
+
+def _orient_amide(group, nitrogen, carbonyl, oxygen):
+    """Place a template's two N substituents in the trans peptide plane."""
+    head = group["connect"][0]
+    neighbors = [
+        j if i == head else i for i, j in group["bonded_atom_indices"] if head in (i, j)
+    ]
+    if len(neighbors) != 2 or not any(group["atom_types"][i] == "H" for i in neighbors):
+        return None
+
+    # The carbon substituent belongs on the oxygen side of the C-N axis.
+    # The two terminal amide hydrogens are equivalent for this construction.
+    neighbors.sort(key=lambda i: group["atom_types"][i] == "H")
+    relative = group["coordinates_nm"] - group["coordinates_nm"][head]
+    first, second = (_normalize(relative[i]) for i in neighbors)
+    axis = _normalize(carbonyl - nitrogen)
+    if first is None or second is None or axis is None:
+        return None
+    incoming = _normalize(-first - second)
+    transverse = _normalize(first - second)
+    normal = _normalize(np.cross(axis, oxygen - carbonyl))
+    if incoming is None or transverse is None or normal is None:
+        return None
+
+    source = np.array([incoming, transverse, np.cross(incoming, transverse)])
+    target = np.array([axis, np.cross(normal, axis), normal])
+    return relative @ source.T @ target + nitrogen
+
+
 def _optimize_peptide_torsions(
     coordinates,
     atom_types,
@@ -530,8 +575,8 @@ def _optimize_peptide_torsions(
         improved = False
 
         for group_index in range(len(group_start_indices) - 1):
-            if groups_data[group_index + 1].get("group_name", "") == "PRO":
-                # Preserve dedicated proline-link placement to avoid ring clashes.
+            if groups_data[group_index + 1].get("junction") != "steric_search":
+                # Preserve the placed peptide plane and proline ring.
                 continue
             left_connect = groups_data[group_index]["connect"]
             right_connect = groups_data[group_index + 1]["connect"]
@@ -750,227 +795,26 @@ def _optimize_sidechain_torsions(
     return optimized_coordinates
 
 
-def _align_capping_junction_geometry(
-    coordinates, atom_types, groups_data, group_start_indices
-):
-    """Enforce trigonal carbonyl geometry for capping-to-residue peptide links."""
+def _record_construction(peptide, names, engine, **details):
+    """Identify the constructed coordinates before optional export."""
+    from molsysmt import pyunitwizard as puw
+    from molsysmt._private.mechanical_identity import coordinates_nm_sha256, json_sha256
 
-    if len(group_start_indices) < 2:
-        return coordinates
-
-    aligned_coordinates = coordinates.copy()
-
-    for group_index in range(len(group_start_indices) - 1):
-        previous_group_data = groups_data[group_index]
-        next_group_data = groups_data[group_index + 1]
-
-        if previous_group_data.get("group_type", "") != "terminal capping":
-            continue
-        if next_group_data.get("group_name", "") == "PRO":
-            # Proline requires dedicated ring-aware placement handled earlier.
-            continue
-
-        previous_tail_local_index = previous_group_data["connect"][1]
-        next_head_local_index = next_group_data["connect"][0]
-        if previous_tail_local_index is None or next_head_local_index is None:
-            continue
-
-        previous_group_start = group_start_indices[group_index]
-        next_group_start = group_start_indices[group_index + 1]
-        carbonyl_carbon_index = previous_group_start + previous_tail_local_index
-        next_nitrogen_index = next_group_start + next_head_local_index
-
-        previous_name_to_index = previous_group_data["atom_name_to_local_index"]
-        oxygen_local_index = previous_name_to_index.get("O", None)
-        if oxygen_local_index is None:
-            oxygen_local_index = previous_name_to_index.get("OXT", None)
-        if oxygen_local_index is None:
-            continue
-
-        oxygen_index = previous_group_start + oxygen_local_index
-
-        substituent_local_index = None
-        oxygen_local_candidates = {oxygen_local_index}
-        for local_i, local_j in previous_group_data["bonded_atom_indices"]:
-            neighbor_local_index = None
-            if local_i == previous_tail_local_index:
-                neighbor_local_index = local_j
-            elif local_j == previous_tail_local_index:
-                neighbor_local_index = local_i
-            if (
-                neighbor_local_index is None
-                or neighbor_local_index in oxygen_local_candidates
-            ):
-                continue
-            atom_name_neighbor = previous_group_data["atom_names"][neighbor_local_index]
-            atom_type_neighbor = previous_group_data["atom_types"][neighbor_local_index]
-            if atom_name_neighbor.startswith("H") or atom_type_neighbor == "H":
-                continue
-            substituent_local_index = neighbor_local_index
-            break
-
-        if substituent_local_index is None:
-            continue
-
-        substituent_index = previous_group_start + substituent_local_index
-        carbonyl_carbon_coordinates = aligned_coordinates[carbonyl_carbon_index, :]
-        oxygen_coordinates = aligned_coordinates[oxygen_index, :]
-        substituent_coordinates = aligned_coordinates[substituent_index, :]
-        next_nitrogen_coordinates = aligned_coordinates[next_nitrogen_index, :]
-
-        direction_from_oxygen = _normalize(
-            oxygen_coordinates - carbonyl_carbon_coordinates
-        )
-        direction_from_substituent = _normalize(
-            substituent_coordinates - carbonyl_carbon_coordinates
-        )
-        current_direction = _normalize(
-            next_nitrogen_coordinates - carbonyl_carbon_coordinates
-        )
-        if (
-            direction_from_oxygen is None
-            or direction_from_substituent is None
-            or current_direction is None
-        ):
-            continue
-
-        desired_direction = _normalize(
-            -(direction_from_oxygen + direction_from_substituent)
-        )
-        if desired_direction is None:
-            continue
-
-        dot_value = float(
-            np.clip(np.dot(current_direction, desired_direction), -1.0, 1.0)
-        )
-        rotation_angle = float(np.arccos(dot_value))
-        if rotation_angle < 1.0e-6:
-            continue
-
-        rotation_axis = np.cross(current_direction, desired_direction)
-        rotation_axis = _normalize(rotation_axis)
-        if rotation_axis is None:
-            continue
-
-        downstream_start = next_group_start
-        rotation_matrix = _rotation_matrix_from_axis_angle(
-            rotation_axis, rotation_angle
-        )
-        aligned_coordinates[downstream_start:, :] = _apply_rotation(
-            aligned_coordinates[downstream_start:, :],
-            rotation_matrix,
-            carbonyl_carbon_coordinates,
-        )
-
-    return aligned_coordinates
-
-
-def _optimize_backbone_torsions(
-    coordinates,
-    atom_types,
-    atom_names,
-    bonds,
-    groups_data,
-    group_start_indices,
-    n_rounds=1,
-    n_angles=18,
-):
-    """Relieve backbone clashes by rotating downstream fragments around N-CA and CA-C."""
-
-    if len(group_start_indices) == 0:
-        return coordinates
-
-    adjacency = {}
-    for atom1_index, atom2_index in bonds:
-        adjacency.setdefault(atom1_index, set()).add(atom2_index)
-        adjacency.setdefault(atom2_index, set()).add(atom1_index)
-
-    heavy_mask, bonded_matrix = _prepare_nonbonded_heavy_distance_full(
-        atom_types, bonds
+    xyz = puw.get_value(peptide.structures.coordinates, to_unit="nm")
+    record_execution(
+        "peptide_construction",
+        engine=engine,
+        group_names_sha256=json_sha256(names),
+        n_groups=len(names),
+        n_atoms=peptide.topology.n_atoms,
+        n_bonds=len(peptide.chemical_states.get_bonds()),
+        coordinates_nm_sha256=coordinates_nm_sha256(xyz),
+        minimized=False,
+        **details,
     )
-    optimized_coordinates = coordinates.copy()
-    best_score = _minimum_nonbonded_heavy_distance_full(
-        optimized_coordinates, heavy_mask=heavy_mask, bonded_matrix=bonded_matrix
-    )
-    if not np.isfinite(best_score):
-        return optimized_coordinates
-
-    angle_grid = np.linspace(0.0, 2.0 * np.pi, num=n_angles, endpoint=False)[1:]
-
-    for _ in range(n_rounds):
-        improved = False
-
-        for group_index, group_data in enumerate(groups_data):
-            name_to_local = group_data["atom_name_to_local_index"]
-            group_start = group_start_indices[group_index]
-
-            for atom_name_1, atom_name_2 in (("N", "CA"), ("CA", "C")):
-                local_index_1 = name_to_local.get(atom_name_1, None)
-                local_index_2 = name_to_local.get(atom_name_2, None)
-                if local_index_1 is None or local_index_2 is None:
-                    continue
-
-                atom1_index = group_start + local_index_1
-                atom2_index = group_start + local_index_2
-
-                component_1 = _get_connected_component(
-                    adjacency, atom1_index, (atom1_index, atom2_index)
-                )
-                if atom2_index in component_1:
-                    continue
-                component_2 = _get_connected_component(
-                    adjacency, atom2_index, (atom1_index, atom2_index)
-                )
-
-                # Rotate downstream side only to keep already-built upstream residues stable.
-                if np.mean(list(component_1)) > np.mean(list(component_2)):
-                    rotating_indices = sorted(component_1)
-                    pivot_index = atom1_index
-                else:
-                    rotating_indices = sorted(component_2)
-                    pivot_index = atom2_index
-
-                if len(rotating_indices) <= 1:
-                    continue
-
-                axis = _normalize(
-                    optimized_coordinates[atom2_index, :]
-                    - optimized_coordinates[atom1_index, :]
-                )
-                if axis is None:
-                    continue
-
-                pivot = optimized_coordinates[pivot_index, :].copy()
-                rotating_coordinates = optimized_coordinates[rotating_indices, :]
-                candidate_best_score = best_score
-                candidate_best_coordinates = optimized_coordinates
-
-                for angle in angle_grid:
-                    rotation_matrix = _rotation_matrix_from_axis_angle(axis, angle)
-                    trial_coordinates = optimized_coordinates.copy()
-                    trial_coordinates[rotating_indices, :] = _apply_rotation(
-                        rotating_coordinates, rotation_matrix, pivot
-                    )
-                    score = _minimum_nonbonded_heavy_distance_full(
-                        trial_coordinates,
-                        heavy_mask=heavy_mask,
-                        bonded_matrix=bonded_matrix,
-                    )
-                    if score > candidate_best_score + 1.0e-10:
-                        candidate_best_score = score
-                        candidate_best_coordinates = trial_coordinates
-
-                if candidate_best_score > best_score + 1.0e-10:
-                    best_score = candidate_best_score
-                    optimized_coordinates = candidate_best_coordinates
-                    improved = True
-
-        if not improved:
-            break
-
-    return optimized_coordinates
 
 
+@recorded_call("molsysmt.build.build_peptide", "molecular_preparation")
 @signal(tags=["api", "build", "naming"])
 @arg_digest()
 def build_peptide(
@@ -980,6 +824,7 @@ def build_peptide(
     skip_digestion=False,
     *,
     from_naming_scheme=None,
+    return_recorda=False,
 ):
     """
     Building a peptide from a sequence.
@@ -1007,13 +852,16 @@ def build_peptide(
         None reads stored declarations and supported unambiguous labels. An
         explicit convention must agree with every known source declaration;
         neither source names nor source chemistry are changed.
+    return_recorda : bool, default=False
+        Return the ordinary result together with its Recorda operation view.
 
     Returns
     -------
-    molecular system
+    molecular system or tuple
         Independent constructed peptide in the requested form. Native outputs
         declare Amber for the labels generated from Amber construction references;
-        this is output provenance, rather than inferred source context.
+        this is output provenance. With return_recorda the second item
+        describes construction before the optional export.
 
 
     Raises
@@ -1051,7 +899,11 @@ def build_peptide(
     - Nonempty MolecularMechanics still requires explicit omission before full
       MolSysDict/H5MSM transport; constructing a Topology or TopologyDict preserves
       group declarations without that domain. No mechanics data are dropped here.
-    - Native geometry retains its approximate placement and clash-relief model.
+    - Native placement aligns the two substituents of a template amide N
+      with the preceding carbonyl plane. The carbon substituent is trans
+      to the previous alpha carbon or acetyl methyl. Proline uses a separate
+      ring search. Incomplete templates may require a steric search.
+      Inspect contacts and relax the initial conformation before simulation.
       Its optional Ackredit record credits the bundled construction/catalogue data
       actually used, without claiming an executed Amber/LEaP engine. The historical
       construction asset has no pinned upstream revision; its byte hash identifies
@@ -1131,7 +983,9 @@ def build_peptide(
 
             tleap.save_unit("peptide", temp_prmtop)
 
-            tleap.run(working_directory=working_directory, verbose=False)
+            leap_warnings = tleap.run(
+                working_directory=working_directory, verbose=False
+            )
 
             del tleap
 
@@ -1140,6 +994,15 @@ def build_peptide(
             temp_item = convert([temp_prmtop, temp_inpcrd], to_form="molsysmt.MolSys")
             temp_item.topology.chains["chain_name"] = "A"
             temp_item.topology.set_group_naming_schemes("amber")
+            if captures_outputs():
+                _record_construction(
+                    temp_item,
+                    group_names,
+                    engine,
+                    recipe="leaprc.protein.ff14SB",
+                    pb_radii="mbondi2",
+                    n_engine_warnings=len(leap_warnings),
+                )
             if to_form != "molsysmt.MolSys":
                 temp_item = convert(temp_item, to_form=to_form)
 
@@ -1329,7 +1192,6 @@ def build_peptide(
             atom_types_in_group = group_data["atom_types"]
             atom_ff_types_in_group = group_data["atom_ff_types"]
             local_coordinates = group_data["coordinates_nm"]
-            group_data["bonded_atom_indices"]
             head_index, tail_index = group_data["connect"]
 
             if group_index == 0:
@@ -1342,204 +1204,22 @@ def build_peptide(
                 group_coordinates = local_coordinates - local_coordinates[anchor_index]
             else:
                 if previous_tail_coordinates is not None and head_index is not None:
-                    skip_local_cn_scan = False
-                    bond_direction = np.array([1.0, 0.0, 0.0], dtype=float)
-                    previous_group_data = groups_data[group_index - 1]
                     previous_group_start = group_start_indices[group_index - 1]
-                    previous_name_to_index = previous_group_data[
-                        "atom_name_to_local_index"
+                    previous_group_coordinates = coordinates[
+                        previous_group_start:atom_index
                     ]
-                    previous_tail_local_index = previous_group_data["connect"][1]
-
-                    ca_local_index = previous_name_to_index.get("CA", None)
-                    oxygen_local_index = previous_name_to_index.get("O", None)
-                    if oxygen_local_index is None:
-                        oxygen_local_index = previous_name_to_index.get("OXT", None)
-
-                    # Prefer a trigonal-planar estimate around the previous carbonyl C:
-                    # place the new N opposite to the CA/O directions.
-                    if ca_local_index is not None and oxygen_local_index is not None:
-                        ca_coordinates = coordinates[
-                            previous_group_start + ca_local_index, :
-                        ]
-                        oxygen_coordinates = coordinates[
-                            previous_group_start + oxygen_local_index, :
-                        ]
-                        direction_from_ca = _normalize(
-                            ca_coordinates - previous_tail_coordinates
-                        )
-                        direction_from_oxygen = _normalize(
-                            oxygen_coordinates - previous_tail_coordinates
-                        )
-                        if (
-                            direction_from_ca is not None
-                            and direction_from_oxygen is not None
-                        ):
-                            trigonal_sum = direction_from_ca + direction_from_oxygen
-                            if np.linalg.norm(trigonal_sum) > 1.0e-3:
-                                trigonal_direction = _normalize(-trigonal_sum)
-                                if trigonal_direction is not None:
-                                    bond_direction = trigonal_direction
-                    elif (
-                        oxygen_local_index is not None
-                        and previous_tail_local_index is not None
-                    ):
-                        oxygen_coordinates = coordinates[
-                            previous_group_start + oxygen_local_index, :
-                        ]
-                        direction_from_oxygen = _normalize(
-                            previous_tail_coordinates - oxygen_coordinates
-                        )
-
-                        candidate_directions = []
-                        if direction_from_oxygen is not None:
-                            candidate_directions.append(direction_from_oxygen)
-
-                        # For capping/non-amino groups, mimic LEaP-like planar choice by using
-                        # an additional heavy substituent at the carbonyl center when available.
-                        substituent_local_index = None
-                        oxygen_local_candidates = {oxygen_local_index}
-                        for local_i, local_j in previous_group_data[
-                            "bonded_atom_indices"
-                        ]:
-                            neighbor_local_index = None
-                            if local_i == previous_tail_local_index:
-                                neighbor_local_index = local_j
-                            elif local_j == previous_tail_local_index:
-                                neighbor_local_index = local_i
-                            if (
-                                neighbor_local_index is None
-                                or neighbor_local_index in oxygen_local_candidates
-                            ):
-                                continue
-                            atom_name_neighbor = previous_group_data["atom_names"][
-                                neighbor_local_index
-                            ]
-                            atom_type_neighbor = previous_group_data["atom_types"][
-                                neighbor_local_index
-                            ]
-                            if (
-                                atom_name_neighbor.startswith("H")
-                                or atom_type_neighbor == "H"
-                            ):
-                                continue
-                            substituent_local_index = neighbor_local_index
-                            break
-
-                        if substituent_local_index is not None:
-                            substituent_coordinates = coordinates[
-                                previous_group_start + substituent_local_index, :
-                            ]
-                            direction_from_substituent = _normalize(
-                                substituent_coordinates - previous_tail_coordinates
-                            )
-                            if (
-                                direction_from_substituent is not None
-                                and direction_from_oxygen is not None
-                            ):
-                                trigonal_sum = (
-                                    direction_from_substituent + direction_from_oxygen
-                                )
-                                if np.linalg.norm(trigonal_sum) > 1.0e-3:
-                                    trigonal_direction = _normalize(-trigonal_sum)
-                                    if trigonal_direction is not None:
-                                        candidate_directions.append(trigonal_direction)
-
-                        if candidate_directions:
-                            best_direction = candidate_directions[0]
-                            best_local_junction_score = -np.inf
-                            best_global_score = -np.inf
-                            substituent_coordinates = None
-                            if substituent_local_index is not None:
-                                substituent_coordinates = coordinates[
-                                    previous_group_start + substituent_local_index, :
-                                ]
-                            for candidate_direction in candidate_directions:
-                                target_coordinates = (
-                                    previous_tail_coordinates
-                                    + peptide_bond_length * candidate_direction
-                                )
-                                translation = (
-                                    target_coordinates - local_coordinates[head_index]
-                                )
-                                candidate_coordinates = local_coordinates + translation
-                                candidate_n_coordinates = candidate_coordinates[
-                                    head_index, :
-                                ]
-
-                                # Reject geometrically implausible placements for capping links.
-                                if (
-                                    np.linalg.norm(
-                                        candidate_n_coordinates - oxygen_coordinates
-                                    )
-                                    < 0.12
-                                ):
-                                    continue
-                                if substituent_coordinates is not None:
-                                    if (
-                                        np.linalg.norm(
-                                            candidate_n_coordinates
-                                            - substituent_coordinates
-                                        )
-                                        < 0.12
-                                    ):
-                                        continue
-
-                                local_junction_score = np.linalg.norm(
-                                    candidate_n_coordinates - oxygen_coordinates
-                                )
-                                if substituent_coordinates is not None:
-                                    local_junction_score = min(
-                                        local_junction_score,
-                                        np.linalg.norm(
-                                            candidate_n_coordinates
-                                            - substituent_coordinates
-                                        ),
-                                    )
-
-                                global_score = _minimum_nonbonded_heavy_distance(
-                                    existing_coordinates=coordinates[:atom_index, :],
-                                    existing_atom_types=atom_types,
-                                    existing_bonds_set=registered_bonds,
-                                    candidate_coordinates=candidate_coordinates,
-                                    candidate_atom_types=atom_types_in_group,
-                                    candidate_start_index=atom_index,
-                                    existing_bonded_matrix=registered_bonded_matrix,
-                                )
-                                if (
-                                    local_junction_score
-                                    > best_local_junction_score + 1.0e-10
-                                ):
-                                    best_local_junction_score = local_junction_score
-                                    best_global_score = global_score
-                                    best_direction = candidate_direction
-                                elif (
-                                    abs(
-                                        local_junction_score - best_local_junction_score
-                                    )
-                                    <= 1.0e-10
-                                ):
-                                    if global_score > best_global_score + 1.0e-10:
-                                        best_global_score = global_score
-                                        best_direction = candidate_direction
-                                elif global_score > best_global_score + 1.0e-10 and (
-                                    local_junction_score
-                                    >= best_local_junction_score - 0.01
-                                ):
-                                    # Allow better global placement when local junction quality is comparable.
-                                    best_global_score = global_score
-                                    best_direction = candidate_direction
-                            bond_direction = best_direction
-                    elif oxygen_local_index is not None:
-                        oxygen_coordinates = coordinates[
-                            previous_group_start + oxygen_local_index, :
-                        ]
-                        direction_from_oxygen = _normalize(
-                            previous_tail_coordinates - oxygen_coordinates
-                        )
-                        if direction_from_oxygen is not None:
-                            bond_direction = direction_from_oxygen
-
+                    (
+                        oxygen_coordinates,
+                        previous_alpha_coordinates,
+                        direction_trigonal,
+                    ) = _carbonyl_geometry(
+                        groups_data[group_index - 1],
+                        previous_group_coordinates,
+                        previous_tail_coordinates,
+                    )
+                    bond_direction = direction_trigonal
+                    if bond_direction is None:
+                        bond_direction = np.array([1.0, 0.0, 0.0])
                     target_coordinates = (
                         previous_tail_coordinates + peptide_bond_length * bond_direction
                     )
@@ -1550,15 +1230,6 @@ def build_peptide(
                     # can otherwise lead to short C(carbonyl)-CD contacts.
                     current_group_is_proline = group_data["group_name"] == "PRO"
                     if current_group_is_proline:
-                        previous_group_start = group_start_indices[group_index - 1]
-                        previous_group_size = len(
-                            groups_data[group_index - 1]["atom_names"]
-                        )
-                        previous_group_coordinates = coordinates[
-                            previous_group_start : previous_group_start
-                            + previous_group_size,
-                            :,
-                        ]
                         previous_group_names = groups_data[group_index - 1][
                             "atom_names"
                         ]
@@ -1566,84 +1237,12 @@ def build_peptide(
                             "atom_types"
                         ]
 
-                        previous_name_to_index = groups_data[group_index - 1][
-                            "atom_name_to_local_index"
-                        ]
-                        oxygen_local_index = previous_name_to_index.get("O", None)
-                        if oxygen_local_index is None:
-                            oxygen_local_index = previous_name_to_index.get("OXT", None)
-                        oxygen_coordinates = None
-                        if oxygen_local_index is not None:
-                            oxygen_coordinates = coordinates[
-                                previous_group_start + oxygen_local_index, :
-                            ]
-
                         best_objective_score = -np.inf
                         best_local_score = -np.inf
                         best_geometry_penalty = np.inf
                         best_candidate_coordinates = group_coordinates
 
-                        capping_substituent_local_index = None
-                        for local_i, local_j in groups_data[group_index - 1][
-                            "bonded_atom_indices"
-                        ]:
-                            neighbor_local_index = None
-                            if local_i == previous_group_data["connect"][1]:
-                                neighbor_local_index = local_j
-                            elif local_j == previous_group_data["connect"][1]:
-                                neighbor_local_index = local_i
-                            if (
-                                neighbor_local_index is None
-                                or neighbor_local_index == oxygen_local_index
-                            ):
-                                continue
-                            atom_name_neighbor = groups_data[group_index - 1][
-                                "atom_names"
-                            ][neighbor_local_index]
-                            atom_type_neighbor = groups_data[group_index - 1][
-                                "atom_types"
-                            ][neighbor_local_index]
-                            if (
-                                atom_name_neighbor.startswith("H")
-                                or atom_type_neighbor == "H"
-                            ):
-                                continue
-                            capping_substituent_local_index = neighbor_local_index
-                            break
-
-                        capping_substituent_coordinates = None
-                        if capping_substituent_local_index is not None:
-                            capping_substituent_coordinates = coordinates[
-                                previous_group_start + capping_substituent_local_index,
-                                :,
-                            ]
-
-                        # Imitate LEaP-like peptide-junction geometry:
-                        # 1) Search N placement around carbonyl C in a near-sp2 angular window.
-                        # 2) Optimize rigid orientation of PRO around C-N and N-CA.
                         direction_candidates = _fibonacci_unit_vectors(320)
-                        direction_trigonal = None
-                        if (
-                            oxygen_coordinates is not None
-                            and capping_substituent_coordinates is not None
-                        ):
-                            direction_from_oxygen = _normalize(
-                                oxygen_coordinates - previous_tail_coordinates
-                            )
-                            direction_from_substituent = _normalize(
-                                capping_substituent_coordinates
-                                - previous_tail_coordinates
-                            )
-                            if (
-                                direction_from_oxygen is not None
-                                and direction_from_substituent is not None
-                            ):
-                                direction_trigonal = _normalize(
-                                    -(
-                                        direction_from_oxygen
-                                        + direction_from_substituent
-                                    )
-                                )
                         if direction_trigonal is not None:
                             direction_candidates.insert(0, direction_trigonal)
 
@@ -1653,18 +1252,6 @@ def build_peptide(
                         proline_cd_local_index = group_data[
                             "atom_name_to_local_index"
                         ].get("CD", None)
-                        previous_alpha_local_index = previous_name_to_index.get(
-                            "CA", None
-                        )
-                        if previous_alpha_local_index is None:
-                            previous_alpha_local_index = previous_name_to_index.get(
-                                "CH3", None
-                            )
-                        previous_alpha_coordinates = None
-                        if previous_alpha_local_index is not None:
-                            previous_alpha_coordinates = coordinates[
-                                previous_group_start + previous_alpha_local_index, :
-                            ]
                         orientation_matrices = [np.eye(3, dtype=float)]
                         rng_orient = np.random.default_rng(1729 + group_index)
                         for _ in range(47):
@@ -1720,9 +1307,9 @@ def build_peptide(
                                     candidate_target,
                                 )
                             angle_substituent = None
-                            if capping_substituent_coordinates is not None:
+                            if previous_alpha_coordinates is not None:
                                 angle_substituent = _angle_degrees(
-                                    capping_substituent_coordinates,
+                                    previous_alpha_coordinates,
                                     previous_tail_coordinates,
                                     candidate_target,
                                 )
@@ -1853,11 +1440,25 @@ def build_peptide(
                                         best_candidate_coordinates = rotated_coordinates
 
                         group_coordinates = best_candidate_coordinates
-                        target_coordinates = group_coordinates[head_index, :].copy()
-                        skip_local_cn_scan = True
+                        group_data["junction"] = "proline"
+                    elif (
+                        direction_trigonal is not None
+                        and group_data["reference"] == "builder"
+                        and groups_data[group_index - 1]["reference"] == "builder"
+                    ):
+                        placed = _orient_amide(
+                            group_data,
+                            target_coordinates,
+                            previous_tail_coordinates,
+                            oxygen_coordinates,
+                        )
+                        if placed is not None:
+                            group_coordinates = placed
+                            group_data["junction"] = "planar_amide"
 
-                    # Optimize torsion around the peptide C-N axis to reduce local clashes.
-                    if atom_index > 0 and (not skip_local_cn_scan):
+                    # Fall back to the steric search for incomplete templates.
+                    if "junction" not in group_data:
+                        group_data["junction"] = "steric_search"
                         axis = _normalize(
                             target_coordinates - previous_tail_coordinates
                         )
@@ -1999,35 +1600,14 @@ def build_peptide(
         all_bonds = sorted(set(all_bonds))
         n_bonds = len(all_bonds)
 
-        coordinates = _align_capping_junction_geometry(
-            coordinates=coordinates,
-            atom_types=atom_types,
-            groups_data=groups_data,
-            group_start_indices=group_start_indices,
-        )
-
-        coordinates = _optimize_peptide_torsions(
-            coordinates=coordinates,
-            atom_types=atom_types,
-            bonds=all_bonds,
-            groups_data=groups_data,
-            group_start_indices=group_start_indices,
-            n_rounds=2,
-            n_angles=24,
-        )
-
-        # Keep backbone torsions as generated by the LEaP-inspired linker construction.
-        # Global backbone scans can over-optimize special cases (e.g., constrained PRO links).
-        # coordinates = _optimize_backbone_torsions(
-        #     coordinates=coordinates,
-        #     atom_types=atom_types,
-        #     atom_names=atom_names,
-        #     bonds=all_bonds,
-        #     groups_data=groups_data,
-        #     group_start_indices=group_start_indices,
-        #     n_rounds=1,
-        #     n_angles=18,
-        # )
+        if any(group.get("junction") == "steric_search" for group in groups_data):
+            coordinates = _optimize_peptide_torsions(
+                coordinates=coordinates,
+                atom_types=atom_types,
+                bonds=all_bonds,
+                groups_data=groups_data,
+                group_start_indices=group_start_indices,
+            )
 
         coordinates = _optimize_sidechain_torsions(
             coordinates=coordinates,
@@ -2131,6 +1711,29 @@ def build_peptide(
 
         temp_item.topology._coerce_id_columns_to_string()
         _credit_builder_references(groups_data)
+        if captures_outputs():
+            from collections import Counter
+
+            from molsysmt._private.peptide_builder_data import reference
+
+            counts = Counter(
+                group["junction"] for group in groups_data if "junction" in group
+            )
+            resources = Counter(group["reference"] for group in groups_data)
+            _record_construction(
+                temp_item,
+                group_names,
+                engine,
+                template_source_counts=dict(resources),
+                template_id=reference()["id"] if resources["builder"] else None,
+                junction_counts=dict(counts),
+                n_unlinked_neighbors=n_groups - 1 - sum(counts.values()),
+                minimum_nonbonded_heavy_distance_nm=(
+                    float(min_nonbonded_heavy_distance)
+                    if np.isfinite(min_nonbonded_heavy_distance)
+                    else None
+                ),
+            )
         if to_form != "molsysmt.MolSys":
             temp_item = convert(temp_item, to_form=to_form)
 

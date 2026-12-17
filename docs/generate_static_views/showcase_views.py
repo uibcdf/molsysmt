@@ -21,7 +21,11 @@ pep_solv = msm.build.solvate(
 )
 pep_mic = msm.pbc.wrap_to_mic(pep_solv, center_of_selection='molecule_type=="peptide"')
 v = msm.view(pep_mic)
-v.export.html(str(views_dir / "quickstart_2.html"), background="transparent")
+v.export.html(
+    str(views_dir / "quickstart_2.html"),
+    shared_runtime=str(views_dir.parent),
+    background="transparent",
+)
 print(" -> Saved quickstart_2.html")
 
 print("3/10: Generating quickstart_3.html...")
@@ -58,7 +62,11 @@ print(" -> Saved barnase_barstar_4.html")
 print("8/10: Generating dialanine_monte_carlo_1.html...")
 dialanine = msm.build.build_peptide("AceAlaNme")
 v = msm.view(dialanine)
-v.export.html(str(views_dir / "dialanine_monte_carlo_1.html"), background="transparent")
+v.export.html(
+    str(views_dir / "dialanine_monte_carlo_1.html"),
+    shared_runtime=str(views_dir.parent),
+    background="transparent",
+)
 print(" -> Saved dialanine_monte_carlo_1.html")
 
 # --- MD Trajectory View ---

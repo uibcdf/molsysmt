@@ -15,5 +15,9 @@ output_path = (
     / "views"
     / "tools_basic_concatenate_structures.html"
 )
-view.export.html(str(output_path), background="transparent")
+view.export.html(
+    str(output_path),
+    shared_runtime=str(output_path.parent.parent),
+    background="transparent",
+)
 print(f"Generated MolSysViewer static view at: {output_path}")

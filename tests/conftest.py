@@ -906,3 +906,38 @@ def partial_declared_inventory_molsys():
             [f"declared-{prefix}-{i}" for i in range(len(table))], dtype="string"
         )
     return molsys
+
+
+@pytest.fixture
+def leap_peptide(tmp_path):
+    """Parameterize an independent ff14SB reference from literal Amber residue names."""
+    import shutil
+    import subprocess
+
+    parmed = pytest.importorskip("parmed")
+    executable = shutil.which("tleap")
+    if executable is None:
+        pytest.skip("Amber LEaP is required for the independent peptide oracle")
+
+    def build(residue_names):
+        script = tmp_path / "oracle.leap"
+        script.write_text(
+            f"source leaprc.protein.ff14SB\nreference = sequence {{ {residue_names} }}\nsaveamberparm reference oracle.prmtop oracle.inpcrd\nquit\n"
+        )
+        completed = subprocess.run(
+            [executable, "-s", "-f", script.name],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        assert completed.returncode == 0, completed.stdout + completed.stderr
+        assert (tmp_path / "oracle.prmtop").is_file(), (
+            completed.stdout + completed.stderr
+        )
+        return parmed.load_file(
+            str(tmp_path / "oracle.prmtop"), xyz=str(tmp_path / "oracle.inpcrd")
+        )
+
+    return build
