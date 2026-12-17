@@ -128,10 +128,11 @@ OpenMM OBC2/ACE import. The [periodic source checks](development_plan_0_24_0.md#
 cover reimport and constrained compilation for the initial TIP3P model.
 Recheck earlier builds if the source might have changed during water
 placement. General periodic models remain unqualified. The
-[internal export experiment](development_plan_0_24_0.md#testing-native-transfer-to-parmed)
-preserves the tested potentials in detached ParmEd structures. Recreating
-an AmberParm in the control required original type definitions. Public
-export, prmtop writing and independent engine qualification remain open.
+[experimental ParmEd export](development_plan_0_24_0.md#exporting-a-native-potential-to-parmed)
+preserves the tested potentials from supplied tables and checked saved
+sets. Recreating an AmberParm in the [earlier control](development_plan_0_24_0.md#testing-native-transfer-to-parmed)
+required original type definitions. General prmtop writing and independent
+engine qualification remain open.
 
 The [AceAlaNme transfer](development_plan_0_24_0.md#transferring-the-acealanme-potential)
 now covers the complete NoCutoff potential with and without HBonds.

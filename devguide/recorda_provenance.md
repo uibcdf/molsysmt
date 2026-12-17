@@ -556,6 +556,26 @@ can include a bounded reason and unsupported term family when outputs
 are enabled. The [journal tests](../tests/third_party/parmed/test_get_particle_parameters.py)
 reopen successes and failures. See the [worked example](../docs/content/user/cookbook/delivering_coordinates.md#checking-amber-assignments-before-saving).
 
+### Exporting a ParmEd Structure
+
+`third_party.parmed.build_structure_from_particle_parameters` owns the
+`particle_transfer` output for `method="build"`. A supplied table reports
+`binding_status="unbound"`. With a saved set require `matched` and compare
+`binding_sha256` with the saved record. Both routes expose the selected
+state index and graph digest, declared connectivity completeness, the
+canonical particle digest and term counts. `atom_to_particle_sha256`
+identifies the supplied forward map in native atom order. The atom IDs
+use the same ordered string encoding as the saved binding. Output order,
+adjustment and 1–4 carrier counts describe the delivered Structure. Keep
+the table and map separately to reproduce it.
+
+An unsupported potential reports the term family. A structural export
+limitation reports the affected fields. An obsolete saved set retains its
+binding digest and the resolver's reason. Inspect `outputs["rejection"]`
+only if output capture is enabled. The [export controls](../tests/third_party/parmed/test_build_structure_from_particle_parameters.py)
+reopen journals for both capture policies. The [cookbook](../docs/content/user/cookbook/delivering_coordinates.md#inspecting-the-exported-potential)
+compares a supplied table with a saved set.
+
 ### Recording OpenMM models and queries
 
 The seven mapped AMBER operations live in `molsysmt.third_party.openmm.amber`.

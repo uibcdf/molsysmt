@@ -1988,9 +1988,22 @@ conversions retain their existing scope.
 
 ### Testing a native potential in ParmEd
 
-The [internal experiment](development_plan_0_24_0.md#testing-native-transfer-to-parmed)
-reuses the existing structural exporter with a selected state. The
-native atom axis defines the returned Structure. Use the forward map
+The experimental [ParmEd builder](../molsysmt/third_party/parmed/build_structure_from_particle_parameters.py)
+accepts exactly one explicit source. Normalize a supplied table against
+the native atom count and resolve the requested state, defaulting to
+the reference. The association is the caller's assertion. For a saved
+set use the [native resolver](../molsysmt/native/_mechanical_parameter_sets.py)
+to check the entire binding and use only the matched set's particle
+block and state. Reject a competing state, an absent table or a failed
+binding. Never fall back to working values.
+
+Pass the selected index to both structural validation and export. An
+explicit index remains valid without a reference. Preserve the current
+reference and the chemical state's declared connectivity completeness
+in the source. A comparison of bond endpoints and stretches cannot
+certify a complete chemical inventory.
+
+The native atom axis defines the returned Structure. Use the forward map
 for particle properties and the inverse correspondence for all terms.
 The explicit block supplies the complete potential independently of
 any atom force-field labels on the carrier. Preserve chemistry and
@@ -2002,7 +2015,11 @@ Check the default graph exclusions and verify the effective charge
 product. Preserve one suitable proper torsion for each active 1–4
 endpoint pair when available. Keep the original prmtop if exact AMBER
 type definitions, scaling divisors or carrier identities are needed.
-Ordinary conversion still refuses a loaded particle table.
+Ordinary conversion still refuses a loaded particle table. The explicit
+operation leaves out positions, cell, stereochemical descriptors,
+independent atom parameters and execution settings. Keep the [transfer
+controls](development_plan_0_24_0.md#exporting-a-native-potential-to-parmed)
+and their numerical limits with this profile.
 
 ### Transferring an OpenMM potential
 

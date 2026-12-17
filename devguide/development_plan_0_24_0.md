@@ -11,14 +11,17 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 
 Continue on Forgejo `MolI/molsysmt` from `main` after the
 [16 December handoff](#resume-on-16-december-2026). Start with
+[the ParmEd Structure export](#exporting-a-native-potential-to-parmed),
 [the periodic AMBER source checks](#keeping-the-same-prmtop-during-solvation),
 [testing native transfer to ParmEd](#testing-native-transfer-to-parmed),
 [checking AMBER pair precision](#checking-amber-pair-precision) and
 [work to resume](#work-to-resume) for
 [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
-Next, define what an explicit ParmEd Structure export can promise about
-the chosen chemical state and supplied parameters. Keep AMBER type
-definitions and prmtop writing outside that operation.
+Next, review the OpenFF Toolkit adapters on reordered atoms and multiple
+molecules. Compare chemical assignments, partial charges and explicit
+losses against the native route. Keep complete force-field parameter
+collections with Interchange and AMBER type definitions with the original
+parameter source.
 See also [the GROMACS feasibility assessment](#evaluating-gromacs-as-a-second-engine).
 The published source tag remains `0.24.0`. No release is scheduled.
 
@@ -505,11 +508,15 @@ validation or the deferred platform matrix.
    experiment](#testing-native-transfer-to-parmed) tests reordered atoms,
    inactive types and zero-amplitude torsions. The [periodic checks](#keeping-the-same-prmtop-during-solvation)
    now cover source changes during solvation and unsupported tables.
-   Before exposing ParmEd export, decide how to bind
-   the chosen chemical state, the particle table and the source of atom
-   type definitions. Prefer an explicit provider operation with Recorda
-   evidence for the graph, map, effective parameters and omissions.
-   Keep force-field assignment and execution separate.
+   The [ParmEd Structure export](#exporting-a-native-potential-to-parmed)
+   now distinguishes an explicit table from a checked saved set. Keep
+   force-field assignment and execution separate. Next compare the
+   [OpenFF Molecule](../molsysmt/form/openff_Molecule/_read_native.py)
+   and [Topology](../molsysmt/form/openff_Topology/_read_native.py)
+   routes on the same molecules. Check formal charges, missing and
+   assigned partial charges, maps and bond orders independently. Start
+   with the installed Toolkit. Verify Interchange availability before
+   designing any transfer of complete parameter collections.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -1154,6 +1161,64 @@ nonbonded heavy-atom distance changed from 0.155 to 0.167 nm. This
 sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
+
+### Exporting a native potential to ParmEd
+
+**Implemented at [`54b6be49b`](https://git.uibcdf.org/MolI/molsysmt/src/commit/54b6be49bae0ccac77531a3fe84486f27e00a1aa).**
+The experimental [Structure builder](../molsysmt/third_party/parmed/build_structure_from_particle_parameters.py)
+exposes the [tested subset](#testing-native-transfer-to-parmed) through
+`third_party.parmed`. Ordinary conversion keeps its structural contract.
+For capabilities and limits see the [transfer rules](forms_and_conversions.md#testing-a-native-potential-in-parmed)
+and [journal fields](recorda_provenance.md#exporting-a-parmed-structure).
+
+**Selection.** A table supplied directly allows on-demand use without
+storage. The caller owns the choice of chemistry. For a saved set the
+native resolver checks its original binding. Neither route uses working
+parameters as a fallback. At `fd7a3e6eb` the internal builder rejected an
+explicit state when two states had no reference. Pass the same index
+through structural checks and construction. The [state controls](../tests/third_party/parmed/test_build_structure_from_particle_parameters.py)
+compare two formal charge assignments on identical bond endpoints,
+check a nonreference saved set with different working masses after
+H5MSM transport and a coordinate translation, and reject a changed
+formal charge on the bound state. Check both Recorda output policies.
+
+**Numerical controls.** Run the [four LEaP peptides](../tests/third_party/openmm/test_particle_transfer.py)
+on the two poses described below. Compare both a supplied table and a
+saved set on the reopened system. Use ParmEd 4.3.1 and OpenMM 8.6.1
+Reference, direct interactions without a cutoff and no constraints.
+The two transfers gave identical maximum absolute differences from the
+original assignment in each control.
+
+| Capped sequence | Energy (kJ/mol) | Cartesian force component (kJ/(mol nm)) |
+| --- | ---: | ---: |
+| ALA | 3.77e−13 | 5.68e−12 |
+| LYS | 7.39e−13 | 3.46e−11 |
+| ALA GLY PRO | 4.97e−13 | 7.05e−12 |
+| SER THR | 4.55e−13 | 2.91e−11 |
+
+This comparison shares an evaluator. It does not establish independent
+engine agreement, a general prmtop writer or the chemical validity of
+a new assignment. The [pentalanine exercise](../docs/content/user/cookbook/delivering_coordinates.md#inspecting-the-exported-potential)
+declares the six known carbonyls for this peptide only. The source still
+reports partial connectivity. The exporter preserves this evidence and
+makes no chemical inference from a force constant.
+
+**Replay.** Repeat the [periodic AMBER selection](#keeping-the-same-prmtop-during-solvation)
+with `molsysmt/third_party/parmed/build_structure_from_particle_parameters.py`
+added to the same invocation. The ParmEd test directory already includes
+the new tests. All 990 selected tests and doctests passed in 257.18 s.
+The 217 warnings concerned OBC2 inputs (159), unused mechanical fields
+(53), close contacts (4) and a dropped atom column (1). With OpenMM,
+SimTK and OpenFF imports blocked, the cookbook produced 310 adjustments
+and 141 active 1–4 pairs and both journals reopened. With ParmEd also
+blocked, importing the namespace succeeded and both operations reported
+the missing dependency on use.
+
+The focused Sphinx check used the installed MyST parser from the local
+`molsyssuite@uibcdf_3.14` environment. No environment changes were made.
+The full documentation build, installed-package qualification and platform
+matrix remain deferred. The next Toolkit comparison can use OpenFF Toolkit
+0.19.1 and Units 0.4.0. Interchange was absent in `MolI_dev@3.14`.
 
 ### Testing native transfer to ParmEd
 
