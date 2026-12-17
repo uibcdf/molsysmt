@@ -581,6 +581,19 @@ and reason, with the recomputed evidence on success. Keep the original
 report, particle maps, coordinates and topology alongside the journal.
 The verification operation checks the initial configuration only.
 
+When the [periodic source checks](development_plan_0_24_0.md#keeping-the-same-prmtop-during-solvation)
+reject construction, inspect the builder's `outputs["rejection"]` if
+outputs are enabled. This bounded record includes the normalized request
+and a reason. For example, `changed_coefficients` retains the comparison
+made by the dry reader, whereas `unsupported_tabulated_lj` follows a
+successful dry import. Compare `expected_topology_sha256` with the observed
+`topology_sha256` on `changed_topology`. An `unavailable_topology` has no
+observed digest. Only include the expected digest when a fresh import
+established it. A failed operation has no completed periodic model.
+The verifier returns a mismatch for these cases and records it in
+`solvated_amber_verification`. The native mismatch remains available
+even when the session disables output capture.
+
 For the four queries below, request `return_recorda=True` and inspect
 `operation.operations[0]["outputs"]` when the `molecular_mechanics`
 profile and outputs are enabled. The [query tests](../tests/molecular_mechanics/test_query_recorda.py)

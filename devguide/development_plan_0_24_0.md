@@ -11,13 +11,14 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 
 Continue on Forgejo `MolI/molsysmt` from `main` after the
 [16 December handoff](#resume-on-16-december-2026). Start with
+[the periodic AMBER source checks](#keeping-the-same-prmtop-during-solvation),
 [testing native transfer to ParmEd](#testing-native-transfer-to-parmed),
 [checking AMBER pair precision](#checking-amber-pair-precision) and
 [work to resume](#work-to-resume) for
 [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
-Next, exercise the existing AMBER checks through the periodic solvation
-path. Keep the ParmEd export experiment private until a public operation
-can distinguish the supplied potential from the original type definitions.
+Next, define what an explicit ParmEd Structure export can promise about
+the chosen chemical state and supplied parameters. Keep AMBER type
+definitions and prmtop writing outside that operation.
 See also [the GROMACS feasibility assessment](#evaluating-gromacs-as-a-second-engine).
 The published source tag remains `0.24.0`. No release is scheduled.
 
@@ -502,12 +503,9 @@ validation or the deferred platform matrix.
    The [AMBER precision checks](#checking-amber-pair-precision) cover
    ordinary mixing and explicit 12–6 tables. The [ParmEd export
    experiment](#testing-native-transfer-to-parmed) tests reordered atoms,
-   inactive types and zero-amplitude torsions. The [periodic solvation
-   path](../molsysmt/third_party/openmm/amber/_amber_solvation.py)
-   reimports the dry model and [compares the solute forces](../molsysmt/third_party/openmm/amber/_amber_explicit.py)
-   before adding solvent. Exercise the small-override rejection and the
-   unsupported explicit table through that path before adding any new
-   check. Before exposing ParmEd export, decide how to bind
+   inactive types and zero-amplitude torsions. The [periodic checks](#keeping-the-same-prmtop-during-solvation)
+   now cover source changes during solvation and unsupported tables.
+   Before exposing ParmEd export, decide how to bind
    the chosen chemical state, the particle table and the source of atom
    type definitions. Prefer an explicit provider operation with Recorda
    evidence for the graph, map, effective parameters and omissions.
@@ -2674,6 +2672,72 @@ archived coordinates exactly. The final mobile RMS forces were 4.88013
 and 4.92804 kJ/(mol nm) in 181L and 187L respectively. All 1,312 and
 1,314 heavy atoms remained fixed. A one-iteration all-atom run on
 each hydrogen-relaxed pose reported `iteration_budget`.
+
+### Keeping the same prmtop during solvation
+
+**Implemented at [`e243e2f83`](https://git.uibcdf.org/MolI/molsysmt/src/commit/e243e2f83c3a6b8de5b0aca4b133753b51970a13).**
+
+**Failure at `2a562bab3`.** The periodic builder verified its parent
+before water placement and then reopened the file to compile HBonds.
+In the [pentalanine control](../tests/molecular_mechanics/test_solvated_amber_model.py),
+change A for AMBER types 1 and 2 by a relative 5e−7 after placing water.
+The actual change after formatting was 5.0015e−7. OpenMM compiled the
+same mixed terms, so the builder returned success with the old digest.
+The verifier immediately rejected that model. The solute comparison
+correctly established equality of compiled terms. Only the identity of
+the second input was unverified. This finding concerns changes to the
+parameter file during an operation. Users can still move the carrier
+coordinates before choosing a pose for a new build.
+
+**Correction.** Reuse the [dry import check](#checking-amber-pair-precision)
+and the existing [standard-force check](../molsysmt/third_party/openmm/amber/_amber_explicit.py)
+before water placement. A lost coefficient fails dry reimport.
+A retained table can pass reimport but is unsupported for this periodic
+profile. Compare the prmtop SHA-256 to the freshly verified dry digest
+before and after constrained compilation. Then compare the solute
+parameters and exceptions as before. The checks detect a changed or
+missing file at the read boundaries. They do not lock the file or
+guarantee detection of a transient edit restored between comparisons.
+
+[Recorda](recorda_provenance.md#recording-openmm-models-and-queries)
+now exposes the reason on the owning build when outputs are enabled.
+The verifier reports the corresponding mismatch without attempting to
+repair the original model. Preserve the original file and journal if
+an older run might have read different inputs. Rebuild from one known
+source when the original parameters cannot be established.
+
+**Independent replay of the inputs.** Verify all 49 files against the
+[pinned BindingMT manifest](#verifying-the-periodic-amber-model).
+Run the periodic build, verification and [dry coordinate recovery](../docs/content/user/cookbook/delivering_coordinates.md#recovering-the-dry-solute)
+with each full complex. The 181L and 187L System XML hashes matched
+the two published control values below. The 38,364 and 38,280 particle
+systems retained 14,410 and 14,440 solute exceptions respectively.
+The largest absolute solute coordinate error after undoing translation
+was 8.88e−16 nm. All four operation views reopened identically.
+This checks initial model construction with OpenMM 8.6.1. It does not
+qualify new force expressions, GPU trajectories or another engine.
+
+**Local selection.** Repeat the [ParmEd export selection](#testing-native-transfer-to-parmed)
+at this revision and append these arguments to the same invocation.
+
+```text
+tests/molecular_mechanics/test_solvated_amber_model.py
+tests/molecular_mechanics/potential_energy_minimization/test_solvated_amber.py
+tests/_private/test_mechanical_identity.py
+molsysmt/third_party/openmm/amber/build_solvated_amber_model.py
+molsysmt/third_party/openmm/amber/verify_solvated_amber_model.py
+```
+
+All 979 selected tests and doctests passed in 240.69 s with 217
+warnings. The selection excludes heavy and network tests. The full
+platform matrix remains deferred.
+
+**Editing coordinates.** In the pentalanine control, use `msm.set` to
+increase the y coordinate of atom index 3 in structure index 1 by
+0.00025 nm. Verification of the original periodic model against the
+edited structure returned `mismatch`. Rebuilding from the same dry
+parent preserved the prmtop digest and changed the coordinate digest.
+The new model verified with a maximum solute error of 4.44e−16 nm.
 
 ### Verifying the periodic AMBER model
 

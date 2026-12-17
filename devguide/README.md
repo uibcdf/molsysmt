@@ -35,7 +35,8 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-Start with [the native to ParmEd checks](development_plan_0_24_0.md#testing-native-transfer-to-parmed),
+Start with [the periodic AMBER source checks](development_plan_0_24_0.md#keeping-the-same-prmtop-during-solvation),
+[the native to ParmEd checks](development_plan_0_24_0.md#testing-native-transfer-to-parmed),
 [the AMBER pair checks](development_plan_0_24_0.md#checking-amber-pair-precision),
 [explicit AMBER import through ParmEd](development_plan_0_24_0.md#importing-amber-particles-with-parmed),
 [mapping AMBER particles to a chemical state](development_plan_0_24_0.md#mapping-amber-particles-to-a-chemical-state),
