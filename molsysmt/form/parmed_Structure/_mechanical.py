@@ -1,4 +1,19 @@
-"""Reading actual ParmEd charge assignments without its zero fallback."""
+"""Interpret ParmEd charge assignments and short-range exclusions."""
+
+from itertools import combinations
+
+
+def short_range_pairs(n_atoms, bonds):
+    """Return unique unordered 1–2 and 1–3 pairs for the default nrexcl=3 graph."""
+    neighbors = [set() for _ in range(n_atoms)]
+    pairs = set()
+    for a, b in bonds:
+        neighbors[a].add(b)
+        neighbors[b].add(a)
+        pairs.add(tuple(sorted((a, b))))
+    for group in neighbors:
+        pairs.update(combinations(sorted(group), 2))
+    return pairs
 
 
 def assigned_partial_charges(item):

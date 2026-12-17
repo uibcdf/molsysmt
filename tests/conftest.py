@@ -936,6 +936,40 @@ def dry_pentalanine(tmp_path):
 
 
 @pytest.fixture
+def capped_peptide_with_bond_orders():
+    """Declare the carbonyls of a few capped peptides with saturated side chains."""
+    import numpy as np
+
+    def build(sequence):
+        assert set(sequence.split()) <= {"ALA", "GLY", "LYS", "PRO", "SER", "THR"}
+        peptide = msm.build.build_peptide("ACE" + sequence.replace(" ", "") + "NME")
+        atoms = peptide.topology.atoms
+        bonds = peptide.chemical_states.get_bonds()
+        carbonyls = [
+            {atoms.atom_name[i], atoms.atom_name[j]} == {"C", "O"}
+            for i, j in zip(bonds.atom1_index, bonds.atom2_index, strict=True)
+        ]
+        assert sum(carbonyls) == len(sequence.split()) + 1
+        msm.set(
+            peptide,
+            element="bond",
+            bond_order=[2 if c else 1 for c in carbonyls],
+            bond_type=["covalent"] * len(bonds),
+        )
+        # Preserve group boundaries but distinguish both map directions.
+        order = np.concatenate(
+            [
+                np.roll(np.flatnonzero(atoms.group_index == g), 1)
+                for g in range(peptide.topology.n_groups)
+            ]
+        )
+        assert not np.array_equal(order, np.argsort(order))
+        return msm.permute_atoms(peptide, order), order
+
+    return build
+
+
+@pytest.fixture
 def leap_peptide(tmp_path):
     """Parameterize an independent ff14SB reference from literal Amber residue names."""
     import shutil

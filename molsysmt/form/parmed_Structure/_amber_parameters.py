@@ -1,7 +1,6 @@
 """Read an unconstrained, nonperiodic AMBER potential in the provider's atom order."""
 
 from collections import Counter
-from itertools import combinations
 from math import isfinite, sqrt
 
 import numpy as np
@@ -10,7 +9,7 @@ from depdigest import dep_digest
 from molsysmt import pyunitwizard as puw
 from molsysmt.native import _particle_parameters
 
-from ._mechanical import assigned_partial_charges
+from ._mechanical import assigned_partial_charges, short_range_pairs
 
 # Unrecognized flags can carry additional potential terms invisible in
 # ParmEd's standard term lists. Extend this set only after reviewing them.
@@ -177,14 +176,7 @@ def _indices(parm, name, arity):
 
 def _exceptions(parm, bonds):
     """Check raw exclusions against the bond graph and every 1–4 carrier."""
-    neighbors = [set() for _ in parm.atoms]
-    excluded = set()
-    for a, b in bonds:
-        neighbors[a].add(b)
-        neighbors[b].add(a)
-        excluded.add(tuple(sorted((a, b))))
-    for group in neighbors:
-        excluded.update(combinations(sorted(group), 2))
+    excluded = short_range_pairs(len(parm.atoms), bonds)
 
     # ParmEd fills absent scale columns with conventional defaults. They
     # cannot establish which 1–4 potential the source actually assigned.
@@ -217,7 +209,7 @@ def _exceptions(parm, bonds):
     if (
         counts is None
         or entries is None
-        or len(counts) != len(neighbors)
+        or len(counts) != len(parm.atoms)
         or sum(counts) != len(entries)
     ):
         raise ValueError("Inconsistent AMBER exclusion counts.")
@@ -228,7 +220,7 @@ def _exceptions(parm, bonds):
         offset += count
         if count == 1 and row[0] == 0:
             continue
-        if count < 0 or any(j <= i + 1 or j > len(neighbors) for j in row):
+        if count < 0 or any(j <= i + 1 or j > len(parm.atoms) for j in row):
             raise ValueError("Invalid one-based AMBER exclusions.")
         pairs.extend((i, j - 1) for j in row)
     if len(set(pairs)) != len(pairs) or set(pairs) != excluded | scaled.keys():

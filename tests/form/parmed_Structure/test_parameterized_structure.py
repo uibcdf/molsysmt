@@ -1,0 +1,214 @@
+"""Check the effective potential of a detached, mapped ParmEd Structure."""
+
+import numpy as np
+import pytest
+
+import molsysmt as msm
+from molsysmt._private.smonitor import NotCompatibleConversionError
+from molsysmt.form.parmed_Structure._parameterized_structure import (
+    build_parameterized_structure as build,
+)
+from molsysmt.native import _particle_parameters
+
+
+@pytest.fixture
+def mapped(dry_pentalanine, capped_peptide_with_bond_orders):
+    _, parm = dry_pentalanine
+    source, order = capped_peptide_with_bond_orders("ALA ALA ALA ALA ALA")
+    table = msm.third_party.parmed.get_particle_parameters(
+        source, parm, match_terminal_caps=True
+    )
+    np.testing.assert_array_equal(table["atom_to_particle"], order)
+    return source, _particle_parameters.normalize(table, len(order), "test"), parm
+
+
+def test_explicit_assignments_survive_reordering_and_copy(mapped):
+    import parmed
+
+    source, block, parm = mapped
+    result = build(source, block, 0)
+    order = block["atom_to_particle"]
+    assert source.molecular_mechanics.n_particles is None
+    assert result.coordinates is None and result.box is None
+    assert result.nrexcl == 3
+    assert [a.name for a in result.atoms] == source.topology.atoms.atom_name.tolist()
+    assert [a.number for a in result.atoms] == source.topology.atoms.atom_id.astype(
+        int
+    ).tolist()
+    # Exclude any accidental reuse of ff_type labels from the carrier.
+    assert all(a.type == "" for a in result.atoms)
+    for attr in ("mass", "charge", "sigma", "epsilon"):
+        np.testing.assert_allclose(
+            [getattr(a, attr) for a in result.atoms],
+            [getattr(parm.atoms[i], attr) for i in order],
+            rtol=1e-14,
+            atol=0,
+        )
+
+    pairs = block["exceptions"]
+    for target in (result, result.copy(parmed.Structure)):
+        assert len(target.bonds) == 61 and len(target.angles) == 108
+        assert sum(b.order == 2 for b in target.bonds) == 6
+        assert len(target.dihedrals) == 184 and len(target.adjusts) == 310
+        assert sum(d.improper for d in target.dihedrals) == 12
+        assert sum(d.type.phi_k == 0 for d in target.dihedrals) == 52
+        actual_pairs = [
+            tuple(sorted((order[d.atom1.idx], order[d.atom4.idx])))
+            for d in target.dihedrals
+            if not d.ignore_end
+        ]
+        expected_pairs = [
+            tuple(sorted((d.atom1.idx, d.atom4.idx)))
+            for d in parm.dihedrals
+            if not d.ignore_end
+        ]
+        assert sorted(actual_pairs) == sorted(expected_pairs)
+        assert all(d.ignore_end for d in target.dihedrals if d.improper)
+        for actual, original in zip(target.dihedrals, parm.dihedrals, strict=True):
+            assert actual.improper == original.improper
+            assert [order[getattr(actual, f"atom{i}").idx] for i in range(1, 5)] == [
+                getattr(original, f"atom{i}").idx for i in range(1, 5)
+            ]
+            assert actual.type.per == original.type.per
+            assert actual.type.phi_k == pytest.approx(
+                original.type.phi_k, rel=1e-14, abs=0
+            )
+            assert actual.type.phase == pytest.approx(
+                original.type.phase, rel=1e-14, abs=0
+            )
+        by_pair = {}
+        for i, pair in enumerate(target.adjusts):
+            a, b = pair.atom1, pair.atom2
+            key = tuple(sorted((order[a.idx], order[b.idx])))
+            by_pair[key] = pair.type
+            assert key == tuple(sorted(pairs["particle_pairs"][i]))
+            assert a.charge * b.charge * pair.type.chgscale == pytest.approx(
+                pairs["charge_product"][i], rel=1e-14, abs=0
+            )
+            assert pair.type.sigma == pytest.approx(
+                10 * pairs["sigma"][i], rel=1e-14, abs=0
+            )
+            assert pair.type.epsilon == pytest.approx(
+                pairs["epsilon"][i] / 4.184, rel=1e-14, abs=0
+            )
+        # Each zero-amplitude carrier in this file contributes a real 1–4 pair.
+        carriers = [d for d in parm.dihedrals if not d.ignore_end and d.type.phi_k == 0]
+        assert len(carriers) == 52
+        for d in carriers:
+            exception = by_pair[tuple(sorted((d.atom1.idx, d.atom4.idx)))]
+            assert exception.chgscale == pytest.approx(1 / d.type.scee)
+            assert exception.epsilon == pytest.approx(
+                np.sqrt(d.atom1.epsilon_14 * d.atom4.epsilon_14) / d.type.scnb
+            )
+
+
+def test_native_edits_detach_from_the_carrier_and_use_effective_pairs(mapped):
+    source, block, _ = mapped
+    pairs = block["exceptions"]
+    # Override a graph exclusion. An explicit native charge product need not
+    # equal either zero or the default scaled Coulomb interaction.
+    a, b = pairs["particle_pairs"][0]
+    pairs["charge_product"][0] = 0.0625
+    pairs["epsilon"][0] = 0.375
+    block["mass"][a] = 14.5
+    block["sigma"][b] = 0.425
+    block["epsilon"][b] = 0.0
+    target = build(source, block, 0)
+    first = target.adjusts[0]
+    assert first.atom1.mass == 14.5
+    assert first.atom2.sigma == pytest.approx(4.25)
+    assert first.atom2.epsilon == 0
+    assert first.type.epsilon == pytest.approx(0.375 / 4.184)
+    assert (
+        first.type.chgscale * first.atom1.charge * first.atom2.charge
+        == pytest.approx(0.0625)
+    )
+    first.atom1.mass = 22
+    target.bonds[0].order = 0
+    assert block["mass"][a] == 14.5
+    assert source.chemical_states.get_bonds().bond_order.min() == 1
+
+
+def test_zero_charge_requires_zero_exception_product(mapped):
+    source, block, _ = mapped
+    pairs = block["exceptions"]
+    particle = pairs["particle_pairs"][0, 0]
+    mask = (pairs["particle_pairs"] == particle).any(axis=1)
+    block["charge"][particle] = 0.0
+    pairs["charge_product"][mask] = 0.0
+    target = build(source, block, 0)
+    assert target.adjusts[0].type.chgscale == 0
+    pairs["charge_product"][0] = 1e-30
+    with pytest.raises(ValueError, match="charge product"):
+        build(source, block, 0)
+
+
+@pytest.mark.parametrize("pair", [(0, 1), (0, 2)])
+def test_ordinary_neighbors_cannot_be_silently_excluded(mapped, pair):
+    source, block, parm = mapped
+    # One direct bond and one pair of neighbors of the ACE methyl carbon.
+    assert parm.atoms[0] in parm.atoms[1].bond_partners
+    assert parm.atoms[2] in parm.atoms[1].bond_partners
+    pairs = block["exceptions"]
+    keep = (pairs["particle_pairs"] != pair).any(axis=1)
+    assert (~keep).sum() == 1
+    for name in ("particle_pairs", *pairs["units"]):
+        pairs[name] = pairs[name][keep]
+    with pytest.raises(ValueError, match="would exclude"):
+        build(source, block, 0)
+
+
+def test_order_and_selected_chemistry_are_required(mapped):
+    source, block, _ = mapped
+    state = source.chemical_states.append_state()
+    with pytest.raises(ValueError, match="stretch"):
+        build(source, block, state)
+    assert source.chemical_states.reference_chemical_state_index == 0
+    assert len(build(source, block, 0).bonds) == 61
+    msm.set(source, element="bond", chemical_state=0, bond_order=[None] * 61)
+    with pytest.raises(NotCompatibleConversionError, match="order"):
+        build(source, block, 0)
+
+
+@pytest.mark.parametrize(
+    "fault,reason",
+    [
+        ("unknown", "proper"),
+        ("extra", "massive"),
+        ("incomplete", "explicit"),
+        ("periodic", "nonperiodic"),
+        ("geometric", "Lorentz"),
+        ("constrained", "constraints"),
+        ("duplicate", "stretch"),
+        ("angle", "angle endpoints"),
+        ("torsion", "Torsion connectivity"),
+    ],
+)
+def test_unrepresentable_terms_are_refused_before_delivery(mapped, fault, reason):
+    source, block, _ = mapped
+    if fault == "unknown":
+        block["periodic_torsions"]["kind"][0] = "unknown"
+    elif fault == "extra":
+        for name in block["units"]:
+            block[name] = np.append(block[name], 1.0)
+    elif fault == "incomplete":
+        del block["harmonic_angles"]
+    elif fault == "periodic":
+        block["harmonic_bonds"]["pbc"][0] = True
+    elif fault == "geometric":
+        block["combining_rule"] = "geometric"
+    elif fault == "constrained":
+        block["distance_constraints"].update(
+            particle_indices=np.array([[0, 1]], dtype=np.int64),
+            distance=np.array([0.1]),
+        )
+    elif fault == "duplicate":
+        rows = block["harmonic_bonds"]["particle_indices"]
+        rows[0] = rows[1][::-1]
+    elif fault == "angle":
+        block["harmonic_angles"]["particle_indices"][0] = [0, 2, 61]
+    else:
+        block["periodic_torsions"]["particle_indices"][0] = [0, 1, 2, 61]
+    with pytest.raises(ValueError, match=reason):
+        build(source, block, 0)
+    assert source.molecular_mechanics.n_particles is None

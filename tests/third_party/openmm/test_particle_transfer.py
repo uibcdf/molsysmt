@@ -754,6 +754,109 @@ def test_mapped_amber_forces_follow_the_native_atoms(
     )
 
 
+@pytest.mark.parametrize(
+    "sequence,total",
+    [
+        ("ALA", 0),
+        ("LYS", 1),
+        ("ALA GLY PRO", 0),
+        ("SER THR", 0),
+    ],
+)
+def test_parmed_structure_and_copy_retain_the_stored_potential(
+    sequence, total, capped_peptide_with_bond_orders, leap_peptide, tmp_path
+):
+    """Compare LEaP to a native transfer, a copy and a separately retyped AmberParm."""
+    pmd = pytest.importorskip("parmed")
+    from molsysmt.form.parmed_Structure._parameterized_structure import (
+        build_parameterized_structure,
+    )
+    from molsysmt.native import _particle_parameters
+
+    parm = leap_peptide(f"ACE {sequence} NME")
+    source, order = capped_peptide_with_bond_orders(sequence)
+    table = msm.third_party.parmed.get_particle_parameters(source, parm)
+    saved = _transport(
+        source, table, tmp_path, charge_tolerance=1e-8, expected_charge=total
+    )
+    np.testing.assert_array_equal(saved["atom_to_particle"], order)
+    block = _particle_parameters.normalize(saved, len(order), "test")
+    structure = build_parameterized_structure(source, block, 0)
+    xyz = value(source.structures.coordinates, to_unit="nm")[0]
+    poses = np.array(
+        [xyz, xyz + 0.0005 * np.sin(np.arange(xyz.size).reshape(xyz.shape))]
+    )
+    options = dict(
+        nonbondedMethod=app.NoCutoff,
+        constraints=None,
+        rigidWater=False,
+        removeCMMotion=False,
+    )
+    reference = parm.createSystem(**options)
+    e, f, _ = _measure(reference, poses[:, np.argsort(order)])
+    # Only the independent LEaP oracle knows the AMBER types. Restoring
+    # them here probes a second conversion that discards explicit adjusts.
+    typed = structure.copy(pmd.Structure)
+    for atom, index in zip(typed.atoms, order, strict=True):
+        atom.type = parm.atoms[index].type
+        atom.atom_type = deepcopy(parm.atoms[index].atom_type)
+    amber = pmd.amber.AmberParm.from_structure(typed)
+    assert not amber.adjusts
+    assert sum(not d.ignore_end for d in amber.dihedrals) == sum(
+        not d.ignore_end for d in parm.dihedrals
+    )
+    for target in (structure, structure.copy(pmd.Structure), amber):
+        assert [
+            a.name for a in target.atoms
+        ] == source.topology.atoms.atom_name.tolist()
+        if target is not amber:
+            assert len(target.adjusts) == len(saved["exceptions"]["particle_pairs"])
+        actual_e, actual_f, _ = _measure(target.createSystem(**options), poses)
+        np.testing.assert_allclose(actual_e, e, rtol=0, atol=1e-9)
+        np.testing.assert_allclose(actual_f, f[:, order], rtol=0, atol=1e-8)
+
+
+def test_parmed_uses_modified_native_terms_including_a_bonded_pair(
+    dry_pentalanine, capped_peptide_with_bond_orders
+):
+    """Probe native edits that an AMBER torsion scaling rule cannot reproduce."""
+    from molsysmt.form.parmed_Structure._parameterized_structure import (
+        build_parameterized_structure,
+    )
+    from molsysmt.native import _particle_parameters
+
+    _, parm = dry_pentalanine
+    source, order = capped_peptide_with_bond_orders("ALA ALA ALA ALA ALA")
+    table = msm.third_party.parmed.get_particle_parameters(
+        source, parm, match_terminal_caps=True
+    )
+    block = _particle_parameters.normalize(table, len(order), "test")
+    pairs = block["exceptions"]
+    assert tuple(pairs["particle_pairs"][0]) == (0, 1)
+    pairs["charge_product"][0] = -0.0005
+    pairs["sigma"][0] = 0.09
+    pairs["epsilon"][0] = 0.125
+    block["periodic_torsions"]["amplitude"][0] = -1.25
+    block["periodic_torsions"]["phase"][0] = 0.67
+    block["harmonic_bonds"]["length"][0] += 0.001
+    block["harmonic_angles"]["angle"][0] += 0.02
+
+    actual = build_parameterized_structure(source, block, 0).createSystem(
+        nonbondedMethod=app.NoCutoff,
+        constraints=None,
+        rigidWater=False,
+        removeCMMotion=False,
+    )
+    expected = build(
+        _particle_parameters.public_values(block), non_bonded_method="no cutoff"
+    )
+    xyz = value(source.structures.coordinates, to_unit="nm")
+    e, f, _ = _measure(expected, xyz[:, np.argsort(order)])
+    actual_e, actual_f, _ = _measure(actual, xyz)
+    np.testing.assert_allclose(actual_e, e, rtol=0, atol=1e-9)
+    np.testing.assert_allclose(actual_f, f[:, order], rtol=0, atol=1e-8)
+
+
 def test_ff14sb_against_independent_leap_and_parmed(prepared, leap_peptide, tmp_path):
     """Compare two assignments on identical poses using the same Reference engine."""
     parm = leap_peptide("ACE ALA NME")

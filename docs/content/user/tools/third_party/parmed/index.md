@@ -89,6 +89,22 @@ The output retains the effective atom values. The 1–4 exceptions have
 their own parameters. A small coefficient error alone provides no
 absolute bound on the energy or force at arbitrary separation.
 
+## Keeping enough information for reuse
+
+Keep the original prmtop when you need AMBER output. The particle table
+stores the effective interactions, including the charge product and
+Lennard-Jones parameters of every exceptional pair. It omits the original
+AMBER type definitions and the association between each 1–4 interaction
+and a particular torsion row. Ordinary conversion to `parmed.Structure`
+does not export this table.
+
+Two checks illustrate the limit. A zero-amplitude torsion may still
+carry the only 1–4 interaction for its endpoints. Also, ParmEd represents
+an exception charge product as a scale factor times the two atomic
+charges. If either charge is zero, no finite factor can reproduce a
+nonzero product. After an edit, review the affected exceptions before
+transferring the model.
+
 ## Checking the source
 
 A file read reports the SHA-256 digest of the bytes parsed by ParmEd.
