@@ -1957,12 +1957,13 @@ both maps. Store it only on explicit request. Use the same binding and
 persistence checks as for a user-supplied table.
 
 `third_party.openmm.build_system_from_particle_parameters` takes the
-table and an explicit nonbonded method. It accepts one particle per atom,
-direct NoCutoff interactions, Lorentz-Berthelot mixing, complete exceptions,
-harmonic bonds and angles, periodic torsions, explicit distance constraints
-and mapped virtual sites. Each bonded row uses nonperiodic distance
-vectors. Missing families cannot establish zero coverage. A verified
-absence in the original System produces an empty table.
+table and an explicit nonbonded method. It accepts one distinct particle
+per atom and additional dependent sites. It requires direct NoCutoff
+interactions, Lorentz-Berthelot mixing, complete exceptions, harmonic bonds
+and angles, periodic torsions, distance constraints and virtual sites.
+Each bonded row uses nonperiodic distance vectors. Missing families
+cannot establish zero coverage. A verified absence in the original
+System produces an empty table.
 
 Read actual distance constraints in System order, preserving endpoint
 order and converting target lengths to nm. Recreate each row with
@@ -1978,9 +1979,20 @@ in particle order and group rows by kind and parent count in order of
 first appearance. Recreate rules from the declared particle indices.
 Preserve parent order, the signs of cross weights in inverse nm and local
 positions in nm. Support weighted averages, out-of-plane terms and local
-frames. Reject symmetry sites and unmapped particles. Distinguish the
-prepared atom axis, which includes the elementless sites, from the
-original inventory before preparation.
+frames. Reject symmetry sites and independent particles without atoms.
+
+The default table maps every prepared atom, including elementless sites.
+For an original `reference_molecular_system`, use the upstream `atom_maps`
+supplied at construction. Recompose the stages and check the ordered
+correspondence against the builder's separate digest. Require a single
+chemical state on each side and a retained particle for every original
+atom. Use the verified immediate inverse to project prepared topology
+and chemistry back into reference order. Compare the same chemical
+identity used for XML construction, excluding stored parameters and
+coordinates. Reject any lost bonds. Only unbonded, elementless entries
+with actual supported site rules can stay outside the reference axis.
+Keep all terms and charges on the particle axis. See the [six-atom
+controls](development_plan_0_24_0.md#keeping-the-original-water-atoms).
 
 Inspect every Force before declaring complete coverage. Require group
 zero, one standard NonbondedForce, at most one object per supported bonded

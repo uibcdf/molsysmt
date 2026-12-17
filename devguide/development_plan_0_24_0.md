@@ -10,6 +10,7 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 ## Resume on 16 December 2026
 
 For the latest local evidence and next adapter experiment, see
+[the six original water atoms](#keeping-the-original-water-atoms),
 [the water pair controls](#transferring-mapped-virtual-sites),
 [the constrained model](#transferring-distance-constraints),
 [the AceAlaNme potential transfer](#transferring-the-acealanme-potential),
@@ -20,7 +21,7 @@ and [earlier development regression](#repeating-the-mechanics-regression)
 with their original revisions.
 
 Continue on Forgejo `MolI/molsysmt` from `main`. The latest product
-revision at this handoff is [`4095345b1`](https://git.uibcdf.org/MolI/molsysmt/src/commit/4095345b1e4eb49a10e6644a914c81b529782a4d).
+revision at this handoff is [`894060178`](https://git.uibcdf.org/MolI/molsysmt/src/commit/894060178adad4a098eb5c6a5731c3613665d949).
 The isolated replay below remains pinned to `a3bbbc188`.
 The published source tag `0.24.0` points to `600e76ad4`. The December 5
 pause below describes an earlier baseline. No new release, package build
@@ -473,14 +474,14 @@ validation or the deferred platform matrix.
    The [one-iteration provider controls](#bounded-solvent-relaxation)
    now pass on both. Keep consumer protocol decisions with BindingMT.
    Use the [mapped AMBER bridge](#mapped-amber-operations-in-openmm) for
-   new code. After [HBonds and rigid TIP3P](#transferring-distance-constraints)
-   and [mapped virtual sites](#transferring-mapped-virtual-sites), test the
-   same water pairs with six original atoms and eight or ten particles.
-   Use the explicit preparation map and distinguish constructed sites
-   from unmapped independent particles. Check state binding, charge,
-   coordinate gathering and parent force projection before relaxing the
-   bijection in the OpenMM bridge. Keep unsupported forces explicit and
-   the current imports available.
+   new code. The [single-state transfer](#keeping-the-original-water-atoms)
+   now covers six original atoms and eight or ten particles. Next, compare
+   the [AceAlaNme control](#transferring-the-acealanme-potential) with
+   an independently parameterized ParmEd input. Establish matching units,
+   atom order, bond and torsion conventions, exclusions and 1–4 scaling
+   before adding another conversion route. Compare energies and forces
+   at each pose. Keep unsupported terms explicit and existing imports
+   available.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -929,7 +930,7 @@ Both have 22 particles. The `none` variant has zero constraints and
 
 The [versioned dictionary checks](../tests/form/molsysmt_MolecularMechanicsDict/test_versioned.py)
 exercise explicit `format_version="1.0"` transport. The typed wrapper and
-H5MSM share validation of settings, atom tables, map bijections and digests.
+H5MSM share validation of settings, atom tables, saved atom maps and digests.
 The tests recover both saved alternatives after editing the working values,
 check named reports and missing values, and reject incompatible bindings on
 retrieval. The existing 19-field flat projection remains the default from
@@ -1158,6 +1159,73 @@ Recorda checks. Of 179 warnings, 90 concerned OBC2 parameters in AMBER
 tests, 88 disclosed unused assignments and one reported H5MSM 0.4 input.
 The two peptide examples and the water example ran locally. Installed
 packages and the deferred platform matrix remain unqualified.
+
+### Keeping the original water atoms
+
+**Observed on 16 December 2026.** The [transfer tests](../tests/third_party/openmm/test_particle_transfer.py)
+now interleave the two waters before preparation and again after adding
+sites. Pass both maps to the builder. Read once on the prepared inventory
+and once with `reference_molecular_system` set to the original six atoms.
+The [adapter contract](forms_and_conversions.md#transferring-an-openmm-potential)
+requires one state in each system. Preparation preserves the declaration
+of chemical connectivity because the additional sites have no bonds.
+The original inventory has four bonds. Its table retains six constraints
+and two or four additional particles. No schema change is required.
+
+For the original axis, check the ordered maps against the known layout,
+including `-1` for each new site. Save against the chemical state, clear
+the working values and recover through H5MSM and the typed dictionary.
+Compare the
+[particle digest](recorda_provenance.md) on the read and rebuild records. Charge is neutral over all
+particles. Summing only the six mapped rows gives +2.09688 e for TIP4P-Ew
+and +0.964 e for TIP5P. A later change in formal charge makes the saved
+set stale. The controls reject an altered map, a missing or replaced
+hydrogen, changed chemistry and unassigned independent particles.
+
+**Local numerical control.** Use the initial box positions and the
+same translation as in the [prepared pair](#transferring-mapped-virtual-sites).
+Here the parent distances are left as supplied. Use the forward map
+to set the six positions in a live Reference Context and call
+`computeVirtualSites()`. Gather those six forces in reference atom order.
+Use independent fixture indices when displacing parent coordinates
+by ±1e-6 nm in the original System. Repeat for both poses.
+
+| Model | Energies in kJ/mol | Largest energy error in kJ/mol | Largest force error in kJ/(mol nm) | Largest force error against central differences in kJ/(mol nm) |
+| --- | --- | ---: | ---: | ---: |
+| TIP4P-Ew | −1.7380287230, −6.7965855773 | 0 | 0 | 1.043e-7 |
+| TIP5P | −1.7014290705, −6.6928457032 | 3.553e-15 | 5.684e-14 | 6.676e-8 |
+
+The [worked example](../docs/content/user/cookbook/delivering_coordinates.md#evaluating-a-water-pair-with-virtual-sites)
+uses the ordered input and the temporary prepared copy. It also
+checks the Recorda correspondence and compares a private evaluation
+with the rebuilt Context. The explicit map and the call to refresh
+dependent positions remain the caller's responsibility on a live Context.
+
+```bash
+python -m pytest --receptor=llm --tb=short --doctest-modules \
+    tests/third_party/openmm/test_particle_transfer.py \
+    molsysmt/third_party/openmm/get_particle_parameters.py \
+    molsysmt/third_party/openmm/build_system_from_particle_parameters.py \
+    tests/third_party/openmm/test_rigid_water.py \
+    tests/molecular_mechanics/test_import_amber_model.py \
+    tests/third_party/openmm/test_tabulated_lj.py \
+    tests/molecular_mechanics/test_virtual_site_evaluation.py \
+    tests/build/test_add_missing_virtual_sites.py \
+    molsysmt/build/add_missing_virtual_sites.py \
+    molsysmt/third_party/openmm/build_parameterized_system.py \
+    molsysmt/third_party/openmm/verify_parameterized_system.py \
+    tests/third_party/openmm/test_parameterized_particle_order.py
+```
+
+The focused command passed 138 tests at `894060178` on Linux with
+Python 3.14.10 and OpenMM 8.6.1. The overlapping wider selection covered
+the same areas as the [prepared pair regression](#transferring-mapped-virtual-sites)
+and the site preparation doctest. It passed 1,731 tests with the same
+179 warnings before the final two charge assertions were added to the
+focused test. Both peptide examples and the six-atom cookbook example
+ran locally. The installed distribution and remote matrix remain untested
+at this revision. Forgejo still lists #762 and the [historical charge
+audit](https://git.uibcdf.org/MolI/molsysmt/issues/764) as open.
 
 ### Writing OpenMM trajectories
 

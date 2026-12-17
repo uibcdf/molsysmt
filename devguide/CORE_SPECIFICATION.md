@@ -183,8 +183,15 @@ calculation method and complete term coverage. It creates a new engine
 System without invoking a template assignment. Preserve effective distance
 targets independently of harmonic stretches and chemical bonds. A potential
 comparison at fixed positions cannot establish target equality. Check the
-ordered pairs, lengths and projected geometry separately. New Cartesian
-coordinates can then be supplied in particle order.
+ordered pairs, lengths and projected geometry separately.
+
+A temporary prepared inventory can carry elementless sites for the
+engine. The original MolSys can keep its chemical atoms and a longer
+mechanical particle table. Require the [verified preparation correspondence](forms_and_conversions.md#transferring-an-openmm-potential)
+before attaching the table to that axis. Send atom coordinates to the
+particles selected by `atom_to_particle` and use the same ordered indices
+to gather forces. Each independent particle needs a position. Zero mass
+alone does not establish how to construct one.
 
 A dependent site follows its ordered parents. Recompute sites when
 evaluating a fresh set of positions for energy or forces. Leave the

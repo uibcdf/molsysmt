@@ -299,6 +299,16 @@ remains unevaluated. A mismatch retains both sets of digests. See the
 [identity tests](../tests/third_party/openmm/test_verify_parameterized_system.py)
 for independent mutations and the agreement with partition energy axes.
 
+When preparation maps are supplied, `openmm_parameterization` also
+records `source_atom_map_sha256`. It binds the upstream source count and
+ordered particle-to-source indices separately from the immediate map.
+With `reference_molecular_system`, the particle reader verifies that
+correspondence and records the digest alongside `reference_chemistry_sha256`,
+`reference_chemical_state_index` and `n_reference_atoms`. Compare
+`n_extra_particles` with the additional dependent sites. A site already
+present in the reference inventory counts toward `n_virtual_sites` only.
+Keep the construction report for the actual stages and maps.
+
 For the two [explicit particle transfers](forms_and_conversions.md#transferring-an-openmm-potential)
 under `third_party.openmm`, inspect `particle_transfer` on each
 `molecular_mechanics` operation. A read includes the comparison with the
