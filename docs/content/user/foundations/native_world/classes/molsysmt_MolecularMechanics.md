@@ -222,10 +222,14 @@ map. A proper subset or merge discards the table with a warning. Check
 `strict=True`, conversion refuses the loss of the working particle table
 or any saved parameter sets before writing a destination. A flat
 dictionary also omits it. Use the [typed dictionary](molsysmt_MolecularMechanicsDict.md#preserving-a-collection)
-or H5MSM 1.0 for transport. The table alone cannot define an executable
-force field. Keep the original model for unsupported terms and engine
-settings. OpenMM construction from stored settings and
-ParmEd structural export reject a working particle table.
+or H5MSM 1.0 for transport. Supply the calculation method separately.
+The experimental {ref}`OpenMM bridge <Tutorial_OpenMM_particle_transfer>`
+can use a complete table for a nonperiodic potential without a cutoff.
+Keep the original model for unsupported terms and engine settings.
+Ordinary OpenMM construction from stored settings and ParmEd structural
+export reject a working particle table. See the
+{ref}`worked example <Cookbook_OpenMM_particle_transfer>` for optional
+storage and recovery of one state-bound set.
 
 Adding terminal atoms or reconstructing missing atoms with the native
 tools changes the inventory. Working atom parameters, their reports,

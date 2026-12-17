@@ -340,6 +340,75 @@ The record confirms template loading. For a
 {ref}`mapped parameterization <Tutorial_Verify_parameterized_system>`
 keep the exact System, atom correspondence and report with the coordinates.
 
+(Cookbook_OpenMM_particle_transfer)=
+## Reusing a potential after saving the peptide
+
+Suppose you need to evaluate the same model at another conformation.
+Choose the {ref}`supported OpenMM potential <Tutorial_OpenMM_particle_transfer>`
+and check it on the original structure. Here we put all heavy atoms first.
+OpenMM groups the peptide atoms differently. Keep the particle map.
+
+```python
+import molsysmt as msm
+
+bridge = msm.third_party.openmm
+peptide = msm.build.build_peptide("AceAlaNme")
+order = [*msm.select(peptide, 'atom_type != "H"'), *msm.select(peptide, 'atom_type == "H"')]
+source = msm.permute_atoms(peptide, order)
+model = bridge.build_parameterized_system(
+    source, {1: "ALA"}, constraints="none", remove_cm_motion=False,
+)
+table, reading = bridge.get_particle_parameters(source, model, return_recorda=True)
+assert source.molecular_mechanics.n_particles is None
+```
+
+The next step is optional. Store the table on a copy, save a state-bound
+set and clear the working table. Recover the saved set from a new H5MSM
+file. The file contains the native data. Keep the OpenMM construction
+report and Recorda journal separately.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+stored = source.copy()
+msm.set(stored, particle_parameters=table)
+index = stored.save_mechanical_parameters()
+msm.set(stored, particle_parameters=None)
+with TemporaryDirectory() as directory:
+    path = Path(directory) / "peptide.h5msm"
+    msm.convert(stored, to_form=path)
+    reopened = msm.h5msm.read(path)
+saved = reopened.get_mechanical_parameters(index)
+restored = msm.get(saved, particle_parameters=True)
+system, building = bridge.build_system_from_particle_parameters(
+    restored, non_bonded_method="no cutoff", return_recorda=True,
+)
+```
+
+With Recorda output capture enabled, compare the two parameter digests.
+System XML can differ when the engine lists the force families in a
+different order. The parameter digest covers the map and the ordered
+values within each family.
+
+```python
+first = reading.operations[0]["outputs"]["particle_transfer"]
+last = building.operations[0]["outputs"]["particle_transfer"]
+assert first["verification"]["status"] == "verified"
+assert first["particle_parameters_sha256"] == last["particle_parameters_sha256"]
+positions = msm.get(reopened, coordinates=True)
+particle_positions = positions[:, restored["particle_to_atom"], :]
+context = msm.convert(
+    system, to_form="openmm.Context", coordinates=particle_positions, platform="Reference",
+)
+particle_forces = msm.molecular_mechanics.get_forces(context)
+atom_forces = particle_forces[restored["atom_to_particle"], :]
+assert atom_forces.shape == (22, 3)
+```
+
+Repeat the position gathering for each new pose. The map applies to this
+exact atom order. Recheck the binding after changing the chemistry.
+
 (Cookbook_Check_Local_Parameterization)=
 ## Checking a local minimization against its model
 

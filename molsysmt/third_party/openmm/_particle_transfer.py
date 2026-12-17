@@ -1,0 +1,268 @@
+"""Bridge one nonperiodic additive potential without reassigning its parameters."""
+
+import numpy as np
+
+from molsysmt import pyunitwizard as puw
+from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
+from molsysmt._recorda import captures_outputs, record_execution
+from molsysmt.native import _particle_parameters
+from molsysmt.native._bonded_terms import FAMILIES
+
+from ._non_bonded import exception_parameters, particle_parameters
+from ._system_identity import system_sha256
+
+READ = "molsysmt.third_party.openmm.get_particle_parameters"
+BUILD = "molsysmt.third_party.openmm.build_system_from_particle_parameters"
+
+
+def decline(caller, reason, message):
+    error = StructuralInconsistencyError(reason=message, caller=caller)
+    error.extra["transfer_reason"] = reason
+    raise error
+
+
+def rejection(error):
+    if isinstance(error, StructuralInconsistencyError):
+        return dict(reason=error.extra.get("transfer_reason", "inconsistent_inventory"))
+    if isinstance(error, ArgumentError):
+        return dict(reason="invalid_input")
+
+
+def completed(caller, block, system, *, check=None):
+    from openmm import version
+
+    from molsysmt._private.scientific_attribution import credit_executed_software
+
+    method = "read" if caller == READ else "build"
+    credit_executed_software("openmm", version.version, caller, method=method)
+    if captures_outputs():
+        record_execution(
+            "particle_transfer",
+            method=method,
+            openmm_version=version.version,
+            non_bonded_method="no_cutoff",
+            system_sha256=system_sha256(system)
+            if check is None
+            else check["observed"]["system_sha256"],
+            verification=check,
+            **_particle_parameters.evidence(block, None),
+        )
+
+
+def _forces(system):
+    """Inspect every Force before declaring any missing family explicitly empty."""
+    import openmm as mm
+
+    size = system.getNumParticles()
+    if system.getNumConstraints() or any(system.isVirtualSite(i) for i in range(size)):
+        decline(
+            READ,
+            "particle_geometry",
+            "Distance constraints and virtual sites are unsupported.",
+        )
+    forces = {}
+    for force in system.getForces():
+        cls = type(force)
+        if cls not in (
+            mm.HarmonicBondForce,
+            mm.HarmonicAngleForce,
+            mm.PeriodicTorsionForce,
+            mm.NonbondedForce,
+        ):
+            decline(
+                READ,
+                "unsupported_force",
+                f"Cannot transfer {cls.__name__}. Supply only standard potential terms.",
+            )
+        if cls in forces:
+            decline(
+                READ,
+                "multiple_forces",
+                f"Multiple {cls.__name__} objects require separate force inventories.",
+            )
+        if force.getForceGroup() != 0 or force.usesPeriodicBoundaryConditions():
+            decline(
+                READ, "force_scope", "Use nonperiodic interactions in force group zero."
+            )
+        forces[cls] = force
+    nb = forces.get(mm.NonbondedForce)
+    if nb is None or nb.getNumParticles() != size:
+        decline(
+            READ,
+            "incomplete_nonbonded",
+            "Require one NonbondedForce covering every particle.",
+        )
+    if (
+        nb.getNonbondedMethod() != mm.NonbondedForce.NoCutoff
+        or not nb.getIncludeDirectSpace()
+        or nb.getUseSwitchingFunction()
+        or nb.getExceptionsUsePeriodicBoundaryConditions()
+        or nb.getNumGlobalParameters()
+        or nb.getNumParticleParameterOffsets()
+        or nb.getNumExceptionParameterOffsets()
+    ):
+        decline(
+            READ,
+            "nonbonded_settings",
+            "Use direct NoCutoff interactions without switching, periodic exceptions, globals or offsets.",
+        )
+    return forces
+
+
+def _bonded(rows, arity, first, second):
+    """Copy the two physical columns following the particle tuple and any period."""
+    if not rows:
+        return {}
+    from openmm import unit
+
+    def column(index, target):
+        return unit.Quantity([row[index].value_in_unit(target) for row in rows], target)
+
+    table = dict(particle_indices=np.array([row[:arity] for row in rows]), pbc=False)
+    if arity == 4:
+        table.update(periodicity=[row[4] for row in rows], kind=["unknown"] * len(rows))
+    for index, (name, target) in ((-2, first), (-1, second)):
+        table[name] = column(index, target)
+    return table
+
+
+def read_table(system, mapping):
+    import openmm as mm
+
+    forces = _forces(system)
+    if len(mapping) != system.getNumParticles():
+        decline(READ, "extra_particles", "Map exactly one atom to every particle.")
+    nb = forces[mm.NonbondedForce]
+    bonds = forces.get(mm.HarmonicBondForce)
+    angles = forces.get(mm.HarmonicAngleForce)
+    torsions = forces.get(mm.PeriodicTorsionForce)
+    nm, rad, energy = mm.unit.nanometer, mm.unit.radian, mm.unit.kilojoule_per_mole
+    indices = range(system.getNumParticles())
+    particles = np.array([particle_parameters(nb, i) for i in indices])
+    exceptions = list(exception_parameters(nb, READ))
+    q = puw.quantity
+    return dict(
+        atom_to_particle=mapping,
+        mass=q(
+            [system.getParticleMass(i).value_in_unit(mm.unit.dalton) for i in indices],
+            "Da",
+        ),
+        charge=q(particles[:, 0], "elementary_charge"),
+        sigma=q(particles[:, 1], "nm"),
+        epsilon=q(particles[:, 2], "kJ/mol"),
+        combining_rule="lorentz-berthelot",
+        exceptions=dict(
+            particle_pairs=[row[:2] for row in exceptions],
+            charge_product=q([row[2] for row in exceptions], "elementary_charge**2"),
+            sigma=q([row[3] for row in exceptions], "nm"),
+            epsilon=q([row[4] for row in exceptions], "kJ/mol"),
+        )
+        if exceptions
+        else {},
+        harmonic_bonds=_bonded(
+            [bonds.getBondParameters(i) for i in range(bonds.getNumBonds())],
+            2,
+            ("length", nm),
+            ("force_constant", energy / nm**2),
+        )
+        if bonds is not None
+        else {},
+        harmonic_angles=_bonded(
+            [angles.getAngleParameters(i) for i in range(angles.getNumAngles())],
+            3,
+            ("angle", rad),
+            ("force_constant", energy / rad**2),
+        )
+        if angles is not None
+        else {},
+        periodic_torsions=_bonded(
+            [
+                torsions.getTorsionParameters(i)
+                for i in range(torsions.getNumTorsions())
+            ],
+            4,
+            ("phase", rad),
+            ("amplitude", energy),
+        )
+        if torsions is not None
+        else {},
+        distance_constraints={},
+        virtual_sites=[],
+    )
+
+
+def check_table(block):
+    missing = {
+        *FAMILIES,
+        "exceptions",
+        "distance_constraints",
+        "virtual_sites",
+    } - block.keys()
+    if missing:
+        decline(
+            BUILD,
+            "missing_families",
+            f"Undeclared particle terms: {sorted(missing)}. Only declare empty tables for verified absences.",
+        )
+    if len(block["atom_to_particle"]) != len(block["mass"]):
+        decline(BUILD, "extra_particles", "Map exactly one atom to every particle.")
+    if block["combining_rule"] != "lorentz-berthelot":
+        decline(
+            BUILD,
+            "combining_rule",
+            "NoCutoff transfer requires Lorentz-Berthelot mixing.",
+        )
+    if block["distance_constraints"]["distance"].size or block["virtual_sites"]:
+        decline(
+            BUILD,
+            "particle_geometry",
+            "Distance constraints and virtual sites are unsupported.",
+        )
+    if any(block[key]["pbc"].any() for key in FAMILIES):
+        decline(BUILD, "force_scope", "Supply nonperiodic bonded terms.")
+    if np.any(block["periodic_torsions"]["periodicity"] > np.iinfo(np.int32).max):
+        decline(
+            BUILD, "periodicity", "The periodicity exceeds the OpenMM integer range."
+        )
+
+
+def build_system(block):
+    """Use canonical native columns directly in OpenMM MD units."""
+    import openmm as mm
+
+    check_table(block)
+    system = mm.System()
+    nb = mm.NonbondedForce()
+    nb.setNonbondedMethod(mm.NonbondedForce.NoCutoff)
+    for mass, charge, sigma, epsilon in zip(
+        block["mass"], block["charge"], block["sigma"], block["epsilon"], strict=True
+    ):
+        system.addParticle(mass)
+        nb.addParticle(charge, sigma, epsilon)
+    exceptions = block["exceptions"]
+    for i, (first, second) in enumerate(exceptions["particle_pairs"]):
+        nb.addException(
+            int(first),
+            int(second),
+            exceptions["charge_product"][i],
+            exceptions["sigma"][i],
+            exceptions["epsilon"][i],
+        )
+
+    bonds = mm.HarmonicBondForce()
+    angles = mm.HarmonicAngleForce()
+    torsions = mm.PeriodicTorsionForce()
+    b = block["harmonic_bonds"]
+    for i, row in enumerate(b["particle_indices"]):
+        bonds.addBond(*map(int, row), b["length"][i], b["force_constant"][i])
+    a = block["harmonic_angles"]
+    for i, row in enumerate(a["particle_indices"]):
+        angles.addAngle(*map(int, row), a["angle"][i], a["force_constant"][i])
+    t = block["periodic_torsions"]
+    for i, row in enumerate(t["particle_indices"]):
+        torsions.addTorsion(
+            *map(int, row), int(t["periodicity"][i]), t["phase"][i], t["amplitude"][i]
+        )
+    for force in (bonds, angles, torsions, nb):
+        system.addForce(force)
+    return system

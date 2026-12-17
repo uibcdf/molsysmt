@@ -4,6 +4,13 @@ from ._attribute_query import digest_query_flag, is_setting_update
 
 
 def digest_particle_parameters(particle_parameters, caller=None):
+    if (
+        caller
+        == "molsysmt.third_party.openmm.build_system_from_particle_parameters.build_system_from_particle_parameters"
+    ):
+        if type(particle_parameters) is dict:
+            return particle_parameters
+        raise ArgumentError("particle_parameters", caller=caller)
     if is_setting_update(caller, "particle_parameters"):
         if particle_parameters is None or type(particle_parameters) is dict:
             return particle_parameters

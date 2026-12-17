@@ -104,6 +104,59 @@ For {ref}`local minimization <Tutorial_Local_Parameterization_Check>`,
 give the operation the prepared carrier to check all nine fields.
 A precursor can support only a partial comparison.
 
+(Tutorial_OpenMM_particle_transfer)=
+### Transferring a complete potential
+
+For a prepared peptide, you can keep the effective parameters independently
+of the OpenMM template files. The two operations below are experimental.
+Start with the original prepared MolSys and the trusted result of the XML
+builder. Read the parameters before changing the construction pose.
+
+```python
+import molsysmt as msm
+
+bridge = msm.third_party.openmm
+source = msm.build.build_peptide("AceAlaNme")
+model = bridge.build_parameterized_system(
+    source, {1: "ALA"}, constraints="none", remove_cm_motion=False,
+)
+table = bridge.get_particle_parameters(source, model)
+assert len(table["exceptions"]["particle_pairs"]) == 98
+assert source.molecular_mechanics.n_particles is None
+
+system = bridge.build_system_from_particle_parameters(
+    table, non_bonded_method="no cutoff",
+)
+assert system.getNumParticles() == 22
+```
+
+The builder warns about the peptide's existing atom types because it uses
+the AMBER14 templates. {func}`molsysmt.third_party.openmm.get_particle_parameters`
+checks the original construction and reads the compiled terms. It returns
+a detached dictionary. {func}`molsysmt.third_party.openmm.build_system_from_particle_parameters`
+uses those values directly. You can supply another pose of the same system
+in particle order. Keep the original map for interpreting the forces.
+
+The supported model has one direct `NonbondedForce` with Lorentz-Berthelot
+mixing and all exceptions. Each of the harmonic bond, harmonic angle and
+periodic torsion families can have at most one force object. All forces
+use group zero and nonperiodic spatial distances. A torsion can be periodic
+in its angle without using periodic images. The bridge keeps repeated
+quartets and their orientation. The compiled force supplies no proper or
+improper labels, so the imported kind is `unknown`.
+
+Each atom needs its own particle and each particle its own atom. Use
+explicitly empty distance constraints and virtual sites. A missing family
+leaves coverage unknown and prevents construction. The reader rejects
+other forces, including the center-of-mass motion remover, and nonbonded
+offsets, switching or global parameters. The required nonbonded method
+belongs to the calculation. A particle table alone cannot select it.
+
+The result preserves the potential and masses for this scope. Keep the
+recipe, labels, force names, box and dynamics protocol separately. For
+explicit persistence, atom ordering and Recorda readback, follow the
+{ref}`worked example <Cookbook_OpenMM_particle_transfer>`.
+
 ### Setting the reaction field
 
 For a mapped system with one standard OpenMM `NonbondedForce`, use

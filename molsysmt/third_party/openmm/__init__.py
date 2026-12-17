@@ -4,6 +4,8 @@ from . import platforms
 from . import forces
 from . import reporters
 from .build_parameterized_system import build_parameterized_system
+from .get_particle_parameters import get_particle_parameters
+from .build_system_from_particle_parameters import build_system_from_particle_parameters
 from .build_system_with_fixed_particles import build_system_with_fixed_particles
 from .verify_parameterized_system import verify_parameterized_system
 # isort: on
