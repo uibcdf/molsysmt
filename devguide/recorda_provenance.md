@@ -528,9 +528,26 @@ native report and H5MSM. The [reopen control](../tests/native/test_mechanical_pa
 matches an initial capture and a stale retrieval through the binding digest.
 The [mapped ParmEd control](../tests/form/parmed_Structure/test_amber_parameters.py)
 checks the saved state and parameter digests and a subsequent bond edit.
-The private reader has no separate capture boundary. Those native records
-do not identify a provider, a source file or a cap translation. An eventual
-public import must record these facts and its effective coverage.
+
+### Reading AMBER parameters
+
+`third_party.parmed.get_particle_parameters` owns a single
+`molecular_mechanics` capture. Inspect `outputs["particle_transfer"]`
+for the ParmEd version, source, state index, graph digest, mapped atom
+and term counts, number of formal charges compared, cap policy, translation
+count and digest, omitted fields and particle digest. Only a local file
+contributes `file_sha256`. Never infer a live object's source from its
+name. The caller's report carries individual translations. Keep full
+maps, coordinates and paths out of this output.
+
+Compare `particle_parameters_sha256` with the working particle update
+and `chemical_graph_sha256` with the saved state. The saved set's
+`parameters_sha256` also covers settings and atom columns. A rejection
+can include a bounded reason and unsupported term family when outputs
+are enabled. The [journal tests](../tests/third_party/parmed/test_get_particle_parameters.py)
+reopen successes and failures. See the [worked example](../docs/content/user/cookbook/delivering_coordinates.md#checking-amber-assignments-before-saving).
+
+### Recording OpenMM models and queries
 
 The seven mapped AMBER operations live in `molsysmt.third_party.openmm.amber`.
 Both public paths share the original `molecular_mechanics` capture profile

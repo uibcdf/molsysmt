@@ -10,6 +10,7 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 ## Resume on 16 December 2026
 
 For the latest local evidence and next adapter experiment, see
+[explicit AMBER import through ParmEd](#importing-amber-particles-with-parmed),
 [mapping AMBER particles to a chemical state](#mapping-amber-particles-to-a-chemical-state),
 [peptide planes in construction and repair](#building-and-repairing-peptide-planes),
 [the direct AMBER reader](#reading-amberparm-parameters-directly),
@@ -26,7 +27,7 @@ and [earlier development regression](#repeating-the-mechanics-regression)
 with their original revisions.
 
 Continue on Forgejo `MolI/molsysmt` from `main`. The latest product
-revision at this handoff is [`00b7b3ddd`](https://git.uibcdf.org/MolI/molsysmt/src/commit/00b7b3ddd5a95c9606638eed5f07404267647637).
+revision at this handoff is [`0e8f9ace7`](https://git.uibcdf.org/MolI/molsysmt/src/commit/0e8f9ace7c0ebeb54e82aa669a46dc28d0cbbfa7).
 The isolated replay below remains pinned to `a3bbbc188`.
 The published source tag `0.24.0` points to `600e76ad4`. The December 5
 pause below describes an earlier baseline. No new release, package build
@@ -482,15 +483,13 @@ validation or the deferred platform matrix.
    new code. The [single-state transfer](#keeping-the-original-water-atoms)
    now covers six original atoms and eight or ten particles. The
    [ParmEd control](#comparing-ff14sb-with-parmed) qualifies the first
-   ff14SB example. The [private reader](#reading-amberparm-parameters-directly)
-   now obtains those effective parameters without an energy engine.
-   The [mapped comparison](#mapping-amber-particles-to-a-chemical-state)
-   now covers changed atom order, repeated groups and state-specific
-   binding. Next, choose the explicit parameter import boundary.
-   Distinguish an immutable file from edited ParmEd data. Report
-   assignment coverage, label translations, skipped fields and rejected
-   interactions through the public operation and its optional Recorda
-   capture. Preserve the ordinary conversion path and current imports.
+   ff14SB example. The [explicit reader](#importing-amber-particles-with-parmed)
+   covers files and live coefficients with optional storage and Recorda.
+   Next, measure the error in reconstructing mixed 12–6 coefficients
+   against the stored AMBER pair matrix. Test zero well depths and small
+   pair overrides before expanding the accepted profile. Then review
+   which native assignments ParmEd can represent on export. Keep
+   force-field assignment and model execution separate.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -1136,6 +1135,78 @@ sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
 
+### Importing AMBER particles with ParmEd
+
+**Implemented at [`0e8f9ace7`](https://git.uibcdf.org/MolI/molsysmt/src/commit/0e8f9ace7c0ebeb54e82aa669a46dc28d0cbbfa7).**
+Use [the ParmEd operation](../docs/content/user/tools/third_party/parmed/index.md)
+on the native inventory and one chemical state. Keep the provider reader
+with the [form adapter](../molsysmt/form/parmed_Structure/_amber_parameters.py).
+This replaces the private experiment below. Ordinary conversion, energy
+queries and explicit storage remain separate. This operation transfers
+a supplied potential. It cannot parameterize a new sequence.
+
+**Observed on 16 December 2026.** ParmEd 4.3.1 supplies 1.2 and 2.0
+in `AmberParm._load_dihedral_info` when the SCEE and SCNB columns are
+absent. These values affect 1–4 electrostatics and Lennard-Jones terms
+even when the corresponding torsion amplitude is zero. Require both
+columns when any term supplies a 1–4 pair. Refuse unreviewed flags,
+repeated sections and unsupported potential terms. The
+[source controls](../tests/third_party/parmed/test_get_particle_parameters.py)
+remove each column separately from a real LEaP file.
+
+In dry pentalanine the [worked example](../docs/content/user/cookbook/delivering_coordinates.md#checking-amber-assignments-before-saving)
+retained all 62 atoms in reverse native order with seven explicit cap
+translations. The operation left the working particle table empty.
+Changing line endings changed only the file digest. Moving coordinates
+preserved the graph and table digests. Editing a live charge changed
+the table digest. See [Recorda evidence](recorda_provenance.md#reading-amber-parameters).
+A separate process blocking OpenMM, SimTK and OpenFF obtained matching
+file and live particle digests for all 32 atoms of ACE–ALA–ALA–NME.
+Blocking ParmEd left the public namespace importable. Requesting the
+operation then raised `LibraryNotFoundError`.
+
+The [force comparison](../tests/third_party/openmm/test_particle_transfer.py)
+now reads seven LEaP files through the public API before native transport.
+Compare two poses per peptide on OpenMM Reference, with absolute tolerances
+of 1e−9 kJ/mol for energies and 1e−8 kJ/(mol nm) for Cartesian force
+components. These are acceptance thresholds. Agreement with ParmEd
+through the same evaluator cannot qualify a second energy engine.
+
+**Reproduce at `0e8f9ace7`.** Use the [local resource controls](#repeating-the-mechanics-regression)
+and the [LEaP setup](#comparing-ff14sb-with-parmed). Verify the local
+Python and Rust module origins. Check for skipped optional providers.
+
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 OPENMM_CPU_THREADS=1 OPENMM_DEFAULT_PLATFORM=CPU \
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+    NUMEXPR_NUM_THREADS=1 RAYON_NUM_THREADS=1 CUDA_VISIBLE_DEVICES="" \
+    python -B -m pytest -p pytest_receptor.plugin -p no:cacheprovider \
+    --receptor=llm --tb=short --doctest-modules -m "not heavy and not network" \
+    tests/form/parmed_Structure tests/third_party/openmm/test_particle_transfer.py \
+    tests/native/test_bonded_terms.py tests/native/test_particle_parameters.py \
+    tests/native/test_particle_geometry.py tests/native/test_mechanical_parameter_sets.py \
+    tests/form/file_h5msm/test_saved_parameter_sets.py \
+    tests/form/file_h5msm/test_mechanics_interchange.py \
+    tests/molecular_mechanics/test_import_amber_model.py tests/scientific_truth/external/ambertools \
+    tests/topology/test_get_atom_name_correspondence.py \
+    tests/build/test_get_residue_chemical_coverage.py tests/build/test_naming_preparation.py \
+    tests/build/add_missing_terminal_cappings/test_cap_geometry.py \
+    tests/build/build_peptide/test_naming_schemes.py tests/physchem/test_chemical_template_receptor.py \
+    tests/molecular_mechanics/test_native_non_bonded_pairs.py \
+    tests/molecular_mechanics/test_check_particle_charge.py tests/basic/test_mechanics_read_write.py \
+    molsysmt/topology/get_atom_name_correspondence.py tests/third_party/parmed \
+    molsysmt/third_party/parmed/get_particle_parameters.py tests/form/file_prmtop \
+    devtools/tests/test_validate_docstrings.py devtools/tests/test_validate_api_stability.py \
+    devtools/tests/test_validate_public_api_stability.py
+```
+
+The local run passed 799 tests without skips in 148 s. Its 102 warnings
+covered OBC2 input parameters (90), unused stored parameters (7), short
+contacts (4) and loss of atom columns during expansion (1). The cookbook
+ran separately. A focused Sphinx check verified the new API and guide
+links using the local suite sources. The full documentation build,
+installed-package checks and platform matrix remain outstanding.
+
 ### Mapping AMBER particles to a chemical state
 
 **Observed on 16 December 2026.** The earlier comparison reordered
@@ -1143,7 +1214,7 @@ the carrier before saving. A table with an identity map would then pass
 without exercising a different native atom order. The [reader](../molsysmt/form/parmed_Structure/_amber_parameters.py)
 now also accepts a native reference and a chemical state. Use the
 [matching contract](forms_and_conversions.md#matching-a-nonperiodic-amberparm).
-This is a private adapter experiment. A detached table alone cannot
+This was a private adapter experiment. A detached table alone cannot
 identify its chemical state. Bind it explicitly through native storage.
 
 The [axis check](../molsysmt/form/parmed_Structure/_amber_axis.py)
@@ -1214,8 +1285,8 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 OPENMM_CPU_THREADS=1 OPENMM_DEFAULT_PLATFORM=CP
 The local selection passed 219 tests with 90 OBC2 and six unused
 parameter warnings. An overlapping selection passed 719 tests with
 102 warnings, including short contacts and attribute loss during
-reconstruction. These checks leave public import, installed-package
-validation and the platform matrix outstanding.
+reconstruction. At that revision the [public reader](#importing-amber-particles-with-parmed),
+installed-package validation and the platform matrix were outstanding.
 
 ### Reading AmberParm parameters directly
 

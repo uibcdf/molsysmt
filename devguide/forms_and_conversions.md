@@ -1948,9 +1948,18 @@ include an isolated energy and force comparison with OpenMM Reference.
 
 ### Matching a nonperiodic AmberParm
 
-The [private reader](../molsysmt/form/parmed_Structure/_amber_parameters.py)
-uses the ParmEd particle order for all numerical columns and interaction
-indices. With a native reference, preserve group order and require exact
+The experimental [public operation](../molsysmt/third_party/parmed/get_particle_parameters.py)
+requires a native MolSys. Resolve one state before reading the supplied
+parameters. A tagged ASCII prmtop uses a single snapshot and ParmEd's
+AMBER parser. A live AmberParm supplies its effective values even when
+they differ from the file. Preserve stored atom identities, term membership,
+coefficient references, exclusions and multiplicities on this route.
+Require explicit 1–4 scaling columns for active pairs and reject unknown
+flags. Keep implicit-solvent data and execution choices outside the table.
+
+The [reader](../molsysmt/form/parmed_Structure/_amber_parameters.py)
+uses ParmEd particle order for all numerical columns and interaction
+indices. Preserve group order and require exact
 group labels, unique atom names within each group, equivalent elements
 and the same bond endpoints in the selected state. Check formal charges
 where both sources supply them. Reject declared isotopes, dative edges,
