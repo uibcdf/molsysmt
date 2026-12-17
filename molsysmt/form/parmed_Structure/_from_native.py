@@ -72,7 +72,12 @@ def box_limitation(box):
 
 
 def export_limitations(
-    topology, chemical_states=None, structures=None, molecular_mechanics=None
+    topology,
+    chemical_states=None,
+    structures=None,
+    molecular_mechanics=None,
+    *,
+    chemical_state_index=None,
 ):
     """Return bounded target limitations without importing ParmEd."""
     issues = []
@@ -140,6 +145,7 @@ def export_limitations(
     if (
         chemical_states is not None
         and chemical_states.n_chemical_states > 1
+        and chemical_state_index is None
         and chemical_states.reference_chemical_state_index is None
     ):
         issues.append(
@@ -150,7 +156,7 @@ def export_limitations(
             )
         )
     elif chemical_states is not None and chemical_states.n_chemical_states:
-        state = chemical_states._resolve_chemical_state()
+        state = chemical_states._resolve_chemical_state(chemical_state_index)
         for bond in state.bonds.itertuples(index=False):
             if _numeric_order(bond) is None:
                 issues.append(
@@ -353,11 +359,22 @@ def set_box(target, box):
 
 
 def export_native(
-    topology, *, chemical_states=None, structures=None, molecular_mechanics=None
+    topology,
+    *,
+    chemical_states=None,
+    structures=None,
+    molecular_mechanics=None,
+    chemical_state_index=None,
 ):
     """Build a detached provider object without recovering attached domains."""
     reject_limitations(
-        export_limitations(topology, chemical_states, structures, molecular_mechanics),
+        export_limitations(
+            topology,
+            chemical_states,
+            structures,
+            molecular_mechanics,
+            chemical_state_index=chemical_state_index,
+        ),
         "molsysmt.MolSys"
         if chemical_states is not None
         or structures is not None
@@ -372,7 +389,7 @@ def export_native(
     state = (
         None
         if chemical_states is None or not chemical_states.n_chemical_states
-        else chemical_states._resolve_chemical_state()
+        else chemical_states._resolve_chemical_state(chemical_state_index)
     )
     formal = None if state is None else state.get_atom_attribute("formal_charge")
     aromatic = None if state is None else state.get_atom_attribute("is_aromatic")

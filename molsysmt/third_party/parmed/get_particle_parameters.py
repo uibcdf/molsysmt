@@ -123,6 +123,7 @@ def get_particle_parameters(
 
     See Also
     --------
+    molsysmt.third_party.parmed.build_structure_from_particle_parameters
     molsysmt.third_party.openmm.build_system_from_particle_parameters
     molsysmt.molecular_mechanics.check_particle_charge
 
@@ -155,9 +156,9 @@ def get_particle_parameters(
 
     from molsysmt.chemical_states._chemical_graph import chemical_graph_digest
     from molsysmt.form.parmed_Structure._amber_parameters import (
-        UnsupportedAmberTerm,
         read_amber_particle_block,
     )
+    from molsysmt.form.parmed_Structure._mechanical import UnsupportedParameterTerm
     from molsysmt.native import MolSys, _particle_parameters
 
     if (
@@ -192,7 +193,7 @@ def get_particle_parameters(
         raise
     except (ValueError, LookupError, TypeError, ArithmeticError) as cause:
         error = StructuralInconsistencyError(reason=str(cause), caller=_CALLER)
-        if isinstance(cause, UnsupportedAmberTerm):
+        if isinstance(cause, UnsupportedParameterTerm):
             facts.update(reason="unsupported_terms", family=cause.family, **cause.facts)
         else:
             facts.update(reason="invalid_assignment")

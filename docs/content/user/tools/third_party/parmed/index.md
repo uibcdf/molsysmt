@@ -4,7 +4,8 @@
 Use {func}`molsysmt.third_party.parmed.get_particle_parameters` to read
 an existing AMBER potential for one chemical state. This experimental
 operation requires ParmEd. You can inspect or store the table without
-running an energy engine.
+running an energy engine. To send a potential in the other direction,
+see {ref}`Building a parameterized Structure <Tutorial_ParmEd_build_structure>`.
 
 ## Matching your atoms
 
@@ -88,6 +89,61 @@ well depth differs from its type. Review those differences before reuse.
 The output retains the effective atom values. The 1–4 exceptions have
 their own parameters. A small coefficient error alone provides no
 absolute bound on the energy or force at arbitrary separation.
+
+(Tutorial_ParmEd_build_structure)=
+## Building a parameterized Structure
+
+Use {func}`molsysmt.third_party.parmed.build_structure_from_particle_parameters`
+when you want to inspect a native potential in ParmEd. This experimental
+operation creates a detached `parmed.Structure` in **native atom order**.
+It leaves the working table, saved sets and reference state untouched.
+Choose one source. Here `bridge` stands for `msm.third_party.parmed`.
+
+| Source | Call | What the check establishes |
+| --- | --- | --- |
+| A table you supply | `bridge.build_structure_from_particle_parameters(molsys, table, chemical_state=0)` | The map and terms fit the selected inventory. You establish whether this potential belongs to that state. |
+| A saved set | `bridge.build_structure_from_particle_parameters(molsys, parameter_set_index=index)` | The saved assignment still matches its bound state and ordered atoms. |
+
+With a supplied table, omitting `chemical_state` selects the reference. If the system
+has several states and no reference, supply an index. With a saved set,
+omit `chemical_state`. A stale set fails even if the working table looks
+compatible. Moving atoms leaves the binding intact.
+
+### Checking the potential
+
+The native system supplies atom and group names, element assignments,
+known formal charges and the selected bonds. Use integer atom and group
+IDs in canonical spelling and keep each group's atoms together. Declare
+covalent bonds and their numeric orders. The exporter requires one
+harmonic stretch for each chemical bond. A stretch alone cannot identify
+a single or double bond. Check `connectivity_completeness` in the report.
+Matching all supplied edges cannot establish that none are missing.
+
+Supply the complete potential described above, including empty inventories
+for distance constraints and virtual sites. Angles must follow bonded
+paths. Distinguish proper torsions from AMBER-style impropers with the
+central atom third. Include explicit exceptions for all 1–2 and 1–3
+pairs, even when the interaction vanishes. ParmEd stores these and other
+pair overrides in `adjusts`. Its harmonic constants multiply the squared
+displacement directly. MolSysMT converts the native half-prefactor,
+lengths to angstroms and energies to kcal/mol. Equilibrium angles and
+phases use degrees in ParmEd. Angular stiffness uses kcal/mol/radian².
+
+### Interpreting the result
+
+Request `return_report=True` and inspect `binding_status`. A supplied
+table is `unbound` even when you obtained it from a previously verified
+file. A saved set reports `matched` and its binding digest. Compare the
+chemical graph and particle digests with the reader's report. The latter
+includes the map and interaction indices. A match establishes the identity
+of the inputs. It cannot validate a later change to the returned object.
+
+The result has no coordinates or cell. Supply any later positions in
+native atom order. Keep the native source for stereochemistry, separate
+atom force-field columns and execution settings. A list of effective
+parameters cannot reconstruct the original AMBER type definitions.
+See the {ref}`worked example <Cookbook_ParmEd_build_structure>` for both
+sources and the corresponding Recorda evidence.
 
 ## Keeping enough information for reuse
 

@@ -766,12 +766,8 @@ def test_mapped_amber_forces_follow_the_native_atoms(
 def test_parmed_structure_and_copy_retain_the_stored_potential(
     sequence, total, capped_peptide_with_bond_orders, leap_peptide, tmp_path
 ):
-    """Compare LEaP to a native transfer, a copy and a separately retyped AmberParm."""
+    """Compare LEaP to both native exports, a copy and a retyped AmberParm."""
     pmd = pytest.importorskip("parmed")
-    from molsysmt.form.parmed_Structure._parameterized_structure import (
-        build_parameterized_structure,
-    )
-    from molsysmt.native import _particle_parameters
 
     parm = leap_peptide(f"ACE {sequence} NME")
     source, order = capped_peptide_with_bond_orders(sequence)
@@ -780,8 +776,9 @@ def test_parmed_structure_and_copy_retain_the_stored_potential(
         source, table, tmp_path, charge_tolerance=1e-8, expected_charge=total
     )
     np.testing.assert_array_equal(saved["atom_to_particle"], order)
-    block = _particle_parameters.normalize(saved, len(order), "test")
-    structure = build_parameterized_structure(source, block, 0)
+    structure = msm.third_party.parmed.build_structure_from_particle_parameters(
+        source, saved, chemical_state=0
+    )
     xyz = value(source.structures.coordinates, to_unit="nm")[0]
     poses = np.array(
         [xyz, xyz + 0.0005 * np.sin(np.arange(xyz.size).reshape(xyz.shape))]
@@ -805,7 +802,11 @@ def test_parmed_structure_and_copy_retain_the_stored_potential(
     assert sum(not d.ignore_end for d in amber.dihedrals) == sum(
         not d.ignore_end for d in parm.dihedrals
     )
-    for target in (structure, structure.copy(pmd.Structure), amber):
+    reopened = msm.h5msm.read(tmp_path / "model.h5msm")
+    bound = msm.third_party.parmed.build_structure_from_particle_parameters(
+        reopened, parameter_set_index=0
+    )
+    for target in (structure, bound, structure.copy(pmd.Structure), amber):
         assert [
             a.name for a in target.atoms
         ] == source.topology.atoms.atom_name.tolist()
@@ -820,9 +821,6 @@ def test_parmed_uses_modified_native_terms_including_a_bonded_pair(
     dry_pentalanine, capped_peptide_with_bond_orders
 ):
     """Probe native edits that an AMBER torsion scaling rule cannot reproduce."""
-    from molsysmt.form.parmed_Structure._parameterized_structure import (
-        build_parameterized_structure,
-    )
     from molsysmt.native import _particle_parameters
 
     _, parm = dry_pentalanine
@@ -841,7 +839,9 @@ def test_parmed_uses_modified_native_terms_including_a_bonded_pair(
     block["harmonic_bonds"]["length"][0] += 0.001
     block["harmonic_angles"]["angle"][0] += 0.02
 
-    actual = build_parameterized_structure(source, block, 0).createSystem(
+    actual = msm.third_party.parmed.build_structure_from_particle_parameters(
+        source, _particle_parameters.public_values(block)
+    ).createSystem(
         nonbondedMethod=app.NoCutoff,
         constraints=None,
         rigidWater=False,

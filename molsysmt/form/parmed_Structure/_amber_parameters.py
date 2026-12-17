@@ -9,7 +9,11 @@ from depdigest import dep_digest
 from molsysmt import pyunitwizard as puw
 from molsysmt.native import _particle_parameters
 
-from ._mechanical import assigned_partial_charges, short_range_pairs
+from ._mechanical import (
+    UnsupportedParameterTerm,
+    assigned_partial_charges,
+    short_range_pairs,
+)
 
 # Unrecognized flags can carry additional potential terms invisible in
 # ParmEd's standard term lists. Extend this set only after reviewing them.
@@ -30,15 +34,6 @@ _REVIEWED_FLAGS = frozenset(
 )
 
 
-class UnsupportedAmberTerm(ValueError):
-    """Identify a rejected term family without recording raw provider data."""
-
-    def __init__(self, family, message, **facts):
-        super().__init__(message)
-        self.family = family
-        self.facts = facts
-
-
 def _check_profile(parm):
     """Reject terms for which this reader cannot account."""
     from parmed.amber import AmberParm
@@ -47,11 +42,11 @@ def _check_profile(parm):
     if type(parm) is not AmberParm or not parm.atoms:
         raise ValueError("Supply a populated ParmEd AmberParm.")
     if parm.box is not None or parm.ptr("IFBOX"):
-        raise UnsupportedAmberTerm(
+        raise UnsupportedParameterTerm(
             "periodic", "Only a nonperiodic AMBER potential is supported."
         )
     if parm.ptr("IFPERT") or parm.ptr("IFCAP") or parm.unknown_functional:
-        raise UnsupportedAmberTerm(
+        raise UnsupportedParameterTerm(
             "potential", "Require known terms without perturbations or a solvent cap."
         )
     # A removed angle or an additional Fourier row need not change any
@@ -78,14 +73,14 @@ def _check_profile(parm):
         "multipole_frames",
     ):
         if getattr(parm, name):
-            raise UnsupportedAmberTerm(name, f"Unsupported ParmEd terms in {name}.")
+            raise UnsupportedParameterTerm(name, f"Unsupported ParmEd terms in {name}.")
     if (
         parm.nrexcl != 3
         or parm.combining_rule != "lorentz"
         or any(parm.parm_data.get("IPOL", ()))
         or "LENNARD_JONES_CCOEF" in parm.parm_data
     ):
-        raise UnsupportedAmberTerm(
+        raise UnsupportedParameterTerm(
             "nonbonded",
             "Require additive 12–6 Lorentz-Berthelot parameters without pair overrides.",
         )
@@ -94,7 +89,7 @@ def _check_profile(parm):
         raise ValueError("Repeated AMBER flags make the assignments ambiguous.")
     unknown = (flags | parm.parm_data.keys()) - _REVIEWED_FLAGS
     if unknown:
-        raise UnsupportedAmberTerm(
+        raise UnsupportedParameterTerm(
             "unknown_flag", f"Unreviewed AMBER flags: {sorted(unknown)}."
         )
     for i, atom in enumerate(parm.atoms):
@@ -104,7 +99,7 @@ def _check_profile(parm):
             or not atom.mass > 0
             or atom.children
         ):
-            raise UnsupportedAmberTerm(
+            raise UnsupportedParameterTerm(
                 "particles", "Require one massive particle per atom in ParmEd order."
             )
         # The public ParmEd properties can supply zero when these are missing.
@@ -118,7 +113,7 @@ def _check_profile(parm):
         if atom.epsilon_14 < 0 or atom.sigma_14 < 0:
             raise ValueError("Invalid AMBER 1–4 Lennard-Jones parameters.")
         if atom.atom_type.nbfix or atom.exclusion_partners:
-            raise UnsupportedAmberTerm(
+            raise UnsupportedParameterTerm(
                 "nonbonded",
                 "Explicit pair overrides and additional exclusions are unsupported.",
             )
@@ -183,7 +178,7 @@ def _exceptions(parm, bonds):
     if any(not t.ignore_end for t in parm.dihedrals):
         for field in ("SCEE_SCALE_FACTOR", "SCNB_SCALE_FACTOR"):
             if len(parm.parm_data.get(field, ())) != parm.ptr("NPTRA"):
-                raise UnsupportedAmberTerm(
+                raise UnsupportedParameterTerm(
                     "scaling_14", f"Require explicit {field} for AMBER 1–4 pairs."
                 )
     scaled = {}
@@ -273,7 +268,7 @@ def read_amber_particle_block(parm, reference, chemical_state, *, match_terminal
     _check_profile(parm)
     lj = check_amber_lj(parm)
     if not within_precision(lj):
-        raise UnsupportedAmberTerm(
+        raise UnsupportedParameterTerm(
             "nonbonded",
             "Require AMBER 12–6 coefficients without pair overrides beyond writing precision.",
             lennard_jones=lj,

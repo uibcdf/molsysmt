@@ -373,6 +373,15 @@ parm.remake_parm()
 
 molsys = msm.build.build_peptide("AceAlaAlaAlaAlaAlaNme")
 molsys = msm.permute_atoms(molsys, list(reversed(range(62))))
+# The only double bonds in this particular peptide are its six carbonyls.
+names = molsys.topology.atoms.atom_name
+bonds = molsys.chemical_states.get_bonds()
+orders = [
+    2 if {names[i], names[j]} == {"C", "O"} else 1
+    for i, j in zip(bonds.atom1_index, bonds.atom2_index)
+]
+assert orders.count(2) == 6
+msm.set(molsys, element="bond", bond_type=["covalent"] * len(orders), bond_order=orders)
 (table, report), view = msm.third_party.parmed.get_particle_parameters(
     molsys, parm, chemical_state=0, match_terminal_caps=True,
     return_report=True, return_recorda=True,
@@ -420,6 +429,59 @@ saved, binding = molsys.get_mechanical_parameters(index, return_report=True)
 assert binding["chemical_graph_sha256"] == report["chemical_graph_sha256"]
 assert len(saved.particle_parameters["charge"]) == 62
 ```
+
+(Cookbook_ParmEd_build_structure)=
+## Inspecting the exported potential
+
+Continue with the {ref}`pentalanine example <Cookbook_ParmEd_particle_transfer>`.
+The peptide builder supplies connectivity. For this specific capped
+peptide the six carbonyls have double bonds and the remaining bonds
+are single. Make these assignments **before** reading or saving the
+table. For a different molecule use its own bond evidence.
+
+To inspect the potential without storing it, use the table directly.
+Keep the particle map to compare the two orders. The output already
+follows the native atoms, so applying the map again would move the
+charges to different atoms.
+
+```python
+import numpy as np
+
+bridge = msm.third_party.parmed
+direct, transfer = bridge.build_structure_from_particle_parameters(
+    molsys, table, chemical_state=0, return_report=True,
+)
+assert transfer["binding_status"] == "unbound"
+assert transfer["chemical_graph_sha256"] == report["chemical_graph_sha256"]
+assert transfer["particle_parameters_sha256"] == report["particle_parameters_sha256"]
+assert direct.coordinates is None and direct.box is None
+charges = msm.pyunitwizard.get_value(table["charge"], to_unit="elementary_charge")
+np.testing.assert_array_equal(
+    [a.charge for a in direct.atoms], charges[table["atom_to_particle"]]
+)
+```
+
+If you also saved the set above, export it by index. This time MolSysMT
+uses the state stored with the set. The working table can change
+independently.
+
+```python
+(stored, receipt), operation = bridge.build_structure_from_particle_parameters(
+    molsys, parameter_set_index=index, return_report=True, return_recorda=True,
+)
+assert receipt["binding_status"] == "matched"
+assert receipt["binding_sha256"] == binding["binding_sha256"]
+assert receipt["particle_parameters_sha256"] == transfer["particle_parameters_sha256"]
+assert len(stored.adjusts) == receipt["n_adjustments"] == 310
+assert receipt["n_14_carriers"] == 141
+assert operation.operations[0]["outputs"]["particle_transfer"] == receipt
+```
+
+Here 141 proper torsion rows identify distinct active 1–4 pairs. A row
+can have zero torsional amplitude. Inspect the actual effective pairs in
+`stored.adjusts`. Keep the original prmtop for AMBER type definitions.
+See the {ref}`ParmEd export profile <Tutorial_ParmEd_build_structure>`
+for the supported terms and omissions.
 
 (Cookbook_OpenMM_particle_transfer)=
 ## Reusing a potential after saving the peptide

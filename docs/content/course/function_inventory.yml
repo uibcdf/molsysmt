@@ -82,6 +82,12 @@ molsysmt.third_party.parmed.get_particle_parameters:
   summary: "Reads a nonperiodic AMBER potential from a file or live AmberParm and maps its particles to a native chemical state."
   doc_ref: "{func}`molsysmt.third_party.parmed.get_particle_parameters`"
 
+molsysmt.third_party.parmed.build_structure_from_particle_parameters:
+  name: "msm.third_party.parmed.build_structure_from_particle_parameters"
+  first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"
+  summary: "Builds a detached ParmEd Structure in native atom order from an explicit table or a checked saved parameter set."
+  doc_ref: "{func}`molsysmt.third_party.parmed.build_structure_from_particle_parameters`"
+
 molsysmt.third_party.openmm.amber.import_amber_model:
   name: "msm.third_party.openmm.amber.import_amber_model"
   first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"

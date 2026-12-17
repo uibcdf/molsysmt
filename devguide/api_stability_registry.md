@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 217 |
+| experimental | 218 |
 | outside-contract | 13 |
 | deprecated lifecycle | 0 |
 
@@ -504,6 +504,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 
 | Symbol | Stability | Lifecycle | Introduced |
 | --- | --- | --- | --- |
+| `molsysmt.third_party.parmed.build_structure_from_particle_parameters` | experimental | active | pre-1.0 |
 | `molsysmt.third_party.parmed.get_particle_parameters` | experimental | active | pre-1.0 |
 
 ## Approved pre-1.0 namespace moves

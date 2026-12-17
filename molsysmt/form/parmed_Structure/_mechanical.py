@@ -3,6 +3,15 @@
 from itertools import combinations
 
 
+class UnsupportedParameterTerm(ValueError):
+    """Identify a rejected term family without recording raw provider data."""
+
+    def __init__(self, family, message, **facts):
+        super().__init__(message)
+        self.family = family
+        self.facts = facts
+
+
 def short_range_pairs(n_atoms, bonds):
     """Return unique unordered 1–2 and 1–3 pairs for the default nrexcl=3 graph."""
     neighbors = [set() for _ in range(n_atoms)]

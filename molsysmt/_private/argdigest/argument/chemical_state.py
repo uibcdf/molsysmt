@@ -5,11 +5,14 @@ import numpy as np
 from molsysmt._private.smonitor import ArgumentError
 
 
-def digest_chemical_state(chemical_state, caller=None, native_chemical_state=False):
-    """Return the reference sentinel or a non-negative chemical-state index."""
+def digest_chemical_state(
+    chemical_state, caller=None, native_chemical_state=False, parameter_set_choice=False
+):
+    """Preserve omission for state-bound sets and normalize explicit state selectors."""
 
     if chemical_state is None:
-        return "reference"
+        # A saved parameter set supplies its own state. Preserve omission.
+        return None if parameter_set_choice else "reference"
     if isinstance(chemical_state, str) and chemical_state.lower() in {
         "reference",
         "structure",

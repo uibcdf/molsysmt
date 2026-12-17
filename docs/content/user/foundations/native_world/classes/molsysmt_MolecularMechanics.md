@@ -239,6 +239,14 @@ atom correspondence and the reported 12–6 coefficient errors before
 storing the table. The type matrix can retain unused types after atom
 removal. The reader leaves the working values and saved sets unchanged.
 
+For a {ref}`parameterized ParmEd Structure <Tutorial_ParmEd_build_structure>`,
+supply a complete table or the index of a saved set. Only the latter
+checks a stored association with the chemical state. The resulting
+object follows the native atom order. Keep the original AMBER file
+for atom type definitions. See the
+{ref}`pentalanine export <Cookbook_ParmEd_build_structure>` for the
+difference between supplied and saved assignments.
+
 Adding terminal atoms or reconstructing missing atoms with the native
 tools changes the inventory. Working atom parameters, their reports,
 the particle table and saved sets no longer apply. See

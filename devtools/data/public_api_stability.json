@@ -3103,6 +3103,13 @@
       "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
       "contract_tests": "tests/molecular_mechanics/test_solvated_amber_model.py"
     },
+    "molsysmt.third_party.parmed.build_structure_from_particle_parameters": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "third_party.parmed",
+      "documentation": "docs/content/user/tools/third_party/parmed/index.md",
+      "contract_tests": "tests/third_party/parmed/test_build_structure_from_particle_parameters.py"
+    },
     "molsysmt.third_party.parmed.get_particle_parameters": {
       "stability": "experimental",
       "introduced": "pre-1.0",
