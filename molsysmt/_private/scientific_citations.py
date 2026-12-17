@@ -352,6 +352,7 @@ SOFTWARE = {
         title="RCSB mmCIF Core Access Library", url="https://github.com/rcsb/py-mmcif"
     ),
     "openmm": dict(title="OpenMM", url="https://openmm.org"),
+    "parmed": dict(title="ParmEd", url="https://github.com/ParmEd/ParmEd"),
     "pdbfixer": dict(title="PDBFixer", url="https://github.com/openmm/pdbfixer"),
     "patchr": dict(title="PATCHR", url="https://github.com/DeepFoldProtein/patchr"),
     "promod3": dict(title="ProMod3", url="https://openstructure.org/promod3/"),

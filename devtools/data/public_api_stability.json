@@ -105,6 +105,10 @@
     "molsysmt.third_party.openmm.amber": {
       "source": "molsysmt/third_party/openmm/amber/__init__.py",
       "discovery": "package-init"
+    },
+    "molsysmt.third_party.parmed": {
+      "source": "molsysmt/third_party/parmed/__init__.py",
+      "discovery": "package-init"
     }
   },
   "signature_waivers": {
@@ -3098,6 +3102,13 @@
       "owner": "third_party.openmm.amber",
       "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
       "contract_tests": "tests/molecular_mechanics/test_solvated_amber_model.py"
+    },
+    "molsysmt.third_party.parmed.get_particle_parameters": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "third_party.parmed",
+      "documentation": "docs/content/user/tools/third_party/parmed/index.md",
+      "contract_tests": "tests/third_party/parmed/test_get_particle_parameters.py"
     }
   },
   "pre_1_0_namespace_moves": {

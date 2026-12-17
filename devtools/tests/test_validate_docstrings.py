@@ -178,19 +178,20 @@ def test_wrong_detector_default_fails_gate(monkeypatch, capsys):
     assert "Default mismatch for parameter 'method'" in capsys.readouterr().out
 
 
-def test_new_public_family_is_checked_without_validator_edits(monkeypatch, capsys):
+@pytest.mark.parametrize("namespace", [msm.interactions, msm.third_party])
+def test_new_public_family_is_checked_without_validator_edits(
+    monkeypatch, capsys, namespace
+):
     from types import SimpleNamespace
 
     def undocumented_detector(molecular_system):
         return molecular_system
 
-    namespace = SimpleNamespace(get_interactions=undocumented_detector)
-    monkeypatch.setattr(msm.interactions, "test_family", namespace, raising=False)
-    monkeypatch.setattr(
-        msm.interactions, "__all__", [*msm.interactions.__all__, "test_family"]
-    )
+    family = SimpleNamespace(get_interactions=undocumented_detector)
+    monkeypatch.setattr(namespace, "test_family", family, raising=False)
+    monkeypatch.setattr(namespace, "__all__", [*namespace.__all__, "test_family"])
     assert validate() == 1
     assert (
-        "molsysmt.interactions.test_family.get_interactions: Missing docstring entirely."
+        f"{namespace.__name__}.test_family.get_interactions: Missing docstring entirely."
         in capsys.readouterr().out
     )

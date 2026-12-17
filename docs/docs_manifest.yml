@@ -97,7 +97,7 @@ sections:
           - name: molecular_mechanics
             file: docs/content/user/foundations/native_world/classes/molsysmt_MolecularMechanics.md
             agents_file: docs/content/user/foundations/native_world/classes/molsysmt_MolecularMechanics.md.AGENTS.md
-            description: Engine-neutral model requests versus executed assignments, default 1.0 persistence, explicit 0.5 refusal and shared native/public constraint translation.
+            description: Model requests, explicit AMBER particle reads, default 1.0 persistence, explicit 0.5 refusal and shared constraint translation.
           - name: h5msm_format
             file: docs/content/user/foundations/native_world/files/file_h5msm.md
             agents_file: docs/content/user/foundations/native_world/files/file_h5msm.md.AGENTS.md
@@ -1170,6 +1170,10 @@ sections:
         index_agents_file: docs/content/user/tools/third_party/index.AGENTS.md
         status: pending_review
         pages:
+          - name: parmed_particle_transfer
+            description: Explicit AMBER parameter transfer, native atom correspondence, optional storage and Recorda source evidence.
+            file: docs/content/user/tools/third_party/parmed/index.md
+            agents_file: docs/content/user/tools/third_party/parmed/index.AGENTS.md
           - name: openmm_available_platforms
             description: Registration metadata, Reference context construction and separate invalid-name, availability, dependency and driver failure outcomes.
             file: docs/content/user/tools/third_party/openmm/platforms/available_platforms.ipynb
@@ -1263,7 +1267,7 @@ sections:
       - name: delivering_coordinates
         file: docs/content/user/cookbook/delivering_coordinates.md
         agents_file: docs/content/user/cookbook/delivering_coordinates.md.AGENTS.md
-        description: Declared XYZ atom-level queries and direct coordinate assignment with explicit units and target structures.
+        description: Coordinate assignment, XYZ queries, AMBER particle mapping, source verification and optional state-specific storage.
       - name: applying_chemical_templates
         file: docs/content/user/cookbook/applying_chemical_templates.md
         agents_file: docs/content/user/cookbook/applying_chemical_templates.md.AGENTS.md

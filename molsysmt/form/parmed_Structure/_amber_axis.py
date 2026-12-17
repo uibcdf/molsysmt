@@ -5,7 +5,7 @@ from collections import Counter
 import numpy as np
 import pandas as pd
 
-_CALLER = "molsysmt.form.parmed_Structure._amber_parameters.read_amber_parameters"
+_CALLER = "molsysmt.third_party.parmed.get_particle_parameters"
 
 
 def _provider_groups(parm):
@@ -96,10 +96,7 @@ def reference_axis(parm, source, chemical_state, bonds, *, match_terminal_caps):
     size = len(parm.atoms)
     if topology.n_atoms != size or states.n_atoms != size:
         raise ValueError("A complete one-to-one AMBER atom inventory is required.")
-    index = states._resolve_index(
-        None if chemical_state == "reference" else chemical_state
-    )
-    state = states._states[index]
+    state = states._states[chemical_state]
     groups = _provider_groups(parm)
     if any(a.atomic_number >= len(Element) for a in parm.atoms):
         raise ValueError("An AMBER atomic number is outside the element table.")
@@ -146,12 +143,26 @@ def reference_axis(parm, source, chemical_state, bonds, *, match_terminal_caps):
         raise ValueError(
             "Mapped AMBER bonds disagree with the selected chemical state."
         )
+    checked_charges = 0
     charges = state.atom_attributes.get("formal_charge")
     if charges is not None:
         for charge, particle in zip(charges, forward, strict=True):
             declared = parm.atoms[particle].formal_charge
-            if declared is not None and pd.notna(charge) and charge != declared:
-                raise ValueError(
-                    "Conflicting formal charge assignments on mapped atoms."
-                )
-    return forward
+            if declared is not None and pd.notna(charge):
+                if charge != declared:
+                    raise ValueError(
+                        "Conflicting formal charge assignments on mapped atoms."
+                    )
+                checked_charges += 1
+    translations = [
+        dict(
+            atom_index=i,
+            particle_index=int(p),
+            group_index=groups[p],
+            amber_name=parm.atoms[p].name,
+            native_name=names[p],
+        )
+        for i, p in enumerate(forward)
+        if names[p] != parm.atoms[p].name
+    ]
+    return forward, translations, checked_charges

@@ -231,6 +231,13 @@ export reject a working particle table. See the
 {ref}`worked example <Cookbook_OpenMM_particle_transfer>` for optional
 storage and recovery of one state-bound set.
 
+If you already have a dry AMBER model, the
+{ref}`ParmEd reader <Tutorial_ParmEd_particle_transfer>` matches the
+particle table to one native chemical state. Its report distinguishes
+the file bytes from values read from a live ParmEd object. Inspect the
+correspondence before storing the table. The reader leaves the working
+values and saved sets unchanged.
+
 Adding terminal atoms or reconstructing missing atoms with the native
 tools changes the inventory. Working atom parameters, their reports,
 the particle table and saved sets no longer apply. See

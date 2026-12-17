@@ -223,18 +223,18 @@ def validate() -> int:
         "molsysmt.element.chain": msm.element.chain,
         "molsysmt.form": msm.form,
         "molsysmt.third_party": msm.third_party,
-        "molsysmt.third_party.openmm": msm.third_party.openmm,
         "molsysmt.third_party.openmm.amber": msm.third_party.openmm.amber,
         "molsysmt.third_party.openmm.forces": msm.third_party.openmm.forces,
         "molsysmt.third_party.openmm.platforms": msm.third_party.openmm.platforms,
         "molsysmt.third_party.openmm.reporters": msm.third_party.openmm.reporters,
     }
-    # Discover the public lazy families so adding a detector cannot silently
-    # bypass lifecycle validation. Import failures remain visible to the gate.
-    for family in msm.interactions.__all__:
-        public_modules[f"molsysmt.interactions.{family}"] = getattr(
-            msm.interactions, family
-        )
+    # Discover each lazy family so new detectors and provider adapters
+    # receive the same checks. Import failures remain visible to the gate.
+    for namespace in (msm.interactions, msm.third_party):
+        for family in namespace.__all__:
+            public_modules[f"{namespace.__name__}.{family}"] = getattr(
+                namespace, family
+            )
 
     errors = []
     total_checked = 0

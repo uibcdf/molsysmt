@@ -710,8 +710,6 @@ def test_mapped_amber_forces_follow_the_native_atoms(
     sequence, total, leap_peptide, tmp_path
 ):
     """Compare both directions of the persisted map with a known permutation."""
-    from molsysmt.form.parmed_Structure._amber_parameters import read_amber_parameters
-
     parm = leap_peptide(f"ACE {sequence} NME")
     initial = msm.build.build_peptide("ACE" + sequence.replace(" ", "") + "NME")
     assert [
@@ -722,7 +720,9 @@ def test_mapped_amber_forces_follow_the_native_atoms(
     n = len(parm.atoms)
     order = np.r_[np.arange(1, n, 2), np.arange(0, n, 2)]
     source = msm.permute_atoms(initial, order)
-    table = read_amber_parameters(parm, reference=source, chemical_state=0)
+    table = msm.third_party.parmed.get_particle_parameters(
+        source, tmp_path / "oracle.prmtop", chemical_state=0
+    )
     # E16.8 storage leaves up to 7.14e-9 e residual for these peptides.
     saved = _transport(
         source, table, tmp_path, charge_tolerance=1e-8, expected_charge=total
@@ -796,10 +796,8 @@ def test_ff14sb_against_independent_leap_and_parmed(prepared, leap_peptide, tmp_
 
     # Read the same ParmEd terms without OpenMM. Store them on a carrier
     # explicitly ordered by the LEaP labels, including all zero-amplitude rows.
-    from molsysmt.form.parmed_Structure._amber_parameters import read_amber_parameters
-
     carrier = msm.permute_atoms(source, atoms)
-    direct = read_amber_parameters(parm)
+    direct = msm.third_party.parmed.get_particle_parameters(carrier, parm)
     # E16.8 prmtop charges sum to about -5.49e-10 e. Keep every stored value.
     destination = tmp_path / "parmed"
     destination.mkdir()

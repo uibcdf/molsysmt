@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 216 |
+| experimental | 217 |
 | outside-contract | 13 |
 | deprecated lifecycle | 0 |
 
@@ -499,6 +499,12 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.third_party.openmm.amber.get_amber_polar_model` | experimental | active | pre-1.0 |
 | `molsysmt.third_party.openmm.amber.import_amber_model` | experimental | active | pre-1.0 |
 | `molsysmt.third_party.openmm.amber.verify_solvated_amber_model` | experimental | active | pre-1.0 |
+
+### `molsysmt.third_party.parmed`
+
+| Symbol | Stability | Lifecycle | Introduced |
+| --- | --- | --- | --- |
+| `molsysmt.third_party.parmed.get_particle_parameters` | experimental | active | pre-1.0 |
 
 ## Approved pre-1.0 namespace moves
 

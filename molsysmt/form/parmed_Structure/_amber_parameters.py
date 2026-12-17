@@ -8,9 +8,35 @@ import numpy as np
 from depdigest import dep_digest
 
 from molsysmt import pyunitwizard as puw
-from molsysmt.native import MolecularMechanics
+from molsysmt.native import _particle_parameters
 
 from ._mechanical import assigned_partial_charges
+
+# Unrecognized flags can carry additional potential terms invisible in
+# ParmEd's standard term lists. Extend this set only after reviewing them.
+_REVIEWED_FLAGS = frozenset(
+    """
+    TITLE POINTERS ATOM_NAME CHARGE ATOMIC_NUMBER MASS ATOM_TYPE_INDEX
+    NUMBER_EXCLUDED_ATOMS NONBONDED_PARM_INDEX RESIDUE_LABEL RESIDUE_POINTER
+    BOND_FORCE_CONSTANT BOND_EQUIL_VALUE ANGLE_FORCE_CONSTANT ANGLE_EQUIL_VALUE
+    DIHEDRAL_FORCE_CONSTANT DIHEDRAL_PERIODICITY DIHEDRAL_PHASE SCEE_SCALE_FACTOR
+    SCNB_SCALE_FACTOR SOLTY LENNARD_JONES_ACOEF LENNARD_JONES_BCOEF
+    BONDS_INC_HYDROGEN BONDS_WITHOUT_HYDROGEN ANGLES_INC_HYDROGEN
+    ANGLES_WITHOUT_HYDROGEN DIHEDRALS_INC_HYDROGEN DIHEDRALS_WITHOUT_HYDROGEN
+    EXCLUDED_ATOMS_LIST HBOND_ACOEF HBOND_BCOEF HBCUT AMBER_ATOM_TYPE
+    TREE_CHAIN_CLASSIFICATION JOIN_ARRAY IROTAT RADIUS_SET RADII SCREEN IPOL
+    RESIDUE_NUMBER RESIDUE_CHAINID RESIDUE_ICODE ATOM_ELEMENT ATOM_OCCUPANCY
+    ATOM_BFACTOR ATOM_NUMBER
+""".split()
+)
+
+
+class UnsupportedAmberTerm(ValueError):
+    """Identify a rejected term family without recording raw provider data."""
+
+    def __init__(self, family, message):
+        super().__init__(message)
+        self.family = family
 
 
 def _check_profile(parm):
@@ -20,14 +46,13 @@ def _check_profile(parm):
 
     if type(parm) is not AmberParm or not parm.atoms:
         raise ValueError("Supply a populated ParmEd AmberParm.")
-    if (
-        parm.box is not None
-        or parm.ptr("IFBOX")
-        or parm.ptr("IFPERT")
-        or parm.unknown_functional
-    ):
-        raise ValueError(
-            "Only a nonperiodic AMBER potential with known terms is supported."
+    if parm.box is not None or parm.ptr("IFBOX"):
+        raise UnsupportedAmberTerm(
+            "periodic", "Only a nonperiodic AMBER potential is supported."
+        )
+    if parm.ptr("IFPERT") or parm.ptr("IFCAP") or parm.unknown_functional:
+        raise UnsupportedAmberTerm(
+            "potential", "Require known terms without perturbations or a solvent cap."
         )
     # A removed angle or an additional Fourier row need not change any
     # exclusions. Check the file inventory independently of the pair graph.
@@ -53,7 +78,7 @@ def _check_profile(parm):
         "multipole_frames",
     ):
         if getattr(parm, name):
-            raise ValueError(f"Unsupported ParmEd terms in {name}.")
+            raise UnsupportedAmberTerm(name, f"Unsupported ParmEd terms in {name}.")
     if (
         parm.nrexcl != 3
         or parm.combining_rule != "lorentz"
@@ -62,8 +87,17 @@ def _check_profile(parm):
         or parm.has_1012()
         or parm.has_NBFIX()
     ):
-        raise ValueError(
-            "Require additive 12–6 Lorentz-Berthelot parameters without pair overrides."
+        raise UnsupportedAmberTerm(
+            "nonbonded",
+            "Require additive 12–6 Lorentz-Berthelot parameters without pair overrides.",
+        )
+    flags = set(parm.flag_list)
+    if len(flags) != len(parm.flag_list):
+        raise ValueError("Repeated AMBER flags make the assignments ambiguous.")
+    unknown = (flags | parm.parm_data.keys()) - _REVIEWED_FLAGS
+    if unknown:
+        raise UnsupportedAmberTerm(
+            "unknown_flag", f"Unreviewed AMBER flags: {sorted(unknown)}."
         )
     for i, atom in enumerate(parm.atoms):
         if (
@@ -72,7 +106,9 @@ def _check_profile(parm):
             or not atom.mass > 0
             or atom.children
         ):
-            raise ValueError("Require one massive particle per atom in ParmEd order.")
+            raise UnsupportedAmberTerm(
+                "particles", "Require one massive particle per atom in ParmEd order."
+            )
         # The public ParmEd properties can supply zero when these are missing.
         if (
             atom.atom_type is None
@@ -84,8 +120,9 @@ def _check_profile(parm):
         if atom.epsilon_14 < 0 or atom.sigma_14 < 0:
             raise ValueError("Invalid AMBER 1–4 Lennard-Jones parameters.")
         if atom.atom_type.nbfix or atom.exclusion_partners:
-            raise ValueError(
-                "Explicit pair overrides and additional exclusions are unsupported."
+            raise UnsupportedAmberTerm(
+                "nonbonded",
+                "Explicit pair overrides and additional exclusions are unsupported.",
             )
     for terms in (parm.bonds, parm.angles, parm.dihedrals):
         if any(term.type is None for term in terms):
@@ -150,6 +187,14 @@ def _exceptions(parm, bonds):
     for group in neighbors:
         excluded.update(combinations(sorted(group), 2))
 
+    # ParmEd fills absent scale columns with conventional defaults. They
+    # cannot establish which 1–4 potential the source actually assigned.
+    if any(not t.ignore_end for t in parm.dihedrals):
+        for field in ("SCEE_SCALE_FACTOR", "SCNB_SCALE_FACTOR"):
+            if len(parm.parm_data.get(field, ())) != parm.ptr("NPTRA"):
+                raise UnsupportedAmberTerm(
+                    "scaling_14", f"Require explicit {field} for AMBER 1–4 pairs."
+                )
     scaled = {}
     for term in parm.dihedrals:
         if term.ignore_end:
@@ -204,20 +249,10 @@ def _exceptions(parm, bonds):
 
 
 @dep_digest("parmed")
-def read_amber_parameters(
-    parm, *, reference=None, chemical_state=None, match_terminal_caps=False
-):
-    """Read a detached table in ParmEd order, optionally mapping a native atom axis.
+def read_amber_particle_block(parm, reference, chemical_state, *, match_terminal_caps):
+    """Normalize one complete potential against the selected native state."""
+    from ._amber_axis import reference_axis
 
-    The chosen state supplies the bond inventory. Only the two atom maps
-    change with the reference. Exact names are required unless explicitly
-    matching the supported complete ACE/NME layouts. Saving a set on
-    that state remains explicit.
-    """
-    if type(match_terminal_caps) is not bool:
-        raise ValueError("Cap matching requires an explicit boolean.")
-    if reference is None and (chemical_state is not None or match_terminal_caps):
-        raise ValueError("State or cap matching requires a native reference.")
     _check_profile(parm)
     charges = assigned_partial_charges(parm)
     if None in charges:
@@ -229,17 +264,9 @@ def read_amber_parameters(
     if any(not float(period).is_integer() for period in periods):
         raise ValueError("AMBER torsion periodicities must be integers.")
     exceptions = _exceptions(parm, bonds)
-    mapping = np.arange(len(parm.atoms))
-    if reference is not None:
-        from ._amber_axis import reference_axis
-
-        mapping = reference_axis(
-            parm,
-            reference,
-            chemical_state,
-            bonds,
-            match_terminal_caps=match_terminal_caps,
-        )
+    mapping, translations, checked_charges = reference_axis(
+        parm, reference, chemical_state, bonds, match_terminal_caps=match_terminal_caps
+    )
     q = puw.quantity
     # AMBER stores K * displacement**2. Native harmonic terms include a half.
     table = dict(
@@ -281,4 +308,7 @@ def read_amber_parameters(
         distance_constraints={},
         virtual_sites=[],
     )
-    return MolecularMechanics(particle_parameters=table).particle_parameters
+    block = _particle_parameters.normalize(
+        table, len(parm.atoms), "molsysmt.third_party.parmed.get_particle_parameters"
+    )
+    return block, translations, checked_charges

@@ -5,8 +5,11 @@ from collections import Counter
 import numpy as np
 import pytest
 
+import molsysmt as msm
 from molsysmt import pyunitwizard as puw
-from molsysmt.form.parmed_Structure._amber_parameters import read_amber_parameters
+from molsysmt._private.smonitor import StructuralInconsistencyError
+
+read = msm.third_party.parmed.get_particle_parameters
 
 
 def test_amber_terms_keep_order_multiplicity_and_zero_amplitude_carriers(
@@ -19,7 +22,7 @@ def test_amber_terms_keep_order_multiplicity_and_zero_amplitude_carriers(
 
     monkeypatch.setattr(parm, "createSystem", unexpected_engine)
     original = np.array(parm.coordinates, copy=True)
-    table = read_amber_parameters(parm)
+    table = read(msm.build.build_peptide("AceAlaNme"), parm)
     np.testing.assert_array_equal(table["atom_to_particle"], np.arange(22))
     np.testing.assert_array_equal(table["particle_to_atom"], np.arange(22))
     assert len(table["harmonic_bonds"]["particle_indices"]) == 21
@@ -68,7 +71,7 @@ def test_direct_reader_takes_effective_values_without_rounding(leap_peptide):
     parm.atoms[0].charge = -0.123456789012
     term = next(t for t in parm.dihedrals if not t.ignore_end and t.type.phi_k == 0)
     term.type.scee, term.type.scnb = 1.6, 3.0
-    table = read_amber_parameters(parm)
+    table = read(msm.build.build_peptide("AceAlaNme"), parm)
     assert (
         puw.get_value(table["charge"], to_unit="elementary_charge")[0]
         == parm.atoms[0].charge
@@ -152,15 +155,13 @@ def test_incomplete_or_unsupported_input_never_yields_a_partial_model(
         parm.cmaps.append(Cmap(*parm.atoms[:5]))
     elif case == "box":
         parm.box = np.array([20.0, 20.0, 20.0, 90.0, 90.0, 90.0])
-    with pytest.raises(ValueError, match=message):
-        read_amber_parameters(parm)
+    with pytest.raises(StructuralInconsistencyError, match=message):
+        read(msm.build.build_peptide("AceAlaNme"), parm)
 
 
 def test_mapped_table_checks_the_selected_state_and_survives_coordinate_edits(
     leap_peptide, tmp_path
 ):
-    import molsysmt as msm
-
     parm = leap_peptide("ACE ALA ALA NME")
     original = msm.build.build_peptide("AceAlaAlaNme")
     # The unpermuted construction has the same order here. Use an independent
@@ -176,9 +177,9 @@ def test_mapped_table_checks_the_selected_state_and_survives_coordinate_edits(
     endpoints = states.get_bonds(chemical_state=0)[["atom1_index", "atom2_index"]]
     states.add_bonds(endpoints.to_numpy(dtype=int), chemical_state=second)
     states.remove_bonds([0], chemical_state=0)
-    with pytest.raises(ValueError, match="bond"):
-        read_amber_parameters(parm, reference=source, chemical_state=0)
-    table = read_amber_parameters(parm, reference=source, chemical_state=second)
+    with pytest.raises(StructuralInconsistencyError, match="bond"):
+        read(source, parm, chemical_state=0)
+    table = read(source, parm, chemical_state=second)
     assert source.molecular_mechanics.n_particles is None
     np.testing.assert_array_equal(
         before, puw.get_value(source.structures.coordinates, to_unit="nm")
@@ -227,9 +228,6 @@ def test_mapped_table_checks_the_selected_state_and_survives_coordinate_edits(
 def test_amber_mapping_rejects_mismatches_without_editing_the_carrier(
     leap_peptide, fault, reason
 ):
-    import molsysmt as msm
-    from molsysmt._private.smonitor import StructuralInconsistencyError
-
     parm = leap_peptide("ACE ALA NME")
     source = msm.build.build_peptide("AceAlaNme")
     atoms = source.topology.atoms
@@ -267,16 +265,13 @@ def test_amber_mapping_rejects_mismatches_without_editing_the_carrier(
         parm.angles[0].atom1 = parm.atoms[-1]
     elif fault == "stale_torsion":
         parm.dihedrals[0].atom2 = parm.atoms[-1]
-    with pytest.raises((ValueError, StructuralInconsistencyError), match=reason):
-        read_amber_parameters(parm, reference=source, chemical_state=0)
+    with pytest.raises(StructuralInconsistencyError, match=reason):
+        read(source, parm, chemical_state=0)
     assert source.molecular_mechanics.n_particles is None
     assert source.molecular_mechanics.n_parameter_sets == 0
 
 
 def test_two_readers_of_dry_pentalanine_require_explicit_cap_matching(dry_pentalanine):
-    import molsysmt as msm
-    from molsysmt._private.smonitor import StructuralInconsistencyError
-
     pytest.importorskip("openmm")
     parmed = pytest.importorskip("parmed")
     path, _ = dry_pentalanine
@@ -301,8 +296,8 @@ def test_two_readers_of_dry_pentalanine_require_explicit_cap_matching(dry_pental
     order[[11, 13]] = order[[13, 11]]
     source = msm.permute_atoms(original, order)
     with pytest.raises(StructuralInconsistencyError, match="atom-name sets differ"):
-        read_amber_parameters(parm, reference=source)
-    table = read_amber_parameters(parm, reference=source, match_terminal_caps=True)
+        read(source, parm)
+    table = read(source, parm, match_terminal_caps=True)
     np.testing.assert_array_equal(table["atom_to_particle"], order)
     assert [a.name for a in parm.atoms] == raw
     assert source.topology.atoms.atom_name.tolist() == [native[i] for i in order]
@@ -327,16 +322,13 @@ def test_two_readers_of_dry_pentalanine_require_explicit_cap_matching(dry_pental
 
     # A mixed layout has the same atoms and edges but no catalogue entry.
     source.topology.atoms.loc[np.argsort(order)[0], "atom_name"] = "HH31"
-    with pytest.raises(ValueError, match="complete catalogued ACE"):
-        read_amber_parameters(parm, reference=source, match_terminal_caps=True)
+    with pytest.raises(StructuralInconsistencyError, match="complete catalogued ACE"):
+        read(source, parm, match_terminal_caps=True)
 
 
 def test_mapped_native_caps_and_saved_record_use_the_actual_atom_order(
     leap_peptide, tmp_path, monkeypatch
 ):
-    import molsysmt as msm
-    from molsysmt._private.smonitor import StructuralInconsistencyError
-
     recorda = pytest.importorskip("recorda")
     monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path / "journals"))
     parm = leap_peptide("ACE ALA GLY NME")
@@ -346,8 +338,8 @@ def test_mapped_native_caps_and_saved_record_use_the_actual_atom_order(
         peptide, N_terminal="ACE", C_terminal="NME"
     )
     with pytest.raises(StructuralInconsistencyError, match="atom-name sets differ"):
-        read_amber_parameters(parm, reference=source)
-    table = read_amber_parameters(parm, reference=source, match_terminal_caps=True)
+        read(source, parm)
+    table = read(source, parm, match_terminal_caps=True)
     names = source.topology.atoms.atom_name.to_numpy()
     for label, expected in [("HH31", "H1"), ("HH32", "H2"), ("HH33", "H3")]:
         (atom,) = np.flatnonzero(names == label)
@@ -382,18 +374,16 @@ def test_mapped_native_caps_and_saved_record_use_the_actual_atom_order(
 
 
 def test_mapped_amber_accepts_coefficient_edits_and_rejects_reassignment(leap_peptide):
-    import molsysmt as msm
-
     parm = leap_peptide("ACE ALA NME")
     source = msm.build.build_peptide("AceAlaNme")
     term = parm.angles[0]
     term.type.k += 1.0
     parm.angles.reverse()
-    table = read_amber_parameters(parm, reference=source)
+    table = read(source, parm)
     constants = puw.get_value(
         table["harmonic_angles"]["force_constant"], to_unit="kcal/mol/radian**2"
     )
     assert constants[-1] == pytest.approx(2 * term.type.k)
     term.type = next(t for t in parm.angle_types if t is not term.type)
-    with pytest.raises(ValueError, match="angles"):
-        read_amber_parameters(parm, reference=source)
+    with pytest.raises(StructuralInconsistencyError, match="angles"):
+        read(source, parm)

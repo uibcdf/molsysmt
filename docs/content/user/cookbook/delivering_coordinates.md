@@ -353,6 +353,62 @@ The record confirms template loading. For a
 {ref}`mapped parameterization <Tutorial_Verify_parameterized_system>`
 keep the exact System, atom correspondence and report with the coordinates.
 
+(Cookbook_ParmEd_particle_transfer)=
+## Checking AMBER assignments before saving
+
+A peptide can have the right atoms in a different order, with a different
+naming convention on its caps. Start with the bundled pentalanine model.
+For this example, use ParmEd to remove the water and cell from a working
+copy. This changes the physical model. Keep the original solvated file
+for periodic calculations.
+
+```python
+import molsysmt as msm
+import parmed
+
+parm = parmed.load_file(str(msm.systems["pentalanine"]["pentalanine.prmtop"]))
+parm.strip([a.residue.name == "WAT" for a in parm.atoms])
+parm.box = None
+parm.remake_parm()
+
+molsys = msm.build.build_peptide("AceAlaAlaAlaAlaAlaNme")
+molsys = msm.permute_atoms(molsys, list(reversed(range(62))))
+(table, report), view = msm.third_party.parmed.get_particle_parameters(
+    molsys, parm, chemical_state=0, match_terminal_caps=True,
+    return_report=True, return_recorda=True,
+)
+assert report["n_mapped_atoms"] == 62
+assert report["n_label_translations"] == 7
+assert molsys.molecular_mechanics.n_particles is None
+for row in report["label_translations"]:
+    print(row["group_index"], row["amber_name"], row["native_name"])
+
+facts = view.operations[0]["outputs"]["particle_transfer"]
+assert facts["source"] == "live_amberparm"
+assert facts["particle_parameters_sha256"] == report["particle_parameters_sha256"]
+xyz = molsys.structures.coordinates[:, table["particle_to_atom"], :]
+assert xyz.shape == (1, 62, 3)
+```
+
+You should see three methyl hydrogen translations on each cap and one
+methyl carbon translation on NME. The coordinate quantity now follows
+particle order in nm. Recorda supplies a summary. The report lists all
+seven translations. See the {ref}`ParmEd profile <Tutorial_ParmEd_particle_transfer>`
+for the checks to make before reuse.
+
+You can stop here. To save the working parameters on the same chemical
+state, continue with the unchanged atom inventory. Inspect any existing
+working settings or atom columns first. Saving includes those fields,
+even though the ParmEd reader leaves them untouched.
+
+```python
+msm.set(molsys, particle_parameters=table)
+index = molsys.save_mechanical_parameters(chemical_state=report["chemical_state_index"])
+saved, binding = molsys.get_mechanical_parameters(index, return_report=True)
+assert binding["chemical_graph_sha256"] == report["chemical_graph_sha256"]
+assert len(saved.particle_parameters["charge"]) == 62
+```
+
 (Cookbook_OpenMM_particle_transfer)=
 ## Reusing a potential after saving the peptide
 
