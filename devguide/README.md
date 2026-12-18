@@ -35,7 +35,9 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-Start with [PSF assignments and metadata](development_plan_0_24_0.md#checking-psf-assignments-and-metadata),
+Start with [the Interchange comparison](development_plan_0_24_0.md#comparing-openff-interchange-potentials)
+and the [18 December handoff](development_plan_0_24_0.md#resume-on-18-december-2026).
+For earlier work see [PSF assignments and metadata](development_plan_0_24_0.md#checking-psf-assignments-and-metadata),
 [reopening ParmEd files](development_plan_0_24_0.md#reopening-parmed-files),
 [ParmEd structural projections](development_plan_0_24_0.md#checking-parmed-structural-projections),
 [intermediate conversion losses](development_plan_0_24_0.md#checking-intermediate-conversion-losses),

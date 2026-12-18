@@ -2213,6 +2213,39 @@ independent atom parameters and execution settings. Keep the [transfer
 controls](development_plan_0_24_0.md#exporting-a-native-potential-to-parmed)
 and their numerical limits with this profile.
 
+### Reading OpenFF Interchange collections
+
+The [private reader](../molsysmt/third_party/_openff_interchange.py) takes
+the current SMIRNOFF assignments from one populated Interchange. It
+returns a detached canonical particle block in the global atom order
+of that object's topology. The identity map applies only to that order.
+There is no registered Interchange form. Ordinary OpenFF Molecule and
+Topology conversions continue to carry available atom assignments.
+
+- Require an unboxed, unconstrained potential, explicit preset charges,
+  direct Coulomb interactions and Lorentz-Berthelot 12-6 mixing. Check
+  each supplied charge in elementary charge units against the effective
+  value reported at that atom, with relative tolerance 1e−14 and zero
+  absolute tolerance. Do not substitute charges from the input molecule.
+- Use the shortest bond distance. Exclude pairs one and two bonds apart.
+  Apply independent electrostatic and Lennard-Jones scales at three bonds.
+  Leave ordinary pairs implicit, including pairs across molecules.
+- Verify bond, angle and proper quartet coverage against the topology.
+  Keep every assigned Fourier row in provider order within each family.
+  Preserve proper and improper labels. Use positive integer periodicity
+  and divide the amplitude by the positive integral `idivf`. The
+  collection supplies the improper assignments. The graph alone cannot
+  establish whether an extra Fourier term or improper is missing.
+- Reject unknown collections, plugins, changed expressions, charge
+  increments, virtual sites and other unsupported physics. Masses come
+  from the topology. The block excludes positions, box, velocities,
+  execution controls and the original parameter assignment recipe.
+
+The [receiving tests](../tests/third_party/test_openff_interchange.py)
+compare the native potential with the provider's separate OpenMM export.
+Keep the [numerical scope and limits](development_plan_0_24_0.md#comparing-openff-interchange-potentials)
+with that comparison.
+
 ### Transferring an OpenMM potential
 
 The experimental [OpenMM operations](../docs/content/user/tools/third_party/openmm/index.md#transferring-a-complete-potential)

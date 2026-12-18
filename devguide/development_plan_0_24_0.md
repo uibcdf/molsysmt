@@ -7,6 +7,21 @@ and measurements after saving and reopening it. The second aim is to extend
 what can be measured or modelled with a known accuracy and resource cost.
 The Studio add-on and the coordinated 1.0 review are deferred.
 
+## Resume on 18 December 2026
+
+Continue on Forgejo `MolI/molsysmt` from `main` under
+[#762](https://git.uibcdf.org/MolI/molsysmt/issues/762). Start with
+[OpenFF Interchange](#comparing-openff-interchange-potentials) and the
+[per-atom unit check](#checking-interchange-charge-units). The
+[17 December handoff](#resume-on-17-december-2026) covers PSF, ParmEd
+and the native transport. The published source tag remains `0.24.0`.
+
+Next, verify the correspondence between an Interchange topology and
+a supplied native chemical state before exposing a public transfer.
+Include reordered equivalent atoms, repeated molecules and a conflicting
+graph with the same element counts. Keep model assignment on demand
+and saving optional. See the [consumer handoffs](#work-to-resume).
+
 ## Resume on 17 December 2026
 
 Continue on Forgejo `MolI/molsysmt` from `main` after the
@@ -24,8 +39,8 @@ Continue on Forgejo `MolI/molsysmt` from `main` after the
 [work to resume](#work-to-resume) for
 [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
 Keep the direct OpenFF routes where they preserve additional information.
-Next, verify OpenFF Interchange in the active environment and compare
-one explicitly mapped molecule at two geometries against OpenMM.
+The [Interchange comparison](#comparing-openff-interchange-potentials)
+now covers the mapped molecule at two geometries.
 Keep the explicit mapped potential for energy and force calculations.
 Keep complete force-field parameter collections with Interchange and
 AMBER type definitions with the original parameter source.
@@ -499,7 +514,8 @@ validation or the deferred platform matrix.
    #760 and #761 are closed. The [first complete nonperiodic model](#transferring-the-acealanme-potential)
    now has numerical controls. General parameter conversions to and from
    OpenMM, ParmEd and OpenFF still need loss checks and numerical controls.
-   OpenFF Toolkit is available. Interchange was absent. For
+   The [Interchange experiment](#comparing-openff-interchange-potentials)
+   uses explicit charges and no constraints. For
    [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759), BindingMT
    verified the [initial boxes](#verifying-the-periodic-amber-model).
    The [one-iteration provider controls](#bounded-solvent-relaxation)
@@ -527,8 +543,8 @@ validation or the deferred platform matrix.
    The [file checks](#reopening-parmed-files) now cover selected PDB,
    MOL2 and PSF output. The [PSF checks](#checking-psf-assignments-and-metadata)
    cover the working assignments and retire both bare topology writers.
-   Verify Interchange availability and the atom and particle correspondence
-   before designing any transfer of complete parameter collections.
+   Check atom correspondence against a supplied native chemical state
+   and qualify the Recorda boundary before exposing Interchange transfer.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -1174,6 +1190,152 @@ sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
 
+### Comparing OpenFF Interchange potentials
+
+**Internal experiment, 18 December 2026.** At [`3e4856e12`](https://git.uibcdf.org/MolI/molsysmt/src/commit/3e4856e123100a22ab74325a1b34bcce6509128a) the
+[reader](../molsysmt/third_party/_openff_interchange.py) reads the live
+collections directly. The [contract](forms_and_conversions.md#reading-openff-interchange-collections)
+limits this comparison to explicit preset charges and unconstrained,
+nonperiodic SMIRNOFF parameters. Keep OpenFF Toolkit chemistry separate
+from the potential. The [controls](../tests/third_party/test_openff_interchange.py)
+use the [mapped methanol](#checking-psf-assignments-and-metadata),
+acetamide, cyclopropane and a methanol–formaldehyde pair.
+
+**Why read the collections?** Interchange 0.5.5 writes a center-of-mass
+motion remover and a switching flag into its combined OpenMM export.
+OpenMM Reference ignores switching with `NoCutoff`. Motion removal affects
+dynamics. Neither changes the potential evaluated here. A compiled
+periodic torsion also lacks the role label available in the collection.
+Keep the [OpenMM transfer](forms_and_conversions.md#transferring-an-openmm-potential)
+checks intact. Use the provider export as an independent route to the
+same evaluator. The direct reader also worked when OpenMM, SimTK and
+ParmEd imports were blocked, including H5MSM and dictionary transport.
+
+**Numerical comparison.** With Toolkit 0.19.1, Units 0.4.0,
+Interchange 0.5.5, OpenMM 8.6.1 Reference and
+`openff_unconstrained-2.3.0.offxml` from `openff-forcefields` 2026.11.0
+(SHA-256 `65b926cf38ae4bc2f6f9cac907c3cadba154cc84988dd10ab2c3895aaf2dd995`),
+compare against `to_openmm_system(combine_nonbonded_forces=True)`.
+The native route compiles the detached table with
+`build_system_from_particle_parameters`. The methanol regression
+permutes the six atoms before saving a parameter set, clearing the
+working table and recovering the set through H5MSM and a typed
+dictionary. Place particles and compare forces in the corresponding
+atom order.
+
+| Test system | Poses | Maximum absolute energy difference (kJ/mol) | Maximum absolute Cartesian force difference (kJ/(mol nm)) |
+| --- | ---: | ---: | ---: |
+| Methanol | 2 | 7.11e−15 | 1.14e−13 |
+| Acetamide | 1 | 1.42e−14 | 5.12e−13 |
+| Methanol and formaldehyde | 2 | 0 | 4.55e−13 |
+
+The two methanol energies were 45.4433854102 and 39.5666828702 kJ/mol.
+The separate `_methanol_reference` calculation uses the literal OFFXML
+constants, projected H–C–O–H angles, three amplitudes divided by three,
+the two hydrogen half-minimum radii and three scaled H–H pairs. Its
+five-point energy derivative with step 1e−5 nm agreed with forces within
+8.54e−10 kJ/(mol nm). This checks the conventions independently of both
+exporters. Synthetic charges distinguish methyl hydrogens. The comparison
+does not assess their chemical suitability or validate a charge model.
+
+Acetamide supplies 20 proper Fourier terms on ten paths and six ordered
+impropers. Cyclopropane checks a shorter ring path overriding a torsion
+endpoint pair. The combined system has 21 intramolecular exceptions
+and 24 ordinary cross pairs. The native block carries neither a force
+field definition nor a binding to an arbitrary external MolSys.
+
+**Reproduction.** Use the [local environment and LEaP setup](#checking-parmed-structural-projections)
+with the [optional Interchange provider](dependency_contract_audit.md#conda-only-optional-providers)
+and the versions above. Verify the imported checkout in `MolI_dev@3.14`,
+use isolated caches, clear `PYTEST_ADDOPTS`, disable GPU access and set
+the [thread limits](#repeating-the-mechanics-regression). Run the following
+from the repository root.
+
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -B -m pytest -p pytest_receptor.plugin \
+    -p no:cacheprovider --receptor=llm --tb=short -rs -m 'not heavy and not network' \
+    tests/third_party/test_openff_interchange.py \
+    tests/third_party/openmm/test_particle_transfer.py \
+    tests/third_party/parmed \
+    tests/form/openff_Molecule \
+    tests/form/openff_Topology \
+    tests/form/rdkit_Mol/test_openff_bridge.py \
+    tests/test_openff_dependency_contract.py \
+    devtools/tests/test_audit_dependency_contract.py \
+    tests/native/test_particle_parameters.py \
+    tests/native/test_bonded_terms.py \
+    tests/native/test_particle_geometry.py \
+    tests/native/test_mechanical_parameter_sets.py \
+    tests/form/molsysmt_MolecularMechanics \
+    tests/form/molsysmt_MolecularMechanicsDict \
+    tests/form/file_h5msm/test_saved_parameter_sets.py \
+    tests/form/file_h5msm/test_mechanics_interchange.py \
+    tests/form/file_h5msm/test_mechanics_layer.py \
+    tests/molecular_mechanics/test_native_non_bonded_pairs.py \
+    tests/molecular_mechanics/test_check_particle_charge.py \
+    tests/scientific_truth/molecular_mechanics
+```
+
+**Observed locally.** All 715 selected tests passed in 97.49 s,
+including 24 Interchange controls. Seven warnings concerned unused
+mechanical settings in OpenMM construction. With Interchange absent,
+the module still imported and DepDigest identified the optional
+`openff-interchange-base` package on use. For the permuted methanol,
+the reopened OpenMM build journal reported six particles, 15 exceptions
+and three proper terms. The particle digest matched the saved values
+and their map. The [#334](https://git.uibcdf.org/MolI/molsysmt/issues/334)
+Linux matrix remains in the nightly backlog. Installed-package checks
+and release qualification remain deferred.
+
+**Next decision.** The Interchange topology is a distinct subclass
+whose position methods reject access. Use the Interchange positions
+when needed. Do not infer correspondence from atom count or equal
+net charge. Check native identity, graph, stereochemistry and explicit
+maps before accepting a caller's chemical state. Retain the
+[Recorda distinction](recorda_provenance.md) between reading a source
+and building an engine model. Ordinary molecule conversion still
+leaves the particle table absent.
+
+### Checking Interchange charge units
+
+**Observed with Interchange 0.5.5.** The Toolkit molecule setter
+rejects charges in coulombs. Editing the potential dictionary directly
+can bypass that protection. After converting the same physical values
+to coulombs, the SMIRNOFF electrostatics collection adds the numerical
+magnitudes as elementary charges. Its OpenMM export then receives
+different values. This reproducer uses the provider alone.
+
+```python
+import numpy as np
+from openff.toolkit import ForceField, Molecule
+from openff.units import unit
+import openmm as mm
+
+mol = Molecule.from_smiles("CO")
+mol.partial_charges = np.array([0.05, -0.63, 0.06, 0.05, 0.07, 0.40]) * unit.elementary_charge
+ff = ForceField("openff_unconstrained-2.3.0.offxml")
+ic = ff.create_interchange(mol.to_topology(), charge_from_molecules=[mol])
+electrostatics = ic["Electrostatics"]
+for target in [unit.elementary_charge, unit.coulomb]:
+    for potential in electrostatics.potentials.values():
+        p = potential.parameters
+        p["charge"] = p["charge"].to(target)
+    system = ic.to_openmm_system(combine_nonbonded_forces=True)
+    nb = next(f for f in system.getForces() if isinstance(f, mm.NonbondedForce))
+    print(target, nb.getParticleParameters(0)[0])
+```
+
+The first result was 0.05 e. The second was 8.01088317e−21 e. On
+the mapped methanol above, the net charge stayed within 1e−14 e of
+zero but the first energy fell to 11.65424767 kJ/mol. The maximum
+change in a Cartesian force component was 122.17 kJ/(mol nm). The
+[per-atom check](../tests/third_party/test_openff_interchange.py)
+compares the explicit quantities and effective charges before transfer.
+It accepts consistent charge edits and rejects discrepancies without
+rewriting the provider. Retain the original quantities and units when
+examining an edited model. This observation is specific to direct edits
+in the tested version.
+
 ### Checking PSF assignments and metadata
 
 **Implemented on 17 December 2026.** The [PSF changes](https://git.uibcdf.org/MolI/molsysmt/src/commit/0b611cf7fbc211f1ed009451d82d8306b19c4d62)
@@ -1294,12 +1456,9 @@ angles, three proper torsions and six van der Waals sites. Conversion
 to MolSys retained the five edges, all six charges and both poses
 within 1e−14 nm. No particle table was created.
 
-**Next check.** Calling `ForceField.create_openmm_system` with
-`charge_from_molecules=[mol]` stopped at the missing `openff.interchange`
-import. Verify Interchange in the active environment. Compare particle
-mapping, potential energies and forces against the OpenMM system exported
-by Interchange. Keep provider-specific collections in the adapter and
-record the actual source, scope and omissions. See the [open handoffs](#work-to-resume).
+**Follow-up.** Interchange was unavailable on 17 December.
+The [18 December comparison](#comparing-openff-interchange-potentials)
+uses this molecule with `charge_from_molecules=[mol]`.
 
 ### Reopening ParmEd files
 
@@ -2519,7 +2678,7 @@ tables may need a different bound justified by their precision.
    OpenMM System inspection alone cannot reconstruct model provenance.
    For ParmEd, verify parameter tables and exclusions beyond stored labels.
    For OpenFF, distinguish Toolkit chemistry from Interchange parameter
-   collections. Interchange was unavailable in the receiving environment.
+   collections. See the [nonperiodic comparison](#comparing-openff-interchange-potentials).
    Require explicit rejection or a documented loss report for unsupported
    forces. Keep engine instances out of the portable payload.
 

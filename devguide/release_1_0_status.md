@@ -2,7 +2,7 @@
 
 ## Resume from here
 
-For current development use the [17 December handoff](development_plan_0_24_0.md#resume-on-17-december-2026).
+For current development use the [18 December handoff](development_plan_0_24_0.md#resume-on-18-december-2026).
 This ledger retains the deferred 1.0 decisions. The isolated mechanics
 replay covers a specific development revision and has no release authority.
 
@@ -15,6 +15,14 @@ tracks the comparison of older assignments with their original units
 and individual values. Reopen stored systems and verify their inventory
 before reusing them as reference inputs. These development checks leave
 release qualification deferred.
+
+Check the [Interchange unit experiment](development_plan_0_24_0.md#checking-interchange-charge-units)
+before using an OpenMM export as a numerical reference. Direct edits
+to a charge potential in Interchange 0.5.5 can leave an apparently
+neutral molecule with incorrect individual charges. The private reader
+compares them by atom. The ordinary Toolkit molecule setter rejects the
+tested input in coulombs. This is separate from the historical native
+charge audit.
 
 For earlier OpenFF imports, [verify the charge coverage](development_plan_0_24_0.md#reading-openff-atom-assignments)
 against the original molecules. An unassigned molecule could erase all

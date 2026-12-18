@@ -429,6 +429,12 @@ With output capture enabled, refused profiles record a bounded reason
 under `rejection`. The [journal controls](../tests/third_party/openmm/test_particle_transfer.py)
 reopen successful and rejected operations under the caller's policy.
 
+For the [Interchange experiment](development_plan_0_24_0.md#comparing-openff-interchange-potentials),
+a downstream OpenMM build records the received parameters and the
+System it created. The private read has no public capture boundary.
+A build journal alone cannot establish which Interchange collections,
+charge assignments or external molecular inventory produced the table.
+
 For `molecular_mechanics.potential_energy_minimization`, `minimization`
 records method, platform, budget, measured stopping evidence, active force
 groups and initial and final energies in kJ/mol. An observed ordinary

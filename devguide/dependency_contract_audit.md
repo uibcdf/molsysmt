@@ -30,7 +30,7 @@ Their names, version constraints, extras, markers and URLs are read from
 pyproject.toml. An environment must match each optional provider it explicitly
 provisions. `optional_required` additionally protects deliberate feature coverage
 by name, including MDTraj and its parser. `conda_provider_required` protects
-Conda-only capabilities, including PyTraj and both OpenFF providers in development
+Conda-only capabilities, including PyTraj, OpenFF Toolkit and OpenFF Units in development
 and test environments. Missing nonrequired optional engines are allowed; recipes
 still provision only unconditional runtime requirements. Versioned Conda-only
 providers join the auditor's optional requirements through the non-installer
@@ -295,10 +295,17 @@ pip project is obsolete for current Python. DepDigest owns this route with
 provider and is not promoted to a mandatory runtime dependency or a fabricated
 PyPI alias. The development/test environments select AmberTools directly.
 
-OpenFF Toolkit and Units also use Conda-forge acquisition. The registered routes
-are `openff.toolkit` through `openff-toolkit-base` and `openff.units` through
-`openff-units`, both with `pypi=None`. Their supported constraints remain in
-`pyproject.toml` under `tool.molsysmt.provider-requirements`.
+OpenFF Toolkit, Units and Interchange also use Conda-forge acquisition.
+The registered routes are `openff.toolkit` through `openff-toolkit-base`,
+`openff.units` through `openff-units` and `openff.interchange` through
+`openff-interchange-base`. All three use `pypi=None`. Their supported
+constraints remain in `pyproject.toml` under `tool.molsysmt.provider-requirements`.
+
+The [Interchange experiment](development_plan_0_24_0.md#comparing-openff-interchange-potentials)
+uses an optional provider in the active development environment. Its
+0.5.5 Conda build requires Python 3.12 or later. Keep ordinary Toolkit
+readers and the Python 3.11 test environment independent of this package.
+Verify the optional tests actually ran before citing their results.
 
 The table keys identify capabilities; the values identify providers and version
 constraints for audit comparison. They do not claim a usable PyPI installer or
