@@ -605,3 +605,73 @@ def test_recorda_rejection_respects_output_policy(methanol, tmp_path, capture):
     else:
         assert op["outputs"] == {}
     assert source.molecular_mechanics.n_particles is None
+
+
+def test_constrained_export_policy_changes_off_constraint_energies(methanol):
+    """The same four distances can accompany one or five harmonic bonds."""
+    mm = pytest.importorskip("openmm")
+    name = "openff-2.3.0.offxml"
+    if name not in toolkit.get_available_force_fields():
+        pytest.skip(f"Missing optional OpenFF force field {name}.")
+    molecule, _, charges, poses = methanol
+    model = _assign(toolkit.ForceField(name), molecule, charges)
+    assert len(model["Bonds"].key_map) == 5
+    with pytest.raises(StructuralInconsistencyError, match="Constrained"):
+        read(msm.convert(molecule), model, atom_to_particle=np.arange(6))
+
+    expected = {
+        (0, 2): 0.1092445809108,
+        (1, 4): 0.09711625418245,
+        (2, 3): 0.1092445809108,
+        (2, 5): 0.1092445809108,
+    }
+    default = model.to_openmm_system(combine_nonbonded_forces=True)
+    retained = model.to_openmm_system(
+        combine_nonbonded_forces=True, add_constrained_forces=True
+    )
+    for system, count in ((default, 1), (retained, 5)):
+        assert system.getNumConstraints() == 4
+        distances = {}
+        for index in range(4):
+            i, j, distance = system.getConstraintParameters(index)
+            distances[tuple(sorted((i, j)))] = distance.value_in_unit(mm.unit.nanometer)
+        assert distances == pytest.approx(expected, abs=1e-14, rel=0)
+        bonds = next(
+            force
+            for force in system.getForces()
+            if isinstance(force, mm.HarmonicBondForce)
+        )
+        assert bonds.getNumBonds() == count
+
+    # Evaluate the same two geometries for both exports. Setting positions
+    # in OpenMM alone does not project the input onto the constraint surface.
+    context = mm.Context(
+        default, mm.VerletIntegrator(0.001), mm.Platform.getPlatformByName("Reference")
+    )
+    context.setPositions(poses[0])
+    context.applyConstraints(1e-12)
+    projected = (
+        context.getState(getPositions=True)
+        .getPositions(asNumpy=True)
+        .value_in_unit(mm.unit.nanometer)
+    )
+    del context
+    points = np.array([poses[0], projected])
+    energies, forces, _ = _measure(default, points)
+    full, full_forces, _ = _measure(retained, points)
+    literal, _ = _methanol_reference(poses[0], charges)
+    assert full[0] == pytest.approx(literal, rel=0, abs=1e-10)
+
+    # The OFFXML harmonic constants are in kcal/(mol angstrom**2).
+    missing = 0.0
+    for (i, j), target in expected.items():
+        assert np.linalg.norm(projected[i] - projected[j]) == pytest.approx(
+            target, rel=0, abs=1e-12
+        )
+        k = 1141.303841414 if (i, j) == (1, 4) else 680.7664447835
+        stretch = 10 * (np.linalg.norm(poses[0, i] - poses[0, j]) - target)
+        missing += 0.5 * 4.184 * k * stretch**2
+    assert missing > 0.6
+    np.testing.assert_allclose(full - energies, [missing, 0.0], rtol=0, atol=1e-10)
+    assert np.max(np.abs(full_forces[0] - forces[0])) > 700
+    np.testing.assert_allclose(full_forces[1], forces[1], rtol=0, atol=1e-6)

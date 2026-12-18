@@ -17,10 +17,11 @@ and the [per-atom unit check](#checking-interchange-charge-units). The
 [17 December handoff](#resume-on-17-december-2026) covers PSF, ParmEd
 and the native transport. The published source tag remains `0.24.0`.
 
-Next, compare the constrained and unconstrained SMIRNOFF models.
-Check the assigned distances and whether the provider retains the
-associated harmonic terms on export. Use the existing native
-[distance constraints](#transferring-distance-constraints). Keep
+Next, use the [constrained methanol comparison](#checking-constrained-smirnoff-exports)
+to decide how to distinguish the complete assigned potential from an
+engine export that omits terms. Check a rigid triangle and a target
+distance different from the equilibrium length before extending the
+reader. Reuse the native [distance constraints](#transferring-distance-constraints). Keep
 assignment on demand and storage optional. See the
 [consumer handoffs](#work-to-resume).
 
@@ -1219,6 +1220,68 @@ formal charge edits that preserve the total. The controls also cover
 selecting a second chemical state and counting only available working
 charges. The transfer cannot establish the identity of symmetry-related
 atoms or the provenance of the original charge assignment.
+
+**Reproduction.** At [`993a8ae99`](https://git.uibcdf.org/MolI/molsysmt/src/commit/993a8ae9918581039577bb1b99767cdc31e0a703),
+repeat the [comparison command](#comparing-openff-interchange-potentials)
+with the following two additional paths. The dependency contract file
+already in that command now tests the public reader with the provider
+unavailable.
+
+```text
+tests/basic/test_permute_atoms.py
+molsysmt/third_party/openff/get_particle_parameters.py
+```
+
+**Observed locally.** All 783 selected tests passed in 112.51 s with
+seven warnings about unused stored settings during OpenMM construction.
+The example also ran with OpenMM, SimTK and ParmEd imports blocked.
+Reopening the native input through H5MSM gave the same particle digest.
+In a separate interpreter without Interchange, Toolkit conversion still
+worked and the reader identified the Conda package on use. Focused Sphinx
+checks resolved the new course, foundation, recipe, tutorial and API
+links. The 15 fast checks passed. The [#334](https://git.uibcdf.org/MolI/molsysmt/issues/334)
+matrix and installed-package qualification remain deferred.
+
+### Checking constrained SMIRNOFF exports
+
+**Observed on 18 December 2026.** The [methanol control](../tests/third_party/test_openff_interchange.py)
+compares two exports of one Interchange 0.5.5 assignment under
+`openff-2.3.0.offxml` (SHA-256
+`7a0d7195a4b717e29fe14aa2cf1bc3203e87ce4aef9cc2ef10fb5145b7edcf63`).
+Use the [same environment](#comparing-openff-interchange-potentials) with
+OpenMM 8.6.1 Reference. Repeat the command below and verify that the
+optional test runs.
+
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -B -m pytest -p pytest_receptor.plugin \
+    -p no:cacheprovider --receptor=llm --tb=short -rs \
+    tests/third_party/test_openff_interchange.py -k constrained_export
+```
+
+The assigned collections contain five harmonic bonds and four constraints.
+Both OpenMM exports contain the three C–H constraints at 0.1092445809108 nm
+and one O–H constraint at 0.09711625418245 nm. The default export keeps
+only the C–O bond potential. Setting `add_constrained_forces=True` keeps all
+five. Both exports retain seven harmonic angles.
+
+| Geometry | Default energy (kJ/mol) | All terms (kJ/mol) | Largest absolute force difference (kJ/(mol nm)) |
+| --- | ---: | ---: | ---: |
+| First methanol pose as supplied | 44.8067793532 | 45.4433854102 | 718.365 |
+| After `Context.applyConstraints(1e-12)` | 44.6543092568 | 44.6543092568 | 1.902e−8 |
+
+The four omitted harmonic energies sum to 0.6366060570 kJ/mol at the
+supplied coordinates. The largest distance residual after projection
+was below 7e−14 nm. Here each target equals its equilibrium length.
+This explains the agreement at the projected geometry. The force
+comparison uses potential gradients at fixed positions. It does not
+measure constraint reaction forces or integration accuracy.
+
+**Decision pending.** The experimental reader continues to refuse
+constraints. Keep the assigned terms and constrained geometry distinct
+when designing the extension. An export policy that removes terms needs
+explicit evidence, including affected angles for fully constrained
+triangles. The observed cancellation in methanol alone cannot justify
+dropping every constrained term.
 
 ### Comparing OpenFF Interchange potentials
 
