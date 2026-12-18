@@ -232,7 +232,16 @@ def _project_modular(source, selection, structure_indices, syntax, *, parameteri
     return model_source, filename, n_atoms, frames, atoms
 
 
-def calculate(source, *, selection, structure_indices, magnitude, platform, syntax):
+def calculate(
+    source,
+    *,
+    selection,
+    structure_indices,
+    magnitude,
+    platform,
+    syntax,
+    particle_request=None,
+):
     from molsysmt import configure
     from molsysmt._private.execution import ChunkedExecutor
     from molsysmt.basic import get, get_form, has_attribute, where_is_attribute
@@ -294,24 +303,38 @@ def calculate(source, *, selection, structure_indices, magnitude, platform, synt
     shape = (len(frames), len(atoms)) + (() if magnitude else (3,))
     if not len(frames) or not len(atoms):
         return _quantity(np.empty(shape), legacy, atoms, frames, magnitude)
-    available, per_structure = _budget(shape, n_atoms, len(atoms))
-    from molsysmt._private.mechanical_model import construct_context, reject_unsupported
+    size = n_atoms if particle_request is None else len(particle_request.block["mass"])
+    available, per_structure = _budget(shape, size, len(atoms))
+    if particle_request is not None:
+        from molsysmt.third_party.openmm._particle_evaluation import create_context
 
-    if "openmm.System" not in forms:
-        if projection is None:
-            _check_reference_state(source, frames)
-        reject_unsupported(model_source, caller=CALLER)
-    first = int(frames[0]) if projection is None else 0
-    context = construct_context(
-        model_source, platform=platform, structure_indices=[first]
-    )
-    if context.getSystem().getNumParticles() != n_atoms:
+        context = create_context(source, particle_request, frames, platform, CALLER)
+    else:
+        from molsysmt._private.mechanical_model import (
+            construct_context,
+            reject_unsupported,
+        )
+
+        if "openmm.System" not in forms:
+            if projection is None:
+                _check_reference_state(source, frames)
+            reject_unsupported(model_source, caller=CALLER)
+        first = int(frames[0]) if projection is None else 0
+        context = construct_context(
+            model_source, platform=platform, structure_indices=[first]
+        )
+    if context.getSystem().getNumParticles() != size:
         raise StructuralInconsistencyError(
-            reason="The constructed particle axis differs from the source atom axis.",
+            reason="The constructed particle axis differs from the expected axis.",
             caller=CALLER,
         )
     reducer = _ForceReducer(
-        context, atoms, n_atoms, magnitude, model_box="openmm.System" in forms
+        context,
+        atoms,
+        n_atoms,
+        magnitude,
+        model_box="openmm.System" in forms,
+        particle_request=particle_request,
     )
     try:
         periodic = reducer.periodic

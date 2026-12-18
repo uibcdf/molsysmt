@@ -1,12 +1,12 @@
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.mechanical_model import rejected_controls
+from molsysmt._private.mechanical_model import rejected_query
 from molsysmt._recorda import recorded_call
 
 
-@recorded_call(__name__, "molecular_mechanics", rejection=rejected_controls)
-@arg_digest()
+@recorded_call(__name__, "molecular_mechanics", rejection=rejected_query)
+@arg_digest(parameter_set_choice=True)
 @dep_digest("openmm", when={"engine": "OpenMM"})
 def get_forces(
     molecular_system,
@@ -20,16 +20,20 @@ def get_forces(
     structure_indices=None,
     platform="CPU",
     return_recorda=False,
+    particle_parameters=None,
+    parameter_set_index=None,
+    non_bonded_method=None,
 ):
     """Calculating atomic potential forces in the complete molecular environment.
 
     Atom selection filters the returned forces after evaluation of the complete
     model. It never removes the other atoms from the physical environment.
-    Existing engine contexts are read without reconstruction. Other forms use
-    the public conversion route with stored model requests before configured
-    defaults, without chemical preparation, integration or minimization.
+    Existing engine contexts are read without reconstruction. A native
+    MolSys can use an explicit particle table or saved set. Automatic
+    construction uses the conversion route with stored model requests
+    before configured defaults.
 
-    Newly constructed models reject stored controls that the selected adapter
+    Automatically constructed models reject stored controls that the selected adapter
     cannot apply. Inspect the supported physical recipe with
     :func:`molsysmt.molecular_mechanics.get_model_recipe`. A supplied parameterized
     engine model remains authoritative; its construction history is not inferred.
@@ -72,6 +76,17 @@ def get_forces(
         and respects the active session's capture policy. On a rejected
         model construction, enabled output capture records the names of
         unsupported controls in the failed operation.
+    particle_parameters : dict or None, default=None
+        Complete unit-bearing particle table for the native MolSys atom
+        order and reference chemical state. The caller identifies the
+        table. Use this or parameter_set_index with non_bonded_method.
+    parameter_set_index : int or None, default=None
+        Zero-based saved set on a native MolSys. Check its binding and
+        use its particle table for structures of the bound chemical state.
+    non_bonded_method : str or None, default=None
+        Explicit calculation method for either particle source. Only
+        'no cutoff' is supported. Omit all three options for ordinary
+        model construction or an existing engine model.
 
     Returns
     -------
@@ -86,7 +101,11 @@ def get_forces(
     Raises
     ------
     ArgumentError
-        If a positional population is invalid or outside the corresponding axis.
+        If a positional population is invalid or outside the corresponding axis,
+        or the explicit particle source or calculation method is invalid.
+    StructuralInconsistencyError
+        If the potential is incomplete or the selected structures or saved
+        parameters disagree with the required chemical state.
     ArgumentChoiceError
         If the engine or returned element level is not supported.
     ArgumentConflictError
@@ -106,9 +125,9 @@ def get_forces(
 
     Notes
     -----
-    - Forces are OpenMM's raw potential gradients, not constraint reaction
-      forces, impulses or accelerations. Reading does not apply constraints,
-      advance time, repair chemistry, add particles or optimize coordinates.
+    - Forces are negative gradients of the potential energy. They exclude
+      constraint reactions and impulses. Reading leaves the input chemical
+      inventory, coordinates and simulation time unchanged.
     - Private evaluations recompute virtual sites after each coordinate
       assignment. A live Context or Simulation supplies its current positions.
       After direct edits, call context.computeVirtualSites() before querying.
@@ -125,6 +144,11 @@ def get_forces(
       A supplied System is already parameterized and needs no chemical-state
       reconstruction; its fixed default box is used if structural data lacks
       boxes. Supplied model/coordinate axes must correspond explicitly.
+    - An explicit particle source supplies the complete potential.
+      Working assignments and force-field requests are left unused.
+      The atom map places each structure in particle order. After virtual
+      sites are recomputed, selection gathers forces in native atom order.
+      For a detached table, you establish correspondence to the atoms.
     - Coordinate streaming uses ChunkedExecutor where supported. Output stays
       resident and must fit the numerical memory estimate; engine allocations,
       caller-owned arrays and process RSS are outside that estimate.
@@ -164,8 +188,18 @@ def get_forces(
         raise ArgumentChoiceError("element", element, ["atom"], caller=caller)
     if engine != "OpenMM":
         raise ArgumentChoiceError("engine", engine, ["OpenMM"], caller=caller)
+    from molsysmt.third_party.openmm._particle_evaluation import resolve_request
+
+    request = resolve_request(
+        molecular_system,
+        particle_parameters,
+        parameter_set_index,
+        non_bonded_method,
+        caller,
+    )
     return calculate(
         molecular_system,
+        particle_request=request,
         selection=selection,
         structure_indices=structure_indices,
         magnitude=magnitude,

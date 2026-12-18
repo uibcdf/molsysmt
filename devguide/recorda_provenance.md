@@ -769,6 +769,25 @@ compare the evidence with the live model and reopen each journal.
   hashes all submitted positions in nm and the periodic boxes in nm,
   in evaluation order across chunk boundaries. See the [H5MSM tests](../tests/molecular_mechanics/get_forces/test_native_contract.py).
 
+For an [explicit native potential](CORE_SPECIFICATION.md#parameterization-on-demand),
+a nonempty energy or force query records `particle_model`. Check
+`source`, `binding_status`, `chemical_state_index`, `chemical_graph_sha256`,
+`atom_to_particle_sha256`, `particle_parameters_sha256`, term counts,
+`non_bonded_method` and `unused_working_parameters`. A detached table
+is `unbound`. A checked set adds `parameter_set_index` and `binding_sha256`.
+A stale set records the reason and binding status in `rejection` when
+outputs are enabled. The [journal controls](../tests/molecular_mechanics/test_particle_evaluation.py)
+verify both capture policies.
+
+Compare `energy_pose.coordinates_nm_sha256` with the submitted atom
+coordinates for the scalar measurement. For a force series,
+`force_model.coordinates_nm_sha256` covers submitted atoms across all
+requested structures. Compare the evaluated particle geometry with
+`potential_energy.coordinates_nm_sha256` or
+`force_model.evaluated_coordinates_nm_sha256`. These include the
+permutation and recomputed sites. The model and measurement remain
+in the owning query operation. Keep the original table separately.
+
 Check `virtual_site_policy` under `potential_energy`, `force_model` and
 `non_bonded_model`. A private evaluation uses `recompute`. An existing
 Context or Simulation uses `as_supplied`. The energy position digest

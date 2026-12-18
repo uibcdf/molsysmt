@@ -61,6 +61,22 @@ def rejected_controls(error):
     return None
 
 
+def rejected_query(error):
+    """Preserve model-selection evidence on failed energy and force queries."""
+    extra = getattr(error, "extra", None) or {}
+    if "particle_selection" in extra:
+        return extra["particle_selection"]
+    if "transfer_reason" in extra:
+        return dict(reason=extra["transfer_reason"])
+    if extra.get("argument") in (
+        "parameter_set_index",
+        "particle_parameters",
+        "non_bonded_method",
+    ):
+        return dict(reason="invalid_input", argument=extra["argument"])
+    return rejected_controls(error)
+
+
 def forms(source):
     from molsysmt.basic import get_form
 

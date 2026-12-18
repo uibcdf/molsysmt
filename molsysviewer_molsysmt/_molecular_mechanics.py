@@ -96,11 +96,11 @@ def _mechanical_documentation(name, *, bind_primary):
                 "Reads the current view.molsys through the serialized molecular "
                 "reader, including completed pending edits. Requires an open "
                 "loaded owner and native OpenMM parameterization prerequisites. "
-                "The native stored/default mechanical settings determine the "
-                "force field and nonbonded method; this facade does not prepare "
-                "chemistry or assign mechanics. Selection constructs the native "
-                "selected subsystem, not an energy contribution inside an "
-                "otherwise unchanged environment. Results are native energy "
+                "Automatic construction uses the native stored or default "
+                "mechanical settings. Selection then constructs a subsystem. "
+                "An explicit particle table or saved set requires the complete "
+                "system and the native calculation method. The addon leaves "
+                "chemistry and assignments unchanged. Results are native energy "
                 "quantities, or a force-name dictionary when decomposition=True, "
                 "under the application's unit policy. No visible-structure "
                 "selection, scene/history update or update_view control is "
@@ -246,6 +246,9 @@ class _MolecularMechanicsTools:
         structure_indices=None,
         platform="CPU",
         return_recorda=False,
+        particle_parameters=None,
+        parameter_set_index=None,
+        non_bonded_method=None,
     ):
         from molsysmt.molecular_mechanics import get_forces
 
@@ -258,6 +261,9 @@ class _MolecularMechanicsTools:
                 "engine": engine,
                 "syntax": syntax,
                 "return_recorda": return_recorda,
+                "particle_parameters": particle_parameters,
+                "parameter_set_index": parameter_set_index,
+                "non_bonded_method": non_bonded_method,
                 "skip_digestion": skip_digestion,
                 "structure_indices": structure_indices,
                 "platform": platform,
@@ -278,6 +284,9 @@ class _MolecularMechanicsTools:
         *,
         force_groups=None,
         return_recorda=False,
+        particle_parameters=None,
+        parameter_set_index=None,
+        non_bonded_method=None,
     ):
         from molsysmt.molecular_mechanics import get_potential_energy
 
@@ -290,6 +299,9 @@ class _MolecularMechanicsTools:
                 "engine": engine,
                 "syntax": syntax,
                 "return_recorda": return_recorda,
+                "particle_parameters": particle_parameters,
+                "parameter_set_index": parameter_set_index,
+                "non_bonded_method": non_bonded_method,
                 "skip_digestion": skip_digestion,
                 "force_groups": force_groups,
             },

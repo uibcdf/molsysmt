@@ -185,6 +185,27 @@ targets independently of harmonic stretches and chemical bonds. A potential
 comparison at fixed positions cannot establish target equality. Check the
 ordered pairs, lengths and projected geometry separately.
 
+For `get_potential_energy` and `get_forces` on a native MolSys, the
+caller can select a complete detached `particle_parameters` table or
+a `parameter_set_index` with explicit `non_bonded_method="no cutoff"`.
+The [shared source selection](../molsysmt/native/_mechanical_parameter_sets.py)
+checks inventory size for a detached table. The caller establishes its
+identity and atom order for the reference state. A saved set must match
+its binding and selects its own state. Use just the chosen particle
+table. Keep working assignments and model requests unchanged and warn
+about unused working assignments. Omitting all three arguments preserves
+ordinary construction. No path implicitly promotes a working table or
+the only saved set to a model for these queries.
+
+The [private evaluator](../molsysmt/third_party/openmm/_particle_evaluation.py)
+checks the selected structures against the state and uses the same
+nonperiodic compiler as explicit OpenMM transfer. Total and decomposed
+energies require one complete structure. Force queries reuse a single
+private Context across ordered structure blocks. Preserve native atom
+order and repetitions when selecting force rows. A reopened H5MSM
+parent supplies the same native contract. The explicit route requires
+a MolSys and does not resolve an arbitrary file or composite input.
+
 A temporary prepared inventory can carry elementless sites for the
 engine. The original MolSys can keep its chemical atoms and a longer
 mechanical particle table. Require the [verified preparation correspondence](forms_and_conversions.md#transferring-an-openmm-potential)

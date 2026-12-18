@@ -1509,6 +1509,67 @@ with `forcefield="AMBER14"`, model `"TIP4P-EW"` and templates
 `weighted_average` sites. This model already uses a standard nonbonded
 force and has no `tabulated_lj` entry.
 
+(Cookbook_Explicit_particle_evaluation)=
+### Measuring energy and forces on the six original atoms
+
+Use the six-atom `molsys` and the ten-particle `table` from the
+{ref}`water pair <Cookbook_OpenMM_virtual_sites>`. A private calculation
+places the six atoms in particle order and recomputes the four sites.
+Supply `non_bonded_method="no cutoff"` explicitly. The table specifies
+the interactions. The calculation method specifies how to evaluate them.
+
+```python
+options = dict(platform="Reference", non_bonded_method="no cutoff")
+energy, view = mechanics.get_potential_energy(
+    molsys, particle_parameters=table, return_recorda=True, **options
+)
+atomic = mechanics.get_forces(molsys, particle_parameters=table, **options)
+value = msm.pyunitwizard.get_value
+np.testing.assert_allclose(value(energy, to_unit="kJ/mol"), values[1], atol=1e-10, rtol=0)
+np.testing.assert_allclose(
+    value(atomic, to_unit="kJ/mol/nm"),
+    value(forces, to_unit="kJ/mol/nm"), atol=1e-9, rtol=0,
+)
+assert atomic.shape == (6, 3)
+assert molsys.molecular_mechanics.n_particles is None
+measured = view.operations[0]["outputs"]
+assert measured["particle_model"]["binding_status"] == "unbound"
+assert measured["particle_model"]["n_extra_particles"] == 4
+```
+
+For a detached table you are responsible for matching the atoms and
+reference chemical state. If you need a reusable model, save it on a
+copy. Clear the working table to check which set the calculation uses.
+
+```python
+stored = molsys.copy()
+msm.set(stored, particle_parameters=table)
+index = stored.save_mechanical_parameters()
+msm.set(stored, particle_parameters=None)
+selected, view = mechanics.get_forces(
+    stored, parameter_set_index=index, selection=[5, 0, 5],
+    return_recorda=True, **options,
+)
+np.testing.assert_allclose(
+    value(selected, to_unit="kJ/mol/nm"),
+    value(atomic, to_unit="kJ/mol/nm")[[5, 0, 5]], atol=1e-9, rtol=0,
+)
+recorded = view.operations[0]["outputs"]
+assert recorded["particle_model"]["binding_status"] == "matched"
+assert recorded["particle_model"]["particle_parameters_sha256"] == (
+    measured["particle_model"]["particle_parameters_sha256"]
+)
+assert recorded["force_model"]["evaluated_coordinates_nm_sha256"] == (
+    measured["potential_energy"]["coordinates_nm_sha256"]
+)
+```
+
+The repeated atom is returned twice. All ten particles contribute to
+each measurement. You can change coordinates and repeat the calculation.
+If you edit the chemistry, check the binding again. A stale set stops
+the calculation. To use a saved set from H5MSM, reopen the parent
+with `msm.h5msm.read` and pass its index.
+
 ## Testing a mapped torsion
 
 In this small example an atom permutation puts hydrogens last. The peptide

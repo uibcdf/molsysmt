@@ -101,11 +101,12 @@ energy calculation depends on the model you select.
 
 | Request | Source of atom and particle parameters |
 |---|---|
+| {ref}`Energy and force queries with an explicit potential <Cookbook_Explicit_particle_evaluation>` | Supply a complete table with `particle_parameters` or choose a saved set with `parameter_set_index`. Use `non_bonded_method="no cutoff"`. Working parameters and construction settings stay separate. |
 | Ordinary OpenMM conversion, ordinary L-BFGS or automatic FIRE | Stored partial charges, force-field atom types or a working particle table make the request ambiguous. Construction stops. |
 | Mapped minimization with an explicit `recipe` naming a force field | OpenMM assigns fresh parameters from the templates. Supported stored settings such as the solvent model still apply unless overridden. |
 | Mapped minimization with a `prepared_model` | The supplied System provides the parameters. Check the map and the construction evidence before reuse. |
 
-The two mapped choices warn about unused working values and list their
+The two mapped minimization choices warn about unused working values and list their
 names in `report["model_selection"]["unused_stored_parameters"]`. The
 original assignments and saved alternatives remain available. Passing
 charges inside a recipe still raises an error. If a calculation requires

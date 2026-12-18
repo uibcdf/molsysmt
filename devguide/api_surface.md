@@ -124,6 +124,15 @@ For rigid water alone or with solutes, the map still covers only atoms.
 The result appends extra particles for the virtual sites. The report
 counts preset and library charge assignments separately.
 
+### Explicit particle sources for measurements
+
+The keyword-only `particle_parameters`, `parameter_set_index` and
+`non_bonded_method` options on `molecular_mechanics.get_potential_energy`
+and `get_forces` are experimental. The functions retain their existing
+positional arguments, defaults and return shapes. The bound MolSysViewer
+methods forward the same options. See the [native contract](CORE_SPECIFICATION.md#parameterization-on-demand)
+and [measurement controls](../tests/molecular_mechanics/test_particle_evaluation.py).
+
 ### Shared chemical value tools and conversion queries
 
 `element.group.get_1_letter_code_from_name` is the sole supported public scalar

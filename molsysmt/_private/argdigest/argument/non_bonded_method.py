@@ -3,8 +3,12 @@ from molsysmt._private.smonitor import ArgumentError
 from ._attribute_query import digest_query_flag, is_setting_update
 
 
-def digest_non_bonded_method(non_bonded_method, caller=None):
-    if non_bonded_method is None and is_setting_update(caller, "non_bonded_method"):
+def digest_non_bonded_method(
+    non_bonded_method, caller=None, parameter_set_choice=False
+):
+    if non_bonded_method is None and (
+        parameter_set_choice or is_setting_update(caller, "non_bonded_method")
+    ):
         return None
 
     if caller == "molsysmt.basic.get.get":

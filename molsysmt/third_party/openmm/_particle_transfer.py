@@ -306,6 +306,20 @@ def reference_axis(prepared, report, reference):
     )
 
 
+def require_no_cutoff(non_bonded_method, caller):
+    if not isinstance(non_bonded_method, str) or non_bonded_method.lower() not in {
+        "no cutoff",
+        "nocutoff",
+        "no_cutoff",
+        "no-cutoff",
+    }:
+        raise ArgumentError(
+            "non_bonded_method",
+            caller=caller,
+            message="Use 'no cutoff' for explicit particle transfer.",
+        )
+
+
 def check_particle_coverage(block, caller):
     """Require a position source for every particle, including fixed particles."""
     covered = np.zeros(len(block["mass"]), dtype=bool)

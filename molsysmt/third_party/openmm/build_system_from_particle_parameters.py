@@ -92,17 +92,7 @@ def build_system_from_particle_parameters(
     """
     from molsysmt.native._particle_parameters import normalize
 
-    if not isinstance(non_bonded_method, str) or non_bonded_method.lower() not in {
-        "no cutoff",
-        "nocutoff",
-        "no_cutoff",
-        "no-cutoff",
-    }:
-        raise ArgumentError(
-            "non_bonded_method",
-            caller=transfer.BUILD,
-            message="Use 'no cutoff' for explicit particle transfer.",
-        )
+    transfer.require_no_cutoff(non_bonded_method, transfer.BUILD)
     if particle_parameters is None:
         raise ArgumentError("particle_parameters", caller=transfer.BUILD)
     block = normalize(particle_parameters, None, transfer.BUILD)

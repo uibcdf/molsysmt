@@ -258,3 +258,54 @@ def test_reject_unsupported_combinations(invalid):
         read(molsys, model, atom_to_particle=ORDER)
     assert exc.value.extra["openff_transfer"]["reason"] == "invalid_assignment"
     assert molsys.molecular_mechanics.n_particles is None
+
+
+def test_native_queries_on_interleaved_solute_and_water(mixture, tmp_path):
+    pytest.importorskip("openmm")
+    from molsysmt._private.smonitor import UnusedMechanicalParametersWarning
+    from molsysmt.native import Structures
+
+    data, source, model, _, poses = mixture
+    molsys = source.copy()
+    table = read(molsys, model, atom_to_particle=ORDER)
+    waters = _poses(data)
+    atoms = np.concatenate(
+        [waters[:, :3], poses + [0.03, -0.36, 0.10], waters[:, 3:]], axis=1
+    )
+    molsys.structures = Structures(
+        coordinates=msm.pyunitwizard.quantity(atoms[:, ORDER], "nm")
+    )
+    msm.set(molsys, structure_chemical_state_index=[0, 0], particle_parameters=table)
+    index = molsys.save_mechanical_parameters()
+    msm.set(molsys, particle_parameters=None)
+    path = tmp_path / "poses.h5msm"
+    msm.convert(molsys, to_form=path)
+    reopened = msm.h5msm.read(path)
+    reference = model.to_openmm_system(
+        combine_nonbonded_forces=True, add_constrained_forces=True
+    )
+    raw = np.zeros((len(poses), reference.getNumParticles(), 3))
+    raw[:, :12] = atoms
+    expected, forces, _ = _measure(reference, raw, parents=np.arange(12))
+    value = msm.pyunitwizard.get_value
+    options = dict(platform="Reference", non_bonded_method="no cutoff")
+    for kwargs in (dict(particle_parameters=table), dict(parameter_set_index=index)):
+        with pytest.warns(UnusedMechanicalParametersWarning, match="partial_charge"):
+            actual = msm.molecular_mechanics.get_forces(
+                reopened, structure_indices=[1, 0], **kwargs, **options
+            )
+        np.testing.assert_allclose(
+            value(actual, to_unit="kJ/mol/nm"), forces[::-1, ORDER], atol=1e-9, rtol=0
+        )
+        for i, e in enumerate(expected):
+            pose = msm.extract(reopened, structure_indices=i)
+            with pytest.warns(
+                UnusedMechanicalParametersWarning, match="partial_charge"
+            ):
+                observed = msm.molecular_mechanics.get_potential_energy(
+                    pose, **kwargs, **options
+                )
+            assert value(observed, to_unit="kJ/mol") == pytest.approx(
+                e, abs=1e-10, rel=0
+            )
+    assert reopened.molecular_mechanics.n_particles is None

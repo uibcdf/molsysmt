@@ -45,9 +45,24 @@ def _read(state, atoms, magnitude):
 
 
 class _ForceReducer(Reducer):
-    def __init__(self, context, atoms, n_atoms, magnitude, *, model_box=False):
+    def __init__(
+        self,
+        context,
+        atoms,
+        n_atoms,
+        magnitude,
+        *,
+        model_box=False,
+        particle_request=None,
+    ):
         self.context = context
-        self.atoms = atoms
+        self.mapping = None
+        self.context_source = "converted"
+        if particle_request is not None:
+            block, facts = particle_request
+            self.mapping = block["atom_to_particle"]
+            self.context_source = facts["source"]
+        self.atoms = atoms if self.mapping is None else self.mapping[atoms]
         self.n_atoms = n_atoms
         self.magnitude = magnitude
         self.model_box = model_box
@@ -64,7 +79,9 @@ class _ForceReducer(Reducer):
         if self.capture:
             self.positions = sha256()
             system = self.context.getSystem()
-            if any(system.isVirtualSite(i) for i in range(self.n_atoms)):
+            if self.mapping is not None or any(
+                system.isVirtualSite(i) for i in range(self.n_atoms)
+            ):
                 self.evaluated = sha256()
             self.boxes = sha256()
 
@@ -72,6 +89,8 @@ class _ForceReducer(Reducer):
         from openmm import unit
 
         from molsysmt._private.pbc_validation import validate_box_array
+
+        from ._particle_evaluation import set_positions
 
         coordinates = chunk["coordinates"]
         if (
@@ -90,7 +109,7 @@ class _ForceReducer(Reducer):
         for index, xyz in enumerate(coordinates):
             if self.periodic and boxes is not None:
                 self.context.setPeriodicBoxVectors(*(boxes[index] * unit.nanometer))
-            self.context.setPositions(xyz * unit.nanometer)
+            set_positions(self.context, xyz, self.mapping)
             self.context.computeVirtualSites()
             state = self.context.getState(
                 getForces=True, getPositions=self.evaluated is not None
@@ -120,7 +139,7 @@ class _ForceReducer(Reducer):
             record_execution(
                 "force_model",
                 **context_facts(self.context, self.context.getParameters()),
-                context_source="converted",
+                context_source=self.context_source,
                 virtual_site_policy="recompute",
                 evaluated_coordinates_nm_sha256=self.evaluated.hexdigest()
                 if self.evaluated is not None

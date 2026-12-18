@@ -351,6 +351,64 @@ def resolve(source, position, *, caller):
     return result, report
 
 
+def select_particles(source, table, state, position, *, caller):
+    """Resolve one explicit source without consulting unrelated working parameters."""
+    from molsysmt.native import MolSys, _particle_parameters
+
+    if not isinstance(source, MolSys):
+        raise ArgumentError(
+            "molecular_system", caller=caller, message="Supply a native MolSys."
+        )
+    if (table is None) == (position is None):
+        raise ArgumentError(
+            "particle_parameters",
+            caller=caller,
+            message="Supply exactly one of particle_parameters and parameter_set_index.",
+        )
+    if position is None:
+        if source.topology is None or source.chemical_states is None:
+            raise ArgumentError(
+                "molecular_system",
+                caller=caller,
+                message="Supply a MolSys with topology and chemical states.",
+            )
+        states = source.chemical_states
+        index = states._resolve_index(
+            states.reference_chemical_state_index
+            if state in (None, "reference")
+            else state
+        )
+        block = _particle_parameters.normalize(table, source.topology.n_atoms, caller)
+        return block, dict(
+            source="particle_parameters",
+            binding_status="unbound",
+            chemical_state_index=index,
+        )
+
+    if state is not None:
+        raise ArgumentError(
+            "chemical_state",
+            caller=caller,
+            message="A saved set selects its bound chemical state. Omit chemical_state.",
+        )
+    model, binding = resolve(source, position, caller=caller)
+    facts = dict(
+        source="saved_parameter_set",
+        parameter_set_index=position,
+        chemical_state_index=binding["chemical_state_index"],
+        binding_status=binding["status"],
+        binding_sha256=binding["binding_sha256"],
+    )
+    if model is None or model._particle_parameters is None:
+        reason = binding["reason"] or "missing_particle_parameters"
+        error = StructuralInconsistencyError(
+            reason=f"Cannot use saved parameters: {reason}.", caller=caller
+        )
+        error.extra["particle_selection"] = dict(reason=reason, **facts)
+        raise error
+    return model._particle_parameters, facts
+
+
 def retrieve(source, position, return_report):
     parameters, report = resolve(source, position, caller=_GET)
     result = None if parameters is None else parameters.copy()

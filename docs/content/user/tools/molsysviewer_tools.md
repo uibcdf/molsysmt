@@ -1331,6 +1331,13 @@ fields. There is no automatic selection of the visible structure or trajectory
 loop. Native conversion errors, missing chemistry and optional-engine failures
 remain visible. Completed pending edits are read without synchronizing the scene.
 
+For `get_potential_energy` and `get_forces` you can also pass an
+{ref}`explicit potential <Cookbook_Explicit_particle_evaluation>` for the
+current `view.molsys`. Use either `particle_parameters=table` or
+`parameter_set_index=index` with `non_bonded_method="no cutoff"`.
+Energy requires one complete structure. Force selections refer to atoms
+in the current system. Neither query changes the scene.
+
 ### Calculating nonbonded contributions
 
 `get_non_bonded_potential_energy` uses the complete parameterized system and

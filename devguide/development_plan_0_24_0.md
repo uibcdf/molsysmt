@@ -17,17 +17,15 @@ and the [per-atom unit check](#checking-interchange-charge-units). The
 [17 December handoff](#resume-on-17-december-2026) covers PSF, ParmEd
 and the native transport. The published source tag remains `0.24.0`.
 
-Continue from the [SMIRNOFF solute and water comparison](#combining-smirnoff-solutes-and-water).
-The live Context check below supplies a reference. Next trace these
-poses through [potential energy](../molsysmt/molecular_mechanics/get_potential_energy.py)
-and [force](../molsysmt/molecular_mechanics/get_forces.py) queries
-starting from native atom coordinates.
-Compare explicitly supplied and retrieved particle tables. Identify
-where to place the atoms, recompute sites and return forces in native
-atom order. Check Recorda evidence for the actual positions and model.
-Keep assignment on demand and storage optional. Reuse the existing
-OpenMM builder and preserve the caller's live Context. See the
-[consumer handoffs](#work-to-resume).
+Continue from [explicit potential measurements](#evaluating-explicit-native-potentials)
+and the [SMIRNOFF solute comparison](#combining-smirnoff-solutes-and-water).
+Next examine the [nonbonded selection rules](#nonbonded-queries) with
+a six-atom water dimer. Compare the full particle interaction with
+the contribution from mapped atoms alone. Decide how to assign a
+dependent site when all, some or none of its parents are selected
+before extending internal, cross or partition queries. Keep the live
+Context contract and the [consumer handoffs](#work-to-resume).
+No change to automatic parameterization or optional storage is needed.
 
 ## Resume on 17 December 2026
 
@@ -557,7 +555,9 @@ validation or the deferred platform matrix.
    The [water dimer](#transferring-smirnoff-water-sites) checks the site
    geometry, charge increments, exclusions and forces on the parents.
    The [solute comparison](#combining-smirnoff-solutes-and-water) keeps
-   solute 1–4 scaling and checks mixed charge sources.
+   solute 1–4 scaling and checks mixed charge sources. The
+   [native measurements](#evaluating-explicit-native-potentials) accept
+   detached and saved particle tables for energy and forces.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -1202,6 +1202,72 @@ nonbonded heavy-atom distance changed from 0.155 to 0.167 nm. This
 sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
+
+### Evaluating explicit native potentials
+
+**Decision on 18 December 2026.** Use the existing energy and force
+queries with an explicit source. The [native contract](CORE_SPECIFICATION.md#parameterization-on-demand)
+keeps automatic construction separate. The [table selector](../molsysmt/native/_mechanical_parameter_sets.py)
+also serves ParmEd export. The [OpenMM adapter](../molsysmt/third_party/openmm/_particle_evaluation.py)
+reuses the particle compiler. The caller supplies the method separately.
+No new model container or persisted execution state is involved.
+
+**Observation at `70a160050`.** Automatic construction refused both
+queries on the methanol and TIP5P MolSys with working partial charges
+and a particle table. Adding a retrieved MolecularMechanics to the
+composite input produced the same refusal. A live Context worked after
+manual mapping. Leave that behavior intact. The explicit options
+identify the potential without asking the automatic route to choose.
+
+**Independent check.** The [analytic tests](../tests/molecular_mechanics/test_particle_evaluation.py)
+map A, B and C to particles 3, 0 and 2. All positions lie on x at
+0.1, 0.5 and 0.9 nm. Particle 1 is the weighted average of A and B
+with weights 0.25 and 0.75. Its harmonic tether to C has length 0.2 nm
+and stiffness 100 kJ/(mol nm²). At x = 0.4 nm for the site, the extension
+is 0.3 nm, giving 4.5 kJ/mol. The three x forces in atom order are
+7.5, 22.5 and −30 kJ/(mol nm). Moving C to 1.1 nm gives 12.5 kJ/mol and
+forces of 12.5, 37.5 and −50 kJ/(mol nm). Both cases leave A and B
+0.4 nm apart despite a 0.2 nm constraint. The tests also cover
+decomposition, repeated atoms and structures, a nonreference saved
+state, stale chemistry, unchanged live Contexts and [journal evidence](recorda_provenance.md).
+
+The [four mixed potentials](#combining-smirnoff-solutes-and-water) use
+two poses each. After reopening each parent from H5MSM, compare both
+the detached table and the saved set with the combined Interchange
+export on OpenMM Reference. Forces must return twelve atoms in native
+order even with fourteen or sixteen particles. Compare energies to
+1e−10 kJ/mol and Cartesian forces to 1e−9 kJ/(mol nm) with zero relative
+tolerance. The [viewer test](../tests/molsysviewer_molsysmt/test_molecular_mechanics_tools.py)
+uses AceAlaNme and checks both parameter sources without scene updates.
+This check concerns the source checkout. The installed viewer and GPU
+qualification remain separate.
+
+**Reproduction.** Use the [mixed calculation environment and selection](#combining-smirnoff-solutes-and-water)
+with the local MolSysViewer checkout and these additional paths.
+
+```text
+tests/molecular_mechanics/get_forces
+tests/molecular_mechanics/get_potential_energy
+tests/molecular_mechanics/test_particle_evaluation.py
+tests/molecular_mechanics/test_query_recorda.py
+tests/molecular_mechanics/test_platform_contract.py
+tests/molecular_mechanics/test_virtual_site_evaluation.py
+tests/molecular_mechanics/test_model_recipe.py
+molsysmt/molecular_mechanics/get_forces.py
+molsysmt/molecular_mechanics/get_potential_energy.py
+tests/_private/argdigest/test_behavior_grouping_digesters.py
+tests/_private/argdigest/test_threshold_and_force_digesters.py
+tests/form/parmed_Structure/test_projection.py
+tests/molsysviewer_molsysmt/test_molecular_mechanics_tools.py
+devtools/tests/test_smoke_addon_test_command.py
+devtools/tests/test_molsysviewer_tools_api_inventory.py
+devtools/tests/test_native_viewer_integration.py
+```
+
+All 1,242 selected tests passed in 222.09 s. The 18 warnings identify
+unused working assignments when an explicit model was chosen. The
+[#334](https://git.uibcdf.org/MolI/molsysmt/issues/334) platform matrix
+and installed-package checks remain deferred.
 
 ### Combining SMIRNOFF solutes and water
 

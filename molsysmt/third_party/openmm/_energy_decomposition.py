@@ -80,7 +80,9 @@ def context_from_snapshot(context, system, snapshot):
     return evaluation
 
 
-def potential_energy(context, *, form, selected, decomposition, force_groups):
+def potential_energy(
+    context, *, form, selected, decomposition, force_groups, particle_source=None
+):
     """Evaluate one requested group mask or a verified per-force breakdown."""
     import openmm
 
@@ -117,13 +119,24 @@ def potential_energy(context, *, form, selected, decomposition, force_groups):
         result, terms = _terms(evaluation, forces, groups, total)
     else:
         result = total
+    if particle_source is not None:
+        from molsysmt._private.scientific_attribution import credit_executed_software
+
+        credit_executed_software(
+            "openmm",
+            openmm.__version__,
+            _CALLER,
+            observable="potential_energy",
+            environment="complete_model",
+        )
     if capture:
         from openmm import unit
 
         value = total.value_in_unit(unit.kilojoule_per_mole)
         facts = dict(
             **state_facts(context, snapshot),
-            context_source=form if isinstance(form, str) and supplied else "converted",
+            context_source=particle_source
+            or (form if isinstance(form, str) and supplied else "converted"),
             parameter_synchronization="unverified" if supplied else "constructed",
             virtual_site_policy="as_supplied" if supplied else "recompute",
             scope="selected_subsystem" if selected else "complete_model",

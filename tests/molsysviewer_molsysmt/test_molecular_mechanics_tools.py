@@ -1035,3 +1035,34 @@ def test_recorda_forwards_the_native_operation_without_scene_changes(
             result, to_unit="kJ/mol"
         )
     unchanged(view, before)
+
+
+def test_explicit_particle_queries_use_the_bound_molsys_without_scene_changes(
+    energy_engine,
+):
+    source = msm.build.build_peptide("AceAlaNme")
+    with msv.new_view(source) as view:
+        bridge = msm.third_party.openmm
+        model = bridge.build_parameterized_system(
+            view.molsys, {}, constraints="hbonds", remove_cm_motion=False
+        )
+        table = bridge.get_particle_parameters(view.molsys, model)
+        msm.set(view.molsys, particle_parameters=table)
+        index = view.molsys.save_mechanical_parameters()
+        msm.set(view.molsys, particle_parameters=None)
+        before = snapshot(view)
+        tools = view.addons.molsysmt.molecular_mechanics
+        opts = dict(platform="Reference", non_bonded_method="no cutoff")
+        for name in ("get_forces", "get_potential_energy"):
+            query = getattr(tools, name)
+            native = getattr(msm.molecular_mechanics, name)
+            expected = native(view.molsys, particle_parameters=table, **opts)
+            for kwargs in (
+                dict(particle_parameters=table),
+                dict(parameter_set_index=index),
+            ):
+                actual = query(**kwargs, **opts)
+                same(actual, expected)
+            with pytest.raises(ArgumentError):
+                query(parameter_set_index=True, **opts)
+        unchanged(view, before)

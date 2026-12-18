@@ -673,7 +673,7 @@ sections:
             file: docs/content/user/tools/molecular_mechanics/get_engine_forcefield.ipynb
             agents_file: docs/content/user/tools/molecular_mechanics/get_engine_forcefield.ipynb.AGENTS.md
           - name: get_potential_energy
-            description: Total and per-force energy with live OpenMM state, distinct force groups, and engine-owned platform selection for construction.
+            description: Total and per-force energy from native particle tables, saved sets, constructed potentials and live OpenMM states.
             file: docs/content/user/tools/molecular_mechanics/get_potential_energy.ipynb
             agents_file: docs/content/user/tools/molecular_mechanics/get_potential_energy.ipynb.AGENTS.md
           - name: get_model_recipe
@@ -681,7 +681,7 @@ sections:
             file: docs/content/user/tools/molecular_mechanics/get_model_recipe.md
             agents_file: docs/content/user/tools/molecular_mechanics/get_model_recipe.md.AGENTS.md
           - name: get_forces
-            description: Complete-model native and engine forces, legacy versus explicit structure axes, selected atom order, physical units, periodic boxes, bounded H5MSM reading, ownership and model limits.
+            description: Complete-model forces from mapped particles and engine models, selected atom and structure order, units, periodic boxes and bounded H5MSM reading.
             file: docs/content/user/tools/molecular_mechanics/get_forces.ipynb
             agents_file: docs/content/user/tools/molecular_mechanics/get_forces.ipynb.AGENTS.md
           - name: get_non_bonded_potential_energy

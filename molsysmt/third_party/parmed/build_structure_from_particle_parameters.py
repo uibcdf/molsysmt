@@ -19,66 +19,9 @@ def _rejection(error):
     if isinstance(error, ArgumentError):
         return dict(reason="invalid_input", argument=error.extra["argument"])
     if isinstance(error, (StructuralInconsistencyError, NotCompatibleConversionError)):
-        return error.extra.get("parmed_export", dict(reason="inconsistent_inventory"))
-
-
-def _select(source, table, state, position):
-    """Resolve one explicit source without consulting unrelated working parameters."""
-    from molsysmt.native import MolSys, _particle_parameters
-    from molsysmt.native._mechanical_parameter_sets import resolve
-
-    if not isinstance(source, MolSys):
-        raise ArgumentError(
-            "molecular_system", caller=_CALLER, message="Supply a native MolSys."
+        return error.extra.get("parmed_export") or error.extra.get(
+            "particle_selection", dict(reason="inconsistent_inventory")
         )
-    if (table is None) == (position is None):
-        raise ArgumentError(
-            "particle_parameters",
-            caller=_CALLER,
-            message="Supply exactly one of particle_parameters and parameter_set_index.",
-        )
-    if position is None:
-        if source.topology is None or source.chemical_states is None:
-            raise ArgumentError(
-                "molecular_system",
-                caller=_CALLER,
-                message="Supply a MolSys with topology and chemical states.",
-            )
-        states = source.chemical_states
-        index = states._resolve_index(
-            states.reference_chemical_state_index
-            if state in (None, "reference")
-            else state
-        )
-        block = _particle_parameters.normalize(table, source.topology.n_atoms, _CALLER)
-        return block, dict(
-            source="particle_parameters",
-            binding_status="unbound",
-            chemical_state_index=index,
-        )
-
-    if state is not None:
-        raise ArgumentError(
-            "chemical_state",
-            caller=_CALLER,
-            message="A saved set selects its bound chemical state. Omit chemical_state.",
-        )
-    model, binding = resolve(source, position, caller=_CALLER)
-    facts = dict(
-        source="saved_parameter_set",
-        parameter_set_index=position,
-        chemical_state_index=binding["chemical_state_index"],
-        binding_status=binding["status"],
-        binding_sha256=binding["binding_sha256"],
-    )
-    if model is None or model._particle_parameters is None:
-        reason = binding["reason"] or "missing_particle_parameters"
-        error = StructuralInconsistencyError(
-            reason=f"Cannot export saved parameters: {reason}.", caller=_CALLER
-        )
-        error.extra["parmed_export"] = dict(reason=reason, **facts)
-        raise error
-    return model._particle_parameters, facts
 
 
 @recorded_call(_CALLER, "molecular_mechanics", rejection=_rejection)
@@ -193,10 +136,15 @@ def build_structure_from_particle_parameters(
     from molsysmt.form.parmed_Structure._parameterized_structure import (
         build_parameterized_structure,
     )
+    from molsysmt.native._mechanical_parameter_sets import select_particles
     from molsysmt.native._particle_parameters import evidence
 
-    block, facts = _select(
-        molecular_system, particle_parameters, chemical_state, parameter_set_index
+    block, facts = select_particles(
+        molecular_system,
+        particle_parameters,
+        chemical_state,
+        parameter_set_index,
+        caller=_CALLER,
     )
     index = facts["chemical_state_index"]
     describe = return_report or captures_outputs()
