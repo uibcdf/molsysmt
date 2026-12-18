@@ -50,7 +50,8 @@ def get_forces(
     selection : str, list, tuple, or numpy.ndarray, default='all'
         Atom selection: query string, 0-based indices or a full Boolean mask.
         Explicit index order and repetitions are preserved. An empty list
-        returns a typed empty atom axis. See :ref:`Introduction_Selection`.
+        returns a typed empty atom axis. With a saved particle table,
+        queries use the bound chemical state. See :ref:`Introduction_Selection`.
     magnitude : bool, default=False
         Return each atom's Euclidean force norm instead of its three components.
     engine : str, default='OpenMM'

@@ -780,10 +780,11 @@ outputs are enabled. The [journal controls](../tests/molecular_mechanics/test_pa
 verify both capture policies.
 
 Compare `energy_pose.coordinates_nm_sha256` with the submitted atom
-coordinates for the scalar measurement. For a force series,
+coordinates for total or nonbonded energy. For a force series,
 `force_model.coordinates_nm_sha256` covers submitted atoms across all
 requested structures. Compare the evaluated particle geometry with
-`potential_energy.coordinates_nm_sha256` or
+`potential_energy.coordinates_nm_sha256`,
+`non_bonded_model.coordinates_nm_sha256` or
 `force_model.evaluated_coordinates_nm_sha256`. These include the
 permutation and recomputed sites. The model and measurement remain
 in the owning query operation. Keep the original table separately.
@@ -818,8 +819,9 @@ forwards the same operation. Both entries below describe one calculation.
   1 to 128 characters, subject to provider redaction. Larger sets retain
   their count, omission status and digest. Encode nonfinite globals as
   strings before hashing.
-- `non_bonded_energy` distinguishes an existing Context or Simulation
-  from a converted input. Internal energies have no columns. Crossed
+- `non_bonded_energy.context_source` identifies an existing Context or
+  Simulation, a converted input, `particle_parameters` or a
+  `saved_parameter_set`. Internal energies have no columns. Crossed
   queries preserve the effective particle rows and columns, including
   repeated and empty sets. Each axis retains up to 32 partitions and
   256 indices in total. Its digest always covers all ordered lists after
@@ -828,6 +830,18 @@ forwards the same operation. Both entries below describe one calculation.
   The result records shape, nonfinite count and a finite scalar when
   available. Hash the C-ordered little-endian float64 values in kJ/mol
   before applying the display unit policy. A scalar has shape `[]`.
+
+With an explicit native model, compare `particle_partitions` with
+`non_bonded_energy`. The former records resolved atom sets under
+`atom_indices` with the same size limits and digests. Its
+`all_parents_for_unmapped_sites` policy explains additional particle
+indices in the latter. A split parent set records `partial_virtual_site`
+in `rejection.reason` with the source, axis argument, zero-based
+partition and site particle indices and number of missing parents.
+On failure, find the bounded atom axes in `rejection.particle_partitions`.
+Only the rejection is published. No particle energies were calculated.
+The [reopened journals](../tests/molecular_mechanics/test_particle_evaluation.py)
+check both output policies.
 
 Retain the model, current positions, parameters, complete selections,
 particle map and energy matrix for replay. Matching System and position

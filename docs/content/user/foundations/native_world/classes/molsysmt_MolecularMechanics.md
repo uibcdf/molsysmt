@@ -106,6 +106,14 @@ energy calculation depends on the model you select.
 | Mapped minimization with an explicit `recipe` naming a force field | OpenMM assigns fresh parameters from the templates. Supported stored settings such as the solvent model still apply unless overridden. |
 | Mapped minimization with a `prepared_model` | The supplied System provides the parameters. Check the map and the construction evidence before reuse. |
 
+With an explicit particle table, you can measure the
+{ref}`interaction between two waters <Cookbook_Nonbonded_water_pair>`
+on the original atoms. A complete water selection includes its extra
+charge sites. Geometry weights specify site positions and cannot tell
+you which share of a charge belongs to one hydrogen. Keep the parents
+of each extra site together in each set. A site with a mapped atom
+can be selected by its own atom index.
+
 The two mapped minimization choices warn about unused working values and list their
 names in `report["model_selection"]["unused_stored_parameters"]`. The
 original assignments and saved alternatives remain available. Passing

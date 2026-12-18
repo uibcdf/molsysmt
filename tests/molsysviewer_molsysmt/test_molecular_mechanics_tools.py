@@ -1053,7 +1053,11 @@ def test_explicit_particle_queries_use_the_bound_molsys_without_scene_changes(
         before = snapshot(view)
         tools = view.addons.molsysmt.molecular_mechanics
         opts = dict(platform="Reference", non_bonded_method="no cutoff")
-        for name in ("get_forces", "get_potential_energy"):
+        for name in (
+            "get_forces",
+            "get_potential_energy",
+            "get_non_bonded_potential_energy",
+        ):
             query = getattr(tools, name)
             native = getattr(msm.molecular_mechanics, name)
             expected = native(view.molsys, particle_parameters=table, **opts)

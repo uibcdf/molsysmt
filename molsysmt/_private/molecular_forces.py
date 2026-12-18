@@ -37,11 +37,17 @@ def _indices(value, size, argument, *, default_first=False):
     return value
 
 
-def _atoms(source, selection, n_atoms, syntax):
+def _atoms(source, selection, n_atoms, syntax, *, chemical_state="reference"):
     from molsysmt.basic import select
 
     if isinstance(selection, str):
-        values = select(source, selection=selection, syntax=syntax, skip_digestion=True)
+        values = select(
+            source,
+            selection=selection,
+            syntax=syntax,
+            chemical_state=chemical_state,
+            skip_digestion=True,
+        )
         return _indices(values, n_atoms, "selection")
     if isinstance(selection, np.ndarray) and selection.dtype.kind == "b":
         if selection.ndim != 1 or len(selection) != n_atoms:
@@ -291,7 +297,15 @@ def calculate(
                 form=form, requested_attribute="coordinates", caller=CALLER
             )
         n_atoms, n_structures = get(source, n_atoms=True, n_structures=True)
-        atoms = _atoms(source, selection, n_atoms, syntax)
+        atoms = _atoms(
+            source,
+            selection,
+            n_atoms,
+            syntax,
+            chemical_state="reference"
+            if particle_request is None
+            else particle_request.selection_state(source),
+        )
         frames = _indices(
             structure_indices, n_structures, "structure_indices", default_first=True
         )

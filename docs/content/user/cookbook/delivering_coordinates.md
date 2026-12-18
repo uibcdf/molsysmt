@@ -504,6 +504,8 @@ assert msm.get(molsys, n_bonds=True) == 4
 assert report["n_distance_constraints"] == 6
 assert report["n_particles"] == 8
 assert report["n_virtual_sites"] == 2
+assert msm.select(molsys, "molecule_index==0") == [0, 1, 2]
+assert msm.select(molsys, "molecule_index==1") == [3, 4, 5]
 ```
 
 Use the inverse map to **identify** extra particles. Each `-1` means
@@ -1569,6 +1571,55 @@ each measurement. You can change coordinates and repeat the calculation.
 If you edit the chemistry, check the binding again. A stale set stops
 the calculation. To use a saved set from H5MSM, reopen the parent
 with `msm.h5msm.read` and pass its index.
+
+(Cookbook_Nonbonded_water_pair)=
+### Measuring the interaction between waters
+
+Continue with the {ref}`six atoms and their potential <Cookbook_Explicit_particle_evaluation>`.
+The two waters each carry three atoms and five particles. First check
+which atoms belong to each molecule. This also works when a converter
+declares molecules directly on atoms without creating groups.
+
+```python
+left = msm.select(molsys, "molecule_index==0")
+right = msm.select(molsys, "molecule_index==1")
+assert left == [0, 1, 2] and right == [3, 4, 5]
+
+interaction = mechanics.get_non_bonded_potential_energy
+cross, receipt = interaction(
+    molsys, left, right, particle_parameters=table, return_recorda=True, **options
+)
+matrix = interaction(stored, [left], [right], parameter_set_index=index, **options)
+assert matrix.shape == (1, 1)
+facts = receipt.operations[0]["outputs"]
+assert facts["particle_partitions"]["rows"]["atom_indices"] == [left]
+assert facts["non_bonded_energy"]["rows"]["particle_indices"] == [[0, 1, 2, 3, 4]]
+assert facts["non_bonded_energy"]["columns"]["particle_indices"] == [[5, 6, 7, 8, 9]]
+```
+
+Each set contains all three parents of the two sites on its water.
+Selecting only the oxygen would leave the site charges unassigned.
+MolSysMT raises `ArgumentConflictError` for such a split, even when
+the missing parents are in another row. The geometry weights locate
+the sites. They do not define how to divide their charges.
+
+For the live Context from the earlier calculation, supply particle
+indices directly. Compare the complete interaction to the one obtained
+by deliberately omitting the four negative sites.
+
+```python
+full = interaction(context, list(range(5)), list(range(5, 10)))
+atoms_only = interaction(context, [0, 1, 2], [5, 6, 7])
+reference = value(full, to_unit="kJ/mol")
+np.testing.assert_allclose(value(cross, to_unit="kJ/mol"), reference, atol=1e-10, rtol=0)
+np.testing.assert_allclose(value(matrix, to_unit="kJ/mol"), [[reference]], atol=1e-10, rtol=0)
+print(reference, value(atoms_only, to_unit="kJ/mol"))
+```
+
+The second number compares two positively charged subsets. Use the
+first for the interaction of the two neutral waters at this geometry.
+See the {ref}`nonbonded energy tutorial <Tutorial_Get_non_bonded_potential_energy>`
+for the scope of the standard force and the treatment of exceptions.
 
 ## Testing a mapped torsion
 

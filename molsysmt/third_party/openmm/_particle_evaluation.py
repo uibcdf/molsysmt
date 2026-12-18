@@ -18,6 +18,13 @@ class _ParticleRequest(NamedTuple):
     block: dict
     facts: dict
 
+    def selection_state(self, source):
+        """Resolve state-dependent selectors without restricting reference-state syntaxes."""
+        state = self.facts["chemical_state_index"]
+        if state == source.chemical_states.reference_chemical_state_index:
+            return "reference"
+        return state
+
 
 def resolve_request(source, table, position, method, caller):
     """Leave automatic construction and supplied engine models on their usual route."""
@@ -94,7 +101,7 @@ def set_positions(context, xyz, mapping):
 
 
 def energy_context(source, request, platform, caller):
-    """Submit exactly one native pose for the scalar energy query."""
+    """Submit exactly one native pose for an energy query."""
     if source.structures.n_structures != 1:
         raise ArgumentError(
             "molecular_system",
@@ -102,8 +109,7 @@ def energy_context(source, request, platform, caller):
             message="Extract a single structure for a potential energy measurement.",
         )
     xyz = puw.get_value(source.structures.coordinates[0], to_unit="nm")
-    block, _ = request
-    mapping = block["atom_to_particle"]
+    mapping = request.block["atom_to_particle"]
     if xyz.shape != (len(mapping), 3) or not np.all(np.isfinite(xyz)):
         raise StructuralInconsistencyError(
             reason="Supply one finite position for each native atom.", caller=caller

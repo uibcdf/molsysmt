@@ -185,8 +185,9 @@ targets independently of harmonic stretches and chemical bonds. A potential
 comparison at fixed positions cannot establish target equality. Check the
 ordered pairs, lengths and projected geometry separately.
 
-For `get_potential_energy` and `get_forces` on a native MolSys, the
-caller can select a complete detached `particle_parameters` table or
+For `get_potential_energy`, `get_non_bonded_potential_energy` and
+`get_forces` on a native MolSys, the caller can select a complete
+detached `particle_parameters` table or
 a `parameter_set_index` with explicit `non_bonded_method="no cutoff"`.
 The [shared source selection](../molsysmt/native/_mechanical_parameter_sets.py)
 checks inventory size for a detached table. The caller establishes its
@@ -205,6 +206,20 @@ private Context across ordered structure blocks. Preserve native atom
 order and repetitions when selecting force rows. A reopened H5MSM
 parent supplies the same native contract. The explicit route requires
 a MolSys and does not resolve an arbitrary file or composite input.
+Resolve state-dependent selections against the chosen parameter
+source. In particular, a saved set can refer to a nonreference state.
+
+For nonbonded contributions, resolve [atom selections](native_queries.md)
+before applying the atom-to-particle map. Keep one complete pose and
+one model for all masks. Apply the [membership rule](../molsysmt/molecular_mechanics/_particle_partitions.py)
+to each set independently. Include a particle mapped to an atom exactly
+when that atom is selected. For a virtual site without its own atom,
+include it when all parents are present and omit it when none are
+present. Apply this rule through dependent sites. Partial membership
+raises `ArgumentConflictError` before evaluation, including when
+different rows together cover all the parents. Position weights give
+no unique decomposition of the site charge or Lennard-Jones term.
+Live OpenMM selections continue to address particles directly.
 
 A temporary prepared inventory can carry elementless sites for the
 engine. The original MolSys can keep its chemical atoms and a longer

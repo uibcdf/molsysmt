@@ -45,8 +45,8 @@ def _mechanical_documentation(name, *, bind_primary):
         elif name == "get_non_bonded_potential_energy":
             function.__doc__ += (
                 "Reads the current view.molsys through the serialized molecular "
-                "reader, including completed pending edits. Native stored/default "
-                "mechanical settings parameterize the complete system. With "
+                "reader, including completed pending edits. Use automatic construction "
+                "or choose an explicit particle table or saved set. With "
                 "selection_2=None the result is its selected internal nonbonded "
                 "energy; two disjoint selections request their native cross "
                 "contribution. Scientific receiving covers single-structure CPU or Reference "
@@ -320,6 +320,9 @@ class _MolecularMechanicsTools:
         skip_digestion=False,
         *,
         return_recorda=False,
+        particle_parameters=None,
+        parameter_set_index=None,
+        non_bonded_method=None,
     ):
         from molsysmt.molecular_mechanics import get_non_bonded_potential_energy
 
@@ -328,6 +331,9 @@ class _MolecularMechanicsTools:
             {
                 "selection": selection,
                 "selection_2": selection_2,
+                "particle_parameters": particle_parameters,
+                "parameter_set_index": parameter_set_index,
+                "non_bonded_method": non_bonded_method,
                 "platform": platform,
                 "engine": engine,
                 "syntax": syntax,

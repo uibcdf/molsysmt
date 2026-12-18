@@ -16,6 +16,15 @@ and individual values. Reopen stored systems and verify their inventory
 before reusing them as reference inputs. These development checks leave
 release qualification deferred.
 
+Recheck earlier [nonbonded selections](development_plan_0_24_0.md#assigning-virtual-sites-to-nonbonded-selections)
+by molecule or entity on systems with ungrouped atoms. Missing rows
+could give an empty set and an apparent zero interaction. Compare the
+selected indices with the atom-level molecule getter. Recheck force
+selections using state-dependent expressions with a nonreference saved
+set. The previous selector could use the reference state instead.
+For manual live Context measurements, check whether both particle sets
+include the intended virtual sites before interpreting the energy.
+
 Check the [Interchange unit experiment](development_plan_0_24_0.md#checking-interchange-charge-units)
 before using an OpenMM export as a numerical reference. Direct edits
 to a charge potential in Interchange 0.5.5 can leave an apparently

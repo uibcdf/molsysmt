@@ -17,14 +17,13 @@ and the [per-atom unit check](#checking-interchange-charge-units). The
 [17 December handoff](#resume-on-17-december-2026) covers PSF, ParmEd
 and the native transport. The published source tag remains `0.24.0`.
 
-Continue from [explicit potential measurements](#evaluating-explicit-native-potentials)
-and the [SMIRNOFF solute comparison](#combining-smirnoff-solutes-and-water).
-Next examine the [nonbonded selection rules](#nonbonded-queries) with
-a six-atom water dimer. Compare the full particle interaction with
-the contribution from mapped atoms alone. Decide how to assign a
-dependent site when all, some or none of its parents are selected
-before extending internal, cross or partition queries. Keep the live
-Context contract and the [consumer handoffs](#work-to-resume).
+Continue from [nonbonded selections and virtual sites](#assigning-virtual-sites-to-nonbonded-selections)
+and [explicit potential measurements](#evaluating-explicit-native-potentials).
+For the [partition report](#nonbonded-queries), follow the numerical
+probe of the blocked sum. Separate the source of evaluated positions
+from summation. Decide how to expose native particle counts, exception
+endpoints and atom selections without changing prepared reports.
+Keep the live Context contract and the [consumer handoffs](#work-to-resume).
 No change to automatic parameterization or optional storage is needed.
 
 ## Resume on 17 December 2026
@@ -1202,6 +1201,127 @@ nonbonded heavy-atom distance changed from 0.155 to 0.167 nm. This
 sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
+
+### Assigning virtual sites to nonbonded selections
+
+**Observation at `6d0ca29a6` on 18 December 2026.** Take the two rigid
+poses in the [water controls](../tests/third_party/openff/test_water_sites.py).
+Use the six native atoms in order `[3, 0, 4, 1, 5, 2]`. In a live
+OpenMM 8.6.1 Reference Context, measure the interaction between waters
+first with all particles and then with only O and H. The latter leaves
+each water positively charged. Values below are in kJ/mol, rounded for
+display. The original live selections were valid for the respective
+particle subsets.
+
+| SMIRNOFF water | Pose 1, complete | Pose 1, O and H | Pose 2, complete | Pose 2, O and H |
+| --- | ---: | ---: | ---: | ---: |
+| TIP4P-Ew | −1.367989 | 538.937431 | −2.802590 | 389.942610 |
+| TIP4P-FB | −1.096193 | 542.306394 | −2.831188 | 392.359495 |
+| OPC | −1.438786 | 896.389634 | −3.172912 | 651.965601 |
+| TIP5P | 1.988126 | 113.538404 | −1.077026 | 82.128491 |
+
+**Decision.** Apply the [membership rule](CORE_SPECIFICATION.md#parameterization-on-demand)
+independently to each internal set, row or column in
+[`get_non_bonded_potential_energy`](../molsysmt/molecular_mechanics/get_non_bonded_potential_energy.py).
+Reuse the complete explicit potential, state checks, engine masks and
+[Recorda profiles](recorda_provenance.md). The private
+[partition helper](../molsysmt/molecular_mechanics/_particle_partitions.py)
+indexes extra sites once and follows only the dependencies reached
+by each set. An incomplete set fails before any subset calculation.
+The [worked example](../docs/content/user/cookbook/delivering_coordinates.md#measuring-the-interaction-between-waters)
+compares both native sources to a live TIP5P Context. The automatic
+parameterization and storage defaults remain unchanged.
+
+**Selection defects found during comparison.** In the original OpenFF
+mixture, the atom getter returned three members of molecule 0 but the
+selector returned none. Atom expansion required a group even for a
+direct molecule assignment. It now shares the [stable membership resolver](../molsysmt/native/_atom_molecules.py)
+with native queries. In a three-atom control, only atom 2 carried
+formal charge in the saved state. The previous force selection
+`formal_charge!=0` returned no rows because it read the reference
+state. [Both measurements](../tests/molecular_mechanics/test_particle_evaluation.py)
+now test expressions against the selected model's chemical state.
+
+**Checks.** Sum Coulomb terms using the OFFXML charges and independently
+constructed sites. Add the oxygen pair's 12–6 energy. For the O and H
+subset only H–H electrostatic terms remain. Check the corresponding
+live queries against each sum, and native water selections against the
+complete sum. In [methanol and water](../tests/third_party/openff/test_solvated_methanol.py),
+check each solute–water matrix entry after H5MSM readback against its
+own Coulomb and mixed 12–6 sum. Both comparisons use absolute tolerance
+1e−10 kJ/mol and zero relative tolerance on Reference. The tests include
+both poses for all four models.
+
+**Boundary.** The [prepared partition report](#nonbonded-queries) still
+requires a bijective prepared map and declines virtual sites. Its cell
+counts refer to prepared atom pairs.
+
+**Pair inventory.** On a copy with the table assigned, give
+[`get_non_bonded_pair_parameters`](../molsysmt/molecular_mechanics/get_non_bonded_pair_parameters.py)
+the Cartesian product of atom sets `[1, 3, 5]` and `[0, 2, 4]`.
+Repeat with `particle_pairs` and the two complete `_members(data)`
+lists in the water control. All crossed pairs were ordinary.
+
+| Axis | Pairs | Nonzero charge product | Nonzero epsilon | Both zero |
+| --- | ---: | ---: | ---: | ---: |
+| Atoms, all four models | 9 | 4 | 1 | 4 |
+| Particles, TIP4P-Ew, TIP4P-FB and OPC | 16 | 9 | 1 | 6 |
+| Particles, TIP5P | 25 | 16 | 1 | 8 |
+
+A normal pair with two zero terms still counts as evaluated. Reserve
+exclusions for explicit exceptions. A native report needs to retain
+the requested atom partitions and identify the particle pairs used for
+coverage, exceptions and summation.
+
+**Numerical probe of the existing blocked sum.** For both poses in
+each water model, pass the independent particle positions from
+`_literal` to the [partition arithmetic](../molsysmt/molecular_mechanics/get_non_bonded_partition_energies.py).
+Use the expanded particle rows and columns, an identity index vector
+for `_crossed_exceptions`, the canonical charge, sigma and epsilon
+columns and no cutoff. Repeat with two synthetic replacements. Exclude
+particles 0 and 3, then halve the ordinary charge product of the last
+site in each water as one pair. Both replacements have zero epsilon.
+Subtract the oxygen pair energy and half the site pair energy from
+the original analytical sum. Compare that result separately against
+the blocked sum and the public masked query on Reference.
+
+Over these 16 cases the largest absolute errors were 1.71e−13 and
+2.07e−13 kJ/mol respectively. The edited TIP5P cell had 24 evaluated
+pairs, including one modified pair, and one exclusion. The other edited
+models had 15 evaluated pairs including one modification and one
+exclusion outside the evaluated count. This probe used the private
+arithmetic with independently supplied site positions. A supported
+native report still needs an explicit source for those positions,
+their evidence and a contract for its particle axis.
+
+**Reproduction.** Use the [explicit potential checks](#evaluating-explicit-native-potentials)
+and add these paths to the same pytest-receptor selection.
+
+```text
+tests/molecular_mechanics/get_non_bonded_potential_energy
+tests/molecular_mechanics/test_non_bonded_partition_energies.py
+tests/molecular_mechanics/test_non_bonded_pair_parameters.py
+molsysmt/molecular_mechanics/get_non_bonded_potential_energy.py
+tests/molsysviewer_molsysmt/test_nonbonded_energy_tools.py
+tests/molsysviewer_molsysmt/test_mechanical_analysis_panel.py
+tests/_private/test_topology_expansion.py
+tests/native/test_atom_molecule_membership.py
+tests/basic/select
+molsysmt/basic/select.py
+tests/form/file_h5msm/test_selected_hierarchy.py
+tests/form/file_h5msm/test_modular_query_projection.py
+tests/form/molsysmt_Topology/test_atom_membership_order.py
+```
+
+On Linux with Python 3.14, all 1,829 selected tests passed in 353.29 s.
+The 94 warnings cover 67 unused assignments and 27 legacy H5MSM
+reads. A failed partial selection publishes the bounded input axes
+under the rejection only. The journal checks cover disabled capture
+and a 33-row selection whose indices are replaced by counts and a
+digest. The [selector fix](https://git.uibcdf.org/MolI/molsysmt/commit/d919d4d634f0a838ab7f37e40d105a5c0384c450)
+is independent of the OpenMM adapter. The 15 fast gates passed.
+Platform qualification under [#334](https://git.uibcdf.org/MolI/molsysmt/issues/334)
+remains deferred.
 
 ### Evaluating explicit native potentials
 
@@ -3060,7 +3180,7 @@ operation specific to that bridge. AMBER names alone do not decide ownership.
 | Original export in `molecular_mechanics` | Public home | Reason and work required |
 | --- | --- | --- |
 | `get_potential_energy` | Keep | The result is energy. Isolate provider-specific force groups and platform checks. |
-| `get_non_bonded_potential_energy` | Keep | The [live calculation](#live-nonbonded-energy) uses the current box and global parameters. One OpenMM adapter applies all subset masks. |
+| `get_non_bonded_potential_energy` | Keep | The [live calculation](#live-nonbonded-energy) uses the current box and global parameters. [Native atom sets](#assigning-virtual-sites-to-nonbonded-selections) resolve extra sites before the same adapter applies subset masks. |
 | `get_forces` | Keep | Preserve selection order, structure axes, vector or magnitude and units. |
 | `get_degrees_of_freedom` | Keep | The definition is physical. Isolate OpenMM mass, constraint, virtual-site and centre-of-mass inspection. |
 | `get_engine_forcefield` | Keep | A resource-name lookup across OpenMM and LEaP. Neither engine needs to be loaded to look up names. |

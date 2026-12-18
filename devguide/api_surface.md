@@ -127,9 +127,10 @@ counts preset and library charge assignments separately.
 ### Explicit particle sources for measurements
 
 The keyword-only `particle_parameters`, `parameter_set_index` and
-`non_bonded_method` options on `molecular_mechanics.get_potential_energy`
-and `get_forces` are experimental. The functions retain their existing
-positional arguments, defaults and return shapes. The bound MolSysViewer
+`non_bonded_method` options on `molecular_mechanics.get_potential_energy`,
+`get_non_bonded_potential_energy` and `get_forces` are experimental.
+The functions retain their existing positional arguments, defaults
+and return shapes. The bound MolSysViewer
 methods forward the same options. See the [native contract](CORE_SPECIFICATION.md#parameterization-on-demand)
 and [measurement controls](../tests/molecular_mechanics/test_particle_evaluation.py).
 

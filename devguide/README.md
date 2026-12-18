@@ -35,7 +35,8 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-Start with [native potential measurements](development_plan_0_24_0.md#evaluating-explicit-native-potentials),
+Start with [nonbonded selections and virtual sites](development_plan_0_24_0.md#assigning-virtual-sites-to-nonbonded-selections),
+[native potential measurements](development_plan_0_24_0.md#evaluating-explicit-native-potentials),
 [SMIRNOFF solutes and water](development_plan_0_24_0.md#combining-smirnoff-solutes-and-water),
 [SMIRNOFF water sites](development_plan_0_24_0.md#transferring-smirnoff-water-sites),
 [SMIRNOFF distance constraints](development_plan_0_24_0.md#transferring-smirnoff-distance-constraints),

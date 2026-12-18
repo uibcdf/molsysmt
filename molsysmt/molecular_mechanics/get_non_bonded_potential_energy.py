@@ -5,17 +5,21 @@ from depdigest import dep_digest
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.mechanical_identity import float64_sha256, json_sha256
+from molsysmt._private.mechanical_identity import float64_sha256
+from molsysmt._private.mechanical_model import rejected_query
 from molsysmt._private.smonitor import (
     ArgumentConflictError,
     ArgumentError,
+    NotImplementedMethodError,
 )
 from molsysmt._private.variables import is_iterable_of_iterables
 from molsysmt._recorda import captures_outputs, record_execution, recorded_call
 
+from ._particle_partitions import axis_summary, particle_partitions
 
-@recorded_call(__name__, "molecular_mechanics")
-@arg_digest()
+
+@recorded_call(__name__, "molecular_mechanics", rejection=rejected_query)
+@arg_digest(parameter_set_choice=True)
 @dep_digest("openmm", when={"engine": "OpenMM"})
 def get_non_bonded_potential_energy(
     molecular_system,
@@ -27,6 +31,9 @@ def get_non_bonded_potential_energy(
     skip_digestion=False,
     *,
     return_recorda=False,
+    particle_parameters=None,
+    parameter_set_index=None,
+    non_bonded_method=None,
 ):
     """
     Calculating non-bonded potential energy within or between atom selections.
@@ -35,7 +42,7 @@ def get_non_bonded_potential_energy(
     using the configured engine's standard non-bonded force. A partitioned
     input requests one matrix entry per pair of sets, not per structure.
 
-    Newly constructed models reject stored controls that the selected adapter
+    Automatic construction rejects stored controls that the selected adapter
     cannot apply. Inspect the supported physical recipe with
     :func:`molsysmt.molecular_mechanics.get_model_recipe`. A supplied parameterized
     engine model remains authoritative; its construction history is not inferred.
@@ -70,6 +77,17 @@ def get_non_bonded_potential_energy(
     return_recorda : bool, default=False
         Request the Recorda operation view for this calculation. Requires
         Recorda and respects the active session's capture policy.
+    particle_parameters : dict or None, default=None
+        Complete unit-bearing particle table for the native MolSys atom
+        order and reference chemical state. The caller identifies the
+        table. Use this or parameter_set_index with non_bonded_method.
+    parameter_set_index : int or None, default=None
+        Zero-based saved set on a native MolSys. Check its binding and
+        use its particle table for structures of the bound chemical state.
+    non_bonded_method : str or None, default=None
+        Explicit calculation method for either particle source. Only
+        'no cutoff' is supported. Omit all three options for ordinary
+        model construction or an existing engine model.
 
     Returns
     -------
@@ -90,9 +108,13 @@ def get_non_bonded_potential_energy(
     LibraryNotFoundError
         If the engine or explicitly requested Recorda provider is unavailable.
     ArgumentConflictError
-        If the axes share atoms or a partitioned input has no second selection.
+        If the axes share atoms, a partitioned input has no second selection
+        or a partition selects only some parents of an unmapped virtual site.
     ArgumentError
-        If atom indices or partition nesting are invalid.
+        If indices, partition nesting or explicit model options are invalid,
+        or the explicit calculation has multiple structures.
+    StructuralInconsistencyError
+        If the potential is incomplete or chemical-state checks fail.
     NotImplementedMethodError
         If the engine model does not have exactly one standard non-bonded force.
 
@@ -113,6 +135,13 @@ def get_non_bonded_potential_energy(
     edits, call context.computeVirtualSites() to refresh dependent sites.
     For newly constructed contexts this happens before the subset evaluation,
     without applying distance constraints.
+
+    For a native MolSys with an explicit particle source, resolve atom
+    selections in its chemical state. Working assignments remain unchanged
+    and unused assignments trigger a warning. Each set includes mapped particles
+    and any additional site whose parents all belong to that set, including
+    sites built from other sites. A site with its own mapped atom follows
+    that atom's membership. Live OpenMM selections address particles directly.
 
     Recorda identifies the unmasked System, live state, particle selections
     and energy in kJ/mol. Keep the source model, coordinates, selections
@@ -143,83 +172,90 @@ def get_non_bonded_potential_energy(
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt import get_form, select
+    from molsysmt import get_form
 
-    atom_indices = select(molecular_system, selection=selection, syntax=syntax)
-    partitions_1, nested_1 = _normalize_atom_partitions(atom_indices, "selection")
-    nested_2 = False
+    if engine != "OpenMM":
+        raise NotImplementedMethodError(method=engine, caller=__name__)
+
+    from molsysmt.third_party.openmm._masked_non_bonded import masked_energy
+    from molsysmt.third_party.openmm._particle_evaluation import (
+        energy_context,
+        resolve_request,
+    )
+    from molsysmt.third_party.openmm._system_inspection import live_context
+
+    request = resolve_request(
+        molecular_system,
+        particle_parameters,
+        parameter_set_index,
+        non_bonded_method,
+        __name__,
+    )
+    state = (
+        "reference" if request is None else request.selection_state(molecular_system)
+    )
+    rows, nested_rows = _select_axis(
+        molecular_system, selection, syntax, state, "selection"
+    )
+    columns = None
+    nested_columns = False
     if selection_2 is not None:
-        atom_indices_2 = select(molecular_system, selection=selection_2, syntax=syntax)
-        partitions_2, nested_2 = _normalize_atom_partitions(
-            atom_indices_2, "selection_2"
+        columns, nested_columns = _select_axis(
+            molecular_system, selection_2, syntax, state, "selection_2"
         )
-        members_1 = {i for partition in partitions_1 for i in partition}
-        members_2 = {i for partition in partitions_2 for i in partition}
-        if members_1 & members_2:
+        members = {i for row in rows for i in row}
+        if any(not members.isdisjoint(column) for column in columns):
             raise ArgumentConflictError(
                 "selection",
                 "selection_2",
+                caller=__name__,
                 reason="Nonbonded interaction decomposition requires disjoint atom sets between the two axes.",
-                caller="molsysmt.molecular_mechanics.get_non_bonded_potential_energy",
             )
+    elif nested_rows:
+        raise ArgumentConflictError(
+            "selection",
+            "selection_2",
+            caller=__name__,
+            reason="A partitioned selection requires an explicit second selection; internal energy accepts one flat selection.",
+        )
+
+    form_in = get_form(molecular_system)
+    if request is not None:
+        rows, columns = particle_partitions(
+            request.block, request.facts, rows, columns, caller=__name__
+        )
+        context = energy_context(molecular_system, request, platform, __name__)
+        source = request.facts["source"]
     else:
-        if nested_1:
-            raise ArgumentConflictError(
-                "selection",
-                "selection_2",
-                reason="A partitioned selection requires an explicit second selection; internal energy accepts one flat selection.",
-                caller="molsysmt.molecular_mechanics.get_non_bonded_potential_energy",
-            )
-        partitions_2 = None
-
-    if engine == "OpenMM":
-        from molsysmt.third_party.openmm._masked_non_bonded import masked_energy
-        from molsysmt.third_party.openmm._system_inspection import live_context
-
-        form_in = get_form(molecular_system)
         context = live_context(molecular_system, form_in)
         if context is None:
             from molsysmt._private.mechanical_model import construct_context
 
             context = construct_context(molecular_system, platform=platform)
-
-        values = masked_energy(
-            context, partitions_1, partitions_2, caller=__name__, form=form_in
+        source = (
+            form_in
+            if form_in in ("openmm.Context", "openmm.Simulation")
+            else "converted"
         )
-        if partitions_2 is not None and not (nested_1 or nested_2):
-            values = values[0, 0]
-        if captures_outputs():
-            _record_energy(form_in, partitions_1, partitions_2, values)
-        return puw.standardize(puw.quantity(values, "kJ/mol"))
 
-    else:
-        raise NotImplementedError
-
-
-def _axis_summary(partitions):
-    count = sum(map(len, partitions))
-    summary = dict(
-        n_partitions=len(partitions), n_indices=count, sha256=json_sha256(partitions)
-    )
-    if len(partitions) <= 32 and count <= 256:
-        summary["particle_indices"] = [list(map(int, row)) for row in partitions]
-    else:
-        summary["status"] = "omitted_by_size"
-    return summary
+    values = masked_energy(context, rows, columns, caller=__name__, form=form_in)
+    if columns is not None and not (nested_rows or nested_columns):
+        values = values[0, 0]
+    if captures_outputs():
+        _record_energy(source, rows, columns, values)
+    return puw.standardize(puw.quantity(values, "kJ/mol"))
 
 
-def _record_energy(form, rows, columns, values):
+def _record_energy(source, rows, columns, values):
     """Describe exactly the axes and kJ/mol values delivered by the engine."""
     values = np.asarray(values)
     n_nonfinite = int(values.size - np.count_nonzero(np.isfinite(values)))
     record_execution(
         "non_bonded_energy",
-        context_source=form
-        if form in ("openmm.Context", "openmm.Simulation")
-        else "converted",
+        context_source=source,
         mode="internal" if columns is None else "crossed",
-        rows=_axis_summary(rows),
-        columns=None if columns is None else _axis_summary(columns),
+        rows=axis_summary(rows),
+        columns=axis_summary(columns),
         shape=list(values.shape),
         status="nonfinite" if n_nonfinite else "evaluated",
         n_nonfinite=n_nonfinite,
@@ -228,13 +264,18 @@ def _record_energy(form, rows, columns, values):
     )
 
 
-def _normalize_atom_partitions(atom_indices, argument):
-    """Normalize resolved atom sets without losing empty or repeated partitions."""
+def _select_axis(source, selection, syntax, state, argument):
+    """Resolve atom sets without losing empty or repeated partitions."""
+    from molsysmt import select
+
+    atom_indices = select(
+        source, selection=selection, syntax=syntax, chemical_state=state
+    )
     if atom_indices is None:
         raise ArgumentError(
             argument,
             value=atom_indices,
-            caller="molsysmt.molecular_mechanics.get_non_bonded_potential_energy",
+            caller=__name__,
         )
     nested = bool(len(atom_indices)) and is_iterable_of_iterables(atom_indices)
     partitions = atom_indices if nested else [atom_indices]
@@ -244,7 +285,7 @@ def _normalize_atom_partitions(atom_indices, argument):
             raise ArgumentError(
                 argument,
                 value=atom_indices,
-                caller="molsysmt.molecular_mechanics.get_non_bonded_potential_energy",
+                caller=__name__,
             )
         output.append(list(dict.fromkeys(partition)))
     return output, nested

@@ -17,6 +17,9 @@ read = msm.third_party.openff.get_particle_parameters
 value = msm.pyunitwizard.get_value
 
 
+_COULOMB = 1.602176634e-19**2 * 6.02214076e23 * 1e6 / (4 * np.pi * 8.8541878128e-12)
+
+
 class Water(NamedTuple):
     """Literal force field data in nm, kJ/mol, elementary charge and degrees."""
 
@@ -172,8 +175,7 @@ def _literal(data, atoms):
     charges = [0.0, data.h_charge, data.h_charge] * 2 + [-2 * data.h_charge / n] * (
         2 * n
     )
-    coulomb = 1.602176634e-19**2 * 6.02214076e23 * 1e6 / (4 * np.pi * 8.8541878128e-12)
-    energy = coulomb * sum(
+    energy = _COULOMB * sum(
         charges[i] * charges[j] / np.linalg.norm(coordinates[i] - coordinates[j])
         for i, j in product(first, second)
     )
@@ -228,6 +230,57 @@ def test_two_water_energies_and_forces_on_parents(saved_pair):
         mapped[:, parents], -gradient[:, parents], rtol=0, atol=1e-5
     )
     np.testing.assert_allclose(mapped[:, parents].sum(axis=1), 0, atol=1e-9)
+
+
+@pytest.mark.parametrize("data", MODELS, ids=[m.name for m in MODELS])
+def test_native_molecule_selections_and_live_particle_selections(data):
+    mm = pytest.importorskip("openmm")
+    from molsysmt.native import Structures
+
+    source, model = _pair(data)
+    assert source.topology.n_groups == 0
+    assert msm.select(source, "molecule_index==0") == [1, 3, 5]
+    assert msm.select(source, "molecule_index==1") == [0, 2, 4]
+    table = read(source, model, atom_to_particle=ORDER)
+    system = model.to_openmm_system(combine_nonbonded_forces=True)
+    context = mm.Context(
+        system, mm.VerletIntegrator(0.001), mm.Platform.getPlatformByName("Reference")
+    )
+    first, second = _members(data)
+    query = msm.molecular_mechanics.get_non_bonded_potential_energy
+    for atoms in _poses(data):
+        xyz, expected = _literal(data, atoms)
+        source.structures = Structures(
+            coordinates=msm.pyunitwizard.quantity(atoms[None, ORDER], "nm")
+        )
+        msm.set(source, structure_chemical_state_index=[0])
+        actual = query(
+            source,
+            "molecule_index==0",
+            "molecule_index==1",
+            particle_parameters=table,
+            non_bonded_method="no cutoff",
+            platform="Reference",
+        )
+        context.setPositions(xyz)
+        context.computeVirtualSites()
+        full = query(context, first, second)
+        for e in (actual, full):
+            assert value(e, to_unit="kJ/mol") == pytest.approx(
+                expected, abs=1e-10, rel=0
+            )
+
+        # Leaving out the negative sites retains only H-H Coulomb and O-O LJ.
+        partial = query(context, first[:3], second[:3])
+        hh = sum(
+            1 / np.linalg.norm(atoms[i] - atoms[j]) for i, j in product((1, 2), (4, 5))
+        )
+        x = (data.sigma / np.linalg.norm(atoms[0] - atoms[3])) ** 6
+        atom_only = _COULOMB * data.h_charge**2 * hh + 4 * data.epsilon * x * (x - 1)
+        assert value(partial, to_unit="kJ/mol") == pytest.approx(
+            atom_only, abs=1e-10, rel=0
+        )
+    assert source.molecular_mechanics.n_particles is None
 
 
 def test_oxygen_between_hydrogens_and_different_site_counts_share_the_atom_map():

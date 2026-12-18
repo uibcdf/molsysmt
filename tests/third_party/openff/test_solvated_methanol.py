@@ -14,6 +14,7 @@ from tests.third_party.openff.test_water_sites import (
     TIP4P_EW,
     TIP5P,
     _literal,
+    _members,
     _poses,
 )
 from tests.third_party.test_openff_interchange import (
@@ -99,7 +100,7 @@ def test_preset_solute_charges_and_water_site_increments(mixture):
             assert epsilon[k] == products[k] == 0
 
 
-def _cross_energy(data, methanol, charges, waters):
+def _cross_energy(data, methanol, charges, waters, *, per_water=False):
     """Evaluate every solute-water pair using the literal OFFXML values."""
     # Methanol n3, n12, n16 and n19. Convert Rmin/2 from angstroms to nm.
     radii = np.array([1.435967812686, 0.2991902460601, 1.901434475347, 1.697006198763])
@@ -111,11 +112,14 @@ def _cross_energy(data, methanol, charges, waters):
     epsilon = np.sqrt(depth[types] * 4.184 * data.epsilon)
     distances = np.linalg.norm(methanol[:, None] - waters[None, :], axis=-1)
     z = (rmin[:, None] / distances[:, [0, 3]]) ** 6
-    lj = np.sum(epsilon[:, None] * z * (z - 2))
+    lj = np.sum(epsilon[:, None] * z * (z - 2), axis=0)
     sites = len(waters) - 6
     q = [0.0, data.h_charge, data.h_charge] * 2 + [-4 * data.h_charge / sites] * sites
     coulomb = 1.602176634e-19**2 * 6.02214076e23 * 1e6 / (4 * np.pi * 8.8541878128e-12)
-    return lj + coulomb * np.sum(np.outer(charges, q) / distances)
+    terms = coulomb * np.outer(charges, q) / distances
+    if per_water:
+        return lj + [terms[:, members].sum() for members in _members(data)]
+    return lj.sum() + terms.sum()
 
 
 def _water_bonded(data):
@@ -265,7 +269,7 @@ def test_native_queries_on_interleaved_solute_and_water(mixture, tmp_path):
     from molsysmt._private.smonitor import UnusedMechanicalParametersWarning
     from molsysmt.native import Structures
 
-    data, source, model, _, poses = mixture
+    data, source, model, charges, poses = mixture
     molsys = source.copy()
     table = read(molsys, model, atom_to_particle=ORDER)
     waters = _poses(data)
@@ -307,5 +311,25 @@ def test_native_queries_on_interleaved_solute_and_water(mixture, tmp_path):
                 )
             assert value(observed, to_unit="kJ/mol") == pytest.approx(
                 e, abs=1e-10, rel=0
+            )
+            sites, _ = _literal(data, waters[i])
+            expected_cross = _cross_energy(
+                data, atoms[i, 3:9], charges, sites, per_water=True
+            )
+            with pytest.warns(
+                UnusedMechanicalParametersWarning, match="partial_charge"
+            ):
+                matrix = msm.molecular_mechanics.get_non_bonded_potential_energy(
+                    pose,
+                    "molecule_index==1",
+                    "all in molecules of molecule_index in [0,2]",
+                    **kwargs,
+                    **options,
+                )
+            np.testing.assert_allclose(
+                value(matrix, to_unit="kJ/mol"),
+                expected_cross[None],
+                atol=1e-10,
+                rtol=0,
             )
     assert reopened.molecular_mechanics.n_particles is None

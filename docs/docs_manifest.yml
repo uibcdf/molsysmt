@@ -685,7 +685,7 @@ sections:
             file: docs/content/user/tools/molecular_mechanics/get_forces.ipynb
             agents_file: docs/content/user/tools/molecular_mechanics/get_forces.ipynb.AGENTS.md
           - name: get_non_bonded_potential_energy
-            description: Nonbonded atom-set and partitioned energy shapes, typed empty entries, input preservation, unit policy and scientific model limits with engine-owned platforms.
+            description: Nonbonded energy selections and matrices, explicit particle tables and saved sets, virtual site membership, typed empty entries, units and engine limits.
             file: docs/content/user/tools/molecular_mechanics/get_non_bonded_potential_energy.ipynb
             agents_file: docs/content/user/tools/molecular_mechanics/get_non_bonded_potential_energy.ipynb.AGENTS.md
           - name: potential_energy_minimization
