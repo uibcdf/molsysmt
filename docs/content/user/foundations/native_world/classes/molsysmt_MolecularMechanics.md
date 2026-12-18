@@ -245,6 +245,13 @@ export reject a working particle table. See the
 {ref}`worked example <Cookbook_OpenMM_particle_transfer>` for optional
 storage and recovery of one state-bound set.
 
+For an assigned SMIRNOFF potential, the
+{ref}`Interchange reader <Tutorial_OpenFF_particle_transfer>` checks
+your atom map against a native chemical state. Several equivalent
+atoms can pass the same chemical checks. Keep the atom order used for
+assignment. The report compares working partial charges with the mapped
+particle charges. You decide whether to keep the detached table.
+
 If you already have a dry AMBER model, the
 {ref}`ParmEd reader <Tutorial_ParmEd_particle_transfer>` matches the
 particle table to one native chemical state. Its report distinguishes

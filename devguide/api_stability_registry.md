@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 218 |
+| experimental | 219 |
 | outside-contract | 13 |
 | deprecated lifecycle | 0 |
 
@@ -487,6 +487,12 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.element.group.amino_acid.get_standard_name` | experimental | active | pre-1.0 |
 | `molsysmt.element.group.amino_acid.group_names` | experimental | active | pre-1.0 |
 | `molsysmt.element.group.amino_acid.is_amino_acid` | experimental | active | pre-1.0 |
+
+### `molsysmt.third_party.openff`
+
+| Symbol | Stability | Lifecycle | Introduced |
+| --- | --- | --- | --- |
+| `molsysmt.third_party.openff.get_particle_parameters` | experimental | active | pre-1.0 |
 
 ### `molsysmt.third_party.openmm.amber`
 

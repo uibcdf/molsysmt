@@ -429,12 +429,6 @@ With output capture enabled, refused profiles record a bounded reason
 under `rejection`. The [journal controls](../tests/third_party/openmm/test_particle_transfer.py)
 reopen successful and rejected operations under the caller's policy.
 
-For the [Interchange experiment](development_plan_0_24_0.md#comparing-openff-interchange-potentials),
-a downstream OpenMM build records the received parameters and the
-System it created. The private read has no public capture boundary.
-A build journal alone cannot establish which Interchange collections,
-charge assignments or external molecular inventory produced the table.
-
 For `molecular_mechanics.potential_energy_minimization`, `minimization`
 records method, platform, budget, measured stopping evidence, active force
 groups and initial and final energies in kJ/mol. An observed ordinary
@@ -603,6 +597,30 @@ native report and H5MSM. The [reopen control](../tests/native/test_mechanical_pa
 matches an initial capture and a stale retrieval through the binding digest.
 The [mapped ParmEd control](../tests/form/parmed_Structure/test_amber_parameters.py)
 checks the saved state and parameter digests and a subsequent bond edit.
+
+### Reading an Interchange potential
+
+`third_party.openff.get_particle_parameters` owns a `molecular_mechanics`
+operation. With output capture enabled, inspect `outputs["particle_transfer"]`
+for both provider versions, the selected state, the ordered native and
+projected graph digests, the caller map digest, the particle digest,
+coverage counts, 1–4 scales and omitted fields. The graph digests can
+differ under permutation. They identify each input independently.
+`working_partial_charges` counts available native values and discrepancies
+above the reported absolute tolerance in elementary charge.
+
+The [reader](forms_and_conversions.md#reading-openff-interchange-collections)
+checks mapped chemistry. The caller establishes the identity of equivalent
+atoms. Keep the original model and map outside the journal. The operation
+does not assign charges or execute an engine. Inspect any downstream
+OpenMM build separately.
+
+With output capture enabled a refusal records a bounded `rejection`.
+A conflict between a supplied potential charge and the effective
+Interchange value includes the zero-based provider atom index. The
+[journal tests](../tests/third_party/test_openff_interchange.py) reopen
+the read and the failed correspondence with both output policies.
+See the [mapped example](../docs/content/user/cookbook/delivering_coordinates.md#mapping-an-openff-potential).
 
 ### Reading AMBER parameters
 

@@ -301,7 +301,7 @@ The registered routes are `openff.toolkit` through `openff-toolkit-base`,
 `openff-interchange-base`. All three use `pypi=None`. Their supported
 constraints remain in `pyproject.toml` under `tool.molsysmt.provider-requirements`.
 
-The [Interchange experiment](development_plan_0_24_0.md#comparing-openff-interchange-potentials)
+The [Interchange reader](forms_and_conversions.md#reading-openff-interchange-collections)
 uses an optional provider in the active development environment. Its
 0.5.5 Conda build requires Python 3.12 or later. Keep ordinary Toolkit
 readers and the Python 3.11 test environment independent of this package.

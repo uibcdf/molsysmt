@@ -7,7 +7,10 @@ from copy import deepcopy
 import numpy as np
 import pandas as pd
 
-from molsysmt._private.argdigest.argument._correspondence_axes import flat_axis
+from molsysmt._private.argdigest.argument._correspondence_axes import (
+    flat_axis,
+    is_permutation,
+)
 from molsysmt._private.smonitor import (
     ArgumentError,
     MemoryBudgetExceededError,
@@ -325,15 +328,7 @@ def permute(source, atom_indices, *, return_report=False):
 
     order = flat_axis(atom_indices, "atom_indices", CALLER)
     n_atoms = source._get_n_atoms()
-    if (
-        order is None
-        or isinstance(order, str)
-        or np.ndim(atom_indices) != 1
-        or n_atoms is None
-        or len(order) != n_atoms
-        or np.any(order >= n_atoms)
-        or not np.all(np.bincount(order, minlength=n_atoms) == 1)
-    ):
+    if np.ndim(atom_indices) != 1 or not is_permutation(order, n_atoms):
         raise ArgumentError(
             "atom_indices",
             caller=CALLER,

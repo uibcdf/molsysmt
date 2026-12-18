@@ -11,16 +11,18 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 
 Continue on Forgejo `MolI/molsysmt` from `main` under
 [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762). Start with
-[OpenFF Interchange](#comparing-openff-interchange-potentials) and the
-[per-atom unit check](#checking-interchange-charge-units). The
+[mapped Interchange transfer](#mapping-an-interchange-potential),
+[the numerical comparison](#comparing-openff-interchange-potentials)
+and the [per-atom unit check](#checking-interchange-charge-units). The
 [17 December handoff](#resume-on-17-december-2026) covers PSF, ParmEd
 and the native transport. The published source tag remains `0.24.0`.
 
-Next, verify the correspondence between an Interchange topology and
-a supplied native chemical state before exposing a public transfer.
-Include reordered equivalent atoms, repeated molecules and a conflicting
-graph with the same element counts. Keep model assignment on demand
-and saving optional. See the [consumer handoffs](#work-to-resume).
+Next, compare the constrained and unconstrained SMIRNOFF models.
+Check the assigned distances and whether the provider retains the
+associated harmonic terms on export. Use the existing native
+[distance constraints](#transferring-distance-constraints). Keep
+assignment on demand and storage optional. See the
+[consumer handoffs](#work-to-resume).
 
 ## Resume on 17 December 2026
 
@@ -543,8 +545,9 @@ validation or the deferred platform matrix.
    The [file checks](#reopening-parmed-files) now cover selected PDB,
    MOL2 and PSF output. The [PSF checks](#checking-psf-assignments-and-metadata)
    cover the working assignments and retire both bare topology writers.
-   Check atom correspondence against a supplied native chemical state
-   and qualify the Recorda boundary before exposing Interchange transfer.
+   The [Interchange reader](#mapping-an-interchange-potential) checks
+   a declared map against a native state and records the transfer.
+   The constrained profile still needs a separate comparison.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -1190,10 +1193,37 @@ sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
 
+### Mapping an Interchange potential
+
+**Implemented on 18 December 2026.** The experimental
+[OpenFF reader](../molsysmt/third_party/openff/get_particle_parameters.py)
+accepts a MolSys, a populated Interchange and an explicit bijection.
+The [contract](forms_and_conversions.md#reading-openff-interchange-collections)
+keeps chemical validation, parameter transfer and engine execution separate.
+The [exercise](../docs/content/user/cookbook/delivering_coordinates.md#mapping-an-openff-potential)
+shows optional saving and [Recorda inspection](recorda_provenance.md#reading-an-interchange-potential).
+
+The [controls](../tests/third_party/test_openff_interchange.py) apply the
+methanol permutation both before reading and after assignment. Each
+route saves a set, reopens H5MSM and a typed dictionary, then compares
+energies and mapped forces at both poses against the provider export
+and the [independent calculation](#comparing-openff-interchange-potentials).
+Swapping only two equivalent methyl hydrogens preserves the graph but
+changes the map and particle digests. Two working partial charges then
+differ. Neither input changes. Repeated methanols can exchange places
+as complete molecules. Splitting them across the map fails.
+
+Other refusals cover ethanol versus dimethyl ether with aligned
+elements, opposite R/S and E/Z declarations, partial connectivity and
+formal charge edits that preserve the total. The controls also cover
+selecting a second chemical state and counting only available working
+charges. The transfer cannot establish the identity of symmetry-related
+atoms or the provenance of the original charge assignment.
+
 ### Comparing OpenFF Interchange potentials
 
 **Internal experiment, 18 December 2026.** At [`3e4856e12`](https://git.uibcdf.org/MolI/molsysmt/src/commit/3e4856e123100a22ab74325a1b34bcce6509128a) the
-[reader](../molsysmt/third_party/_openff_interchange.py) reads the live
+[reader](../molsysmt/third_party/openff/_interchange.py) reads the live
 collections directly. The [contract](forms_and_conversions.md#reading-openff-interchange-collections)
 limits this comparison to explicit preset charges and unconstrained,
 nonperiodic SMIRNOFF parameters. Keep OpenFF Toolkit chemistry separate
@@ -1287,14 +1317,10 @@ and their map. The [#334](https://git.uibcdf.org/MolI/molsysmt/issues/334)
 Linux matrix remains in the nightly backlog. Installed-package checks
 and release qualification remain deferred.
 
-**Next decision.** The Interchange topology is a distinct subclass
-whose position methods reject access. Use the Interchange positions
-when needed. Do not infer correspondence from atom count or equal
-net charge. Check native identity, graph, stereochemistry and explicit
-maps before accepting a caller's chemical state. Retain the
-[Recorda distinction](recorda_provenance.md) between reading a source
-and building an engine model. Ordinary molecule conversion still
-leaves the particle table absent.
+**Follow-up.** The Interchange topology is a distinct subclass whose
+position methods reject access. The [public transfer](#mapping-an-interchange-potential)
+projects its chemistry without asking for positions. Ordinary molecule
+conversion still leaves the particle table absent.
 
 ### Checking Interchange charge units
 

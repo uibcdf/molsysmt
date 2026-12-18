@@ -102,6 +102,10 @@
       "source": "molsysmt/element/group/amino_acid/__init__.py",
       "discovery": "package-init"
     },
+    "molsysmt.third_party.openff": {
+      "source": "molsysmt/third_party/openff/__init__.py",
+      "discovery": "package-init"
+    },
     "molsysmt.third_party.openmm.amber": {
       "source": "molsysmt/third_party/openmm/amber/__init__.py",
       "discovery": "package-init"
@@ -3102,6 +3106,13 @@
       "owner": "third_party.openmm.amber",
       "documentation": "docs/content/user/tools/molecular_mechanics/get_model_recipe.md",
       "contract_tests": "tests/molecular_mechanics/test_solvated_amber_model.py"
+    },
+    "molsysmt.third_party.openff.get_particle_parameters": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "third_party.openff",
+      "documentation": "docs/content/user/tools/third_party/openff/index.md",
+      "contract_tests": "tests/third_party/test_openff_interchange.py"
     },
     "molsysmt.third_party.parmed.build_structure_from_particle_parameters": {
       "stability": "experimental",

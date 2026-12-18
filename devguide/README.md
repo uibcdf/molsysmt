@@ -35,7 +35,7 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-Start with [the Interchange comparison](development_plan_0_24_0.md#comparing-openff-interchange-potentials)
+Start with [mapped Interchange transfer](development_plan_0_24_0.md#mapping-an-interchange-potential)
 and the [18 December handoff](development_plan_0_24_0.md#resume-on-18-december-2026).
 For earlier work see [PSF assignments and metadata](development_plan_0_24_0.md#checking-psf-assignments-and-metadata),
 [reopening ParmEd files](development_plan_0_24_0.md#reopening-parmed-files),

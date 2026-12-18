@@ -2215,12 +2215,30 @@ and their numerical limits with this profile.
 
 ### Reading OpenFF Interchange collections
 
-The [private reader](../molsysmt/third_party/_openff_interchange.py) takes
-the current SMIRNOFF assignments from one populated Interchange. It
-returns a detached canonical particle block in the global atom order
-of that object's topology. The identity map applies only to that order.
-There is no registered Interchange form. Ordinary OpenFF Molecule and
-Topology conversions continue to carry available atom assignments.
+The experimental [reader](../molsysmt/third_party/openff/get_particle_parameters.py)
+takes the current SMIRNOFF assignments from one populated Interchange
+and a native MolSys with a selected chemical state. There is no registered
+Interchange form. OpenFF Molecule and Topology conversions continue to
+carry available atom assignments.
+
+Require an explicit bijection from native atoms to global Interchange
+atoms, including for identical order. The [collection reader](../molsysmt/third_party/openff/_interchange.py)
+keeps all rows in particle order. The [correspondence check](../molsysmt/third_party/openff/_correspondence.py)
+projects chemistry through the existing OpenFF Topology reader. It
+compares the partition into molecules independently of their numbering.
+Require matching elements, formal charges, aromaticity, explicit hydrogen
+representation and atom stereo. Check complete connectivity, bond types,
+integer and fractional orders, aromaticity, E/Z labels and their oriented
+neighbors. Reject unsupported isotope, hydrogen and radical declarations.
+A different Kekulé assignment can fail the exact bond comparison.
+
+The caller identifies repeated molecules and equivalent atoms. Compare
+available working partial charges in mapped order for the report. Different
+charge models can legitimately give different values. Return a detached
+table and leave saving to the caller. See the
+[Recorda contract](recorda_provenance.md#reading-an-interchange-potential).
+
+The supported potential has these limits.
 
 - Require an unboxed, unconstrained potential, explicit preset charges,
   direct Coulomb interactions and Lorentz-Berthelot 12-6 mixing. Check

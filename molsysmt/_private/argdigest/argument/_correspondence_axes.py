@@ -55,6 +55,18 @@ def _has_units(value):
     return hasattr(value, "unit") or hasattr(value, "units")
 
 
+def is_permutation(axis, size):
+    """Check a normalized integer axis against a complete positional inventory."""
+    return (
+        isinstance(axis, np.ndarray)
+        and size is not None
+        and axis.shape == (size,)
+        and np.all(axis >= 0)
+        and np.all(axis < size)
+        and np.all(np.bincount(axis, minlength=size) == 1)
+    )
+
+
 def flat_axis(value, argument, caller, *, allow_boolean=False, minimum=0):
     """Validate unit-free, flat positional integer axes before casting."""
     if np.ma.is_masked(value):

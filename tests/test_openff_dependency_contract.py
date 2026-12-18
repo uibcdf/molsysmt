@@ -105,5 +105,24 @@ def test_absent_openff_provider_reports_its_supported_conda_route(
     assert "pip install" not in str(missing.value)
 
 
+def test_interchange_transfer_checks_its_optional_provider_before_reading(monkeypatch):
+    import molsysmt as msm
+    from molsysmt._private.smonitor import LibraryNotFoundError
+
+    available = checker.is_installed
+    monkeypatch.setattr(
+        checker,
+        "is_installed",
+        lambda name: False if name == "openff.interchange" else available(name),
+    )
+    with pytest.raises(
+        LibraryNotFoundError,
+        match="conda install -c conda-forge openff-interchange-base",
+    ):
+        msm.third_party.openff.get_particle_parameters(
+            None, None, atom_to_particle=None
+        )
+
+
 def test_dependency_validator_reads_openff_from_the_normative_registry():
     assert {"openff", "rdkit"} <= SOFT_DEPENDENCIES

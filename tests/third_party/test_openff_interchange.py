@@ -1,18 +1,21 @@
 """Compare SMIRNOFF collections with Interchange's independent OpenMM export."""
 
+import re
 from itertools import combinations
 
 import numpy as np
 import pytest
 
 import molsysmt as msm
+from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
 from molsysmt.native import _particle_parameters
-from molsysmt.third_party._openff_interchange import read_particle_block
+from molsysmt.third_party.openff._interchange import read_particle_block
 from tests.third_party._particle_checks import _measure, _transport
 
 pytest.importorskip("openff.interchange", minversion="0.5.5")
 toolkit = pytest.importorskip("openff.toolkit")
 unit = pytest.importorskip("openff.units").unit
+read = msm.third_party.openff.get_particle_parameters
 
 
 @pytest.fixture(scope="module")
@@ -171,14 +174,27 @@ def _methanol_reference(xyz, charges):
     return energy(xyz), gradient
 
 
-def test_two_poses_after_permutation_and_native_transport(methanol, tmp_path):
+@pytest.mark.parametrize("read_after_permutation", [True, False])
+def test_two_poses_after_permutation_and_native_transport(
+    methanol, tmp_path, read_after_permutation
+):
     molecule, model, charges, poses = methanol
     native = msm.convert(molecule)
-    table = _particle_parameters.public_values(read_particle_block(model))
-    msm.set(native, particle_parameters=table)
     order = [4, 3, 0, 1, 5, 2]
-    moved = msm.permute_atoms(native, order)
-    saved = _transport(moved, msm.get(moved, particle_parameters=True), tmp_path)
+    if read_after_permutation:
+        moved = msm.permute_atoms(native, order)
+        table = read(moved, model, atom_to_particle=order)
+        assert moved.molecular_mechanics.n_particles is None
+    else:
+        msm.set(
+            native,
+            particle_parameters=_particle_parameters.public_values(
+                read_particle_block(model)
+            ),
+        )
+        moved = msm.permute_atoms(native, order)
+        table = msm.get(moved, particle_parameters=True)
+    saved = _transport(moved, table, tmp_path)
     np.testing.assert_array_equal(saved["atom_to_particle"], order)
     np.testing.assert_array_equal(saved["particle_to_atom"], np.argsort(order))
     np.testing.assert_array_equal(msm.get(moved, partial_charge=True), charges[order])
@@ -286,6 +302,11 @@ def test_charge_unit_disagreement_is_detected_even_at_zero_total(methanol):
     else:
         with pytest.raises(ValueError, match="different charge at atom"):
             read_particle_block(model)
+        with pytest.raises(
+            StructuralInconsistencyError, match="different charge at atom"
+        ) as exc:
+            read(msm.convert(methanol[0]), model, atom_to_particle=np.arange(6))
+        assert exc.value.extra["openff_transfer"]["reason"] == "charge_disagreement"
     assert all(
         p.parameters["charge"].units == unit.coulomb
         for p in electrostatic.potentials.values()
@@ -375,3 +396,212 @@ def test_unsupported_physics_requires_a_separate_policy(methanol, feature):
         model.collections["External"] = model["Bonds"]
     with pytest.raises(ValueError):
         read_particle_block(model)
+
+
+def test_equivalent_methyl_hydrogens_require_a_caller_decision(methanol):
+    recorda = pytest.importorskip("recorda")
+    molecule, model, charges, _ = methanol
+    source = msm.convert(molecule)
+    identity = np.arange(6)
+    _, first = read(source, model, atom_to_particle=identity, return_report=True)
+    order = np.array([3, 1, 2, 0, 4, 5])
+    (table, report), view = read(
+        source, model, atom_to_particle=order, return_report=True, return_recorda=True
+    )
+    journal = recorda.inspect_operation(view.journal_path, view.operation_id)
+    op = next(op for op in journal.operations if op["id"] == view.operation_id)
+    assert op["outputs"]["particle_transfer"] == report
+    assert report["map_source"] == "caller"
+    assert report["chemical_graph_sha256"] == first["chemical_graph_sha256"]
+    assert report["interchange_graph_sha256"] == first["interchange_graph_sha256"]
+    assert report["atom_map_sha256"] != first["atom_map_sha256"]
+    assert report["particle_parameters_sha256"] != first["particle_parameters_sha256"]
+    assert first["working_partial_charges"]["n_different"] == 0
+    assert report["working_partial_charges"] == dict(
+        n_compared=6, n_different=2, tolerance_e=1e-12
+    )
+    assert report["n_mapped_atoms"] == report["n_particles"] == 6
+    assert report["n_exceptions"] == 15
+    assert report["lj_scale_14"] == 0.5
+    assert report["coulomb_scale_14"] == pytest.approx(0.8333333333)
+    assert "model_recipe" in report["omitted_fields"]
+    mapped = msm.pyunitwizard.get_value(table["charge"], to_unit="elementary_charge")[
+        order
+    ]
+    np.testing.assert_array_equal(mapped, charges[order])
+    np.testing.assert_array_equal(source.molecular_mechanics.partial_charge, charges)
+    assert source.molecular_mechanics.n_particles is None
+    table["atom_to_particle"][:] = 0
+    table["charge"] *= 2
+    np.testing.assert_array_equal(order, [3, 1, 2, 0, 4, 5])
+    np.testing.assert_array_equal(read_particle_block(model)["charge"], charges)
+
+
+def test_repeated_molecules_keep_separate_global_particle_axes(methanol, force_field):
+    molecule, _, charges, _ = methanol
+    topology = toolkit.Topology.from_molecules([molecule, molecule])
+    model = force_field.create_interchange(topology, charge_from_molecules=[molecule])
+    source = msm.convert(topology)
+    assert source.topology.atoms["atom_id"].duplicated().any()
+    order = np.roll(np.arange(12), 6)
+    table, report = read(source, model, atom_to_particle=order, return_report=True)
+    assert report["n_molecules"] == 2
+    assert report["n_exceptions"] == 30
+    np.testing.assert_array_equal(table["atom_to_particle"], order)
+    np.testing.assert_array_equal(
+        msm.pyunitwizard.get_value(table["charge"], to_unit="elementary_charge"),
+        np.tile(charges, 2),
+    )
+    order[[0, 6]] = order[[6, 0]]
+    with pytest.raises(StructuralInconsistencyError, match="molecule membership"):
+        read(source, model, atom_to_particle=order)
+
+
+def test_same_elements_and_charge_do_not_establish_connectivity(force_field):
+    ethanol = toolkit.Molecule.from_smiles("CCO")
+    model = _assign(force_field, ethanol, np.zeros(ethanol.n_atoms))
+    ether = toolkit.Molecule.from_smiles("COC")
+    order = [0, 2, 1, 3, 4, 5, 6, 7, 8]
+    assert [atom.symbol for atom in ether.atoms] == [
+        ethanol.atom(i).symbol for i in order
+    ]
+    with pytest.raises(StructuralInconsistencyError, match="atom[12]_index"):
+        read(msm.convert(ether), model, atom_to_particle=order)
+
+
+@pytest.mark.parametrize(
+    "first,other", [("F[C@H](Cl)Br", "F[C@@H](Cl)Br"), ("F/C=C/F", r"F/C=C\F")]
+)
+def test_stereo_under_endpoint_reversal_and_opposite_isomers(force_field, first, other):
+    molecule = toolkit.Molecule.from_smiles(first)
+    model = _assign(force_field, molecule, np.zeros(molecule.n_atoms))
+    order = np.arange(molecule.n_atoms)[::-1]
+    source = msm.permute_atoms(msm.convert(molecule), order)
+    _, report = read(source, model, atom_to_particle=order, return_report=True)
+    assert report["n_formal_charges_checked"] == molecule.n_atoms
+    assert report["n_bonds_checked"] == molecule.n_bonds
+    assert report["n_atom_stereo_checked"] == int("@" in first)
+    assert report["n_bond_stereo_checked"] == int("/" in first)
+    opposite = msm.convert(toolkit.Molecule.from_smiles(other))
+    with pytest.raises(StructuralInconsistencyError, match="stereochemistry"):
+        read(opposite, model, atom_to_particle=np.arange(molecule.n_atoms))
+
+
+def test_only_requested_state_and_present_working_charges_are_compared(methanol):
+    molecule, model, charges, _ = methanol
+    source = msm.convert(molecule)
+    states = source.chemical_states
+    other = states._append_state(states.copy()._states[0])
+    msm.set(source, selection=[0, 1], formal_charge=[1, -1], chemical_state=0)
+    msm.set(source, partial_charge=None)
+    updated = charges[1:].copy()
+    updated[0] += 0.01
+    msm.set(source, selection=[1, 2, 3, 4, 5], partial_charge=updated)
+    with pytest.raises(StructuralInconsistencyError, match="formal_charge"):
+        read(source, model, atom_to_particle=np.arange(6))
+    _, report = read(
+        source,
+        model,
+        atom_to_particle=np.arange(6),
+        chemical_state=other,
+        return_report=True,
+    )
+    assert report["chemical_state_index"] == other == 1
+    assert report["working_partial_charges"] == dict(
+        n_compared=5, n_different=1, tolerance_e=1e-12
+    )
+    assert states.reference_chemical_state_index == 0
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "isotope",
+        "is_aromatic",
+        "n_implicit_hydrogens",
+        "n_explicit_hydrogens",
+        "n_unpaired_electrons",
+        "allows_implicit_hydrogens",
+        "bond_order",
+        "fractional_bond_order",
+    ],
+)
+def test_explicit_conflicts_are_rejected(methanol, field):
+    molecule, model, _, _ = methanol
+    source = msm.convert(molecule)
+    state = source.chemical_states._states[0]
+    if field == "isotope":
+        source.topology.atoms.loc[0, field] = 2
+    elif field == "bond_order":
+        state.bonds.loc[0, field] = 2
+    elif field == "fractional_bond_order":
+        state.bonds[field] = [1.1] * 5
+    else:
+        value = True if field in ("is_aromatic", "allows_implicit_hydrogens") else 1
+        source.chemical_states._set_chemical_state_atom_attribute(field, [value] * 6)
+    with pytest.raises(StructuralInconsistencyError, match=f"(?i){field}"):
+        read(source, model, atom_to_particle=np.arange(6))
+
+
+def test_reject_incomplete_or_ambiguous_arguments(methanol):
+    molecule, model, _, _ = methanol
+    source = msm.convert(molecule)
+    for order in (
+        None,
+        [0, 1],
+        [-1, 1, 2, 3, 4, 5],
+        [1, 1, 2, 3, 4, 5],
+        [0, 1, 2, 3, 4, 6],
+        [False, 1, 2, 3, 4, 5],
+        np.arange(6.0),
+        np.ma.array(np.arange(6), mask=[1, 0, 0, 0, 0, 0]),
+    ):
+        with pytest.raises(ArgumentError) as exc:
+            read(source, model, atom_to_particle=order)
+        assert exc.value.extra["argument"] == "atom_to_particle"
+    water = msm.convert(toolkit.Molecule.from_smiles("O"))
+    with pytest.raises(StructuralInconsistencyError, match="atom count"):
+        read(water, model, atom_to_particle=np.arange(3))
+    for invalid in (
+        dict(chemical_state="structure"),
+        dict(chemical_state=True),
+        dict(return_report=1),
+        dict(return_recorda="yes"),
+    ):
+        with pytest.raises(ArgumentError):
+            read(source, model, atom_to_particle=np.arange(6), **invalid)
+    with pytest.raises(ArgumentError):
+        read(source, molecule, atom_to_particle=np.arange(6))
+    with pytest.raises(ArgumentError):
+        read(source.topology, model, atom_to_particle=np.arange(6))
+    with pytest.raises(StructuralInconsistencyError, match="atom_type"):
+        read(source, model, atom_to_particle=[0, 1, 4, 3, 2, 5])
+    source.chemical_states._states[0].connectivity_completeness = "partial"
+    with pytest.raises(StructuralInconsistencyError, match="complete"):
+        read(source, model, atom_to_particle=np.arange(6))
+
+
+@pytest.mark.parametrize("capture", [True, False])
+def test_recorda_rejection_respects_output_policy(methanol, tmp_path, capture):
+    recorda = pytest.importorskip("recorda")
+    molecule, model, _, _ = methanol
+    source = msm.convert(molecule)
+    path = tmp_path / "rejection.jsonl"
+    policy = recorda.CapturePolicy(profiles=["molecular_mechanics"], outputs=capture)
+    with recorda.session("refused", path=path, capture_policy=policy):
+        with pytest.raises(StructuralInconsistencyError) as exc:
+            read(
+                source, model, atom_to_particle=[1, 0, 2, 3, 4, 5], return_recorda=True
+            )
+    oid = re.search(r"operation_id=([0-9a-f-]+)", str(exc.value.__notes__))[1]
+    journal = recorda.inspect_operation(path, oid)
+    assert journal.status == "failed"
+    op = next(op for op in journal.operations if op["id"] == oid)
+    if capture:
+        refusal = op["outputs"]["rejection"]
+        assert refusal["reason"] == "correspondence"
+        assert refusal["source"] == "openff_interchange"
+        assert refusal["chemical_state_index"] == 0
+    else:
+        assert op["outputs"] == {}
+    assert source.molecular_mechanics.n_particles is None

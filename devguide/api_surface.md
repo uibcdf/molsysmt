@@ -54,7 +54,8 @@ including force groups, parameter identity or serialization. Within
 same callables. The [import tests](../tests/third_party/openmm/test_amber_namespace.py)
 guard identity and signatures across all three routes.
 
-Both [ParmEd operations](../molsysmt/third_party/parmed/__init__.py)
+The [Interchange reader](../molsysmt/third_party/openff/__init__.py)
+and both [ParmEd operations](../molsysmt/third_party/parmed/__init__.py)
 have individual Experimental entries. The surrounding `third_party`
 namespace retains its Outside-contract default.
 
@@ -115,6 +116,10 @@ encode the full target form. OpenFF Toolkit currently participates through
 the [Molecule](../molsysmt/form/openff_Molecule/__init__.py) and
 [Topology](../molsysmt/form/openff_Topology/__init__.py) forms. Those
 conversions alone do not establish a complete mechanical potential.
+Use [`openff.get_particle_parameters`](../molsysmt/third_party/openff/get_particle_parameters.py)
+for an assigned Interchange potential with a caller-supplied atom map.
+The [profile](forms_and_conversions.md#reading-openff-interchange-collections)
+requires explicit hydrogen atoms and compares the declared chemistry.
 
 ### Shared chemical value tools and conversion queries
 

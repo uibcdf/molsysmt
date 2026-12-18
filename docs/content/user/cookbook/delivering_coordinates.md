@@ -353,6 +353,64 @@ The record confirms template loading. For a
 {ref}`mapped parameterization <Tutorial_Verify_parameterized_system>`
 keep the exact System, atom correspondence and report with the coordinates.
 
+(Cookbook_OpenFF_particle_transfer)=
+## Mapping an OpenFF potential
+
+Two methyl hydrogens can exchange places without changing the bond graph.
+Give them different test charges to make that swap measurable. These
+synthetic values illustrate indexing only. Use OpenFF Toolkit, Interchange,
+the unconstrained 2.3.0 force field and Recorda for this example.
+
+```python
+import numpy as np
+import molsysmt as msm
+from openff.toolkit import ForceField, Molecule
+from openff.units import unit
+
+molecule = Molecule.from_mapped_smiles("[H:2][O:5][C:3]([H:6])([H:1])[H:4]")
+charges = np.array([0.06, 0.40, 0.05, 0.05, -0.63, 0.07])
+molecule.partial_charges = charges * unit.elementary_charge
+ff = ForceField("openff_unconstrained-2.3.0.offxml")
+model = ff.create_interchange(molecule.to_topology(), charge_from_molecules=[molecule])
+order = [4, 3, 0, 1, 5, 2]
+molsys = msm.permute_atoms(msm.convert(molecule), order)
+
+(table, report), view = msm.third_party.openff.get_particle_parameters(
+    molsys, model, atom_to_particle=order, return_report=True, return_recorda=True
+)
+assert table["particle_to_atom"].tolist() == [2, 3, 5, 1, 0, 4]
+assert report["working_partial_charges"]["n_compared"] == 6
+assert report["working_partial_charges"]["n_different"] == 0
+assert molsys.molecular_mechanics.n_particles is None
+operation = next(op for op in view.operations if op["id"] == view.operation_id)
+assert operation["outputs"]["particle_transfer"] == report
+```
+
+Now swap just the entries for two methyl hydrogens in the map. Both
+permutations preserve the chemistry. Inspect the discrepancy before
+deciding which table to keep.
+
+```python
+swapped = order.copy()
+swapped[1], swapped[2] = swapped[2], swapped[1]
+_, alternative = msm.third_party.openff.get_particle_parameters(
+    molsys, model, atom_to_particle=swapped, return_report=True
+)
+assert alternative["working_partial_charges"]["n_different"] == 2
+assert alternative["atom_map_sha256"] != report["atom_map_sha256"]
+```
+
+Here you know the original permutation. To keep that first result
+on the same inventory and reference state, explicitly run
+
+```python
+msm.set(molsys, particle_parameters=table)
+index = molsys.save_mechanical_parameters()
+```
+
+See the {ref}`Interchange profile <Tutorial_OpenFF_particle_transfer>`
+for the supported potential and the limits of chemical verification.
+
 (Cookbook_ParmEd_particle_transfer)=
 ## Checking AMBER assignments before saving
 

@@ -122,6 +122,17 @@ def _atom_rows(model, name, fields):
     return rows
 
 
+class ChargeDisagreement(ValueError):
+    """The raw potential and effective charge disagree for a provider atom."""
+
+    def __init__(self, atom_index):
+        self.atom_index = int(atom_index)
+        super().__init__(
+            f"Interchange reports a different charge at atom {atom_index}. "
+            "Check the original units and supply charges in elementary_charge."
+        )
+
+
 def _charges(model):
     """Compare the supplied quantities with the charges used by the provider."""
     rows = _atom_rows(model, "Electrostatics", {"charge"})
@@ -136,10 +147,7 @@ def _charges(model):
     observed = [effective.get((i,), np.nan) for i in range(len(rows))]
     mismatch = np.flatnonzero(~np.isclose(observed, supplied, rtol=1e-14, atol=0))
     if mismatch.size:
-        raise ValueError(
-            f"Interchange reports a different charge at atom {mismatch[0]}. "
-            "Check the original units and supply charges in elementary_charge."
-        )
+        raise ChargeDisagreement(mismatch[0])
     return supplied
 
 

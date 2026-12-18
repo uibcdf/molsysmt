@@ -1174,6 +1174,10 @@ sections:
         index_agents_file: docs/content/user/tools/third_party/index.AGENTS.md
         status: pending_review
         pages:
+          - name: openff_particle_transfer
+            description: Reading assigned SMIRNOFF potentials with explicit atom maps, chemical checks and optional storage.
+            file: docs/content/user/tools/third_party/openff/index.md
+            agents_file: docs/content/user/tools/third_party/openff/index.AGENTS.md
           - name: parmed_particle_transfer
             description: Explicit AMBER parameter transfer, atom correspondence, 12–6 pair precision, optional storage and Recorda evidence.
             file: docs/content/user/tools/third_party/parmed/index.md

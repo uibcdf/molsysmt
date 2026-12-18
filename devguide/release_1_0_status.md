@@ -19,7 +19,8 @@ release qualification deferred.
 Check the [Interchange unit experiment](development_plan_0_24_0.md#checking-interchange-charge-units)
 before using an OpenMM export as a numerical reference. Direct edits
 to a charge potential in Interchange 0.5.5 can leave an apparently
-neutral molecule with incorrect individual charges. The private reader
+neutral molecule with incorrect individual charges. The
+[Interchange reader](forms_and_conversions.md#reading-openff-interchange-collections)
 compares them by atom. The ordinary Toolkit molecule setter rejects the
 tested input in coulombs. This is separate from the historical native
 charge audit.
