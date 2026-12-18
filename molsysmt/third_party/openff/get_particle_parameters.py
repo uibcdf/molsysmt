@@ -66,7 +66,8 @@ def get_particle_parameters(
         State index or 'reference' for the chemical comparison.
     return_report : bool, default=False
         Return the table and evidence of the map, chemistry, working charge
-        differences, interaction coverage and omitted fields.
+        differences, constrained harmonic terms, interaction coverage and
+        omitted fields.
     return_recorda : bool, default=False
         Pair the ordinary result with its Recorda operation view.
     skip_digestion : bool, default=False
@@ -92,8 +93,15 @@ def get_particle_parameters(
     comparison checks stored chemistry, including declared stereochemistry.
     It cannot establish the identity of interchangeable atoms. Working
     partial charges may differ from the assigned potential. Neither input
-    is updated. This experimental reader requires an unconstrained,
+    is updated. This experimental reader requires a nonperiodic,
     fixed-charge 12–6 model with one particle per atom.
+
+    Assigned SMIRNOFF distance constraints and all harmonic terms are
+    retained independently. A constrained distance can differ from the
+    equilibrium bond length. For a comparison with Interchange's OpenMM
+    export, set add_constrained_forces=True. The default export can omit
+    bonds and angles with fixed geometry and change the reported energy.
+    Separate constraint annotations on the Toolkit topology are unsupported.
 
     See Also
     --------
@@ -128,7 +136,7 @@ def get_particle_parameters(
     import openff.toolkit
 
     from molsysmt.chemical_states._chemical_graph import chemical_graph_digest
-    from molsysmt.native import MolSys, _particle_parameters
+    from molsysmt.native import MolSys, _particle_geometry, _particle_parameters
 
     from ._correspondence import verify_correspondence
     from ._interchange import ChargeDisagreement, read_particle_block
@@ -165,6 +173,8 @@ def get_particle_parameters(
     stage = "invalid_assignment"
     try:
         block = read_particle_block(interchange)
+        stage = "invalid_constraints"
+        constrained = _particle_geometry.constrained_harmonics(block)
         stage = "correspondence"
         projected = verify_correspondence(
             molecular_system, index, interchange.topology, atom_to_particle
@@ -173,7 +183,13 @@ def get_particle_parameters(
     except StructuralInconsistencyError as error:
         error.extra["openff_transfer"] = dict(reason=stage, **facts)
         raise
-    except (ValueError, LookupError, TypeError, ArithmeticError) as cause:
+    except (
+        ArgumentError,
+        ValueError,
+        LookupError,
+        TypeError,
+        ArithmeticError,
+    ) as cause:
         if isinstance(cause, ChargeDisagreement):
             stage = "charge_disagreement"
             facts["interchange_atom_index"] = cause.atom_index
@@ -190,6 +206,8 @@ def get_particle_parameters(
         chemistry = projected.chemical_states._states[0]
         facts.update(
             method="read",
+            constraint_policy="retain_all_assigned_terms",
+            **constrained,
             n_formal_charges_checked=count,
             n_bonds_checked=len(chemistry.bonds),
             n_atom_stereo_checked=int(

@@ -150,6 +150,33 @@ def _check_constraints(table, n_particles):
         raise ValueError("Constraint distances must be positive.")
 
 
+def constrained_harmonics(block):
+    """Count directly fixed harmonic rows in a complete nonperiodic particle block."""
+    constraints = block["distance_constraints"]
+    targets = {}
+    for (i, j), distance in zip(
+        constraints["particle_indices"], constraints["distance"], strict=True
+    ):
+        targets[i, j] = targets[j, i] = distance
+
+    bonds = angles = 0
+    if targets:
+        for i, j in block["harmonic_bonds"]["particle_indices"]:
+            if (i, j) in targets:
+                bonds += 1
+        for i, j, k in block["harmonic_angles"]["particle_indices"]:
+            if (i, j) in targets and (j, k) in targets and (i, k) in targets:
+                a, b, c = sorted((targets[i, j], targets[j, k], targets[i, k]))
+                if a + b <= c:
+                    raise ValueError(
+                        "A fully constrained harmonic angle requires a nondegenerate triangle."
+                    )
+                angles += 1
+    return dict(
+        n_constrained_harmonic_bonds=bonds, n_constrained_harmonic_angles=angles
+    )
+
+
 def _check_shape(table, field, shape):
     array = table[field]
     if (

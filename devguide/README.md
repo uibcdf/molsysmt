@@ -35,7 +35,8 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-Start with [mapped Interchange transfer](development_plan_0_24_0.md#mapping-an-interchange-potential)
+Start with [SMIRNOFF distance constraints](development_plan_0_24_0.md#transferring-smirnoff-distance-constraints),
+[mapped Interchange transfer](development_plan_0_24_0.md#mapping-an-interchange-potential)
 and the [18 December handoff](development_plan_0_24_0.md#resume-on-18-december-2026).
 For earlier work see [PSF assignments and metadata](development_plan_0_24_0.md#checking-psf-assignments-and-metadata),
 [reopening ParmEd files](development_plan_0_24_0.md#reopening-parmed-files),

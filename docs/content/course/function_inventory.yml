@@ -79,7 +79,7 @@ molsysmt.molecular_mechanics.get_engine_forcefield:
 molsysmt.third_party.openff.get_particle_parameters:
   name: "msm.third_party.openff.get_particle_parameters"
   first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"
-  summary: "Checks a declared atom map and reads an unconstrained SMIRNOFF potential for a native chemical state."
+  summary: "Checks a declared atom map and reads SMIRNOFF terms and assigned distance constraints for a native chemical state."
   doc_ref: "{func}`molsysmt.third_party.openff.get_particle_parameters`"
 
 molsysmt.third_party.parmed.get_particle_parameters:

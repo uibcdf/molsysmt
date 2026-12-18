@@ -79,6 +79,28 @@ def _geometry():
     )
 
 
+def test_constrained_harmonics_count_rows_independently_of_endpoint_order():
+    from molsysmt.native import _particle_geometry
+
+    data = _geometry()
+    data["harmonic_bonds"] = dict(
+        particle_indices=[[0, 1], [1, 0], [1, 3]],
+        length=q([0.1] * 3, "nm"),
+        force_constant=q([100.0] * 3, "kJ/mol/nm**2"),
+        pbc=False,
+    )
+    data["harmonic_angles"] = dict(
+        particle_indices=[[1, 0, 2], [2, 0, 1], [0, 1, 3]],
+        angle=q([1.9] * 3, "radian"),
+        force_constant=q([50.0] * 3, "kJ/mol/radian**2"),
+        pbc=False,
+    )
+    block = MolecularMechanics(particle_parameters=data)._particle_parameters
+    assert _particle_geometry.constrained_harmonics(block) == dict(
+        n_constrained_harmonic_bonds=2, n_constrained_harmonic_angles=2
+    )
+
+
 def _parent():
     obj = MolSys(n_atoms=4)
     msm.set(obj, atom_id=["A", "B", "C", "M"], formal_charge=[0] * 4)

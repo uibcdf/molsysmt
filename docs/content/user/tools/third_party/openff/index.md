@@ -56,10 +56,32 @@ The supported model has one massive particle per atom, preset charges,
 direct Coulomb interactions, Lorentz–Berthelot 12–6 mixing, harmonic
 bonds and angles, and periodic proper and improper torsions. The reader
 excludes 1–2 and 1–3 pairs and applies the two reported 1–4 scales.
-It refuses periodic cells, constraints, virtual sites, charge increments,
+It refuses periodic cells, virtual sites, charge increments,
 plugins and unsupported interaction expressions. The potential and the
 effective Interchange charge must agree at each atom. A neutral sum can
 hide a unit error after editing charge quantities in place.
+
+## Reading distance constraints
+
+The reader keeps every distance in the SMIRNOFF `Constraints` collection
+and every assigned harmonic term. A target distance fixes geometry.
+A harmonic term sets an energy cost for moving away from its equilibrium
+value. These two distances can differ.
+
+Inspect `report["n_distance_constraints"]` and the counts of retained
+terms. A harmonic bond counts in `n_constrained_harmonic_bonds` when its
+pair has a target. A harmonic angle counts in `n_constrained_harmonic_angles`
+when all three pairs have targets. Three targets must form a nondegenerate
+triangle for that angle. The reader does not certify the feasibility of an
+entire constraint network. It rejects separate constraint annotations
+on the Toolkit topology because they may describe a different model.
+
+Try the {ref}`rigid water example <Cookbook_OpenFF_constraints>`. To compare
+the table with an OpenMM System made by Interchange 0.5.5, request
+`model.to_openmm_system(combine_nonbonded_forces=True, add_constrained_forces=True)`.
+With the default settings Interchange can omit terms for fixed geometry.
+This can shift the absolute energy even at the target distances.
+The native OpenMM builder applies every supplied term.
 
 Keep the original Interchange and assignment inputs for parameter IDs
 and the model recipe. For optional execution use the

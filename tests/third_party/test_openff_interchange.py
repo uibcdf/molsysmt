@@ -18,12 +18,20 @@ unit = pytest.importorskip("openff.units").unit
 read = msm.third_party.openff.get_particle_parameters
 
 
-@pytest.fixture(scope="module")
-def force_field():
-    name = "openff_unconstrained-2.3.0.offxml"
+def _force_field(name):
     if name not in toolkit.get_available_force_fields():
         pytest.skip(f"Missing optional OpenFF force field {name}.")
     return toolkit.ForceField(name)
+
+
+@pytest.fixture(scope="module")
+def force_field():
+    return _force_field("openff_unconstrained-2.3.0.offxml")
+
+
+@pytest.fixture(scope="module")
+def constrained_field():
+    return _force_field("openff-2.3.0.offxml")
 
 
 def _assign(ff, molecule, charges):
@@ -94,14 +102,20 @@ def test_explicit_methanol_assignments_and_one_four_terms(methanol):
             assert pairs["charge_product"][row] == pairs["epsilon"][row] == 0
 
 
-def _compare(model, table, poses, order):
+def _compare(model, table, poses, order, *, n_constraints=0):
     mm = pytest.importorskip("openmm")
-    reference = model.to_openmm_system(combine_nonbonded_forces=True)
+    reference = model.to_openmm_system(
+        combine_nonbonded_forces=True, add_constrained_forces=bool(n_constraints)
+    )
     rebuilt = msm.third_party.openmm.build_system_from_particle_parameters(
         table, non_bonded_method="no cutoff"
     )
     assert reference.getNumParticles() == rebuilt.getNumParticles() == len(order)
-    assert reference.getNumConstraints() == rebuilt.getNumConstraints() == 0
+    assert reference.getNumConstraints() == rebuilt.getNumConstraints() == n_constraints
+    for k in range(n_constraints):
+        assert reference.getConstraintParameters(k) == rebuilt.getConstraintParameters(
+            k
+        )
     for i in range(len(order)):
         assert reference.getParticleMass(i) == rebuilt.getParticleMass(i)
     assert any(isinstance(f, mm.CMMotionRemover) for f in reference.getForces())
@@ -422,6 +436,12 @@ def test_equivalent_methyl_hydrogens_require_a_caller_decision(methanol):
     )
     assert report["n_mapped_atoms"] == report["n_particles"] == 6
     assert report["n_exceptions"] == 15
+    assert report["n_distance_constraints"] == 0
+    assert (
+        report["n_constrained_harmonic_bonds"]
+        == report["n_constrained_harmonic_angles"]
+        == 0
+    )
     assert report["lj_scale_14"] == 0.5
     assert report["coulomb_scale_14"] == pytest.approx(0.8333333333)
     assert "model_recipe" in report["omitted_fields"]
@@ -583,23 +603,32 @@ def test_reject_incomplete_or_ambiguous_arguments(methanol):
 
 @pytest.mark.parametrize("capture", [True, False])
 def test_recorda_rejection_respects_output_policy(methanol, tmp_path, capture):
-    recorda = pytest.importorskip("recorda")
     molecule, model, _, _ = methanol
-    source = msm.convert(molecule)
+    _check_rejection(
+        msm.convert(molecule),
+        model,
+        [1, 0, 2, 3, 4, 5],
+        "correspondence",
+        tmp_path,
+        capture,
+    )
+
+
+def _check_rejection(source, model, order, reason, tmp_path, capture):
+    recorda = pytest.importorskip("recorda")
     path = tmp_path / "rejection.jsonl"
     policy = recorda.CapturePolicy(profiles=["molecular_mechanics"], outputs=capture)
     with recorda.session("refused", path=path, capture_policy=policy):
         with pytest.raises(StructuralInconsistencyError) as exc:
-            read(
-                source, model, atom_to_particle=[1, 0, 2, 3, 4, 5], return_recorda=True
-            )
+            read(source, model, atom_to_particle=order, return_recorda=True)
+    assert exc.value.extra["openff_transfer"]["reason"] == reason
     oid = re.search(r"operation_id=([0-9a-f-]+)", str(exc.value.__notes__))[1]
     journal = recorda.inspect_operation(path, oid)
     assert journal.status == "failed"
     op = next(op for op in journal.operations if op["id"] == oid)
     if capture:
         refusal = op["outputs"]["rejection"]
-        assert refusal["reason"] == "correspondence"
+        assert refusal["reason"] == reason
         assert refusal["source"] == "openff_interchange"
         assert refusal["chemical_state_index"] == 0
     else:
@@ -607,17 +636,23 @@ def test_recorda_rejection_respects_output_policy(methanol, tmp_path, capture):
     assert source.molecular_mechanics.n_particles is None
 
 
-def test_constrained_export_policy_changes_off_constraint_energies(methanol):
+def test_constrained_export_policy_changes_off_constraint_energies(
+    methanol, constrained_field
+):
     """The same four distances can accompany one or five harmonic bonds."""
     mm = pytest.importorskip("openmm")
-    name = "openff-2.3.0.offxml"
-    if name not in toolkit.get_available_force_fields():
-        pytest.skip(f"Missing optional OpenFF force field {name}.")
     molecule, _, charges, poses = methanol
-    model = _assign(toolkit.ForceField(name), molecule, charges)
+    model = _assign(constrained_field, molecule, charges)
     assert len(model["Bonds"].key_map) == 5
-    with pytest.raises(StructuralInconsistencyError, match="Constrained"):
-        read(msm.convert(molecule), model, atom_to_particle=np.arange(6))
+    order = np.arange(6)
+    table, report = read(
+        msm.convert(molecule), model, atom_to_particle=order, return_report=True
+    )
+    assert (
+        report["n_distance_constraints"] == report["n_constrained_harmonic_bonds"] == 4
+    )
+    assert report["n_harmonic_bonds"] == 5
+    assert report["n_constrained_harmonic_angles"] == 0
 
     expected = {
         (0, 2): 0.1092445809108,
@@ -658,7 +693,7 @@ def test_constrained_export_policy_changes_off_constraint_energies(methanol):
     del context
     points = np.array([poses[0], projected])
     energies, forces, _ = _measure(default, points)
-    full, full_forces, _ = _measure(retained, points)
+    full, full_forces = _compare(model, table, points, order, n_constraints=4)
     literal, _ = _methanol_reference(poses[0], charges)
     assert full[0] == pytest.approx(literal, rel=0, abs=1e-10)
 
@@ -675,3 +710,203 @@ def test_constrained_export_policy_changes_off_constraint_energies(methanol):
     np.testing.assert_allclose(full - energies, [missing, 0.0], rtol=0, atol=1e-10)
     assert np.max(np.abs(full_forces[0] - forces[0])) > 700
     np.testing.assert_allclose(full_forces[1], forces[1], rtol=0, atol=1e-6)
+
+
+@pytest.fixture
+def rigid_water(constrained_field):
+    molecule = toolkit.Molecule.from_smiles("O")
+    model = _assign(constrained_field, molecule, np.array([-0.834, 0.417, 0.417]))
+    return msm.convert(molecule), model
+
+
+@pytest.fixture
+def saved_water(rigid_water, tmp_path):
+    source, model = rigid_water
+    order = [1, 2, 0]
+    moved = msm.permute_atoms(source, order)
+    table, report = read(moved, model, atom_to_particle=order, return_report=True)
+    assert moved.molecular_mechanics.n_particles is None
+    return model, order, _transport(moved, table, tmp_path), report
+
+
+def test_rigid_water_keeps_distances_and_distinct_equilibria(saved_water):
+    _, order, saved, report = saved_water
+    assert report["n_distance_constraints"] == 3
+    assert report["n_constrained_harmonic_bonds"] == report["n_harmonic_bonds"] == 2
+    assert report["n_constrained_harmonic_angles"] == report["n_harmonic_angles"] == 1
+    assert report["n_bonds_checked"] == 2
+    np.testing.assert_array_equal(saved["atom_to_particle"], order)
+    distances = saved["distance_constraints"]
+    targets = dict(
+        zip(
+            map(tuple, distances["particle_indices"]),
+            msm.pyunitwizard.get_value(distances["distance"], to_unit="nm"),
+            strict=True,
+        )
+    )
+    oh, hh = 0.09572, 0.15139006545247014
+    assert targets == pytest.approx(
+        {(0, 1): oh, (0, 2): oh, (1, 2): hh}, rel=0, abs=1e-15
+    )
+    np.testing.assert_allclose(
+        msm.pyunitwizard.get_value(saved["harmonic_bonds"]["length"], to_unit="nm"),
+        [0.09711625418245] * 2,
+        rtol=0,
+        atol=1e-14,
+    )
+    np.testing.assert_allclose(
+        msm.pyunitwizard.get_value(saved["harmonic_angles"]["angle"], to_unit="degree"),
+        [108.6776125931],
+        rtol=0,
+        atol=1e-10,
+    )
+
+
+def _rigid_pose():
+    """Construct the exact target triangle independently of a constraint solver."""
+    oh, hh = 0.09572, 0.15139006545247014
+    theta = 2 * np.arcsin(hh / (2 * oh))
+    return np.array(
+        [[0, 0, 0], [oh, 0, 0], [oh * np.cos(theta), oh * np.sin(theta), 0]]
+    )
+
+
+def test_rigid_water_offset_even_on_the_constraint_surface(saved_water):
+    pytest.importorskip("openmm")
+    model, order, saved, _ = saved_water
+    poses = np.array([_rigid_pose(), [[0, 0, 0], [0.1, 0, 0], [-0.04, 0.091, 0]]])
+    energies, forces = _compare(model, saved, poses, order, n_constraints=3)
+    default = model.to_openmm_system(combine_nonbonded_forces=True)
+    baseline, default_forces, _ = _measure(default, poses)
+    np.testing.assert_array_equal(baseline, 0)
+    np.testing.assert_array_equal(default_forces, 0)
+
+    # Literal OFFXML constants in kcal/mol, angstroms and radians.
+    # There are two identical OH stretches. All three pairs are excluded.
+    for xyz, energy in zip(poses, energies, strict=True):
+        u, v = (xyz[1:] - xyz[0]) * 10
+        lengths = np.linalg.norm([u, v], axis=1)
+        angle = np.arctan2(np.linalg.norm(np.cross(u, v)), u @ v)
+        stretch = 1141.303841414 * np.sum((lengths - 0.9711625418245) ** 2)
+        bend = 208.3323698809 * (angle - np.deg2rad(108.6776125931)) ** 2
+        assert energy == pytest.approx(0.5 * 4.184 * (stretch + bend), rel=0, abs=1e-10)
+    assert energies[0] == pytest.approx(3.2258269938, rel=0, abs=1e-10)
+    # Cartesian gradients are large, yet translations and rotations do no work.
+    assert np.max(np.abs(forces[0])) > 800
+    np.testing.assert_allclose(forces[0].sum(axis=0), 0, atol=1e-10)
+    np.testing.assert_allclose(
+        np.cross(poses[0, order], forces[0]).sum(axis=0), 0, atol=1e-10
+    )
+
+
+def test_two_rigid_waters_have_the_same_interaction_energy_change(constrained_field):
+    pytest.importorskip("openmm")
+    molecule = toolkit.Molecule.from_smiles("O")
+    molecule.partial_charges = np.array([-0.834, 0.417, 0.417]) * unit.elementary_charge
+    topology = toolkit.Topology.from_molecules([molecule, molecule])
+    model = constrained_field.create_interchange(
+        topology, charge_from_molecules=[molecule]
+    )
+    order = [3, 0, 4, 1, 5, 2]
+    moved = msm.permute_atoms(msm.convert(topology), order)
+    table, report = read(moved, model, atom_to_particle=order, return_report=True)
+    assert report["n_constrained_harmonic_bonds"] == 4
+    assert report["n_constrained_harmonic_angles"] == 2
+    water = _rigid_pose()
+    poses = np.stack([np.vstack([water, water + [x, 0.06, 0.08]]) for x in (0.33, 0.5)])
+    energies, forces = _compare(model, table, poses, order, n_constraints=6)
+    default = model.to_openmm_system(combine_nonbonded_forces=True)
+    reference, raw, _ = _measure(default, poses)
+    assert np.ptp(reference) > 7
+    np.testing.assert_allclose(
+        energies - reference, 2 * 3.225826993813909, rtol=0, atol=1e-10
+    )
+    # The retained internal forces sum to zero separately on each water.
+    difference = forces[:, table["particle_to_atom"]] - raw
+    np.testing.assert_allclose(
+        difference.reshape(2, 2, 3, 3).sum(axis=2), 0, atol=1e-10
+    )
+
+
+def test_constraint_evidence_follows_live_assignments(rigid_water):
+    recorda = pytest.importorskip("recorda")
+    source, model = rigid_water
+    args = dict(atom_to_particle=np.arange(3), return_report=True)
+    (table, report), view = read(source, model, **args, return_recorda=True)
+    journal = recorda.inspect_operation(view.journal_path, view.operation_id)
+    op = next(op for op in journal.operations if op["id"] == view.operation_id)
+    assert op["outputs"]["particle_transfer"] == report
+    assert report["constraint_policy"] == "retain_all_assigned_terms"
+    constraints = model["Constraints"]
+    hh = next(k for k in constraints.key_map if k.atom_indices == (1, 2))
+    params = constraints.potentials[constraints.key_map[hh]].parameters
+    original = params["distance"]
+    params["distance"] = original.to("nanometer")
+    _, converted = read(source, model, **args)
+    assert (
+        converted["particle_parameters_sha256"] == report["particle_parameters_sha256"]
+    )
+    params["distance"] = 0.15 * unit.nanometer
+    _, changed = read(source, model, **args)
+    assert changed["particle_parameters_sha256"] != report["particle_parameters_sha256"]
+    assert changed["chemical_graph_sha256"] == report["chemical_graph_sha256"]
+    assert changed["n_constrained_harmonic_angles"] == 1
+    assert 0.15 not in msm.pyunitwizard.get_value(
+        table["distance_constraints"]["distance"], to_unit="nm"
+    )
+    del constraints.key_map[hh]
+    _, partial = read(source, model, **args)
+    assert (
+        partial["n_distance_constraints"]
+        == partial["n_constrained_harmonic_bonds"]
+        == 2
+    )
+    assert partial["n_constrained_harmonic_angles"] == 0
+    assert partial["n_harmonic_angles"] == 1
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        None,
+        0.15,
+        1 * unit.picosecond,
+        0 * unit.nanometer,
+        -1 * unit.angstrom,
+        np.nan * unit.angstrom,
+        [1.5] * unit.angstrom,
+    ],
+)
+def test_invalid_constraint_targets_are_rejected(rigid_water, invalid):
+    source, model = rigid_water
+    potential = next(iter(model["Constraints"].potentials.values()))
+    potential.parameters["distance"] = invalid
+    with pytest.raises(StructuralInconsistencyError) as exc:
+        read(source, model, atom_to_particle=np.arange(3))
+    assert exc.value.extra["openff_transfer"]["reason"] == "invalid_assignment"
+    assert source.molecular_mechanics.n_particles is None
+
+
+@pytest.fixture
+def impossible_triangle(rigid_water):
+    source, model = rigid_water
+    constraints = model["Constraints"]
+    key = next(k for k in constraints.key_map if k.atom_indices == (1, 2))
+    constraints.potentials[constraints.key_map[key]].parameters["distance"] = (
+        2 * unit.angstrom
+    )
+    return source, model
+
+
+def test_impossible_harmonic_triangle_is_rejected_before_engine_use(
+    impossible_triangle,
+):
+    with pytest.raises(StructuralInconsistencyError, match="triangle"):
+        read(*impossible_triangle, atom_to_particle=np.arange(3))
+
+
+@pytest.mark.parametrize("capture", [True, False])
+def test_recorda_identifies_invalid_constraints(impossible_triangle, tmp_path, capture):
+    _check_rejection(
+        *impossible_triangle, np.arange(3), "invalid_constraints", tmp_path, capture
+    )

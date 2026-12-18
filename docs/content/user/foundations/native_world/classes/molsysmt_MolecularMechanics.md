@@ -414,7 +414,12 @@ A constraint fixes a distance. A harmonic stretch contributes potential
 energy. Store both when the model declares both, independently of the
 chemical bond list. For example, a rigid TIP3P water has two O–H bonds
 in `ChemicalStates` and three distance constraints in `MolecularMechanics`.
-The H–H target fixes the angle. The {ref}`OpenMM bridge <Tutorial_OpenMM_particle_transfer>`
+The H–H target fixes the angle. The {ref}`Interchange example <Cookbook_OpenFF_constraints>`
+shows why the assigned angle can still contribute energy when all three
+distances are satisfied. The two O–H stretches and the H–O–H angle
+retain their own equilibrium values.
+
+The {ref}`OpenMM bridge <Tutorial_OpenMM_particle_transfer>`
 reads all three even when the general constraint setting is `"none"` and
 `rigid_water=True`. It also transfers weighted averages, out-of-plane
 sites and local coordinates. With a preparation map and an explicit

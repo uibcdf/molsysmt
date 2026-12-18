@@ -411,6 +411,74 @@ index = molsys.save_mechanical_parameters()
 See the {ref}`Interchange profile <Tutorial_OpenFF_particle_transfer>`
 for the supported potential and the limits of chemical verification.
 
+(Cookbook_OpenFF_constraints)=
+## Checking the energy of rigid water
+
+Why can two exports of the same rigid water give different energies?
+Use OpenFF Toolkit and Interchange with `openff-2.3.0.offxml` to inspect
+the assigned terms. Keep the molecule in its original atom order.
+
+```python
+import numpy as np
+import molsysmt as msm
+from openff.toolkit import ForceField, Molecule
+from openff.units import unit
+
+water = Molecule.from_smiles("O")
+assert [atom.symbol for atom in water.atoms] == ["O", "H", "H"]
+water.partial_charges = np.array([-0.834, 0.417, 0.417]) * unit.elementary_charge
+ff = ForceField("openff-2.3.0.offxml")
+model = ff.create_interchange(water.to_topology(), charge_from_molecules=[water])
+molsys = msm.convert(water)
+table, report = msm.third_party.openff.get_particle_parameters(
+    molsys, model, atom_to_particle=[0, 1, 2], return_report=True
+)
+assert report["n_bonds_checked"] == 2
+assert report["n_distance_constraints"] == 3
+assert report["n_constrained_harmonic_bonds"] == 2
+assert report["n_constrained_harmonic_angles"] == 1
+```
+
+The H–H constraint fixes the H–O–H angle. Calculate it from the target
+distances in nm, then compare it with the equilibrium angle in radians.
+Both O–H targets are equal in this model.
+
+```python
+value = msm.pyunitwizard.get_value
+constraints = table["distance_constraints"]
+targets = dict(zip(
+    map(tuple, constraints["particle_indices"]),
+    value(constraints["distance"], to_unit="nm"), strict=True,
+))
+oh = targets[0, 1]
+assert oh == targets[0, 2]
+theta = 2 * np.arcsin(targets[1, 2] / (2 * oh))
+bonds = table["harmonic_bonds"]
+angles = table["harmonic_angles"]
+r0 = value(bonds["length"], to_unit="nm")
+theta0 = value(angles["angle"], to_unit="radian")
+assert np.isclose(np.rad2deg(theta), 104.52)
+assert np.isclose(np.rad2deg(theta0[0]), 108.6776125931)
+```
+
+Use the harmonic convention $U = k(x-x_0)^2/2$ for each of the three
+terms. The result is in kJ/mol.
+
+```python
+kr = value(bonds["force_constant"], to_unit="kJ/mol/nm**2")
+kt = value(angles["force_constant"], to_unit="kJ/mol/radian**2")
+stretch = 0.5 * np.sum(kr * (oh - r0)**2)
+bend = 0.5 * np.sum(kt * (theta - theta0)**2)
+assert np.isclose(stretch + bend, 3.2258269938)
+```
+
+The two stretches contribute about 0.931 kJ/mol and the bend contributes
+2.295 kJ/mol. Omitting these terms subtracts a constant for this molecule
+while all three distances stay fixed. Away from the targets the difference
+can vary with the coordinates. See the
+{ref}`Interchange reader <Tutorial_OpenFF_particle_transfer>` for the export
+option that retains all assigned terms.
+
 (Cookbook_ParmEd_particle_transfer)=
 ## Checking AMBER assignments before saving
 

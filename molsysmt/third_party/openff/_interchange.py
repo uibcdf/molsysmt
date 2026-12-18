@@ -45,9 +45,9 @@ def _check_scope(model):
             or terms.expression != expression
         ):
             raise ValueError(f"Unsupported SMIRNOFF definition for {name}.")
-    if model.topology.constrained_atom_pairs or model["Constraints"].key_map:
+    if model.topology.constrained_atom_pairs:
         raise ValueError(
-            "Constrained Interchange potentials require a separate policy."
+            "Separate topology constraints are ambiguous. Supply only the assigned SMIRNOFF Constraints collection."
         )
 
     vdw, coulomb = model["vdW"], model["Electrostatics"]
@@ -149,6 +149,25 @@ def _charges(model):
     if mismatch.size:
         raise ChargeDisagreement(mismatch[0])
     return supplied
+
+
+def _distance_constraints(collection):
+    """Keep assigned targets in provider order, including nonbonded pairs."""
+    pairs, targets = [], []
+    for atoms, params in _entries(collection, {"distance"}):
+        value = params["distance"]
+        magnitude = getattr(value, "m", None)
+        if (
+            np.ma.isMaskedArray(magnitude)
+            or np.ndim(magnitude) != 0
+            or np.asarray(magnitude).dtype.kind not in "iuf"
+        ):
+            raise ValueError("Each constraint requires a scalar distance quantity.")
+        targets.append(value.m_as("nanometer"))
+        pairs.append(atoms)
+    if not pairs:
+        return {}
+    return dict(particle_indices=pairs, distance=puw.quantity(targets, "nm"))
 
 
 def _harmonic(collection, field, unit, stiffness_unit, paths):
@@ -297,7 +316,7 @@ def read_particle_block(model):
             _paths(topology, topology.angles),
         ),
         periodic_torsions=_torsions(model, graph),
-        distance_constraints={},
+        distance_constraints=_distance_constraints(model["Constraints"]),
         virtual_sites=[],
     )
     return _particle_parameters.normalize(table, topology.n_atoms, __name__)

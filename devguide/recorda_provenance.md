@@ -609,6 +609,14 @@ differ under permutation. They identify each input independently.
 `working_partial_charges` counts available native values and discrepancies
 above the reported absolute tolerance in elementary charge.
 
+`constraint_policy="retain_all_assigned_terms"` describes the transfer.
+Inspect `n_distance_constraints`, `n_constrained_harmonic_bonds` and
+`n_constrained_harmonic_angles`. The last two count retained rows with
+directly fixed geometry. The particle digest covers the distances in
+nm independently of the equilibrium parameters. A malformed assignment
+can produce `invalid_assignment`. A fully constrained harmonic angle with
+inconsistent triangle lengths produces `invalid_constraints`.
+
 The [reader](forms_and_conversions.md#reading-openff-interchange-collections)
 checks mapped chemistry. The caller establishes the identity of equivalent
 atoms. Keep the original model and map outside the journal. The operation
@@ -619,7 +627,7 @@ With output capture enabled a refusal records a bounded `rejection`.
 A conflict between a supplied potential charge and the effective
 Interchange value includes the zero-based provider atom index. The
 [journal tests](../tests/third_party/test_openff_interchange.py) reopen
-the read and the failed correspondence with both output policies.
+the successful read and check failed maps and triangles with both output policies.
 See the [mapped example](../docs/content/user/cookbook/delivering_coordinates.md#mapping-an-openff-potential).
 
 ### Reading AMBER parameters

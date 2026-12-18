@@ -2240,7 +2240,7 @@ table and leave saving to the caller. See the
 
 The supported potential has these limits.
 
-- Require an unboxed, unconstrained potential, explicit preset charges,
+- Require an unboxed potential, explicit preset charges,
   direct Coulomb interactions and Lorentz-Berthelot 12-6 mixing. Check
   each supplied charge in elementary charge units against the effective
   value reported at that atom, with relative tolerance 1e−14 and zero
@@ -2248,6 +2248,17 @@ The supported potential has these limits.
 - Use the shortest bond distance. Exclude pairs one and two bonds apart.
   Apply independent electrostatic and Lennard-Jones scales at three bonds.
   Leave ordinary pairs implicit, including pairs across molecules.
+- Follow the live `Constraints` assignments in collection order, including
+  targets for pairs outside the bond graph. Read each scalar length in nm.
+  Keep the [native pair checks](#distance-constraints-and-virtual-sites).
+  Reject separate Toolkit topology flags. They can lack distances and are
+  independent of the assigned SMIRNOFF collection.
+- Keep all assigned harmonic terms. A bond is directly constrained when
+  its pair has a target. An angle is directly constrained when all three
+  pairs have targets. The [geometry helper](../molsysmt/native/_particle_geometry.py)
+  counts those rows and checks strict triangle inequalities for such
+  angles. This local check does not certify global embeddability or the
+  independence of the constraints.
 - Verify bond, angle and proper quartet coverage against the topology.
   Keep every assigned Fourier row in provider order within each family.
   Preserve proper and improper labels. Use positive integer periodicity
@@ -2261,6 +2272,10 @@ The supported potential has these limits.
 
 The [receiving tests](../tests/third_party/test_openff_interchange.py)
 compare the native potential with the provider's separate OpenMM export.
+For the [constrained comparison](development_plan_0_24_0.md#transferring-smirnoff-distance-constraints)
+use `add_constrained_forces=True`. Removing fixed terms can change absolute
+energies even on the constraint surface. Constraint forces during dynamics
+are outside this comparison.
 Keep the [numerical scope and limits](development_plan_0_24_0.md#comparing-openff-interchange-potentials)
 with that comparison.
 
