@@ -5,6 +5,8 @@ form_info = ["", ""]
 piped_topological_attribute = "molsysmt.MolSys"
 piped_structural_attribute = None
 piped_any_attribute = None
+bonds_are_explicit = True
+bonds_can_be_computed = False
 
 # Form metadata and export initialization retain their established import order.
 # isort: off
@@ -20,6 +22,7 @@ from .merge import merge  # noqa: E402
 from .append_structures import append_structures  # noqa: E402
 from .get_topological_attributes import *  # noqa: E402, F403
 from .get_structural_attributes import *  # noqa: E402, F403
+from .get_mechanical_attributes import *  # noqa: E402, F403
 from .set import *  # noqa: E402, F403
 from .iterators import StructuresIterator, TopologyIterator  # noqa: E402
 # isort: on
@@ -31,10 +34,3 @@ _convert_to = {
     "openmm.Topology": "to_openmm_Topology",
     "molsysmt.Topology": "to_molsysmt_Topology",
 }
-
-
-piped_topological_attribute = "molsysmt.MolSys"
-piped_structural_attribute = None
-piped_any_attribute = None
-bonds_are_explicit = False
-bonds_can_be_computed = False

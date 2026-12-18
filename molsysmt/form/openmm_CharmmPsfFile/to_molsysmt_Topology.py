@@ -19,7 +19,7 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
     Returns
     -------
     molsysmt.Topology
-        Resulting object in molsysmt.Topology form.
+        Selected inventory without PSF partial charges, force-field labels or masses.
 
 
     .. versionadded:: 1.0.0
@@ -29,9 +29,13 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
         to_molsysmt_Topology as openmm_Topology_to_molsysmt_Topology,
     )
 
-    tmp_item = item.topology
-    tmp_item = openmm_Topology_to_molsysmt_Topology(
-        tmp_item, atom_indices=atom_indices, skip_digestion=True
-    )
+    from ._projection import record_read
 
-    return tmp_item
+    topology = openmm_Topology_to_molsysmt_Topology(
+        item.topology,
+        atom_indices=atom_indices,
+        get_missing_bonds=False,
+        skip_digestion=True,
+    )
+    record_read(item, "molsysmt.Topology", topology.n_atoms)
+    return topology

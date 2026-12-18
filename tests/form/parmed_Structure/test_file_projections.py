@@ -378,3 +378,49 @@ def test_missing_parmed_type_list_is_diagnosed_before_writing(source, tmp_path):
     out, report = msm.convert(source, to_form=path, return_report=True)
     assert _fields(report)["bond_mechanical_parameters"] == "molecular_mechanics"
     assert out.is_file()
+
+
+@pytest.mark.parametrize(
+    "field", ["atom_type", "partial_charge", "atom_ff_type", "bond_type"]
+)
+def test_psf_preflight_checks_only_the_retained_graph(source, field, tmp_path):
+    native = msm.convert(source)
+    if field == "atom_type":
+        native.topology.atoms.loc[3, field] = None
+    elif field == "bond_type":
+        native.chemical_states._get_chemical_state_bonds().loc[2, field] = "dative"
+    else:
+        values = getattr(native.molecular_mechanics, field).tolist()
+        values[3] = None
+        setattr(native.molecular_mechanics, field, values)
+    path = tmp_path / "atoms.psf"
+    report = msm.get_conversion_report(native, to_form=path)
+    assert [i.attribute for i in report.issues].count(field) == 1
+    with pytest.raises(msm.NotCompatibleConversionError):
+        msm.convert(native, to_form=path)
+    assert not path.exists()
+    result, report = msm.convert(
+        native, to_form=path, selection=[0, 1], return_report=True
+    )
+    reasons = [issue.reason for issue in report.issues if issue.attribute == field]
+    assert reasons == (
+        ["PSF rounds partial charges to six decimal places."]
+        if field == "partial_charge"
+        else []
+    )
+    restored = msm.convert(result)
+    assert msm.get(restored, n_atoms=True, n_bonds=True) == [2, 1]
+
+
+def test_psf_inventory_alone_cannot_supply_a_reference_graph(source, tmp_path):
+    inventory = msm.convert(msm.convert(source).topology)
+    path = tmp_path / "missing.psf"
+    before = msm.get_conversion_report(inventory, to_form=path)
+    assert {"chemical_state_index", "partial_charge", "atom_ff_type"} <= set(
+        _fields(before)
+    )
+    with pytest.raises(
+        msm.NotCompatibleConversionError, match="reference chemical state"
+    ):
+        msm.convert(inventory, to_form=path)
+    assert not path.exists()

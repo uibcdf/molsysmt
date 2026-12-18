@@ -54,6 +54,9 @@ def get_conversion_report(
     Notes
     -----
     Uses the same preflight as convert(strict=True) and convert(return_report=True).
+    A bare native or OpenMM topology reports a rejected PSF route
+    because working charges and force-field types are unavailable.
+    A PSF import into MolSys reports omitted source particle masses.
     Stored or explicitly supplied group-name declarations are topology metadata.
     Targets retaining only labels report their loss; native inventories, supported
     typed dictionaries and H5MSM retain the versioned declaration. Unknown source

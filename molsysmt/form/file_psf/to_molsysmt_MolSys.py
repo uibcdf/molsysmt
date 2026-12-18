@@ -16,7 +16,7 @@ def to_molsysmt_MolSys(
     skip_digestion=False,
 ):
     """
-    Converting from file:psf to molsysmt.MolSys.
+    Reading PSF assignments and explicit connectivity into native domains.
 
 
     Parameters
@@ -41,51 +41,24 @@ def to_molsysmt_MolSys(
     Returns
     -------
     molsysmt.MolSys
-        Resulting object in molsysmt.MolSys form.
+        Selected atoms with partial charges in elementary charge units,
+        force-field labels and explicit covalent bonds. Keep the source
+        PSF for particle masses and higher-order terms.
 
 
     .. versionadded:: 1.0.0
     """
 
-    import numpy as np
-    from openmm.app import CharmmPsfFile
+    from molsysmt.form.openmm_CharmmPsfFile._projection import read_native
 
-    from molsysmt._private.variables import is_all
-    from molsysmt.form.openmm_Topology._read_native import read_native
-    from molsysmt.native import MolecularMechanics, Structures
+    from .to_openmm_CharmmPsfFile import to_openmm_CharmmPsfFile
 
-    source = CharmmPsfFile(str(item))
-    output = read_native(
-        source.topology,
-        get_missing_bonds=False,
-        skip_digestion=True,
+    return read_native(
+        to_openmm_CharmmPsfFile(item, skip_digestion=True),
+        atom_indices,
+        structure_indices,
+        coordinates=coordinates,
+        structure_id=structure_id,
+        box=box,
+        time=time,
     )
-    output.molecular_mechanics = MolecularMechanics(
-        partial_charge=np.asarray(
-            [atom.charge for atom in source.atom_list], dtype=np.float64
-        ),
-        atom_ff_type=np.asarray(
-            [str(atom.attype) for atom in source.atom_list], dtype=object
-        ),
-    )
-    output.structures = Structures()
-    if any(value is not None for value in (coordinates, structure_id, box, time)):
-        output.structures.append(
-            coordinates=coordinates,
-            structure_id=structure_id,
-            box=box,
-            time=time,
-            skip_digestion=True,
-        )
-
-    if not is_all(atom_indices) or not is_all(structure_indices):
-        from molsysmt.form.molsysmt_MolSys.extract import extract
-
-        output = extract(
-            output,
-            atom_indices=atom_indices,
-            structure_indices=structure_indices,
-            skip_digestion=True,
-        )
-
-    return output

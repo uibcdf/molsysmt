@@ -29,7 +29,7 @@ def to_file_psf(item, atom_indices="all", output_filename=None, skip_digestion=F
     -----
     The structural ParmEd adapter validates the reference state, labels
     and bonds. Supply partial charges and force-field types for all
-    selected atoms. The writer uses element reference masses in daltons.
+    selected atoms. Each atom needs an element for its reference mass in daltons.
     Keep the parameter source separately for force-field calculations.
 
     .. versionadded:: 1.0.0
@@ -37,14 +37,20 @@ def to_file_psf(item, atom_indices="all", output_filename=None, skip_digestion=F
 
     import parmed as pmd
 
+    from molsysmt._private.smonitor import NotCompatibleConversionError
     from molsysmt._recorda import record_conversion_result
-    from molsysmt.form.parmed_Structure._from_native import (
-        export_native,
-        psf_inventory,
-    )
+    from molsysmt.form.file_psf._projection import inventory
+    from molsysmt.form.parmed_Structure._from_native import export_native
     from molsysmt.form.parmed_Structure.to_file_psf import to_file_psf as write_psf
 
-    selected, bonds = psf_inventory(item, atom_indices)
+    selected, bonds, issues = inventory(item, atom_indices)
+    if issues:
+        raise NotCompatibleConversionError(
+            "molsysmt.MolSys",
+            "file:psf",
+            {issue.attribute for issue in issues},
+            message=" ".join(issue.reason for issue in issues),
+        )
     structure = export_native(
         selected.topology, molecular_mechanics=selected.molecular_mechanics
     )

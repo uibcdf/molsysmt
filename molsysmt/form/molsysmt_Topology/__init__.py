@@ -41,7 +41,6 @@ _convert_to = {
     "string:pdb_text": "to_string_pdb_text",
     "file:h5msm": "to_file_h5msm",
     "file:pdb": "to_file_pdb",
-    "file:psf": "to_file_psf",
     "networkx.Graph": "to_networkx_Graph",
     "openmm.Topology": "to_openmm_Topology",
     "parmed.Structure": "to_parmed_Structure",

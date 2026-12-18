@@ -1,123 +1,105 @@
-"""Delivering CHARMM PSF per-atom force-field attributes."""
+"""Query the PSF atom list without constructing a chemical graph."""
 
 from molsysmt._private.argdigest import arg_digest
 
 
-def _get_native(item):
-    """Return the PSF normalized through the native mechanics seam."""
+def _parse(item):
+    from .to_openmm_CharmmPsfFile import to_openmm_CharmmPsfFile
 
-    from .to_molsysmt_MolSys import to_molsysmt_MolSys
-
-    return to_molsysmt_MolSys(item, skip_digestion=True)
+    return to_openmm_CharmmPsfFile(item, skip_digestion=True)
 
 
 @arg_digest(form="file:psf")
 def get_partial_charge_from_atom(item, indices="all", skip_digestion=False):
-    """
-    Getting partial charge from atom in form file:psf.
-
+    """Reading PSF partial charges in requested atom order.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : file:psf
+        Path to the PSF file.
+    indices : array-like of int or str, default='all'
+        Zero-based atom positions, including repeated positions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion for validated inputs.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    numpy.ndarray
+        Partial charges in elementary charge units in query order.
 
     .. versionadded:: 1.0.0
     """
-
-    from molsysmt.form.molsysmt_MolSys import get_partial_charge_from_atom
-
-    return get_partial_charge_from_atom(
-        _get_native(item), indices=indices, skip_digestion=True
+    from molsysmt.form.openmm_CharmmPsfFile.get_mechanical_attributes import (
+        get_partial_charge_from_atom as read,
     )
+
+    return read(_parse(item), indices=indices, skip_digestion=True)
 
 
 @arg_digest(form="file:psf")
 def get_partial_charge_from_system(item, skip_digestion=False):
-    """
-    Getting partial charge from system in form file:psf.
-
+    """Reading PSF partial charges for all atoms.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : file:psf
+        Path to the PSF file.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion for validated inputs.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    numpy.ndarray
+        Partial charges in elementary charge units in PSF atom order.
 
     .. versionadded:: 1.0.0
     """
-
     return get_partial_charge_from_atom(item, skip_digestion=True)
 
 
 @arg_digest(form="file:psf")
 def get_atom_ff_type_from_atom(item, indices="all", skip_digestion=False):
-    """
-    Getting atom ff type from atom in form file:psf.
-
+    """Reading PSF force-field types in requested atom order.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : file:psf
+        Path to the PSF file.
+    indices : array-like of int or str, default='all'
+        Zero-based atom positions, including repeated positions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion for validated inputs.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    numpy.ndarray
+        CHARMM type labels as strings, including numeric types in query order.
 
     .. versionadded:: 1.0.0
     """
-
-    from molsysmt.form.molsysmt_MolSys import get_atom_ff_type_from_atom
-
-    return get_atom_ff_type_from_atom(
-        _get_native(item), indices=indices, skip_digestion=True
+    from molsysmt.form.openmm_CharmmPsfFile.get_mechanical_attributes import (
+        get_atom_ff_type_from_atom as read,
     )
+
+    return read(_parse(item), indices=indices, skip_digestion=True)
 
 
 @arg_digest(form="file:psf")
 def get_atom_ff_type_from_system(item, skip_digestion=False):
-    """
-    Getting atom ff type from system in form file:psf.
-
+    """Reading PSF force-field types for all atoms.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : file:psf
+        Path to the PSF file.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion for validated inputs.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    numpy.ndarray
+        CHARMM type labels as strings, including numeric types in PSF atom order.
 
     .. versionadded:: 1.0.0
     """
-
     return get_atom_ff_type_from_atom(item, skip_digestion=True)

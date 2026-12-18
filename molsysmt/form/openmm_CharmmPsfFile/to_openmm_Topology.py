@@ -19,12 +19,16 @@ def to_openmm_Topology(item, atom_indices="all", skip_digestion=False):
     Returns
     -------
     openmm.Topology
-        Resulting object in openmm.Topology form.
+        Selected inventory without PSF partial charges, force-field labels or masses.
 
 
     .. versionadded:: 1.0.0
     """
 
-    tmp_item = item.topology
+    from molsysmt.form.openmm_Topology.extract import extract
 
-    return tmp_item
+    from ._projection import record_read
+
+    topology = extract(item.topology, atom_indices=atom_indices, skip_digestion=True)
+    record_read(item, "openmm.Topology", topology.getNumAtoms())
+    return topology

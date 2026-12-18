@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v32",
+  "profile": "resident-files-v33",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -193,16 +193,6 @@
         "string:amino_acids_1"
       ]
     },
-    "file:psf": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:psf",
-        "molsysmt.MolSys",
-        "molsysmt.Topology",
-        "openmm.CharmmPsfFile",
-        "openmm.Topology"
-      ]
-    },
     "file:smi": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -299,7 +289,6 @@
         "biopython.Seq",
         "biopython.SeqRecord",
         "file:molsys_yaml",
-        "file:psf",
         "molsysmt.ViewerJSON",
         "molsysviewer.MolSysView",
         "networkx.Graph",
@@ -338,7 +327,6 @@
     "molsysmt.Topology": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "file:psf",
         "file:topology_yaml",
         "molsysmt.ViewerJSON",
         "networkx.Graph",
@@ -401,14 +389,6 @@
         "openmm.CharmmCrdFile"
       ]
     },
-    "openmm.CharmmPsfFile": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "molsysmt.Topology",
-        "openmm.CharmmPsfFile",
-        "openmm.Topology"
-      ]
-    },
     "openmm.GromacsTopFile": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -427,7 +407,6 @@
     "openmm.Topology": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "file:psf",
         "networkx.Graph",
         "openmm.Context",
         "openmm.PDBFile",
@@ -452,7 +431,6 @@
     "parmed.Structure": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "file:psf",
         "parmed.GromacsTopologyFile"
       ]
     },
@@ -779,6 +757,26 @@
       "openmm.Topology"
     ],
     [
+      "file:psf",
+      "file:psf"
+    ],
+    [
+      "file:psf",
+      "molsysmt.MolSys"
+    ],
+    [
+      "file:psf",
+      "molsysmt.Topology"
+    ],
+    [
+      "file:psf",
+      "openmm.CharmmPsfFile"
+    ],
+    [
+      "file:psf",
+      "openmm.Topology"
+    ],
+    [
       "file:smi",
       "molsysmt.MolSys"
     ],
@@ -831,6 +829,10 @@
       "string:amino_acids_3"
     ],
     [
+      "molsysmt.MolSys",
+      "file:psf"
+    ],
+    [
       "openmm.AmberInpcrdFile",
       "molsysmt.Structures"
     ],
@@ -861,6 +863,18 @@
     [
       "openmm.CharmmPsfFile",
       "molsysmt.MolSys"
+    ],
+    [
+      "openmm.CharmmPsfFile",
+      "molsysmt.Topology"
+    ],
+    [
+      "openmm.CharmmPsfFile",
+      "openmm.CharmmPsfFile"
+    ],
+    [
+      "openmm.CharmmPsfFile",
+      "openmm.Topology"
     ],
     [
       "openmm.Context",
@@ -977,6 +991,10 @@
     [
       "parmed.Structure",
       "file:mol2"
+    ],
+    [
+      "parmed.Structure",
+      "file:psf"
     ],
     [
       "pdbfixer.PDBFixer",

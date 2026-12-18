@@ -27,6 +27,7 @@ from tests.form.file_pdb.test_openmm_exports import EDGES as pdb_path_edges
 from tests.form.file_prmtop.test_openmm_reader_selection import (
     EDGES as amber_reader_edges,
 )
+from tests.form.file_psf.test_contract import EDGES as psf_edges
 from tests.form.MDAnalysis_topology_PDBParser.test_pdbparser_conversion import (
     EDGES as parser_edges,
 )
@@ -62,6 +63,7 @@ SELECTED_ADAPTER_EDGES = (
     | parser_edges
     | mol2_edges
     | mol2_external_edges
+    | psf_edges
     | pdb_path_edges
     | openmm_runtime_edges
     | openmm_fixer_edges

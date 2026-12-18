@@ -33,6 +33,13 @@ def h5msm_input_form(source):
     return _MOLSYS
 
 
+def missing_psf_assignments(source, target):
+    """An inventory alone cannot supply the working columns of a typed PSF."""
+    if target == "file:psf" and source in {"molsysmt.Topology", "openmm.Topology"}:
+        return ("partial_charge", "atom_ff_type")
+    return ()
+
+
 def conversion_targets(source, target):
     """Return the ordered destinations for a single source, without running a leg."""
     from molsysmt.form import _dict_modules
@@ -43,6 +50,8 @@ def conversion_targets(source, target):
     routes = _dict_modules[source]._convert_to
     if target in routes:
         return (target,)
+    if missing_psf_assignments(source, target):
+        return ()
     if _MOLSYS in routes and target in _dict_modules[_MOLSYS]._convert_to:
         return (_MOLSYS, target)
     return ()

@@ -216,3 +216,76 @@ def record_projection(item, atom_indices, target, structure_indices="all"):
             "parmed_projection",
             **projection_facts(item, selected, target, structure_indices),
         )
+
+
+def file_issues(facts, target):
+    """Distinguish field omission, renumbering and finite decimal precision."""
+    from molsysmt.basic.conversion_report import ConversionIssue
+
+    for key, field, scope, reason in (
+        ("n_renumbered_atoms", "atom_id", "topology", "assigns new atom serials"),
+        ("n_renumbered_groups", "group_id", "topology", "renumbers groups"),
+        (
+            "n_changed_chain_labels",
+            "chain_id",
+            "topology",
+            "uses segment IDs in place of chain labels",
+        ),
+        (
+            "n_rounded_charges",
+            "partial_charge",
+            "molecular_mechanics",
+            "rounds partial charges to six decimal places",
+        ),
+        (
+            "n_rounded_masses",
+            "particle_mass",
+            "molecular_mechanics",
+            "rounds particle masses to four decimal places",
+        ),
+        (
+            "n_zero_masses",
+            "atom_type",
+            "topology",
+            "writes zero masses, preventing reliable element recovery from mass",
+        ),
+        (
+            "n_omitted_mol2_structures",
+            "coordinates",
+            "structures",
+            "writes only the first requested structure",
+        ),
+        ("omits_coordinates", "coordinates", "structures", "omits coordinates"),
+        ("omits_box", "box", "structures", "omits the periodic cell"),
+    ):
+        if facts[key]:
+            yield ConversionIssue(
+                attribute=field,
+                scope=scope,
+                kind="adapter_limitation",
+                reason=f"The {target} writer {reason}.",
+            )
+    if target == "file:pdb":
+        return
+    n = facts["n_assigned_charges"]
+    if n != facts["n_atoms"] and (n or target == "file:psf"):
+        yield ConversionIssue(
+            attribute="partial_charge",
+            scope="molecular_mechanics",
+            kind="adapter_limitation",
+            reason="The writer cannot supply missing partial charges.",
+        )
+    elif n and not facts["writes_charge_column"]:
+        yield ConversionIssue(
+            attribute="partial_charge",
+            scope="molecular_mechanics",
+            kind="adapter_limitation",
+            reason="ParmEd writes NO_CHARGES for an all-zero MOL2 column.",
+        )
+    if target == "file:psf" and facts["n_atom_ff_types"] != facts["n_atoms"]:
+        yield ConversionIssue(
+            attribute="atom_ff_type",
+            scope="molecular_mechanics",
+            kind="adapter_limitation",
+            reason="PSF requires an assigned atom type for each selected atom.",
+        )

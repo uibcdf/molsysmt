@@ -1141,6 +1141,10 @@ def convert(
       They write distinct atoms in source order. PDB keeps insertion
       codes and formal charges. MOL2 writes one structure. PSF needs
       assigned charges and force-field types and omits coordinates.
+      A bare native or OpenMM topology cannot write a PSF. Read either
+      a PSF file or an OpenMM CharmmPsfFile into MolSys to keep working
+      charges and types. Native PSF output uses the reference covalent
+      graph and element masses. Keep the original file for custom masses.
     - For a single source, a registered direct adapter takes priority over
       a fallback through MolSys. On that fallback, select on the source
       once. The final writer receives the selected native inventory and

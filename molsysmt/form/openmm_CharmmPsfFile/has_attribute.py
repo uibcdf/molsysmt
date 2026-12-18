@@ -31,9 +31,6 @@ def has_attribute(
 
     from . import attributes
 
-    output = attributes[attribute]
-
-    if not include_none:
-        pass
-
-    return output
+    if attribute == "box" and not include_none:
+        return molecular_system.box_vectors is not None
+    return bool(attributes.get(attribute, False))

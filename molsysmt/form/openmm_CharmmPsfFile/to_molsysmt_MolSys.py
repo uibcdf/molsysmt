@@ -3,7 +3,7 @@ from molsysmt._private.argdigest import arg_digest
 
 @arg_digest(form="openmm.CharmmPsfFile")
 def to_molsysmt_MolSys(item, atom_indices="all", skip_digestion=False):
-    """Converting declared inventory and chemistry to independent native domains.
+    """Reading explicit PSF connectivity, charges and force-field labels.
 
     Parameters
     ----------
@@ -17,10 +17,12 @@ def to_molsysmt_MolSys(item, atom_indices="all", skip_digestion=False):
     Returns
     -------
     molsysmt.MolSys
-        Native domains preserving available source chemistry without coordinates.
+        Selected atoms and covalent bonds with partial charges in elementary
+        charge units and force-field types. No coordinates, particle masses,
+        higher-order terms or chemical bond orders are supplied.
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.openmm_Topology._read_native import read_native
+    from ._projection import read_native
 
-    return read_native(item.topology, atom_indices=atom_indices, skip_digestion=True)
+    return read_native(item, atom_indices)

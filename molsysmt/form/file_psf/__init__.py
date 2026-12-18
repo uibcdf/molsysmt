@@ -39,3 +39,27 @@ _convert_to = {
     "openmm.CharmmPsfFile": "to_openmm_CharmmPsfFile",
     "openmm.Topology": "to_openmm_Topology",
 }
+
+
+def _snapshot_for_get(item, requested, *, expressions):
+    """Read a single PSF for all assignments and their selection context."""
+    fields = {"partial_charge", "atom_ff_type"}
+    if not fields.intersection(requested) or not all(
+        attributes.get(k) for k in requested
+    ):
+        return None
+    if not expressions and fields.issuperset(requested):
+        from ..openmm_CharmmPsfFile._projection import assignments
+        from .to_openmm_CharmmPsfFile import to_openmm_CharmmPsfFile
+
+        return assignments(
+            to_openmm_CharmmPsfFile(item, skip_digestion=True)
+        ), requested
+
+    from .to_molsysmt_MolSys import to_molsysmt_MolSys
+
+    return to_molsysmt_MolSys(item, skip_digestion=True), requested
+
+
+def _selection_from_snapshot(item, native):
+    return native

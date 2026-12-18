@@ -22,17 +22,20 @@ def to_openmm_Topology(item, atom_indices="all", skip_digestion=False):
     Returns
     -------
     openmm.Topology
-        Resulting object in openmm.Topology form.
+        Selected inventory without PSF partial charges, force-field labels or masses.
 
 
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.molsysmt_MolSys.to_openmm_Topology import (
-        to_openmm_Topology as native_to_openmm_Topology,
+    from molsysmt.form.openmm_CharmmPsfFile.to_openmm_Topology import (
+        to_openmm_Topology as project,
     )
 
-    from .to_molsysmt_MolSys import to_molsysmt_MolSys
+    from .to_openmm_CharmmPsfFile import to_openmm_CharmmPsfFile
 
-    molsys = to_molsysmt_MolSys(item, atom_indices=atom_indices, skip_digestion=True)
-    return native_to_openmm_Topology(molsys, skip_digestion=True)
+    return project(
+        to_openmm_CharmmPsfFile(item, skip_digestion=True),
+        atom_indices=atom_indices,
+        skip_digestion=True,
+    )
