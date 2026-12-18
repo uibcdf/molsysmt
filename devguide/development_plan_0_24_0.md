@@ -17,12 +17,14 @@ and the [per-atom unit check](#checking-interchange-charge-units). The
 [17 December handoff](#resume-on-17-december-2026) covers PSF, ParmEd
 and the native transport. The published source tag remains `0.24.0`.
 
-Start the next comparison from [SMIRNOFF distance constraints](#transferring-smirnoff-distance-constraints).
-For a model with virtual sites, establish where the provider places
-extra particles, which sites receive charge and which parent pairs
-are excluded. Compare against the existing [mapped virtual site checks](#transferring-mapped-virtual-sites)
-before relaxing the one-particle-per-atom restriction. Keep assignment
-on demand and storage optional. See the [consumer handoffs](#work-to-resume).
+Continue from [SMIRNOFF water sites](#transferring-smirnoff-water-sites)
+and [distance constraints](#transferring-smirnoff-distance-constraints).
+Next compare a small solute and two rigid waters in one nonperiodic
+Interchange. Identify the source of each charge, verify the order of
+particles, and separate solute 1–4 scaling from exclusions within each
+water. Compare energies and forces before accepting combined collections.
+Keep assignment on demand and storage optional. See the
+[consumer handoffs](#work-to-resume).
 
 ## Resume on 17 December 2026
 
@@ -549,6 +551,8 @@ validation or the deferred platform matrix.
    a declared map against a native state and records the transfer.
    The [constrained transfer](#transferring-smirnoff-distance-constraints)
    keeps the entire assigned potential, including fixed harmonic terms.
+   The [water dimer](#transferring-smirnoff-water-sites) checks the site
+   geometry, charge increments, exclusions and forces on the parents.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -1193,6 +1197,73 @@ nonbonded heavy-atom distance changed from 0.155 to 0.167 nm. This
 sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
+
+### Transferring SMIRNOFF water sites
+
+**Decision on 18 December 2026.** Extend the [mapped reader](#mapping-an-interchange-potential)
+to dedicated, nonperiodic rigid water potentials. Keep the same atom
+permutation and the existing [native site representation](#transferring-mapped-virtual-sites).
+The [water contract](forms_and_conversions.md#reading-openff-interchange-collections)
+defines the scope. The [exercise](../docs/content/user/cookbook/delivering_coordinates.md#finding-the-missing-charge-in-a-water-dimer)
+shows why the sum over atoms alone can be misleading.
+
+**Two-water control.** The [tests](../tests/third_party/openff/test_water_sites.py)
+permute the six atoms with `[3, 0, 4, 1, 5, 2]`. Interchange places the
+sites after the atoms. Each dimer has four chemical bonds, six distance
+targets and twelve degrees of freedom before removing overall motion.
+TIP4P-Ew, TIP4P-FB and OPC have eight particles and twelve excluded
+pairs. TIP5P has ten particles and twenty excluded pairs. The two
+orientations per water reverse the normal. No extra chemical bond
+or structure coordinate is required.
+
+Use the [same environment](#comparing-openff-interchange-potentials)
+and the following `openff-forcefields` 2026.11.0 inputs.
+
+```text
+09cf687cc60c0cdb34e01bfa9f24f8204ca9bb7915704f6b46a1255a506f4c8c  tip4p_ew-1.0.0.offxml
+a2d850bac2731a039e682bd97b374fbfa1377e203a2cf014e1f6d60a985876d2  tip4p_fb-1.0.1.offxml
+46bec4be05cb148e130ef3a78cca494da67d595e9abad6c671b8d73d2532c904  opc-1.0.2.offxml
+4b6dae09d6ecc5017b5507a347f537f6b85bdc923a9de0c3aeaab154972d694e  tip5p-1.0.0.offxml
+```
+
+**Numerical check.** Recover each saved potential through H5MSM and
+the typed dictionary. Put one water in the xy plane with the first
+O–H bond on the x axis. Rotate the second by mapping (x, y, z) to
+(z, x, y), then displace it by (0.31, 0.05, −0.08) or (0.42, 0, 0.02) nm.
+Compare the combined Interchange export and the native builder on
+OpenMM 8.6.1 Reference with no cutoff. In both poses the routes gave
+identical energies and Cartesian forces. Independently place the sites
+using the bisector and normal. Sum the intermolecular Coulomb terms
+and the O–O 12–6 term from the literal OFFXML constants. The largest
+absolute deviation was 2.07e−13 kJ/mol. Both position checks passed
+within 1e−14 nm.
+
+| Model | First energy (kJ/mol) | Second energy (kJ/mol) | Largest parent force component error against finite differences (kJ/(mol nm)) |
+| --- | ---: | ---: | ---: |
+| TIP4P-Ew | −1.36798937 | −2.80258988 | 1.21e−7 |
+| TIP4P-FB | −1.09619297 | −2.83118765 | 9.52e−8 |
+| OPC | −1.43878646 | −3.17291245 | 2.35e−7 |
+| TIP5P | 1.98812551 | −1.07702555 | 2.51e−8 |
+
+The central differences displace one parent coordinate by ±1e−6 nm
+and recompute all sites without projecting distances. They check the
+potential derivative and force redistribution. This leaves constraint
+forces during integration and periodic water outside the comparison.
+
+**Charge units.** In a fresh TIP4P-Ew assignment, converting the
+`charge_increments` quantity in place to coulombs before reading the
+effective charges made Interchange 0.5.5 report about 8.40e−20 elementary
+charges per H while retaining −1.04844 on the site. The same per-particle
+check as for [preset charges](#checking-interchange-charge-units) catches
+this case. See the [Recorda fields](recorda_provenance.md#reading-an-interchange-potential).
+
+**Reproduction.** Add `tests/third_party/openff` to the
+[distance constraint selection](#transferring-smirnoff-distance-constraints).
+All 830 selected tests passed in 140.98 s with nine warnings about unused
+stored OpenMM settings. The three OpenFF recipes and transport of the four
+water models also ran with OpenMM, SimTK and ParmEd imports blocked.
+The [#334](https://git.uibcdf.org/MolI/molsysmt/issues/334) platform
+matrix and installed-package checks remain deferred.
 
 ### Transferring SMIRNOFF distance constraints
 

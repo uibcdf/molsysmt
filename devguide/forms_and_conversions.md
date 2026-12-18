@@ -2238,9 +2238,12 @@ charge models can legitimately give different values. Return a detached
 table and leave saving to the caller. See the
 [Recorda contract](recorda_provenance.md#reading-an-interchange-potential).
 
-The supported potential has these limits.
+Both profiles require nonperiodic SMIRNOFF collections with the reviewed
+types, expressions, mixing and exclusion scales. Reject plugins and extra
+collections. Read all live distance assignments independently of any
+bonded terms. For the ordinary profile apply these rules.
 
-- Require an unboxed potential, explicit preset charges,
+- Require one particle per atom, explicit preset charges,
   direct Coulomb interactions and Lorentz-Berthelot 12-6 mixing. Check
   each supplied charge in elementary charge units against the effective
   value reported at that atom, with relative tolerance 1e−14 and zero
@@ -2265,10 +2268,38 @@ The supported potential has these limits.
   and divide the amplitude by the positive integral `idivf`. The
   collection supplies the improper assignments. The graph alone cannot
   establish whether an extra Fourier term or improper is missing.
-- Reject unknown collections, plugins, changed expressions, charge
-  increments, virtual sites and other unsupported physics. Masses come
-  from the topology. The block excludes positions, box, velocities,
-  execution controls and the original parameter assignment recipe.
+- Reject charge increments and virtual sites in this profile. Masses come
+  from the topology.
+
+The [rigid water reader](../molsysmt/third_party/openff/_water_sites.py)
+accepts only `Constraints`, `vdW`, `Electrostatics` and `VirtualSites`.
+Require neutral H₂O molecules with two single O–H bonds and three
+distances forming a nondegenerate triangle. The harmonic and torsion
+tables are empty.
+
+- Require one `DivalentLonePair` on the bisector (`once`) or two out of
+  plane (`all_permutations`) with reversed hydrogen order. Preserve the
+  global site indices after all atoms, in molecule and assignment order.
+  The caller maps only atoms. Extra particles have zero mass and an inverse
+  map entry of `-1`.
+- Use native `local_coordinates`. In O, H1, H2 order, put the origin at
+  O, direct x towards the hydrogen midpoint and form the normal with the
+  O-to-H1 vector. For signed distance `d` in nm and angle `theta` in
+  radians, store `(-d cos(theta), 0, d sin(theta))`. Swapping hydrogens
+  reverses the normal. Preserve that order through transport.
+- Require one library charge per atom. Add each site's increments in
+  orientation order. Assign their negative sum to the site. Compare
+  every atomic and site charge with the effective value using the same
+  tolerance as for preset charges. Check complete 12–6 coverage.
+- For the `parents` policy, connect each site to its oxygen in the
+  temporary exclusion graph. In this geometry every intramolecular
+  pair is at most two edges apart, including two sites on the same water.
+  Keep these edges out of chemical connectivity. Do not extrapolate
+  that shortcut to general molecules.
+
+Both profiles exclude positions, box, velocities, execution controls
+and the original assignment recipe. See the [water dimer measurements](development_plan_0_24_0.md#transferring-smirnoff-water-sites)
+for the numerical scope.
 
 The [receiving tests](../tests/third_party/test_openff_interchange.py)
 compare the native potential with the provider's separate OpenMM export.

@@ -58,10 +58,12 @@ def get_particle_parameters(
         Native inventory with complete connectivity and explicit hydrogen atoms.
         Coordinates are optional.
     interchange : openff.interchange.Interchange
-        Nonperiodic SMIRNOFF potential with preset molecular charges.
+        Nonperiodic SMIRNOFF potential with preset molecular charges or
+        a dedicated rigid water potential with library charges and sites.
     atom_to_particle : array-like of int
         Global zero-based Interchange atom index for each native atom in order.
         Supply a complete permutation, including when the order is identical.
+        Include only atoms. Virtual sites follow the atoms in particle order.
     chemical_state : int or str, default='reference'
         State index or 'reference' for the chemical comparison.
     return_report : bool, default=False
@@ -77,6 +79,7 @@ def get_particle_parameters(
     -------
     dict or tuple
         Detached particle_parameters in Interchange order with both atom maps.
+        The particle_to_atom entries for virtual sites are -1.
         Masses use Da, charges elementary charge, lengths nm, angles radians
         and energies kJ/mol. Both options give ((table, report), view).
 
@@ -94,7 +97,14 @@ def get_particle_parameters(
     It cannot establish the identity of interchangeable atoms. Working
     partial charges may differ from the assigned potential. Neither input
     is updated. This experimental reader requires a nonperiodic,
-    fixed-charge 12–6 model with one particle per atom.
+    fixed-charge 12–6 model.
+
+    The ordinary profile has one particle per atom. The rigid water
+    profile accepts pure water with three distances per molecule and
+    one or two DivalentLonePair sites. It preserves local coordinates
+    and checks the effective charges of parents and sites. Use the
+    atom_to_particle map to place atoms and recompute the sites before
+    measuring energy or forces. Solute mixtures are outside this profile.
 
     Assigned SMIRNOFF distance constraints and all harmonic terms are
     retained independently. A constrained distance can differ from the
@@ -125,6 +135,15 @@ def get_particle_parameters(
     [0, 1, 2, 3, 4, 5]
     >>> molsys.molecular_mechanics.n_particles is None
     True
+
+    A TIP4P-Ew water has three atoms and a fourth charge site.
+
+    >>> water = Molecule.from_smiles("O")
+    >>> model = ForceField("tip4p_ew-1.0.0.offxml").create_interchange(water.to_topology())
+    >>> table = msm.third_party.openff.get_particle_parameters(
+    ...     msm.convert(water), model, atom_to_particle=[0, 1, 2])
+    >>> table["particle_to_atom"].tolist()
+    [0, 1, 2, -1]
 
     .. admonition:: User guide
 
@@ -192,7 +211,9 @@ def get_particle_parameters(
     ) as cause:
         if isinstance(cause, ChargeDisagreement):
             stage = "charge_disagreement"
-            facts["interchange_atom_index"] = cause.atom_index
+            facts["interchange_particle_index"] = cause.index
+            if cause.kind == "atom":
+                facts["interchange_atom_index"] = cause.index
         error = StructuralInconsistencyError(reason=str(cause), caller=_CALLER)
         error.extra["openff_transfer"] = dict(reason=stage, **facts)
         raise error from cause
@@ -207,6 +228,10 @@ def get_particle_parameters(
         facts.update(
             method="read",
             constraint_policy="retain_all_assigned_terms",
+            charge_source="library_charges_and_site_increments"
+            if block["virtual_sites"]
+            else "preset_molecular_charges",
+            virtual_site_exclusion_policy="parents" if block["virtual_sites"] else None,
             **constrained,
             n_formal_charges_checked=count,
             n_bonds_checked=len(chemistry.bonds),
@@ -221,7 +246,7 @@ def get_particle_parameters(
             atom_map_sha256=map_sha256(
                 dict(
                     n_source_atoms=count,
-                    output_to_source_atom_indices=table["particle_to_atom"],
+                    output_to_source_atom_indices=table["particle_to_atom"][:count],
                 )
             ),
             chemical_graph_sha256=chemical_graph_digest(molecular_system, index),

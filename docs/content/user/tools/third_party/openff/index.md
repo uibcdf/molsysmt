@@ -11,6 +11,7 @@ Molecules and Topologies leave the particle table empty.
 
 Supply `atom_to_particle[i]` as the global, zero-based Interchange atom
 index corresponding to native atom `i`. Include every atom exactly once.
+Leave virtual sites out of this map, even when they carry charge.
 For a system derived from the **same ordered topology**, with no change
 in atom order, use
 
@@ -41,10 +42,11 @@ prevent transfer.
 
 ## Inspecting the result
 
-The arrays follow Interchange order. Use `table["particle_to_atom"]` to
-place native coordinates in that order. Interaction indices refer to
-particles. Masses use Da, charges elementary charge, lengths nm, angles
-radians and energies kJ/mol.
+The arrays and interaction indices follow Interchange particle order.
+Masses use Da, charges elementary charge, lengths nm, angles radians
+and energies kJ/mol. Place the atoms with `table["atom_to_particle"]`.
+For each extra site, `table["particle_to_atom"]` contains `-1`. Using
+that value as a NumPy index would silently copy the last atom.
 
 Check `report["working_partial_charges"]`. The reader compares available
 native values with mapped particle charges and counts absolute differences
@@ -52,14 +54,34 @@ above 1e−12 elementary charge. A difference can indicate a different charge
 model or a mistaken permutation. Zero comparisons mean no independent
 working charges were available. Neither input is edited.
 
-The supported model has one massive particle per atom, preset charges,
-direct Coulomb interactions, Lorentz–Berthelot 12–6 mixing, harmonic
-bonds and angles, and periodic proper and improper torsions. The reader
-excludes 1–2 and 1–3 pairs and applies the two reported 1–4 scales.
-It refuses periodic cells, virtual sites, charge increments,
-plugins and unsupported interaction expressions. The potential and the
-effective Interchange charge must agree at each atom. A neutral sum can
-hide a unit error after editing charge quantities in place.
+Both supported models use direct Coulomb interactions and
+Lorentz–Berthelot 12–6 mixing. The reader refuses periodic cells,
+plugins and unsupported interaction expressions. It checks the effective
+Interchange charge at every particle against the assigned parameters.
+A neutral sum can hide a unit error after editing charges in place.
+
+For ordinary molecules the reader accepts one massive particle per atom,
+preset charges, harmonic bonds and angles, and periodic proper and
+improper torsions. It excludes 1–2 and 1–3 pairs and applies the two
+reported 1–4 scales.
+
+## Reading water sites
+
+For pure rigid water, use a dedicated water force field with three
+distances per molecule, library charges and `DivalentLonePair` sites.
+The reader supports one site on the bisector or two sites on opposite
+sides of the molecular plane. The order of the two hydrogen parents
+determines the direction of the normal. Interchange appends the sites
+after all atoms. They have zero mass and a position defined relative to
+their parents.
+
+With `virtual_site_exclusion_policy="parents"`, all pairs inside each
+water are excluded, including the pair of sites in TIP5P. The reader
+adds each site's charge increments to its parents and assigns their
+negative sum to the site. Inspect `charge_source` and `n_virtual_sites`
+in the report. The {ref}`water site exercise <Cookbook_OpenFF_water_sites>`
+checks charge balance and exclusions. Solute mixtures, other site types
+and general charge increment models remain outside this scope.
 
 ## Reading distance constraints
 

@@ -479,6 +479,71 @@ can vary with the coordinates. See the
 {ref}`Interchange reader <Tutorial_OpenFF_particle_transfer>` for the export
 option that retains all assigned terms.
 
+(Cookbook_OpenFF_water_sites)=
+## Finding the missing charge in a water dimer
+
+If you sum the charges on the six atoms of two TIP4P-Ew waters, you
+get +2.09688 elementary charges. Where is the negative charge? Use
+OpenFF Toolkit, Interchange, the TIP4P-Ew force field and Recorda.
+Keep both waters in the same order for assignment and conversion.
+
+```python
+import numpy as np
+import molsysmt as msm
+from openff.toolkit import ForceField, Molecule, Topology
+
+water = Molecule.from_smiles("O")
+topology = Topology.from_molecules([water, water])
+model = ForceField("tip4p_ew-1.0.0.offxml").create_interchange(topology)
+molsys = msm.convert(topology)
+(table, report), view = msm.third_party.openff.get_particle_parameters(
+    molsys, model, atom_to_particle=np.arange(topology.n_atoms),
+    return_report=True, return_recorda=True,
+)
+assert msm.get(molsys, n_bonds=True) == 4
+assert report["n_distance_constraints"] == 6
+assert report["n_particles"] == 8
+assert report["n_virtual_sites"] == 2
+```
+
+Use the inverse map to **identify** extra particles. Each `-1` means
+the particle has no atom. Indexing a NumPy array with `-1` would take
+the last atom. The first water has particles 0, 1, 2 and 6. The second
+has particles 3, 4, 5 and 7.
+
+```python
+value = msm.pyunitwizard.get_value
+charge = value(table["charge"], to_unit="elementary_charge")
+extra = table["particle_to_atom"] == -1
+np.testing.assert_array_equal(np.flatnonzero(extra), [6, 7])
+np.testing.assert_allclose(charge[~extra].sum(), 2.09688)
+np.testing.assert_allclose(charge[extra], [-1.04844, -1.04844])
+np.testing.assert_array_equal(value(table["mass"], to_unit="Da")[extra], 0)
+for indices in ([0, 1, 2, 6], [3, 4, 5, 7]):
+    assert abs(charge[indices].sum()) < 1e-12
+```
+
+Each water excludes all six of its internal pairs. The two sites still
+interact with particles in the other molecule. Check the transfer in
+Recorda and verify that the working table remains empty.
+
+```python
+assert report["n_exceptions"] == 12
+assert report["virtual_site_exclusion_policy"] == "parents"
+assert report["charge_source"] == "library_charges_and_site_increments"
+operation = next(op for op in view.operations if op["id"] == view.operation_id)
+assert operation["outputs"]["particle_transfer"] == report
+assert molsys.molecular_mechanics.n_particles is None
+```
+
+When supplying one structure to OpenMM, allocate one position per
+particle. Write the native atom positions in nm to
+`positions_nm[table["atom_to_particle"]]`. Call `context.setPositions`
+and then `context.computeVirtualSites()` before inspecting positions
+or measuring energy. The {ref}`Interchange reader <Tutorial_OpenFF_particle_transfer>`
+also accepts `tip5p-1.0.0.offxml`. Its two sites per molecule give
+ten particles and twenty excluded pairs in this dimer.
+
 (Cookbook_ParmEd_particle_transfer)=
 ## Checking AMBER assignments before saving
 

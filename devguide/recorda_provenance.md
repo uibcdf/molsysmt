@@ -607,7 +607,18 @@ projected graph digests, the caller map digest, the particle digest,
 coverage counts, 1–4 scales and omitted fields. The graph digests can
 differ under permutation. They identify each input independently.
 `working_partial_charges` counts available native values and discrepancies
-above the reported absolute tolerance in elementary charge.
+above the reported absolute tolerance in elementary charge. This
+comparison covers mapped atoms only.
+
+`charge_source` distinguishes `preset_molecular_charges` from
+`library_charges_and_site_increments`. For the latter, check
+`virtual_site_exclusion_policy="parents"`, `n_virtual_sites`,
+`virtual_site_kind_counts`, `n_particles` and `n_exceptions`. The
+ordinary profile reports a null site policy. `atom_map_sha256` covers
+only the atom permutation. The same six atoms can give eight or ten
+particles. `particle_parameters_sha256` covers the full assignments,
+ordered parents and site geometry. The [water tests](../tests/third_party/openff/test_water_sites.py)
+check the two digests and reopen a TIP5P operation.
 
 `constraint_policy="retain_all_assigned_terms"` describes the transfer.
 Inspect `n_distance_constraints`, `n_constrained_harmonic_bonds` and
@@ -625,7 +636,9 @@ OpenMM build separately.
 
 With output capture enabled a refusal records a bounded `rejection`.
 A conflict between a supplied potential charge and the effective
-Interchange value includes the zero-based provider atom index. The
+Interchange value records `charge_disagreement` with the zero-based
+`interchange_particle_index`. Atomic discrepancies also include
+`interchange_atom_index`. The
 [journal tests](../tests/third_party/test_openff_interchange.py) reopen
 the successful read and check failed maps and triangles with both output policies.
 See the [mapped example](../docs/content/user/cookbook/delivering_coordinates.md#mapping-an-openff-potential).

@@ -250,7 +250,11 @@ For an assigned SMIRNOFF potential, the
 your atom map against a native chemical state. Several equivalent
 atoms can pass the same chemical checks. Keep the atom order used for
 assignment. The report compares working partial charges with the mapped
-particle charges. You decide whether to keep the detached table.
+particle charges. A {ref}`TIP4P-Ew dimer <Cookbook_OpenFF_water_sites>`
+has six atoms and eight particles. The two extra sites carry charge.
+Their construction rules belong to the particle table. The topology,
+chemical bonds and atom coordinates keep their original sizes. You
+decide whether to keep the detached table.
 
 If you already have a dry AMBER model, the
 {ref}`ParmEd reader <Tutorial_ParmEd_particle_transfer>` matches the

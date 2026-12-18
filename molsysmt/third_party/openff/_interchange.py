@@ -8,6 +8,8 @@ from molsysmt import pyunitwizard as puw
 from molsysmt.molecular_mechanics._pair_parameters import mix
 from molsysmt.native import _particle_parameters
 
+from ._potential import magnitude, parameters
+
 
 def _check_scope(model):
     from openff.interchange import Interchange, smirnoff
@@ -21,12 +23,7 @@ def _check_scope(model):
     if model.box is not None or model.topology.box_vectors is not None:
         raise ValueError("Only nonperiodic Interchange potentials are supported.")
 
-    fourier = "k*(1+cos(periodicity*theta-phase))"
     supported = {
-        "Bonds": (smirnoff.SMIRNOFFBondCollection, "k/2*(r-length)**2"),
-        "Angles": (smirnoff.SMIRNOFFAngleCollection, "k/2*(theta-angle)**2"),
-        "ProperTorsions": (smirnoff.SMIRNOFFProperTorsionCollection, fourier),
-        "ImproperTorsions": (smirnoff.SMIRNOFFImproperTorsionCollection, fourier),
         "Constraints": (smirnoff.SMIRNOFFConstraintCollection, ""),
         "vdW": (
             smirnoff.SMIRNOFFvdWCollection,
@@ -34,6 +31,16 @@ def _check_scope(model):
         ),
         "Electrostatics": (smirnoff.SMIRNOFFElectrostaticsCollection, "coul"),
     }
+    if "VirtualSites" in model.collections:
+        supported["VirtualSites"] = (smirnoff.SMIRNOFFVirtualSiteCollection, "")
+    else:
+        fourier = "k*(1+cos(periodicity*theta-phase))"
+        supported.update(
+            Bonds=(smirnoff.SMIRNOFFBondCollection, "k/2*(r-length)**2"),
+            Angles=(smirnoff.SMIRNOFFAngleCollection, "k/2*(theta-angle)**2"),
+            ProperTorsions=(smirnoff.SMIRNOFFProperTorsionCollection, fourier),
+            ImproperTorsions=(smirnoff.SMIRNOFFImproperTorsionCollection, fourier),
+        )
     if model.collections.keys() != supported.keys():
         raise ValueError("Require exactly the reviewed SMIRNOFF collections.")
     for name, (cls, expression) in supported.items():
@@ -51,11 +58,6 @@ def _check_scope(model):
         )
 
     vdw, coulomb = model["vdW"], model["Electrostatics"]
-    if any(
-        key.associated_handler != "molecules_with_preset_charges"
-        for key in coulomb.key_map.values()
-    ):
-        raise ValueError("Require explicit preset molecular charges.")
     if (
         vdw.mixing_rule != "lorentz-berthelot"
         or vdw.nonperiodic_method != "no-cutoff"
@@ -105,49 +107,82 @@ def _check_angular_units(model):
 def _entries(collection, fields):
     """Follow live assignments. Potential keys may be shared by many terms."""
     for key, assignment in collection.key_map.items():
-        potential = collection.potentials.get(assignment)
-        if potential is None or potential.parameters.keys() != fields:
-            raise ValueError(f"Missing or unsupported {collection.type} parameters.")
-        yield key.atom_indices, potential.parameters
+        yield key.atom_indices, parameters(collection, assignment, fields)
 
 
-def _atom_rows(model, name, fields):
-    rows = [None] * model.topology.n_atoms
-    for (index,), parameters in _entries(model[name], fields):
-        if not 0 <= index < len(rows) or rows[index] is not None:
-            raise ValueError(f"Ambiguous {name} atom index.")
-        rows[index] = parameters
+def _particle_index(key, n_atoms, sites):
+    if key in sites:
+        return sites[key]
+    if key.atom_indices is None or len(key.atom_indices) != 1:
+        raise ValueError("Unmapped virtual site or invalid particle key.")
+    index = key.atom_indices[0]
+    if not 0 <= index < n_atoms:
+        raise ValueError("Invalid Interchange atom index.")
+    return index
+
+
+def _particle_rows(model, name, sites):
+    """Align atomic potentials and any keyed site potentials on one axis."""
+    n_atoms = model.topology.n_atoms
+    rows = [None] * (n_atoms + len(sites))
+    collection = model[name]
+    for key, assignment in collection.key_map.items():
+        index = _particle_index(key, n_atoms, sites)
+        if name == "Electrostatics":
+            if index >= n_atoms:
+                fields, handler = {"charge_increments"}, "Electrostatics"
+            else:
+                fields = {"charge"}
+                handler = "LibraryCharges" if sites else "molecules_with_preset_charges"
+            if assignment.associated_handler != handler:
+                raise ValueError(f"Expected {handler} for particle {index}.")
+        else:
+            fields = {"sigma", "epsilon"}
+        if rows[index] is not None:
+            raise ValueError(f"Ambiguous {name} particle assignment.")
+        rows[index] = parameters(collection, assignment, fields)
     if None in rows:
-        raise ValueError(f"Incomplete {name} atom coverage.")
+        raise ValueError(f"Incomplete {name} particle coverage.")
     return rows
 
 
 class ChargeDisagreement(ValueError):
-    """The raw potential and effective charge disagree for a provider atom."""
+    """The raw potential and effective charge disagree for a provider particle."""
 
-    def __init__(self, atom_index):
-        self.atom_index = int(atom_index)
+    def __init__(self, index, n_atoms):
+        self.index = int(index)
+        self.kind = "atom" if index < n_atoms else "virtual site"
         super().__init__(
-            f"Interchange reports a different charge at atom {atom_index}. "
+            f"Interchange reports a different charge at {self.kind} {index}. "
             "Check the original units and supply charges in elementary_charge."
         )
 
 
-def _charges(model):
-    """Compare the supplied quantities with the charges used by the provider."""
-    rows = _atom_rows(model, "Electrostatics", {"charge"})
-    supplied = [row["charge"].m_as("elementary_charge") for row in rows]
-    effective = {
-        key.atom_indices: value.m_as("elementary_charge")
-        for key, value in model["Electrostatics"].charges.items()
-    }
-    if len(effective) != len(supplied):
+def _charges(model, sites):
+    """Reconstruct every charge in e and compare with the effective provider value."""
+    n_atoms = model.topology.n_atoms
+    rows = _particle_rows(model, "Electrostatics", sites)
+    supplied = np.zeros(len(rows))
+    for i in range(n_atoms):
+        supplied[i] = magnitude(rows[i]["charge"], "elementary_charge")
+    for key, i in sites.items():
+        increments = rows[i]["charge_increments"]
+        parents = key.orientation_atom_indices
+        values = magnitude(increments, "elementary_charge", (len(parents),))
+        supplied[list(parents)] += values
+        supplied[i] = -np.sum(values)
+    effective = model["Electrostatics"].charges
+    observed = np.full(len(rows), np.nan)
+    for key, value in effective.items():
+        observed[_particle_index(key, n_atoms, sites)] = magnitude(
+            value, "elementary_charge"
+        )
+    if len(effective) != len(rows) or not np.isfinite(observed).all():
         raise ValueError("Incomplete effective charge coverage.")
     # Interchange 0.5.5 can relabel a raw magnitude after an in-place unit edit.
-    observed = [effective.get((i,), np.nan) for i in range(len(rows))]
     mismatch = np.flatnonzero(~np.isclose(observed, supplied, rtol=1e-14, atol=0))
     if mismatch.size:
-        raise ChargeDisagreement(mismatch[0])
+        raise ChargeDisagreement(mismatch[0], n_atoms)
     return supplied
 
 
@@ -155,15 +190,7 @@ def _distance_constraints(collection):
     """Keep assigned targets in provider order, including nonbonded pairs."""
     pairs, targets = [], []
     for atoms, params in _entries(collection, {"distance"}):
-        value = params["distance"]
-        magnitude = getattr(value, "m", None)
-        if (
-            np.ma.isMaskedArray(magnitude)
-            or np.ndim(magnitude) != 0
-            or np.asarray(magnitude).dtype.kind not in "iuf"
-        ):
-            raise ValueError("Each constraint requires a scalar distance quantity.")
-        targets.append(value.m_as("nanometer"))
+        targets.append(magnitude(params["distance"], "nanometer"))
         pairs.append(atoms)
     if not pairs:
         return {}
@@ -269,38 +296,10 @@ def _exceptions(graph, particles, coulomb_scale, lj_scale):
     )
 
 
-@dep_digest("openff.interchange")
-def read_particle_block(model):
-    """Detach a canonical block on this topology's global atom axis without running an engine."""
-    _check_scope(model)
+def _bonded(model, edges, graph):
     _check_angular_units(model)
     topology = model.topology
-    edges = _paths(topology, ((b.atom1, b.atom2) for b in topology.bonds))
-    graph = nx.Graph()
-    graph.add_nodes_from(range(topology.n_atoms))
-    graph.add_edges_from(sorted(edges))
-    charges = _charges(model)
-    vdw = _atom_rows(model, "vdW", {"sigma", "epsilon"})
-    particles = np.array(
-        [
-            (
-                charge,
-                lj["sigma"].m_as("nanometer"),
-                lj["epsilon"].m_as("kilojoule / mole"),
-            )
-            for charge, lj in zip(charges, vdw, strict=True)
-        ]
-    )
-    table = dict(
-        atom_to_particle=np.arange(topology.n_atoms),
-        mass=puw.quantity([atom.mass.m_as("dalton") for atom in topology.atoms], "Da"),
-        charge=puw.quantity(particles[:, 0], "elementary_charge"),
-        sigma=puw.quantity(particles[:, 1], "nm"),
-        epsilon=puw.quantity(particles[:, 2], "kJ/mol"),
-        combining_rule="lorentz-berthelot",
-        exceptions=_exceptions(
-            graph, particles, model["Electrostatics"].scale_14, model["vdW"].scale_14
-        ),
+    return dict(
         harmonic_bonds=_harmonic(
             model["Bonds"],
             "length",
@@ -316,7 +315,59 @@ def read_particle_block(model):
             _paths(topology, topology.angles),
         ),
         periodic_torsions=_torsions(model, graph),
-        distance_constraints=_distance_constraints(model["Constraints"]),
-        virtual_sites=[],
+    )
+
+
+@dep_digest("openff.interchange")
+def read_particle_block(model):
+    """Detach a canonical block on this topology's global atom axis without running an engine."""
+    _check_scope(model)
+    topology = model.topology
+    edges = _paths(topology, ((b.atom1, b.atom2) for b in topology.bonds))
+    graph = nx.Graph()
+    graph.add_nodes_from(range(topology.n_atoms))
+    graph.add_edges_from(sorted(edges))
+    constraints = _distance_constraints(model["Constraints"])
+    if "VirtualSites" in model.collections:
+        from ._water_sites import read_water_sites
+
+        sites, geometry = read_water_sites(model, graph, constraints)
+        # Only the mechanical exclusion graph includes the oxygen-to-site links.
+        graph.add_edges_from(
+            (key.orientation_atom_indices[0], i) for key, i in sites.items()
+        )
+        bonded = dict(harmonic_bonds={}, harmonic_angles={}, periodic_torsions={})
+    else:
+        sites, geometry = {}, []
+        bonded = _bonded(model, edges, graph)
+
+    charges = _charges(model, sites)
+    vdw = _particle_rows(model, "vdW", sites)
+    particles = np.array(
+        [
+            (
+                charge,
+                magnitude(lj["sigma"], "nanometer"),
+                magnitude(lj["epsilon"], "kilojoule / mole"),
+            )
+            for charge, lj in zip(charges, vdw, strict=True)
+        ]
+    )
+    table = dict(
+        atom_to_particle=np.arange(topology.n_atoms),
+        mass=puw.quantity(
+            [atom.mass.m_as("dalton") for atom in topology.atoms] + [0.0] * len(sites),
+            "Da",
+        ),
+        charge=puw.quantity(particles[:, 0], "elementary_charge"),
+        sigma=puw.quantity(particles[:, 1], "nm"),
+        epsilon=puw.quantity(particles[:, 2], "kJ/mol"),
+        combining_rule="lorentz-berthelot",
+        exceptions=_exceptions(
+            graph, particles, model["Electrostatics"].scale_14, model["vdW"].scale_14
+        ),
+        **bonded,
+        distance_constraints=constraints,
+        virtual_sites=geometry,
     )
     return _particle_parameters.normalize(table, topology.n_atoms, __name__)
