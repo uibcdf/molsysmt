@@ -305,3 +305,46 @@ def test_saved_settings_without_working_rows_supply_the_axis(tmp_path):
     assert pd.isna(restored.get(partial_charge=True)).tolist() == [True, False, True]
     parent.molecular_mechanics = msm.convert(restored, to_form=NATIVE)
     assert parent.get_mechanical_parameters(0).atoms_ff is None
+
+
+def test_assignment_report_types_match_across_dictionary_and_h5msm(tmp_path):
+    source = MolecularMechanics(partial_charge=[0.0, -0.25, 0.25])
+    report = {
+        "indices": np.array([2**53 + 1, 2**53 + 3], dtype=np.uint64),
+        "labels": np.array(["π", "β"], dtype="U3"),
+        "literal": {"type": "array", "index": 0},
+        "settings": ("1 nm", np.float32(0.25)),
+    }
+    source.partial_charge_assignment = report
+    payload = _typed(source)
+    native = msm.convert(payload, to_form=NATIVE)
+    path = msm.convert(source, to_form=tmp_path / "metadata.h5msm")
+    reopened = msm.convert(path, to_form=NATIVE)
+    for item in (native, reopened):
+        actual = item.partial_charge_assignment
+        for field in ("indices", "labels"):
+            np.testing.assert_array_equal(actual[field], report[field], strict=True)
+            assert not np.shares_memory(actual[field], report[field])
+        assert actual["literal"] == report["literal"]
+        assert type(actual["settings"]) is tuple
+        assert type(actual["settings"][1]) is np.float32
+        assert actual["settings"] == report["settings"]
+
+
+@pytest.mark.parametrize(
+    "bad_value",
+    [np.array([object()]), np.array(["a\x00b"]), float("inf"), {1: "non-text key"}],
+)
+def test_assignment_report_refusals_match_across_transports(bad_value, tmp_path):
+    source = MolecularMechanics(partial_charge=[0.0])
+    payload = _typed(source)
+    source.atom_type_assignment = {"nested": [bad_value]}
+    payload.data["atom_type_assignment"] = {"nested": [bad_value]}
+    path = tmp_path / "refused.h5msm"
+    with pytest.raises(ValueError):
+        _typed(source)
+    with pytest.raises(ValueError):
+        msm.convert(payload, to_form=NATIVE)
+    with pytest.raises(ValueError):
+        msm.convert(source, to_form=path)
+    assert not path.exists()

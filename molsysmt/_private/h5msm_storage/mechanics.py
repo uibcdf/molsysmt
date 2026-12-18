@@ -3,6 +3,7 @@
 import h5py
 import numpy as np
 
+from molsysmt._private.declarative_metadata import prepare_tree
 from molsysmt._private.mechanics_parameters import SETTING_UNITS as _UNITS
 from molsysmt._private.mechanics_payload import (
     _atom_count,
@@ -11,7 +12,7 @@ from molsysmt._private.mechanics_payload import (
     encode_payload,
 )
 
-from .metadata import _prepare_tree, _read_tree, _write_tree
+from .metadata import _read_tree, _write_tree
 
 
 def _quantity_field(path):
@@ -30,7 +31,7 @@ def _prepare_mechanics(mechanics, n_atoms):
     )
     if version == 1:
         del payload["parameter_sets"]
-    return version, _prepare_tree(payload, quantity_field=_quantity_field)
+    return version, prepare_tree(payload, quantity_field=_quantity_field)
 
 
 def _validate_destination(root):

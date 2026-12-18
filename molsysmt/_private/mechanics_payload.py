@@ -298,6 +298,19 @@ def _snapshot(mechanics, n_atoms):
     return payload
 
 
+def validate_reports(payload):
+    """Restrict optional report data to the same declarative types as H5MSM."""
+    from molsysmt._private.declarative_metadata import prepare_tree
+
+    for snapshot in (
+        payload,
+        *(entry["parameters"] for entry in payload["parameter_sets"]),
+    ):
+        for field in sorted(_REPORTS):
+            if snapshot[field] is not None:
+                prepare_tree(snapshot[field])
+
+
 def contains_particles(payload):
     """Identify the particle extension in working or saved parameters."""
     return "particle_parameters" in payload or any(

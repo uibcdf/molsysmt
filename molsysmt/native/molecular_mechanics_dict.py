@@ -161,37 +161,24 @@ def _header(item):
     return None if data["n_atoms"] is None else _atom_count(data["n_atoms"])
 
 
-def _validate_reports(payload):
-    """Restrict optional report data to the same declarative types as H5MSM."""
-    from molsysmt._private.h5msm_storage.metadata import _prepare_tree
-
-    for snapshot in (
-        payload,
-        *(entry["parameters"] for entry in payload["parameter_sets"]),
-    ):
-        for field in ("partial_charge_assignment", "atom_type_assignment"):
-            if snapshot[field] is not None:
-                _prepare_tree(snapshot[field])
-
-
 def _encode_mechanics(mechanics):
-    from molsysmt._private.mechanics_payload import encode_payload
+    from molsysmt._private.mechanics_payload import encode_payload, validate_reports
 
     count = mechanics._atom_count()
     payload = encode_payload(mechanics, count)
-    _validate_reports(payload)
+    validate_reports(payload)
     return MolecularMechanicsDict(
         {"schema": _SCHEMA, "version": 1, "n_atoms": count, **deepcopy(payload)}
     )
 
 
 def _decode_mechanics(item):
-    from molsysmt._private.mechanics_payload import decode_payload
+    from molsysmt._private.mechanics_payload import decode_payload, validate_reports
 
     count = _header(item)
     payload = {key: value for key, value in item.data.items() if key not in _HEADER}
     restored = decode_payload(deepcopy(payload), count)
-    _validate_reports(payload)
+    validate_reports(payload)
     return restored
 
 

@@ -11,9 +11,9 @@ import pandas as pd
 import pytest
 
 import molsysmt as msm
+from molsysmt._private.declarative_metadata import prepare_tree
 from molsysmt._private.h5msm_storage.mechanics import read_mechanics, write_mechanics
 from molsysmt._private.h5msm_storage.metadata import (
-    _prepare_tree,
     _read_tree,
     _write_tree,
 )
@@ -411,7 +411,7 @@ def test_private_tree_preserves_array_and_literal_mapping_identity(tmp_path):
         "text": "H",
     }
     with h5py.File(tmp_path / "tree.h5", "w") as file:
-        _write_tree(file, "metadata", _prepare_tree(value))
+        _write_tree(file, "metadata", prepare_tree(value))
         restored = _read_tree(file["metadata"])
     assert type(restored["tuple"]) is tuple
     assert type(restored["tuple"][0]) is np.float32
@@ -513,7 +513,7 @@ def test_charge_column_units_are_an_explicit_fixed_unit_protocol(tmp_path, unit)
         payload = _read_tree(layer["snapshot"])
         payload["atoms_ff"]["columns"][0]["unit"] = unit
         del layer["snapshot"]
-        _write_tree(layer, "snapshot", _prepare_tree(payload))
+        _write_tree(layer, "snapshot", prepare_tree(payload))
     with h5py.File(path, "r") as file:
         with pytest.raises(ValueError, match="wrong unit"):
             read_mechanics(file, n_atoms=3)
