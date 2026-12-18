@@ -245,7 +245,7 @@ _OPENMM_CLASS_OPERATIONS = {
     "openmm_AmberInpcrdFile": _FILE_HOOKS,
     "openmm_AmberPrmtopFile": _FILE_HOOKS,
     "openmm_CharmmCrdFile": _FILE_HOOKS,
-    "openmm_CharmmPsfFile": _FILE_HOOKS,
+    "openmm_CharmmPsfFile": _FILE_HOOKS | {"get_mechanical_attributes"},
     "openmm_Context": _FILE_HOOKS,
     "openmm_GromacsGroFile": _FILE_HOOKS,
     "openmm_GromacsTopFile": _FILE_HOOKS,

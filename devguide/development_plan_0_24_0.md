@@ -11,6 +11,7 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 
 Continue on Forgejo `MolI/molsysmt` from `main` after the
 [16 December handoff](#resume-on-16-december-2026). Start with
+[PSF assignments and metadata](#checking-psf-assignments-and-metadata),
 [reopening ParmEd files](#reopening-parmed-files),
 [ParmEd structural projections](#checking-parmed-structural-projections),
 [intermediate conversion losses](#checking-intermediate-conversion-losses),
@@ -23,8 +24,8 @@ Continue on Forgejo `MolI/molsysmt` from `main` after the
 [work to resume](#work-to-resume) for
 [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
 Keep the direct OpenFF routes where they preserve additional information.
-Next, check the PSF routes declared for bare topologies and compare
-the available atom assignments with the actual getter results.
+Next, verify OpenFF Interchange in the active environment and compare
+one explicitly mapped molecule at two geometries against OpenMM.
 Keep the explicit mapped potential for energy and force calculations.
 Keep complete force-field parameter collections with Interchange and
 AMBER type definitions with the original parameter source.
@@ -524,9 +525,10 @@ validation or the deferred platform matrix.
    and RDKit projections. The [ParmEd inspection](#checking-parmed-structural-projections)
    identifies omitted force terms and guards automatic model construction.
    The [file checks](#reopening-parmed-files) now cover selected PDB,
-   MOL2 and PSF output. Audit the remaining PSF routes for bare topologies.
-   Verify Interchange availability before
-   designing any transfer of complete parameter collections.
+   MOL2 and PSF output. The [PSF checks](#checking-psf-assignments-and-metadata)
+   cover the working assignments and retire both bare topology writers.
+   Verify Interchange availability and the atom and particle correspondence
+   before designing any transfer of complete parameter collections.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -1172,6 +1174,133 @@ sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
 
+### Checking PSF assignments and metadata
+
+**Implemented on 17 December 2026.** The [PSF changes](https://git.uibcdf.org/MolI/molsysmt/src/commit/0b611cf7fbc211f1ed009451d82d8306b19c4d62)
+and [metadata changes](https://git.uibcdf.org/MolI/molsysmt/src/commit/5606e1142f301d4fc4d0a2c6567d528326b81e99)
+address two sources of divergence in [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
+
+**Reading assignments.** At `8a3fa334f`, importing the parsed OpenMM
+object through its topology discarded the PSF partial charges and
+force-field labels. The [reader](../molsysmt/form/openmm_CharmmPsfFile/_projection.py)
+now serves both the path and the parsed object. It reads the current
+assignments into MolecularMechanics and the explicit covalent graph into
+ChemicalStates. An empty graph stays empty. The [PSF controls](../tests/form/file_psf/test_contract.py)
+compare selected and repeated atoms, zero charges, H5MSM recovery and
+[Recorda output](recorda_provenance.md#reading-pdb-and-mol2-projections).
+A joint query for IDs, charges and labels at fixed indices parses the PSF
+once. The next call sees an edit to the file.
+
+**Writing and recovery.** A bare native or OpenMM topology lacks both
+working columns. The [writing contract](forms_and_conversions.md#writing-parmed-files)
+rejects those two routes before creating a file. The MolSys writer and
+preflight share the selected inventory. On reading into MolSys, preflight
+reports the loss of particle masses and strict mode rejects the conversion.
+Rebuilding the carbon test atom from MolSys changed 13.0034 Da to the
+ParmEd reference mass of 12.0107 Da. The [caffeine example](../docs/content/user/cookbook/delivering_coordinates.md#reopening-three-parmed-exports)
+also shows how OpenMM 8.6.1 normalizes type labels. Keep the source or
+copy the complete file for custom masses, original tokens and higher-order
+term lists. The report does not enumerate each spelling change or omitted
+interaction.
+
+**Metadata ownership.** The [typed dictionary](../molsysmt/native/molecular_mechanics_dict.py)
+uses the [mechanics payload](../molsysmt/_private/mechanics_payload.py)
+to check reports for working and saved parameters. H5MSM and the
+dictionary share a [declarative encoder](../molsysmt/_private/declarative_metadata.py).
+Only H5MSM creates and reads datasets. The [paired tests](../tests/form/molsysmt_MolecularMechanicsDict/test_versioned.py)
+check exact large integers, Unicode, NumPy types, independent arrays
+and rejected values. Comparing a working assignment and a two-set
+example against `0b611cf7f` gave byte-identical manifests and arrays.
+The schema and units are unchanged.
+
+**Local replay.** Use `MolI_dev@3.14` with OpenMM 8.6.1, ParmEd 4.3.1
+and the [LEaP setup](#checking-parmed-structural-projections).
+Verify the imported checkout, use one CPU thread and disable GPU access.
+Combine the [ParmEd file selection](#reopening-parmed-files) and the
+[mechanics regression](#repeating-the-mechanics-regression), listing
+`tests/basic/test_get_conversion_report.py` once. Append these paths
+to the same pytest-receptor invocation.
+
+```bash
+tests/basic/convert/one_to_one/test_convert_from_file_psf.py \
+tests/basic/convert/mult_to_one/test_convert_mult_to_molsysmt_MolSys.py::test_convert_file_psf_and_file_dcd_to_molsysmt_MolSys \
+tests/basic/get/test_tier1_attribute_pipes.py \
+tests/form/openmm_CharmmCrdFile/test_contract.py \
+tests/_private/test_conversion_fidelity_audit.py \
+devtools/tests/test_audit_conversion_execution.py \
+tests/form/openff_Molecule tests/form/openff_Topology \
+tests/form/rdkit_Mol/test_openff_bridge.py tests/test_openff_dependency_contract.py \
+tests/form/file_h5msm/test_{mechanics_presence,mechanics_layer}.py \
+tests/documentation/test_{native_topology_tutorial,native_form_references,openmm_form_references,file_form_references}.py
+```
+
+**Observed locally.** The [conversion inventory](conversion_execution.md#psf-execution)
+for `resident-files-v33` has 588 declared edges, 370 planned for
+execution and 218 pending. The PSF selection exercises ten additional
+routes directly and through the public API. The POPC membrane control
+covers 78,974 atoms, with five structures when paired with DCD.
+With product code at `5606e1142` and the accompanying spelling and
+documentation checks, 2,656 tests passed in 291.79 s. Four skipped
+because PyTraj was absent. Seven warnings covered dropped atom
+assignments (3), unused mechanical settings, legacy H5MSM, a pandas
+deprecation and an implausible PDB cell. All 42 docstring examples in
+the changed modules and the caffeine exercise passed separately.
+Only Markdown sources changed in the twelve notebooks.
+The [#334](https://git.uibcdf.org/MolI/molsysmt/issues/334) Linux
+matrix remains pending for this development batch. Keep it in the
+nightly backlog until a complete run passes. Installed-package and
+release qualification remain deferred.
+
+**Preparing the OpenFF comparison.** OpenFF Toolkit 0.19.1 and Units
+0.4.0 loaded `openff_unconstrained-2.3.0.offxml`. Mapped methanol
+gives the order H, H, C, H, O, H. Use the following two poses
+in nm and synthetic partial charges in elementary charge units. The
+unequal methyl hydrogen charges help detect permutations. They have
+no chemical interpretation.
+
+```python
+import numpy as np
+from openff.toolkit import ForceField, Molecule
+from openff.units import unit
+
+import molsysmt as msm
+
+methyl_hydrogens = "([H:6])([H:1])[H:4]"
+mol = Molecule.from_mapped_smiles("[H:2][O:5][C:3]" + methyl_hydrogens)
+q = np.array([0.06, 0.40, 0.05, 0.05, -0.63, 0.07])
+first = np.array([
+    [-0.036, 0.103, 0.0], [0.175, 0.090, 0.0], [0.0, 0.0, 0.0],
+    [-0.036, -0.0515, 0.089], [0.143, 0.0, 0.0], [-0.036, -0.0515, -0.089],
+])
+second = first.copy()
+second[1] = [0.175, 0.0, 0.090]
+mol.partial_charges = q * unit.elementary_charge
+for pose in (first, second):
+    mol.add_conformer(pose * unit.nanometer)
+
+ff = ForceField("openff_unconstrained-2.3.0.offxml")
+labels, = ff.label_molecules(mol.to_topology())
+native = msm.convert(mol, to_form="molsysmt.MolSys")
+values = msm.pyunitwizard.get_value(native.structures.coordinates, to_unit="nm")
+np.testing.assert_allclose(values, [first, second], rtol=0, atol=1e-14)
+np.testing.assert_array_equal(native.molecular_mechanics.partial_charge, q)
+assert native.molecular_mechanics.n_particles is None
+edges = {tuple(sorted(pair)) for pair in msm.get(native, bonded_atom_pairs=True)}
+assert edges == set(labels["Bonds"]) == {(0, 2), (1, 4), (2, 3), (2, 4), (2, 5)}
+```
+
+The Toolkit matched five bonds, seven
+angles, three proper torsions and six van der Waals sites. Conversion
+to MolSys retained the five edges, all six charges and both poses
+within 1e−14 nm. No particle table was created.
+
+**Next check.** Calling `ForceField.create_openmm_system` with
+`charge_from_molecules=[mol]` stopped at the missing `openff.interchange`
+import. Verify Interchange in the active environment. Compare particle
+mapping, potential energies and forces against the OpenMM system exported
+by Interchange. Keep provider-specific collections in the adapter and
+record the actual source, scope and omissions. See the [open handoffs](#work-to-resume).
+
 ### Reopening ParmEd files
 
 **Implemented at [`593b6773a`](https://git.uibcdf.org/MolI/molsysmt/src/commit/593b6773ae2b7a8d31add5c498170f70376da226) and checked locally on 17 December 2026.**
@@ -1234,13 +1363,9 @@ reopened, the Recorda operation was recovered and the targeted Sphinx
 references resolved. Code and outputs in all six edited notebooks
 remained unchanged. No installed-package or release qualification ran.
 
-**Next check.** Compare declared PSF routes against working inputs,
-especially bare native and OpenMM topologies without atomic charges,
-types or mass provenance. Test the assignments returned by bulk and
-individual getters. Decide whether those routes have sufficient
-scientific input before retaining or changing their registration.
-Separate this from a future complete force-field interchange contract
-and the independent [open handoffs](#work-to-resume).
+**Follow-up.** The [PSF checks](#checking-psf-assignments-and-metadata)
+compare the two readers and their getters. Full parameter transfer and
+the [consumer handoffs](#work-to-resume) remain separate tasks.
 
 ### Checking ParmEd structural projections
 

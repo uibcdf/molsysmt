@@ -887,6 +887,22 @@ with TemporaryDirectory() as directory:
             )
         assert (read.structures.coordinates is None) == (ext == "psf")
         print(ext, [issue.attribute for issue in report.issues])
+        if ext == "psf":
+            parsed = msm.convert(out, to_form="openmm.CharmmPsfFile")
+            types, values = msm.get(
+                parsed, element="atom", selection=[1, 0, 1],
+                atom_ff_type=True, partial_charge=True,
+            )
+            np.testing.assert_allclose(values, [-0.4126, 0.0684, -0.4126])
+            assert source.atoms[1].type == "N.pl3"
+            assert path.read_text().split("!NATOM")[1].splitlines()[2].split()[5] == "N.pl3"
+            assert types.tolist() == ["N.PL3", "C.3", "N.PL3"]
+            native, journal = msm.convert(parsed, return_recorda=True)
+            facts = journal.operations[0]["outputs"]["conversion_path"][0]["psf_read"]
+            assert facts["assignments_retained"]
+            assert not facts["particle_masses_retained"]
+            before = msm.get_conversion_report(native.topology, to_form="file:psf")
+            assert before.outcome == "rejected"
 ```
 
 PDB stores formal charge separately from any working partial charge.
@@ -894,6 +910,14 @@ Here the PDB has no partial charges. The MOL2 and PSF files store the
 selected charges in units of the elementary charge, to six decimal
 places. Read the type labels from `topology.atoms.atom_type` for MOL2
 and `molecular_mechanics.atom_ff_type` for PSF. PSF has no coordinates.
+
+Compare the repeated nitrogen in the query with the single nitrogen
+in the file. ParmEd writes `N.pl3`. OpenMM uppercases PSF atom
+records when reading them, so both the path and the parsed object
+return `N.PL3`. Check the file itself for the original spelling.
+Neither topology alone can write the charges and types back. If you need
+the original masses, keep the source PSF or make a whole-file copy.
+Rewriting a PSF from MolSys uses element reference masses.
 
 Try selecting only atoms with explicitly assigned zero charge. ParmEd
 writes a MOL2 header with `NO_CHARGES`, so a subsequent read has no

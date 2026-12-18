@@ -51,6 +51,12 @@ replace different chain labels with a common segment or substitute
 atom names for missing force-field types. Verify group boundaries and
 type assignments against the original inventory.
 
+Earlier conversions from an OpenMM CharmmPsfFile to MolSys could
+omit partial charges and force-field types. Compare the stored columns
+with the source and reimport affected systems. The [PSF checks](development_plan_0_24_0.md#checking-psf-assignments-and-metadata)
+cover both readers. Preserve the original PSF for custom particle
+masses, exact type spelling and higher-order interaction lists.
+
 The [offline prediction reader](development_plan_0_24_0.md#full-chain-structure-prediction-proposal)
 for [Forgejo #755](https://git.uibcdf.org/MolI/molsysmt/issues/755) has
 synthetic transport controls. A complete original Boltz-2 monomer output

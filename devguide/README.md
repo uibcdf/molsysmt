@@ -35,7 +35,8 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-Start with [reopening ParmEd files](development_plan_0_24_0.md#reopening-parmed-files),
+Start with [PSF assignments and metadata](development_plan_0_24_0.md#checking-psf-assignments-and-metadata),
+[reopening ParmEd files](development_plan_0_24_0.md#reopening-parmed-files),
 [ParmEd structural projections](development_plan_0_24_0.md#checking-parmed-structural-projections),
 [intermediate conversion losses](development_plan_0_24_0.md#checking-intermediate-conversion-losses),
 [the OpenFF route comparison](development_plan_0_24_0.md#comparing-openff-export-routes),

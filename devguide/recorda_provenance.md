@@ -237,6 +237,17 @@ edge count and omission of coordinates and bond orders. The embedded
 ParmEd inventory then describes the selected graph supplied to the
 writer. No journal replaces the original force field.
 
+For a PSF file or an OpenMM CharmmPsfFile, inspect `psf_read` on the
+leg to MolSys or either topology. Compare `n_source_atoms` with
+`n_selected_atoms`. The source bond count precedes selection.
+`assignments_retained` refers to type labels and partial charges.
+`bonds_retained` describes the endpoint graph on the retained atoms.
+Neither implies a complete particle table. Check
+`particle_masses_retained` before assuming a custom mass survived.
+A whole PSF file copy has no projection leg. The
+[journal control](../tests/form/file_psf/test_contract.py) reopens
+the operation for both parsed and file inputs.
+
 For a conversion **from** MOL2 to PDB, MDTraj or OpenMM with output capture,
 inspect the final entry of `outputs["conversion_path"]`. Compare
 `parmed_inventory.source_atom_indices` with the original atom positions.

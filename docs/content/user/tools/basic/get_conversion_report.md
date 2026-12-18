@@ -34,7 +34,10 @@ The source may be any supported form or a composition of forms.
 Each immutable {class}`molsysmt.basic.ConversionReport` includes `from_form`,
 `to_form`, `outcome`, `issues`, `audited_scopes` and `is_exhaustive`.
 Use `is_lossy` to check whether any losses were detected. Issue records identify
-the attribute, kind, scope and reason. `to_dict()` gives a serializable report.
+the attribute, kind, scope and reason. Check `outcome` separately for
+`rejected`. For example, a native or OpenMM topology alone lacks
+the partial charges and force-field types needed for PSF output.
+The report lists both fields with kind `missing_input`. No file is written.
 
 An `equivalent` or `exact` outcome without exhaustive coverage does not prove
 that every source detail survives. The report also does not prove that an
@@ -75,6 +78,11 @@ PSF segment labels. A PSF has no coordinates. A default MOL2 export
 keeps just the first structure and omits an all-zero charge column.
 The audit is partial. A writer can still reject invalid field widths,
 a missing assignment or a group collision.
+
+On reading a PSF into MolSys, `particle_mass` identifies a different
+loss. The reader keeps charges and type labels but omits the PSF mass
+column. A later PSF export from MolSys uses element reference masses.
+Keep the original file if you need the supplied masses.
 
 ## Selecting a chemical state for OpenMM
 

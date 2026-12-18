@@ -266,8 +266,13 @@ partial charges. Recreating the same potential also requires the
 particle masses, nonbonded coefficients, pair exceptions and bonded
 terms. In the {ref}`file comparison <Cookbook_ParmEd_files>`,
 PDB retains formal charges, while PSF requires working partial charges
-and force-field types. An all-zero MOL2 export can lose the charge
-column. These files omit force constants. Keep the mapped table for this purpose. The {ref}`return experiment <Cookbook_ParmEd_projection>` shows how to check each step.
+and force-field types. Reading a PSF file or an
+{ref}`OpenMM CharmmPsfFile <Tutorial_Form_openmm_CharmmPsfFile>`
+into MolSys places both columns in MolecularMechanics. The topology
+alone cannot supply them. The working columns carry no particle
+masses. Save the original PSF if masses changed during preparation.
+An all-zero MOL2 export can lose the charge column. These files omit
+force constants. Keep the mapped table for this purpose. The {ref}`return experiment <Cookbook_ParmEd_projection>` shows how to check each step.
 
 Adding terminal atoms or reconstructing missing atoms with the native
 tools changes the inventory. Working atom parameters, their reports,

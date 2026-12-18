@@ -13,15 +13,19 @@ installed optional providers must not silently change the declared inventory.
 # Check the plan against the graph; does not execute converters
 python devtools/scripts/audit_conversion_execution.py --json
 
-# Execute all profiled edges, including direct and public routes
+# Run the original six execution modules. Other fixtures are listed below.
 python -m pytest tests/conversion_truth/test_declared_native_edges.py tests/conversion_truth/test_declared_h5msm_edges.py tests/conversion_truth/test_declared_pdb_edges.py tests/conversion_truth/test_declared_docking_edges.py tests/conversion_truth/test_declared_gro_edges.py tests/conversion_truth/test_declared_trajectory_edges.py --receptor=llm -n 12
+
+# Run the PSF fixtures and check the graph partition
+python -m pytest tests/form/file_psf tests/conversion_truth/test_declared_native_edges.py --receptor=llm
 
 # Exercise the inventory's adversarial controls
 python -m pytest devtools/tests/test_audit_conversion_execution.py --receptor=llm
 ```
 
-`devtools/data/conversion_execution_baseline.json` defines the
-`resident-files-v11` profile: thirteen native containers/dictionary forms, four
+`devtools/data/conversion_execution_baseline.json` defines the live
+profile. The earlier `resident-files-v11` covered thirteen native
+containers and dictionary forms, four
 resident MDTraj/OpenMM forms, H5MSM disk/handler forms, PDB file/text/handler
 forms, SDF/PDBQT file/text forms, `molsysmt.PDBQTFileHandler` and
 `MDAnalysis.Universe`, `MDAnalysis.AtomGroup`, `MDAnalysis.Topology` and
@@ -42,6 +46,18 @@ calls public `convert` with a separately prepared source. Both must return the
 declared target form. No runtime exceptions are converted into skips or accepted
 failures. Two adversarial controls prove that a broken callable or wrong output
 form fails this check. Existing fidelity suites add their separate assertions.
+
+## PSF execution
+
+Profile `resident-files-v33` adds ten
+[direct and public checks](../tests/form/file_psf/test_contract.py).
+They cover five routes from a PSF file, three from the OpenMM reader
+and two writers using a typed MolSys or ParmEd Structure. The
+[resident module](../tests/conversion_truth/test_declared_native_edges.py)
+already exercises the parsed reader to MolSys. The two retired writers
+from bare topologies have no working charge or type columns. The
+[preflight](forms_and_conversions.md#writing-parmed-files) identifies
+both missing inputs. Use the current JSON inventory for graph counts.
 
 ## H5MSM schema and resource boundaries
 

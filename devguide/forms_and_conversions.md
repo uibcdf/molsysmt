@@ -1205,12 +1205,26 @@ chemical contracts:
   On read, the periodic cell has an explicit structure axis. Coordinate
   projections preserve repeated positions, inventories use file order.
 
-- PSF uses OpenMM as its parser and preserves source string IDs, chemical atom
-  types inferred by the parser, CHARMM force-field atom types, partial charges,
-  hierarchy, and complete explicit covalent connectivity. Ordinary PSF
-  connectivity does not encode chemical bond order, so no order is invented.
-  PSF itself has no structures; coordinates supplied separately are composition
-  input rather than attributes read from the file.
+- A PSF path and a parsed OpenMM CharmmPsfFile use the same
+  [reader](../molsysmt/form/openmm_CharmmPsfFile/_projection.py).
+  Preserve the parser's string IDs, elements, hierarchy and explicit
+  covalent connectivity, including an empty edge list. Do not infer
+  missing bonds or assign chemical orders. Read current partial charges
+  in elementary charge units and type labels from the parsed atom list.
+  Store these working assignments in MolecularMechanics. OpenMM 8.6.1
+  uppercases PSF atom records and parses integer types as numbers.
+  The returned labels reflect the parser, including `N.PL3` for `N.pl3`
+  and `7` for `007`. A whole-file copy preserves the exact tokens.
+  Coordinates supplied separately are composition input. Preserve
+  the original PSF for particle masses and higher-order term lists.
+- For [PSF queries](../tests/form/file_psf/test_contract.py), keep repeated
+  atom positions in query order. Read a file once for a joint assignment
+  query and release that snapshot at the end of the call. A native
+  conversion keeps each retained atom once in inventory order. A
+  projection to either topology omits both working assignments. Only
+  OpenMM Topology also carries the retained edges. See the
+  [writing contract](#writing-parmed-files) and
+  [Recorda fields](recorda_provenance.md#reading-pdb-and-mol2-projections).
 
 These contracts do not imply arbitrary property-block preservation or a
 multi-record SDF/MOL2 model. Those require a separate post-1.0 schema decision.
@@ -1938,6 +1952,14 @@ settings does not traverse saved snapshots. Raw changes to `data` bypass
 the checks applied by `set`. Use the parent to establish compatibility
 with its current chemistry.
 
+Use the [shared mechanics payload](../molsysmt/_private/mechanics_payload.py)
+for working and saved reports. The [metadata encoder](../molsysmt/_private/declarative_metadata.py)
+checks declarative values without an HDF5 dependency. It prepares a
+JSON manifest and separate arrays. The [H5MSM layer](../molsysmt/_private/h5msm_storage/metadata.py)
+owns dataset creation, reading and storage checks. Keep the
+[paired acceptance tests](../tests/form/molsysmt_MolecularMechanicsDict/test_versioned.py)
+for typed dictionaries and files aligned.
+
 Identity conversion preserves the representation by default. The explicit
 version upgrades compatible flat values. Restoring the native domain before
 requesting a flat projection makes the associated losses visible. Standalone
@@ -2134,9 +2156,17 @@ when the output omits the associated coefficients.
   supplied segment ID, then prefer the chain label to SYS. The writer
   drops insertion codes. Reject adjacent group collisions. The first
   group number can shift the numbering when it is nonpositive.
+- A native Topology or OpenMM Topology alone cannot supply working
+  charges or force-field labels. Keep both routes out of the direct
+  registry and the automatic MolSys fallback. Preflight returns
+  `rejected` with the two missing inputs. A formal charge or atom
+  name cannot substitute for either assignment.
 - Native MolSys output supplies the reference covalent graph and working
-  atom assignments, with element reference masses. Only the PSF writer
-  consumes the transient endpoints. Keep the public ParmEd export's
+  atom assignments, with element reference masses. Use the same
+  [selected inventory](../molsysmt/form/file_psf/_projection.py) for
+  preflight and writing. Require an element for each retained atom.
+  Only the PSF writer consumes the transient endpoints.
+  Keep the public ParmEd export's
   numeric bond-order check intact. Retain the original PSF for custom
   masses and higher-order interaction lists. Neither PSF route stores
   complete force parameters.

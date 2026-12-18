@@ -373,3 +373,16 @@ def test_declared_psf_edge_direct_and_public(origin, target, tmp_path):
                 msm.get(result, partial_charge=True), [0.25, -0.5, 0.25]
             )
             assert msm.get(result, atom_ff_type=True).tolist() == ["CT1", "OT", "HT"]
+
+
+def test_psf_get_returns_parser_types_while_a_whole_file_copy_keeps_spelling(
+    psf_file, tmp_path
+):
+    text = PSF_TEXT.replace("CT1", "C.ar").replace("OT ", "007")
+    Path(psf_file).write_text(text)
+    parsed = msm.convert(psf_file, to_form="openmm.CharmmPsfFile")
+    assert [a.attype for a in parsed.atom_list] == ["C.AR", 7, "HT"]
+    for item in (psf_file, parsed, msm.convert(psf_file)):
+        assert msm.get(item, atom_ff_type=True).tolist() == ["C.AR", "7", "HT"]
+    copy = msm.convert(psf_file, to_form=tmp_path / "labels.psf")
+    assert Path(copy).read_bytes() == Path(psf_file).read_bytes()

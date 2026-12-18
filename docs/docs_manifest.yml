@@ -788,7 +788,7 @@ sections:
           - name: reviewed_openmm_CharmmPsfFile_references
             file: docs/content/user/tools/form/class/openmm/openmm_CharmmPsfFile.ipynb
             agents_file: docs/content/user/tools/form/class/openmm/openmm_CharmmPsfFile.ipynb.AGENTS.md
-            description: Received OpenMM declarations and implementation links with actual coordinate, chemistry, runtime and unavailable-operation limits.
+            description: Parsed PSF charges, type labels and explicit connectivity, with mass and topology projection limits.
             status: pending_review
           - name: reviewed_openmm_Context_references
             file: docs/content/user/tools/form/class/openmm/openmm_Context.ipynb
@@ -833,7 +833,7 @@ sections:
           - name: reviewed_openmm_Topology_references
             file: docs/content/user/tools/form/class/openmm/openmm_Topology.ipynb
             agents_file: docs/content/user/tools/form/class/openmm/openmm_Topology.ipynb.AGENTS.md
-            description: Received OpenMM declarations and implementation links with actual coordinate, chemistry, runtime and unavailable-operation limits.
+            description: OpenMM topology assignments, metadata and sixteen direct routes with explicit PSF export limits.
             status: pending_review
           - name: reviewed_mdtraj_AmberRestartFile_references
             file: docs/content/user/tools/form/class/mdtraj/mdtraj_AmberRestartFile.ipynb
@@ -993,7 +993,7 @@ sections:
           - name: reviewed_file_h5msm_references
             file: docs/content/user/tools/form/file/file_h5msm.ipynb
             agents_file: docs/content/user/tools/form/file/file_h5msm.ipynb.AGENTS.md
-            description: 116 adapter declarations and 8 registered routes, with published implementation references and explicit operation/prerequisite limits.
+            description: 119 adapter declarations and 7 registered routes, with published implementation references and explicit operation/prerequisite limits.
             status: pending_review
           - name: reviewed_file_inpcrd_references
             file: docs/content/user/tools/form/file/file_inpcrd.ipynb
@@ -1023,7 +1023,7 @@ sections:
           - name: reviewed_file_psf_references
             file: docs/content/user/tools/form/file/file_psf.ipynb
             agents_file: docs/content/user/tools/form/file/file_psf.ipynb.AGENTS.md
-            description: 55 adapter declarations and 5 registered routes, with published implementation references and explicit operation/prerequisite limits.
+            description: PSF declarations and five registered routes, assignment queries and particle mass provenance.
             status: pending_review
           - name: reviewed_file_smi_references
             file: docs/content/user/tools/form/file/file_smi.ipynb
@@ -1038,7 +1038,7 @@ sections:
           - name: reviewed_file_topology_yaml_references
             file: docs/content/user/tools/form/file/file_topology_yaml.ipynb
             agents_file: docs/content/user/tools/form/file/file_topology_yaml.ipynb.AGENTS.md
-            description: 78 adapter declarations and 4 registered routes, with published implementation references and explicit operation/prerequisite limits.
+            description: 77 adapter declarations and 4 registered routes, with published implementation references and explicit operation/prerequisite limits.
             status: pending_review
           - name: reviewed_file_xtc_references
             file: docs/content/user/tools/form/file/file_xtc.ipynb
@@ -1055,10 +1055,14 @@ sections:
             agents_file: docs/content/user/tools/form/file/file_xyznpy.ipynb.AGENTS.md
             description: 5 adapter declarations and 2 registered routes, with published implementation references and explicit operation/prerequisite limits.
             status: pending_review
+          - name: native_molsys_form
+            file: docs/content/user/tools/form/class/molsysmt/molsysmt_MolSys.ipynb
+            agents_file: docs/content/user/tools/form/class/molsysmt/molsysmt_MolSys.ipynb.AGENTS.md
+            description: Native MolSys domains, working and saved parameters, particle counts and PSF prerequisites.
           - name: native_topology_form
             file: docs/content/user/tools/form/class/molsysmt/molsysmt_Topology.ipynb
             agents_file: docs/content/user/tools/form/class/molsysmt/molsysmt_Topology.ipynb.AGENTS.md
-            description: Thirty-eight stable-inventory declarations, real operation boundaries, selected native query/iteration example and seventeen conversion registrations with explicit domain/prerequisite limits.
+            description: Thirty-eight stable-inventory declarations, real operation boundaries, selected native query/iteration example and fifteen conversion registrations with explicit domain prerequisites for PSF.
           - name: native_molsysdict_form
             file: docs/content/user/tools/form/class/molsysmt/molsysmt_MolSysDict.ipynb
             agents_file: docs/content/user/tools/form/class/molsysmt/molsysmt_MolSysDict.ipynb.AGENTS.md
@@ -1066,7 +1070,7 @@ sections:
           - name: native_topologydict_form
             file: docs/content/user/tools/form/class/molsysmt/molsysmt_TopologyDict.ipynb
             agents_file: docs/content/user/tools/form/class/molsysmt/molsysmt_TopologyDict.ipynb.AGENTS.md
-            description: 78 adapter declarations, 4 registered conversions, published implementation references and explicit schema, domain and unavailable-hook boundaries.
+            description: 77 adapter declarations, 4 registered conversions, published implementation references and explicit schema, domain and unavailable-hook boundaries.
           - name: native_structuresdict_form
             file: docs/content/user/tools/form/class/molsysmt/molsysmt_StructuresDict.ipynb
             agents_file: docs/content/user/tools/form/class/molsysmt/molsysmt_StructuresDict.ipynb.AGENTS.md
@@ -1074,7 +1078,7 @@ sections:
           - name: native_molecularmechanicsdict_form
             file: docs/content/user/tools/form/class/molsysmt/molsysmt_MolecularMechanicsDict.ipynb
             agents_file: docs/content/user/tools/form/class/molsysmt/molsysmt_MolecularMechanicsDict.ipynb.AGENTS.md
-            description: 21 adapter declarations, 2 registered conversions, published implementation references and explicit schema, domain and unavailable-hook boundaries.
+            description: 24 adapter declarations, 2 registered conversions, published implementation references and explicit schema, domain and unavailable-hook boundaries.
           - name: native_molsysbuilder_form
             file: docs/content/user/tools/form/class/molsysmt/molsysmt_MolSysBuilder.ipynb
             agents_file: docs/content/user/tools/form/class/molsysmt/molsysmt_MolSysBuilder.ipynb.AGENTS.md
@@ -1082,7 +1086,7 @@ sections:
           - name: native_molecularmechanics_form
             file: docs/content/user/tools/form/class/molsysmt/molsysmt_MolecularMechanics.ipynb
             agents_file: docs/content/user/tools/form/class/molsysmt/molsysmt_MolecularMechanics.ipynb.AGENTS.md
-            description: Twenty-one parameter/atom-axis declarations, two registered conversions, experimental parameter scope and explicit unavailable operation boundaries.
+            description: Twenty-four parameter/atom-axis declarations, two registered conversions, experimental parameter scope and explicit unavailable operation boundaries.
           - name: native_viewerjson_form
             file: docs/content/user/tools/form/class/molsysmt/molsysmt_ViewerJSON.ipynb
             agents_file: docs/content/user/tools/form/class/molsysmt/molsysmt_ViewerJSON.ipynb.AGENTS.md
