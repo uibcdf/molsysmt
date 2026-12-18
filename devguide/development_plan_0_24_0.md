@@ -11,6 +11,7 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 
 Continue on Forgejo `MolI/molsysmt` from `main` after the
 [16 December handoff](#resume-on-16-december-2026). Start with
+[reopening ParmEd files](#reopening-parmed-files),
 [ParmEd structural projections](#checking-parmed-structural-projections),
 [intermediate conversion losses](#checking-intermediate-conversion-losses),
 [the OpenFF route comparison](#comparing-openff-export-routes),
@@ -22,8 +23,8 @@ Continue on Forgejo `MolI/molsysmt` from `main` after the
 [work to resume](#work-to-resume) for
 [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
 Keep the direct OpenFF routes where they preserve additional information.
-Next, compare direct ParmEd file exports with their reopened contents.
-Check selected atom identities and charges before relying on the output.
+Next, check the PSF routes declared for bare topologies and compare
+the available atom assignments with the actual getter results.
 Keep the explicit mapped potential for energy and force calculations.
 Keep complete force-field parameter collections with Interchange and
 AMBER type definitions with the original parameter source.
@@ -522,7 +523,9 @@ validation or the deferred platform matrix.
    reports](#checking-intermediate-conversion-losses) cover selected OpenFF
    and RDKit projections. The [ParmEd inspection](#checking-parmed-structural-projections)
    identifies omitted force terms and guards automatic model construction.
-   Compare direct file exports next. Verify Interchange availability before
+   The [file checks](#reopening-parmed-files) now cover selected PDB,
+   MOL2 and PSF output. Audit the remaining PSF routes for bare topologies.
+   Verify Interchange availability before
    designing any transfer of complete parameter collections.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
@@ -1169,6 +1172,76 @@ sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
 
+### Reopening ParmEd files
+
+**Implemented at [`593b6773a`](https://git.uibcdf.org/MolI/molsysmt/src/commit/593b6773ae2b7a8d31add5c498170f70376da226) and checked locally on 17 December 2026.**
+Follow the [direct file contract](forms_and_conversions.md#writing-parmed-files),
+[Recorda fields](recorda_provenance.md#reading-pdb-and-mol2-projections)
+and [caffeine exercise](../docs/content/user/cookbook/delivering_coordinates.md#reopening-three-parmed-exports).
+The [comparison](../tests/form/parmed_Structure/test_file_projections.py)
+reads the files independently of the writer and compares direct output
+with a path through MolSys. For MOL2 the native path explicitly builds a
+ParmEd Structure again. No direct MolSys to MOL2 route was added.
+
+At `8307071fc`, PDB and PSF delivery could fail with a pathlib path.
+A selected ParmEd copy omitted symmetry. Direct PSF could collapse chain
+labels into SYS and the native adapter passed a native Topology to an
+OpenMM converter. Mixed partial-charge coverage could write missing
+values as zero. A PDB read through ParmEd could also manufacture a zero
+particle charge for each atom and block automatic parameterization.
+
+**Evidence.** Check the selected atom sequence, bond endpoints, charges,
+group labels, insertion codes, structure order, cell, file precision and
+the original objects. The [peptide exercise](../tests/form/parmed_Structure/test_parameterized_structure.py)
+uses 62 atoms and 61 bonds, explicit AMBER type labels from the mapped
+source and a picometer application policy. The checks compare positions
+in angstroms with absolute tolerances 5.01e-4 for PDB and 5.01e-5 for
+MOL2. The PSF and MOL2 charge tolerance is 5.01e-7 elementary charges.
+The source retains all 310 pair adjustments. None of these exports
+reproduces the effective potential.
+
+**Replay.** Use the [same environment and resource limits](#checking-parmed-structural-projections)
+and verify the imported checkout. The editable version stamp is stale.
+
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -p pytest_receptor.plugin \
+    -p no:cacheprovider --receptor=llm --tb=short -rs -m 'not heavy and not network' \
+    tests/form/parmed_Structure \
+    tests/form/file_pdb \
+    tests/form/file_mol2 \
+    tests/form/file_psf \
+    tests/third_party/parmed \
+    tests/form/molsysmt_MolSys/test_to_parmed_Structure.py \
+    tests/form/openmm_Topology/test_to_parmed_Structure.py \
+    tests/form/molsysmt_MolSys/test_pdb_connectivity_export.py \
+    tests/basic/convert/test_conversion_preflight.py \
+    tests/basic/test_get_conversion_report.py \
+    tests/basic/test_recorda_call_provenance.py \
+    tests/conversion_truth/test_native_bond_seam_adapters.py \
+    tests/conversion_truth/test_declared_native_edges.py \
+    tests/_private/test_conversion_report_scopes.py \
+    devtools/tests/test_audit_native_conversion_routes.py::test_chemical_bridges_check_charges_graph_and_parent_labels \
+    tests/third_party/openmm/test_particle_transfer.py::test_parmed_structure_and_copy_retain_the_stored_potential \
+    tests/third_party/openmm/test_particle_transfer.py::test_parmed_uses_modified_native_terms_including_a_bonded_pair \
+    tests/molecular_mechanics/potential_energy_minimization/test_on_demand.py
+```
+
+**Observed locally.** 746 tests passed. Four PyTraj cases skipped
+because the optional package was absent. One pre-existing pandas
+deprecation came from `test_native_bond_seam_adapters.py`. All 31
+docstring examples in the changed modules passed. The caffeine files
+reopened, the Recorda operation was recovered and the targeted Sphinx
+references resolved. Code and outputs in all six edited notebooks
+remained unchanged. No installed-package or release qualification ran.
+
+**Next check.** Compare declared PSF routes against working inputs,
+especially bare native and OpenMM topologies without atomic charges,
+types or mass provenance. Test the assignments returned by bulk and
+individual getters. Decide whether those routes have sufficient
+scientific input before retaining or changing their registration.
+Separate this from a future complete force-field interchange contract
+and the independent [open handoffs](#work-to-resume).
+
 ### Checking ParmEd structural projections
 
 **Implemented at [`88b95e1cd`](https://git.uibcdf.org/MolI/molsysmt/src/commit/88b95e1cd246378d023e145049cc5ce269e91bc0) and checked locally on 17 December 2026.**
@@ -1248,10 +1321,8 @@ No installed-build or release qualification ran.
 
 **Scope and next check.** The evidence describes the selected terms.
 It cannot certify arbitrary custom forces, virtual sites or changes
-in mass. Compare the direct ParmEd PDB, MOL2 and PSF writers against
-their reopened artifacts and the native route. Check the output atom
-order, chain labels, insertion codes, partial charges and type names
-before extending the report. Continue [BindingMT replay](#bounded-solvent-relaxation)
+in mass. The [subsequent file comparison](#reopening-parmed-files)
+checks direct PDB, MOL2 and PSF delivery. Continue [BindingMT replay](#bounded-solvent-relaxation)
 and [getter review](#getter-and-attribute-review-by-form) separately.
 
 ### Checking intermediate conversion losses

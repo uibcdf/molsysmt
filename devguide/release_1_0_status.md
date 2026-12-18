@@ -44,6 +44,12 @@ table before reusing the graph for energy or force calculations.
 Review models built automatically from a Structure without assigned
 charges. A fresh force field could previously replace a supplied
 Lennard-Jones interaction without reporting the substitution.
+For [earlier file projections](development_plan_0_24_0.md#reopening-parmed-files),
+verify zeros against the original PDB or MOL2 header. An absent charge
+could appear assigned through ParmEd. Earlier PSF output could also
+replace different chain labels with a common segment or substitute
+atom names for missing force-field types. Verify group boundaries and
+type assignments against the original inventory.
 
 The [offline prediction reader](development_plan_0_24_0.md#full-chain-structure-prediction-proposal)
 for [Forgejo #755](https://git.uibcdf.org/MolI/molsysmt/issues/755) has
