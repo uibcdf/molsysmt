@@ -2099,9 +2099,54 @@ builder. Keep the source and inspect both reports.
 
 The audit is partial. It covers native structural projections, the four
 direct OpenMM and MDTraj projections and identified losses in conversions
-through MolSys. File adapters with their own direct routes, arbitrary
-custom potentials and virtual-site geometry need independent checks.
-Use the explicit mapped AMBER reader for its supported potential.
+through MolSys. See the [direct file checks](#writing-parmed-files)
+for the file-specific scope. Custom potentials and virtual-site geometry
+need independent checks. Use the explicit mapped AMBER reader for its
+supported potential.
+
+### Writing ParmEd files
+
+Use the [shared selection](../molsysmt/form/parmed_Structure/_file_export.py)
+and a detached Structure. The three direct writers accept new text
+paths and publish a complete file without replacing an existing path.
+Keep distinct atom positions in source order and index bonds on that
+axis. Verify the [reopened contents](../tests/form/parmed_Structure/test_file_projections.py)
+and the [capped peptide](../tests/form/parmed_Structure/test_parameterized_structure.py).
+File writing can require a consistent ParmEd interaction type table even
+when the output omits the associated coefficients.
+
+- PDB renumbers sites, preserves group numbers and insertion codes and
+  emits reciprocal CONECT edges for the covalent graph. Link alternate
+  sites through their primary serial. Write the requested structures
+  in order with a single shared cell. Read formal charge from the PDB
+  field using the native sign convention. PDB supplies no partial charge.
+  Clear the parser fallback where the source is known. Do not reinterpret
+  a zero on a user-supplied Structure.
+- MOL2 writes one pose. Report additional stored poses on the default
+  selection. A charge-bearing input needs one value per atom. Clear the
+  parser's zero fallback for NO_CHARGES. Report the loss when an assigned
+  all-zero column would produce that header. Retained labels enter
+  Tripos atom-type fields. Do not infer that these labels are valid types
+  in a different force field.
+- PSF requires assigned charges and type labels and omits coordinates and
+  bond orders. Direct output uses the supplied masses. Report zero masses
+  because the OpenMM reader uses mass to infer elements. Preserve a
+  supplied segment ID, then prefer the chain label to SYS. The writer
+  drops insertion codes. Reject adjacent group collisions. The first
+  group number can shift the numbering when it is nonpositive.
+- Native MolSys output supplies the reference covalent graph and working
+  atom assignments, with element reference masses. Only the PSF writer
+  consumes the transient endpoints. Keep the public ParmEd export's
+  numeric bond-order check intact. Retain the original PSF for custom
+  masses and higher-order interaction lists. Neither PSF route stores
+  complete force parameters.
+
+ParmEd 4.3.1 can discard a cached ensemble on reading coordinates after
+an atom edit. Its serialized state also omits symmetry. Keep the
+[coordinate query](../molsysmt/form/parmed_Structure/get_structural_attributes.py)
+isolated from the caller's storage while retaining the provider's live
+pose semantics. Copy the original symmetry when detaching the structure.
+A stale cache cannot establish a valid multi-structure correspondence.
 
 ### Testing a native potential in ParmEd
 

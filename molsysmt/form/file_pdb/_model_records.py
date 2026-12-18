@@ -73,6 +73,12 @@ def checked_records(lines, *, only_model=None):
 
 def check_model_order(filename):
     """Validate paths before handing a complete ensemble to a positional reader."""
+    for _ in checked_file_records(filename):
+        pass
+
+
+def checked_file_records(filename):
+    """Yield checked records for consumers that also inspect source fields."""
     from os import PathLike
     from pathlib import Path
 
@@ -83,8 +89,7 @@ def check_model_order(filename):
         opener = {".gz": gzip_open, ".bz2": bz2_open}.get(Path(filename).suffix, open)
 
         with opener(filename, "rt") as stream:
-            for _ in checked_records(stream):
-                pass
+            yield from checked_records(stream)
 
 
 def record_projection(reader, rows, **details):

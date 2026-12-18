@@ -844,6 +844,67 @@ MOL2 export through ParmEd can include inferred connectivity. Inspect the
 resulting labels, bond orders and charges before using it as chemical input.
 To retain the original MOL2 bytes use a whole-file copy.
 
+(Cookbook_ParmEd_files)=
+## Reopening three ParmEd exports
+
+This experiment uses the first three caffeine atoms to check numbering,
+charges and coordinates. It requires ParmEd, OpenMM for PSF reading and
+Recorda for the journal. The example explicitly assigns elemental masses
+in daltons because this MOL2 input supplies none. Treat the Tripos type
+labels as text in this comparison. They do not select a CHARMM force field.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import molsysmt as msm
+import numpy as np
+from parmed.periodic_table import Element, Mass
+
+source = msm.convert(msm.systems["caffeine"]["caffeine.mol2"],
+                     to_form="parmed.Structure")
+for atom in source.atoms:
+    atom.mass = Mass[Element[atom.atomic_number]]
+
+with TemporaryDirectory() as directory:
+    for ext in ("pdb", "mol2", "psf"):
+        path = Path(directory) / f"selected.{ext}"
+        (out, report), view = msm.convert(
+            source, to_form=path, selection=[2, 0, 1, 2],
+            return_report=True, return_recorda=True,
+        )
+        leg = view.operations[0]["outputs"]["conversion_path"][-1]
+        assert leg["parmed_inventory"]["source_atom_indices"] == [0, 1, 2]
+        options = {"get_missing_bonds": False} if ext == "pdb" else {}
+        read = msm.convert(out, **options)
+        assert read.topology.atoms.atom_name.tolist() == ["C1", "N1", "C2"]
+        charges = read.molecular_mechanics.partial_charge
+        if ext == "pdb":
+            assert charges is None
+        else:
+            np.testing.assert_allclose(
+                np.asarray(charges, dtype=float), [0.0684, -0.4126, 0.2683]
+            )
+        assert (read.structures.coordinates is None) == (ext == "psf")
+        print(ext, [issue.attribute for issue in report.issues])
+```
+
+PDB stores formal charge separately from any working partial charge.
+Here the PDB has no partial charges. The MOL2 and PSF files store the
+selected charges in units of the elementary charge, to six decimal
+places. Read the type labels from `topology.atoms.atom_type` for MOL2
+and `molecular_mechanics.atom_ff_type` for PSF. PSF has no coordinates.
+
+Try selecting only atoms with explicitly assigned zero charge. ParmEd
+writes a MOL2 header with `NO_CHARGES`, so a subsequent read has no
+charge column. Check `leg["parmed_projection"]["writes_charge_column"]`
+and use `strict=True` to stop before writing when a detected loss matters.
+MOL2 and PSF reject partial coverage. For a multi-structure input, select
+one MOL2 structure explicitly to avoid dropping the rest by default.
+
+For a whole model, keep the {ref}`mapped table <Cookbook_ParmEd_projection>`
+and its source. The files cannot replace the original potential.
+
 ## Checking mechanical data after a rebuild
 
 Start with a peptide without hydrogens. Save the force-field request

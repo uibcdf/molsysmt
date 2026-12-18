@@ -69,6 +69,13 @@ when you keep all its atoms. A pair of atoms you excluded from the
 selection is different from an exclusion stored in the force field.
 See the {ref}`pentalanine comparison <Cookbook_ParmEd_projection>`.
 
+For {ref}`direct ParmEd files <Cookbook_ParmEd_files>`, inspect atom
+and group renumbering, omitted insertion codes, charge rounding and
+PSF segment labels. A PSF has no coordinates. A default MOL2 export
+keeps just the first structure and omits an all-zero charge column.
+The audit is partial. A writer can still reject invalid field widths,
+a missing assignment or a group collision.
+
 ## Selecting a chemical state for OpenMM
 
 When converting a native MolSys to OpenMM, the default uses the source's reference

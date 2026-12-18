@@ -19,15 +19,79 @@ def _has_lj(atom):
     )
 
 
-def projection_facts(item, retained, target):
+FILE_TARGETS = {"file:pdb", "file:mol2", "file:psf"}
+
+
+def _file_facts(item, retained, target, structure_indices):
+    """Inspect the file's numbering rules and decimal fields on the selected atoms."""
+    groups = {}
+    n_atoms = 0
+    serial = 1
+    renumbered = rounded_charges = rounded_masses = zero_masses = 0
+    nonzero = False
+    for i, atom in enumerate(item.atoms):
+        if retained is not None and i not in retained:
+            continue
+        n_atoms += 1
+        groups[atom.residue] = None
+        renumbered += atom.number != serial
+        serial += 1 + (len(atom.other_locations) if target == "file:pdb" else 0)
+        if target != "file:pdb":
+            charge = assigned_partial_charge(atom)
+            if charge is not None:
+                nonzero |= charge != 0
+                rounded_charges += round(charge, 6) != charge
+        if target == "file:psf":
+            mass = float(atom.mass)
+            rounded_masses += round(mass, 4) != mass
+            zero_masses += round(mass, 4) == 0
+    if target == "file:mol2":
+        changed_groups = sum(g.number != i for i, g in enumerate(groups, 1))
+    elif target == "file:psf" and groups and next(iter(groups)).number <= 0:
+        changed_groups = len(groups)
+    else:
+        changed_groups = 0
+    dropped_poses = 0
+    if target == "file:mol2" and is_all(structure_indices):
+        # ParmEd.get_coordinates can discard the stored ensemble after
+        # an atom edit. A preflight must leave the caller's storage alone.
+        coords = getattr(item, "_coordinates", None)
+        if coords is not None:
+            dropped_poses = max(0, len(coords) - 1)
+    return dict(
+        n_atoms=n_atoms,
+        n_omitted_mol2_structures=dropped_poses,
+        n_renumbered_atoms=renumbered,
+        n_renumbered_groups=changed_groups,
+        n_changed_chain_labels=sum(
+            (g.segid or g.chain or "SYS") != g.chain for g in groups
+        )
+        if target == "file:psf"
+        else 0,
+        n_rounded_charges=rounded_charges,
+        n_rounded_masses=rounded_masses,
+        n_zero_masses=zero_masses,
+        writes_charge_column=target == "file:psf"
+        or (target == "file:mol2" and nonzero),
+        omits_coordinates=target == "file:psf" and item.coordinates is not None,
+        omits_box=target == "file:psf" and item.box is not None,
+    )
+
+
+def projection_facts(item, retained, target, structure_indices="all"):
     """Count selected source evidence, independently of unused parameter tables."""
     openmm = target in {"openmm.Topology", "openmm.Modeller"}
     engine = openmm or target in {"mdtraj.Topology", "mdtraj.Trajectory"}
-    if not engine and target not in {
-        "molsysmt.MolSys",
-        "molsysmt.Topology",
-        "molsysmt.Structures",
-    }:
+    if (
+        not engine
+        and target not in FILE_TARGETS
+        and target
+        not in {
+            "molsysmt.MolSys",
+            "molsysmt.Topology",
+            "molsysmt.Structures",
+        }
+    ):
         return None
     parameters = Counter()
     # Nondefault pair rules are explicit source settings, even if the
@@ -48,7 +112,7 @@ def projection_facts(item, retained, target):
             insertion_groups.add(atom.residue.idx)
         charges += assigned_partial_charge(atom) is not None
         labels += atom.type not in {None, ""}
-        if atom.mass:
+        if atom.mass and target != "file:psf":
             parameters["particle_mass"] += 1
         if _has_lj(atom):
             parameters["lennard_jones_parameters"] += 1
@@ -67,7 +131,9 @@ def projection_facts(item, retained, target):
             parameters["nbfix"] += 1
 
     omitted = Counter()
-    omission = _engine_omission if engine else _native_omission
+    omission = (
+        _engine_omission if engine or target in FILE_TARGETS else _native_omission
+    )
     for bond in item.bonds:
         if retained is not None and (
             bond.atom1.idx not in retained or bond.atom2.idx not in retained
@@ -102,9 +168,20 @@ def projection_facts(item, retained, target):
             if family in {"dihedrals", "rb_torsions"} and not term.ignore_end:
                 carriers += 1
 
+    file_facts = (
+        _file_facts(item, retained, target, structure_indices)
+        if target in FILE_TARGETS
+        else {}
+    )
     return dict(
-        atom_assignments_transferred=target == "molsysmt.MolSys",
-        insertion_codes_transferred=openmm,
+        **file_facts,
+        atom_assignments_transferred=target == "molsysmt.MolSys"
+        or target == "file:psf"
+        or (
+            target == "file:mol2"
+            and (not charges or file_facts["writes_charge_column"])
+        ),
+        insertion_codes_transferred=openmm or target == "file:pdb",
         n_insertion_codes=len(insertion_groups),
         n_assigned_charges=charges,
         n_atom_ff_types=labels,
@@ -129,7 +206,7 @@ def construction_assignments(item):
             yield field
 
 
-def record_projection(item, atom_indices, target):
+def record_projection(item, atom_indices, target, structure_indices="all"):
     """Attach bounded evidence to the actual projection, without enabling capture."""
     from molsysmt._recorda import captures_outputs, record_conversion_result
 
@@ -137,5 +214,5 @@ def record_projection(item, atom_indices, target):
         selected = None if is_all(atom_indices) else set(atom_indices)
         record_conversion_result(
             "parmed_projection",
-            **projection_facts(item, selected, target),
+            **projection_facts(item, selected, target, structure_indices),
         )

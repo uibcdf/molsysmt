@@ -1292,15 +1292,148 @@ _WITHOUT_PARTIAL_CHARGES = {
 }
 
 
-def _audit_parmed_projection(item, first, target, selection, syntax):
+def _native_psf_issues(item, selection, syntax):
+    """Check the native inputs used to populate PSF, without building ParmEd."""
+    from molsysmt._private.variables import is_all
+    from molsysmt.form.parmed_Structure._from_native import _known, export_limitations
+
+    if not is_all(selection):
+        from molsysmt.basic import select
+
+        indices = select(item, selection=selection, syntax=syntax, skip_digestion=True)
+        selected = item.extract(
+            atom_indices=indices, structure_indices=[], skip_digestion=True
+        )
+    else:
+        selected = item
+    mechanics = selected.molecular_mechanics
+    for field, reason, scope in export_limitations(
+        selected.topology, molecular_mechanics=mechanics
+    ):
+        yield ConversionIssue(
+            attribute=field, reason=reason, scope=scope, kind="adapter_limitation"
+        )
+    for field in ("coordinates", "box"):
+        if getattr(item.structures, field, None) is not None:
+            yield ConversionIssue(
+                attribute=field, scope="structures", reason=f"PSF omits {field}."
+            )
+    for field in ("partial_charge", "atom_ff_type"):
+        values = getattr(mechanics, field, None)
+        if values is None or any(not _known(v) or v == "" for v in values):
+            yield ConversionIssue(
+                attribute=field,
+                scope="molecular_mechanics",
+                reason=f"PSF requires {field} on every selected atom.",
+            )
+        elif field == "partial_charge" and any(
+            round(float(q), 6) != float(q) for q in values
+        ):
+            yield ConversionIssue(
+                attribute=field,
+                scope="molecular_mechanics",
+                reason="PSF rounds partial charges to six decimal places.",
+            )
+    if any(
+        str(i) != str(value)
+        for i, value in enumerate(selected.topology.atoms.atom_id, 1)
+    ):
+        yield ConversionIssue(
+            attribute="atom_id",
+            scope="topology",
+            reason="PSF assigns new serials in selected order.",
+        )
+
+
+def _parmed_file_issues(facts, target):
+    """Distinguish field omission, renumbering and finite decimal precision."""
+    for key, field, scope, reason in (
+        ("n_renumbered_atoms", "atom_id", "topology", "assigns new atom serials"),
+        ("n_renumbered_groups", "group_id", "topology", "renumbers groups"),
+        (
+            "n_changed_chain_labels",
+            "chain_id",
+            "topology",
+            "uses segment IDs in place of chain labels",
+        ),
+        (
+            "n_rounded_charges",
+            "partial_charge",
+            "molecular_mechanics",
+            "rounds partial charges to six decimal places",
+        ),
+        (
+            "n_rounded_masses",
+            "particle_mass",
+            "molecular_mechanics",
+            "rounds particle masses to four decimal places",
+        ),
+        (
+            "n_zero_masses",
+            "atom_type",
+            "topology",
+            "writes zero masses, preventing reliable element recovery from mass",
+        ),
+        (
+            "n_omitted_mol2_structures",
+            "coordinates",
+            "structures",
+            "writes only the first requested structure",
+        ),
+        ("omits_coordinates", "coordinates", "structures", "omits coordinates"),
+        ("omits_box", "box", "structures", "omits the periodic cell"),
+    ):
+        if facts[key]:
+            yield ConversionIssue(
+                attribute=field,
+                scope=scope,
+                kind="adapter_limitation",
+                reason=f"The {target} writer {reason}.",
+            )
+    if target == "file:pdb":
+        return
+    n = facts["n_assigned_charges"]
+    if n != facts["n_atoms"] and (n or target == "file:psf"):
+        yield ConversionIssue(
+            attribute="partial_charge",
+            scope="molecular_mechanics",
+            kind="adapter_limitation",
+            reason="The writer cannot supply missing partial charges.",
+        )
+    elif n and not facts["writes_charge_column"]:
+        yield ConversionIssue(
+            attribute="partial_charge",
+            scope="molecular_mechanics",
+            kind="adapter_limitation",
+            reason="ParmEd writes NO_CHARGES for an all-zero MOL2 column.",
+        )
+    if target == "file:psf" and facts["n_atom_ff_types"] != facts["n_atoms"]:
+        yield ConversionIssue(
+            attribute="atom_ff_type",
+            scope="molecular_mechanics",
+            kind="adapter_limitation",
+            reason="PSF requires an assigned atom type for each selected atom.",
+        )
+
+
+def _audit_parmed_projection(item, first, target, selection, structure_indices, syntax):
     """Check selected ParmEd evidence before a structural import or engine export."""
     from molsysmt._private.mechanical_model import CONSTRUCTION_TARGETS
-    from molsysmt.form.parmed_Structure._projection import projection_facts
+    from molsysmt.form.parmed_Structure._projection import (
+        FILE_TARGETS,
+        projection_facts,
+    )
 
-    facts = projection_facts(item, _retained_atoms(item, selection, syntax), first)
+    facts = projection_facts(
+        item, _retained_atoms(item, selection, syntax), first, structure_indices
+    )
     if facts is None:
         return (), ()
     issues = []
+    scopes = ("source_metadata", "molecular_mechanics")
+    if first in FILE_TARGETS:
+        scopes += ("topology", "structures")
+        issues.extend(_parmed_file_issues(facts, first))
     if facts["n_insertion_codes"] and not facts["insertion_codes_transferred"]:
         issues.append(
             ConversionIssue(
@@ -1335,7 +1468,7 @@ def _audit_parmed_projection(item, first, target, selection, syntax):
                 reason=f"The conversion to {target} omits selected ParmEd {field} data (count {count}).",
             )
         )
-    return issues, ("source_metadata", "molecular_mechanics")
+    return issues, scopes
 
 
 def _audit_imported_atoms(item, source, first, target, selection, syntax):
@@ -1943,6 +2076,19 @@ def build_conversion_report(
                 )
     same_form = source_form == target_form
     audited_scopes = get_conversion_audit_scopes(source_form, target_form)
+    if source_form == "molsysmt.MolSys" and target_form == "file:psf":
+        issues.extend(
+            _native_psf_issues(
+                source_item,
+                (converter_options or {}).get("atom_indices", selection),
+                syntax,
+            )
+        )
+        audited_scopes = tuple(
+            dict.fromkeys(
+                (*audited_scopes, "topology", "structures", "molecular_mechanics")
+            )
+        )
     if source_form == "molsysmt.MolSys" and target_form in {
         "openmm.Topology",
         "openmm.Modeller",
@@ -1985,7 +2131,12 @@ def build_conversion_report(
             atom_selection = options.get("atom_indices", selection)
             if source_form == "parmed.Structure":
                 projected, scopes = _audit_parmed_projection(
-                    source_item, route[0], target_form, atom_selection, syntax
+                    source_item,
+                    route[0],
+                    target_form,
+                    atom_selection,
+                    structure_indices,
+                    syntax,
                 )
                 issues.extend(projected)
             else:

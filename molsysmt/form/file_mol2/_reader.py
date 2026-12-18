@@ -39,6 +39,19 @@ def _source_metadata(path):
     if len(header) < 4:
         _format_error(path, "the MOLECULE header is incomplete.")
 
+    if header[3].upper() != "NO_CHARGES":
+        in_atoms = False
+        for number, line in enumerate(lines, 1):
+            text = line.strip()
+            if text.startswith("@<TRIPOS>"):
+                in_atoms = text.upper() == "@<TRIPOS>ATOM"
+            elif (
+                in_atoms and text and not text.startswith("#") and len(text.split()) < 9
+            ):
+                _format_error(
+                    path, f"missing declared partial charge at line {number}."
+                )
+
     bond_markers = [
         index
         for index, line in enumerate(lines)
@@ -124,6 +137,10 @@ def read_mol2(path):
         structure = Mol2File.parse(str(path), structure=True)
     except Exception as error:
         _format_error(path, f"ParmEd could not parse it: {error}")
+    if metadata["charge_type"] == "NO_CHARGES":
+        # ParmEd's numeric zero fallback must not become a working assignment.
+        for atom in structure.atoms:
+            atom.charge = None
     numbers = [atom.number for atom in structure.atoms]
     if len(set(numbers)) != len(numbers):
         _format_error(path, "duplicate atom IDs make bond endpoints ambiguous.")

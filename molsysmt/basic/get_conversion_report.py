@@ -66,6 +66,8 @@ def get_conversion_report(
     labels, partial charges, bonded parameters and nonbonded pair data.
     Terms require all their endpoints in the selection. A structural import
     can preserve connectivity and charges while omitting the potential.
+    Direct PDB, MOL2 and PSF reports also check renumbering and selected
+    assignment losses. Reported charge rounding concerns file precision.
     The OpenFF and RDKit checks follow the registered route for a single
     source. An intermediate MolSys can omit atom map numbers even when
     the destination supports them. Inspect the selected source atoms with

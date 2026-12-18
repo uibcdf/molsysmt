@@ -103,3 +103,16 @@ def test_mol2_rejects_unsupported_bond_tokens(tmp_path):
 
     with pytest.raises(FormatError):
         msm.convert(str(path), to_form="molsysmt.MolSys")
+
+
+def test_declared_charges_require_a_value_on_each_mol2_atom(tmp_path):
+    pytest.importorskip("parmed")
+    path = tmp_path / "missing.mol2"
+    path.write_text(
+        "@<TRIPOS>MOLECULE\nPAIR\n2 0 1 0 0\nSMALL\nUSER_CHARGES\n"
+        "@<TRIPOS>ATOM\n1 C1 0 0 0 C.3 1 LIG 0.000000\n2 C2 1 0 0 C.3 1 LIG\n"
+        "@<TRIPOS>BOND\n"
+    )
+    for target in ("molsysmt.MolSys", "parmed.Structure"):
+        with pytest.raises(FormatError, match="missing declared partial charge"):
+            msm.convert(path, to_form=target)

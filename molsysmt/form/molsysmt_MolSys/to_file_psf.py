@@ -1,45 +1,67 @@
+from depdigest import dep_digest
+
 from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="molsysmt.MolSys")
+@dep_digest("parmed")
 def to_file_psf(item, atom_indices="all", output_filename=None, skip_digestion=False):
     """
-    Converting from molsysmt.MolSys to file:psf.
-
+    Writing a native chemical graph and working atom assignments to PSF.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Source inventory and its available assignments.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Select the native inventory before converting to ParmEd.
     output_filename : str or pathlib.Path, default=None
-        Output file path for serialization.
+        New .psf path to publish after successful serialization.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    file:psf
-        Resulting object in file:psf form.
+    str or pathlib.Path
+        Supplied destination path.
 
+    Notes
+    -----
+    The structural ParmEd adapter validates the reference state, labels
+    and bonds. Supply partial charges and force-field types for all
+    selected atoms. The writer uses element reference masses in daltons.
+    Keep the parameter source separately for force-field calculations.
 
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.molsysmt_Topology.to_file_psf import (
-        to_file_psf as molsysmt_Topology_to_file_psf,
-    )
+    import parmed as pmd
 
-    from .to_molsysmt_Topology import (
-        to_molsysmt_Topology as molsysmt_MolSys_to_molsysmt_Topology,
+    from molsysmt._recorda import record_conversion_result
+    from molsysmt.form.parmed_Structure._from_native import (
+        export_native,
+        psf_inventory,
     )
+    from molsysmt.form.parmed_Structure.to_file_psf import to_file_psf as write_psf
 
-    tmp_item = molsysmt_MolSys_to_molsysmt_Topology(
-        item, atom_indices=atom_indices, skip_digestion=True
+    selected, bonds = psf_inventory(item, atom_indices)
+    structure = export_native(
+        selected.topology, molecular_mechanics=selected.molecular_mechanics
     )
-    tmp_item = molsysmt_Topology_to_file_psf(
-        tmp_item, output_filename=output_filename, skip_digestion=True
+    # PSF uses only the endpoints of each Bond. Keep this temporary graph
+    # private so ParmEd's default order cannot become a chemical assignment.
+    for bond in bonds.itertuples(index=False):
+        a = structure.atoms[int(bond.atom1_index)]
+        b = structure.atoms[int(bond.atom2_index)]
+        structure.bonds.append(pmd.Bond(a, b))
+    result = write_psf(structure, output_filename=output_filename, skip_digestion=True)
+    record_conversion_result(
+        "psf_source",
+        mass_source="element_reference",
+        bond_order_encoded=False,
+        n_bonds=len(bonds),
+        chemical_state_index=selected.chemical_states.reference_chemical_state_index,
+        coordinates_omitted=item.structures is not None
+        and item.structures.coordinates is not None,
     )
-
-    return tmp_item
+    return result

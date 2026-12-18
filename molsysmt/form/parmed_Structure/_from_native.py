@@ -358,6 +358,39 @@ def set_box(target, box):
     )
 
 
+def psf_inventory(item, atom_indices):
+    """Select only the graph and its assignments for a native PSF export."""
+    from molsysmt._private.variables import is_all
+
+    selected = (
+        item
+        if is_all(atom_indices)
+        else item.extract(
+            atom_indices=atom_indices, structure_indices=[], skip_digestion=True
+        )
+    )
+    states = selected.chemical_states
+    if states is None or states.reference_chemical_state_index is None:
+        raise NotCompatibleConversionError(
+            "molsysmt.MolSys",
+            "file:psf",
+            {"chemical_state_index"},
+            message="Choose a reference chemical state before writing PSF.",
+        )
+    bonds = states._get_chemical_state_bonds()
+    if len(bonds) and (
+        "bond_type" not in bonds
+        or not bonds["bond_type"].eq("covalent").fillna(False).all()
+    ):
+        raise NotCompatibleConversionError(
+            "molsysmt.MolSys",
+            "file:psf",
+            {"bond_type"},
+            message="PSF export requires a covalent graph.",
+        )
+    return selected, bonds
+
+
 def export_native(
     topology,
     *,

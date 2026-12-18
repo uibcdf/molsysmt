@@ -264,7 +264,10 @@ difference between supplied and saved assignments.
 Converting that ParmEd Structure back into MolSys retains the assigned
 partial charges. Recreating the same potential also requires the
 particle masses, nonbonded coefficients, pair exceptions and bonded
-terms. Keep the mapped table for this purpose. The {ref}`return experiment <Cookbook_ParmEd_projection>` shows how to check each step.
+terms. In the {ref}`file comparison <Cookbook_ParmEd_files>`,
+PDB retains formal charges, while PSF requires working partial charges
+and force-field types. An all-zero MOL2 export can lose the charge
+column. These files omit force constants. Keep the mapped table for this purpose. The {ref}`return experiment <Cookbook_ParmEd_projection>` shows how to check each step.
 
 Adding terminal atoms or reconstructing missing atoms with the native
 tools changes the inventory. Working atom parameters, their reports,

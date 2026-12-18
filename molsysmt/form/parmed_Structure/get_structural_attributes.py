@@ -9,8 +9,18 @@ from molsysmt._private.variables import is_all
 form = "parmed.Structure"
 
 
+def _read_coordinates(item):
+    """Use ParmEd's live-pose rule without letting a query discard its cache."""
+    # ParmEd invalidates _coordinates by rebinding it when live atom
+    # positions differ. Isolate that decision, sharing the read-only inputs.
+    reader = type(item)()
+    reader.atoms = item.atoms
+    reader._coordinates = item._coordinates
+    return reader.get_coordinates("all")
+
+
 def _selected_frame_indices(item, structure_indices):
-    coordinates = item.get_coordinates("all")
+    coordinates = _read_coordinates(item)
     boxes = item.get_box("all") if coordinates is None else None
     n_structures = (
         (0 if boxes is None else len(boxes))
@@ -43,18 +53,20 @@ def get_coordinates_from_atom(
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    quantity or None
+        Selected positions on the structure and atom axes in the active
+        standard length unit. A live atom edit can leave only one effective
+        pose under ParmEd's rules. Reading preserves the source storage.
 
     .. versionadded:: 1.0.0
     """
 
-    coordinates = item.get_coordinates("all")
+    coordinates = _read_coordinates(item)
     if coordinates is None:
         return None
-    frame_indices = _selected_frame_indices(item, structure_indices)
-    coordinates = np.asarray(coordinates[frame_indices], dtype=np.float64)
+    if not is_all(structure_indices):
+        coordinates = coordinates[structure_indices]
+    coordinates = np.array(coordinates, dtype=np.float64, copy=True)
     if not is_all(indices):
         coordinates = coordinates[:, indices, :]
     return puw.standardize(puw.quantity(coordinates, "angstrom"))
@@ -200,7 +212,7 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
     if boxes is None:
         return None
     boxes = np.asarray(boxes, dtype=np.float64)
-    coordinates = item.get_coordinates("all")
+    coordinates = _read_coordinates(item)
     n_structures = len(boxes) if coordinates is None else len(coordinates)
     frame_indices = (
         np.arange(n_structures, dtype=np.int64)

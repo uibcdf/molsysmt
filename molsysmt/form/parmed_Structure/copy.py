@@ -17,7 +17,7 @@ def copy(item, skip_digestion=False):
     Returns
     -------
     parmed.Structure
-        Resulting object in parmed.Structure form.
+        Detached inventory and structures with the original PDB symmetry.
 
 
     .. versionadded:: 1.0.0
@@ -26,5 +26,7 @@ def copy(item, skip_digestion=False):
     from copy import deepcopy
 
     tmp_item = deepcopy(item)
+    # ParmEd's serialization state omits the symmetry used by its PDB writer.
+    tmp_item.symmetry = deepcopy(getattr(item, "symmetry", None))
 
     return tmp_item

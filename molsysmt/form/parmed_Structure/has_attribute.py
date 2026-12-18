@@ -72,14 +72,14 @@ def has_attribute(
         elif attribute == "connectivity_completeness":
             output = hasattr(molecular_system, "bonds")
         elif attribute == "coordinates":
-            output = molecular_system.get_coordinates("all") is not None
+            output = molecular_system.coordinates is not None
         elif attribute in {
             "structure_id",
             "structure_index",
             "n_structures",
         }:
             output = (
-                molecular_system.get_coordinates("all") is not None
+                molecular_system.coordinates is not None
                 or molecular_system.get_box("all") is not None
             )
         elif attribute in {

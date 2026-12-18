@@ -259,3 +259,54 @@ def test_ordinary_import_identifies_the_potential_it_omits(
     assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
     with pytest.raises(NotCompatibleConversionError, match="exceptions"):
         msm.convert(structure, strict=True)
+
+
+@pytest.mark.parametrize("ext", ["pdb", "mol2", "psf"])
+def test_file_export_of_real_potential_preserves_selected_axis(mapped, ext, tmp_path):
+    from molsysmt import pyunitwizard as puw
+
+    pytest.importorskip("openmm")
+    source, block, parm = mapped
+    item = build(source, block, 0)
+    if ext == "psf":
+        # The explicit builder does not claim the original AMBER type labels.
+        with pytest.raises(msm.NotCompatibleConversionError, match="types"):
+            msm.convert(item, to_form=tmp_path / "untyped.psf")
+    for a, i in zip(item.atoms, block["atom_to_particle"], strict=True):
+        a.type = parm.atoms[i].type
+    xyz = puw.get_value(source.structures.coordinates, to_unit="angstrom")[0]
+    item.coordinates = xyz
+    path = tmp_path / ("peptide." + ext)
+    with puw.context(standard_units=["pm", "fs", "degrees"]):
+        result, report = msm.convert(item, to_form=path, return_report=True)
+        restored = msm.convert(
+            result, **({"get_missing_bonds": False} if ext == "pdb" else {})
+        )
+        if ext != "psf":
+            np.testing.assert_allclose(
+                puw.get_value(restored.structures.coordinates, to_unit="angstrom")[0],
+                xyz,
+                rtol=0,
+                atol=5.01e-4 if ext == "pdb" else 5.01e-5,
+            )
+    assert {issue.attribute for issue in report.issues} >= {
+        "bond_mechanical_parameters",
+        "angle_mechanical_parameters",
+        "torsion_mechanical_parameters",
+        "exceptions",
+        "lennard_jones_parameters",
+    }
+    assert len(item.adjusts) == 310
+    assert restored.topology.atoms.atom_name.tolist() == [a.name for a in item.atoms]
+    assert msm.get(restored, n_bonds=True) == 61
+    if ext != "pdb":
+        charges = np.asarray(restored.molecular_mechanics.partial_charge, dtype=float)
+        np.testing.assert_allclose(
+            charges, [a.charge for a in item.atoms], rtol=0, atol=5.01e-7
+        )
+        labels = (
+            restored.topology.atoms.atom_type
+            if ext == "mol2"
+            else restored.molecular_mechanics.atom_ff_type
+        )
+        assert labels.tolist() == [a.type for a in item.atoms]

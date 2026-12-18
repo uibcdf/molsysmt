@@ -1137,6 +1137,10 @@ def convert(
       Automatic OpenMM model construction rejects detected force-field
       assignments on the source, including explicit zero interactions.
       Atomic masses alone do not prevent on-demand parameterization.
+      Direct ParmEd PDB, MOL2 and PSF exports require new file paths.
+      They write distinct atoms in source order. PDB keeps insertion
+      codes and formal charges. MOL2 writes one structure. PSF needs
+      assigned charges and force-field types and omits coordinates.
     - For a single source, a registered direct adapter takes priority over
       a fallback through MolSys. On that fallback, select on the source
       once. The final writer receives the selected native inventory and

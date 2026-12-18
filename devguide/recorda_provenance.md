@@ -226,6 +226,17 @@ For MDAnalysis, compare `mdanalysis_inventory.source_atom_indices` with
 number of element fallbacks, charge convention, bond provider and cell
 presence. PDB inputs also identify ParmEd as the connectivity provider.
 
+For [direct ParmEd files](forms_and_conversions.md#writing-parmed-files),
+compare the retained positions in `parmed_inventory` with
+`parmed_projection`. Check renumbered atom and group counts, changed
+chain labels, rounded charges and masses, zero masses, the charge-column
+flag and omitted structures. The source atom numbers need not match
+the emitted serials. PDB also records `pdb_connectivity`. For native PSF
+output inspect `psf_source` for the reference state, origin of masses,
+edge count and omission of coordinates and bond orders. The embedded
+ParmEd inventory then describes the selected graph supplied to the
+writer. No journal replaces the original force field.
+
 For a conversion **from** MOL2 to PDB, MDTraj or OpenMM with output capture,
 inspect the final entry of `outputs["conversion_path"]`. Compare
 `parmed_inventory.source_atom_indices` with the original atom positions.

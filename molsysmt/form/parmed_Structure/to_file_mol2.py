@@ -39,83 +39,39 @@ def to_file_mol2(
     -----
     The file represents one ParmEd structure. Missing atom types fall back
     to element labels. Bond orders describe the ParmEd model, including any
-    inferred connectivity. All-zero charges become NO_CHARGES. This export
+    inferred connectivity. All-zero charges become NO_CHARGES. Partial
+    coverage is refused before writing the charge column. This export
     does not assign Tripos hybridization or parameterize a molecule.
 
     .. versionadded:: 1.0.0
     """
 
-    from pathlib import Path
-
-    import numpy as np
     from parmed.formats.mol2 import Mol2File
     from parmed.periodic_table import Element
 
     from molsysmt._private.files_and_directories import atomic_new_file
-    from molsysmt._private.resident_inventory import retained_atoms
-    from molsysmt._private.smonitor import ArgumentError, NotCompatibleConversionError
-    from molsysmt._private.variables import is_all
     from molsysmt._recorda import captures_outputs, record_conversion_result
-    from molsysmt.basic._index_validation import validate_structure_indices
 
-    from .extract import extract
+    from ._file_export import incompatible, select_for_file
+    from ._projection import record_projection
 
-    def incompatible(reason):
-        raise NotCompatibleConversionError(
-            "parmed.Structure",
-            "file:mol2",
-            {"coordinates", "atom_type", "bond_order"},
-            caller=to_file_mol2,
-            message=reason,
-        )
-
-    if output_filename is None or Path(output_filename).suffix.lower() != ".mol2":
-        raise ArgumentError(
-            "output_filename",
-            caller=to_file_mol2,
-            message="Supply a new .mol2 file path.",
-        )
-    atoms = retained_atoms(item, atom_indices, to_file_mol2, provider="parmed")
-    if not item.atoms or (not is_all(atoms) and not atoms) or item.coordinates is None:
-        incompatible("A MOL2 record needs at least one atom with coordinates.")
-    rows = validate_structure_indices(
+    selected, atoms, rows = select_for_file(
         item,
+        atom_indices,
         structure_indices,
+        output_filename,
+        "file:mol2",
         to_file_mol2,
-        count_getter=lambda _: len(item.get_coordinates("all")),
     )
-    if is_all(rows):
-        rows = [0]
-    if rows is None or len(rows) != 1:
-        raise ArgumentError(
-            "structure_indices",
-            caller=to_file_mol2,
-            message="Select exactly one structure for MOL2 export.",
-        )
-
-    selected = extract(
-        item,
-        atom_indices=atoms,
-        structure_indices=rows,
-        copy_if_all=True,
-        skip_digestion=True,
-    )
-    if not np.isfinite(selected.coordinates).all() or (
-        selected.box is not None and not np.isfinite(selected.box).all()
-    ):
-        incompatible("MOL2 coordinates and cell values must be finite.")
-    # ParmEd writes atom records in residue order but indexes bonds in atom order.
-    if [atom.idx for residue in selected.residues for atom in residue] != list(
-        range(len(selected.atoms))
-    ):
-        incompatible(
-            "MOL2 requires atoms grouped by residue for unambiguous bond endpoints."
-        )
     fallback = 0
     for atom in selected.atoms:
         if not str(atom.type or "").strip():
             if not 0 < atom.atomic_number < len(Element):
-                incompatible("An untyped MOL2 atom requires a known element.")
+                incompatible(
+                    "file:mol2",
+                    "atom_type",
+                    "An untyped MOL2 atom requires a known element.",
+                )
             atom.type = Element[atom.atomic_number]
             fallback += 1
         labels = (atom.name, atom.type, atom.residue.name)
@@ -124,18 +80,21 @@ def to_file_mol2(
             for label in labels
         ):
             incompatible(
-                "MOL2 atom, type and group labels must be nonempty single tokens."
+                "file:mol2",
+                "atom_type",
+                "MOL2 atom, type and group labels must be nonempty single tokens.",
             )
-        if not np.isfinite(atom.charge):
-            incompatible("MOL2 charges must be finite.")
     if any(bond.order not in (1, 2, 3, 4, 1.5, 1.25) for bond in selected.bonds):
         incompatible(
-            "MOL2 export requires an integral order from 1 to 4, aromatic 1.5 or amide 1.25."
+            "file:mol2",
+            "bond_order",
+            "MOL2 export requires an integral order from 1 to 4, aromatic 1.5 or amide 1.25.",
         )
 
     with atomic_new_file(output_filename, suffix=".mol2") as staged:
         Mol2File.write(selected, str(staged))
 
+    record_projection(item, atoms, "file:mol2", structure_indices)
     if captures_outputs():
         record_conversion_result(
             "mol2_projection",
