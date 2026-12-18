@@ -17,13 +17,16 @@ and the [per-atom unit check](#checking-interchange-charge-units). The
 [17 December handoff](#resume-on-17-december-2026) covers PSF, ParmEd
 and the native transport. The published source tag remains `0.24.0`.
 
-Continue from [SMIRNOFF water sites](#transferring-smirnoff-water-sites)
-and [distance constraints](#transferring-smirnoff-distance-constraints).
-Next compare a small solute and two rigid waters in one nonperiodic
-Interchange. Identify the source of each charge, verify the order of
-particles, and separate solute 1–4 scaling from exclusions within each
-water. Compare energies and forces before accepting combined collections.
-Keep assignment on demand and storage optional. See the
+Continue from the [SMIRNOFF solute and water comparison](#combining-smirnoff-solutes-and-water).
+The live Context check below supplies a reference. Next trace these
+poses through [potential energy](../molsysmt/molecular_mechanics/get_potential_energy.py)
+and [force](../molsysmt/molecular_mechanics/get_forces.py) queries
+starting from native atom coordinates.
+Compare explicitly supplied and retrieved particle tables. Identify
+where to place the atoms, recompute sites and return forces in native
+atom order. Check Recorda evidence for the actual positions and model.
+Keep assignment on demand and storage optional. Reuse the existing
+OpenMM builder and preserve the caller's live Context. See the
 [consumer handoffs](#work-to-resume).
 
 ## Resume on 17 December 2026
@@ -518,8 +521,8 @@ validation or the deferred platform matrix.
    #760 and #761 are closed. The [first complete nonperiodic model](#transferring-the-acealanme-potential)
    now has numerical controls. General parameter conversions to and from
    OpenMM, ParmEd and OpenFF still need loss checks and numerical controls.
-   The [Interchange experiment](#comparing-openff-interchange-potentials)
-   uses explicit charges and no constraints. For
+   The first [Interchange experiment](#comparing-openff-interchange-potentials)
+   used explicit charges and no constraints. For
    [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759), BindingMT
    verified the [initial boxes](#verifying-the-periodic-amber-model).
    The [one-iteration provider controls](#bounded-solvent-relaxation)
@@ -553,6 +556,8 @@ validation or the deferred platform matrix.
    keeps the entire assigned potential, including fixed harmonic terms.
    The [water dimer](#transferring-smirnoff-water-sites) checks the site
    geometry, charge increments, exclusions and forces on the parents.
+   The [solute comparison](#combining-smirnoff-solutes-and-water) keeps
+   solute 1–4 scaling and checks mixed charge sources.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -1197,6 +1202,82 @@ nonbonded heavy-atom distance changed from 0.155 to 0.167 nm. This
 sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
+
+### Combining SMIRNOFF solutes and water
+
+**Decision on 18 December 2026.** The same [Interchange reader](forms_and_conversions.md#reading-openff-interchange-collections)
+can transfer solute and water assignments together. Validate all four
+valence collections against the original atom graph. Apply the water
+site rules separately and extend only the exclusion graph. Record the
+number of atoms with [each charge source](recorda_provenance.md#reading-an-interchange-potential).
+The [recipe](../docs/content/user/cookbook/delivering_coordinates.md#checking-charge-sources-in-a-solute-and-water-mixture)
+uses preset methanol charges and the OPC library assignments.
+
+**Control.** In the [mixture tests](../tests/third_party/openff/test_solvated_methanol.py),
+place methanol between two waters in the topology. Supply the synthetic
+charges only for methanol. Interchange 0.5.5 warns about applying site
+increments to preset charges. Require every site to use a water with
+library charges. Read the global particle assignments by key, since the
+charge iteration order differs from particle order. Permute the twelve
+atoms with `[5, 10, 1, 2, 11, 4, 7, 3, 6, 8, 9, 0]`. The report compares
+six available working charges. The reader checks all fourteen or sixteen
+effective charges. Methanol has twelve exclusions and three scaled 1–4
+pairs. The two waters add twelve or twenty exclusions. Intermolecular
+pairs remain unscaled.
+
+**Numerical comparison.** Use both [water poses](#transferring-smirnoff-water-sites)
+and the corresponding [methanol poses](#comparing-openff-interchange-potentials),
+translating methanol by (0.03, −0.36, 0.10) nm. Leave these coordinates
+unprojected. Compare the combined export with `add_constrained_forces=True`
+and the native builder after H5MSM and typed dictionary transport on
+OpenMM 8.6.1 Reference. Both systems have ten constraints. Check the
+methanol potential, water pair, water harmonic terms and all cross
+interactions independently from the OFFXML values. The cross calculation
+uses the solute half-minimum radii and the water oxygen sigma.
+
+| Water | First energy (kJ/mol) | Second energy (kJ/mol) | Harmonic contribution from both waters (kJ/mol) |
+| --- | ---: | ---: | ---: |
+| TIP4P-Ew | 48.37054164 | 42.26342585 | 6.45165399 |
+| TIP4P-FB | 48.45489539 | 42.23215051 | 6.45165399 |
+| OPC | 141.61385992 | 135.11357827 | 99.94144679 |
+| TIP5P | 51.37347493 | 43.88952156 | 6.45165399 |
+
+The two exports agreed within 2.85e−14 kJ/mol. The independent energy
+agreed within 4.3e−13 kJ/mol.
+The largest Cartesian force difference between exports was below
+9.1e−13 kJ/(mol nm). Parent forces agreed with central differences
+(±1e−6 nm, recomputing sites) within 1.19e−6 kJ/(mol nm).
+
+**Why the OPC offset matters.** The combined force field assigns two
+O–H stretches and a bend even to a single rigid water. At the OPC target
+distances they contribute 49.9707233934 kJ/mol. The default Interchange
+export drops them. The dedicated OPC file has no such terms. This is a
+difference in absolute potential energy under fixed geometry. It does
+not establish a change in intermolecular interactions or an assessment
+of solvent quality. The tests cover nonperiodic evaluations, without
+integrating dynamics or assigning physical methanol charges.
+
+**Live Context observation.** In a separate TIP5P probe with the
+recovered table, set the twelve mapped positions for each pose in a
+sixteen-particle OpenMM Context and call `computeVirtualSites()`. The
+public energy query reproduced both values above. The full force query
+returned sixteen rows. With `selection=table["atom_to_particle"]` it
+returned twelve rows in native order. They agreed with the corresponding
+Interchange export forces within 2.28e−13 kJ/(mol nm). The live positions
+were unchanged. The Recorda outputs included `potential_energy`,
+`force_model`, `force_axes` and `potential_forces`. This probe supplied
+the Context and the map explicitly.
+
+**Reproduction.** Repeat the [water site selection](#transferring-smirnoff-water-sites)
+including the new test module in `tests/third_party/openff`. Load
+`openff-2.3.0.offxml` (SHA-256
+`7a0d7195a4b717e29fe14aa2cf1bc3203e87ce4aef9cc2ef10fb5145b7edcf63`)
+before the listed water file in one Toolkit force field.
+All 848 tests passed in 151.59 s with nine warnings for unused stored
+OpenMM settings. All four mixtures also passed reading, Recorda capture
+and transport with OpenMM, SimTK and ParmEd imports blocked. The
+[#334](https://git.uibcdf.org/MolI/molsysmt/issues/334) platform matrix
+and installed-package checks remain deferred.
 
 ### Transferring SMIRNOFF water sites
 

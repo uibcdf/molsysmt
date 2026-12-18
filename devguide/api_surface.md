@@ -120,8 +120,9 @@ Use [`openff.get_particle_parameters`](../molsysmt/third_party/openff/get_partic
 for an assigned Interchange potential with a caller-supplied atom map.
 The [profile](forms_and_conversions.md#reading-openff-interchange-collections)
 requires explicit hydrogen atoms and compares the declared chemistry.
-For dedicated rigid water models the map still covers only atoms.
-The result appends extra particles for the virtual sites.
+For rigid water alone or with solutes, the map still covers only atoms.
+The result appends extra particles for the virtual sites. The report
+counts preset and library charge assignments separately.
 
 ### Shared chemical value tools and conversion queries
 

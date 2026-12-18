@@ -103,6 +103,8 @@ def test_site_and_atom_axes_after_transport(saved_pair):
     )
     assert report["virtual_site_kind_counts"] == {"local_coordinates": 2 * count}
     assert report["charge_source"] == "library_charges_and_site_increments"
+    assert report["n_preset_charge_atoms"] == 0
+    assert report["n_library_charge_atoms"] == 6
     assert report["virtual_site_exclusion_policy"] == "parents"
     (group,) = table["virtual_sites"]
     np.testing.assert_array_equal(group["site_indices"], first[3:] + second[3:])

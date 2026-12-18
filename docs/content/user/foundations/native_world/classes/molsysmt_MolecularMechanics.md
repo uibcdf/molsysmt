@@ -253,8 +253,10 @@ assignment. The report compares working partial charges with the mapped
 particle charges. A {ref}`TIP4P-Ew dimer <Cookbook_OpenFF_water_sites>`
 has six atoms and eight particles. The two extra sites carry charge.
 Their construction rules belong to the particle table. The topology,
-chemical bonds and atom coordinates keep their original sizes. You
-decide whether to keep the detached table.
+chemical bonds and atom coordinates keep their original sizes.
+In a {ref}`solute and water mixture <Cookbook_OpenFF_solute_water>`,
+the same particle table can hold solute charges, water sites and
+harmonic terms on constrained atoms. You decide whether to keep it.
 
 If you already have a dry AMBER model, the
 {ref}`ParmEd reader <Tutorial_ParmEd_particle_transfer>` matches the

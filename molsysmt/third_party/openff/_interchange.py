@@ -33,7 +33,7 @@ def _check_scope(model):
     }
     if "VirtualSites" in model.collections:
         supported["VirtualSites"] = (smirnoff.SMIRNOFFVirtualSiteCollection, "")
-    else:
+    if "Bonds" in model.collections or "VirtualSites" not in model.collections:
         fourier = "k*(1+cos(periodicity*theta-phase))"
         supported.update(
             Bonds=(smirnoff.SMIRNOFFBondCollection, "k/2*(r-length)**2"),
@@ -126,6 +126,8 @@ def _particle_rows(model, name, sites):
     n_atoms = model.topology.n_atoms
     rows = [None] * (n_atoms + len(sites))
     collection = model[name]
+    if name == "Electrostatics":
+        library_atoms = {i for key in sites for i in key.orientation_atom_indices}
     for key, assignment in collection.key_map.items():
         index = _particle_index(key, n_atoms, sites)
         if name == "Electrostatics":
@@ -133,7 +135,11 @@ def _particle_rows(model, name, sites):
                 fields, handler = {"charge_increments"}, "Electrostatics"
             else:
                 fields = {"charge"}
-                handler = "LibraryCharges" if sites else "molecules_with_preset_charges"
+                handler = (
+                    "LibraryCharges"
+                    if index in library_atoms
+                    else "molecules_with_preset_charges"
+                )
             if assignment.associated_handler != handler:
                 raise ValueError(f"Expected {handler} for particle {index}.")
         else:
@@ -320,7 +326,7 @@ def _bonded(model, edges, graph):
 
 @dep_digest("openff.interchange")
 def read_particle_block(model):
-    """Detach a canonical block on this topology's global atom axis without running an engine."""
+    """Detach a canonical block in particle order without running an engine."""
     _check_scope(model)
     topology = model.topology
     edges = _paths(topology, ((b.atom1, b.atom2) for b in topology.bonds))
@@ -328,6 +334,11 @@ def read_particle_block(model):
     graph.add_nodes_from(range(topology.n_atoms))
     graph.add_edges_from(sorted(edges))
     constraints = _distance_constraints(model["Constraints"])
+    if "Bonds" in model.collections:
+        bonded = _bonded(model, edges, graph)
+    else:
+        bonded = dict(harmonic_bonds={}, harmonic_angles={}, periodic_torsions={})
+
     if "VirtualSites" in model.collections:
         from ._water_sites import read_water_sites
 
@@ -336,10 +347,8 @@ def read_particle_block(model):
         graph.add_edges_from(
             (key.orientation_atom_indices[0], i) for key, i in sites.items()
         )
-        bonded = dict(harmonic_bonds={}, harmonic_angles={}, periodic_torsions={})
     else:
         sites, geometry = {}, []
-        bonded = _bonded(model, edges, graph)
 
     charges = _charges(model, sites)
     vdw = _particle_rows(model, "vdW", sites)

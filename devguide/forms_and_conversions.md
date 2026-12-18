@@ -2238,15 +2238,15 @@ charge models can legitimately give different values. Return a detached
 table and leave saving to the caller. See the
 [Recorda contract](recorda_provenance.md#reading-an-interchange-potential).
 
-Both profiles require nonperiodic SMIRNOFF collections with the reviewed
-types, expressions, mixing and exclusion scales. Reject plugins and extra
-collections. Read all live distance assignments independently of any
-bonded terms. For the ordinary profile apply these rules.
+Require nonperiodic SMIRNOFF collections with the reviewed types,
+expressions, mixing and exclusion scales. Reject plugins and extra
+collections. Validate the valence terms and site rules independently.
 
-- Require one particle per atom, explicit preset charges,
-  direct Coulomb interactions and Lorentz-Berthelot 12-6 mixing. Check
-  each supplied charge in elementary charge units against the effective
-  value reported at that atom, with relative tolerance 1e−14 and zero
+- Require `Constraints`, `vdW` and `Electrostatics` with direct Coulomb
+  interactions and Lorentz-Berthelot 12-6 mixing. Take the mass of each
+  atom from the topology. Require preset atomic charges except on waters
+  with sites. Check every particle charge in elementary charge units
+  against the effective value, with relative tolerance 1e−14 and zero
   absolute tolerance. Do not substitute charges from the input molecule.
 - Use the shortest bond distance. Exclude pairs one and two bonds apart.
   Apply independent electrostatic and Lennard-Jones scales at three bonds.
@@ -2262,20 +2262,22 @@ bonded terms. For the ordinary profile apply these rules.
   counts those rows and checks strict triangle inequalities for such
   angles. This local check does not certify global embeddability or the
   independence of the constraints.
-- Verify bond, angle and proper quartet coverage against the topology.
+- Solutes require all four valence collections. Where supplied, verify
+  bond, angle and proper quartet coverage against the full topology,
+  including any waters. Run these checks before extending the graph
+  for exclusions.
   Keep every assigned Fourier row in provider order within each family.
   Preserve proper and improper labels. Use positive integer periodicity
   and divide the amplitude by the positive integral `idivf`. The
   collection supplies the improper assignments. The graph alone cannot
   establish whether an extra Fourier term or improper is missing.
-- Reject charge increments and virtual sites in this profile. Masses come
-  from the topology.
 
 The [rigid water reader](../molsysmt/third_party/openff/_water_sites.py)
-accepts only `Constraints`, `vdW`, `Electrostatics` and `VirtualSites`.
-Require neutral H₂O molecules with two single O–H bonds and three
-distances forming a nondegenerate triangle. The harmonic and torsion
-tables are empty.
+handles `VirtualSites`. Only a dedicated water potential can omit
+the four valence collections. With sites, require each water to be a
+neutral H₂O molecule with two single O–H bonds and three distances
+forming a nondegenerate triangle. Reject additional constraints
+linking water to another molecule. Keep solute constraints intact.
 
 - Require one `DivalentLonePair` on the bisector (`once`) or two out of
   plane (`all_permutations`) with reversed hydrogen order. Preserve the
@@ -2287,18 +2289,22 @@ tables are empty.
   O-to-H1 vector. For signed distance `d` in nm and angle `theta` in
   radians, store `(-d cos(theta), 0, d sin(theta))`. Swapping hydrogens
   reverses the normal. Preserve that order through transport.
-- Require one library charge per atom. Add each site's increments in
+- Require one library charge per water atom. Add each site's increments in
   orientation order. Assign their negative sum to the site. Compare
   every atomic and site charge with the effective value using the same
   tolerance as for preset charges. Check complete 12–6 coverage.
 - For the `parents` policy, connect each site to its oxygen in the
-  temporary exclusion graph. In this geometry every intramolecular
-  pair is at most two edges apart, including two sites on the same water.
+  temporary exclusion graph. Every pair within a water is at most
+  two edges apart, including the two sites of a TIP5P molecule.
   Keep these edges out of chemical connectivity. Do not extrapolate
   that shortcut to general molecules.
 
-Both profiles exclude positions, box, velocities, execution controls
-and the original assignment recipe. See the [water dimer measurements](development_plan_0_24_0.md#transferring-smirnoff-water-sites)
+The [mixture controls](../tests/third_party/openff/test_solvated_methanol.py)
+combine preset solute charges and library charges on water with sites.
+Reject other charge handlers and site geometries. The table excludes
+positions, box, velocities, execution controls and the original assignment
+recipe. See the [water dimer](development_plan_0_24_0.md#transferring-smirnoff-water-sites)
+and [solute comparison](development_plan_0_24_0.md#combining-smirnoff-solutes-and-water)
 for the numerical scope.
 
 The [receiving tests](../tests/third_party/test_openff_interchange.py)

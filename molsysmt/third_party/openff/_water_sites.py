@@ -11,9 +11,10 @@ from molsysmt.native._particle_geometry import check_triangle
 from ._potential import magnitude, parameters
 
 
-def _waters(topology, graph, constraints):
-    """Require the three distance targets and two chemical bonds of every water."""
-    if not constraints or len(constraints["particle_indices"]) != topology.n_atoms:
+def _waters(model, graph, constraints):
+    """Identify complete rigid waters before checking the site assignments."""
+    topology = model.topology
+    if not constraints:
         raise ValueError("Require three distances per rigid water.")
     targets = {
         tuple(sorted(pair)): distance
@@ -26,14 +27,17 @@ def _waters(topology, graph, constraints):
     waters = {}
     for molecule in topology.molecules:
         atoms = list(molecule.atoms)
+        if len(atoms) != 3 or sorted(a.symbol for a in atoms) != ["H", "H", "O"]:
+            if "Bonds" not in model.collections:
+                raise ValueError("Solutes require complete valence collections.")
+            continue
         if (
-            sorted(a.symbol for a in atoms) != ["H", "H", "O"]
-            or any(a.formal_charge.m_as("elementary_charge") != 0 for a in atoms)
+            any(a.formal_charge.m_as("elementary_charge") != 0 for a in atoms)
             or molecule.n_bonds != 2
             or any(b.bond_order != 1 for b in molecule.bonds)
         ):
             raise ValueError(
-                "Virtual site transfer requires only neutral rigid waters."
+                "Virtual sites require neutral water with two single bonds."
             )
         oxygen = next(topology.atom_index(a) for a in atoms if a.symbol == "O")
         hydrogens = set(graph[oxygen])
@@ -42,8 +46,18 @@ def _waters(topology, graph, constraints):
         pairs = [tuple(sorted(pair)) for pair in combinations([oxygen, *hydrogens], 2)]
         if any(pair not in targets for pair in pairs):
             raise ValueError("Require both O-H and the H-H distances for each water.")
-        check_triangle([targets[pair] for pair in pairs])
+        check_triangle([targets.pop(pair) for pair in pairs])
         waters[oxygen] = hydrogens
+    if not waters:
+        raise ValueError("The VirtualSites collection requires rigid water.")
+    if targets:
+        # Only solute distances can remain after removing each rigid triangle.
+        remaining = {i for pair in targets for i in pair}
+        for oxygen, hydrogens in waters.items():
+            if oxygen in remaining or not remaining.isdisjoint(hydrogens):
+                raise ValueError(
+                    "Water constraints must stay within each water molecule."
+                )
     return waters
 
 
@@ -76,7 +90,7 @@ def read_water_sites(model, graph, constraints):
     collection = model["VirtualSites"]
     if collection.exclusion_policy != "parents":
         raise ValueError("Only the SMIRNOFF parents exclusion policy is supported.")
-    waters = _waters(model.topology, graph, constraints)
+    waters = _waters(model, graph, constraints)
     sites = collection.virtual_site_key_topology_index_map
     if sites.keys() != collection.key_map.keys():
         raise ValueError("Inconsistent virtual site index coverage.")

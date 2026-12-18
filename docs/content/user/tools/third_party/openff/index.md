@@ -54,7 +54,7 @@ above 1e−12 elementary charge. A difference can indicate a different charge
 model or a mistaken permutation. Zero comparisons mean no independent
 working charges were available. Neither input is edited.
 
-Both supported models use direct Coulomb interactions and
+The reader requires direct Coulomb interactions and
 Lorentz–Berthelot 12–6 mixing. The reader refuses periodic cells,
 plugins and unsupported interaction expressions. It checks the effective
 Interchange charge at every particle against the assigned parameters.
@@ -80,8 +80,22 @@ water are excluded, including the pair of sites in TIP5P. The reader
 adds each site's charge increments to its parents and assigns their
 negative sum to the site. Inspect `charge_source` and `n_virtual_sites`
 in the report. The {ref}`water site exercise <Cookbook_OpenFF_water_sites>`
-checks charge balance and exclusions. Solute mixtures, other site types
-and general charge increment models remain outside this scope.
+checks charge balance and exclusions.
+
+## Combining a solute and water
+
+For the {ref}`methanol and water example <Cookbook_OpenFF_solute_water>`,
+supply preset charges only for the solute. Use one Interchange with
+complete bond, angle and torsion collections and the water site rules
+above. Keep constraints on the waters within each molecule. The reader
+checks the source of each charge and keeps all assigned harmonic terms,
+including any on the rigid waters. Check `n_preset_charge_atoms` and
+`n_library_charge_atoms` in the report. Their sum counts atoms. Sites
+carry the balancing charge from the increments.
+
+The reader rejects preset charges on water with sites, library charges
+on solutes, other site types and general charge increment models.
+It leaves intermolecular pairs unscaled.
 
 ## Reading distance constraints
 

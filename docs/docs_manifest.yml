@@ -1175,7 +1175,7 @@ sections:
         status: pending_review
         pages:
           - name: openff_particle_transfer
-            description: Reading assigned SMIRNOFF potentials with explicit atom maps, distance constraints, rigid water sites and optional storage.
+            description: Reading assigned SMIRNOFF potentials with explicit atom maps, distance constraints, rigid water sites, mixed charge sources and optional storage.
             file: docs/content/user/tools/third_party/openff/index.md
             agents_file: docs/content/user/tools/third_party/openff/index.AGENTS.md
           - name: parmed_particle_transfer

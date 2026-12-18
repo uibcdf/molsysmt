@@ -20,6 +20,29 @@ def _rejection(error):
         return dict(reason="invalid_input", argument=error.extra["argument"])
 
 
+def _charge_evidence(model):
+    """Count validated base charge assignments separately from site increments."""
+    library = sum(
+        assignment.associated_handler == "LibraryCharges"
+        for assignment in model["Electrostatics"].key_map.values()
+    )
+    preset = model.topology.n_atoms - library
+    if not library:
+        source = "preset_molecular_charges"
+    elif not preset:
+        source = "library_charges_and_site_increments"
+    else:
+        source = "preset_and_library_charges_with_site_increments"
+    return dict(
+        charge_source=source,
+        n_preset_charge_atoms=preset,
+        n_library_charge_atoms=library,
+        virtual_site_exclusion_policy=model["VirtualSites"].exclusion_policy
+        if library
+        else None,
+    )
+
+
 def _working_charges(source, block):
     """Compare only available working values, which may belong to another model."""
     import pandas as pd
@@ -58,8 +81,8 @@ def get_particle_parameters(
         Native inventory with complete connectivity and explicit hydrogen atoms.
         Coordinates are optional.
     interchange : openff.interchange.Interchange
-        Nonperiodic SMIRNOFF potential with preset molecular charges or
-        a dedicated rigid water potential with library charges and sites.
+        Nonperiodic SMIRNOFF potential with preset molecular charges,
+        rigid water sites with library charges, or both.
     atom_to_particle : array-like of int
         Global zero-based Interchange atom index for each native atom in order.
         Supply a complete permutation, including when the order is identical.
@@ -99,12 +122,13 @@ def get_particle_parameters(
     is updated. This experimental reader requires a nonperiodic,
     fixed-charge 12–6 model.
 
-    The ordinary profile has one particle per atom. The rigid water
-    profile accepts pure water with three distances per molecule and
-    one or two DivalentLonePair sites. It preserves local coordinates
-    and checks the effective charges of parents and sites. Use the
-    atom_to_particle map to place atoms and recompute the sites before
-    measuring energy or forces. Solute mixtures are outside this profile.
+    Solutes require preset charges and complete valence collections.
+    With virtual sites, each water requires library charges, three
+    distances and one or two DivalentLonePair sites. The reader checks
+    the effective charge of every particle and records the numbers of
+    preset and library charges. Use atom_to_particle to place atoms and
+    recompute sites before measuring energy or forces. Keep the assigned
+    harmonic water terms when comparing a combined force field.
 
     Assigned SMIRNOFF distance constraints and all harmonic terms are
     retained independently. A constrained distance can differ from the
@@ -228,10 +252,7 @@ def get_particle_parameters(
         facts.update(
             method="read",
             constraint_policy="retain_all_assigned_terms",
-            charge_source="library_charges_and_site_increments"
-            if block["virtual_sites"]
-            else "preset_molecular_charges",
-            virtual_site_exclusion_policy="parents" if block["virtual_sites"] else None,
+            **_charge_evidence(interchange),
             **constrained,
             n_formal_charges_checked=count,
             n_bonds_checked=len(chemistry.bonds),

@@ -41,8 +41,7 @@ def _assign(ff, molecule, charges):
     )
 
 
-@pytest.fixture()
-def methanol(force_field):
+def _methanol_input():
     molecule = toolkit.Molecule.from_mapped_smiles("[H:2][O:5][C:3]([H:6])([H:1])[H:4]")
     assert [atom.symbol for atom in molecule.atoms] == list("HHCHOH")
     first = np.array(
@@ -61,8 +60,13 @@ def methanol(force_field):
         molecule.add_conformer(pose * unit.nanometer)
     # Distinguish the three methyl hydrogens even when the total charge is unchanged.
     charges = np.array([0.06, 0.40, 0.05, 0.05, -0.63, 0.07])
-    model = _assign(force_field, molecule, charges)
-    return molecule, model, charges, np.array([first, second])
+    return molecule, charges, np.array([first, second])
+
+
+@pytest.fixture()
+def methanol(force_field):
+    molecule, charges, poses = _methanol_input()
+    return molecule, _assign(force_field, molecule, charges), charges, poses
 
 
 def test_explicit_methanol_assignments_and_one_four_terms(methanol):
@@ -653,6 +657,10 @@ def test_constrained_export_policy_changes_off_constraint_energies(
     )
     assert report["n_harmonic_bonds"] == 5
     assert report["n_constrained_harmonic_angles"] == 0
+    assert report["charge_source"] == "preset_molecular_charges"
+    assert report["n_preset_charge_atoms"] == 6
+    assert report["n_library_charge_atoms"] == 0
+    assert report["virtual_site_exclusion_policy"] is None
 
     expected = {
         (0, 2): 0.1092445809108,

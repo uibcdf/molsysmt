@@ -544,6 +544,69 @@ or measuring energy. The {ref}`Interchange reader <Tutorial_OpenFF_particle_tran
 also accepts `tip5p-1.0.0.offxml`. Its two sites per molecule give
 ten particles and twenty excluded pairs in this dimer.
 
+For a live OpenMM Context built in table order, use
+`msm.molecular_mechanics.get_forces(context, selection=table["atom_to_particle"])`
+to recover one force per native atom in native order. The full query
+also returns rows for the sites. Parent forces already include their
+contributions. Adding site forces again would count them twice.
+
+(Cookbook_OpenFF_solute_water)=
+## Checking charge sources in a solute and water mixture
+
+A solute can have preset charges while the water model assigns charges
+to atoms and virtual sites together. Use OpenFF Toolkit, Interchange
+and Recorda to check the transfer. The synthetic charges below help
+you tell the methyl hydrogens apart. Choose a validated charge model
+for a physical calculation.
+
+```python
+import numpy as np
+import molsysmt as msm
+from openff.toolkit import ForceField, Molecule, Topology
+from openff.units import unit
+
+solute = Molecule.from_mapped_smiles("[H:2][O:5][C:3]([H:6])([H:1])[H:4]")
+charges = np.array([0.06, 0.40, 0.05, 0.05, -0.63, 0.07])
+solute.partial_charges = charges * unit.elementary_charge
+water = Molecule.from_smiles("O")
+topology = Topology.from_molecules([water, solute, water])
+ff = ForceField("openff-2.3.0.offxml", "opc-1.0.2.offxml")
+model = ff.create_interchange(topology, charge_from_molecules=[solute])
+```
+
+Interchange 0.5.5 warns that virtual sites can change the charges of
+their parents. Here only the solute has preset charges. Both waters use
+library charges and site increments. The atom order stays unchanged.
+
+```python
+molsys = msm.convert(topology)
+(table, report), view = msm.third_party.openff.get_particle_parameters(
+    molsys, model, atom_to_particle=np.arange(12),
+    return_report=True, return_recorda=True,
+)
+q = msm.pyunitwizard.get_value(table["charge"], to_unit="elementary_charge")
+np.testing.assert_array_equal(q[3:9], charges)
+np.testing.assert_allclose(q[12:], [-1.358284, -1.358284])
+assert report["n_preset_charge_atoms"] == report["n_library_charge_atoms"] == 6
+assert report["working_partial_charges"]["n_compared"] == 6
+assert report["n_virtual_sites"] == 2
+assert report["n_exceptions"] == 27
+operation = next(op for op in view.operations if op["id"] == view.operation_id)
+assert operation["outputs"]["particle_transfer"] == report
+assert molsys.molecular_mechanics.n_particles is None
+```
+
+Of the 27 exceptions, 12 exclude pairs within the two waters. Methanol
+has 12 excluded pairs and three scaled 1–4 pairs. All pairs between
+molecules interact with the ordinary mixing rules.
+
+The combined field assigns two O–H stretches and a bend to each rigid
+water. At the OPC target distances these terms contribute about
+49.97 kJ/mol per water. The dedicated OPC file alone assigns none of
+these terms. To compare absolute energies, follow the
+{ref}`Interchange export settings <Tutorial_OpenFF_particle_transfer>`
+and keep the same geometry and assigned terms in both calculations.
+
 (Cookbook_ParmEd_particle_transfer)=
 ## Checking AMBER assignments before saving
 

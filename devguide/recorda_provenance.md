@@ -610,8 +610,13 @@ differ under permutation. They identify each input independently.
 above the reported absolute tolerance in elementary charge. This
 comparison covers mapped atoms only.
 
-`charge_source` distinguishes `preset_molecular_charges` from
-`library_charges_and_site_increments`. For the latter, check
+`charge_source` reports `preset_molecular_charges`,
+`library_charges_and_site_increments` or
+`preset_and_library_charges_with_site_increments`. The validated
+`n_preset_charge_atoms` and `n_library_charge_atoms` sum to
+`n_mapped_atoms`. The [mixture test](../tests/third_party/openff/test_solvated_methanol.py)
+reopens the journal and checks these counts. A site contributes
+increments to its parents without adding another atom. For sites, check
 `virtual_site_exclusion_policy="parents"`, `n_virtual_sites`,
 `virtual_site_kind_counts`, `n_particles` and `n_exceptions`. The
 ordinary profile reports a null site policy. `atom_map_sha256` covers
