@@ -45,6 +45,12 @@ LIBRARIES = {
     "boltz.patchr_cli": {"type": "soft", "pypi": None, "conda": None},
     "Bio": {"type": "soft", "pypi": "biopython", "conda": "biopython"},
     "rdkit": {"type": "soft", "pypi": "rdkit"},
+    "openff.interchange": {
+        "type": "soft",
+        "pypi": None,
+        "conda": "openff-interchange-base",
+        "channel": "conda-forge",
+    },
     "openff.toolkit": {
         "type": "soft",
         "pypi": None,

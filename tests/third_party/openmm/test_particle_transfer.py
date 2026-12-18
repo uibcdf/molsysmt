@@ -3,7 +3,7 @@
 import re
 from copy import deepcopy
 from hashlib import sha256
-from itertools import combinations, product
+from itertools import combinations
 
 import numpy as np
 import pytest
@@ -11,6 +11,7 @@ import pytest
 import molsysmt as msm
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
+from tests.third_party._particle_checks import _measure, _transport
 
 mm = pytest.importorskip("openmm")
 app = pytest.importorskip("openmm.app")
@@ -96,66 +97,6 @@ def _poses(source):
         )
         xyz.append(value(msm.get(moved, coordinates=True), to_unit="nm")[0])
     return np.array(xyz)
-
-
-def _measure(system, coordinates, *, finite_difference=False, parents=None):
-    context = mm.Context(
-        system, mm.VerletIntegrator(0.001), mm.Platform.getPlatformByName("Reference")
-    )
-    energies, forces, gradients = [], [], []
-
-    def place(point):
-        context.setPositions(point)
-        if parents is not None:
-            context.computeVirtualSites()
-
-    for xyz in coordinates:
-        place(xyz)
-        state = context.getState(getEnergy=True, getForces=True)
-        energies.append(state.getPotentialEnergy().value_in_unit(energy))
-        forces.append(state.getForces(asNumpy=True).value_in_unit(energy / nm))
-        if finite_difference:
-            # Recompute dependent positions after each independent displacement.
-            step = 1e-6
-            indices = np.arange(len(xyz)) if parents is None else parents
-            gradient = np.full_like(xyz, np.nan)
-            for index in product(indices, range(3)):
-                pair = []
-                for delta in (-step, step):
-                    point = xyz.copy()
-                    point[index] += delta
-                    place(point)
-                    pair.append(
-                        context.getState(getEnergy=True)
-                        .getPotentialEnergy()
-                        .value_in_unit(energy)
-                    )
-                gradient[index] = (pair[1] - pair[0]) / (2 * step)
-            gradients.append(gradient)
-    return np.array(energies), np.array(forces), np.array(gradients)
-
-
-def _transport(source, table, tmp_path, *, charge_tolerance=1e-12, expected_charge=0):
-    stored = source.copy()
-    msm.set(stored, particle_parameters=table)
-    index = stored.save_mechanical_parameters()
-    msm.set(stored, particle_parameters=None)
-    path = tmp_path / "model.h5msm"
-    msm.convert(stored, to_form=path)
-    reopened = msm.h5msm.read(path)
-    assert reopened.molecular_mechanics.n_particles is None
-    saved = reopened.get_mechanical_parameters(index)
-    check = msm.molecular_mechanics.check_particle_charge(
-        saved,
-        charge_convention="formal",
-        expected_total_charge=expected_charge,
-        charge_tolerance=charge_tolerance,
-    )
-    assert check["status"] == "consistent"
-    payload = msm.convert(
-        saved, to_form="molsysmt.MolecularMechanicsDict", format_version="1.0"
-    )
-    return msm.get(payload, particle_parameters=True)
 
 
 @pytest.fixture(

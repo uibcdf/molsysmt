@@ -100,6 +100,7 @@ dev = [
 
 [tool.molsysmt.provider-requirements]
 # Supported Conda-only providers; these constraints are not pip installers (#524).
+"openff.interchange" = "openff-interchange>=0.5.5"
 "openff.toolkit" = "openff-toolkit>=0.17.1"
 "openff.units" = "openff-units>=0.3.0"
 promod3 = "promod3>=3.7.1"

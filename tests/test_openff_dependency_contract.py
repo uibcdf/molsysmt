@@ -1,4 +1,4 @@
-"""Testing the dependency contract required by the OpenFF form adapters."""
+"""Testing the optional OpenFF provider contracts."""
 
 import tomllib
 from pathlib import Path
@@ -41,8 +41,17 @@ def test_openff_runtime_bounds_are_noninstaller_provider_requirements():
         ]
         for raw in group
     }
-    assert not {"openff-toolkit", "openff-toolkit-base", "openff-units"} & installers
+    assert installers.isdisjoint(
+        {
+            "openff-interchange",
+            "openff-interchange-base",
+            "openff-toolkit",
+            "openff-toolkit-base",
+            "openff-units",
+        }
+    )
     for capability, name, minimum in (
+        ("openff.interchange", "openff-interchange", "0.5.5"),
         ("openff.toolkit", "openff-toolkit", "0.17.1"),
         ("openff.units", "openff-units", "0.3.0"),
     ):
@@ -59,7 +68,11 @@ def test_openff_runtime_bounds_are_noninstaller_provider_requirements():
 
 @pytest.mark.parametrize(
     ("capability", "package"),
-    [("openff.toolkit", "openff-toolkit-base"), ("openff.units", "openff-units")],
+    [
+        ("openff.interchange", "openff-interchange-base"),
+        ("openff.toolkit", "openff-toolkit-base"),
+        ("openff.units", "openff-units"),
+    ],
 )
 def test_absent_openff_provider_reports_its_supported_conda_route(
     monkeypatch, capability, package
