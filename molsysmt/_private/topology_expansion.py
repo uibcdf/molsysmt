@@ -45,9 +45,8 @@ def expand_atom_dataframe(
 ):
     """Gather requested hierarchy columns into an atom-indexed DataFrame.
 
-    Invalid hierarchy links are excluded when the corresponding hierarchy
-    level is requested, matching the inner-join behavior of the former merge
-    pipeline.
+    Require links only for the requested levels. Molecules can own atoms
+    directly when the inventory has no group for them.
     """
 
     if (
@@ -72,37 +71,31 @@ def expand_atom_dataframe(
     required = np.ones(n_atoms, dtype=bool)
     gathered_dtypes = {}
 
-    group_links = None
-    group_valid = None
-    if group_columns or molecule_columns or entity_columns:
+    # The group table stores only the grouped part of molecule membership.
+    include_index = "molecule_index" in group_columns
+    group_fields = [name for name in group_columns if name != "molecule_index"]
+    if group_fields:
         group_links = _integer_links(topology.atoms["group_index"])
         group_valid = (group_links >= 0) & (group_links < len(topology.groups))
         required &= group_valid
-        if group_columns:
-            _add_gathered_columns(
-                output,
-                topology.groups,
-                group_columns,
-                group_links,
-                group_valid,
-                gathered_dtypes,
-            )
-
-    molecule_links = None
-    molecule_valid = None
-    if molecule_columns or entity_columns:
-        molecule_links = np.full(n_atoms, -1, dtype=np.int64)
-        if len(topology.groups):
-            safe_groups = np.clip(group_links, 0, len(topology.groups) - 1)
-            molecule_links[group_valid] = _integer_links(
-                topology.groups["molecule_index"].iloc[safe_groups[group_valid]]
-            )
-        molecule_valid = (
-            group_valid
-            & (molecule_links >= 0)
-            & (molecule_links < len(topology.molecules))
+        _add_gathered_columns(
+            output,
+            topology.groups,
+            group_fields,
+            group_links,
+            group_valid,
+            gathered_dtypes,
         )
+
+    if include_index or molecule_columns or entity_columns:
+        from molsysmt.native._atom_molecules import resolve
+
+        molecule_links = resolve(topology)
+        molecule_valid = molecule_links >= 0
         required &= molecule_valid
+        if include_index:
+            output["molecule_index"] = molecule_links
+            gathered_dtypes["molecule_index"] = topology.groups["molecule_index"].dtype
         if molecule_columns:
             _add_gathered_columns(
                 output,

@@ -1,5 +1,6 @@
 import pandas as pd
 
+import molsysmt as msm
 from molsysmt._private.topology_expansion import expand_atom_dataframe
 from molsysmt.native import MolSys
 
@@ -131,3 +132,24 @@ def test_selection_output_order_remains_atom_order():
     output = topology.get_atom_indices(group_name=["ALA", "HOH"])
 
     assert output == [0, 1, 2, 3]
+
+
+def test_molecule_and_entity_selections_use_both_kinds_of_stable_membership():
+    system = _topology_with_all_hierarchy_levels()
+    topology = system.topology
+    topology.atoms["group_index"] = pd.array([0, None, 1, None], dtype="Int64")
+    topology.set_atom_molecules([0, 1, 1, None])
+    assert system.get(element="atom", molecule_index=True) == [0, 1, 1, None]
+    for selector in (
+        "molecule_index==1",
+        'molecule_name=="water"',
+        "entity_index==1",
+        'entity_name=="water entity"',
+    ):
+        assert msm.select(system, selector) == [1, 2]
+    assert topology.get_atom_indices(molecule_index=1) == [1, 2]
+    assert topology.get_atom_indices(entity_name="water entity") == [1, 2]
+    assert msm.select(system, 'molecule_index==1 and group_name=="HOH"') == [2]
+    assert msm.select(system, "molecule_index==-1") == []
+    msm.set(system, formal_charge=[0, 0, 1, 0])
+    assert msm.select(system, "molecule_index==1 and formal_charge==1") == [2]

@@ -68,6 +68,11 @@ declares positional molecule indices without creating groups or molecules.
 Use `None` for unknown membership; missing information is never replaced by
 the currently selected chemical state's components during a query.
 
+An atom query such as `msm.select(molsys, "molecule_index==0")` follows
+both declarations. You can also select by molecule name or entity.
+A group name still requires a group. Check the selected atom indices
+when importing a {ref}`water dimer <Cookbook_OpenFF_water_sites>` from OpenFF.
+
 There is no additional atom-table column. An optional integer vector uses eight
 bytes per atom when any ungrouped assignment is known; clearing every assignment
 releases that vector. Copies own their vectors. Extraction remaps retained

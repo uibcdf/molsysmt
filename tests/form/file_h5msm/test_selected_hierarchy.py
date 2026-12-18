@@ -182,6 +182,9 @@ def test_group_free_atoms_keep_molecule_labels_and_absent_group_table(tmp_path):
     assert msm.get(
         path, element="atom", selection=[0, 1, 2], group_id=True, molecule_id=True
     ) == [None, ["41", None, "33"]]
+    for item in (source, path, msm.h5msm.read(path)):
+        assert msm.select(item, "molecule_index==0") == [4, 5]
+        assert msm.select(item, 'molecule_id=="41"') == [0]
 
 
 def test_reject_out_of_range_parent_before_label_lookup(tmp_path):

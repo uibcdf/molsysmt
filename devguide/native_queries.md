@@ -126,6 +126,15 @@ When reading a parent on an atom axis, keep every requested position.
 A missing membership returns `None` in that row. An absent group table
 leaves the entire group label field unavailable. When selecting parents
 from atom matches, discard unknown parents before deduplication.
+
+When selecting atoms by molecule or entity, the [column expansion](../molsysmt/_private/topology_expansion.py)
+uses the [same membership](../molsysmt/native/_atom_molecules.py) as
+native getters. Only grouped atoms inherit their group's molecule.
+Independent declarations cover atoms without groups. An absent group
+table cannot erase those assignments. Preserve atom order and keep an
+unknown molecule out of index matches. See the [mixed inventory](../tests/_private/test_topology_expansion.py)
+and [file controls](../tests/form/file_h5msm/test_selected_hierarchy.py).
+
 [Selected type counts](../tests/form/molsysmt_MolSys/test_group_type_counts.py)
 on MolSys delegate to Topology. For an ordinary atom inventory on the
 group axis, group-type counts include repeated group rows. Counts of

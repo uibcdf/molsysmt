@@ -110,6 +110,9 @@ def select(
       exception so callers can handle capacity independently of invalid input.
     - When projecting atom matches onto a parent element, only known parent
       indices contribute. Atoms without a parent at that level add no index.
+    - Native atom selections by molecule or entity use declared molecule
+      membership, including atoms without a group. A group label requires
+      a group assignment.
     - An active mask returns the sorted set intersection with selection.
       Repeated indices in either input do not duplicate or introduce members.
     - When using the MolSysMT syntax, numeric comparisons on `*_id` fields (for example,
