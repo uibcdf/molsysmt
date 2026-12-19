@@ -205,10 +205,8 @@ def get_potential_energy(
                 reason="Force-group selection reads the complete live atom inventory.",
             )
 
-    from molsysmt.third_party.openmm._particle_evaluation import (
-        energy_context,
-        resolve_request,
-    )
+    from molsysmt._private.particle_evaluation import resolve_request
+    from molsysmt.third_party.openmm._particle_evaluation import energy_context
 
     request = resolve_request(
         molecular_system,

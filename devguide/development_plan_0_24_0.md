@@ -7,6 +7,22 @@ and measurements after saving and reopening it. The second aim is to extend
 what can be measured or modelled with a known accuracy and resource cost.
 The Studio add-on and the coordinated 1.0 review are deferred.
 
+## Resume on 19 December 2026
+
+Continue on Forgejo `MolI/molsysmt` from `main` under
+[#762](https://git.uibcdf.org/MolI/molsysmt/issues/762). Start with
+[native partition energies](#counting-particle-pairs-in-native-partitions)
+and the [18 December handoff](#resume-on-18-december-2026).
+The published tag remains `0.24.0`. Keep 1.0 qualification deferred.
+
+Extend the cancellation check to a solvated nonperiodic model.
+Compare the direct pair sum with the masked energy query as the number
+of partitions grows. Measure accuracy, time and peak memory. Use the
+same ordered atoms and model. Determine where a shared sum would preserve the [existing query contracts](#ownership-of-the-sixteen-exports).
+Keep live Context settings and selections explicit. Do not infer a
+cutoff or a periodic decomposition from the particle table. See
+[work to resume](#work-to-resume) for the remaining handoffs.
+
 ## Resume on 18 December 2026
 
 Continue on Forgejo `MolI/molsysmt` from `main` under
@@ -556,7 +572,9 @@ validation or the deferred platform matrix.
    The [solute comparison](#combining-smirnoff-solutes-and-water) keeps
    solute 1–4 scaling and checks mixed charge sources. The
    [native measurements](#evaluating-explicit-native-potentials) accept
-   detached and saved particle tables for energy and forces.
+   detached and saved particle tables for energy and forces. The
+   [partition report](#counting-particle-pairs-in-native-partitions)
+   counts crossed particle pairs on the same native selections.
 3. **Independent follow-ups.** Continue the [getter review](#getter-and-attribute-review-by-form)
    and compare direct conversions against native routes before retiring
    adapters. PyTraj is on hold. [#689](https://git.uibcdf.org/MolI/molsysmt/issues/689)
@@ -1201,6 +1219,92 @@ nonbonded heavy-atom distance changed from 0.155 to 0.167 nm. This
 sample cannot establish clash freedom. When tests remove the template
 database, CYM, GLH, HIP and LYN cases still produce warnings for 0.068
 or 0.080 nm contacts, reproduced independently on the preceding revision.
+
+### Counting particle pairs in native partitions
+
+**Decision on 19 December 2026, starting at `679cd5325`.** Keep the
+[public partition query](../molsysmt/molecular_mechanics/get_non_bonded_partition_energies.py)
+and one blocked sum. Resolve a MolSys, one structure and an explicit
+potential through the [shared checks](../molsysmt/_private/particle_evaluation.py).
+Use the [native report](forms_and_conversions.md#mechanical-particle-tables)
+for the particle counts and oriented exceptions. A complete pair table
+and site rules suffice. The native calculation runs without OpenMM.
+The [Recorda contract](recorda_provenance.md) distinguishes the supplied
+atom positions from the evaluated particle positions. Existing automatic
+construction, prepared reports and live Context queries keep their
+contracts. See the [worked example](../docs/content/user/cookbook/delivering_coordinates.md#counting-particle-pairs-between-waters).
+
+**Checks.** Repeat the [16 water cases](#assigning-virtual-sites-to-nonbonded-selections)
+using the public query with `particle_parameters`, `non_bonded_method="no cutoff"`
+and `return_cell_coverage=True`. Pass the six atoms in the same order.
+Use `_literal` only for the independent answer. The largest absolute
+difference was 1.71e−13 kJ/mol for the particle sum and 2.07e−13 kJ/mol
+for OpenMM Reference masks. The [methanol controls](../tests/third_party/openff/test_solvated_methanol.py)
+check both solute–water cells after H5MSM transport. The
+[permuted peptide](../tests/molecular_mechanics/test_non_bonded_partition_energies.py)
+compares each term, count and exception on 35 crossed pairs. Eight
+prepared reports and their Recorda outputs matched the starting
+revision by digest across NoCutoff, CutoffNonPeriodic, PME and a
+singular geometry, with and without cell coverage.
+
+**Cancellation check.** Use the [alternating charge lattice](../tests/molecular_mechanics/test_native_partition_energies.py)
+with 320 particles per side and 102,400 crossed pairs. The absolute
+pair energies sum to 1,676,223 kJ/mol while the signed sum is
+−529.12004047 kJ/mol. Compare every cell with `math.fsum` of the
+individual Coulomb plus 12–6 terms. To check OpenMM, supply empty
+bonded families and constraints, use the same atoms and call
+`get_non_bonded_potential_energy` on Reference. The largest absolute
+differences in kJ/mol were as follows.
+
+| Equal partitions per axis | Direct | Reference masks |
+| ---: | ---: | ---: |
+| 1 | 3.52e−12 | 1.18e−8 |
+| 2 | 1.43e−12 | 2.89e−9 |
+| 4 | 1.51e−12 | 3.42e−10 |
+| 8 | 1.38e−12 | 7.07e−11 |
+
+Both calculations satisfied the report tolerance. This synthetic
+case tests cancellation and block boundaries. It does not establish
+performance or accuracy for a particular solvent or device.
+
+**Limit.** The [geometry controls](../tests/molecular_mechanics/test_native_partition_energies.py)
+cover reordered and dependent sites. Normalizing only the first arm
+of a local frame left a nonzero floating-point cross product for
+`[1, 3, 5]` and `[3, 9, 15]`. Both directions now enter the test at
+unit length. A transverse displacement in that case gives
+`undefined_virtual_site_direction`. Axial offsets remain defined.
+The native method excludes periodic and cutoff interactions.
+
+**Reproduction.** Extend the [nonbonded selection run](#assigning-virtual-sites-to-nonbonded-selections)
+with these paths under the same CPU and pytest-receptor settings.
+
+```text
+tests/molecular_mechanics/test_native_partition_energies.py
+molsysmt/molecular_mechanics/get_non_bonded_partition_energies.py
+molsysmt/molecular_mechanics/get_non_bonded_pair_parameters.py
+tests/third_party/openmm/test_verify_parameterized_system.py
+```
+
+The Linux Python 3.14 development run passed 1,867 tests in 371.17 s.
+The 107 warnings covered 80 unused working assignments and 27 legacy
+H5MSM reads. After adding the collinearity and cancellation controls,
+a focused rerun passed 77 tests in 16.33 s, with five unused assignment
+warnings. To repeat the focused run use the new native test module,
+both doctest files, `tests/native/test_particle_geometry.py`,
+`tests/molecular_mechanics/test_virtual_site_evaluation.py` and the
+three nodes below. The two selections overlap.
+
+```text
+tests/molecular_mechanics/test_non_bonded_partition_energies.py::test_native_peptide_matches_prepared_report_for_each_partition
+tests/third_party/openff/test_water_sites.py::test_native_molecule_selections_and_live_particle_selections
+tests/third_party/openff/test_solvated_methanol.py::test_native_queries_on_interleaved_solute_and_water
+```
+
+The 15 fast checks passed. The user examples ran locally. A focused
+Sphinx build checked the API, tutorial, cookbook, two Foundations pages
+and five course modules. The notebook code and stored outputs match
+`679cd5325`. Full qualification remains deferred under
+[#334](https://git.uibcdf.org/MolI/molsysmt/issues/334).
 
 ### Assigning virtual sites to nonbonded selections
 
@@ -3187,7 +3291,7 @@ operation specific to that bridge. AMBER names alone do not decide ownership.
 | `get_model_recipe` | Keep | Distinguish requested settings from inspected ones. Retain unknown construction provenance for supplied engine objects. |
 | `potential_energy_minimization` | Keep | The input selection, physical result and stopping evidence belong here. Let the adapter verify the execution model and prepare a working copy. |
 | `get_non_bonded_pair_parameters` | Keep with an adapter | The [native route](../molsysmt/molecular_mechanics/get_non_bonded_pair_parameters.py) reads stored parameters. The OpenMM route requires the XML builder's tagged topology and immediate map. |
-| `get_non_bonded_partition_energies` | Keep with an adapter | Share the [mapped force checks](#nonbonded-queries) and retain only crossed exceptions. A verified PME model alone does not establish that pair decomposition is supported. |
+| `get_non_bonded_partition_energies` | Keep with an adapter | Share the blocked sum between [native partitions](#counting-particle-pairs-in-native-partitions) and [mapped forces](#nonbonded-queries). Retain only crossed exceptions. A verified PME model alone does not establish that pair decomposition is supported. |
 | `import_amber_model` | `third_party.openmm.amber` | Produces an OpenMM System with a specific OBC2/ACE profile, force groups and XML digest. |
 | `get_amber_polar_model` | `third_party.openmm.amber` | Alters the surface term of an OpenMM GBSAOBCForce in a copy. |
 | `build_solvated_amber_model` | `third_party.openmm.amber` | Constructs a separate constrained PME System. Keep geometry and ion placement in `build.solvate`. |

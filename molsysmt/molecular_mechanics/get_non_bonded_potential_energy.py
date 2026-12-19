@@ -177,11 +177,9 @@ def get_non_bonded_potential_energy(
     if engine != "OpenMM":
         raise NotImplementedMethodError(method=engine, caller=__name__)
 
+    from molsysmt._private.particle_evaluation import resolve_request
     from molsysmt.third_party.openmm._masked_non_bonded import masked_energy
-    from molsysmt.third_party.openmm._particle_evaluation import (
-        energy_context,
-        resolve_request,
-    )
+    from molsysmt.third_party.openmm._particle_evaluation import energy_context
     from molsysmt.third_party.openmm._system_inspection import live_context
 
     request = resolve_request(

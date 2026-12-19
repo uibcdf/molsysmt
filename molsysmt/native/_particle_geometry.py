@@ -283,6 +283,14 @@ def validate(block):
         dependent[sites] = True
     if constraints is not None and dependent[constraints["particle_indices"]].any():
         raise ValueError("A distance constraint cannot act on a dependent site.")
+    try:
+        site_dependencies(groups, dependent).prepare()
+    except CycleError as error:
+        raise ValueError("Virtual site dependencies contain a cycle.") from error
+
+
+def site_dependencies(groups, dependent):
+    """Build the dependency order only for site-to-site links."""
     # Ordinary water tables need no Python graph. Only visit site-to-site edges.
     graph = TopologicalSorter()
     for group in groups:
@@ -290,10 +298,7 @@ def validate(block):
         rows, cols = np.nonzero(dependent[parents])
         for i, j in zip(rows, cols, strict=True):
             graph.add(int(group["site_indices"][i]), int(parents[i, j]))
-    try:
-        graph.prepare()
-    except CycleError as error:
-        raise ValueError("Virtual site dependencies contain a cycle.") from error
+    return graph
 
 
 def public_values(block, values):

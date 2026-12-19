@@ -13,7 +13,12 @@ from molsysmt._recorda import (
     recorded_call,
 )
 
-from ._pair_parameters import classify_exceptions, mix, validate_terms
+from ._pair_parameters import (
+    classify_exceptions,
+    mix,
+    native_exceptions,
+    validate_terms,
+)
 
 _CALLER = "molsysmt.molecular_mechanics.get_non_bonded_pair_parameters"
 
@@ -109,17 +114,6 @@ def _classify(
     return result
 
 
-def _native_exceptions(table):
-    for (a, b), q, s, e in zip(
-        table["particle_pairs"],
-        table["charge_product"],
-        table["sigma"],
-        table["epsilon"],
-        strict=True,
-    ):
-        yield int(a), int(b), q, s, e
-
-
 def _check_bounds(pairs, by_particle, size):
     if size is not None and any(max(pair) >= size for pair in pairs):
         raise ArgumentError(
@@ -168,7 +162,7 @@ def _native_report(model, pairs, by_particle):
             _inverse(block),
             pairs,
             by_particle,
-            _native_exceptions(block["exceptions"]),
+            native_exceptions(block["exceptions"]),
             particle,
             block["combining_rule"],
             native=True,

@@ -55,6 +55,17 @@ def validate_terms(product, sigma, epsilon, caller):
         )
 
 
+def native_exceptions(table):
+    for (a, b), q, s, e in zip(
+        table["particle_pairs"],
+        table["charge_product"],
+        table["sigma"],
+        table["epsilon"],
+        strict=True,
+    ):
+        yield int(a), int(b), q, s, e
+
+
 def classify_exceptions(rows, caller):
     """Only an explicit exception with both active terms zero excludes a pair."""
     for a, b, product, sigma, epsilon in rows:

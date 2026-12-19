@@ -5,6 +5,9 @@ import numpy as np
 from molsysmt._private.smonitor import ArgumentError
 
 from .argument._correspondence_axes import flat_axis
+from .argument.non_bonded_method import digest_non_bonded_method
+from .argument.parameter_set_index import digest_parameter_set_index
+from .argument.particle_parameters import digest_particle_parameters
 from .argument.return_recorda import digest_return_recorda
 from .argument.skip_digestion import digest_skip_digestion
 from .non_bonded_pairs import _openmm_model
@@ -12,6 +15,26 @@ from .non_bonded_pairs import _openmm_model
 DIGEST_OPTIONS = dict(
     digestion_source=__name__, digestion_style="registry", strictness="error"
 )
+
+
+def _model(model, caller=None):
+    from molsysmt.native import MolSys
+
+    if isinstance(model, MolSys):
+        return model
+    return _openmm_model(model, caller)
+
+
+def _table(particle_parameters, caller=None):
+    return digest_particle_parameters(
+        particle_parameters, caller=caller, parameter_set_choice=True
+    )
+
+
+def _method(non_bonded_method, caller=None):
+    return digest_non_bonded_method(
+        non_bonded_method, caller=caller, parameter_set_choice=True
+    )
 
 
 def _axis(value, caller=None, *, name):
@@ -62,7 +85,10 @@ def _cell_coverage(return_cell_coverage, caller=None):
 
 ARGUMENT_DIGESTERS = {
     "return_cell_coverage": _cell_coverage,
-    "model": _openmm_model,
+    "model": _model,
+    "particle_parameters": _table,
+    "parameter_set_index": digest_parameter_set_index,
+    "non_bonded_method": _method,
     "return_recorda": digest_return_recorda,
     "skip_digestion": digest_skip_digestion,
     "selection": _rows,

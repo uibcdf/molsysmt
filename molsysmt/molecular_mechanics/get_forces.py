@@ -189,7 +189,7 @@ def get_forces(
         raise ArgumentChoiceError("element", element, ["atom"], caller=caller)
     if engine != "OpenMM":
         raise ArgumentChoiceError("engine", engine, ["OpenMM"], caller=caller)
-    from molsysmt.third_party.openmm._particle_evaluation import resolve_request
+    from molsysmt._private.particle_evaluation import resolve_request
 
     request = resolve_request(
         molecular_system,

@@ -1621,6 +1621,39 @@ first for the interaction of the two neutral waters at this geometry.
 See the {ref}`nonbonded energy tutorial <Tutorial_Get_non_bonded_potential_energy>`
 for the scope of the standard force and the treatment of exceptions.
 
+(Cookbook_Native_partition_energies)=
+### Counting particle pairs between waters
+
+Use the saved potential and the same two waters from the
+{ref}`interaction calculation <Cookbook_Nonbonded_water_pair>`.
+The native {ref}`partition calculation <Tutorial_Get_non_bonded_partition_energies>`
+sums pairs directly. Check the result against the live Context and
+inspect how the two virtual sites on each water enter the count.
+
+```python
+report, receipt = mechanics.get_non_bonded_partition_energies(
+    stored, left, right, parameter_set_index=index, non_bonded_method="no cutoff",
+    return_cell_coverage=True, return_recorda=True,
+)
+assert report["status"] == "evaluated"
+assert report["n_atom_pairs"] == 3 * 3
+assert report["particle_selection"] == [[0, 1, 2, 3, 4]]
+assert report["particle_selection_2"] == [[5, 6, 7, 8, 9]]
+assert report["coverage"]["n_pairs"] == 5 * 5
+assert report["cell_coverage"]["n_evaluated"] == [[25]]
+np.testing.assert_allclose(
+    report["totals"]["total_kj_mol"], reference, atol=1e-10, rtol=0
+)
+facts = receipt.operations[0]["outputs"]
+assert facts["particle_model"]["binding_status"] == "matched"
+assert facts["partition_energies"]["totals"] == report["totals"]
+```
+
+The 25 pairs include ordinary pairs for which both terms vanish.
+Only an explicit exception with zero charge product and zero well depth
+counts as an exclusion. When comparing different water models, check
+`particle_selection` on each side before comparing the totals.
+
 ## Testing a mapped torsion
 
 In this small example an atom permutation puts hydrogens last. The peptide

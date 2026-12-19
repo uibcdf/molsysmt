@@ -35,13 +35,14 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-Start with [nonbonded selections and virtual sites](development_plan_0_24_0.md#assigning-virtual-sites-to-nonbonded-selections),
+Start with [native partition energies](development_plan_0_24_0.md#counting-particle-pairs-in-native-partitions),
+[nonbonded selections and virtual sites](development_plan_0_24_0.md#assigning-virtual-sites-to-nonbonded-selections),
 [native potential measurements](development_plan_0_24_0.md#evaluating-explicit-native-potentials),
 [SMIRNOFF solutes and water](development_plan_0_24_0.md#combining-smirnoff-solutes-and-water),
 [SMIRNOFF water sites](development_plan_0_24_0.md#transferring-smirnoff-water-sites),
 [SMIRNOFF distance constraints](development_plan_0_24_0.md#transferring-smirnoff-distance-constraints),
 [mapped Interchange transfer](development_plan_0_24_0.md#mapping-an-interchange-potential)
-and the [18 December handoff](development_plan_0_24_0.md#resume-on-18-december-2026).
+and the [19 December handoff](development_plan_0_24_0.md#resume-on-19-december-2026).
 For earlier work see [PSF assignments and metadata](development_plan_0_24_0.md#checking-psf-assignments-and-metadata),
 [reopening ParmEd files](development_plan_0_24_0.md#reopening-parmed-files),
 [ParmEd structural projections](development_plan_0_24_0.md#checking-parmed-structural-projections),

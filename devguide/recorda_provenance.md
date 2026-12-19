@@ -852,15 +852,24 @@ nonfinite results and failed selections. The [export recipe](../docs/content/use
 compares a live measurement with the mapped calculation.
 
 For `molecular_mechanics.get_non_bonded_partition_energies`, the
-`partition_energies` output captures the effective force settings,
-system, map and coordinate digests, coverage, totals and the digest of
-the full oriented report. With `return_cell_coverage=True`, the receipt
+`partition_energies` output captures the effective settings, coordinate
+digest, coverage, totals and digest of the full oriented report.
+Prepared models include the System and prepared map digests. Native
+calls use `particle_model` for the selected table, state and atom map,
+`energy_pose` for the input structure and `particle_partitions` for
+the atom sets. The partition result adds bounded `particle_rows` and
+`particle_columns`, the site policy and the full particle position
+digest when available. Reuse the atom query's size limits and partial
+site rejection evidence. The [journal checks](../tests/molecular_mechanics/test_native_partition_energies.py)
+reopen both capture policies after H5MSM transport.
+
+With `return_cell_coverage=True`, the receipt
 sets `cell_coverage_requested` and the digest also covers the per-cell
 counts. Retain energy and count matrices separately. An unsupported
 model supplies null totals and a reason.
-The partition query records one operation. It reads the mapped force
-directly through the shared adapter. Older journals can also contain a
-nested pair query. Request the pair operation explicitly when a protocol
+The partition query records one operation. For prepared inputs it
+reads the mapped force directly through the shared adapter. Older journals
+can also contain a nested pair query. Request the pair operation explicitly when a protocol
 requires an independent record of the whole inventory.
 
 For `molecular_mechanics.get_non_bonded_pair_parameters`, `requested_pairs`

@@ -332,4 +332,25 @@ def test_native_queries_on_interleaved_solute_and_water(mixture, tmp_path):
                 atol=1e-10,
                 rtol=0,
             )
+            with pytest.warns(
+                UnusedMechanicalParametersWarning, match="partial_charge"
+            ):
+                report = msm.molecular_mechanics.get_non_bonded_partition_energies(
+                    pose,
+                    msm.select(pose, "molecule_index==1"),
+                    msm.select(pose, "all in molecules of molecule_index in [0,2]"),
+                    return_cell_coverage=True,
+                    **kwargs,
+                    non_bonded_method="no cutoff",
+                )
+            assert report["n_atom_pairs"] == 36
+            assert report["cell_coverage"]["n_evaluated"] == [
+                [30 if data.tilt else 24] * 2
+            ]
+            np.testing.assert_allclose(
+                report["energies"]["total_kj_mol"],
+                expected_cross[None],
+                atol=1e-10,
+                rtol=0,
+            )
     assert reopened.molecular_mechanics.n_particles is None

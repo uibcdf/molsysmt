@@ -134,6 +134,12 @@ and return shapes. The bound MolSysViewer
 methods forward the same options. See the [native contract](CORE_SPECIFICATION.md#parameterization-on-demand)
 and [measurement controls](../tests/molecular_mechanics/test_particle_evaluation.py).
 
+`get_non_bonded_partition_energies` accepts those experimental options
+on a native MolSys. Supply atom partitions and one explicit potential.
+Its [native report](forms_and_conversions.md#mechanical-particle-tables)
+counts particle pairs. Prepared dictionaries keep the same positional
+arguments, force settings and report. See the [partition controls](../tests/molecular_mechanics/test_native_partition_energies.py).
+
 ### Shared chemical value tools and conversion queries
 
 `element.group.get_1_letter_code_from_name` is the sole supported public scalar

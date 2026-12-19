@@ -198,9 +198,9 @@ about unused working assignments. Omitting all three arguments preserves
 ordinary construction. No path implicitly promotes a working table or
 the only saved set to a model for these queries.
 
-The [private evaluator](../molsysmt/third_party/openmm/_particle_evaluation.py)
-checks the selected structures against the state and uses the same
-nonperiodic compiler as explicit OpenMM transfer. Total and decomposed
+The [shared request checks](../molsysmt/_private/particle_evaluation.py)
+compare the selected structures with the chosen state. The [OpenMM evaluator](../molsysmt/third_party/openmm/_particle_evaluation.py)
+uses the same nonperiodic compiler as explicit OpenMM transfer. Total and decomposed
 energies require one complete structure. Force queries reuse a single
 private Context across ordered structure blocks. Preserve native atom
 order and repetitions when selecting force rows. A reopened H5MSM
@@ -220,6 +220,15 @@ raises `ArgumentConflictError` before evaluation, including when
 different rows together cover all the parents. Position weights give
 no unique decomposition of the site charge or Lennard-Jones term.
 Live OpenMM selections continue to address particles directly.
+
+For `get_non_bonded_partition_energies` on a MolSys, require one
+structure, the same explicit table or saved set choice and the same
+nonperiodic method. Use disjoint atom sets and the membership rule
+above. Evaluate the [native pair potential](forms_and_conversions.md#mechanical-particle-tables)
+in blocks without constructing an engine model. The sum requires pair
+terms and declared site geometry. Bonded terms and constraint targets
+are unnecessary. Preserve atom selections and count crossed particle
+pairs. A prepared OpenMM model retains its own contract and report.
 
 A temporary prepared inventory can carry elementless sites for the
 engine. The original MolSys can keep its chemical atoms and a longer

@@ -384,6 +384,13 @@ Each torsion needs a source classification of `proper`, `improper` or
 give additive terms. A change in the middle indices of an improper can
 change the energy. See the [torsion round trip](../../../cookbook/delivering_coordinates.md#keeping-an-ordered-torsion).
 
+For a {ref}`partition energy <Tutorial_Get_non_bonded_partition_energies>`
+on a MolSys, supply a table explicitly or choose a saved set. Declare
+the pair terms above and the site rules below, including `virtual_sites=[]`
+when every particle is independent. A fixed-geometry pair sum needs
+neither bonded parameters nor constraint targets. See the
+{ref}`water pair counts <Cookbook_Native_partition_energies>`.
+
 ## Particle geometry
 
 Use `distance_constraints` for fixed distances and `virtual_sites` for

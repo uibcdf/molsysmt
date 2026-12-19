@@ -90,9 +90,10 @@ def build_system_from_particle_parameters(
 
     .. versionadded:: Unreleased
     """
+    from molsysmt._private.particle_evaluation import require_no_cutoff
     from molsysmt.native._particle_parameters import normalize
 
-    transfer.require_no_cutoff(non_bonded_method, transfer.BUILD)
+    require_no_cutoff(non_bonded_method, transfer.BUILD)
     if particle_parameters is None:
         raise ArgumentError("particle_parameters", caller=transfer.BUILD)
     block = normalize(particle_parameters, None, transfer.BUILD)

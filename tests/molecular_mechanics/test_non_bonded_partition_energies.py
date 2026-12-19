@@ -354,3 +354,40 @@ def test_cell_counts_are_opt_in_and_strict(model):
     assert energy(model, [0], [1], return_cell_coverage=False) == energy(
         model, [0], [1]
     )
+
+
+def test_native_peptide_matches_prepared_report_for_each_partition():
+    source = msm.build.build_peptide("AceAlaNme")
+    order = [
+        *msm.select(source, 'atom_type!="H"'),
+        *msm.select(source, 'atom_type=="H"'),
+    ]
+    source = msm.permute_atoms(source, order)
+    model = build(source, {}, constraints=None, remove_cm_motion=False)
+    table = msm.third_party.openmm.get_particle_parameters(source, model)
+    left, right = [[11, 1], [3, 2, 7]], [[10, 0, 4], [13], [5, 6, 8]]
+    prepared = energy(model, left, right, return_cell_coverage=True)
+    native = energy(
+        source,
+        left,
+        right,
+        particle_parameters=table,
+        non_bonded_method="no cutoff",
+        return_cell_coverage=True,
+    )
+    assert native["coverage"] == prepared["coverage"]
+    assert native["cell_coverage"] == prepared["cell_coverage"]
+    assert native["n_atom_pairs"] == native["coverage"]["n_pairs"] == 35
+    for name in ("excluded", "exception"):
+        forward = table["atom_to_particle"]
+        expected = sorted(
+            [[int(forward[i]), int(forward[j])] for i, j in prepared[name + "_pairs"]]
+        )
+        assert native[name + "_particle_pairs"] == expected
+        assert expected
+    for key, matrix in prepared["energies"].items():
+        np.testing.assert_allclose(native["energies"][key], matrix, atol=1e-10, rtol=0)
+    with pytest.raises(msm.ArgumentError):
+        energy(
+            model, left, right, particle_parameters=table, non_bonded_method="no cutoff"
+        )

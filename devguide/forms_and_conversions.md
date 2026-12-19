@@ -2027,8 +2027,27 @@ particle pairs, project only fully mapped pairs onto atoms and count
 the rest. An explicit exception is excluded exactly when its charge
 product and epsilon are both zero. A zero ordinary pair stays normal.
 Missing data yield `unevaluated` and null inventories. Keep the mapped
-OpenMM report compatible for prepared-atom requests. Do not extend the
-partition energy contract without explicit force and cutoff support.
+OpenMM report compatible for prepared-atom requests.
+
+For [partition energies](../molsysmt/molecular_mechanics/get_non_bonded_partition_energies.py),
+`molsysmt.native_non_bonded_partition_energies@1` uses `axis="atom_index"`
+and `pair_axis="particle_index"`. Keep the requested sets and `n_atom_pairs`
+separate from `particle_selection`, `particle_selection_2` and their
+coverage. Orient `excluded_particle_pairs` and `exception_particle_pairs`
+from row to column. Every pair in the expanded product counts once.
+Modified exceptions contribute to the evaluated count. An unsupported
+or singular calculation leaves the full product unassessed.
+
+Require an explicit nonperiodic method without cutoff. Require
+`virtual_sites` even when empty and a position source for every particle.
+[Place sites](../molsysmt/molecular_mechanics/_particle_positions.py)
+in dependency order on a private pose, including sites mapped to atoms.
+Use the ordered cross product for out-of-plane displacement. For local
+coordinates require a transverse direction only for a transverse offset.
+Reject a normal with length at most eight float64 machine epsilons
+after normalizing both arms. Fractional symmetry needs a box and stays
+unevaluated here. Preserve the prepared OpenMM force and cutoff checks
+independently. Neither route assigns reciprocal-space energy to pairs.
 
 Treat a replacement as one validated edit. Reject partial edits. Copies
 and saved sets detach vectors, maps, exceptions and bonded terms. Complete atom

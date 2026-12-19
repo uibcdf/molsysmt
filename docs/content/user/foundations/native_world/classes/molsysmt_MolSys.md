@@ -803,6 +803,13 @@ Inspect the construction method and check contacts before simulation.
 A planar starting model still needs a choice of chemical state and
 mechanical parameters.
 
+When you {ref}`partition a native interaction <Cookbook_Native_partition_energies>`,
+choose atoms on the MolSys and supply one structure and an explicit
+nonperiodic potential. A water with three atoms can have five particles.
+The report keeps the atom indices and counts interactions on the
+expanded particle sets. The site positions are temporary. Repeating
+the calculation after a coordinate edit uses the new geometry.
+
 For a mapped OpenMM model, {func}`molsysmt.molecular_mechanics.get_non_bonded_pair_parameters`
 uses prepared atom indices even when export changes particle order. Its
 excluded pairs and modified exceptions describe the force. The radii used

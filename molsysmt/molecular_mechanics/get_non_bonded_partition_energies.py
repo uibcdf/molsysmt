@@ -1,4 +1,4 @@
-"""Decompose one mapped nonperiodic OpenMM force into crossed partitions."""
+"""Decompose native or prepared nonperiodic pair interactions into crossed partitions."""
 
 import numpy as np
 from depdigest import dep_digest
@@ -6,10 +6,19 @@ from depdigest import dep_digest
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.argdigest.non_bonded_partitions import DIGEST_OPTIONS
 from molsysmt._private.mechanical_identity import coordinates_nm_sha256, report_sha256
-from molsysmt._private.smonitor import ArgumentConflictError, ArgumentError
+from molsysmt._private.mechanical_model import (
+    disclose_unused_parameters,
+    rejected_query,
+)
+from molsysmt._private.smonitor import (
+    ArgumentConflictError,
+    ArgumentError,
+    StructuralInconsistencyError,
+)
 from molsysmt._recorda import captures_outputs, record_execution, recorded_call
 
-from ._pair_parameters import classify_exceptions, mix
+from ._pair_parameters import classify_exceptions, mix, native_exceptions
+from ._particle_partitions import axis_summary, particle_partitions
 
 _CALLER = "molsysmt.molecular_mechanics.get_non_bonded_partition_energies"
 # OpenMM 8.6 Reference, SimTKOpenMMRealType.h (kJ nm per mol e^2).
@@ -35,8 +44,16 @@ def _finish(report, reason=None):
                 "cell_coverage",
                 "exception_pairs",
                 "excluded_pairs",
+                "particle_model",
+                "particle_selection",
+                "particle_selection_2",
+                "excluded_particle_pairs",
+                "exception_particle_pairs",
             )
         }
+        if "particle_selection" in report:
+            facts["particle_rows"] = axis_summary(report["particle_selection"])
+            facts["particle_columns"] = axis_summary(report["particle_selection_2"])
         if "cell_coverage" in report:
             facts["cell_coverage_requested"] = True
         record_execution(
@@ -61,9 +78,9 @@ def _coordinates(model, n):
 
 
 def _axis(rows):
-    atoms = np.concatenate(rows)
+    indices = np.concatenate(rows)
     bins = np.repeat(np.arange(len(rows)), [len(row) for row in rows])
-    return atoms, bins
+    return indices, bins
 
 
 def _crossed_exceptions(exceptions, inverse, a, b):
@@ -72,7 +89,10 @@ def _crossed_exceptions(exceptions, inverse, a, b):
     tiles = {}
     excluded, modified, replacements = [], [], []
     for first, second, silent, values in classify_exceptions(exceptions, _CALLER):
-        x, y = int(inverse[first]), int(inverse[second])
+        if inverse is None:
+            x, y = int(first), int(second)
+        else:
+            x, y = int(inverse[first]), int(inverse[second])
         if x in right:
             x, y = y, x
         if x not in left or y not in right:
@@ -111,10 +131,11 @@ def _terms(distance, charge, sigma, epsilon, recipe=None):
     return _COULOMB * charge * factor, lj
 
 
-def _accumulate(report, xyz, parameters, axes, tiles, replacements):
+def _accumulate(report, xyz, parameters, axes, tiles, replacements, excluded):
     (a, rows), (b, cols) = axes
     matrices = np.zeros((2, len(report["selection"]), len(report["selection_2"])))
     cutoff = report["recipe"]["cutoff_distance_nm"]
+    rule = report["recipe"].get("combining_rule", "lorentz-berthelot")
     n_normal = 0
     evaluated_cells = None
     if "cell_coverage" in report:
@@ -148,7 +169,7 @@ def _accumulate(report, xyz, parameters, axes, tiles, replacements):
             r = np.sqrt(d2[i, j])
             i += u
             j += v
-            ordinary = mix(parameters[a[i]].T, parameters[b[j]].T)
+            ordinary = mix(parameters[a[i]].T, parameters[b[j]].T, rule)
             add(i, j, _terms(r, *ordinary, report["recipe"]))
             n_normal += len(i)
 
@@ -170,7 +191,6 @@ def _accumulate(report, xyz, parameters, axes, tiles, replacements):
         totals=totals,
         energies={k: x.tolist() for k, x in zip(keys, arrays, strict=True)},
     )
-    excluded = len(report["excluded_pairs"])
     evaluated = n_normal + len(replacements)
     report["coverage"].update(
         n_excluded=excluded,
@@ -191,9 +211,8 @@ def _accumulate(report, xyz, parameters, axes, tiles, replacements):
         )
 
 
-@recorded_call(_CALLER, "molecular_mechanics")
+@recorded_call(_CALLER, "molecular_mechanics", rejection=rejected_query)
 @arg_digest(**DIGEST_OPTIONS)
-@dep_digest("openmm")
 def get_non_bonded_partition_energies(
     model,
     selection,
@@ -202,19 +221,23 @@ def get_non_bonded_partition_energies(
     return_cell_coverage=False,
     return_recorda=False,
     skip_digestion=False,
+    particle_parameters=None,
+    parameter_set_index=None,
+    non_bonded_method=None,
 ):
-    """Calculating crossed nonbonded energies between disjoint prepared atom partitions.
+    """Calculating nonbonded energies between disjoint atom partitions.
 
     Parameters
     ----------
-    model : dict
-        Complete build_parameterized_system result. Coordinates are read in
+    model : MolSys or dict
+        Native MolSys with one structure and an explicit potential, or a
+        complete build_parameterized_system result with coordinates in
         particle order, including any updates supplied by the caller.
     selection : list, tuple or numpy.ndarray
-        Prepared atom indices for one row, or a sequence of rows. Each
+        Native or prepared atom indices for one row, or a sequence of rows. Each
         partition must be nonempty. Each atom may occur only once.
     selection_2 : list, tuple or numpy.ndarray
-        Prepared atom indices for one column, or a sequence of columns.
+        Native or prepared atom indices for one column, or a sequence of columns.
         Atoms must be unique across both axes. Partition order is preserved.
     return_cell_coverage : bool, default=False
         Include integer pair counts per energy cell in ``cell_coverage``.
@@ -225,6 +248,16 @@ def get_non_bonded_partition_energies(
         digest. Request a separate pair query for a full inventory.
     skip_digestion : bool, default=False
         Skip argument digestion for already validated arguments.
+    particle_parameters : dict or None, default=None
+        Detached unit-bearing table for the MolSys atom order and reference
+        state. Declare the combining rule, exceptions and virtual sites.
+        Use [] for a known absence of sites.
+    parameter_set_index : int or None, default=None
+        Zero-based position of a saved set on the MolSys. Use its checked
+        particle table and bound state instead of a detached table.
+    non_bonded_method : str or None, default=None
+        Supply 'no cutoff' with either native source. Omit all three options
+        for a prepared model, which supplies its own nonbonded settings.
 
     Returns
     -------
@@ -239,23 +272,39 @@ def get_non_bonded_partition_energies(
     ArgumentError
         Invalid model, coordinates, partition axis or more than one million cells.
     ArgumentConflictError
-        An atom appears on both axes.
+        An atom appears on both axes or only some parents of an extra
+        site occur in a native partition.
     StructuralInconsistencyError
         An exception has invalid particle indices or parameters, even if it
-        lies outside the requested partitions.
+        lies outside the requested partitions. A native pose or its
+        particle geometry is incomplete or the state binding fails.
 
     Notes
     -----
-    Uses the supplied standard OpenMM NonbondedForce on one structure.
-    Supports NoCutoff and CutoffNonPeriodic including reaction field and
-    switched Lennard-Jones energies. Exceptions replace normal interactions
-    even beyond the cutoff. All atom pairs contribute once to coverage.
+    Native calculations use the selected atom positions and recompute
+    virtual sites without moving parents. Keep all parents of an extra
+    site in the same set. Mapped sites follow their own atom. The report
+    keeps the native atom sets in selection and selection_2. Counts,
+    excluded_particle_pairs and exception_particle_pairs use the expanded
+    particle_selection and particle_selection_2 axes. Only pair terms enter
+    the sum. Both geometric and Lorentz-Berthelot mixing are supported.
+    The native calculation requires no OpenMM installation.
+
+    Prepared models use one standard OpenMM NonbondedForce and prepared
+    atom indices for selections, pairs and coverage. This route supports
+    NoCutoff and CutoffNonPeriodic including reaction field and switched
+    Lennard-Jones energies. Exceptions replace normal interactions
+    even beyond the cutoff.
+
+    Each pair on the reported counting axis contributes once to coverage.
     In each cell, ``n_evaluated``, ``n_excluded`` and ``n_outside_cutoff``
     sum to the product of the two partition sizes. Modified exceptions
     contribute to both ``n_modified`` and ``n_evaluated``. A zero energy
     may have a positive evaluated count. Ordinary pairs at the cutoff
     count as outside. Counts have the same orientation as the energies.
-    Unsupported force types, offsets and periodic methods are unevaluated.
+    Unsupported prepared force types, offsets and periodic methods are
+    unevaluated. Native fractional sites, undefined local directions and
+    missing pair parameters also give an unevaluated report.
     An evaluated pair-parameter report alone cannot establish energy support.
     This is a fixed-geometry energy decomposition, without binding interpretation.
 
@@ -269,10 +318,15 @@ def get_non_bonded_partition_energies(
     --------
     >>> import molsysmt as msm
     >>> molsys = msm.build.build_peptide("AceAlaNme")
-    >>> model = msm.third_party.openmm.build_parameterized_system(molsys, {})
+    >>> model = msm.third_party.openmm.build_parameterized_system(molsys, {}, remove_cm_motion=False)
     >>> report = msm.molecular_mechanics.get_non_bonded_partition_energies(model, [[0], [1]], [2])
     >>> report["status"], report["coverage"]["n_pairs"]
     ('evaluated', 2)
+    >>> table = msm.third_party.openmm.get_particle_parameters(molsys, model)
+    >>> native = msm.molecular_mechanics.get_non_bonded_partition_energies(
+    ...     molsys, [[0], [1]], [2], particle_parameters=table, non_bonded_method="no cutoff")
+    >>> native["pair_axis"], native["coverage"]["n_pairs"]
+    ('particle_index', 2)
 
     .. admonition:: User guide
 
@@ -280,13 +334,6 @@ def get_non_bonded_partition_energies(
 
     .. versionadded:: Unreleased
     """
-    from molsysmt.third_party.openmm._non_bonded import (
-        exception_parameters,
-        inspect_force,
-        particle_table,
-        partition_recipe,
-    )
-
     axes = (_axis(selection), _axis(selection_2))
     a, b = (axis[0] for axis in axes)
     if np.intersect1d(a, b).size:
@@ -302,16 +349,93 @@ def get_non_bonded_partition_energies(
             caller=_CALLER,
             message="Request at most one million partition cells.",
         )
+
+    if isinstance(model, dict):
+        if any(
+            value is not None
+            for value in (particle_parameters, parameter_set_index, non_bonded_method)
+        ):
+            raise ArgumentError(
+                "model",
+                caller=_CALLER,
+                message="A prepared model supplies its own parameters and method.",
+            )
+        return _prepared_report(
+            model, selection, selection_2, axes, return_cell_coverage
+        )
+
+    from molsysmt._private.particle_evaluation import resolve_request
+
+    request = resolve_request(
+        model, particle_parameters, parameter_set_index, non_bonded_method, _CALLER
+    )
+    if request is None:
+        raise ArgumentError(
+            "model",
+            caller=_CALLER,
+            message="Choose particle_parameters or parameter_set_index and an explicit non_bonded_method.",
+        )
+    _check_bounds(a, b, len(request.block["atom_to_particle"]))
+    return _native_report(model, request, selection, selection_2, return_cell_coverage)
+
+
+def _check_bounds(a, b, size):
+    for argument, axis in (("selection", a), ("selection_2", b)):
+        if axis.max() >= size:
+            raise ArgumentError(
+                argument,
+                caller=_CALLER,
+                message="Use atom indices within the supplied model.",
+            )
+
+
+def _empty_report(selection, selection_2, pairs, return_cell_coverage):
+    report = dict(
+        selection=selection,
+        selection_2=selection_2,
+        shape=[len(selection), len(selection_2)],
+        energy_unit="kJ/mol",
+        reference_tolerance=dict(atol_kj_mol=1e-5, rtol=1e-9),
+        recipe=None,
+        energies=None,
+        totals=None,
+        coverage=dict(
+            n_pairs=pairs,
+            n_unassessed=pairs,
+            n_evaluated=0,
+            n_excluded=None,
+            n_modified=None,
+            n_outside_cutoff=None,
+        ),
+    )
+    if return_cell_coverage:
+        report["cell_coverage"] = None
+    return report
+
+
+def _evaluate(report, xyz, params, axes, tiles, replacements, n_excluded):
+    try:
+        with np.errstate(invalid="raise", divide="raise", over="raise"):
+            _accumulate(report, xyz, params, axes, tiles, replacements, n_excluded)
+    except (FloatingPointError, OverflowError):
+        return _finish(report, "singular_or_nonfinite_interaction")
+    return _finish(report)
+
+
+@dep_digest("openmm")
+def _prepared_report(model, selection, selection_2, axes, return_cell_coverage):
+    from molsysmt.third_party.openmm._non_bonded import (
+        exception_parameters,
+        inspect_force,
+        particle_table,
+        partition_recipe,
+    )
+
+    a, b = (axis[0] for axis in axes)
     facts, mapping, force = inspect_force(model, _CALLER)
     n = facts["n_particles"]
-    if max(a.max(), b.max()) >= n:
-        raise ArgumentError(
-            "selection",
-            caller=_CALLER,
-            message="Use prepared indices within the supplied model.",
-        )
+    _check_bounds(a, b, n)
     xyz = _coordinates(model, n)
-    pairs = len(a) * len(b)
     report = {
         k: facts.get(k)
         for k in (
@@ -327,30 +451,15 @@ def get_non_bonded_partition_energies(
         )
     }
     report.update(
+        _empty_report(selection, selection_2, len(a) * len(b), return_cell_coverage)
+    )
+    report.update(
         schema="molsysmt.non_bonded_partition_energies@1",
         axis="prepared_atom_index",
-        selection=selection,
-        selection_2=selection_2,
         coordinates_nm_sha256=coordinates_nm_sha256(xyz),
-        shape=[len(selection), len(selection_2)],
-        energy_unit="kJ/mol",
-        reference_tolerance=dict(atol_kj_mol=1e-5, rtol=1e-9),
-        recipe=None,
-        energies=None,
-        totals=None,
         excluded_pairs=None,
         exception_pairs=None,
-        coverage=dict(
-            n_pairs=pairs,
-            n_unassessed=pairs,
-            n_evaluated=0,
-            n_excluded=None,
-            n_modified=None,
-            n_outside_cutoff=None,
-        ),
     )
-    if return_cell_coverage:
-        report["cell_coverage"] = None
     if force is None:
         return _finish(report, facts["reason"])
     excluded, modified, tiles, replacements = _crossed_exceptions(
@@ -365,11 +474,75 @@ def get_non_bonded_partition_energies(
     report.update(recipe=recipe, excluded_pairs=excluded, exception_pairs=modified)
     forward = mapping["source_to_output_atom_indices"]
     params = particle_table(force, _CALLER)
-    try:
-        with np.errstate(invalid="raise", divide="raise", over="raise"):
-            _accumulate(
-                report, xyz[forward], params[forward], axes, tiles, replacements
-            )
-    except (FloatingPointError, OverflowError):
-        return _finish(report, "singular_or_nonfinite_interaction")
-    return _finish(report)
+    return _evaluate(
+        report, xyz[forward], params[forward], axes, tiles, replacements, len(excluded)
+    )
+
+
+def _native_report(model, request, selection, selection_2, return_cell_coverage):
+    from molsysmt._private.particle_evaluation import (
+        atom_positions_nm,
+        check_state,
+        has_particle_positions,
+        model_evidence,
+    )
+
+    from ._particle_positions import particle_positions_nm
+
+    block, facts = request
+    atoms = atom_positions_nm(model, request, _CALLER)
+    check_state(model, request, [0], _CALLER)
+    if "virtual_sites" not in block or not has_particle_positions(block):
+        error = StructuralInconsistencyError(
+            reason="Declare virtual_sites and supply a position rule for every particle without an atom.",
+            caller=_CALLER,
+        )
+        error.extra["particle_selection"] = dict(
+            reason="incomplete_particle_geometry", **facts
+        )
+        raise error
+
+    rows, columns = particle_partitions(
+        block, facts, selection, selection_2, caller=_CALLER
+    )
+    axes = _axis(rows), _axis(columns)
+    a, b = (axis[0] for axis in axes)
+    unused = disclose_unused_parameters(model, caller=_CALLER)
+    evidence = model_evidence(model, request, unused)
+    if captures_outputs():
+        record_execution("particle_model", **evidence)
+    report = _empty_report(
+        selection, selection_2, len(a) * len(b), return_cell_coverage
+    )
+    report.update(
+        schema="molsysmt.native_non_bonded_partition_energies@1",
+        axis="atom_index",
+        pair_axis="particle_index",
+        particle_selection=rows,
+        particle_selection_2=columns,
+        n_atom_pairs=sum(map(len, selection)) * sum(map(len, selection_2)),
+        structure_index=0,
+        atom_coordinates_nm_sha256=coordinates_nm_sha256(atoms),
+        coordinates_nm_sha256=None,
+        excluded_particle_pairs=None,
+        exception_particle_pairs=None,
+        particle_model=evidence,
+        virtual_site_policy="recompute",
+    )
+    if "combining_rule" not in block:
+        return _finish(report, "missing_pair_parameters")
+    report["recipe"] = dict(
+        non_bonded_method="no_cutoff",
+        cutoff_distance_nm=None,
+        combining_rule=block["combining_rule"],
+    )
+    xyz, reason = particle_positions_nm(block, atoms)
+    if reason is not None:
+        return _finish(report, reason)
+    report["coordinates_nm_sha256"] = coordinates_nm_sha256(xyz)
+    excluded, modified, tiles, replacements = _crossed_exceptions(
+        native_exceptions(block["exceptions"]), None, a, b
+    )
+    report.update(excluded_particle_pairs=excluded, exception_particle_pairs=modified)
+    params = np.column_stack((block["charge"], block["sigma"], block["epsilon"]))
+    return _evaluate(report, xyz, params, axes, tiles, replacements, len(excluded))

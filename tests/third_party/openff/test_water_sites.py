@@ -265,6 +265,30 @@ def test_native_molecule_selections_and_live_particle_selections(data):
         context.setPositions(xyz)
         context.computeVirtualSites()
         full = query(context, first, second)
+        report = msm.molecular_mechanics.get_non_bonded_partition_energies(
+            source,
+            [1, 3, 5],
+            [0, 2, 4],
+            particle_parameters=table,
+            non_bonded_method="no cutoff",
+            return_cell_coverage=True,
+        )
+        assert report["particle_selection"] == [first]
+        assert report["particle_selection_2"] == [second]
+        assert report["n_atom_pairs"] == 9
+        assert report["cell_coverage"]["n_evaluated"] == [[25 if data.tilt else 16]]
+        assert (
+            report["excluded_particle_pairs"]
+            == report["exception_particle_pairs"]
+            == []
+        )
+        assert report["totals"]["total_kj_mol"] == pytest.approx(
+            expected, abs=1e-10, rel=0
+        )
+        x = (data.sigma / np.linalg.norm(atoms[0] - atoms[3])) ** 6
+        assert report["totals"]["lennard_jones_kj_mol"] == pytest.approx(
+            4 * data.epsilon * x * (x - 1), abs=1e-12, rel=0
+        )
         for e in (actual, full):
             assert value(e, to_unit="kJ/mol") == pytest.approx(
                 expected, abs=1e-10, rel=0
@@ -275,7 +299,6 @@ def test_native_molecule_selections_and_live_particle_selections(data):
         hh = sum(
             1 / np.linalg.norm(atoms[i] - atoms[j]) for i, j in product((1, 2), (4, 5))
         )
-        x = (data.sigma / np.linalg.norm(atoms[0] - atoms[3])) ** 6
         atom_only = _COULOMB * data.h_charge**2 * hh + 4 * data.epsilon * x * (x - 1)
         assert value(partial, to_unit="kJ/mol") == pytest.approx(
             atom_only, abs=1e-10, rel=0

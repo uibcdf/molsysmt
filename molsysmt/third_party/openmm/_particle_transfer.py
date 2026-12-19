@@ -306,27 +306,11 @@ def reference_axis(prepared, report, reference):
     )
 
 
-def require_no_cutoff(non_bonded_method, caller):
-    if not isinstance(non_bonded_method, str) or non_bonded_method.lower() not in {
-        "no cutoff",
-        "nocutoff",
-        "no_cutoff",
-        "no-cutoff",
-    }:
-        raise ArgumentError(
-            "non_bonded_method",
-            caller=caller,
-            message="Use 'no cutoff' for explicit particle transfer.",
-        )
-
-
 def check_particle_coverage(block, caller):
     """Require a position source for every particle, including fixed particles."""
-    covered = np.zeros(len(block["mass"]), dtype=bool)
-    covered[block["atom_to_particle"]] = True
-    for group in block["virtual_sites"]:
-        covered[group["site_indices"]] = True
-    if not covered.all():
+    from molsysmt._private.particle_evaluation import has_particle_positions
+
+    if not has_particle_positions(block):
         decline(
             caller,
             "extra_particles",

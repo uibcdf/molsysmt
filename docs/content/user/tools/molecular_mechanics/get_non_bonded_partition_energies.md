@@ -2,10 +2,11 @@
 # Resolving nonbonded energy by partition
 
 Use {func}`molsysmt.molecular_mechanics.get_non_bonded_partition_energies`
-with a complete parameterized model and the atom indices of the **prepared**
-system. Keep all atoms of interest, including H. A partition can be a
-group or any nonempty set of prepared atoms. Each atom can appear only once
-across the entire request.
+to measure the interaction between sets of atoms at one geometry. Use
+atom indices from the supplied MolSys or from the **prepared** system
+for a parameterized OpenMM model. A partition can be a group, a molecule
+or any nonempty set of atoms. Include the hydrogens of interest. Each
+atom can appear only once across the entire request.
 
 ## Splitting a crossed total
 
@@ -14,7 +15,7 @@ import molsysmt as msm
 import numpy as np
 
 molsys = msm.build.build_peptide("AceAlaNme")
-model = msm.third_party.openmm.build_parameterized_system(molsys, {})
+model = msm.third_party.openmm.build_parameterized_system(molsys, {}, remove_cm_motion=False)
 groups = msm.get(molsys, element="group", atom_index=True)
 evaluate = msm.molecular_mechanics.get_non_bonded_partition_energies
 report = evaluate(model, [groups[0], groups[1]], groups[2], return_cell_coverage=True)
@@ -29,14 +30,60 @@ Rows follow `selection` and columns follow `selection_2`. A flat list is
 one partition. The result contains Coulomb, Lennard-Jones and total energy
 in kJ/mol. Each term in `energies` has a corresponding scalar in `totals`.
 The matrices cover all requested combinations, up to one million cells.
-The evaluator processes atom pairs in bounded blocks.
+The evaluator processes particle pairs in bounded blocks.
+
+## Using a native MolSys
+
+The peptide above has one particle per atom. Transfer the potential once
+and check the same two interactions on the native structure.
+
+```python
+table = msm.third_party.openmm.get_particle_parameters(molsys, model)
+native = evaluate(
+    molsys, groups[:2], groups[2], particle_parameters=table,
+    non_bonded_method="no cutoff", return_cell_coverage=True,
+)
+assert native["status"] == "evaluated"
+assert native["coverage"] == report["coverage"]
+for term in report["energies"]:
+    np.testing.assert_allclose(
+        native["energies"][term], report["energies"][term], atol=1e-10, rtol=0
+    )
+```
+
+Once you have a table, the native calculation runs without OpenMM.
+Supply one structure and `non_bonded_method="no cutoff"`. Use either
+a detached table matching the atom order and reference chemical state
+or `parameter_set_index` for a saved set bound to the structure's state.
+The calculation leaves the working table and saved sets unchanged.
+
+Declare `combining_rule`, `exceptions` and `virtual_sites`. Use `{}`
+for no exceptions and `[]` for no sites. The native sum supports
+Lorentz–Berthelot and geometric mixing. It uses direct Coulomb and
+12–6 terms at the given coordinates. It neither adds bonded terms
+nor moves atoms to satisfy distance constraints.
+
+An extra site enters the partition containing all its parents. Splitting
+its parents across sets raises an error. A site mapped to an atom follows
+that atom. Positions of both kinds of site are recomputed. See the
+{ref}`TIP5P example <Cookbook_Native_partition_energies>` for a case
+where nine atom pairs expand to 25 particle pairs.
 
 ## Reading coverage
 
 For an evaluated request, `coverage["n_pairs"]` equals the sum of
 `n_evaluated`, `n_outside_cutoff` and `n_excluded`. The evaluated count
-includes `n_modified`. The oriented lists `excluded_pairs` and
-`exception_pairs` refer only to the requested cross product.
+includes `n_modified`. Read the oriented exception lists on the correct axis.
+
+| Input | Pairs counted in `coverage` | Excluded and modified pairs |
+| --- | --- | --- |
+| MolSys | `particle_selection` × `particle_selection_2` | `excluded_particle_pairs` and `exception_particle_pairs` |
+| Prepared model | `selection` × `selection_2` | `excluded_pairs` and `exception_pairs` |
+
+Only pairs crossing the two axes appear in these lists. Native reports
+also retain the requested atom sets in `selection` and `selection_2`
+and the size of their cross product in `n_atom_pairs`.
+
 Use `return_cell_coverage=True` to distinguish three possible sources of
 zero energy. All pairs may be excluded, all ordinary pairs may lie at or
 beyond the cutoff, or evaluated terms may sum to zero. Each count matrix
@@ -57,6 +104,13 @@ exceptions beyond the cutoff. The default call omits `cell_coverage`
 and allocates no count matrices. When requested on an unevaluated model,
 the field is `None`. Check `status` and `reason` before reading the result.
 
+For native calculations, missing pair parameters, sites in fractional
+coordinates and undefined local directions give an unevaluated report.
+An incomplete atom map or a missing position rule prevents construction
+of the particle axes and raises an error.
+
+## Interpreting a prepared model
+
 One standard OpenMM NonbondedForce supplies Lorentz–Berthelot parameters
 for ordinary pairs. NoCutoff uses direct Coulomb interactions.
 CutoffNonPeriodic uses a reaction field inside the cutoff. An active
@@ -73,7 +127,12 @@ reciprocal-space contribution to your cells.
 
 ## Checking a calculation
 
-Coordinates have shape `(1, n_particles, 3)` with length units, in particle
+For a MolSys, check `particle_model` for the table source and state
+binding. Compare `atom_coordinates_nm_sha256` for the input and
+`coordinates_nm_sha256` for the entire particle geometry used in the sum.
+These digests can differ even when the two arrays have the same length.
+
+For a prepared model, coordinates have shape `(1, n_particles, 3)` with length units, in particle
 order. Only the input selections use prepared indices. The three hashes
 cover the immediate map, coordinates converted to little-endian float64 nm
 in particle order, and the supplied OpenMM System XML. They identify current
