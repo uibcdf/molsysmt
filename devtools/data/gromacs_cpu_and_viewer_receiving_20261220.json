@@ -1,0 +1,212 @@
+{
+  "date": "2026-12-20",
+  "issue": "MolI/molsysmt#762",
+  "molsysmt_source": "440e110470a6afbd1a24d86ecdab12c67d869758",
+  "site": "Ixtlilton",
+  "executable_module": "gromacs/2023.3_cuda-12.2.2",
+  "replay_sha256": "a0459387ba3fb0f286422890098e6d50c0bc7583762e8998ae0c1321be2f2328",
+  "pytest_receptor_passed": 134,
+  "cpu_reference": {
+    "platform": "Linux x86_64",
+    "python": "3.14.10",
+    "cpu_threads": 1,
+    "gromacs_executable_sha256": "72c2718824461a1c6a244a524ce23ad4883351e8d00d0f4af65a31c2eda28d52",
+    "gromacs": {
+      "version": "2023.3",
+      "precision": "mixed",
+      "mpi": "thread_mpi",
+      "build_gpu_support": "CUDA",
+      "simd": "AVX2_256",
+      "commands": [
+        [
+          "--version"
+        ],
+        [
+          "grompp",
+          "-f",
+          "control.mdp",
+          "-c",
+          "control.g96",
+          "-p",
+          "control.top",
+          "-o",
+          "control.tpr"
+        ],
+        [
+          "mdrun",
+          "-s",
+          "control.tpr",
+          "-rerun",
+          "control.g96",
+          "-deffnm",
+          "run",
+          "-ntmpi",
+          "1",
+          "-ntomp",
+          "1",
+          "-nb",
+          "cpu",
+          "-bonded",
+          "cpu",
+          "-update",
+          "cpu"
+        ],
+        [
+          "traj",
+          "-s",
+          "control.tpr",
+          "-f",
+          "run.trr",
+          "-of",
+          "forces.xvg",
+          "-fp",
+          "-xvg",
+          "none",
+          "-nopbc"
+        ],
+        [
+          "energy",
+          "-f",
+          "run.edr",
+          "-o",
+          "energy.xvg",
+          "-xvg",
+          "xmgrace"
+        ]
+      ],
+      "energies": {
+        "Bond": 2.489917,
+        "LJ-14": -0.224456,
+        "Coulomb-14": -15.699697,
+        "LJ-(SR)": -0.355832,
+        "Coulomb-(SR)": -0.159481,
+        "Potential": -13.949549
+      }
+    },
+    "openmm_reference": {
+      "version": "8.6.1",
+      "potential_kj_mol": -13.949559109411547,
+      "bond_kj_mol": 2.489906874162555
+    },
+    "input_sha256": {
+      "control.mdp": "74cd9893007fff74c7facd2c6e029127a6a9df0120b03a7f3f88bd3aee62c1d9",
+      "control.top": "591e446648b637e75d6b3d64233309ade1997427fe5eabdf95d3b3d7be03c43c",
+      "control.g96": "c1bf6b8a4784077977891d4b1d91b071a6ea6114a16693490a2b4aecdab01c16"
+    },
+    "n_atoms": 8,
+    "comparison_tolerance": {
+      "energy_kj_mol": 0.0002,
+      "force_kj_mol_nm": 0.002
+    },
+    "position_error_nm": 0,
+    "energy_error_kj_mol": 0.000010109411547887248,
+    "bond_error_kj_mol": 0.000010125837444974195,
+    "max_cartesian_force_error_kj_mol_nm": 0.0012727023446927888,
+    "gromacs_forces_kj_mol_nm": [
+      [
+        494.0593,
+        18.401222,
+        -5.8036857
+      ],
+      [
+        -394.18683,
+        49.100037,
+        3.5907564
+      ],
+      [
+        -361.68451,
+        -339.68228,
+        -264.03558
+      ],
+      [
+        250.85342,
+        274.46368,
+        271.63336
+      ],
+      [
+        499.19034,
+        18.584042,
+        -0.60875845
+      ],
+      [
+        -600.16473,
+        -146.82643,
+        -14.638742
+      ],
+      [
+        -13.701964,
+        -15.77019,
+        -137.21573
+      ],
+      [
+        125.635,
+        141.72992,
+        147.07841
+      ]
+    ],
+    "reference_forces_kj_mol_nm": [
+      [
+        494.0580272976553,
+        18.401191562192835,
+        -5.803669665993936
+      ],
+      [
+        -394.1859910404872,
+        49.099674661273355,
+        3.590721875465727
+      ],
+      [
+        -361.6841508505547,
+        -339.68195271069374,
+        -264.0356549902901
+      ],
+      [
+        250.85349691790424,
+        274.46376745975283,
+        271.63342077863547
+      ],
+      [
+        499.1890818804403,
+        18.584001060773257,
+        -0.6087626303345548
+      ],
+      [
+        -600.1635141330233,
+        -146.8264101190168,
+        -14.63874008466862
+      ],
+      [
+        -13.70154543071318,
+        -15.76976814957931,
+        -137.21531965200077
+      ],
+      [
+        125.63459535877863,
+        141.72949623529763,
+        147.07800436918677
+      ]
+    ]
+  },
+  "molsysviewer_receiver": {
+    "source_revision": "5d53d7bde6dd1d1672e2d3c75bd695d3806d78d8",
+    "mdtraj_version": "1.11.2",
+    "atoms": 5547,
+    "source_structure_indices": [
+      2,
+      0,
+      2
+    ],
+    "times_ps": [
+      40,
+      0,
+      40
+    ],
+    "coordinates_exact": true,
+    "max_box_error_nm": 0,
+    "bundled_data_sha256": {
+      "md_1u19.gro": "8eec93cb0b45c43abc50ec40e49f983e2c2484671077777db19bf7340c068c76",
+      "md_1u19.xtc": "8279bc6723a4b2e70d6ef3e83fbbcaeb3f981d80546ef4195b7b1d7ba5815af1"
+    },
+    "scope": "Python view loading and public coordinate readback"
+  }
+}

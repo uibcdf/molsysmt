@@ -32,7 +32,9 @@ extends that check on the same implementation.
    supports the [shared private sum and opt-in native energy query](#using-the-shared-pair-sum-for-energy)
    in the explicit `NoCutoff` domain. The [overlap replay](#grouping-particles-in-overlapping-selections)
    checks shared membership, a bounded fallback and the effective strategy
-   in Recorda. Keep periodic and live-model evaluation with the provider.
+   in Recorda. The [GROMACS CPU control](#evaluating-gromacs-as-a-second-engine)
+   compares the first matched potential on the same coordinates. Keep
+   periodic and live-model evaluation with the provider.
 2. **Consumer replay and data integrity.** Reopen the [#759 control](#bounded-solvent-relaxation)
    with BindingMT and check that the solute is fixed and the wet particle
    map, box and provenance survive. The provider-side check has passed
@@ -3143,7 +3145,30 @@ which routes preserve the complete parameter inventory and which
 structural projections discard terms. They do not invoke `gmx` or
 `gmxapi`.
 
-Start a future experiment with CPU double precision. Use an explicit
+**CPU control on 20 December.** The existing Ixtlilton
+`gromacs/2023.3_cuda-12.2.2` module supplies GROMACS 2023.3 in mixed
+precision. The [replay](../devtools/scripts/replay_gromacs_cpu_reference_20261220.py)
+uses one MPI thread and one OpenMP thread and directs nonbonded, bonded
+and update work to CPU. It compares an explicit eight-particle
+potential against OpenMM 8.6.1 Reference. Both engines use the same
+positions, verified through TRR readback. The GROMACS cutoff covers
+all tested pairs, with no energy shift or periodic images relevant
+at those positions. The control includes harmonic bonds and modified
+1–4 Coulomb and Lennard-Jones interactions.
+
+The potential energy differs by 0.0000101 kJ/mol and the maximum absolute
+Cartesian force component differs by 0.00127 kJ/(mol·nm).
+The positions match exactly. The [receipt](../devtools/data/gromacs_cpu_and_viewer_receiving_20261220.json)
+records the inputs, executable digest, comparison tolerances and vectors.
+This is a mixed-precision control on a single synthetic system.
+
+```bash
+module load gromacs/2023.3_cuda-12.2.2
+python -B -m devtools.scripts.replay_gromacs_cpu_reference_20261220 \
+    --gmx "$(command -v gmx)"
+```
+
+Repeat the experiment with CPU double precision. Use an explicit
 executable, record its version and build settings, and compare energy
 and Cartesian forces on the same high-precision coordinates with
 [`mdrun -rerun`](https://manual.gromacs.org/current/onlinehelp/gmx-mdrun.html).
@@ -3153,6 +3178,37 @@ control with the provider. Evaluate the separately built
 [Python bindings](https://manual.gromacs.org/current/gmxapi/userguide/install.html)
 only if the workflow needs them. Leave the general API unchanged
 until these controls and the loss inventory justify an adapter.
+
+**MolSysSuite ownership.** MolSysMT owns GROMACS formats and engine
+integration. Its contract covers file readers, atom and structure
+correspondence, units, boxes, time, model parameters and execution evidence.
+MolSysViewer uses MolSysMT to load `.gro` and `.xtc` and owns presentation,
+playback and interaction. A future live viewer follows the same boundary.
+MolSysMT supplies the coordinates and their scientific context.
+
+The existing MolSysViewer loader was exercised on the bundled rhodopsin
+`.gro` and `.xtc` through its public Python API. It loaded 5,547 atoms and
+source structures `[2, 0, 2]`, with times `[40, 0, 40]` ps. Coordinates
+and cells agree exactly with the MDTraj reads. The receipt records both
+repository revisions and the input digests. The control covers Python
+loading and readback. Live streaming remains a direction for MolSysViewer
+after 1.0, outside the scope of this check.
+
+```python
+import molsysmt as msm
+import molsysviewer as msv
+
+files = msm.systems["rhodopsin"]
+view = msv.new_view(
+    [files["md_1u19.gro"], files["md_1u19.xtc"]],
+    structure_indices=[2, 0, 2],
+)
+assert view.get_coordinates().shape == (3, 5547, 3)
+view.close()
+```
+
+The 134 focused trajectory, GROMACS topology and composition controls
+passed with pytest-receptor on Linux/Python 3.14.10.
 
 ### Importing AMBER particles with ParmEd
 
