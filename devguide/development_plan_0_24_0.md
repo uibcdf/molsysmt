@@ -37,9 +37,11 @@ extends that check on the same implementation.
    with BindingMT and check that the solute is fixed and the wet particle
    map, box and provenance survive. The provider-side check has passed
    and the public call and commit are recorded in #759 for BindingMT.
-   Independent consumer replay is pending. The [first historical charge audit](#auditing-historical-charge-assignments)
-   identifies the source-level regression and verifies a mapped receptor.
-   Use that evidence to prioritize the unresolved datasets under
+   Independent consumer replay is pending. The [historical charge audit](#auditing-historical-charge-assignments)
+   identifies the source-level regression and checks the mapped 2PK4
+   receptor and the [BindingMT 0.4.0 panel](#verifying-the-bindingmt-panel-carriers).
+   Use the original assignments, units, states and maps to extend the
+   review of direct writes and saved alternatives under
    [#764](https://git.uibcdf.org/MolI/molsysmt/issues/764).
 3. **Getters and conversions.** Use the [form inventory](#getter-and-attribute-review-by-form)
    to choose the next native-route comparisons. Check atom identity, chemical
@@ -337,18 +339,50 @@ checks alone.
 python -B -m devtools.scripts.replay_historical_charge_audit_20261220
 ```
 
-The 24 archived redocking complex carriers inspected in BindingMT have
-working charge vectors without embedded assignment reports. Their source
-charges and atom maps still need to be established from owner receipts.
-Treat those checks as unresolved. Saved alternatives need separate
-coverage wherever they exist. Preserve original files and use the
-original assignment units and atom correspondence for each comparison.
-
 The same checkout passed 109 tests with pytest-receptor for fixed-solute
 minimization, periodic verification, charge normalization and saved
 bindings. The 59 warnings came from the AMBER reader's OBC2 diagnostic.
 The [#759 provider control](#bounded-solvent-relaxation) remains distinct
 from the BindingMT reception and from this audit.
+
+#### Verifying the BindingMT panel carriers
+
+The 24 H5MSM carriers from BindingMT 0.4.0 contain working charges
+without embedded assignment reports or saved parameter sets. The
+original expanded graphs and preparation reports were preserved with
+the [BindingMT panel registration](https://git.uibcdf.org/MolI/bindingmt/issues/8).
+The [read-only replay](../devtools/scripts/replay_bindingmt_panel_charge_audit_20261220.py)
+checks the [shared inputs](shared_development_data.md#inputs-owned-by-other-components)
+against both owner manifests and their original per-artifact digests.
+
+For 1HSG and 1STP, the replay recomputes the full Gasteiger vectors
+with RDKit 2026.09.2. It checks the archived vectors by digest and
+recomputes every projected charge using the removed hydrogens and
+their validated parent atoms. The six prepared receptor and ligand
+vectors match exactly. The archived PDBQT writer maps are checked
+in both directions. Their largest absolute rounding difference is
+0.000499717 elementary charge, within the 0.0005 bound for the
+format. The exact PDBQT bytes also match the backend inputs embedded
+in each archived result.
+
+The replay verifies the embedded H5BDM assets against the original
+result and the independently retained carrier. It checks the original
+atom and state bindings and the receptor and partner coordinates in
+all 91 saved poses. All 76,512 working charges across the 24 carriers
+match their original values exactly in elementary-charge units. The
+[receipt](../devtools/data/bindingmt_panel_charge_audit_764_20261220.json)
+records each row, carrier and working vector. Saved alternatives, other
+direct-write workflows and recomputation of derived scores remain outside
+the scope of this comparison. The 64 focused charge and saved-set
+regressions passed with pytest-receptor on Linux/Python 3.14.10.
+
+Run from the repository root with RDKit, Recorda and BindingMT available
+and the same shared inputs. Use `--row 0` to check one carrier after
+replaying the input preparations.
+
+```bash
+python -B -m devtools.scripts.replay_bindingmt_panel_charge_audit_20261220
+```
 
 ### Checking the adapter contracts
 

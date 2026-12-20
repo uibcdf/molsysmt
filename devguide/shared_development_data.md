@@ -83,18 +83,19 @@ The replay ran under the original developer account.
 ### Inputs owned by other components
 
 Use the provider's `local_data` directory under the same site root.
-Keep the data with its owner. The December 16 review independently
-checked the following inputs.
+Keep the data with its owner. The dated receipts document which inputs
+were checked and how.
 
 | Owner | Relative location | Evidence |
 | --- | --- | --- |
 | BindingMT | `mmgbsa-terminal-controls-20261214` | All 49 files matched the [dry input manifest](development_plan_0_24_0.md#verifying-the-periodic-amber-model). |
 | BindingMT | `mmgbsa-solvated-181l-187l-20261215` | All 11 files matched the [initial model receipt](https://git.uibcdf.org/MolI/bindingmt/src/commit/de20049f73cdd905bb04e244480a4bed2febc125/devguide/validation/data/free_energy_solvated_2026-12-15/README.md). |
 | BindingMT | `validation-data-2026-12-04/retained-runs/site-interface-9442a721.wtoSuH/mapped-t1` | The three 2PK4 charge-audit artifacts matched the owner manifest in `validation-data-2026-12-04/manifest.json`. The [replay](development_plan_0_24_0.md#auditing-historical-charge-assignments) checks their original assignment and projection by atom. |
+| BindingMT | `redocking-panel-0.4.0-20261201` and `validation-data-2026-12-04/retained-runs/bindingmt-panel-040.xVerSV` | The [panel charge replay](development_plan_0_24_0.md#verifying-the-bindingmt-panel-carriers) uses the original preparations, archived rows and retained carriers. The two owner manifests pin the bytes used by the audit. |
 | MolSysViewer | `qualification/0.25/wheels/installed-pair` | The wheel at `2a85400f` matched the SHA-256 in `wheel-provenance.json` for the earlier installed pair. |
 
 The [mechanics handoff](development_plan_0_24_0.md#resume-on-16-december-2026)
-can run without these three inputs. Historical external replays may need
+can run without these inputs. Historical external replays may need
 additional provider data, permissions or published consumer code. The
 inventory check covers registered MolSysMT datasets. It cannot certify
 every historical experiment or unpublished work in sibling repositories.
