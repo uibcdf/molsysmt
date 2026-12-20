@@ -48,17 +48,22 @@ def extract(
     if complete and not copy_if_all:
         return item
     tmp_item = copy(item, skip_digestion=True)
+    _select_atoms(tmp_item, atom_indices)
+    _select_structures(tmp_item, structure_indices)
+    return tmp_item
+
+
+def _select_atoms(tmp_item, atom_indices):
+    """Retain atoms in source order on an already detached structure."""
     if not is_all(atom_indices):
         from molsysmt._private.atom_indices import (
             atom_indices_to_AmberMask,
             complementary_atom_indices,
         )
 
-        removed_atom_indices = complementary_atom_indices(item, atom_indices)
-        mask = atom_indices_to_AmberMask(item, removed_atom_indices)
+        removed_atom_indices = complementary_atom_indices(tmp_item, atom_indices)
+        mask = atom_indices_to_AmberMask(tmp_item, removed_atom_indices)
         tmp_item.strip(mask)
-    _select_structures(tmp_item, structure_indices)
-    return tmp_item
 
 
 def _select_structures(tmp_item, structure_indices):

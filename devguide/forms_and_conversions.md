@@ -122,6 +122,29 @@ state-owned bonds. A joined MolSys can supply these bonds, but a series
 of boxes cannot be assigned to one OpenMM topology without choosing a
 structure. See the [HDF5 comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-hdf5-route-comparison).
 
+### Checking GROMACS topology routes
+
+Reading a `file:top` as `parmed.GromacsTopologyFile` and writing that
+form to `file:top` require the complete atom inventory in source order.
+Both accept `"all"` or explicit source-order indices and refuse structure
+selection. Check the request before opening the destination. The parsed
+topology can supply a selected, detached `parmed.Structure` with the
+provider's retained interaction terms. Its atom selection keeps each
+position once in source order.
+
+The `parmed.GromacsTopologyFile` route through MolSys can carry the
+covalent graph and working charge column. Use conversion preflight on the
+parsed topology to detect discarded parameter families. In the
+[two-copy control](../tests/form/parmed_GromacsTopologyFile/data/two_copies.top),
+the native projection omits the selected explicit 1–4 adjustment, bond
+coefficients, supplied masses and Lennard-Jones parameters. The native
+route also carries ParmEd's missing serial marker `-1` where the direct
+OpenMM and MDTraj exports use one-based source positions. Retain direct
+routes for these two destinations and for parameter-bearing ParmEd
+projections. These checks cover topology and parameter transport.
+Run the comparison with
+`python devtools/scripts/audit_native_conversion_routes.py --gromacs-bridges --repetitions 5`.
+
 ## Form adapter contract
 
 Form adapters live under `molsysmt/form/`. Each adapter module defines:

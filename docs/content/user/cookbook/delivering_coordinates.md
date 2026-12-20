@@ -108,6 +108,14 @@ when you need the Tripos labels, partial charges or bond IDs. This small
 fragment illustrates correspondence and would need chemical preparation
 before parameterization.
 
+If the source is a {ref}`GROMACS topology <Tutorial_Form_file_top>`, load
+it as `parmed.GromacsTopologyFile` to preserve the complete parameter
+inventory. Convert the parsed object directly to `parmed.Structure` for a
+selected ParmEd structure. Before using MolSys as an intermediate, inspect
+{func}`molsysmt.basic.get_conversion_report` on the parsed object. A native
+structural projection can retain partial charges while omitting explicit
+pair adjustments.
+
 For a {ref}`ParmEd structure <Tutorial_Form_parmed_Structure>`, use
 `return_report=True` with the same selection. The OpenMM topology carries
 known formal charges. Look for `partial_charge` among the reported omissions

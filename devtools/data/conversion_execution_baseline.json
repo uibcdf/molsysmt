@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v33",
+  "profile": "resident-files-v34",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -215,8 +215,7 @@
       "targets": [
         "file:top",
         "molsysmt.MolSys",
-        "molsysmt.Topology",
-        "parmed.GromacsTopologyFile"
+        "molsysmt.Topology"
       ]
     },
     "file:topology_yaml": {
@@ -419,13 +418,11 @@
     "parmed.GromacsTopologyFile": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "file:top",
         "mdtraj.Topology",
         "molsysmt.MolSys",
         "molsysmt.Topology",
         "openmm.Topology",
-        "parmed.GromacsTopologyFile",
-        "parmed.Structure"
+        "parmed.GromacsTopologyFile"
       ]
     },
     "parmed.Structure": {
@@ -781,6 +778,10 @@
       "molsysmt.MolSys"
     ],
     [
+      "file:top",
+      "parmed.GromacsTopologyFile"
+    ],
+    [
       "file:topology_yaml",
       "molsysmt.MolSys"
     ],
@@ -987,6 +988,14 @@
     [
       "openmm.Topology",
       "pdbfixer.PDBFixer"
+    ],
+    [
+      "parmed.GromacsTopologyFile",
+      "file:top"
+    ],
+    [
+      "parmed.GromacsTopologyFile",
+      "parmed.Structure"
     ],
     [
       "parmed.Structure",

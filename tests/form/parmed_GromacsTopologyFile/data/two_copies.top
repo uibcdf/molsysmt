@@ -1,0 +1,31 @@
+[ defaults ]
+1 2 yes 0.5 0.8333333333
+
+[ atomtypes ]
+C1 6 12.011 0.0 A 0.340 0.420
+N1 7 14.007 0.0 A 0.325 0.710
+O1 8 15.999 0.0 A 0.296 0.880
+H1 1  1.008 0.0 A 0.250 0.120
+
+[ moleculetype ]
+TST 3
+
+[ atoms ]
+1 C1  1 TST C1 1  0.00 12.011
+2 N1  1 TST N1 1  0.25 14.007
+3 O1  1 TST O1 1 -0.25 15.999
+4 H1  1 TST H1 1  0.00  1.008
+
+[ bonds ]
+1 2 1 0.145 135000.0
+2 3 1 0.124 210000.0
+3 4 1 0.096 200000.0
+
+[ pairs ]
+1 4 1
+
+[ system ]
+Two small topology controls
+
+[ molecules ]
+TST 2

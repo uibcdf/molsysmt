@@ -1,0 +1,181 @@
+{
+  "issue": "MolI/molsysmt#29",
+  "date": "2026-12-20",
+  "source_base": "6869f64bd150db5b73a1024bbb6c4cf681ac25fb",
+  "platform": "Ixtlilton, Linux x86-64",
+  "thread_policy": "one pinned CPU with thread pool limits set to one",
+  "declared": 588,
+  "external": 229,
+  "with_native_path": 161,
+  "by_hub": {
+    "molsysmt.MolSys": 158,
+    "molsysmt.Topology": 92,
+    "molsysmt.ChemicalStates": 0,
+    "molsysmt.Structures": 11
+  },
+  "gromacs_bridges": {
+    "python": "3.14.10",
+    "parmed": "4.3.1",
+    "openmm": "8.6.1",
+    "mdtraj": "1.11.2",
+    "fixture_sha256": "93748152e307c9205a787769ff83825d82b01e4b79a87e04f3eac59e5c07bf63",
+    "repetitions": 5,
+    "atom_selection": [
+      7,
+      4,
+      5,
+      4
+    ],
+    "source_atom_indices": [
+      4,
+      5,
+      7
+    ],
+    "source_atom_ids": [
+      "-1",
+      "-1",
+      "-1"
+    ],
+    "source_adjustments": [
+      [
+        0,
+        2
+      ]
+    ],
+    "native_projection_issues": [
+      "bond_mechanical_parameters",
+      "exceptions",
+      "lennard_jones_parameters",
+      "particle_mass"
+    ],
+    "routes": [
+      {
+        "target": "parmed.Structure",
+        "via": null,
+        "atom_ids": [
+          "-1",
+          "-1",
+          "-1"
+        ],
+        "bonded_pairs": [
+          [
+            0,
+            1
+          ]
+        ],
+        "partial_charge_e": [
+          0,
+          0.25,
+          0
+        ],
+        "explicit_pair_adjustments": [
+          [
+            0,
+            2
+          ]
+        ],
+        "median_ms": 116.471,
+        "python_peak_bytes": 242808
+      },
+      {
+        "target": "parmed.Structure",
+        "via": "molsysmt.MolSys",
+        "atom_ids": [
+          "-1",
+          "-1",
+          "-1"
+        ],
+        "bonded_pairs": [
+          [
+            0,
+            1
+          ]
+        ],
+        "partial_charge_e": [
+          0,
+          0.25,
+          0
+        ],
+        "explicit_pair_adjustments": [],
+        "median_ms": 95.239,
+        "python_peak_bytes": 209119
+      },
+      {
+        "target": "openmm.Topology",
+        "via": null,
+        "atom_ids": [
+          "5",
+          "6",
+          "8"
+        ],
+        "bonded_pairs": [
+          [
+            0,
+            1
+          ]
+        ],
+        "partial_charge_e": null,
+        "explicit_pair_adjustments": null,
+        "median_ms": 0.522,
+        "python_peak_bytes": 14041
+      },
+      {
+        "target": "openmm.Topology",
+        "via": "molsysmt.MolSys",
+        "atom_ids": [
+          "-1",
+          "-1",
+          "-1"
+        ],
+        "bonded_pairs": [
+          [
+            0,
+            1
+          ]
+        ],
+        "partial_charge_e": null,
+        "explicit_pair_adjustments": null,
+        "median_ms": 94.409,
+        "python_peak_bytes": 208742
+      },
+      {
+        "target": "mdtraj.Topology",
+        "via": null,
+        "atom_ids": [
+          "5",
+          "6",
+          "8"
+        ],
+        "bonded_pairs": [
+          [
+            0,
+            1
+          ]
+        ],
+        "partial_charge_e": null,
+        "explicit_pair_adjustments": null,
+        "median_ms": 0.577,
+        "python_peak_bytes": 14041
+      },
+      {
+        "target": "mdtraj.Topology",
+        "via": "molsysmt.MolSys",
+        "atom_ids": [
+          "-1",
+          "-1",
+          "-1"
+        ],
+        "bonded_pairs": [
+          [
+            0,
+            1
+          ]
+        ],
+        "partial_charge_e": null,
+        "explicit_pair_adjustments": null,
+        "median_ms": 90.393,
+        "python_peak_bytes": 208849
+      }
+    ]
+  }
+}

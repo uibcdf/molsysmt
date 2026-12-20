@@ -717,6 +717,101 @@ def chemical_bridges(repetitions):
     )
 
 
+def gromacs_bridges(repetitions):
+    """Compare selected topology and parameter data from a GROMACS file."""
+    import platform
+    from hashlib import file_digest
+
+    import mdtraj
+    import numpy as np
+    import openmm
+    import parmed
+
+    import molsysmt as msm
+
+    path = (
+        Path(__file__).resolve().parents[2]
+        / "tests/form/parmed_GromacsTopologyFile/data/two_copies.top"
+    )
+    item = parmed.load_file(str(path))
+    selection = [7, 4, 5, 4]
+    retained = sorted(set(selection))
+    names = [item.atoms[i].name for i in retained]
+    charges = [item.atoms[i].charge for i in retained]
+    positions = {index: j for j, index in enumerate(retained)}
+    expected_bonds = sorted(
+        (positions[bond.atom1.idx], positions[bond.atom2.idx])
+        for bond in item.bonds
+        if bond.atom1.idx in positions and bond.atom2.idx in positions
+    )
+    expected_pairs = [
+        (positions[pair.atom1.idx], positions[pair.atom2.idx])
+        for pair in item.adjusts
+        if pair.atom1.idx in positions and pair.atom2.idx in positions
+    ]
+    native, report = msm.convert(item, selection=selection, return_report=True)
+    np.testing.assert_array_equal(
+        msm.get(native, element="atom", partial_charge=True), charges
+    )
+    rows = []
+    for target in ("parmed.Structure", "openmm.Topology", "mdtraj.Topology"):
+        for via in (None, "molsysmt.MolSys"):
+
+            def convert(target=target, via=via):
+                if via is None:
+                    return msm.convert(item, selection=selection, to_form=target)
+                return msm.convert(
+                    msm.convert(item, selection=selection), to_form=target
+                )
+
+            result, cost = _measure(convert, repetitions)
+            assert msm.get_form(result) == target
+            topology = target != "parmed.Structure"
+            is_openmm = target == "openmm.Topology"
+            atoms = list(result.atoms() if is_openmm else result.atoms)
+            np.testing.assert_array_equal([atom.name for atom in atoms], names)
+            result_bonds = result.bonds() if is_openmm else result.bonds
+            if topology:
+                bonds = [(bond.atom1.index, bond.atom2.index) for bond in result_bonds]
+                labels = [atom.id if is_openmm else atom.serial for atom in atoms]
+                assignments = pairs = None
+            else:
+                bonds = [(bond.atom1.idx, bond.atom2.idx) for bond in result_bonds]
+                labels = [atom.number for atom in atoms]
+                assignments = [atom.charge for atom in atoms]
+                np.testing.assert_array_equal(assignments, charges)
+                pairs = [(pair.atom1.idx, pair.atom2.idx) for pair in result.adjusts]
+            bonds = sorted(tuple(sorted(pair)) for pair in bonds)
+            assert bonds == expected_bonds
+            rows.append(
+                dict(
+                    target=target,
+                    via=via,
+                    atom_ids=[str(label) for label in labels],
+                    bonded_pairs=bonds,
+                    partial_charge_e=assignments,
+                    explicit_pair_adjustments=pairs,
+                    **cost,
+                )
+            )
+    with path.open("rb") as source:
+        fixture_sha256 = file_digest(source, "sha256").hexdigest()
+    return dict(
+        python=platform.python_version(),
+        parmed=parmed.__version__,
+        openmm=openmm.__version__,
+        mdtraj=mdtraj.__version__,
+        fixture_sha256=fixture_sha256,
+        repetitions=repetitions,
+        atom_selection=selection,
+        source_atom_indices=retained,
+        source_atom_ids=[str(item.atoms[i].number) for i in retained],
+        source_adjustments=expected_pairs,
+        native_projection_issues=sorted({issue.attribute for issue in report.issues}),
+        routes=rows,
+    )
+
+
 def _matches_cryst1(observed, expected):
     """Compare the six independent CRYST1 fields at half a printed digit."""
     import numpy as np
@@ -926,6 +1021,11 @@ def main():
         action="store_true",
         help="Compare OpenMM Simulation and State exports through native domains.",
     )
+    parser.add_argument(
+        "--gromacs-bridges",
+        action="store_true",
+        help="Compare selected ParmEd GROMACS exports through MolSys.",
+    )
     parser.add_argument("--repetitions", type=int, default=3)
     args = parser.parse_args()
     if args.repetitions < 1:
@@ -943,6 +1043,8 @@ def main():
         result["runtime_bridges"] = runtime_bridges(args.repetitions)
     if args.chemical_bridges:
         result["chemical_bridges"] = chemical_bridges(args.repetitions)
+    if args.gromacs_bridges:
+        result["gromacs_bridges"] = gromacs_bridges(args.repetitions)
     if args.trajectory_metadata:
         result["trajectory_metadata"] = trajectory_metadata_pilot(args.repetitions)
     print(json.dumps(result, indent=2, allow_nan=False))

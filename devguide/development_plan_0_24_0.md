@@ -50,8 +50,9 @@ extends that check on the same implementation.
    to choose the next native-route comparisons. Check atom identity, chemical
    state, units and missing fields at the destination. The
    [adapter regression](#checking-the-adapter-contracts) provides a local
-   baseline. Track the [loop and suite consumer handoffs](#work-to-resume)
-   separately.
+   baseline. The [GROMACS topology comparison](forms_and_conversions.md#checking-gromacs-topology-routes)
+   qualifies three direct routes and compares their native alternatives.
+   Track the [loop and suite consumer handoffs](#work-to-resume) separately.
 
 ### Checking the working revision
 
@@ -3135,6 +3136,12 @@ each with thread-MPI or Open MPI. The CUDA builds require CUDA 12.9
 below 13, incompatible with the installed OpenMM build's CUDA 13.4
 minimum. These are distribution constraints for these specific builds.
 No GROMACS installation or numerical comparison was performed.
+
+The [GROMACS topology controls](forms_and_conversions.md#checking-gromacs-topology-routes)
+exercise the existing ParmEd-based `.top` adapters. They establish
+which routes preserve the complete parameter inventory and which
+structural projections discard terms. They do not invoke `gmx` or
+`gmxapi`.
 
 Start a future experiment with CPU double precision. Use an explicit
 executable, record its version and build settings, and compare energy

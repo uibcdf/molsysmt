@@ -2034,14 +2034,20 @@ def build_conversion_report(
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, "molecular_mechanics")))
     if (
         source_form
-        in {"rdkit.Mol", "openff.Molecule", "openff.Topology", "parmed.Structure"}
+        in {
+            "rdkit.Mol",
+            "openff.Molecule",
+            "openff.Topology",
+            "parmed.Structure",
+            "parmed.GromacsTopologyFile",
+        }
         and source_item is not None
     ):
         route = conversion_targets(source_form, target_form)
         if route:
             options = converter_options or {}
             atom_selection = options.get("atom_indices", selection)
-            if source_form == "parmed.Structure":
+            if source_form in {"parmed.Structure", "parmed.GromacsTopologyFile"}:
                 projected, scopes = _audit_parmed_projection(
                     source_item,
                     route[0],

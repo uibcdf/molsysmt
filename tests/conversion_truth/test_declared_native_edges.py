@@ -41,6 +41,9 @@ from tests.form.openmm_Simulation.test_runtime_exports import (
 from tests.form.openmm_Topology.test_pdbfixer_conversion import (
     EDGES as openmm_fixer_edges,
 )
+from tests.form.parmed_GromacsTopologyFile.test_parameterized_conversions import (
+    EDGES as gromacs_parameter_edges,
+)
 from tests.form.pdbfixer_PDBFixer.test_mdtraj_conversion import (
     EDGES as pdbfixer_mdtraj_edges,
 )
@@ -69,6 +72,7 @@ SELECTED_ADAPTER_EDGES = (
     | openmm_fixer_edges
     | amber_coordinate_edges
     | mdtraj_restart_edges
+    | gromacs_parameter_edges
     | pdbfixer_export_edges
     | pdbfixer_mdtraj_edges
     | pdbfixer_native_edges

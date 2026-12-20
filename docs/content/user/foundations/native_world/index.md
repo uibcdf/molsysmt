@@ -29,6 +29,11 @@ retaining those prepared fields, with declared metadata losses and independent
 output. This neither fills missing atoms nor certifies a chemical state.
 See {ref}`Tutorial_Project_Prepared_PDBQT` for that representation boundary.
 
+The same distinction applies to a {ref}`GROMACS topology <Tutorial_Form_file_top>`.
+A native MolSys can hold its atom inventory, covalent graph and assigned
+partial charges. Preserve the parsed provider topology for a route that
+requires its full parameter inventory.
+
 - **{doc}`classes/index`**  
   Native Python classes and declarative dictionaries representing molecular systems, topology, structures, molecular mechanics, and visualization schemas.
 

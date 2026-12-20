@@ -1417,6 +1417,44 @@ In a single-worker pytest-receptor run, 175 MDAnalysis, basic iteration
 and chunked executor tests passed. [The streaming contract](../SCALABILITY.md#mdanalysis-universe-attribute-iteration)
 defines the coverage and ownership boundaries.
 
+### GROMACS topology routes through MolSys
+
+The [parameterized conversions](../../tests/form/parmed_GromacsTopologyFile/test_parameterized_conversions.py)
+cover three direct routes from a two-copy GROMACS topology. The
+parameterized reader and writer reject atom subsets, reordering and
+structure selection. A rejected write leaves an existing destination
+untouched. Whole-axis readback verifies charges, force-field labels
+and explicit pair terms. Conversion to `parmed.Structure` returns the
+declared type, retains the selected terms and detaches results. Recorda
+reports the actual atom and pair counts. These checks promote three
+edges to `resident-files-v34`, with 373 planned and 215 deferred out of
+588 declared.
+
+The [route comparison](../../devtools/data/gromacs_topology_routes_20261220.json)
+requests `[7, 4, 5, 4]` and retains `[4, 5, 7]`. All six results have
+the expected atom names and selected covalent graph. Both routes to
+ParmEd Structure retain the charge vector `[0, 0.25, 0]` in elementary
+charge. The direct route also retains the explicit 1–4 adjustment.
+The native projection reports the omitted adjustment, bond parameters,
+Lennard-Jones terms and masses. Strict conversion of the parsed
+topology rejects that projection. Direct topology exports to OpenMM
+and MDTraj generate serials `[5, 6, 8]` for missing source serials.
+Through MolSys the selected atoms still carry the `-1` marker.
+
+| Target | Direct median (ms) | Via MolSys median (ms) |
+| --- | ---: | ---: |
+| ParmEd Structure | 116.5 | 95.2 |
+| OpenMM Topology | 0.52 | 94.4 |
+| MDTraj Topology | 0.58 | 90.4 |
+
+Each median comes from five calls after one warmup on Ixtlilton,
+Linux x86-64/Python 3.14.10, one pinned CPU, ParmEd 4.3.1, OpenMM
+8.6.1 and MDTraj 1.11.2. The receipt records a separate run with
+Python allocations traced. These are small resident-object timings.
+They exclude file parsing and engine execution. Keep the direct
+parameter-bearing and topology routes. Reproduce the comparison with
+`python -B -m devtools.scripts.audit_native_conversion_routes --gromacs-bridges --repetitions 5`.
+
 ### OpenMM runtime routes through native domains
 
 On 14 December 2026 we compared eleven public conversions with OpenMM
