@@ -1,4 +1,4 @@
-"""Replay the bounded 20 December 2026 solvated nonbonded comparison."""
+"""Replay the bounded solvated nonbonded comparison for MolSysMT #762."""
 
 import argparse
 import json
@@ -20,14 +20,15 @@ from molsysmt import pyunitwizard as puw
 METHOD = "no cutoff"
 TOLERANCE = dict(atol=1e-5, rtol=1e-9)
 K = 1.602176634e-19**2 * 6.02214076e23 * 1e6 / (4 * math.pi * 8.8541878128e-12)
+ENERGIES = ("coulomb_kj_mol", "lennard_jones_kj_mol", "total_kj_mol")
 
 
-def _prepare():
+def _prepare(clearance_nm):
     """Build a fresh mapped AMBER14/TIP4P-Ew model in a finite water cluster."""
     peptide = msm.build.build_peptide("AceAlaNme")
     msm.set(peptide, forcefield="AMBER14")
     source = msm.build.solvate(
-        peptide, box_shape="cubic", clearance="1.0 nm", random_seed=17
+        peptide, box_shape="cubic", clearance=f"{clearance_nm} nm", random_seed=17
     )
     bridge = msm.third_party.openmm
     expanded = msm.build.add_missing_virtual_sites(
@@ -132,8 +133,16 @@ def _reference(model, table):
                     modified += 1
         distance = np.linalg.norm(xyz[a, None] - xyz[b], axis=2)
         sixth = (mixed_sigma / distance) ** 6
-        energy = K * product / distance + 4 * mixed_epsilon * sixth * (sixth - 1)
-        return math.fsum(energy.flat), excluded, modified
+        coulomb = K * product / distance
+        lj = 4 * mixed_epsilon * sixth * (sixth - 1)
+        return (
+            math.fsum(coulomb.flat),
+            math.fsum(lj.flat),
+            math.fsum((coulomb + lj).flat),
+            excluded,
+            modified,
+            a.size * b.size - excluded,
+        )
 
     return evaluate
 
@@ -154,7 +163,7 @@ def _pilot(source, model, table):
     cases = []
     for count in (1, 4, 8):
         left, right = (partitions(axis, count) for axis in (left_groups, right_groups))
-        values, excluded, modified = np.array(
+        *values, excluded, modified, evaluated = np.array(
             [[reference(a, b) for b in right] for a in left]
         ).transpose((2, 0, 1))
         assert excluded.sum() > 0 and modified.sum() > 0
@@ -163,9 +172,12 @@ def _pilot(source, model, table):
                 partitions=count,
                 left=left,
                 right=right,
-                reference=values.tolist(),
+                reference=dict(
+                    zip(ENERGIES, [v.tolist() for v in values], strict=True)
+                ),
                 n_excluded=excluded.astype(int).tolist(),
                 n_modified=modified.astype(int).tolist(),
+                n_evaluated=evaluated.astype(int).tolist(),
             )
         )
     return cases
@@ -193,11 +205,14 @@ def _measure(route, run):
             report = measure(return_cell_coverage=True)
             assert report["status"] == "evaluated"
             assert report["particle_model"]["binding_status"] == "matched"
-            for field in ("n_excluded", "n_modified"):
+            for field in ("n_excluded", "n_modified", "n_evaluated"):
                 np.testing.assert_array_equal(
                     report["cell_coverage"][field], case[field]
                 )
-            values = report["energies"]["total_kj_mol"]
+            np.testing.assert_array_equal(
+                report["cell_coverage"]["n_outside_cutoff"], 0
+            )
+            values = report["energies"]
             n_pairs = report["coverage"]["n_pairs"]
         else:
             measure = partial(
@@ -206,9 +221,13 @@ def _measure(route, run):
                 platform="Reference",
                 **options,
             )
-            values = puw.get_value(measure(), to_unit="kJ/mol")
+            values = {"total_kj_mol": puw.get_value(measure(), to_unit="kJ/mol")}
             n_pairs = None
-        np.testing.assert_allclose(values, case["reference"], **TOLERANCE)
+        errors = {}
+        for term, observed in values.items():
+            expected = np.asarray(case["reference"][term])
+            np.testing.assert_allclose(observed, expected, **TOLERANCE)
+            errors[term] = float(np.max(np.abs(observed - expected)))
         measure()  # Identical warm-up for the exact timed call.
         times = []
         for _ in range(3):
@@ -219,9 +238,8 @@ def _measure(route, run):
             dict(
                 partitions=case["partitions"],
                 n_pairs=n_pairs,
-                max_error_kj_mol=float(
-                    np.max(np.abs(np.asarray(values) - case["reference"]))
-                ),
+                max_error_kj_mol=errors["total_kj_mol"],
+                max_error_by_term_kj_mol=errors,
                 seconds=times,
                 median_seconds=median(times),
             )
@@ -239,9 +257,53 @@ def _measure(route, run):
     )
 
 
+def _replay(clearance_nm):
+    source, model, table = _prepare(clearance_nm)
+    cases = _pilot(source, model, table)
+    print(
+        json.dumps(
+            dict(
+                clearance_nm=clearance_nm,
+                solvation_seed=17,
+                n_atoms=msm.get(source, n_atoms=True),
+                n_particles=len(table["mass"]),
+                n_groups=msm.get(source, n_groups=True),
+                n_waters=msm.get(source, n_waters=True),
+            )
+        ),
+        flush=True,
+    )
+    with tempfile.TemporaryDirectory(prefix="molsysmt-partition-replay-") as directory:
+        run = Path(directory)
+        msm.set(source, particle_parameters=table)
+        saved_index = source.save_mechanical_parameters()
+        assert saved_index == 0
+        msm.set(source, particle_parameters=None)
+        msm.convert(source, to_form=run / "source.h5msm")
+        (run / "cases.json").write_text(json.dumps(cases))
+        for route in ("direct", "reference"):
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-B",
+                    "-m",
+                    __spec__.name,
+                    "--worker",
+                    route,
+                    str(run),
+                ],
+                check=True,
+                timeout=60,
+            )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--worker", nargs=2, metavar=("ROUTE", "RUN"))
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--sweep", action="store_true", help="Compare three finite water cluster sizes."
+    )
+    mode.add_argument("--worker", nargs=2, metavar=("ROUTE", "RUN"))
     args = parser.parse_args()
     if args.worker is not None:
         route, run = args.worker
@@ -269,40 +331,8 @@ def main():
         ),
         flush=True,
     )
-    source, model, table = _prepare()
-    cases = _pilot(source, model, table)
-    print(
-        json.dumps(
-            dict(
-                n_atoms=msm.get(source, n_atoms=True),
-                n_particles=len(table["mass"]),
-                n_groups=msm.get(source, n_groups=True),
-            )
-        ),
-        flush=True,
-    )
-    with tempfile.TemporaryDirectory(prefix="molsysmt-partition-replay-") as directory:
-        run = Path(directory)
-        msm.set(source, particle_parameters=table)
-        saved_index = source.save_mechanical_parameters()
-        assert saved_index == 0
-        msm.set(source, particle_parameters=None)
-        msm.convert(source, to_form=run / "source.h5msm")
-        (run / "cases.json").write_text(json.dumps(cases))
-        for route in ("direct", "reference"):
-            subprocess.run(
-                [
-                    sys.executable,
-                    "-B",
-                    "-m",
-                    __spec__.name,
-                    "--worker",
-                    route,
-                    str(run),
-                ],
-                check=True,
-                timeout=60,
-            )
+    for clearance_nm in (0.65, 1.0, 1.30) if args.sweep else (1.0,):
+        _replay(clearance_nm)
 
 
 if __name__ == "__main__":

@@ -17,7 +17,8 @@ See [native partition energies](#counting-particle-pairs-in-native-partitions)
 for the implementation, the H5MSM and Recorda contracts and the 19 December
 regression. The [solvated check below](#comparing-nonbonded-queries-in-a-solvated-model)
 gives a reference case for assessing consolidation on an assigned
-molecular potential.
+molecular potential. The [three-size sweep](#comparing-three-solvent-sizes)
+extends that check on the same implementation.
 
 1. **Native mechanics [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).**
    Compare the shared pair calculation on explicit `NoCutoff` models.
@@ -27,8 +28,10 @@ molecular potential.
    and publishes exceptions and coverage. For a live Context, the effective
    box, parameters and electrostatics belong to its engine adapter. A
    consolidation needs simpler code, scientific parity and bounded Recorda
-   evidence for each supported entry point. Verify more than one solvent
-   size before drawing a scaling conclusion.
+   evidence for each supported entry point. The [three-size check](#comparing-three-solvent-sizes)
+   supports sharing the crossed pair calculation in its explicit
+   `NoCutoff` domain. Use the distinct public selection and evidence
+   contracts to guide the next prototype.
 2. **Consumer replay and data integrity.** Reopen the [#759 control](#bounded-solvent-relaxation)
    with BindingMT and check that the solute is fixed and the wet particle
    map, box and provenance survive. The provider-side check has passed.
@@ -114,6 +117,70 @@ of the peptide's working atom types. The calculation used the verified
 table from the freshly assigned AMBER14/TIP4P-Ew potential. The pilot
 covers one finite solvent cluster. It sets the scale for the next
 experiment on model size and API consolidation.
+
+#### Comparing three solvent sizes
+
+The same model recipe ran at clearances of 0.65, 1.00 and 1.30 nm.
+Each cluster used solvation seed 17 and preserved the three peptide
+groups. The [receipt](../devtools/data/native_nonbonded_solvent_sweep_20261220.json)
+records the source revision, replay script digest, raw times and errors. Each worker
+reopened the saved H5MSM set. The chemical-state binding matched in all
+native reports. The independent sum checked Coulomb, Lennard-Jones and
+total energy per cell, as well as the excluded, modified and evaluated
+counts. The OpenMM Reference masks supplied a separate total-energy
+comparison. Every comparison met the report tolerance.
+
+Run on Linux with the thread and temporary-directory settings above.
+The recorded run used one logical CPU, sequential workers and no GPU.
+
+```bash
+python -B -m devtools.scripts.replay_native_nonbonded_20261220 --sweep
+```
+
+| Waters | Crossed particle pairs | Direct median at 1 / 4 / 8 partitions per axis (s) | Reference masks median at 1 / 4 / 8 partitions per axis (s) |
+| ---: | ---: | ---: | ---: |
+| 102 | 46,144 | 0.034 / 0.036 / 0.035 | 0.047 / 0.108 / 0.260 |
+| 231 | 223,608 | 0.082 / 0.079 / 0.079 | 0.112 / 0.394 / 1.131 |
+| 537 | 1,177,104 | 0.325 / 0.320 / 0.303 | 0.341 / 1.805 / 5.325 |
+
+For eight partitions per axis the masks took 7.4 to 17.6 times as long
+in these cases. The direct calculation visits the same crossed particles
+as the partition count increases. The masks evaluate each row and column
+and each nonempty union. At one partition the timing gap is much smaller.
+The largest absolute total-energy error across the sweep was
+9.01 × 10⁻⁹ kJ/mol for the direct route and 1.51 × 10⁻¹⁰ kJ/mol for the
+masks. Peak worker RSS ranged from 163 to 172 MiB for the direct route
+and 222 to 227 MiB for the masks, including imports and H5MSM readback.
+These are finite-cluster observations on OpenMM Reference. They give
+no timing for periodic methods or accelerator backends.
+
+**Design boundary.** Keep the partition report and the energy query as
+separate public contracts. Their explicit native paths already share model
+binding, chemical-state and particle-selection checks. The candidate for
+further sharing is the direct sum for two disjoint particle sets with a
+complete native `NoCutoff` potential. The two public routes still need
+their own results and provenance. In particular, the energy query supports
+internal sums, zeros for empty sets, and repeated or overlapping sets
+within one axis. The partition report requires unique, nonempty crossed
+partitions and returns coverage and exception endpoints. OpenMM Contexts
+retain engine evaluation of their live box, offsets and method.
+
+Before extending the energy query, prototype a shared private calculation
+with the direct partition accumulator. Compare scalar and matrix values
+with the existing mask controls. Verify empty and repeated selections,
+binding and site geometry, singular outcomes, the effective evaluator in
+Recorda and the original axes. Review the caller's engine choice as part
+of that design. Replacing a request for OpenMM requires an explicit
+dispatch contract and evidence on the affected entry points.
+
+**Regression.** The focused Linux/Python 3.14.10 check passed 163 tests
+with pytest-receptor. It used the [working-tree check](#checking-the-working-revision)
+without the two Interchange nodes and added the
+[`get_non_bonded_potential_energy` tests](../tests/molecular_mechanics/get_non_bonded_potential_energy),
+[mechanics Recorda tests](../tests/molecular_mechanics/test_query_recorda.py)
+and the energy query docstring. The 36 warnings reported unused working
+force-field assignments. The Interchange package was absent from this
+environment.
 
 ## Resume on 19 December 2026
 

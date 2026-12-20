@@ -1,0 +1,375 @@
+{
+  "revision": "823f6f4a14084bad129ccf8bf430a821f8f6e075",
+  "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "python": "3.14.10",
+  "numpy": "2.5.5",
+  "openmm": "8.6.1",
+  "script": "devtools/scripts/replay_native_nonbonded_20261220.py",
+  "script_sha256": "f900adbe3922753972bbb3cd28fa14681d76809ecff6df2740d6b89f3d31fcc7",
+  "date": "2026-12-20",
+  "hardware": "Intel(R) Xeon(R) CPU E5-2630 v4 @ 2.20GHz",
+  "cpu_affinity": [
+    0
+  ],
+  "threads_per_library": 1,
+  "command": "python -B -m devtools.scripts.replay_native_nonbonded_20261220 --sweep",
+  "workload": "AceAlaNme, AMBER14/TIP4P-Ew, NoCutoff, one pose per finite cluster, reopened H5MSM parameter set",
+  "validation": {
+    "atol_kj_mol": 0.00001,
+    "rtol": 1e-9,
+    "reference": "math.fsum of pair terms from the original OpenMM NonbondedForce and Reference virtual-site positions",
+    "direct_terms": [
+      "coulomb",
+      "lennard_jones",
+      "total"
+    ],
+    "direct_cell_counts": [
+      "n_excluded",
+      "n_modified",
+      "n_evaluated",
+      "n_outside_cutoff"
+    ],
+    "masked_terms": [
+      "total"
+    ],
+    "status": "passed"
+  },
+  "clusters": [
+    {
+      "clearance_nm": 0.65,
+      "solvation_seed": 17,
+      "n_atoms": 328,
+      "n_particles": 430,
+      "n_groups": 105,
+      "n_waters": 102,
+      "direct": {
+        "route": "direct",
+        "rss_after_read_mib": 116.80078125,
+        "peak_rss_mib": 163.0078125,
+        "cases": [
+          {
+            "partitions": 1,
+            "n_pairs": 46144,
+            "max_error_kj_mol": 5.4569682106375694e-12,
+            "max_error_by_term_kj_mol": {
+              "coulomb_kj_mol": 5.6843418860808015e-12,
+              "lennard_jones_kj_mol": 8.526512829121202e-14,
+              "total_kj_mol": 5.4569682106375694e-12
+            },
+            "seconds": [
+              0.034017773054074496,
+              0.033855307032354176,
+              0.033449810987804085
+            ],
+            "median_seconds": 0.033855307032354176
+          },
+          {
+            "partitions": 4,
+            "n_pairs": 46144,
+            "max_error_kj_mol": 3.588240815588506e-12,
+            "max_error_by_term_kj_mol": {
+              "coulomb_kj_mol": 3.595346242946107e-12,
+              "lennard_jones_kj_mol": 5.3290705182007514e-14,
+              "total_kj_mol": 3.588240815588506e-12
+            },
+            "seconds": [
+              0.036350059031974524,
+              0.03557341801933944,
+              0.033826476021204144
+            ],
+            "median_seconds": 0.03557341801933944
+          },
+          {
+            "partitions": 8,
+            "n_pairs": 46144,
+            "max_error_kj_mol": 1.4424017535930034e-12,
+            "max_error_by_term_kj_mol": {
+              "coulomb_kj_mol": 1.4424017535930034e-12,
+              "lennard_jones_kj_mol": 4.973799150320701e-14,
+              "total_kj_mol": 1.4424017535930034e-12
+            },
+            "seconds": [
+              0.033938553009647876,
+              0.03524778096470982,
+              0.036026338988449425
+            ],
+            "median_seconds": 0.03524778096470982
+          }
+        ]
+      },
+      "reference": {
+        "route": "reference",
+        "rss_after_read_mib": 116.95703125,
+        "peak_rss_mib": 221.7421875,
+        "cases": [
+          {
+            "partitions": 1,
+            "n_pairs": null,
+            "max_error_kj_mol": 5.4569682106375694e-12,
+            "max_error_by_term_kj_mol": {
+              "total_kj_mol": 5.4569682106375694e-12
+            },
+            "seconds": [
+              0.044883123016916215,
+              0.04937821801286191,
+              0.04680494702188298
+            ],
+            "median_seconds": 0.04680494702188298
+          },
+          {
+            "partitions": 4,
+            "n_pairs": null,
+            "max_error_kj_mol": 2.0463630789890885e-12,
+            "max_error_by_term_kj_mol": {
+              "total_kj_mol": 2.0463630789890885e-12
+            },
+            "seconds": [
+              0.10786213801475242,
+              0.10683562798658386,
+              0.10936190298525617
+            ],
+            "median_seconds": 0.10786213801475242
+          },
+          {
+            "partitions": 8,
+            "n_pairs": null,
+            "max_error_kj_mol": 1.0373923942097463e-12,
+            "max_error_by_term_kj_mol": {
+              "total_kj_mol": 1.0373923942097463e-12
+            },
+            "seconds": [
+              0.2605142160318792,
+              0.25866575399413705,
+              0.2602682799915783
+            ],
+            "median_seconds": 0.2602682799915783
+          }
+        ]
+      }
+    },
+    {
+      "clearance_nm": 1,
+      "solvation_seed": 17,
+      "n_atoms": 715,
+      "n_particles": 946,
+      "n_groups": 234,
+      "n_waters": 231,
+      "direct": {
+        "route": "direct",
+        "rss_after_read_mib": 117.41796875,
+        "peak_rss_mib": 167.73828125,
+        "cases": [
+          {
+            "partitions": 1,
+            "n_pairs": 223608,
+            "max_error_kj_mol": 9.004907042253762e-9,
+            "max_error_by_term_kj_mol": {
+              "coulomb_kj_mol": 9.003542800201103e-9,
+              "lennard_jones_kj_mol": 1.0231815394945443e-12,
+              "total_kj_mol": 9.004907042253762e-9
+            },
+            "seconds": [
+              0.08181564300321043,
+              0.08702849299879745,
+              0.07936077698832378
+            ],
+            "median_seconds": 0.08181564300321043
+          },
+          {
+            "partitions": 4,
+            "n_pairs": 223608,
+            "max_error_kj_mol": 3.228706191293895e-11,
+            "max_error_by_term_kj_mol": {
+              "coulomb_kj_mol": 3.228706191293895e-11,
+              "lennard_jones_kj_mol": 1.2079226507921703e-13,
+              "total_kj_mol": 3.228706191293895e-11
+            },
+            "seconds": [
+              0.07877727498998865,
+              0.07885390298906714,
+              0.08418368600541726
+            ],
+            "median_seconds": 0.07885390298906714
+          },
+          {
+            "partitions": 8,
+            "n_pairs": 223608,
+            "max_error_kj_mol": 9.947598300641403e-12,
+            "max_error_by_term_kj_mol": {
+              "coulomb_kj_mol": 9.954703727999004e-12,
+              "lennard_jones_kj_mol": 8.881784197001252e-14,
+              "total_kj_mol": 9.947598300641403e-12
+            },
+            "seconds": [
+              0.08325960295042023,
+              0.07890301902079955,
+              0.07840564800426364
+            ],
+            "median_seconds": 0.07890301902079955
+          }
+        ]
+      },
+      "reference": {
+        "route": "reference",
+        "rss_after_read_mib": 117.33984375,
+        "peak_rss_mib": 223.140625,
+        "cases": [
+          {
+            "partitions": 1,
+            "n_pairs": null,
+            "max_error_kj_mol": 4.9112713895738125e-11,
+            "max_error_by_term_kj_mol": {
+              "total_kj_mol": 4.9112713895738125e-11
+            },
+            "seconds": [
+              0.11285095300991088,
+              0.11166400398360565,
+              0.10724015301093459
+            ],
+            "median_seconds": 0.11166400398360565
+          },
+          {
+            "partitions": 4,
+            "n_pairs": null,
+            "max_error_kj_mol": 4.234834705130197e-12,
+            "max_error_by_term_kj_mol": {
+              "total_kj_mol": 4.234834705130197e-12
+            },
+            "seconds": [
+              0.39383554400410503,
+              0.3882901389733888,
+              0.3951117469696328
+            ],
+            "median_seconds": 0.39383554400410503
+          },
+          {
+            "partitions": 8,
+            "n_pairs": null,
+            "max_error_kj_mol": 1.6342482922482304e-12,
+            "max_error_by_term_kj_mol": {
+              "total_kj_mol": 1.6342482922482304e-12
+            },
+            "seconds": [
+              1.1569866400095634,
+              1.1216890169889666,
+              1.131355262012221
+            ],
+            "median_seconds": 1.131355262012221
+          }
+        ]
+      }
+    },
+    {
+      "clearance_nm": 1.3,
+      "solvation_seed": 17,
+      "n_atoms": 1633,
+      "n_particles": 2170,
+      "n_groups": 540,
+      "n_waters": 537,
+      "direct": {
+        "route": "direct",
+        "rss_after_read_mib": 118.46484375,
+        "peak_rss_mib": 171.8203125,
+        "cases": [
+          {
+            "partitions": 1,
+            "n_pairs": 1177104,
+            "max_error_kj_mol": 2.3983375285752118e-9,
+            "max_error_by_term_kj_mol": {
+              "coulomb_kj_mol": 2.3992470232769847e-9,
+              "lennard_jones_kj_mol": 0,
+              "total_kj_mol": 2.3983375285752118e-9
+            },
+            "seconds": [
+              0.31865650601685047,
+              0.3251412200042978,
+              0.3323155439575203
+            ],
+            "median_seconds": 0.3251412200042978
+          },
+          {
+            "partitions": 4,
+            "n_pairs": 1177104,
+            "max_error_kj_mol": 3.258151082263794e-9,
+            "max_error_by_term_kj_mol": {
+              "coulomb_kj_mol": 3.258151082263794e-9,
+              "lennard_jones_kj_mol": 4.263256414560601e-13,
+              "total_kj_mol": 3.258151082263794e-9
+            },
+            "seconds": [
+              0.3394085259642452,
+              0.3203452809830196,
+              0.32015257701277733
+            ],
+            "median_seconds": 0.3203452809830196
+          },
+          {
+            "partitions": 8,
+            "n_pairs": 1177104,
+            "max_error_kj_mol": 5.277129844216688e-10,
+            "max_error_by_term_kj_mol": {
+              "coulomb_kj_mol": 5.277058789943112e-10,
+              "lennard_jones_kj_mol": 1.4210854715202004e-13,
+              "total_kj_mol": 5.277129844216688e-10
+            },
+            "seconds": [
+              0.3151951049803756,
+              0.30330820800736547,
+              0.3016946919960901
+            ],
+            "median_seconds": 0.30330820800736547
+          }
+        ]
+      },
+      "reference": {
+        "route": "reference",
+        "rss_after_read_mib": 118.73828125,
+        "peak_rss_mib": 227.015625,
+        "cases": [
+          {
+            "partitions": 1,
+            "n_pairs": null,
+            "max_error_kj_mol": 1.5006662579253316e-10,
+            "max_error_by_term_kj_mol": {
+              "total_kj_mol": 1.5006662579253316e-10
+            },
+            "seconds": [
+              0.34812391200102866,
+              0.3414209529873915,
+              0.3374051319551654
+            ],
+            "median_seconds": 0.3414209529873915
+          },
+          {
+            "partitions": 4,
+            "n_pairs": null,
+            "max_error_kj_mol": 1.7337242752546445e-11,
+            "max_error_by_term_kj_mol": {
+              "total_kj_mol": 1.7337242752546445e-11
+            },
+            "seconds": [
+              1.8045895129907876,
+              1.8486963330069557,
+              1.8044068759772927
+            ],
+            "median_seconds": 1.8045895129907876
+          },
+          {
+            "partitions": 8,
+            "n_pairs": null,
+            "max_error_kj_mol": 6.821210263296962e-12,
+            "max_error_by_term_kj_mol": {
+              "total_kj_mol": 6.821210263296962e-12
+            },
+            "seconds": [
+              5.317675277008675,
+              5.324993918009568,
+              5.5760359190171584
+            ],
+            "median_seconds": 5.324993918009568
+          }
+        ]
+      }
+    }
+  ]
+}
