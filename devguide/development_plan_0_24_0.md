@@ -29,9 +29,9 @@ extends that check on the same implementation.
    box, parameters and electrostatics belong to its engine adapter. A
    consolidation needs simpler code, scientific parity and bounded Recorda
    evidence for each supported entry point. The [three-size check](#comparing-three-solvent-sizes)
-   supports sharing the crossed pair calculation in its explicit
-   `NoCutoff` domain. Use the distinct public selection and evidence
-   contracts to guide the next prototype.
+   supports the [shared private sum and opt-in native energy query](#using-the-shared-pair-sum-for-energy)
+   in the explicit `NoCutoff` domain. Evaluate workloads with many
+   overlapping selections separately before changing how they are summed.
 2. **Consumer replay and data integrity.** Reopen the [#759 control](#bounded-solvent-relaxation)
    with BindingMT and check that the solute is fixed and the wet particle
    map, box and provenance survive. The provider-side check has passed.
@@ -165,14 +165,6 @@ within one axis. The partition report requires unique, nonempty crossed
 partitions and returns coverage and exception endpoints. OpenMM Contexts
 retain engine evaluation of their live box, offsets and method.
 
-Before extending the energy query, prototype a shared private calculation
-with the direct partition accumulator. Compare scalar and matrix values
-with the existing mask controls. Verify empty and repeated selections,
-binding and site geometry, singular outcomes, the effective evaluator in
-Recorda and the original axes. Review the caller's engine choice as part
-of that design. Replacing a request for OpenMM requires an explicit
-dispatch contract and evidence on the affected entry points.
-
 **Regression.** The focused Linux/Python 3.14.10 check passed 163 tests
 with pytest-receptor. It used the [working-tree check](#checking-the-working-revision)
 without the two Interchange nodes and added the
@@ -181,6 +173,57 @@ without the two Interchange nodes and added the
 and the energy query docstring. The 36 warnings reported unused working
 force-field assignments. The Interchange package was absent from this
 environment.
+
+#### Using the shared pair sum for energy
+
+The experimental `engine="MolSysMT"` option of
+`get_non_bonded_potential_energy` uses the [same direct pair terms and
+tile accumulator](../molsysmt/molecular_mechanics/_non_bonded_sum.py)
+as the partition report. Choose an explicit native particle table or
+a validated saved set, one structure, `non_bonded_method="no cutoff"`
+and CPU. The default OpenMM route still evaluates with OpenMM. Live
+contexts keep their current coordinates, box, global parameters and
+force offsets in that route.
+
+For an internal energy the native calculation visits the upper triangle
+and applies each exception once. For two axes it evaluates unique sets and
+restores repeated rows and columns in the result. Disjoint sets share one
+tiled pass. For sets that share particles within one axis, each distinct
+pair of sets gets its own sum. Empty sets give exact zero. Cross-axis
+overlap and split virtual site parents raise the original selection
+diagnostics. An undefined site or a singular evaluated pair raises a
+structural diagnostic on the native route. Excluded pairs contribute
+zero at any distance.
+
+The [controls](../tests/molecular_mechanics/test_native_partition_energies.py)
+compare analytic internal and crossed energies through forced tile boundaries.
+They check a nonidentity map, chained virtual sites, both kinds of
+exceptions, OpenMM Reference parity, the saved nonreference state and
+Recorda with output capture enabled and disabled. The journal identifies
+the effective evaluator and the evaluated pose on the original atom and
+particle axes. The [water example](../docs/content/user/cookbook/delivering_coordinates.md#measuring-the-interaction-between-waters)
+compares the two routes with the same saved potential.
+
+Use the earlier replay to include the direct energy query in the
+231-water comparison.
+
+```bash
+python -B -m devtools.scripts.replay_native_nonbonded_20261220 --with-native-energy
+```
+
+On Linux/Python 3.14.10, using one CPU, the new native query took
+0.065, 0.068 and 0.068 s at one, four and eight partitions per axis.
+The same OpenMM Reference masks took 0.100, 0.364 and 1.030 s.
+The native query and direct report each agreed with the independent
+sum to within 9.01 × 10⁻⁹ kJ/mol on all cells. These timings concern a
+single pose with disjoint sets. The 198-test regression with pytest-receptor
+covered the new path, existing OpenMM and prepared reports, platform
+selection, Recorda and public doctests. The cookbook example executed.
+Six prepared-model calls matched the reports and Recorda outputs from
+`43622cec1` exactly across NoCutoff, CutoffNonPeriodic and PME, with
+and without per-cell coverage.
+The 36 warnings concerned unused working assignments. OpenFF Interchange
+controls require the optional provider and remain outside this run.
 
 ## Resume on 19 December 2026
 

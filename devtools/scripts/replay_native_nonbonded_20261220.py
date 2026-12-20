@@ -218,7 +218,8 @@ def _measure(route, run):
             measure = partial(
                 mm.get_non_bonded_potential_energy,
                 *args,
-                platform="Reference",
+                engine="MolSysMT" if route == "native_energy" else "OpenMM",
+                platform="CPU" if route == "native_energy" else "Reference",
                 **options,
             )
             values = {"total_kj_mol": puw.get_value(measure(), to_unit="kJ/mol")}
@@ -257,7 +258,7 @@ def _measure(route, run):
     )
 
 
-def _replay(clearance_nm):
+def _replay(clearance_nm, routes):
     source, model, table = _prepare(clearance_nm)
     cases = _pilot(source, model, table)
     print(
@@ -281,7 +282,7 @@ def _replay(clearance_nm):
         msm.set(source, particle_parameters=None)
         msm.convert(source, to_form=run / "source.h5msm")
         (run / "cases.json").write_text(json.dumps(cases))
-        for route in ("direct", "reference"):
+        for route in routes:
             subprocess.run(
                 [
                     sys.executable,
@@ -304,11 +305,16 @@ def main():
         "--sweep", action="store_true", help="Compare three finite water cluster sizes."
     )
     mode.add_argument("--worker", nargs=2, metavar=("ROUTE", "RUN"))
+    parser.add_argument(
+        "--with-native-energy",
+        action="store_true",
+        help="Also time the experimental MolSysMT energy query.",
+    )
     args = parser.parse_args()
     if args.worker is not None:
         route, run = args.worker
-        if route not in {"direct", "reference"}:
-            parser.error("The worker route must be direct or reference.")
+        if route not in {"direct", "reference", "native_energy"}:
+            parser.error("The worker route must be direct, reference or native_energy.")
         _measure(route, Path(run))
         return
 
@@ -331,8 +337,11 @@ def main():
         ),
         flush=True,
     )
+    routes = ("direct", "reference")
+    if args.with_native_energy:
+        routes += ("native_energy",)
     for clearance_nm in (0.65, 1.0, 1.30) if args.sweep else (1.0,):
-        _replay(clearance_nm)
+        _replay(clearance_nm, routes)
 
 
 if __name__ == "__main__":

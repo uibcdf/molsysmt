@@ -124,3 +124,20 @@ def atom_positions_nm(source, request, caller):
             coordinates_nm_sha256=coordinates_nm_sha256(xyz),
         )
     return xyz
+
+
+def pair_atom_positions_nm(source, request, caller):
+    """Resolve the pose and require a declared position for every pair particle."""
+    atoms = atom_positions_nm(source, request, caller)
+    check_state(source, request, [0], caller)
+    block, facts = request
+    if "virtual_sites" not in block or not has_particle_positions(block):
+        error = StructuralInconsistencyError(
+            reason="Declare virtual_sites and supply a position rule for every particle without an atom.",
+            caller=caller,
+        )
+        error.extra["particle_selection"] = dict(
+            reason="incomplete_particle_geometry", **facts
+        )
+        raise error
+    return atoms

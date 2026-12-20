@@ -323,6 +323,11 @@ unknown, as in the preceding example. No exceptions are inferred from the
 chemical bonds. See [Inspecting native pairs](../../../tools/molecular_mechanics/get_non_bonded_pair_parameters.md#inspecting-native-pairs)
 for an example that also queries an extra particle.
 
+With one structure and a complete nonperiodic pair model, choose
+`engine="MolSysMT"` for a direct nonbonded energy. Supply the table or its
+checked saved set and declare the virtual site inventory. See the
+{ref}`water interaction example <Cookbook_Nonbonded_water_pair>`.
+
 ## Bonded terms
 
 Each mechanical term acts on an ordered tuple of particles. A harmonic

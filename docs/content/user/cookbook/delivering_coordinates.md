@@ -1621,6 +1621,23 @@ first for the interaction of the two neutral waters at this geometry.
 See the {ref}`nonbonded energy tutorial <Tutorial_Get_non_bonded_potential_energy>`
 for the scope of the standard force and the treatment of exceptions.
 
+To evaluate the explicit table directly, choose the experimental
+`engine="MolSysMT"` with the same saved set. Empty sets contribute zero
+and repeated rows retain their positions.
+
+```python
+native_matrix, native_receipt = interaction(
+    stored, [left, [], left], right, engine="MolSysMT",
+    parameter_set_index=index, non_bonded_method="no cutoff",
+    return_recorda=True,
+)
+np.testing.assert_allclose(
+    value(native_matrix, to_unit="kJ/mol"), [[reference], [0.0], [reference]],
+    atol=1e-10, rtol=0,
+)
+assert native_receipt.operations[0]["outputs"]["non_bonded_energy"]["evaluator"] == "MolSysMT"
+```
+
 (Cookbook_Native_partition_energies)=
 ### Counting particle pairs between waters
 

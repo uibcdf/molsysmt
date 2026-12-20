@@ -13,19 +13,14 @@ from molsysmt._private.mechanical_model import (
 from molsysmt._private.smonitor import (
     ArgumentConflictError,
     ArgumentError,
-    StructuralInconsistencyError,
 )
 from molsysmt._recorda import captures_outputs, record_execution, recorded_call
 
-from ._pair_parameters import classify_exceptions, mix, native_exceptions
+from ._non_bonded_sum import partition_axis, partition_exceptions, sum_pair_terms
+from ._pair_parameters import classify_exceptions, native_exceptions
 from ._particle_partitions import axis_summary, particle_partitions
 
 _CALLER = "molsysmt.molecular_mechanics.get_non_bonded_partition_energies"
-# OpenMM 8.6 Reference, SimTKOpenMMRealType.h (kJ nm per mol e^2).
-_COULOMB = 1 / (
-    4 * np.pi * (1e-6 * 8.8541878128e-12 / (1.602176634e-19**2 * 6.02214076e23))
-)
-_TILE = 256
 
 
 def _finish(report, reason=None):
@@ -75,140 +70,6 @@ def _coordinates(model, n):
             caller=_CALLER,
             message="Supply finite particle coordinates with length units and shape (1, n_particles, 3).",
         ) from exc
-
-
-def _axis(rows):
-    indices = np.concatenate(rows)
-    bins = np.repeat(np.arange(len(rows)), [len(row) for row in rows])
-    return indices, bins
-
-
-def _crossed_exceptions(exceptions, inverse, a, b):
-    """Validate all exceptions and retain only those crossing the two axes."""
-    left, right = ({int(atom): i for i, atom in enumerate(axis)} for axis in (a, b))
-    tiles = {}
-    excluded, modified, replacements = [], [], []
-    for first, second, silent, values in classify_exceptions(exceptions, _CALLER):
-        if inverse is None:
-            x, y = int(first), int(second)
-        else:
-            x, y = int(inverse[first]), int(inverse[second])
-        if x in right:
-            x, y = y, x
-        if x not in left or y not in right:
-            continue
-        i, j = left[x], right[y]
-        # Both kinds replace the ordinary pair before computing its distance.
-        tiles.setdefault((i // _TILE, j // _TILE), []).append((i % _TILE, j % _TILE))
-        if silent:
-            excluded.append([x, y])
-        else:
-            modified.append([x, y])
-            replacements.append((i, j, *values))
-    return sorted(excluded), sorted(modified), tiles, replacements
-
-
-def _terms(distance, charge, sigma, epsilon, recipe=None):
-    if not np.isfinite(distance).all() or np.any(distance <= 0):
-        raise FloatingPointError
-    inverse = 1 / distance
-    sixth = (sigma * inverse) ** 6
-    lj = 4 * epsilon * sixth * (sixth - 1)
-    factor = inverse
-    if recipe is not None and recipe["cutoff_distance_nm"] is not None:
-        cutoff = recipe["cutoff_distance_nm"]
-        dielectric = recipe["reaction_field_dielectric"]
-        scale = 1 / (2 * dielectric + 1)
-        factor = (
-            inverse
-            + distance**2 * (dielectric - 1) * scale / cutoff**3
-            - 3 * dielectric * scale / cutoff
-        )
-        switch = recipe["switching_distance_nm"]
-        if switch is not None:
-            t = np.maximum((distance - switch) / (cutoff - switch), 0)
-            lj *= 1 + t**3 * (-10 + t * (15 - 6 * t))
-    return _COULOMB * charge * factor, lj
-
-
-def _accumulate(report, xyz, parameters, axes, tiles, replacements, excluded):
-    (a, rows), (b, cols) = axes
-    matrices = np.zeros((2, len(report["selection"]), len(report["selection_2"])))
-    cutoff = report["recipe"]["cutoff_distance_nm"]
-    rule = report["recipe"].get("combining_rule", "lorentz-berthelot")
-    n_normal = 0
-    evaluated_cells = None
-    if "cell_coverage" in report:
-        evaluated_cells = np.zeros(report["shape"], dtype=np.int64)
-        excluded_cells = np.zeros_like(evaluated_cells)
-        modified_cells = np.zeros_like(evaluated_cells)
-        # The tiles hold both kinds of exceptions. Subtract the modified
-        # ones below so only true exclusions remain.
-        for (u, v), pairs in tiles.items():
-            for i, j in pairs:
-                excluded_cells[rows[u * _TILE + i], cols[v * _TILE + j]] += 1
-
-    def add(i, j, terms):
-        bins = (rows[i], cols[j])
-        for matrix, term in zip(matrices, terms, strict=True):
-            np.add.at(matrix, bins, term)
-        if evaluated_cells is not None:
-            np.add.at(evaluated_cells, bins, 1)
-
-    for u in range(0, len(a), _TILE):
-        x = xyz[a[u : u + _TILE]]
-        for v in range(0, len(b), _TILE):
-            delta = x[:, None, :] - xyz[b[v : v + _TILE]]
-            d2 = np.einsum("ijk,ijk->ij", delta, delta)
-            use = np.ones(d2.shape, dtype=bool) if cutoff is None else d2 < cutoff**2
-            for i, j in tiles.get((u // _TILE, v // _TILE), ()):
-                use[i, j] = False
-            i, j = np.nonzero(use)
-            if not len(i):
-                continue
-            r = np.sqrt(d2[i, j])
-            i += u
-            j += v
-            ordinary = mix(parameters[a[i]].T, parameters[b[j]].T, rule)
-            add(i, j, _terms(r, *ordinary, report["recipe"]))
-            n_normal += len(i)
-
-    if replacements:
-        i, j, q, s, e = zip(*replacements, strict=True)
-        i, j = np.array(i), np.array(j)
-        r = np.linalg.norm(xyz[a[i]] - xyz[b[j]], axis=1)
-        # OpenMM exceptions bypass the cutoff, reaction field and LJ switch.
-        add(i, j, _terms(r, np.array(q), np.array(s), np.array(e)))
-        if evaluated_cells is not None:
-            np.add.at(modified_cells, (rows[i], cols[j]), 1)
-            excluded_cells -= modified_cells
-    keys = ("coulomb_kj_mol", "lennard_jones_kj_mol", "total_kj_mol")
-    arrays = (*matrices, matrices[0] + matrices[1])
-    if not all(np.isfinite(x).all() for x in arrays):
-        raise FloatingPointError
-    totals = {k: float(x.sum()) for k, x in zip(keys, arrays, strict=True)}
-    report.update(
-        totals=totals,
-        energies={k: x.tolist() for k, x in zip(keys, arrays, strict=True)},
-    )
-    evaluated = n_normal + len(replacements)
-    report["coverage"].update(
-        n_excluded=excluded,
-        n_modified=len(replacements),
-        n_unassessed=0,
-        n_evaluated=evaluated,
-        n_outside_cutoff=len(a) * len(b) - evaluated - excluded,
-    )
-    if evaluated_cells is not None:
-        outside = np.multiply.outer(np.bincount(rows), np.bincount(cols))
-        outside -= evaluated_cells
-        outside -= excluded_cells
-        report["cell_coverage"] = dict(
-            n_evaluated=evaluated_cells.tolist(),
-            n_excluded=excluded_cells.tolist(),
-            n_outside_cutoff=outside.tolist(),
-            n_modified=modified_cells.tolist(),
-        )
 
 
 @recorded_call(_CALLER, "molecular_mechanics", rejection=rejected_query)
@@ -334,7 +195,7 @@ def get_non_bonded_partition_energies(
 
     .. versionadded:: Unreleased
     """
-    axes = (_axis(selection), _axis(selection_2))
+    axes = (partition_axis(selection), partition_axis(selection_2))
     a, b = (axis[0] for axis in axes)
     if np.intersect1d(a, b).size:
         raise ArgumentConflictError(
@@ -416,9 +277,35 @@ def _empty_report(selection, selection_2, pairs, return_cell_coverage):
 def _evaluate(report, xyz, params, axes, tiles, replacements, n_excluded):
     try:
         with np.errstate(invalid="raise", divide="raise", over="raise"):
-            _accumulate(report, xyz, params, axes, tiles, replacements, n_excluded)
+            arrays, evaluated, cells = sum_pair_terms(
+                xyz,
+                params,
+                axes,
+                tiles,
+                replacements,
+                report["recipe"],
+                report["shape"],
+                count_cells="cell_coverage" in report,
+            )
+            keys = ("coulomb_kj_mol", "lennard_jones_kj_mol", "total_kj_mol")
+            totals = {
+                key: float(array.sum()) for key, array in zip(keys, arrays, strict=True)
+            }
+            energies = {
+                key: array.tolist() for key, array in zip(keys, arrays, strict=True)
+            }
     except (FloatingPointError, OverflowError):
         return _finish(report, "singular_or_nonfinite_interaction")
+    report.update(totals=totals, energies=energies)
+    report["coverage"].update(
+        n_excluded=n_excluded,
+        n_modified=len(replacements),
+        n_unassessed=0,
+        n_evaluated=evaluated,
+        n_outside_cutoff=report["coverage"]["n_pairs"] - evaluated - n_excluded,
+    )
+    if cells is not None:
+        report["cell_coverage"] = cells
     return _finish(report)
 
 
@@ -462,11 +349,11 @@ def _prepared_report(model, selection, selection_2, axes, return_cell_coverage):
     )
     if force is None:
         return _finish(report, facts["reason"])
-    excluded, modified, tiles, replacements = _crossed_exceptions(
-        exception_parameters(force, _CALLER),
-        mapping["output_to_source_atom_indices"],
+    excluded, modified, tiles, replacements = partition_exceptions(
+        classify_exceptions(exception_parameters(force, _CALLER), _CALLER),
         a,
         b,
+        inverse=mapping["output_to_source_atom_indices"],
     )
     recipe, reason = partition_recipe(model, force, facts, _CALLER)
     if reason is not None:
@@ -481,31 +368,19 @@ def _prepared_report(model, selection, selection_2, axes, return_cell_coverage):
 
 def _native_report(model, request, selection, selection_2, return_cell_coverage):
     from molsysmt._private.particle_evaluation import (
-        atom_positions_nm,
-        check_state,
-        has_particle_positions,
         model_evidence,
+        pair_atom_positions_nm,
     )
 
     from ._particle_positions import particle_positions_nm
 
     block, facts = request
-    atoms = atom_positions_nm(model, request, _CALLER)
-    check_state(model, request, [0], _CALLER)
-    if "virtual_sites" not in block or not has_particle_positions(block):
-        error = StructuralInconsistencyError(
-            reason="Declare virtual_sites and supply a position rule for every particle without an atom.",
-            caller=_CALLER,
-        )
-        error.extra["particle_selection"] = dict(
-            reason="incomplete_particle_geometry", **facts
-        )
-        raise error
+    atoms = pair_atom_positions_nm(model, request, _CALLER)
 
     rows, columns = particle_partitions(
         block, facts, selection, selection_2, caller=_CALLER
     )
-    axes = _axis(rows), _axis(columns)
+    axes = partition_axis(rows), partition_axis(columns)
     a, b = (axis[0] for axis in axes)
     unused = disclose_unused_parameters(model, caller=_CALLER)
     evidence = model_evidence(model, request, unused)
@@ -540,8 +415,8 @@ def _native_report(model, request, selection, selection_2, return_cell_coverage)
     if reason is not None:
         return _finish(report, reason)
     report["coordinates_nm_sha256"] = coordinates_nm_sha256(xyz)
-    excluded, modified, tiles, replacements = _crossed_exceptions(
-        native_exceptions(block["exceptions"]), None, a, b
+    excluded, modified, tiles, replacements = partition_exceptions(
+        classify_exceptions(native_exceptions(block["exceptions"]), _CALLER), a, b
     )
     report.update(excluded_particle_pairs=excluded, exception_particle_pairs=modified)
     params = np.column_stack((block["charge"], block["sigma"], block["epsilon"]))

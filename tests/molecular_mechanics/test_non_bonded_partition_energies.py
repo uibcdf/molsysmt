@@ -314,11 +314,8 @@ def test_zero_cells_and_bounded_recorda_receipt(model, tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("cutoff", [False, True])
 def test_cell_counts_close_on_nonidentity_axes_across_tiles(model, cutoff, monkeypatch):
-    import importlib
+    from molsysmt.molecular_mechanics import _non_bonded_sum
 
-    module = importlib.import_module(
-        "molsysmt.molecular_mechanics.get_non_bonded_partition_energies"
-    )
     _four_atoms(model)
     if not cutoff:
         _force(model).setNonbondedMethod(mm.NonbondedForce.NoCutoff)
@@ -326,7 +323,7 @@ def test_cell_counts_close_on_nonidentity_axes_across_tiles(model, cutoff, monke
     a, b = [[1, 6, 0], [5]], [[4], [3, 2, 7]]
     original = energy(model, a, b)
     expected = [[energy(model, x, y)["coverage"] for y in b] for x in a]
-    monkeypatch.setattr(module, "_TILE", 2)
+    monkeypatch.setattr(_non_bonded_sum, "_TILE", 2)
     report = energy(model, a, b, return_cell_coverage=True)
     reverse = energy(model, b, a, return_cell_coverage=True)
     assert report["status"] == "evaluated"

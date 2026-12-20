@@ -18,8 +18,14 @@ from molsysmt.native import MolSys, Structures
 
 q = msm.pyunitwizard.quantity
 evaluate = msm.molecular_mechanics.get_non_bonded_partition_energies
+energy = msm.molecular_mechanics.get_non_bonded_potential_energy
 K = 1.602176634e-19**2 * 6.02214076e23 * 1e6 / (4 * np.pi * 8.8541878128e-12)
 METHOD = dict(non_bonded_method="no cutoff")
+NATIVE = dict(engine="MolSysMT", **METHOD)
+
+
+def _kj_mol(value):
+    return msm.pyunitwizard.get_value(value, to_unit="kJ/mol")
 
 
 def _source():
@@ -61,9 +67,8 @@ def _potential(rule="lorentz-berthelot"):
 def test_nonidentity_axes_and_chained_site_exceptions_without_openmm(
     rule, sigma, monkeypatch
 ):
-    import importlib
+    from molsysmt.molecular_mechanics import _non_bonded_sum as module
 
-    module = importlib.import_module(evaluate.__module__)
     monkeypatch.setattr(module, "_TILE", 2)
     monkeypatch.setitem(sys.modules, "openmm", None)
     source = _source()
@@ -423,3 +428,149 @@ def test_reopen_saved_model_and_partition_journals(tmp_path, capture):
     rejection = failed["outputs"]["rejection"]
     assert rejection["partition_index"] == 1 and rejection["argument"] == "selection_2"
     assert rejection["reason"] == "partial_virtual_site"
+
+
+def test_native_energy_with_overlapping_repeated_and_empty_rows(monkeypatch):
+    monkeypatch.setitem(sys.modules, "openmm", None)
+    source = _source()
+    opts = dict(particle_parameters=_potential(), **NATIVE)
+    crossed = K * (-0.5 / 0.5 + 0.25 / 0.45)
+    values = energy(source, [[1, 0, 1], [4, 1, 0], [], [1, 0]], [[3], [2], []], **opts)
+    np.testing.assert_allclose(
+        _kj_mol(values),
+        [[0, crossed, 0], [0, crossed, 0], [0, 0, 0], [0, crossed, 0]],
+        rtol=0,
+        atol=1e-11,
+    )
+    assert np.ndim(_kj_mol(energy(source, [], [2], **opts))) == 0
+    assert _kj_mol(energy(source, [], [2], **opts)) == 0.0
+    np.testing.assert_array_equal(
+        _kj_mol(energy(source, [[], []], [2], **opts)), [[0], [0]]
+    )
+    with pytest.raises(msm.ArgumentConflictError, match="some parents"):
+        energy(source, [[0], [0, 1]], [2], **opts)
+    with pytest.raises(msm.ArgumentConflictError, match="disjoint"):
+        energy(source, [[0, 1], [4]], [1, 2], **opts)
+
+
+def test_native_internal_energy_counts_upper_triangle_and_effective_exceptions(
+    monkeypatch,
+):
+    from molsysmt.molecular_mechanics import _non_bonded_sum
+
+    monkeypatch.setattr(_non_bonded_sum, "_TILE", 2)
+    monkeypatch.setitem(sys.modules, "openmm", None)
+    opts = dict(particle_parameters=_potential(), **NATIVE)
+    result = energy(_source(), [2, 1, 0, 1], **opts)
+    expected = K * (-0.25 / 0.05 - 0.5 / 0.5 + 0.25 / 0.45)
+    assert np.ndim(_kj_mol(result)) == 0
+    assert _kj_mol(result) == pytest.approx(expected, abs=1e-10, rel=0)
+    assert _kj_mol(energy(_source(), [], **opts)) == 0.0
+    assert _kj_mol(energy(_source(), [4], **opts)) == 0.0
+
+
+def test_native_energy_empty_and_repeated_columns_match_openmm_reference():
+    pytest.importorskip("openmm")
+    source = _source()
+    table = dict(
+        _potential(),
+        harmonic_bonds={},
+        harmonic_angles={},
+        periodic_torsions={},
+        distance_constraints={},
+    )
+    opts = dict(particle_parameters=table, **METHOD)
+    for rows, columns in (
+        ([2, 1, 0], None),
+        ([[1, 0], [4], []], [[2, 3], [2], [], [2, 3]]),
+        ([[1, 0], [], [1, 0], [4]], [2]),
+    ):
+        native = energy(source, rows, columns, engine="MolSysMT", **opts)
+        reference = energy(
+            source, rows, columns, engine="OpenMM", platform="Reference", **opts
+        )
+        np.testing.assert_allclose(
+            _kj_mol(native), _kj_mol(reference), rtol=0, atol=1e-10
+        )
+
+
+def test_native_energy_rejects_singular_modified_pair_and_skips_excluded_pair():
+    source = _source()
+    opts = dict(particle_parameters=_potential(), **NATIVE)
+    xyz = np.zeros((1, 5, 3))
+    xyz[0, :, 0] = [0.1, 0.5, 0.4, 0.45, 1.7]
+    source.structures = Structures(coordinates=q(xyz, "nm"))
+    assert _kj_mol(energy(source, [0, 1], [3], **opts)) == 0.0
+    with pytest.raises(StructuralInconsistencyError, match="singular") as failed:
+        energy(source, [0, 1], [2], **opts)
+    assert (
+        failed.value.extra["particle_selection"]["reason"]
+        == "singular_or_nonfinite_interaction"
+    )
+
+
+def test_native_energy_requires_explicit_recipe_without_engine_fallback():
+    source = _source()
+    with pytest.raises(msm.ArgumentError, match="explicit particle table"):
+        energy(source, [0, 1], [2], engine="MolSysMT")
+    with pytest.raises(msm.ArgumentChoiceError, match="platform"):
+        energy(
+            source,
+            [0, 1],
+            [2],
+            particle_parameters=_potential(),
+            platform="Reference",
+            **NATIVE,
+        )
+    incomplete = _potential()
+    del incomplete["exceptions"], incomplete["combining_rule"]
+    with pytest.raises(StructuralInconsistencyError, match="combining rule"):
+        energy(source, [0, 1], [2], particle_parameters=incomplete, **NATIVE)
+
+
+@pytest.mark.parametrize("capture", [True, False])
+def test_native_energy_saved_state_and_recorda(tmp_path, monkeypatch, capture):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setitem(sys.modules, "openmm", None)
+    source = _source()
+    state = source.chemical_states.append_state()
+    msm.set(source, chemical_state=state, formal_charge=[1, 0, 0, 0, 0])
+    index = _save(source, state)
+    path = tmp_path / "saved.h5msm"
+    msm.convert(source, to_form=path)
+    molsys = msm.h5msm.read(path)
+    options = dict(parameter_set_index=index, **NATIVE)
+    msm.set(molsys, structure_chemical_state_index=[0])
+    with pytest.raises(StructuralInconsistencyError, match="different chemical states"):
+        energy(molsys, [0, 1], [2], **options)
+    msm.set(molsys, structure_chemical_state_index=[state])
+    log = tmp_path / "native_energy.jsonl"
+    policy = recorda.CapturePolicy(profiles=["molecular_mechanics"], outputs=capture)
+    with recorda.session("native", path=log, capture_policy=policy):
+        result, view = energy(
+            molsys, [[0, 1], [], [0, 1]], [2], return_recorda=True, **options
+        )
+    expected = evaluate(molsys, [0, 1], [2], parameter_set_index=index, **METHOD)
+    value = expected["totals"]["total_kj_mol"]
+    np.testing.assert_array_equal(_kj_mol(result), [[value], [0], [value]])
+    (operation,) = recorda.inspect_operation(log, view.operation_id).operations
+    outputs = operation["outputs"]
+    if not capture:
+        assert outputs == {}
+        return
+    assert "non_bonded_model" not in outputs
+    measurement = outputs["non_bonded_energy"]
+    assert measurement["evaluator"] == "MolSysMT" and measurement["platform"] == "CPU"
+    assert measurement["model_source"] == "saved_parameter_set"
+    assert measurement["rows"]["particle_indices"] == [[3, 0, 1, 6], [], [3, 0, 1, 6]]
+    assert outputs["particle_partitions"]["rows"]["atom_indices"] == [
+        [0, 1],
+        [],
+        [0, 1],
+    ]
+    assert outputs["particle_model"]["chemical_state_index"] == state
+    assert outputs["particle_model"]["binding_status"] == "matched"
+    assert (
+        outputs["non_bonded_geometry"]["coordinates_nm_sha256"]
+        == expected["coordinates_nm_sha256"]
+    )

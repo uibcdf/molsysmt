@@ -8,6 +8,7 @@ from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.mechanical_identity import float64_sha256
 from molsysmt._private.mechanical_model import rejected_query
 from molsysmt._private.smonitor import (
+    ArgumentChoiceError,
     ArgumentConflictError,
     ArgumentError,
     NotImplementedMethodError,
@@ -38,9 +39,11 @@ def get_non_bonded_potential_energy(
     """
     Calculating non-bonded potential energy within or between atom selections.
 
-    With two disjoint atom sets A and B, evaluate E(A union B)-E(A)-E(B)
-    using the configured engine's standard non-bonded force. A partitioned
-    input requests one matrix entry per pair of sets, not per structure.
+    With two disjoint atom sets A and B, evaluate their non-bonded
+    interaction. OpenMM computes E(A union B)-E(A)-E(B) from its standard
+    non-bonded force. MolSysMT sums the crossed terms of an explicit
+    nonperiodic potential. A partitioned input gives one matrix entry per
+    pair of sets.
 
     Automatic construction rejects stored controls that the selected adapter
     cannot apply. Inspect the supported physical recipe with
@@ -65,11 +68,14 @@ def get_non_bonded_potential_energy(
         Execution platform name understood by the selected engine. OpenMM
         examples include 'Reference', 'CPU', 'CUDA' and 'OpenCL'; registered
         plugins are also admitted. Names are case-sensitive in this adapter.
-        Selects newly constructed contexts; existing Context/Simulation inputs
+        MolSysMT accepts 'CPU'. OpenMM selects newly constructed contexts;
+        existing Context/Simulation inputs
         retain their actual platform. Unknown names and known unavailable
         platforms have separate native diagnostics. Device failures propagate.
     engine : str, default='OpenMM'
-        Computation engine. Currently only 'OpenMM' is implemented.
+        Computation engine. 'OpenMM' handles constructed and live models.
+        Experimental 'MolSysMT' evaluates a native MolSys with explicit
+        particle_parameters or parameter_set_index and 'no cutoff'.
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     skip_digestion : bool, default=False
@@ -115,6 +121,8 @@ def get_non_bonded_potential_energy(
         or the explicit calculation has multiple structures.
     StructuralInconsistencyError
         If the potential is incomplete or chemical-state checks fail.
+        MolSysMT also raises this error for undefined site positions or
+        singular or nonfinite interactions among the selected particles.
     NotImplementedMethodError
         If the engine model does not have exactly one standard non-bonded force.
 
@@ -143,8 +151,16 @@ def get_non_bonded_potential_energy(
     sites built from other sites. A site with its own mapped atom follows
     that atom's membership. Live OpenMM selections address particles directly.
 
+    The experimental MolSysMT engine uses a bounded direct sum of Coulomb
+    and Lennard-Jones terms. For internal energy, count each unordered
+    particle pair once. Declare the combining rule, all pair exceptions and
+    virtual sites, including empty tables where appropriate. Both routes
+    evaluate the supplied pose without applying distance constraints.
+
     Recorda identifies the unmasked System, live state, particle selections
-    and energy in kJ/mol. Keep the source model, coordinates, selections
+    and energy in kJ/mol for OpenMM. The MolSysMT route records the bound
+    model, evaluated particle positions and effective evaluator. Keep the
+    source model, coordinates, selections
     and matrix separately for replay. The journal stores digests for large
     selections and matrices.
 
@@ -164,6 +180,22 @@ def get_non_bonded_potential_energy(
     >>> energy.shape
     (2, 1)
 
+    >>> from molsysmt.native import MolSys, Structures
+    >>> q = msm.pyunitwizard.quantity
+    >>> molsys = MolSys(n_atoms=2)
+    >>> molsys.structures = Structures(coordinates=q([[[0., 0., 0.], [1., 0., 0.]]], "nm"))
+    >>> table = {
+    ...     "atom_to_particle": [0, 1], "mass": q([23., 35.], "Da"),
+    ...     "charge": q([1., -1.], "elementary_charge"), "sigma": q([0., 0.], "nm"),
+    ...     "epsilon": q([0., 0.], "kJ/mol"), "combining_rule": "lorentz-berthelot",
+    ...     "exceptions": {}, "virtual_sites": [],
+    ... }
+    >>> energy = msm.molecular_mechanics.get_non_bonded_potential_energy(
+    ...     molsys, [0], [1], engine="MolSysMT", particle_parameters=table,
+    ...     non_bonded_method="no cutoff")
+    >>> round(float(msm.pyunitwizard.get_value(energy, to_unit="kJ/mol")), 3)
+    -138.935
+
     .. admonition:: Tutorial with more examples
 
        See :ref:`Tutorial_Get_non_bonded_potential_energy` for partitioned
@@ -172,15 +204,10 @@ def get_non_bonded_potential_energy(
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt import get_form
-
-    if engine != "OpenMM":
+    if engine not in ("OpenMM", "MolSysMT"):
         raise NotImplementedMethodError(method=engine, caller=__name__)
 
     from molsysmt._private.particle_evaluation import resolve_request
-    from molsysmt.third_party.openmm._masked_non_bonded import masked_energy
-    from molsysmt.third_party.openmm._particle_evaluation import energy_context
-    from molsysmt.third_party.openmm._system_inspection import live_context
 
     request = resolve_request(
         molecular_system,
@@ -189,6 +216,17 @@ def get_non_bonded_potential_energy(
         non_bonded_method,
         __name__,
     )
+    if engine == "MolSysMT":
+        if request is None:
+            raise ArgumentError(
+                "particle_parameters",
+                caller=__name__,
+                message="Choose an explicit particle table or saved set for engine='MolSysMT'.",
+            )
+        if platform != "CPU":
+            raise ArgumentChoiceError(
+                "platform", value=platform, choices=["CPU"], caller=__name__
+            )
     state = (
         "reference" if request is None else request.selection_state(molecular_system)
     )
@@ -217,6 +255,30 @@ def get_non_bonded_potential_energy(
             reason="A partitioned selection requires an explicit second selection; internal energy accepts one flat selection.",
         )
 
+    if engine == "MolSysMT":
+        from ._native_non_bonded_energy import evaluate
+
+        values, rows, columns = evaluate(
+            molecular_system, request, rows, columns, __name__
+        )
+        source = request.facts["source"]
+    else:
+        values, rows, columns, source = _evaluate_openmm(
+            molecular_system, request, rows, columns, platform
+        )
+    if columns is not None and not (nested_rows or nested_columns):
+        values = values[0, 0]
+    if captures_outputs():
+        _record_energy(source, rows, columns, values, engine)
+    return puw.standardize(puw.quantity(values, "kJ/mol"))
+
+
+def _evaluate_openmm(molecular_system, request, rows, columns, platform):
+    from molsysmt import get_form
+    from molsysmt.third_party.openmm._masked_non_bonded import masked_energy
+    from molsysmt.third_party.openmm._particle_evaluation import energy_context
+    from molsysmt.third_party.openmm._system_inspection import live_context
+
     form_in = get_form(molecular_system)
     if request is not None:
         rows, columns = particle_partitions(
@@ -237,20 +299,21 @@ def get_non_bonded_potential_energy(
         )
 
     values = masked_energy(context, rows, columns, caller=__name__, form=form_in)
-    if columns is not None and not (nested_rows or nested_columns):
-        values = values[0, 0]
-    if captures_outputs():
-        _record_energy(source, rows, columns, values)
-    return puw.standardize(puw.quantity(values, "kJ/mol"))
+    return values, rows, columns, source
 
 
-def _record_energy(source, rows, columns, values):
-    """Describe exactly the axes and kJ/mol values delivered by the engine."""
+def _record_energy(source, rows, columns, values, engine):
+    """Describe the effective axes and kJ/mol values."""
     values = np.asarray(values)
     n_nonfinite = int(values.size - np.count_nonzero(np.isfinite(values)))
+    source_fields = (
+        dict(context_source=source)
+        if engine == "OpenMM"
+        else dict(model_source=source, evaluator="MolSysMT", platform="CPU")
+    )
     record_execution(
         "non_bonded_energy",
-        context_source=source,
+        **source_fields,
         mode="internal" if columns is None else "crossed",
         rows=axis_summary(rows),
         columns=axis_summary(columns),

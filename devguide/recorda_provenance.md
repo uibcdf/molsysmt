@@ -831,6 +831,14 @@ forwards the same operation. Both entries below describe one calculation.
   available. Hash the C-ordered little-endian float64 values in kJ/mol
   before applying the display unit policy. A scalar has shape `[]`.
 
+The experimental MolSysMT evaluator records `evaluator="MolSysMT"`,
+`platform="CPU"` and `model_source` in `non_bonded_energy`. Read
+`particle_model` for the explicit table or saved binding,
+`energy_pose` for the atom coordinates and `non_bonded_geometry` for
+the evaluated particle coordinates and virtual-site policy. The
+coordinate digest covers the complete mapped particle pose. Particle
+and atom axes follow the same size limits as the OpenMM route.
+
 With an explicit native model, compare `particle_partitions` with
 `non_bonded_energy`. The former records resolved atom sets under
 `atom_indices` with the same size limits and digests. Its

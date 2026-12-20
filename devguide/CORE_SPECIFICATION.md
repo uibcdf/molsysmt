@@ -230,6 +230,15 @@ terms and declared site geometry. Bonded terms and constraint targets
 are unnecessary. Preserve atom selections and count crossed particle
 pairs. A prepared OpenMM model retains its own contract and report.
 
+The experimental `engine="MolSysMT"` option of
+`get_non_bonded_potential_energy` uses the same tiled pair terms on CPU
+for explicit native `NoCutoff` models. Its crossed sets can include
+empty, repeated or shared sets within either axis. Preserve their order
+and the scalar or matrix shape. In an internal sum visit each unordered
+pair exactly once. Excluded pairs contribute zero even at coincident
+positions. Reject singular evaluated pairs and undefined site geometry.
+An OpenMM request retains its selected evaluator and live Context rules.
+
 A temporary prepared inventory can carry elementless sites for the
 engine. The original MolSys can keep its chemical atoms and a longer
 mechanical particle table. Require the [verified preparation correspondence](forms_and_conversions.md#transferring-an-openmm-potential)
