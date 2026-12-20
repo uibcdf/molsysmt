@@ -32,9 +32,10 @@ extends that check on the same implementation.
    supports the [shared private sum and opt-in native energy query](#using-the-shared-pair-sum-for-energy)
    in the explicit `NoCutoff` domain. The [overlap replay](#grouping-particles-in-overlapping-selections)
    checks shared membership, a bounded fallback and the effective strategy
-   in Recorda. The [GROMACS CPU control](#evaluating-gromacs-as-a-second-engine)
-   compares the first matched potential on the same coordinates. Keep
-   periodic and live-model evaluation with the provider.
+   in Recorda. The [GROMACS CPU controls](#evaluating-gromacs-as-a-second-engine)
+   compare the first matched potential in mixed and double precision.
+   The next comparison exercises the periodic-image and cutoff conventions.
+   Keep periodic and live-model evaluation with the provider.
 2. **Consumer replay and data integrity.** Reopen the [#759 control](#bounded-solvent-relaxation)
    with BindingMT and check that the solute is fixed and the wet particle
    map, box and provenance survive. The provider-side check has passed
@@ -3168,12 +3169,30 @@ python -B -m devtools.scripts.replay_gromacs_cpu_reference_20261220 \
     --gmx "$(command -v gmx)"
 ```
 
-Repeat the experiment with CPU double precision. Use an explicit
-executable, record its version and build settings, and compare energy
-and Cartesian forces on the same high-precision coordinates with
+**Double-precision CPU control on 20 December.** Conda-forge's Linux
+x86-64 `gromacs=2026.3=nompi_dblprec_h377b941_0` reported double
+precision and selected `bin.AVX2_256/gmx_d`. The replay used the same
+topology, coordinates and controls by digest. The potential energy
+differs by 1.09 × 10⁻⁷ kJ/mol and the largest Cartesian force component
+difference is 2.01 × 10⁻⁷ kJ/(mol·nm). TRR readback again matched the
+coordinates exactly. The [double-precision receipt](../devtools/data/gromacs_double_precision_cpu_20261220.json)
+records the precise package archives, their digests, the linked
+libraries and the executable digest.
+
+The Conda-forge packages were linked offline into a disposable prefix
+from three explicit archives. The replay used the existing development
+environment for Python, OpenMM and compiler runtime libraries. It
+requires no change to `MolI_dev@3.14`. Review an optional GROMACS package
+in the shared development recipe once a maintained workflow or test
+requires it.
+
+Next compare one explicit periodic CPU model in double precision.
+Use a pair that crosses a box face and a pair beyond the cutoff.
+Check periodic images and the separate Coulomb and Lennard-Jones
+contributions with
 [`mdrun -rerun`](https://manual.gromacs.org/current/onlinehelp/gmx-mdrun.html).
-First align the Hamiltonian, units, exclusions, 1–4 scaling, cutoff
-modifiers and periodic conventions. Keep input preparation and process
+Align the Hamiltonian, units, exclusions, 1–4 scaling and cutoff
+modifiers before testing PME. Keep input preparation and process
 control with the provider. Evaluate the separately built
 [Python bindings](https://manual.gromacs.org/current/gmxapi/userguide/install.html)
 only if the workflow needs them. Leave the general API unchanged

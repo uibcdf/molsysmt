@@ -1,0 +1,219 @@
+{
+  "date": "2026-12-20",
+  "issue": "MolI/molsysmt#762",
+  "molsysmt_source_base": "895a2fe6d731c50a513847826308a718da7cb2cd",
+  "site": "Ixtlilton",
+  "replay_sha256": "a0459387ba3fb0f286422890098e6d50c0bc7583762e8998ae0c1321be2f2328",
+  "same_input_bytes_as_mixed_control": "gromacs_cpu_and_viewer_receiving_20261220.json",
+  "provider_channel": "https://conda.anaconda.org/conda-forge/linux-64",
+  "provider_packages": {
+    "gromacs": {
+      "filename": "gromacs-2026.3-nompi_dblprec_h377b941_0.conda",
+      "sha256": "a734068e9b375891ce2214b0804980df37c3bddd11e7981504cb18d7f255da55",
+      "bytes": 32847017
+    },
+    "fftw": {
+      "filename": "fftw-3.3.11-nompi_ha3e756b_102.conda",
+      "sha256": "2f4fc2fd6996f182948b430dcb77e38da509b278cbfdf7ec1a067ad4f16a26a8",
+      "bytes": 2190709
+    },
+    "hwloc": {
+      "filename": "libhwloc-2.13.0-default_he001693_1000.conda",
+      "sha256": "5041d295813dfb84652557839825880aae296222ab725972285c5abe3b6e4288",
+      "bytes": 2436378
+    }
+  },
+  "installation": "Temporary Conda prefix created offline from three explicit package files; no dependency solve. Compiler runtime libraries came from the existing MolI_dev@3.14 environment.",
+  "provider_executable": "bin.AVX2_256/gmx_d",
+  "selected_link_origins": {
+    "libgromacs_d.so.11": "lib.AVX2_256/libgromacs_d.so.11.0.0",
+    "libstdc++.so.6": "MolI_dev@3.14/lib/libstdc++.so.6.0.36",
+    "libgcc_s.so.1": "MolI_dev@3.14/lib/libgcc_s.so.1",
+    "libfftw3.so.3": "lib/libfftw3.so.3.7.11"
+  },
+  "cpu_reference": {
+    "platform": "Linux x86_64",
+    "python": "3.14.10",
+    "cpu_threads": 1,
+    "gromacs_executable_sha256": "fb4f63c8c8e323c0383d06550d21ba608e05e323e939061c2cbd61614a9a0a37",
+    "gromacs": {
+      "version": "2026.3-conda_forge",
+      "precision": "double",
+      "mpi": "thread_mpi",
+      "build_gpu_support": "disabled",
+      "simd": "AVX2_256",
+      "commands": [
+        [
+          "--version"
+        ],
+        [
+          "grompp",
+          "-f",
+          "control.mdp",
+          "-c",
+          "control.g96",
+          "-p",
+          "control.top",
+          "-o",
+          "control.tpr"
+        ],
+        [
+          "mdrun",
+          "-s",
+          "control.tpr",
+          "-rerun",
+          "control.g96",
+          "-deffnm",
+          "run",
+          "-ntmpi",
+          "1",
+          "-ntomp",
+          "1",
+          "-nb",
+          "cpu",
+          "-bonded",
+          "cpu",
+          "-update",
+          "cpu"
+        ],
+        [
+          "traj",
+          "-s",
+          "control.tpr",
+          "-f",
+          "run.trr",
+          "-of",
+          "forces.xvg",
+          "-fp",
+          "-xvg",
+          "none",
+          "-nopbc"
+        ],
+        [
+          "energy",
+          "-f",
+          "run.edr",
+          "-o",
+          "energy.xvg",
+          "-xvg",
+          "xmgrace"
+        ]
+      ],
+      "energies": {
+        "Bond": 2.489907,
+        "LJ-14": -0.224456,
+        "Coulomb-14": -15.699698,
+        "LJ-(SR)": -0.355832,
+        "Coulomb-(SR)": -0.159479,
+        "Potential": -13.949559
+      }
+    },
+    "openmm_reference": {
+      "version": "8.6.1",
+      "potential_kj_mol": -13.949559109411547,
+      "bond_kj_mol": 2.489906874162555
+    },
+    "input_sha256": {
+      "control.mdp": "74cd9893007fff74c7facd2c6e029127a6a9df0120b03a7f3f88bd3aee62c1d9",
+      "control.top": "591e446648b637e75d6b3d64233309ade1997427fe5eabdf95d3b3d7be03c43c",
+      "control.g96": "c1bf6b8a4784077977891d4b1d91b071a6ea6114a16693490a2b4aecdab01c16"
+    },
+    "n_atoms": 8,
+    "comparison_tolerance": {
+      "energy_kj_mol": 0.0002,
+      "force_kj_mol_nm": 0.002
+    },
+    "position_error_nm": 0,
+    "energy_error_kj_mol": 1.0941154648946849e-7,
+    "bond_error_kj_mol": 1.2583744490868298e-7,
+    "max_cartesian_force_error_kj_mol_nm": 2.0148132762187743e-7,
+    "gromacs_forces_kj_mol_nm": [
+      [
+        494.058027102458,
+        18.4011914678264,
+        -5.80366970218909
+      ],
+      [
+        -394.185991040487,
+        49.0996746612731,
+        3.5907218754656
+      ],
+      [
+        -361.684150850555,
+        -339.681952710694,
+        -264.03565499029
+      ],
+      [
+        250.853497113102,
+        274.46376755412,
+        271.633420814831
+      ],
+      [
+        499.189081678959,
+        18.5840009647029,
+        -0.608762669029574
+      ],
+      [
+        -600.163514133024,
+        -146.826410119017,
+        -14.638740084669
+      ],
+      [
+        -13.7015454307132,
+        -15.7697681495794,
+        -137.215319652001
+      ],
+      [
+        125.634595560259,
+        141.729496331368,
+        147.078004407882
+      ]
+    ],
+    "reference_forces_kj_mol_nm": [
+      [
+        494.0580272976553,
+        18.401191562192835,
+        -5.803669665993936
+      ],
+      [
+        -394.1859910404872,
+        49.099674661273355,
+        3.590721875465727
+      ],
+      [
+        -361.6841508505547,
+        -339.68195271069374,
+        -264.0356549902901
+      ],
+      [
+        250.85349691790424,
+        274.46376745975283,
+        271.63342077863547
+      ],
+      [
+        499.1890818804403,
+        18.584001060773257,
+        -0.6087626303345548
+      ],
+      [
+        -600.1635141330233,
+        -146.8264101190168,
+        -14.63874008466862
+      ],
+      [
+        -13.70154543071318,
+        -15.76976814957931,
+        -137.21531965200077
+      ],
+      [
+        125.63459535877863,
+        141.72949623529763,
+        147.07800436918677
+      ]
+    ],
+    "double_confirmation_tolerances": {
+      "energy_kj_mol": 0.000002,
+      "force_kj_mol_nm": 0.00002
+    }
+  }
+}
