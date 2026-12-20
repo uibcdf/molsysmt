@@ -7,6 +7,114 @@ and measurements after saving and reopening it. The second aim is to extend
 what can be measured or modelled with a known accuracy and resource cost.
 The Studio add-on and the coordinated 1.0 review are deferred.
 
+## Resume on 20 December 2026
+
+Start on Forgejo `MolI/molsysmt` `main` from the tested product revision
+[`3546689be`](https://git.uibcdf.org/MolI/molsysmt/src/commit/3546689be50c00ab673abc09a55d5a0cdd4d05d3).
+The published tag is `0.24.0`. The 1.0 platform and package qualification
+remain deferred under [#334](https://git.uibcdf.org/MolI/molsysmt/issues/334).
+See [native partition energies](#counting-particle-pairs-in-native-partitions)
+for the implementation, the H5MSM and Recorda contracts and the 19 December
+regression. The [solvated check below](#comparing-nonbonded-queries-in-a-solvated-model)
+gives a reference case for assessing consolidation on an assigned
+molecular potential.
+
+1. **Native mechanics [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).**
+   Compare the shared pair calculation on explicit `NoCutoff` models.
+   Keep the selection and result contracts explicit. The energy query
+   accepts internal sums, empty sets and repeated or overlapping partitions
+   within one axis. The partition report counts disjoint crossed pairs
+   and publishes exceptions and coverage. For a live Context, the effective
+   box, parameters and electrostatics belong to its engine adapter. A
+   consolidation needs simpler code, scientific parity and bounded Recorda
+   evidence for each supported entry point. Verify more than one solvent
+   size before drawing a scaling conclusion.
+2. **Consumer replay and data integrity.** Reopen the [#759 control](#bounded-solvent-relaxation)
+   with BindingMT and check that the solute is fixed and the wet particle
+   map, box and provenance survive. The provider-side check has passed.
+   Independent consumer replay is pending. Before using historical charge
+   assignments as inputs, compare individual charges and units against their
+   original sources under [#764](https://git.uibcdf.org/MolI/molsysmt/issues/764).
+3. **Getters and conversions.** Use the [form inventory](#getter-and-attribute-review-by-form)
+   to choose the next native-route comparisons. Check atom identity, chemical
+   state, units and missing fields at the destination. Track the [loop and
+   suite consumer handoffs](#work-to-resume) separately.
+
+### Checking the working revision
+
+Use `MolI_dev@3.14` or an equivalent development environment with OpenMM,
+OpenFF Toolkit, OpenFF Units, OpenFF Interchange, Recorda, the local Rust
+extension and pytest-receptor. Start at the checkout root and verify that
+`molsysmt` and `molsysmt._rust` import from it. Use one CPU thread per
+library and a disposable run directory as described in the
+[resource guide](local_resource_lifecycle.md). Run these nodes before
+changing nonbonded query dispatch, partition axes or site geometry.
+
+```bash
+export OPENMM_DEFAULT_PLATFORM=CPU OPENMM_CPU_THREADS=1 CUDA_VISIBLE_DEVICES=""
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+export NUMEXPR_NUM_THREADS=1 RAYON_NUM_THREADS=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+python -B -m pytest -p pytest_receptor.plugin -p no:cacheprovider --receptor=llm --tb=short -rs \
+    tests/molecular_mechanics/test_native_partition_energies.py \
+    tests/molecular_mechanics/test_non_bonded_partition_energies.py \
+    tests/molecular_mechanics/test_virtual_site_evaluation.py \
+    tests/native/test_particle_geometry.py \
+    tests/third_party/openff/test_water_sites.py::test_native_molecule_selections_and_live_particle_selections \
+    tests/third_party/openff/test_solvated_methanol.py::test_native_queries_on_interleaved_solute_and_water \
+    molsysmt/molecular_mechanics/get_non_bonded_partition_energies.py \
+    molsysmt/molecular_mechanics/get_non_bonded_pair_parameters.py
+```
+
+The 20 December working-tree check passed 108 tests on Linux x86-64
+with Python 3.14.10. Its 36 warnings reported unused working force-field
+assignments. The [independent historical replay](#first-check-from-an-independent-checkout)
+also passed 247 tests and inspected 1,926 module origins. Its pinned sources
+precede the native partition-energy implementation. Use the working-tree
+check above for new changes.
+
+### Comparing nonbonded queries in a solvated model
+
+The [replay](../devtools/scripts/replay_native_nonbonded_20261220.py)
+builds Ace–Ala–Nme with AMBER14 and adds TIP4P-Ew sites to a water cluster.
+It uses one geometry, no cutoff and no periodic interaction. It writes
+the verified mapped table as a saved set in H5MSM and reopens it in each
+worker. ACE lies on the opposite axis from Ala and NME to retain crossed
+exclusions and modifications. The independent sum reads the original
+OpenMM force, gets its site positions from Reference and sums direct
+Coulomb and 12–6 terms with `math.fsum`. It compares every energy cell
+and uses the force's exceptions to verify native coverage.
+
+Run with the CPU and temporary-directory settings above.
+
+```bash
+python -B -m devtools.scripts.replay_native_nonbonded_20261220
+```
+
+The workers run sequentially in fresh Linux processes. Each checks
+the result, warms the timed call and records the median of three raw
+repetitions. Timings cover public queries on the loaded MolSys.
+`VmHWM` includes imports, H5MSM loading and the worker's calculations.
+The script removes the H5MSM file and oracle data after use.
+
+**Observation on 20 December at `3546689be`.** Ixtlilton, Intel Xeon
+E5-2630 v4, Linux x86-64, Python 3.14.10, NumPy 2.5.5 and OpenMM 8.6.1.
+There were 231 waters, 715 atoms, 946 particles and 223,608 crossed
+particle pairs including five exclusions and ten modified pairs.
+Both queries met the partition report's numerical tolerance.
+
+| Partitions per axis | Direct median (s) | Reference masks median (s) | Direct max error (kJ/mol) | Reference masks max error (kJ/mol) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.084 | 0.124 | 9.00e−9 | 4.91e−11 |
+| 4 | 0.091 | 0.404 | 3.23e−11 | 4.23e−12 |
+| 8 | 0.083 | 1.135 | 9.95e−12 | 1.63e−12 |
+
+Peak process RSS was 173 MiB for the direct query worker and
+245 MiB for the worker using OpenMM Reference. Solvation reported loss
+of the peptide's working atom types. The calculation used the verified
+table from the freshly assigned AMBER14/TIP4P-Ew potential. The pilot
+covers one finite solvent cluster. It sets the scale for the next
+experiment on model size and API consolidation.
+
 ## Resume on 19 December 2026
 
 Continue on Forgejo `MolI/molsysmt` from `main` under

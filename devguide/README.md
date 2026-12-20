@@ -35,7 +35,11 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-Start with [native partition energies](development_plan_0_24_0.md#counting-particle-pairs-in-native-partitions),
+Start with the [20 December checkpoint](development_plan_0_24_0.md#resume-on-20-december-2026).
+It links the tested Forgejo revision, the focused regression, the solvated
+comparison and the remaining decisions.
+
+For implementation details see [native partition energies](development_plan_0_24_0.md#counting-particle-pairs-in-native-partitions),
 [nonbonded selections and virtual sites](development_plan_0_24_0.md#assigning-virtual-sites-to-nonbonded-selections),
 [native potential measurements](development_plan_0_24_0.md#evaluating-explicit-native-potentials),
 [SMIRNOFF solutes and water](development_plan_0_24_0.md#combining-smirnoff-solutes-and-water),

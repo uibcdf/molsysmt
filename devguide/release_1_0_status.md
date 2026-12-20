@@ -2,7 +2,7 @@
 
 ## Resume from here
 
-For current development use the [19 December handoff](development_plan_0_24_0.md#resume-on-19-december-2026).
+For current development use the [20 December checkpoint](development_plan_0_24_0.md#resume-on-20-december-2026).
 This ledger retains the deferred 1.0 decisions. The isolated mechanics
 replay covers a specific development revision and has no release authority.
 
