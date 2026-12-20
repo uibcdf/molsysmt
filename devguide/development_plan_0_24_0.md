@@ -41,9 +41,10 @@ extends that check on the same implementation.
    identifies the source-level regression and checks the mapped 2PK4
    receptor and the [BindingMT 0.4.0 panel](#verifying-the-bindingmt-panel-carriers).
    The [saved-set replay](#bounding-the-saved-parameter-set-exposure)
-   traces the development revisions and verifies which write routes
-   preserve units. Use original assignments, units, states and maps when
-   reviewing newly located outputs under
+   checks the affected write routes. The [legacy recovery replay](#recovering-charges-from-trusted-legacy-archives)
+   verifies preservation of the original values and coordinates across
+   a change of reader. Use original assignments, units, states and maps
+   when reviewing newly located outputs under
    [#764](https://git.uibcdf.org/MolI/molsysmt/issues/764).
 3. **Getters and conversions.** Use the [form inventory](#getter-and-attribute-review-by-form)
    to choose the next native-route comparisons. Check atom identity, chemical
@@ -430,13 +431,6 @@ Prioritize any artifacts located from the affected development window
 and require the original per-atom assignment before proposing a
 replacement. Preserve the received files.
 
-The source review at `0.24.0` also found that trusted legacy MolSys
-restoration forwards the stored partial charges to the same direct
-property. That path still needs a control from an original unit-bearing
-archive, even for a file written before the regression. The producing
-revision and the revision used to restore legacy fields are both
-relevant for that review.
-
 The [receipt](../devtools/data/saved_charge_audit_764_20261220.json)
 records the original values, axes, producer results and inventory
 counts. The 68 focused native charge, saved-set and file round-trip
@@ -446,6 +440,59 @@ and the shared inventories available.
 
 ```bash
 python -B -m devtools.scripts.replay_saved_charge_audit_20261220
+```
+
+#### Recovering charges from trusted legacy archives
+
+The [legacy replay](../devtools/scripts/replay_legacy_charge_recovery_20261220.py)
+uses the original `0.19.0` code to write and reopen a full MolSys pickle.
+The control is bundled alanine dipeptide with three synthetic nonzero
+charges among 22 atoms. The producing reader recovers the charge
+quantity in coulombs. Both the `0.24.0` and current readers reject the
+complete pickle because its Topology still owns chemistry. That guard
+runs before the restoration can finish.
+
+The original mechanics archive also exercises the charge restoration
+in isolation on the compatible atom inventory read from H5MSM. On
+`0.24.0` this path treats the original coulomb magnitudes as elementary
+charges. The current reader converts those quantities to the expected
+values. This control distinguishes topology rejection of a whole
+archive from charge normalization when only the mechanical payload
+uses the old representation.
+
+The `0.19.0` H5MSM export preserves the structural inventory and
+coordinates but writes no mechanics layer. Its original working
+charges are absent after reading. A complete recovery in this control
+used the following steps.
+
+1. Open the trusted original with its producing version. Record the
+   per-atom values, their unit and the original atom correspondence
+   before exporting to a separate H5MSM file.
+2. In the current environment, reopen the structural export and verify
+   its atom correspondence against the original. Apply the preserved
+   source values with their explicit unit through
+   `molecular_mechanics.set_parameters(partial_charge=quantity)`.
+3. Write a fresh H5MSM 1.0 file and reopen it. Compare each charge and the
+   structural data. Keep the original files for future verification.
+
+The recovery reproduced all 22 charges. Atom IDs and coordinates matched
+the original at readback. Recorda recorded the applied assignment for
+all 22 atoms. The new Topology diagnostic tells users to preserve
+mechanics data that the legacy exporter omits. MolSysMT did not rescale
+any archived charges in place. During the first replay, mixing the
+unpickled Pint registry and the current registry in one process exposed
+a dimensionality cache failure. The replay runs the historical checks
+and recovery in fresh processes. [PyUnitWizard #94](https://git.uibcdf.org/MolI/pyunitwizard/issues/94)
+
+The [receipt](../devtools/data/legacy_charge_recovery_764_20261220.json)
+pins both source revisions and the original fixture. It qualifies the
+synthetic case and leaves the review of other historical data under
+[#764](https://git.uibcdf.org/MolI/molsysmt/issues/764). The 181
+focused native, unit and legacy H5MSM migration regressions passed with
+pytest-receptor on Linux/Python 3.14.10.
+
+```bash
+python -B -m devtools.scripts.replay_legacy_charge_recovery_20261220
 ```
 
 ### Checking the adapter contracts

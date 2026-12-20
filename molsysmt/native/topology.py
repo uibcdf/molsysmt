@@ -290,7 +290,10 @@ class Topology(NativeQueries):
             )
         ):
             raise ValueError(
-                "Legacy Topology pickle carries chemistry and cannot be restored as pure Topology. Load it with the MolSysMT version that wrote it, export the complete molecular system to H5MSM, then read or migrate that file with this version."
+                "Legacy Topology pickle carries chemistry and cannot be restored as pure Topology. "
+                "Load the trusted pickle with the MolSysMT version that wrote it. "
+                "Export to a new H5MSM file and check which attributes it preserves. "
+                "Keep omitted molecular mechanics data separately with their units and atom mapping."
             )
         state = dict(state)
         state.pop("_molsys_owner_ref", None)

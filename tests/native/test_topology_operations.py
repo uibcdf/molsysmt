@@ -820,8 +820,14 @@ def test_legacy_direct_table_state_migrates_on_restore():
     legacy["bonds"] = source.chemical_states.get_bonds()
     legacy["components"] = source.chemical_states._states[0].components
     restored = Topology.__new__(Topology)
-    with pytest.raises(ValueError, match="Legacy Topology pickle carries chemistry"):
+    with pytest.raises(
+        ValueError, match="Legacy Topology pickle carries chemistry"
+    ) as exc:
         restored.__setstate__(legacy)
+    assert (
+        "Keep omitted molecular mechanics data separately with their units and atom mapping."
+        in str(exc.value)
+    )
     assert vars(restored) == {}
     assert source.chemical_states.get(n_bonds=True, n_components=True) == [1, 2]
 
