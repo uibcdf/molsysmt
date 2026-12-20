@@ -1,0 +1,343 @@
+{
+  "issue": "MolI/molsysmt#764",
+  "date": "2026-12-20",
+  "current_reader_revision": "3b663a38a984a9628ffe2f3b2795d5f236a08eea",
+  "pytest_receptor_passed": 68,
+  "python": "3.14.10",
+  "platform": "Linux x86_64",
+  "dependency_revisions": {
+    "recorda": "90017534c0d4019111f143f5b25c0301a901bb5a",
+    "smonitor": "a6cc25329377e010f1f6cf31986322e1ea11691e",
+    "argdigest": "81f1c55e59a00f5afa3d5469b43cb23fc53833fe",
+    "depdigest": "5ef6b22c8dc1ddec99cf33f030d9ec70d693bc4b",
+    "pyunitwizard": "e26492d6eace02d64307b99e214d533be41fffe6",
+    "ackredit": "a95a95beece69748e1d5c5d936a7d4e58a1e786a"
+  },
+  "native_sha256": "92075d18e0037f8f8e9ebc929d0c2afb7c68912f8c5c4c46834ad8f44cba89d9",
+  "audit_sha256": "91dcbf99d7adb43c1ecefbd7cf4e5edb3f32d5e1e0bc0746923b4672b0ceddc3",
+  "original_coulombs": [
+    1.2016324754999999e-19,
+    -8.01088317e-20,
+    -4.005441585e-20
+  ],
+  "producer_results": {
+    "02d55b6a787960d43cccdaa47d309bf3b93ebb0c": {
+      "constructor": {
+        "charge_unit": "elementary_charge",
+        "original_axis_for_each_saved_atom": [
+          2,
+          0,
+          1
+        ],
+        "observed": [
+          -4.005441585e-20,
+          1.2016324754999999e-19,
+          -8.01088317e-20
+        ],
+        "independent_reference": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "charge_sum": -1.2037062152420224e-35,
+        "matched": "matched",
+        "correct": false,
+        "binding_sha256": "ed024ff7b52ac9fcdbf5f465687485d05cd72430ba0e5248155e49ea99f79ff0",
+        "recorda_saved": true,
+        "current_reader_preserved_original": true
+      },
+      "property": {
+        "charge_unit": "elementary_charge",
+        "original_axis_for_each_saved_atom": [
+          2,
+          0,
+          1
+        ],
+        "observed": [
+          -4.005441585e-20,
+          1.2016324754999999e-19,
+          -8.01088317e-20
+        ],
+        "independent_reference": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "charge_sum": -1.2037062152420224e-35,
+        "matched": "matched",
+        "correct": false,
+        "binding_sha256": "ed024ff7b52ac9fcdbf5f465687485d05cd72430ba0e5248155e49ea99f79ff0",
+        "recorda_saved": true,
+        "current_reader_preserved_original": true
+      },
+      "set": {
+        "charge_unit": "elementary_charge",
+        "original_axis_for_each_saved_atom": [
+          2,
+          0,
+          1
+        ],
+        "observed": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "independent_reference": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "charge_sum": 0,
+        "matched": "matched",
+        "correct": true,
+        "binding_sha256": "056bd440bf3e022a46bce10c93164fdfb0be38c8d7abfa4dde827e7fac0fb0ab",
+        "recorda_saved": true,
+        "current_reader_preserved_original": true
+      },
+      "set_parameters": {
+        "charge_unit": "elementary_charge",
+        "original_axis_for_each_saved_atom": [
+          2,
+          0,
+          1
+        ],
+        "observed": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "independent_reference": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "charge_sum": 0,
+        "matched": "matched",
+        "correct": true,
+        "binding_sha256": "056bd440bf3e022a46bce10c93164fdfb0be38c8d7abfa4dde827e7fac0fb0ab",
+        "recorda_saved": true,
+        "current_reader_preserved_original": true
+      }
+    },
+    "32de0190f5f6f0d4db2ca3c32ffc24edaceb9c6b": {
+      "constructor": {
+        "charge_unit": "elementary_charge",
+        "original_axis_for_each_saved_atom": [
+          2,
+          0,
+          1
+        ],
+        "observed": [
+          -4.005441585e-20,
+          1.2016324754999999e-19,
+          -8.01088317e-20
+        ],
+        "independent_reference": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "charge_sum": -1.2037062152420224e-35,
+        "matched": "matched",
+        "correct": false,
+        "binding_sha256": "fc21ccf79987c6725bf55e1aba0472e027fbf88a8b6d0248540b1101b63f312c",
+        "recorda_saved": true,
+        "current_reader_preserved_original": true
+      },
+      "property": {
+        "charge_unit": "elementary_charge",
+        "original_axis_for_each_saved_atom": [
+          2,
+          0,
+          1
+        ],
+        "observed": [
+          -4.005441585e-20,
+          1.2016324754999999e-19,
+          -8.01088317e-20
+        ],
+        "independent_reference": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "charge_sum": -1.2037062152420224e-35,
+        "matched": "matched",
+        "correct": false,
+        "binding_sha256": "fc21ccf79987c6725bf55e1aba0472e027fbf88a8b6d0248540b1101b63f312c",
+        "recorda_saved": true,
+        "current_reader_preserved_original": true
+      },
+      "set": {
+        "charge_unit": "elementary_charge",
+        "original_axis_for_each_saved_atom": [
+          2,
+          0,
+          1
+        ],
+        "observed": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "independent_reference": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "charge_sum": 0,
+        "matched": "matched",
+        "correct": true,
+        "binding_sha256": "c170347b34a2ed452de333adaab4c3c88988135b38dbef2f803a93afa0b4e365",
+        "recorda_saved": true,
+        "current_reader_preserved_original": true
+      },
+      "set_parameters": {
+        "charge_unit": "elementary_charge",
+        "original_axis_for_each_saved_atom": [
+          2,
+          0,
+          1
+        ],
+        "observed": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "independent_reference": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "charge_sum": 0,
+        "matched": "matched",
+        "correct": true,
+        "binding_sha256": "c170347b34a2ed452de333adaab4c3c88988135b38dbef2f803a93afa0b4e365",
+        "recorda_saved": true,
+        "current_reader_preserved_original": true
+      }
+    },
+    "32407d9675885f00957ebbdaa62149778d2c30bf": {
+      "constructor": {
+        "charge_unit": "elementary_charge",
+        "original_axis_for_each_saved_atom": [
+          2,
+          0,
+          1
+        ],
+        "observed": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "independent_reference": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "charge_sum": 0,
+        "matched": "matched",
+        "correct": true,
+        "binding_sha256": "c170347b34a2ed452de333adaab4c3c88988135b38dbef2f803a93afa0b4e365",
+        "recorda_saved": true,
+        "current_reader_preserved_original": true
+      },
+      "property": {
+        "charge_unit": "elementary_charge",
+        "original_axis_for_each_saved_atom": [
+          2,
+          0,
+          1
+        ],
+        "observed": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "independent_reference": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "charge_sum": 0,
+        "matched": "matched",
+        "correct": true,
+        "binding_sha256": "c170347b34a2ed452de333adaab4c3c88988135b38dbef2f803a93afa0b4e365",
+        "recorda_saved": true,
+        "current_reader_preserved_original": true
+      },
+      "set": {
+        "charge_unit": "elementary_charge",
+        "original_axis_for_each_saved_atom": [
+          2,
+          0,
+          1
+        ],
+        "observed": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "independent_reference": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "charge_sum": 0,
+        "matched": "matched",
+        "correct": true,
+        "binding_sha256": "c170347b34a2ed452de333adaab4c3c88988135b38dbef2f803a93afa0b4e365",
+        "recorda_saved": true,
+        "current_reader_preserved_original": true
+      },
+      "set_parameters": {
+        "charge_unit": "elementary_charge",
+        "original_axis_for_each_saved_atom": [
+          2,
+          0,
+          1
+        ],
+        "observed": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "independent_reference": [
+          -0.25,
+          0.75,
+          -0.5
+        ],
+        "charge_sum": 0,
+        "matched": "matched",
+        "correct": true,
+        "binding_sha256": "c170347b34a2ed452de333adaab4c3c88988135b38dbef2f803a93afa0b4e365",
+        "recorda_saved": true,
+        "current_reader_preserved_original": true
+      }
+    }
+  },
+  "archived_h5msm_headers": {
+    "bindingmt/redocking-panel-0.4.0-20261201": {
+      "manifest_sha256": "cf682006e41f620f65c9c85ef645102a74f235fb4ef39b47f758f20b9768a189",
+      "mechanics_headers": {
+        "absent": 21
+      },
+      "saved_set_candidates": []
+    },
+    "bindingmt/validation-data-2026-12-04": {
+      "manifest_sha256": "c7b0de5a1d1c3bc808bad75cdc8f2005e3bfe799ac4d9c57789595507117f85e",
+      "mechanics_headers": {
+        "1": 27,
+        "absent": 78
+      },
+      "saved_set_candidates": []
+    },
+    "molsysmt/registered-data": {
+      "manifest_sha256": "2129053bf248cf5b37e992613cfd4995809b6983dfa927e6364d5416498a7778",
+      "mechanics_headers": {
+        "absent": 11
+      },
+      "saved_set_candidates": []
+    }
+  }
+}

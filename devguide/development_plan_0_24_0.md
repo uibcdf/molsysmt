@@ -40,8 +40,10 @@ extends that check on the same implementation.
    Independent consumer replay is pending. The [historical charge audit](#auditing-historical-charge-assignments)
    identifies the source-level regression and checks the mapped 2PK4
    receptor and the [BindingMT 0.4.0 panel](#verifying-the-bindingmt-panel-carriers).
-   Use the original assignments, units, states and maps to extend the
-   review of direct writes and saved alternatives under
+   The [saved-set replay](#bounding-the-saved-parameter-set-exposure)
+   traces the development revisions and verifies which write routes
+   preserve units. Use original assignments, units, states and maps when
+   reviewing newly located outputs under
    [#764](https://git.uibcdf.org/MolI/molsysmt/issues/764).
 3. **Getters and conversions.** Use the [form inventory](#getter-and-attribute-review-by-form)
    to choose the next native-route comparisons. Check atom identity, chemical
@@ -382,6 +384,68 @@ replaying the input preparations.
 
 ```bash
 python -B -m devtools.scripts.replay_bindingmt_panel_charge_audit_20261220
+```
+
+#### Bounding the saved parameter set exposure
+
+Saved mechanical parameter sets arrived on the development branch on
+15 December in `02d55b6a7`, after the `0.24.0` source tag. The
+charge-write fix arrived on 16 December in `32407d967`. The
+[saved-set replay](../devtools/scripts/replay_saved_charge_audit_20261220.py)
+uses the committed producers at both ends of that window and at the
+fix, with the same pinned Rust binary and Python dependencies.
+Each producer stores a three-atom neutral assignment expressed in
+coulombs, saves it for state 0 and then saves a second set with the
+reference values expressed in elementary charge. The replay permutes
+the atoms to `[2, 0, 1]`, writes H5MSM and reopens it with both the
+producer and the current reader.
+
+| Producer revision | Constructor and direct charge property | `msm.set` and `set_parameters` |
+| --- | --- | --- |
+| `02d55b6a7`, first saved-set implementation | Per-atom charge unit lost | Reference values recovered |
+| `32de0190f`, last revision before the fix | Per-atom charge unit lost | Reference values recovered |
+| `32407d967`, charge-write fix | Reference values recovered | Reference values recovered |
+
+The first saved set in each of the 12 comparisons returned `matched`
+after reopening, including the four assignments with incorrect
+magnitudes. The three reference
+values in the permuted order are −0.25, +0.75 and −0.50 elementary
+charge. The affected values are −4.00544 × 10⁻²⁰, +1.20163 × 10⁻¹⁹
+and −8.01088 × 10⁻²⁰ when read in that unit. The total stays neutral
+at floating-point precision. The other saved set and the working
+column retain the reference charges. The save is visible after
+reopening Recorda. The current reader preserves the original saved
+values exactly, so successful readback confirms internal consistency
+and the original map. Verifying the charge magnitude requires the
+original unit-bearing assignment.
+
+The archived survey opened the headers of 137 registered H5MSM
+entries across the two BindingMT owner manifests above and the
+MolSysMT shared-data manifests. The 27 mechanics layers all use
+schema 1, which predates saved sets. The other 110 headers lack a
+mechanics layer. This inventory found no saved-set candidates in
+those files. It covers registered standalone H5MSM entries and does
+not inspect other archives, private outputs or their derived scores.
+Prioritize any artifacts located from the affected development window
+and require the original per-atom assignment before proposing a
+replacement. Preserve the received files.
+
+The source review at `0.24.0` also found that trusted legacy MolSys
+restoration forwards the stored partial charges to the same direct
+property. That path still needs a control from an original unit-bearing
+archive, even for a file written before the regression. The producing
+revision and the revision used to restore legacy fields are both
+relevant for that review.
+
+The [receipt](../devtools/data/saved_charge_audit_764_20261220.json)
+records the original values, axes, producer results and inventory
+counts. The 68 focused native charge, saved-set and file round-trip
+regressions passed using pytest-receptor on Linux/Python 3.14.10.
+Run from the repository root with the [pinned mechanics inputs](#first-check-from-an-independent-checkout)
+and the shared inventories available.
+
+```bash
+python -B -m devtools.scripts.replay_saved_charge_audit_20261220
 ```
 
 ### Checking the adapter contracts
