@@ -159,7 +159,7 @@ def get_non_bonded_potential_energy(
 
     Recorda identifies the unmasked System, live state, particle selections
     and energy in kJ/mol for OpenMM. The MolSysMT route records the bound
-    model, evaluated particle positions and effective evaluator. Keep the
+    model, evaluated particle positions, evaluator and summation strategy. Keep the
     source model, coordinates, selections
     and matrix separately for replay. The journal stores digests for large
     selections and matrices.

@@ -1,0 +1,186 @@
+{
+  "source_base": "356c47d20d1f2ce87baea7fe5fceef4984452372",
+  "date": "2026-12-20",
+  "platform": "Linux x86-64",
+  "cpu_model": "Intel Xeon E5-2630 v4",
+  "cpu_affinity": [
+    0
+  ],
+  "python": "3.14.10",
+  "numpy": "2.5.5",
+  "openmm": "8.6.1",
+  "command": "python -B -m devtools.scripts.replay_native_nonbonded_20261220 --overlap",
+  "comparison": "Both workers reopened the same generated H5MSM file. The baseline worker loaded the native energy evaluator from source_base. The grouped worker loaded the updated evaluator from the checkout. The remainder of the code and inputs were common.",
+  "recipe": {
+    "solute": "AceAlaNme",
+    "forcefield": "AMBER14",
+    "water_model": "TIP4P-Ew",
+    "clearance_nm": 1,
+    "solvation_seed": 17,
+    "non_bonded_method": "NoCutoff"
+  },
+  "source": {
+    "n_atoms": 715,
+    "n_waters": 231,
+    "n_particles": 946,
+    "shared_h5msm_sha256": "3e03c54c76f6fc7c2dd89a6f6e863d978e29e2dffd057966eb3e69819fa202e8",
+    "benchmark_sha256": "9eb018df7b55b2bcef1f6114dd94858162bbd444e9cba241795386b103fa5670"
+  },
+  "validation": {
+    "oracle": "math.fsum of terms from the original OpenMM NonbondedForce and Reference virtual-site positions",
+    "atol_kj_mol": 0.00001,
+    "rtol": 1e-9
+  },
+  "baseline": {
+    "stage": "baseline",
+    "evaluator_sha256": "9537fe60672ba8d6f04bf5d49c7b13cfa6c85d2e5f913ab0e4f5944edb27d484",
+    "route": "native_energy",
+    "rss_after_read_mib": 118.9140625,
+    "peak_rss_mib": 166.90625,
+    "cases": [
+      {
+        "partitions": 8,
+        "pattern": "single_shared_group",
+        "requested_pair_occurrences": 227408,
+        "n_pairs": null,
+        "max_error_kj_mol": 3.8546943414985435e-12,
+        "max_error_by_term_kj_mol": {
+          "total_kj_mol": 3.8546943414985435e-12
+        },
+        "seconds": [
+          0.09115488396491855,
+          0.08970859699184075,
+          0.08934985898667946
+        ],
+        "median_seconds": 0.08970859699184075
+      },
+      {
+        "partitions": 4,
+        "pattern": "sliding",
+        "requested_pair_occurrences": 894432,
+        "n_pairs": null,
+        "max_error_kj_mol": 6.707523425575346e-11,
+        "max_error_by_term_kj_mol": {
+          "total_kj_mol": 6.707523425575346e-11
+        },
+        "seconds": [
+          0.22723743901588023,
+          0.22288914996897802,
+          0.22556872299173847
+        ],
+        "median_seconds": 0.22556872299173847
+      },
+      {
+        "partitions": 8,
+        "pattern": "sliding",
+        "requested_pair_occurrences": 3577728,
+        "n_pairs": null,
+        "max_error_kj_mol": 7.833023119019344e-11,
+        "max_error_by_term_kj_mol": {
+          "total_kj_mol": 7.833023119019344e-11
+        },
+        "seconds": [
+          0.8293687260011211,
+          0.8284085509949364,
+          0.8286332389689051
+        ],
+        "median_seconds": 0.8286332389689051
+      },
+      {
+        "partitions": 12,
+        "pattern": "sliding",
+        "requested_pair_occurrences": 8049888,
+        "n_pairs": null,
+        "max_error_kj_mol": 7.764811016386375e-11,
+        "max_error_by_term_kj_mol": {
+          "total_kj_mol": 7.764811016386375e-11
+        },
+        "seconds": [
+          1.8178342259489,
+          1.8199792099767365,
+          1.8198730159783736
+        ],
+        "median_seconds": 1.8198730159783736
+      }
+    ]
+  },
+  "grouped": {
+    "stage": "grouped",
+    "evaluator_sha256": "6f5fb9a4e478ef58c70965ecc8d69a4bd13b3d73fe47e82ec7588dd8c06f28ce",
+    "route": "native_energy",
+    "rss_after_read_mib": 119.10546875,
+    "peak_rss_mib": 169.1640625,
+    "cases": [
+      {
+        "partitions": 8,
+        "pattern": "single_shared_group",
+        "requested_pair_occurrences": 227408,
+        "n_pairs": null,
+        "max_error_kj_mol": 9.947598300641403e-12,
+        "max_error_by_term_kj_mol": {
+          "total_kj_mol": 9.947598300641403e-12
+        },
+        "seconds": [
+          0.06711645203176886,
+          0.07004482299089432,
+          0.0688522809650749
+        ],
+        "median_seconds": 0.0688522809650749
+      },
+      {
+        "partitions": 4,
+        "pattern": "sliding",
+        "requested_pair_occurrences": 894432,
+        "n_pairs": null,
+        "max_error_kj_mol": 6.264144758461043e-11,
+        "max_error_by_term_kj_mol": {
+          "total_kj_mol": 6.264144758461043e-11
+        },
+        "seconds": [
+          0.0789805399836041,
+          0.06829389999620616,
+          0.07072143797995523
+        ],
+        "median_seconds": 0.07072143797995523
+      },
+      {
+        "partitions": 8,
+        "pattern": "sliding",
+        "requested_pair_occurrences": 3577728,
+        "n_pairs": null,
+        "max_error_kj_mol": 1.887201506178826e-11,
+        "max_error_by_term_kj_mol": {
+          "total_kj_mol": 1.887201506178826e-11
+        },
+        "seconds": [
+          0.07206955697620288,
+          0.07731302798492834,
+          0.07524199696490541
+        ],
+        "median_seconds": 0.07524199696490541
+      },
+      {
+        "partitions": 12,
+        "pattern": "sliding",
+        "requested_pair_occurrences": 8049888,
+        "n_pairs": null,
+        "max_error_kj_mol": 1.0459189070388675e-11,
+        "max_error_by_term_kj_mol": {
+          "total_kj_mol": 1.0459189070388675e-11
+        },
+        "seconds": [
+          0.0784661759971641,
+          0.07520394900348037,
+          0.07383989897789434
+        ],
+        "median_seconds": 0.07520394900348037
+      }
+    ],
+    "strategies": [
+      "membership_groups",
+      "membership_groups",
+      "membership_groups",
+      "membership_groups"
+    ]
+  }
+}

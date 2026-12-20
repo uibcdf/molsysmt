@@ -18,6 +18,10 @@ from ._pair_parameters import classify_exceptions, native_exceptions
 from ._particle_partitions import particle_partitions
 from ._particle_positions import particle_positions_nm
 
+# Bound the intermediate group matrix to this many cells or the requested
+# matrix size, whichever is larger.
+_GROUP_MATRIX_CELLS = 65_536
+
 
 def _reject(request, caller, reason, message):
     error = StructuralInconsistencyError(reason=message, caller=caller)
@@ -38,6 +42,72 @@ def _disjoint(partitions):
     return len(set(chain.from_iterable(partitions))) == sum(map(len, partitions))
 
 
+def _membership_groups(selections):
+    """Group particles that belong to exactly the same output selections."""
+    particle_memberships = {}
+    for index, selection in enumerate(selections):
+        for particle in selection:
+            particle_memberships.setdefault(particle, []).append(index)
+    groups = {}
+    for particle, memberships in particle_memberships.items():
+        groups.setdefault(tuple(memberships), []).append(particle)
+    group_indices = [[] for _ in selections]
+    for group_index, memberships in enumerate(groups):
+        for selection_index in memberships:
+            group_indices[selection_index].append(group_index)
+    return list(groups.values()), group_indices
+
+
+def _sum_group_rows(values, group_indices):
+    return np.stack([values[indices].sum(axis=0) for indices in group_indices])
+
+
+def _grouped_values(terms, left, right):
+    """Sum each distinct particle pair once when grouping reduces the work."""
+    groups_left, row_groups = _membership_groups(left)
+    groups_right, col_groups = _membership_groups(right)
+    nl, nr = len(groups_left), len(groups_right)
+    if nl * nr > max(_GROUP_MATRIX_CELLS, len(left) * len(right)):
+        return None
+
+    left_first = len(left) * nr <= nl * len(right)
+    row_memberships, col_memberships = (
+        sum(map(len, row_groups)),
+        sum(map(len, col_groups)),
+    )
+    additions = (
+        row_memberships * nr + col_memberships * len(left)
+        if left_first
+        else col_memberships * nl + row_memberships * len(right)
+    )
+    unique_pairs = sum(map(len, groups_left)) * sum(map(len, groups_right))
+    candidate_pairs = sum(map(len, left)) * sum(map(len, right))
+    if unique_pairs + additions >= candidate_pairs:
+        return None
+
+    def reassemble(values):
+        if left_first:
+            return _sum_group_rows(_sum_group_rows(values, row_groups).T, col_groups).T
+        return _sum_group_rows(_sum_group_rows(values.T, col_groups).T, row_groups)
+
+    try:
+        coulomb, lj, _ = terms(groups_left, groups_right)
+        return reassemble(coulomb) + reassemble(lj)
+    except (FloatingPointError, OverflowError):
+        # Grouping changes the order of additions. Retry in the original
+        # cell order if the grouped intermediate cannot be represented.
+        return None
+
+
+def _separate_values(terms, left, right):
+    values = np.zeros((len(left), len(right)))
+    for i, row in enumerate(left):
+        for j, column in enumerate(right):
+            if row and column:
+                values[i, j] = terms([row], [column])[2][0, 0]
+    return values
+
+
 def _evaluate(block, xyz, rows, columns, caller):
     exceptions = tuple(
         classify_exceptions(native_exceptions(block["exceptions"]), caller)
@@ -45,7 +115,7 @@ def _evaluate(block, xyz, rows, columns, caller):
     parameters = np.column_stack((block["charge"], block["sigma"], block["epsilon"]))
     recipe = dict(cutoff_distance_nm=None, combining_rule=block["combining_rule"])
 
-    def total(left, right, *, internal=False):
+    def terms(left, right, *, internal=False):
         axes = partition_axis(left), partition_axis(right)
         a, b = (axis[0] for axis in axes)
         _, _, tiles, replacements = partition_exceptions(
@@ -61,24 +131,27 @@ def _evaluate(block, xyz, rows, columns, caller):
             (len(left), len(right)),
             internal=internal,
         )
-        return arrays[2]
+        return arrays
 
     if columns is None:
-        return total(rows, rows, internal=True)[0, 0]
+        return terms(rows, rows, internal=True)[2][0, 0], "internal"
 
     left, row_index = _distinct_sets(rows)
     right, col_index = _distinct_sets(columns)
-    if _disjoint(left) and _disjoint(right):
-        values = total(left, right)
+    if not any(left) or not any(right):
+        values, strategy = np.zeros((len(left), len(right))), "empty"
+    elif _disjoint(left) and _disjoint(right):
+        values, strategy = terms(left, right)[2], "disjoint"
     else:
-        # A particle can contribute to more than one cell. Evaluate each
-        # distinct pair of sets without allocating pair membership arrays.
-        values = np.zeros((len(left), len(right)))
-        for i, row in enumerate(left):
-            for j, column in enumerate(right):
-                if row and column:
-                    values[i, j] = total([row], [column])[0, 0]
-    return values[np.ix_(row_index, col_index)]
+        values = _grouped_values(terms, left, right)
+        if values is None:
+            values, strategy = (
+                _separate_values(terms, left, right),
+                "separate_set_pairs",
+            )
+        else:
+            strategy = "membership_groups"
+    return values[np.ix_(row_index, col_index)], strategy
 
 
 def evaluate(source, request, rows, columns, caller):
@@ -99,7 +172,7 @@ def evaluate(source, request, rows, columns, caller):
         _reject(request, caller, reason, "The virtual site positions are undefined.")
     try:
         with np.errstate(invalid="raise", divide="raise", over="raise"):
-            values = _evaluate(block, xyz, rows, columns, caller)
+            values, strategy = _evaluate(block, xyz, rows, columns, caller)
     except (FloatingPointError, OverflowError):
         _reject(
             request,
@@ -109,6 +182,7 @@ def evaluate(source, request, rows, columns, caller):
         )
     if captures_outputs():
         record_execution("particle_model", **model_evidence(source, request, unused))
+        record_execution("non_bonded_sum", strategy=strategy)
         record_execution(
             "non_bonded_geometry",
             virtual_site_policy="recompute",

@@ -838,6 +838,10 @@ The experimental MolSysMT evaluator records `evaluator="MolSysMT"`,
 the evaluated particle coordinates and virtual-site policy. The
 coordinate digest covers the complete mapped particle pose. Particle
 and atom axes follow the same size limits as the OpenMM route.
+`non_bonded_sum.strategy` identifies `internal`, `empty`, `disjoint`,
+`membership_groups` or `separate_set_pairs` for a successful native
+calculation. Membership groups are internal to the sum. The recorded
+particle axes and energy digest describe the original requested matrix.
 
 With an explicit native model, compare `particle_partitions` with
 `non_bonded_energy`. The former records resolved atom sets under

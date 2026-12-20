@@ -164,6 +164,16 @@ def test_cancellation_across_full_size_tiles_and_partition_boundaries():
             report["energies"]["total_kj_mol"], expected, rtol=0, atol=1e-9
         )
 
+    chunks = np.arange(half).reshape(8, -1)
+    left = [np.concatenate([chunks[i], chunks[(i + 1) % 8]]) for i in range(8)]
+    right = [row + half for row in left]
+    expected = [
+        [math.fsum(terms[np.ix_(row, col - half)].flat) for col in right]
+        for row in left
+    ]
+    observed = _kj_mol(energy(source, left, right, particle_parameters=table, **NATIVE))
+    np.testing.assert_allclose(observed, expected, rtol=0, atol=1e-9)
+
 
 def _mapped_site(group):
     table = _potential()
@@ -574,3 +584,105 @@ def test_native_energy_saved_state_and_recorda(tmp_path, monkeypatch, capture):
         outputs["non_bonded_geometry"]["coordinates_nm_sha256"]
         == expected["coordinates_nm_sha256"]
     )
+
+
+def test_grouped_energy_keeps_sites_exceptions_and_original_axes(tmp_path, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setitem(sys.modules, "openmm", None)
+    source = _source()
+    table = _potential()
+    table["sigma"] = q([0.2, 0, 0.2, 0, 0.8, 0, 0], "nm")
+    table["epsilon"] = q([2, 0, 2, 0, 8, 0, 0], "kJ/mol")
+    # The moved atom coincides with site 6. Its exception makes that pair zero.
+    xyz = np.zeros((1, 5, 3))
+    xyz[0, :, 0] = [0.1, 0.5, 0.9, 0.45, 1.7]
+    source.structures = Structures(coordinates=q(xyz, "nm"))
+    opts = dict(particle_parameters=table, **NATIVE)
+    left = [[1, 0], [4, 1, 0], [], [1, 0], [0, 1, 4], [4], [0, 1]]
+    right = [[3, 2], [2], [], [3], [2, 3]]
+    journal = tmp_path / "membership.jsonl"
+    with recorda.session("native", path=journal):
+        values, view = energy(source, left, right, return_recorda=True, **opts)
+        reverse, reverse_view = energy(source, right, left, return_recorda=True, **opts)
+    bc = K * (-0.5 / 0.5 + 0.25 / 0.45) + 8 * (0.5**12 - 0.5**6)
+    ec = 16 * ((0.5 / 0.8) ** 12 - (0.5 / 0.8) ** 6)
+    expected = np.outer([bc, bc + ec, 0, bc, bc + ec, ec, bc], [1, 1, 0, 0, 1])
+    np.testing.assert_allclose(_kj_mol(values), expected, rtol=0, atol=1e-10)
+    np.testing.assert_allclose(_kj_mol(reverse), expected.T, rtol=0, atol=1e-10)
+    (reverse_operation,) = recorda.inspect_operation(
+        journal, reverse_view.operation_id
+    ).operations
+    assert (
+        reverse_operation["outputs"]["non_bonded_sum"]["strategy"]
+        == "membership_groups"
+    )
+    (operation,) = recorda.inspect_operation(journal, view.operation_id).operations
+    outputs = operation["outputs"]
+    assert outputs["non_bonded_sum"]["strategy"] == "membership_groups"
+    assert outputs["particle_partitions"]["rows"]["atom_indices"] == left
+    assert outputs["particle_partitions"]["columns"]["atom_indices"] == right
+    assert outputs["non_bonded_energy"]["rows"]["particle_indices"] == [
+        [0, 3, 1, 6],
+        [4, 0, 3, 1, 6],
+        [],
+        [0, 3, 1, 6],
+        [3, 0, 4, 1, 6],
+        [4],
+        [3, 0, 1, 6],
+    ]
+
+    # A coincident modified pair remains singular after retrying by cell.
+    xyz[0, 2, 0] = 0.4
+    source.structures = Structures(coordinates=q(xyz, "nm"))
+    with pytest.raises(StructuralInconsistencyError, match="singular"):
+        energy(source, left, right, **opts)
+
+
+def test_group_matrix_guard_preserves_energy_through_separate_sums(
+    tmp_path, monkeypatch
+):
+    from molsysmt.molecular_mechanics import _native_non_bonded_energy
+
+    recorda = pytest.importorskip("recorda")
+    n = 28
+    source = MolSys(n_atoms=n)
+    x = 0.35 * np.arange(n)
+    xyz = np.zeros((1, n, 3))
+    xyz[0, :, 0] = x
+    source.structures = Structures(coordinates=q(xyz, "nm"))
+    charge = np.tile([0.75, -0.25], n // 2)
+    table = dict(
+        atom_to_particle=np.arange(n),
+        mass=q(np.full(n, 12.0), "Da"),
+        charge=q(charge, "elementary_charge"),
+        sigma=q(np.zeros(n), "nm"),
+        epsilon=q(np.zeros(n), "kJ/mol"),
+        combining_rule="lorentz-berthelot",
+        exceptions={},
+        virtual_sites=[],
+    )
+    # Seven nonempty membership signatures on each axis and three result rows.
+    left = [[i for i in range(14) if (i // 2 + 1) & (1 << b)] for b in range(3)]
+    right = [[i + 14 for i in row] for row in left]
+    expected = [
+        [
+            math.fsum(
+                K * charge[i] * charge[j] / abs(x[j] - x[i]) for i in row for j in col
+            )
+            for col in right
+        ]
+        for row in left
+    ]
+    opts = dict(particle_parameters=table, return_recorda=True, **NATIVE)
+    journal = tmp_path / "group-limit.jsonl"
+    with recorda.session("native", path=journal):
+        fast, fast_view = energy(source, left, right, **opts)
+        monkeypatch.setattr(_native_non_bonded_energy, "_GROUP_MATRIX_CELLS", 9)
+        separate, separate_view = energy(source, left, right, **opts)
+    for values, view, strategy in (
+        (fast, fast_view, "membership_groups"),
+        (separate, separate_view, "separate_set_pairs"),
+    ):
+        np.testing.assert_allclose(_kj_mol(values), expected, rtol=0, atol=1e-11)
+        (operation,) = recorda.inspect_operation(journal, view.operation_id).operations
+        assert operation["outputs"]["non_bonded_sum"]["strategy"] == strategy

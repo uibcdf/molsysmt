@@ -237,6 +237,11 @@ empty, repeated or shared sets within either axis. Preserve their order
 and the scalar or matrix shape. In an internal sum visit each unordered
 pair exactly once. Excluded pairs contribute zero even at coincident
 positions. Reject singular evaluated pairs and undefined site geometry.
+For shared membership within an axis, the native sum can group particles
+by the selections they belong to and reduce the disjoint group energies
+into the requested cells. Preserve the original selection axes. Bound the
+intermediate and retain separate sums for distinct set pairs as the
+fallback. Record the summation strategy.
 An OpenMM request retains its selected evaluator and live Context rules.
 
 A temporary prepared inventory can carry elementless sites for the

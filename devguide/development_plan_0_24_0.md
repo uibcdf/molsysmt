@@ -30,8 +30,9 @@ extends that check on the same implementation.
    consolidation needs simpler code, scientific parity and bounded Recorda
    evidence for each supported entry point. The [three-size check](#comparing-three-solvent-sizes)
    supports the [shared private sum and opt-in native energy query](#using-the-shared-pair-sum-for-energy)
-   in the explicit `NoCutoff` domain. Evaluate workloads with many
-   overlapping selections separately before changing how they are summed.
+   in the explicit `NoCutoff` domain. The [overlap replay](#grouping-particles-in-overlapping-selections)
+   checks shared membership, a bounded fallback and the effective strategy
+   in Recorda. Keep periodic and live-model evaluation with the provider.
 2. **Consumer replay and data integrity.** Reopen the [#759 control](#bounded-solvent-relaxation)
    with BindingMT and check that the solute is fixed and the wet particle
    map, box and provenance survive. The provider-side check has passed.
@@ -188,8 +189,9 @@ force offsets in that route.
 For an internal energy the native calculation visits the upper triangle
 and applies each exception once. For two axes it evaluates unique sets and
 restores repeated rows and columns in the result. Disjoint sets share one
-tiled pass. For sets that share particles within one axis, each distinct
-pair of sets gets its own sum. Empty sets give exact zero. Cross-axis
+tiled pass. Overlapping sets can share a pass through the
+[membership groups](#grouping-particles-in-overlapping-selections).
+Empty sets give exact zero. Cross-axis
 overlap and split virtual site parents raise the original selection
 diagnostics. An undefined site or a singular evaluated pair raises a
 structural diagnostic on the native route. Excluded pairs contribute
@@ -224,6 +226,70 @@ Six prepared-model calls matched the reports and Recorda outputs from
 and without per-cell coverage.
 The 36 warnings concerned unused working assignments. OpenFF Interchange
 controls require the optional provider and remain outside this run.
+
+#### Grouping particles in overlapping selections
+
+After expanding virtual sites and identifying repeated sets, group
+particles on each axis by the selections they belong to. The groups
+are disjoint. The usual tiled kernel evaluates each crossed particle
+pair once across those groups. Sum the intermediate Coulomb and
+Lennard-Jones matrices separately into the requested cells and then
+combine the terms. Reduce first along the axis with the smaller
+intermediate matrix. Expand repeated sets back to the original shape
+and retain the original atom and particle axes in Recorda.
+
+Use separate sums for distinct set pairs when grouping would exceed
+the larger of 65,536 cells or the requested matrix size, or when
+estimated pair visits plus reduction additions would fail to reduce
+the work. Retry by set pair if regrouping produces a nonfinite
+intermediate. Singular evaluated pairs still raise the native error.
+Recorda publishes the strategy under `non_bonded_sum`. Prepared and live
+OpenMM evaluations keep their existing paths.
+
+**Paired evidence.** Both workers reopened the same 231-water H5MSM on
+one logical CPU. The baseline loaded the evaluator from `356c47d20`.
+The grouped worker used the updated evaluator. A mild overlap adds one
+water group to the first selection on both axes. A sliding window
+contains half of the base sets on its axis. Both routes passed every
+cell against the independent pair sum. The grouped worker recorded
+`membership_groups` in all four cases. See the
+[receipt with fingerprints and raw timings](../devtools/data/native_nonbonded_overlap_20261220.json).
+
+| Selections per axis and pattern | Requested pair occurrences | Separate sums (s) | Grouped sum (s) |
+| --- | ---: | ---: | ---: |
+| 8, one shared group | 227,408 | 0.090 | 0.069 |
+| 4, sliding | 894,432 | 0.226 | 0.071 |
+| 8, sliding | 3,577,728 | 0.829 | 0.075 |
+| 12, sliding | 8,049,888 | 1.820 | 0.075 |
+
+All four requests contain the same 223,608 distinct crossed pairs,
+including excluded pairs. Grouped total errors stayed below
+6.27 × 10⁻¹¹ kJ/mol. Peak worker RSS was 167 MiB before and 169 MiB
+after, including imports and H5MSM readback. These medians measure the
+public native energy query with one finite model. The results apply to
+these overlap patterns and include the cost of constructing memberships
+and reducing the group matrices.
+
+```bash
+python -B -m devtools.scripts.replay_native_nonbonded_20261220 --overlap
+```
+
+Set the CPU and disposable-directory variables above. To repeat the
+paired comparison with the same generated file, export the previous
+`_native_non_bonded_energy.py` from `356c47d20` into scratch and load it
+as that private module in the baseline worker before calling the same
+replay timing function.
+
+The [regressions](../tests/molecular_mechanics/test_native_partition_energies.py)
+check the grouped path against an analytical interaction with chained
+sites, a modified pair and an excluded coincident pair. They verify both
+axis orders, original Recorda axes, repeated and empty selections, a
+singular evaluated pair, cancellation across tiles and the memory guard.
+The focused Linux/Python 3.14.10 regression passed 200 tests with
+pytest-receptor. It included the OpenMM energy and partition contracts,
+platform selection, Recorda and public doctests. All 36 warnings
+concerned unused working assignments. The optional Interchange controls
+remain outside this run.
 
 ## Resume on 19 December 2026
 

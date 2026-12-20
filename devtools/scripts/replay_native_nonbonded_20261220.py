@@ -147,22 +147,36 @@ def _reference(model, table):
     return evaluate
 
 
-def _pilot(source, model, table):
+def _pilot(source, model, table, *, overlap=False):
     reference = _reference(model, table)
     groups = msm.get(source, element="group", atom_index=True)
     left_groups, right_groups = np.array_split(np.arange(len(groups)), 2)
     # Split ACE from Ala and NME to exercise ordinary pairs and both exception kinds.
     left_groups, right_groups = np.r_[0, left_groups[3:]], np.r_[1, 2, right_groups]
 
-    def partitions(axis, count):
+    def partitions(axis, count, pattern):
+        blocks = np.array_split(axis, count)
+        if pattern == "sliding":
+            blocks = [
+                np.concatenate([blocks[(i + j) % count] for j in range(count // 2)])
+                for i in range(count)
+            ]
+        elif pattern == "single_shared_group":
+            blocks[0] = np.r_[blocks[0], blocks[1][0]]
         return [
-            [int(atom) for index in part for atom in groups[index]]
-            for part in np.array_split(axis, count)
+            [int(atom) for index in part for atom in groups[index]] for part in blocks
         ]
 
     cases = []
-    for count in (1, 4, 8):
-        left, right = (partitions(axis, count) for axis in (left_groups, right_groups))
+    patterns = (
+        ((8, "single_shared_group"), (4, "sliding"), (8, "sliding"), (12, "sliding"))
+        if overlap
+        else ((1, "disjoint"), (4, "disjoint"), (8, "disjoint"))
+    )
+    for count, pattern in patterns:
+        left, right = (
+            partitions(axis, count, pattern) for axis in (left_groups, right_groups)
+        )
         *values, excluded, modified, evaluated = np.array(
             [[reference(a, b) for b in right] for a in left]
         ).transpose((2, 0, 1))
@@ -170,6 +184,7 @@ def _pilot(source, model, table):
         cases.append(
             dict(
                 partitions=count,
+                pattern=pattern,
                 left=left,
                 right=right,
                 reference=dict(
@@ -238,6 +253,10 @@ def _measure(route, run):
         results.append(
             dict(
                 partitions=case["partitions"],
+                pattern=case["pattern"],
+                requested_pair_occurrences=int(
+                    np.sum(case["n_evaluated"]) + np.sum(case["n_excluded"])
+                ),
                 n_pairs=n_pairs,
                 max_error_kj_mol=errors["total_kj_mol"],
                 max_error_by_term_kj_mol=errors,
@@ -258,9 +277,9 @@ def _measure(route, run):
     )
 
 
-def _replay(clearance_nm, routes):
+def _replay(clearance_nm, routes, *, overlap=False):
     source, model, table = _prepare(clearance_nm)
-    cases = _pilot(source, model, table)
+    cases = _pilot(source, model, table, overlap=overlap)
     print(
         json.dumps(
             dict(
@@ -305,6 +324,11 @@ def main():
         "--sweep", action="store_true", help="Compare three finite water cluster sizes."
     )
     mode.add_argument("--worker", nargs=2, metavar=("ROUTE", "RUN"))
+    mode.add_argument(
+        "--overlap",
+        action="store_true",
+        help="Time overlapping selections on the native route.",
+    )
     parser.add_argument(
         "--with-native-energy",
         action="store_true",
@@ -337,6 +361,10 @@ def main():
         ),
         flush=True,
     )
+    if args.overlap:
+        _replay(1.0, ("native_energy",), overlap=True)
+        return
+
     routes = ("direct", "reference")
     if args.with_native_energy:
         routes += ("native_energy",)
