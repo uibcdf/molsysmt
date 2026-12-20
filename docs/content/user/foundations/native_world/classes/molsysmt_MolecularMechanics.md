@@ -304,6 +304,16 @@ for the difference between a retained request and a model for the new atoms.
 
 ## Nonbonded pairs
 
+:::{note}
+Check historical partial charges before reusing a saved model. In the
+tested source tags from 0.20.0 through 0.24.0, passing coulombs directly
+to the constructor or the `partial_charge` property could lose the
+unit. A neutral total can conceal the error. Compare each charge with
+its original value in elementary-charge units using the same atom map
+and chemical state. Keep the original file when rebuilding an assignment.
+[Historical charge audit](https://git.uibcdf.org/MolI/molsysmt/issues/764)
+:::
+
 When you know how the model treats ordinary and exceptional pairs, supply
 `combining_rule` and `exceptions` together inside `particle_parameters`.
 Both supported rules multiply the particle charges and take the geometric

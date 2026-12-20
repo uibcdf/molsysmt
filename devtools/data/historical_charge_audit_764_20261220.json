@@ -1,0 +1,243 @@
+{
+  "date": "2026-12-20",
+  "source": "98b630ca51c6fe4f6d122dfbb13c3d9a99962250",
+  "platform": "Linux x86-64",
+  "python": "3.14.10",
+  "replay": "python -B -m devtools.scripts.replay_historical_charge_audit_20261220",
+  "replay_sha256": "f933def4719cf2314d77aacb5486f202e36c71d4505f154b1da29cda14b59d5d",
+  "runtime": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "pyunitwizard": "0.29.5+5.g4b68ca4",
+    "rdkit": "2026.09.2"
+  },
+  "historical_write_paths": [
+    {
+      "ref": "0.19.0",
+      "commit": "f72bbbe5046b1a9fb7c8eca118541d1b5b65b1db",
+      "module_sha256": "d68b5dc5427e3b456b8f30929294467ddf5e590f3196850dcc39434c18cf94b0",
+      "status": "unit_preserved",
+      "compared_values_e": {
+        "constructor": [
+          1,
+          -1
+        ],
+        "property": [
+          1,
+          -1
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "ref": "8eb1ec4ce80a02cfd14ca643f28e85bbaa31fafc^",
+      "commit": "5a64f9231fbb4849e57e8ad846830959f51d9348",
+      "module_sha256": "d68b5dc5427e3b456b8f30929294467ddf5e590f3196850dcc39434c18cf94b0",
+      "status": "unit_preserved",
+      "compared_values_e": {
+        "constructor": [
+          1,
+          -1
+        ],
+        "property": [
+          1,
+          -1
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "ref": "8eb1ec4ce80a02cfd14ca643f28e85bbaa31fafc",
+      "commit": "8eb1ec4ce80a02cfd14ca643f28e85bbaa31fafc",
+      "module_sha256": "5b528e0420c9a0dbf95fda4bb02f3f4b26a68269248f7ff713d9ceeb0e855bc3",
+      "status": "unit_lost",
+      "compared_values_e": {
+        "constructor": [
+          1.602176634e-19,
+          -1.602176634e-19
+        ],
+        "property": [
+          1.602176634e-19,
+          -1.602176634e-19
+        ]
+      },
+      "warnings": [
+        "DeprecationWarning",
+        "UnitStrippedWarning"
+      ]
+    },
+    {
+      "ref": "0.20.0",
+      "commit": "9ca217e9f28ccd72eed8a4faf7227bf1304c12fd",
+      "module_sha256": "5b528e0420c9a0dbf95fda4bb02f3f4b26a68269248f7ff713d9ceeb0e855bc3",
+      "status": "unit_lost",
+      "compared_values_e": {
+        "constructor": [
+          1.602176634e-19,
+          -1.602176634e-19
+        ],
+        "property": [
+          1.602176634e-19,
+          -1.602176634e-19
+        ]
+      },
+      "warnings": [
+        "DeprecationWarning",
+        "UnitStrippedWarning"
+      ]
+    },
+    {
+      "ref": "0.21.0",
+      "commit": "f0d89ce6a55acb406e1e92913547e2d7b1fc46b1",
+      "module_sha256": "e1cf70f68ee424674b4356700036247deedd507d8f98d662e97527e4d9dfdcc1",
+      "status": "unit_lost",
+      "compared_values_e": {
+        "constructor": [
+          1.602176634e-19,
+          -1.602176634e-19
+        ],
+        "property": [
+          1.602176634e-19,
+          -1.602176634e-19
+        ]
+      },
+      "warnings": [
+        "DeprecationWarning",
+        "UnitStrippedWarning"
+      ]
+    },
+    {
+      "ref": "0.22.4",
+      "commit": "e28ceb9ea0de0cc86bc370e5aff1e96c4cc71c69",
+      "module_sha256": "b404a5c398f2b35a9b8c45ae0fb44c3bf069ca3a93aef8f038e12b698c1d68d3",
+      "status": "unit_lost",
+      "compared_values_e": {
+        "constructor": [
+          1.602176634e-19,
+          -1.602176634e-19
+        ],
+        "property": [
+          1.602176634e-19,
+          -1.602176634e-19
+        ]
+      },
+      "warnings": [
+        "DeprecationWarning",
+        "UnitStrippedWarning"
+      ]
+    },
+    {
+      "ref": "0.23.0",
+      "commit": "46ef28eb60a258aa77d82ff1bc39ee0d1591e3c9",
+      "module_sha256": "4b0070ac49722f3d5dc569d4ede8ed158568b8ede0e86ad45574f7c4fa0ca3ad",
+      "status": "unit_lost",
+      "compared_values_e": {
+        "constructor": [
+          1.602176634e-19,
+          -1.602176634e-19
+        ],
+        "property": [
+          1.602176634e-19,
+          -1.602176634e-19
+        ]
+      },
+      "warnings": [
+        "DeprecationWarning",
+        "UnitStrippedWarning"
+      ]
+    },
+    {
+      "ref": "0.24.0",
+      "commit": "600e76ad4f915fea9cdb9053eda03b170e16df09",
+      "module_sha256": "bfc7c448ee51790a0e871c7447a82f13c0a04506c9801c2651c53a9a4660292a",
+      "status": "unit_lost",
+      "compared_values_e": {
+        "constructor": [
+          1.602176634e-19,
+          -1.602176634e-19
+        ],
+        "property": [
+          1.602176634e-19,
+          -1.602176634e-19
+        ]
+      },
+      "warnings": [
+        "DeprecationWarning",
+        "UnitStrippedWarning"
+      ]
+    },
+    {
+      "ref": "32de0190f",
+      "commit": "32de0190f5f6f0d4db2ca3c32ffc24edaceb9c6b",
+      "module_sha256": "1907a177b9e4e55c0408e6c049a34d9343832aa5be204fb6b64f8848b6292866",
+      "status": "unit_lost",
+      "compared_values_e": {
+        "constructor": [
+          1.602176634e-19,
+          -1.602176634e-19
+        ],
+        "property": [
+          1.602176634e-19,
+          -1.602176634e-19
+        ]
+      },
+      "warnings": [
+        "DeprecationWarning",
+        "UnitStrippedWarning"
+      ]
+    },
+    {
+      "ref": "32407d9675885f00957ebbdaa62149778d2c30bf",
+      "commit": "32407d9675885f00957ebbdaa62149778d2c30bf",
+      "module_sha256": "55673ae1850f9fa2bfaa7012ee928a0ffce6eeaeabcb1bb6550ced1bd7bd4133",
+      "status": "normalized",
+      "compared_values_e": {
+        "constructor": [
+          1,
+          -1
+        ],
+        "property": [
+          1,
+          -1
+        ]
+      },
+      "warnings": []
+    }
+  ],
+  "mapped_2pk4_t1": {
+    "manifest_sha256": "c7b0de5a1d1c3bc808bad75cdc8f2005e3bfe799ac4d9c57789595507117f85e",
+    "files": {
+      "2pk4-t1-assigned.h5msm": {
+        "relative_path": "validation-data-2026-12-04/retained-runs/site-interface-9442a721.wtoSuH/mapped-t1/2pk4-t1-assigned.h5msm",
+        "sha256": "3a1c437d2c6f0debeaed49bce8ac378e27315d74c1a4e6223ef6fed467970599",
+        "bytes": 1459630
+      },
+      "2pk4-t1-receptor.h5msm": {
+        "relative_path": "validation-data-2026-12-04/retained-runs/site-interface-9442a721.wtoSuH/mapped-t1/2pk4-t1-receptor.h5msm",
+        "sha256": "0eb4d231ac86162792271cc1e1084132477d342d0a7c55019262d69e8c084222",
+        "bytes": 1365749
+      },
+      "2pk4-t1-receptor.pdbqt": {
+        "relative_path": "validation-data-2026-12-04/retained-runs/site-interface-9442a721.wtoSuH/mapped-t1/2pk4-t1-receptor.pdbqt",
+        "sha256": "2da90e1c0fd16a9023096b57a4c281272cc8b98291213172c65acdd10de90b50",
+        "bytes": 65319
+      }
+    },
+    "chemical_state_index": 0,
+    "reopened_recorda_operation": "molsysmt.convert",
+    "source_software": {
+      "molsysmt": "0.23.0+1045.gbe9aadc06",
+      "rdkit": "2025.09.6"
+    },
+    "assignment_sha256": "9a255f5084067742a6863d36705b3a4fb99caa56f9b1ee14515cc63f1609d039",
+    "projection_sha256": "8bb0a722e352fffc695603b5df3bfd7ceebf546f788e91a04d3d20d3711cad3e",
+    "assignment_atom_count": 1218,
+    "projection_atom_count": 799,
+    "hydrogens_transferred": 419,
+    "saved_set_count": 0,
+    "max_assignment_error_e": 0,
+    "max_projection_error_e": 0,
+    "max_pdbqt_rounding_error_e": 0.0004981474205655867,
+    "max_pdbqt_coordinate_error_angstrom": 0.0004995598797794543
+  }
+}

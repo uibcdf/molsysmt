@@ -10,7 +10,7 @@ The Studio add-on and the coordinated 1.0 review are deferred.
 ## Resume on 20 December 2026
 
 Start on Forgejo `MolI/molsysmt` `main` from the tested product revision
-[`3546689be`](https://git.uibcdf.org/MolI/molsysmt/src/commit/3546689be50c00ab673abc09a55d5a0cdd4d05d3).
+[`98b630ca5`](https://git.uibcdf.org/MolI/molsysmt/src/commit/98b630ca51c6fe4f6d122dfbb13c3d9a99962250).
 The published tag is `0.24.0`. The 1.0 platform and package qualification
 remain deferred under [#334](https://git.uibcdf.org/MolI/molsysmt/issues/334).
 See [native partition energies](#counting-particle-pairs-in-native-partitions)
@@ -35,14 +35,18 @@ extends that check on the same implementation.
    in Recorda. Keep periodic and live-model evaluation with the provider.
 2. **Consumer replay and data integrity.** Reopen the [#759 control](#bounded-solvent-relaxation)
    with BindingMT and check that the solute is fixed and the wet particle
-   map, box and provenance survive. The provider-side check has passed.
-   Independent consumer replay is pending. Before using historical charge
-   assignments as inputs, compare individual charges and units against their
-   original sources under [#764](https://git.uibcdf.org/MolI/molsysmt/issues/764).
+   map, box and provenance survive. The provider-side check has passed
+   and the public call and commit are recorded in #759 for BindingMT.
+   Independent consumer replay is pending. The [first historical charge audit](#auditing-historical-charge-assignments)
+   identifies the source-level regression and verifies a mapped receptor.
+   Use that evidence to prioritize the unresolved datasets under
+   [#764](https://git.uibcdf.org/MolI/molsysmt/issues/764).
 3. **Getters and conversions.** Use the [form inventory](#getter-and-attribute-review-by-form)
    to choose the next native-route comparisons. Check atom identity, chemical
-   state, units and missing fields at the destination. Track the [loop and
-   suite consumer handoffs](#work-to-resume) separately.
+   state, units and missing fields at the destination. The
+   [adapter regression](#checking-the-adapter-contracts) provides a local
+   baseline. Track the [loop and suite consumer handoffs](#work-to-resume)
+   separately.
 
 ### Checking the working revision
 
@@ -290,6 +294,80 @@ pytest-receptor. It included the OpenMM energy and partition contracts,
 platform selection, Recorda and public doctests. All 36 warnings
 concerned unused working assignments. The optional Interchange controls
 remain outside this run.
+
+### Auditing historical charge assignments
+
+The [read-only replay](../devtools/scripts/replay_historical_charge_audit_20261220.py)
+and [receipt](../devtools/data/historical_charge_audit_764_20261220.json)
+cover the first pass on [#764](https://git.uibcdf.org/MolI/molsysmt/issues/764).
+The constructor and direct property test pass a quantity representing
++1 and −1 elementary charge expressed in coulombs. The exact
+`MolecularMechanics` modules at the 0.20.0, 0.21.0, 0.22.4, 0.23.0
+and 0.24.0 tags lose the unit and retain magnitudes near ±1.60218 × 10⁻¹⁹.
+Both totals still sum to zero. The property and constructor keep the
+quantity at 0.19.0 and at the parent of `8eb1ec4ce`. Both lose it
+at the `atoms_ff` refactor in `8eb1ec4ce`. Both store correctly normalized
+values again at `32407d967`. These tagged-source checks used one
+current dependency environment. Installed historical packages and
+other charge write paths are outside this comparison.
+
+The archived BindingMT 2PK4 mapped T1 control contains two working
+assignments. The replay verifies the three retained H5MSM and PDBQT
+artifacts against the owner's manifest. It removes the stored charges
+from a detached copy of the full-H graph and computes Gasteiger charges
+with RDKit. All 1,218 values match exactly. The calculation uses the
+archived graph and state 0. The graph digest also matches through the
+public assignment operation. RDKit 2026.09.2 reproduced the archived
+RDKit 2025.09.6 values. The graph projection reopens in Recorda.
+
+The reduced H5MSM binds its 799 atoms to the same source. Recomputing the
+transfer of 419 nonpolar hydrogen charges to their mapped carbon parents
+reproduces every stored charge exactly. The PDBQT values and atom positions
+match on that axis to the format's rounding tolerances. The maximum
+charge difference is 0.000498148 e. Both H5MSM files have zero saved
+parameter sets. The audit qualifies those two working assignments and
+their archived export.
+
+Run the command from the repository root with RDKit and Recorda available
+and the [BindingMT inputs](shared_development_data.md#inputs-owned-by-other-components)
+mounted at the shared site root. Use `--versions-only` for the source
+checks alone.
+
+```bash
+python -B -m devtools.scripts.replay_historical_charge_audit_20261220
+```
+
+The 24 archived redocking complex carriers inspected in BindingMT have
+working charge vectors without embedded assignment reports. Their source
+charges and atom maps still need to be established from owner receipts.
+Treat those checks as unresolved. Saved alternatives need separate
+coverage wherever they exist. Preserve original files and use the
+original assignment units and atom correspondence for each comparison.
+
+The same checkout passed 109 tests with pytest-receptor for fixed-solute
+minimization, periodic verification, charge normalization and saved
+bindings. The 59 warnings came from the AMBER reader's OBC2 diagnostic.
+The [#759 provider control](#bounded-solvent-relaxation) remains distinct
+from the BindingMT reception and from this audit.
+
+### Checking the adapter contracts
+
+At `98b630ca5` the selected OpenMM particle transfer, ParmEd import and
+export, OpenFF Toolkit molecule and topology, and RDKit bridge tests
+passed 245 distinct cases through pytest-receptor on Linux/Python 3.14.10.
+The initial selection passed 226 tests and skipped 19 for lack of
+`tleap` on PATH. Those 19 passed in a separate run with the local
+AmberClassic executable at checkout `656e5c6f`. The runs used OpenMM
+8.6.1, ParmEd 4.3.1 and OpenFF Toolkit 0.19.1. OpenFF Interchange was
+absent. The six warnings in the initial selection and one in the
+LEaP retry reported unused working assignments.
+
+This is a local regression baseline for [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762).
+It checks selected conversions and numerical controls, including an
+independent peptide oracle. BindingMT and Praxis still own independent
+receiving for their supported workflows. Use their original source,
+map and state when deciding whether a direct route can be replaced by
+a native route.
 
 ## Resume on 19 December 2026
 
