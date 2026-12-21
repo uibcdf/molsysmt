@@ -283,6 +283,109 @@ def test_prepare_tpr_checks_structure_and_executable_before_publishing(
     assert not target.exists()
 
 
+def test_evaluate_tpr_reruns_ordered_trajectory_in_one_process(
+    snapshot, tmp_path, gmx, monkeypatch
+):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path / "journal"))
+    source, parameters, mdp, xyz, _, box = snapshot
+    mdp.write_text(mdp.read_text().replace("nstfout = 1", "nstfout = 5"))
+    target = tmp_path / "batch.tpr"
+    provider = msm.third_party.gromacs
+    prepared = provider.prepare_tpr(
+        source, target, mdp, parameters, structure_index=1, executable=gmx
+    )
+    atom_map = prepared["atom_map"]
+    assert not np.array_equal(
+        atom_map["source_to_output_atom_indices"], np.arange(source.topology.n_atoms)
+    )
+    positions = np.repeat(xyz[1:2], 3, axis=0)
+    positions[:, 0, 0] += [0.0, 0.02, -0.04]
+    boxes = np.stack([box, box * 1.1, box * 1.2])
+    trajectory = Structures(
+        coordinates=puw.quantity(positions, "nm"),
+        box=puw.quantity(boxes, "nm"),
+        time=puw.quantity([20.0, 10.0, 20.0], "ps"),
+    )
+    path = tmp_path / "series.trr"
+    msm.convert(trajectory, to_form=path)
+    with puw.context(standard_units=["pm", "fs", "e", "kilocalorie/mole"]):
+        result, view = provider.evaluate_tpr(
+            target,
+            trajectory=path,
+            structure_indices=[2, 0, 2],
+            atom_map=atom_map,
+            executable=gmx,
+            return_recorda=True,
+        )
+        assert puw.has_unit(result["potential_energy"], "kcal/mol")
+    report = result["report"]
+    assert [command[0] for command in report["commands"]].count("mdrun") == 1
+    assert report["source_structure_indices"] == [2, 0, 2]
+    np.testing.assert_allclose(
+        report["source_time_ps"], [20.0, 20.0, 20.0], rtol=0, atol=1e-12
+    )
+    np.testing.assert_allclose(
+        report["source_boxes_nm"], boxes[[2, 0, 2]], rtol=0, atol=1e-12
+    )
+    assert (
+        report["source_atom_map_sha256"]
+        == prepared["report"]["topology_export"]["atom_map_sha256"]
+    )
+    record = recorda.inspect_operation(view.journal_path, view.operation_id)
+    assert record.operations[0]["outputs"]["gromacs_rerun_axes"] == {
+        "source_structure_indices": [2, 0, 2],
+        "source_to_tpr_particle_indices": atom_map[
+            "source_to_output_atom_indices"
+        ].tolist(),
+    }
+    # Read independently in TPR order, then map the force components back.
+    engine_order = trajectory.extract(
+        atom_indices=atom_map["output_to_source_atom_indices"]
+    )
+    singles = [
+        provider.evaluate_tpr(
+            target,
+            trajectory=engine_order,
+            structure_indices=[row],
+            atom_map=None,
+            executable=gmx,
+        )
+        for row in (2, 0, 2)
+    ]
+    energies = puw.get_value(result["potential_energy"], to_unit="kJ/mol")
+    assert abs(energies[0] - energies[1]) > 0.1
+    np.testing.assert_allclose(
+        energies,
+        [
+            puw.get_value(item["potential_energy"], to_unit="kJ/mol")[0]
+            for item in singles
+        ],
+        rtol=0,
+        atol=1e-8,
+    )
+    forces = puw.get_value(result["forces"], to_unit="kJ/mol/nm")
+    expected = np.stack(
+        [puw.get_value(item["forces"], to_unit="kJ/mol/nm")[0] for item in singles]
+    )
+    np.testing.assert_allclose(
+        forces,
+        expected[:, atom_map["source_to_output_atom_indices"]],
+        rtol=2e-15,
+        atol=1e-8,
+    )
+    with pytest.raises(msm.ArgumentError, match="at least one structure"):
+        provider.evaluate_tpr(
+            target, trajectory=path, structure_indices=[], executable=gmx
+        )
+    with pytest.raises(ValueError, match="requires a box"):
+        provider.evaluate_tpr(
+            target,
+            trajectory=Structures(coordinates=trajectory.coordinates),
+            executable=gmx,
+        )
+
+
 def test_public_tpr_matches_the_pentalanine_reference(tmp_path, gmx, monkeypatch):
     mm = pytest.importorskip("openmm")
     app = pytest.importorskip("openmm.app")

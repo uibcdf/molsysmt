@@ -258,8 +258,8 @@ def test_recorded_trajectory_read_distinguishes_source_runs_from_output_rows(
         "structure_indices": [4, 0, 1, 4],
     }
     assert leg["trajectory_read"] == {
-        "engine": "mdtraj",
-        "engine_version": md.__version__,
+        "engine": "molsysmt.rust" if suffix == "xtc" else "mdtraj",
+        "engine_version": msm.__version__ if suffix == "xtc" else md.__version__,
         "format": suffix,
         "source_intervals": 2,
         "distinct_structures": 3,

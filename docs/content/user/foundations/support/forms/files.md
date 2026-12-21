@@ -190,7 +190,9 @@ TPR from a parameterized native system, use
 `msm.third_party.gromacs.prepare_tpr()` with an explicit MDP. For a supported
 compiled potential, `msm.third_party.gromacs.import_tpr_parameters()` attaches
 the particle table to a native `MolSys`. Keep the compiled file and its
-returned particle map. See {ref}`Tutorial_Form_file_tpr`.
+returned particle map. With `msm.third_party.gromacs.evaluate_tpr()`, you can
+reuse that TPR for a selected series of trajectory coordinates and return
+forces in the source atom order. See {ref}`Tutorial_Form_file_tpr`.
 
 A deposited polymer sequence can include positions without coordinates. PDB
 SEQRES declares the monomer order. PDBx can also declare chain-specific PDB

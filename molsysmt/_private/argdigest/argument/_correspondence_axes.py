@@ -26,6 +26,7 @@ CALLERS = {
     "molsysmt.topology.get_atom_name_correspondence.get_atom_name_correspondence",
     "molsysmt.structure.get_symmetry_corrected_rmsd.get_symmetry_corrected_rmsd",
     "molsysmt.molecular_mechanics.get_forces.get_forces",
+    "molsysmt.third_party.gromacs.evaluate_tpr.evaluate_tpr",
 }
 
 

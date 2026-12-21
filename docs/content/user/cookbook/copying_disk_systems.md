@@ -194,6 +194,22 @@ The compiled TPR remains the input to the GROMACS calculation. With an active
 GROMACS installation, use `engine="GROMACS"` in the energy and force queries
 to check its initial geometry.
 
+If a trajectory uses the native system's original atom order, pass the
+preparation map when evaluating the compiled run input.
+
+```python
+checks = msm.third_party.gromacs.evaluate_tpr(
+    "run.tpr",
+    trajectory="source_order.trr",
+    structure_indices=[2, 0, 2],
+    atom_map=result["atom_map"],
+)
+```
+
+Compare energies and forces in that same structure order. The report retains
+the source boxes and times separately from the temporary engine observation
+indices and times. See {ref}`Tutorial_Form_file_tpr`.
+
 ## Extracting stored coordinates safely
 
 Supported file extraction adapters also keep whole-file copies independent.

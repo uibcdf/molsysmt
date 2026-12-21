@@ -100,3 +100,29 @@ calculation in requested order and preserves repetitions. For force
 readback, use a TPR compiled with positive `nstfout`. To request an explicit
 CLI executable or retrieve energy and forces in one run, use
 `msm.third_party.gromacs.evaluate_tpr("run.tpr", executable="gmx_d")`.
+
+### Evaluating a trajectory with the compiled model
+
+Pass a trajectory and zero-based structure indices to get one energy and one
+force array for each requested structure. One GROMACS CPU process evaluates
+the entire selection in the requested order. This example returns structure 2,
+structure 0, and another observation of structure 2.
+
+```python
+result = msm.third_party.gromacs.evaluate_tpr(
+    "run.tpr",
+    trajectory="production.trr",
+    structure_indices=[2, 0, 2],
+    executable="gmx_d",
+)
+energies = result["potential_energy"]
+forces = result["forces"]
+```
+
+The trajectory must contain all TPR particles. Use the compiled particle order
+or pass the `atom_map` from `prepare_tpr()` to use the original atom order.
+Forces follow the trajectory atom order. Each structure of a periodic system
+needs a valid box. The report includes source indices, times and boxes when
+available. GROMACS uses temporary observation times to match energy and force
+records. This is a single-point evaluation with the same Hamiltonian at every
+structure. Use a batch that fits `msm.configure.max_ram_usage`.

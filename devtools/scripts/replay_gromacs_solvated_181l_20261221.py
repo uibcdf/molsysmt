@@ -20,7 +20,7 @@ def _digest(path):
         return file_digest(stream, "sha256").hexdigest()
 
 
-def _input_paths(root):
+def _input_paths(root, code="181L"):
     receipt = root / _RECEIPT
     manifest = receipt / "SHA256SUMS"
     assert _digest(manifest) == _MANIFEST
@@ -31,16 +31,16 @@ def _input_paths(root):
         )
     )
     inputs = [
-        "hydrogen/full/181L/hydrogens.h5msm",
-        "parents/181L/preparation.json",
-        "parents/181L/complex.prmtop",
+        f"hydrogen/full/{code}/hydrogens.h5msm",
+        f"parents/{code}/preparation.json",
+        f"parents/{code}/complex.prmtop",
     ]
     for name in inputs:
         assert _digest(receipt / name) == hashes[name]
     return [receipt / name for name in inputs]
 
 
-def _particle_table(system, topology):
+def _particle_table(system, topology, expected_system_sha256=_SYSTEM):
     """Read the portable terms without changing the supplied PME System."""
     import openmm as mm
     import parmed
@@ -48,7 +48,7 @@ def _particle_table(system, topology):
     from molsysmt.third_party.openmm._particle_transfer import read_table
 
     xml = mm.XmlSerializer.serialize(system)
-    assert sha256(xml.encode()).hexdigest() == _SYSTEM
+    assert sha256(xml.encode()).hexdigest() == expected_system_sha256
     detached = mm.XmlSerializer.deserialize(xml)
     (nonbonded,) = (
         force for force in detached.getForces() if isinstance(force, mm.NonbondedForce)

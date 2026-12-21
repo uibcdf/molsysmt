@@ -201,6 +201,14 @@ fingerprints, submitted geometry, effective CPU route and output quantities.
 Force selection and repeated structure indices also use the generic force
 axis record.
 
+For a supplied GROMACS trajectory, `gromacs_rerun_axes` records the ordered
+structure positions and the source-to-TPR atom permutation under the same
+axis-size policy. `gromacs_rerun_source` records the structure-index and source
+time digests and whether the caller supplied a map. `gromacs_rerun` binds the
+per-structure boxes, submitted coordinates, energies and forces by digest.
+Temporary observation identifiers can differ from the physical times. The
+returned report keeps the source times and boxes.
+
 For a Universe, `mdanalysis_structures` records the series read together,
 unavailable series and the restored frame. These facts describe the read.
 Check the final destination separately. For example, MDTraj Trajectory

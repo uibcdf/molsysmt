@@ -3600,6 +3600,14 @@ python -B -m devtools.scripts.replay_gromacs_solvated_181l_20261221 \
     --gmx "$(command -v gmx_d)" --workdir "$run/181L"
 ```
 
+The follow-up replay used a clean checkout of Forgejo `main` at
+`f1c1b4c20f18d858922d87234830a5119007f897`. The native module was imported
+from that checkout and matched the existing build
+(`5141e6d6b88df2648605261147ab5f52701000b26ecf4b91fa6ca2d8528279b4`).
+The parameter table digest stayed identical. Both compiled inputs returned
+15,526,573.068890847 kJ/mol and matched force components within
+1.46 × 10⁻¹¹ kJ/(mol·nm).
+
 In the MDAnalysis 2.11 fixture set, the four `2lyz_gmx_2024`,
 `2lyz_gmx_2024_4`, `2lyz_gmx_2025_0` and `2lyz_gmx_2026_0` TPRs
 matched all 2,263 coordinate and velocity rows, atom names and 2,186
@@ -3615,6 +3623,78 @@ A separate process blocked MDTraj and MDAnalysis for native read, write,
 reopen and iteration. MDAnalysis independently checked the headers of four
 TPRs from GROMACS 4.5.5, 2021 double precision and 2026 development fixtures.
 These checks used an isolated compiled extension from the working source.
+
+#### Evaluating ordered GROMACS trajectory selections
+
+`third_party.gromacs.evaluate_tpr()` accepts a trajectory and a structure
+selection. It evaluates the selected coordinates with one CPU
+`gmx mdrun -rerun` process. A complete preparation map sends atoms to TPR
+particle order and brings Cartesian forces back to source order. The
+original geometry call keeps its scalar energy and two-dimensional forces.
+Trajectory results carry an explicit structure axis. The runner uses
+unique temporary observations aligned with the compiled force-output
+interval. It verifies the count, time and order of both output streams,
+the steps of the force records and the returned periodic boxes. Source
+indices, times, boxes and coordinate digests remain available for audit.
+The selected series and force output are resident and the batch is checked
+against the numerical memory budget before reading the coordinates.
+
+The [187L replay](../devtools/scripts/replay_gromacs_trajectory_187l_20261221.py)
+uses the pinned BindingMT manifest and verifies the solvated OpenMM System
+before preparing a GROMACS TPR with 38,280 particles. It compares three
+controlled geometries and boxes in input order, then requests `[2, 0, 2]`.
+The independent single-structure calls use a TRR in compiled particle order.
+The replay checks that both occurrences of structure 2 return identical
+forces in source order and that the same comparison holds for the
+structure omitted by that selection.
+
+```bash
+run=$(mktemp -d)
+trap 'rm -r -- "$run"' EXIT
+export OMP_NUM_THREADS=1 OPENMM_CPU_THREADS=1 OPENBLAS_NUM_THREADS=1
+python -B -m devtools.scripts.replay_gromacs_trajectory_187l_20261221 \
+    --bindingmt-data /fast_data_2/MolI/bindingmt/local_data \
+    --gmx "$(command -v gmx_d)" --workdir "$run/187L"
+```
+
+The timing phases distinguish the `mdrun` subprocess, which includes
+GROMACS I/O, from selected-coordinate projection and file staging and
+readback. One Linux/Python 3.14 run with GROMACS 2026.3 double precision
+gave identical energies and a maximum force component difference of
+2.91 × 10⁻¹¹ kJ/(mol·nm). Each timed route decoded the same requested
+observations from a full-precision TRR of 2,756,652 bytes. The count for
+each single-structure column sums all three independent calls.
+
+| Measured work | One batch (s) | Three separate calls (s) |
+| --- | ---: | ---: |
+| End-to-end evaluation | 2.034 | 3.988 |
+| `gmx mdrun`, including engine I/O | 1.363 | 2.688 |
+| Coordinate projection and preparation | 0.161 | 0.331 |
+| TPR and TRR staging and output parsing | 0.321 | 0.478 |
+| GROMACS version, TPR settings and energy commands | 0.142 | 0.422 |
+
+The ordered observation receipt binds these inputs and outputs by SHA-256.
+
+| Field | Digest |
+| --- | --- |
+| Source-to-TPR atom map | `c603a716d59bcc42eaa4d24ce85bfef4a087ddf678fc0b66cd5a1f2bcc89baea` |
+| Source coordinates in nm | `9bafbb505353ede6680f0d0c05a4ab57529e6e56d277ba781e1d167219e8d7ae` |
+| Source boxes in nm | `8fb3e3d968980ff02b0beec690515d9667180ed820f8a50bd232801e2b3be6a4` |
+| Returned energy in kJ/mol | `14de76932120b1a2bffe9935e34a7c446f0601b834706381607ac11887f2267b` |
+| Returned forces in kJ/(mol·nm) | `8067a55cbe495d2e5d1ff0781e2694d3fcdbbb906d16fe9f1bba0434c429bb25` |
+
+These phases exclude the reconstruction and compilation of the solvated
+model from the timed comparison. The complete replay, which also checks
+the three distinct structures, took 37.33 s and peaked at 414,432 KiB RSS.
+The focused campaign passed 125 pytest-receptor checks. It covered repeated
+structures and mapped forces with a non-default unit policy, native TRR and
+TPR controls, the generic force query, and the Recorda receipts. The
+corresponding course notebook executed and its output passed schema validation.
+
+The measured transport phases give a reference for [native GROMACS H5MSM
+trajectory output (#766)](https://git.uibcdf.org/MolI/molsysmt/issues/766).
+An output comparison needs to isolate trajectory writing and reading at the
+same output precision on longer trajectories.
 
 #### Competitive scope for native trajectory and run-input I/O
 
