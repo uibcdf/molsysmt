@@ -87,14 +87,16 @@ def _topology():
     return "\n".join(lines)
 
 
-def _write_g96(path, xyz):
+def _write_g96(path, xyz, labels, box_length):
     lines = ["TITLE", "Deterministic CPU comparison", "END", "POSITION"]
-    for index, (name, (x, y, z)) in enumerate(zip(_NAMES * 2, xyz, strict=True)):
+    for index, ((group_id, group_name, name), (x, y, z)) in enumerate(
+        zip(labels, xyz, strict=True), 1
+    ):
         lines.append(
-            f"{index // 4 + 1:5d} {'CHK':<5s} {name:5s} {index + 1:6d}"
+            f"{group_id:5d} {group_name:<5s} {name:5s} {index:6d}"
             f"{x:15.9f}{y:15.9f}{z:15.9f}"
         )
-    lines.extend(["END", "BOX", f"{_BOX:15.9f}{_BOX:15.9f}{_BOX:15.9f}", "END", ""])
+    lines.extend(["END", "BOX", f"{box_length:15.9f}" * 3, "END", ""])
     path.write_text("\n".join(lines))
 
 
@@ -105,7 +107,17 @@ def _one_row(path, width):
     return data[0, 1:]
 
 
-def _gromacs(executable, work, xyz):
+def _gromacs(
+    executable,
+    work,
+    xyz,
+    *,
+    mdp=_MDP,
+    topology=None,
+    labels=None,
+    box_length=_BOX,
+    energy_terms=_ENERGY_TERMS,
+):
     from mdtraj.formats import TRRTrajectoryFile
 
     env = dict(
@@ -144,9 +156,11 @@ def _gromacs(executable, work, xyz):
     assert build["precision"] in ("mixed", "double") and build["mpi"] == "thread_mpi", (
         build
     )
-    (work / "control.mdp").write_text(_MDP)
-    (work / "control.top").write_text(_topology())
-    _write_g96(work / "control.g96", xyz)
+    if labels is None:
+        labels = [(group_id, "CHK", name) for group_id in (1, 2) for name in _NAMES]
+    (work / "control.mdp").write_text(mdp)
+    (work / "control.top").write_text(_topology() if topology is None else topology)
+    _write_g96(work / "control.g96", xyz, labels, box_length)
     run(
         "grompp",
         "-f",
@@ -201,7 +215,7 @@ def _gromacs(executable, work, xyz):
         "energy.xvg",
         "-xvg",
         "xmgrace",
-        stdin="\n".join((*_ENERGY_TERMS, "0", "")),
+        stdin="\n".join((*energy_terms, "0", "")),
     )
     energy = work / "energy.xvg"
     terms = [
@@ -210,8 +224,8 @@ def _gromacs(executable, work, xyz):
             r'^@\s+s(\d+)\s+legend\s+"([^"]+)"', energy.read_text(), re.M
         )
     ]
-    assert set(terms) == set(_ENERGY_TERMS), terms
-    energies = dict(zip(terms, _one_row(energy, len(_ENERGY_TERMS)), strict=True))
+    assert set(terms) == set(energy_terms), terms
+    energies = dict(zip(terms, _one_row(energy, len(energy_terms)), strict=True))
     np.testing.assert_allclose(
         sum(value for term, value in energies.items() if term != "Potential"),
         energies["Potential"],
@@ -221,7 +235,7 @@ def _gromacs(executable, work, xyz):
     with TRRTrajectoryFile(str(work / "run.trr")) as trajectory:
         positions, _, _, box, _ = trajectory.read()
     np.testing.assert_array_equal(positions, xyz[None])
-    np.testing.assert_array_equal(box, (_BOX * np.eye(3))[None])
+    np.testing.assert_array_equal(box, (box_length * np.eye(3))[None])
     return dict(
         **build,
         commands=commands,

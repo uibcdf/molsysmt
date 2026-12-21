@@ -33,9 +33,10 @@ extends that check on the same implementation.
    in the explicit `NoCutoff` domain. The [overlap replay](#grouping-particles-in-overlapping-selections)
    checks shared membership, a bounded fallback and the effective strategy
    in Recorda. The [GROMACS CPU controls](#evaluating-gromacs-as-a-second-engine)
-   compare the first matched potential in mixed and double precision.
-   The next comparison exercises the periodic-image and cutoff conventions.
-   Keep periodic and live-model evaluation with the provider.
+   compare the first matched potential in mixed and double precision and
+   verify periodic images and an unshifted cutoff in double precision. The
+   next comparison is periodic PME. Keep periodic and live-model evaluation
+   with the provider.
 2. **Consumer replay and data integrity.** Reopen the [#759 control](#bounded-solvent-relaxation)
    with BindingMT and check that the solute is fixed and the wet particle
    map, box and provenance survive. The provider-side check has passed
@@ -3186,14 +3187,48 @@ requires no change to `MolI_dev@3.14`. Review an optional GROMACS package
 in the shared development recipe once a maintained workflow or test
 requires it.
 
-Next compare one explicit periodic CPU model in double precision.
-Use a pair that crosses a box face and a pair beyond the cutoff.
-Check periodic images and the separate Coulomb and Lennard-Jones
-contributions with
-[`mdrun -rerun`](https://manual.gromacs.org/current/onlinehelp/gmx-mdrun.html).
-Align the Hamiltonian, units, exclusions, 1–4 scaling and cutoff
-modifiers before testing PME. Keep input preparation and process
-control with the provider. Evaluate the separately built
+**Periodic cutoff CPU control on 20 December.** The same double-precision
+GROMACS build and OpenMM 8.6.1 Reference agreed on a six-particle model
+in a 4 nm cubic box. A pair separated by 3.4375 nm interacts across the
+box face at its minimum-image distance of 0.5625 nm. A second pair at
+1.125 nm lies inside the 1.2 nm neighbor list and outside the 1 nm
+interaction cutoff. Both of its forces are zero. A third pair at
+0.625 nm interacts without crossing the box. TRR readback recovered
+the box and coordinates exactly.
+
+The [periodic replay](../devtools/scripts/replay_gromacs_periodic_cutoff_20261220.py)
+compares each term separately and both terms together using
+[`mdrun -rerun`](https://manual.gromacs.org/2026.3/onlinehelp/gmx-mdrun.html).
+Both engines use bare Coulomb and Lorentz–Berthelot Lennard-Jones
+with identical cutoffs, no shifts, no switching, no long-range correction
+and no bonded terms or exclusions. The Reference comparison uses
+`CustomNonbondedForce` for the unshifted Coulomb term and
+`NonbondedForce` with zero charges for Lennard-Jones. A separate
+minimum-image pair calculation agrees with both OpenMM terms within
+10⁻¹² in the reported units. See the [GROMACS cutoff settings](https://manual.gromacs.org/2026.3/user-guide/mdp-options.html)
+and the [OpenMM nonbonded force convention](https://docs.openmm.org/latest/userguide/theory/02_standard_forces.html#nonbondedforce).
+
+| Term | Absolute energy difference (kJ/mol) | Largest Cartesian force difference (kJ/(mol·nm)) |
+| --- | ---: | ---: |
+| Coulomb | 7.97 × 10⁻⁸ | 1.65 × 10⁻¹⁰ |
+| Lennard-Jones | 4.88 × 10⁻⁷ | 3.59 × 10⁻¹⁴ |
+| Total | 4.08 × 10⁻⁷ | 1.65 × 10⁻¹⁰ |
+
+The [periodic receipt](../devtools/data/gromacs_periodic_cutoff_cpu_20261220.json)
+preserves the inputs by digest, force vectors and numerical tolerances.
+The original nonperiodic replay reproduced its archived inputs, energies
+and forces after the runner was shared between the two controls.
+
+```bash
+python -B -m devtools.scripts.replay_gromacs_periodic_cutoff_20261220 \
+    --gmx "$(command -v gmx_d)"
+```
+
+Next compare CPU PME on a small neutral periodic system. Record effective
+mesh, interpolation order and electrostatic splitting, then compare forces
+and total energies after reconciling the real-space, reciprocal and
+self-energy conventions. Treat reaction field as a separate reference case.
+Keep input preparation and process control with the provider. Evaluate the separately built
 [Python bindings](https://manual.gromacs.org/current/gmxapi/userguide/install.html)
 only if the workflow needs them. Leave the general API unchanged
 until these controls and the loss inventory justify an adapter.

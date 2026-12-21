@@ -1,0 +1,388 @@
+{
+  "date": "2026-12-20",
+  "issue": "MolI/molsysmt#762",
+  "molsysmt_source_base": "cf27e8844a69115b3f73287664f1400f1a2c2576",
+  "site": "Ixtlilton",
+  "source_sha256": {
+    "devtools/scripts/replay_gromacs_periodic_cutoff_20261220.py": "8b886add53bed00a8a290c86868b614185efc3762459be0f773343334e6679e5",
+    "devtools/scripts/replay_gromacs_cpu_reference_20261220.py": "83e95a5c148277f5709dc7327022a012c041b77bb7f8d1fa9ae2bdcdffd78767"
+  },
+  "provider_receipt": "gromacs_double_precision_cpu_20261220.json",
+  "provider_receipt_sha256": "be27cbdab08278dc92930f09a2abc34e0ba4aedc0e41e58cb368305bbda59591",
+  "gromacs_executable_sha256": "fb4f63c8c8e323c0383d06550d21ba608e05e323e939061c2cbd61614a9a0a37",
+  "hamiltonian": {
+    "coulomb": "unshifted bare Coulomb",
+    "lennard_jones": "Lorentz-Berthelot, unshifted",
+    "neighbor_list_nm": 1.2,
+    "switching": false,
+    "dispersion_correction": false,
+    "bonded_terms": false,
+    "pair_exclusions": false
+  },
+  "periodic_reference": {
+    "platform": "Linux x86_64",
+    "python": "3.14.10",
+    "openmm_version": "8.6.1",
+    "openmm_platform": "Reference",
+    "gromacs": {
+      "version": "2026.3-conda_forge",
+      "precision": "double",
+      "mpi": "thread_mpi",
+      "simd": "AVX2_256",
+      "build_gpu_support": "disabled"
+    },
+    "gromacs_commands": [
+      [
+        "--version"
+      ],
+      [
+        "grompp",
+        "-f",
+        "control.mdp",
+        "-c",
+        "control.g96",
+        "-p",
+        "control.top",
+        "-o",
+        "control.tpr"
+      ],
+      [
+        "mdrun",
+        "-s",
+        "control.tpr",
+        "-rerun",
+        "control.g96",
+        "-deffnm",
+        "run",
+        "-ntmpi",
+        "1",
+        "-ntomp",
+        "1",
+        "-nb",
+        "cpu",
+        "-bonded",
+        "cpu",
+        "-update",
+        "cpu"
+      ],
+      [
+        "traj",
+        "-s",
+        "control.tpr",
+        "-f",
+        "run.trr",
+        "-of",
+        "forces.xvg",
+        "-fp",
+        "-xvg",
+        "none",
+        "-nopbc"
+      ],
+      [
+        "energy",
+        "-f",
+        "run.edr",
+        "-o",
+        "energy.xvg",
+        "-xvg",
+        "xmgrace"
+      ]
+    ],
+    "cpu_threads": 1,
+    "box_length_nm": 4.0,
+    "cutoff_nm": 1.0,
+    "xyz_nm": [
+      [
+        0.25,
+        0.75,
+        1.0
+      ],
+      [
+        3.6875,
+        0.75,
+        1.0
+      ],
+      [
+        1.0,
+        2.5,
+        1.0
+      ],
+      [
+        2.125,
+        2.5,
+        1.0
+      ],
+      [
+        1.0,
+        0.75,
+        2.75
+      ],
+      [
+        1.625,
+        0.75,
+        2.75
+      ]
+    ],
+    "input_sha256_by_variant": {
+      "both": {
+        "control.mdp": "74cd9893007fff74c7facd2c6e029127a6a9df0120b03a7f3f88bd3aee62c1d9",
+        "control.top": "12cc87fa992e361f0dfa90aff0729dca29115e8d0017ae962918a25f57bbbc09",
+        "control.g96": "8b34f8a5f42640344181252b9433ee67e33cdbc816416fd690b83b19ac651316"
+      },
+      "coulomb": {
+        "control.mdp": "74cd9893007fff74c7facd2c6e029127a6a9df0120b03a7f3f88bd3aee62c1d9",
+        "control.top": "3e1b37700b2c5dd48c848c9b6f62653fbba28ac60521e6e9e7ce37809f88a969",
+        "control.g96": "8b34f8a5f42640344181252b9433ee67e33cdbc816416fd690b83b19ac651316"
+      },
+      "lennard_jones": {
+        "control.mdp": "74cd9893007fff74c7facd2c6e029127a6a9df0120b03a7f3f88bd3aee62c1d9",
+        "control.top": "1fdb532b7d6a60e0371348b0a13c9e779940cbff9144c95a1e8d397c2ac469b6",
+        "control.g96": "8b34f8a5f42640344181252b9433ee67e33cdbc816416fd690b83b19ac651316"
+      }
+    },
+    "pair_columns": [
+      "atom_index_1",
+      "atom_index_2",
+      "direct_distance_nm",
+      "minimum_image_distance_nm"
+    ],
+    "pairs_within_cutoff": [
+      [
+        0,
+        1,
+        3.4375,
+        0.5625
+      ],
+      [
+        4,
+        5,
+        0.625,
+        0.625
+      ]
+    ],
+    "outside_cutoff_zero_force_pair": [
+      2,
+      3,
+      1.125
+    ],
+    "tolerances": {
+      "energy_kj_mol": 2e-06,
+      "force_component_kj_mol_nm": 2e-05
+    },
+    "comparisons": {
+      "coulomb": {
+        "gromacs_energy_kj_mol": -29.654384,
+        "reference_energy_kj_mol": -29.654384079745014,
+        "abs_energy_error_kj_mol": 7.974501414764745e-08,
+        "max_abs_force_component_error_kj_mol_nm": 1.645545921746816e-10,
+        "gromacs_forces_kj_mol_nm": [
+          [
+            -37.9386423007586,
+            0.0,
+            0.0
+          ],
+          [
+            37.9386423007586,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            13.3022364567037,
+            0.0,
+            0.0
+          ],
+          [
+            -13.3022364567037,
+            0.0,
+            0.0
+          ]
+        ],
+        "reference_forces_kj_mol_nm": [
+          [
+            -37.938642300923156,
+            0.0,
+            0.0
+          ],
+          [
+            37.938642300923156,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            13.302236456761182,
+            0.0,
+            0.0
+          ],
+          [
+            -13.302236456761182,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "lennard_jones": {
+        "gromacs_energy_kj_mol": -0.130607,
+        "reference_energy_kj_mol": -0.1306065124881773,
+        "abs_energy_error_kj_mol": 4.87511822688802e-07,
+        "max_abs_force_component_error_kj_mol_nm": 3.5860203695392556e-14,
+        "gromacs_forces_kj_mol_nm": [
+          [
+            -0.909132168521484,
+            0.0,
+            0.0
+          ],
+          [
+            0.909132168521484,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.387877697683638,
+            0.0,
+            0.0
+          ],
+          [
+            -0.387877697683638,
+            0.0,
+            0.0
+          ]
+        ],
+        "reference_forces_kj_mol_nm": [
+          [
+            -0.9091321685215199,
+            0.0,
+            0.0
+          ],
+          [
+            0.9091321685215199,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.3878776976836393,
+            0.0,
+            0.0
+          ],
+          [
+            -0.3878776976836393,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "total": {
+        "gromacs_energy_kj_mol": -29.784991,
+        "reference_energy_kj_mol": -29.784990592233193,
+        "abs_energy_error_kj_mol": 4.0776680876319915e-07,
+        "max_abs_force_component_error_kj_mol_nm": 1.645759084567544e-10,
+        "gromacs_forces_kj_mol_nm": [
+          [
+            -38.8477744692801,
+            0.0,
+            0.0
+          ],
+          [
+            38.8477744692801,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            13.6901141543873,
+            0.0,
+            0.0
+          ],
+          [
+            -13.6901141543873,
+            0.0,
+            0.0
+          ]
+        ],
+        "reference_forces_kj_mol_nm": [
+          [
+            -38.84777446944467,
+            0.0,
+            0.0
+          ],
+          [
+            38.84777446944467,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            13.69011415444482,
+            0.0,
+            0.0
+          ],
+          [
+            -13.69011415444482,
+            0.0,
+            0.0
+          ]
+        ]
+      }
+    },
+    "exact_trr_position_and_box_readback": true,
+    "openmm_matches_pairwise_analytical_oracle_within_1e-12": true
+  },
+  "nonperiodic_replay_matches_archived_input_digests_energies_and_forces": true
+}
