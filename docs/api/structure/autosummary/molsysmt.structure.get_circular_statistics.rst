@@ -1,5 +1,5 @@
 molsysmt.structure.get\_circular\_statistics
-===========================================
+============================================
 
 .. currentmodule:: molsysmt.structure
 
