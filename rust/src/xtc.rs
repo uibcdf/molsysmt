@@ -556,16 +556,22 @@ pub fn encode(
             .map_err(io::Error::other)?;
         let mut minima = [i32::MAX; 3];
         let mut maxima = [i32::MIN; 3];
+        let lower = f64::from(i32::MIN) - 0.5;
+        let upper = f64::from(i32::MAX) + 0.5;
         for position in positions {
             let mut integer = [0; 3];
             for axis in 0..3 {
-                let scaled = (position[axis] * f64::from(precision)).round();
-                if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&scaled) {
+                let scaled = position[axis] * f64::from(precision);
+                if !(lower < scaled && scaled < upper) {
                     return Err(invalid(
                         "XTC coordinate is out of range at the requested precision.",
                     ));
                 }
-                integer[axis] = scaled as i32;
+                // Compare the remainder directly to preserve values just below a tie.
+                let truncated = scaled as i32;
+                let fraction = scaled - f64::from(truncated);
+                let adjustment = i32::from(fraction >= 0.5) - i32::from(fraction <= -0.5);
+                integer[axis] = truncated + adjustment;
                 minima[axis] = minima[axis].min(integer[axis]);
                 maxima[axis] = maxima[axis].max(integer[axis]);
             }
@@ -679,6 +685,38 @@ mod tests {
             for (decoded, input) in decoded.iter().flatten().zip(selected.iter().flatten()) {
                 assert!((f64::from(*decoded) - input).abs() <= 1e-7);
             }
+        }
+    }
+
+    #[test]
+    fn compressed_coordinates_round_half_away_from_zero_within_i32_bounds() {
+        let low = f64::from(i32::MIN) - 0.5;
+        let high = f64::from(i32::MAX) + 0.5;
+        let half = 0.5_f64;
+        for value in [
+            half.next_down(),
+            half,
+            half.next_up(),
+            -half.next_down(),
+            -half,
+            -half.next_up(),
+            low.next_up(),
+            high.next_down(),
+        ] {
+            let mut file = Vec::new();
+            encode(&mut file, &[[value; 3]; 10], 0, 0.0, &[0.0; 9], 1.0).unwrap();
+            let (coding, _) = read_header(&mut Cursor::new(file))
+                .unwrap()
+                .compressed
+                .unwrap();
+            assert_eq!(coding.minima, [value.round() as i32; 3]);
+        }
+
+        for value in [low, high, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let mut file = Vec::new();
+            let error = encode(&mut file, &[[value; 3]; 10], 0, 0.0, &[0.0; 9], 1.0).unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+            assert!(file.is_empty());
         }
     }
 

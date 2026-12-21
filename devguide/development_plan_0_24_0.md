@@ -7,6 +7,44 @@ and measurements after saving and reopening it. The second aim is to extend
 what can be measured or modelled with a known accuracy and resource cost.
 The Studio add-on and the coordinated 1.0 review are deferred.
 
+## Preflight for the next source tag
+
+The 21 December 2026 preflight started from Forgejo `0c37de757`, 297
+commits after the published `0.24.0` tag. Consider `0.25.0` for the
+changes to native GROMACS I/O, parameterized molecular mechanics and
+H5MSM persistence. The version and publication scope are pending the
+maintainer's decision. The [previous source-tag exception](#source-tag-validation-decision-on-3-december)
+applied to `0.24.0`. Use the [release gate](release_gate.md) or document
+a new exception for the selected tag before final qualification.
+
+- The first fast preflight found a rounding call in the compressed XTC
+  writer. The corrected Rust quantizer compares the fraction directly
+  and preserves rounding half away from zero. All four Rust XTC tests
+  passed, including both signed limits and adjacent representable values.
+  Public exports of rhodopsin, 187L and the tie control agreed byte for
+  byte before and after the change. The Linux/Python 3.14 focused run
+  passed 161 tests with pytest-receptor, including the native trajectory,
+  GROMACS and mechanical parameter checks. All 15 fast release checks
+  passed on this development preflight.
+- The Forgejo review found 101 open issues and two open PRs, the
+  [MolSysViewer startup optimization #765](https://git.uibcdf.org/MolI/molsysmt/pulls/765)
+  and the [installed Jupyter qualification draft #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696).
+  Keep both outside the proposed source cut unless the maintainer changes
+  the scope. Include the current charge-assignment controls in the
+  candidate checks and continue the historical archive audit under
+  [#764](https://git.uibcdf.org/MolI/molsysmt/issues/764).
+- The native GROMACS formats and the optional engine have separate
+  receiving controls. The complete patched GROMACS installation for
+  same-file H5MSM restart remains on
+  [#766](https://git.uibcdf.org/MolI/molsysmt/issues/766) and belongs to the
+  [integration build](https://git.uibcdf.org/MolI/gromacs-integration/src/commit/bacef9ebbbe81288de51659388b07502d883a623/qualification/ixtlilton-checkpoint-build.md).
+  Keep that installation outside the proposed MolSysMT source-tag gate.
+
+After scope approval, prepare the candidate metadata and run the applicable
+fast checks, the registered scientific evidence and the full required suite
+with pytest-receptor on the exact candidate. Record its source revision,
+Python and native build identities and retain the execution artifacts.
+
 ## Resume on 20 December 2026
 
 Start on Forgejo `MolI/molsysmt` `main` from the tested product revision
