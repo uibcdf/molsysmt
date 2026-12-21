@@ -34,9 +34,9 @@ extends that check on the same implementation.
    checks shared membership, a bounded fallback and the effective strategy
    in Recorda. The [GROMACS CPU controls](#evaluating-gromacs-as-a-second-engine)
    compare the first matched potential in mixed and double precision and
-   verify periodic images and an unshifted cutoff in double precision. The
-   next comparison is periodic PME. Keep periodic and live-model evaluation
-   with the provider.
+   verify periodic images, an unshifted cutoff and neutral PME in double
+   precision. Next test a mapped PME model with exclusions and scaled 1–4
+   pairs. Keep periodic and live-model evaluation with the provider.
 2. **Consumer replay and data integrity.** Reopen the [#759 control](#bounded-solvent-relaxation)
    with BindingMT and check that the solute is fixed and the wet particle
    map, box and provenance survive. The provider-side check has passed
@@ -3224,11 +3224,53 @@ python -B -m devtools.scripts.replay_gromacs_periodic_cutoff_20261220 \
     --gmx "$(command -v gmx_d)"
 ```
 
-Next compare CPU PME on a small neutral periodic system. Record effective
-mesh, interpolation order and electrostatic splitting, then compare forces
-and total energies after reconciling the real-space, reciprocal and
-self-energy conventions. Treat reaction field as a separate reference case.
-Keep input preparation and process control with the provider. Evaluate the separately built
+**Periodic PME CPU control on 20 December.** GROMACS 2026.3 in double
+precision and OpenMM 8.6.1 Reference evaluated the same neutral system of six
+point charges in a 4 nm box. They used fifth-order B-splines, a 1 nm real-space cutoff,
+three-dimensional Ewald electrostatics and an inverse splitting width of
+3.12341327434 nm⁻¹. The GROMACS replay reads the effective mesh and
+settings from the TPR, checks the Gaussian width against the run log and
+disables PME tuning. OpenMM reports its mesh and coefficient from the
+Reference Context. The coordinates exercise different mesh phases and
+round-trip exactly through TRR. This fixture has zero Lennard-Jones well
+depth and no bonded terms, excluded pairs or surface correction.
+
+Across 32³, 64³ and 128³, the largest difference between engines was
+3.42 × 10⁻⁷ kJ/mol in total energy and 2.86 × 10⁻⁶ kJ/(mol·nm) per
+Cartesian force component. The GROMACS `Coulomb (SR)` output includes
+the self energy of −67.7694088 kJ/mol for this fixture. OpenMM reports
+it with the reciprocal force group. Moving that term to the reciprocal
+column in the comparison reconciles both energy partitions without changing
+either total. The replay uses an unshifted real-space term. See the
+[GROMACS Ewald conventions](https://manual.gromacs.org/2026.3/reference-manual/functions/long-range-electrostatics.html#ewald-summation)
+and the [OpenMM PME description](https://docs.openmm.org/latest/userguide/theory/02_standard_forces.html#nonbondedforce).
+
+An independent reciprocal lattice sum with the same real-space cutoff
+converged between mode limits of 24 and 28 per axis. The table gives
+the larger deviation of the two engines from that reference at each mesh.
+
+| Mesh | Absolute energy deviation (kJ/mol) | Largest Cartesian force deviation (kJ/(mol·nm)) |
+| --- | ---: | ---: |
+| 32³ | 2.15 × 10⁻³ | 3.12 × 10⁻² |
+| 64³ | 6.16 × 10⁻⁵ | 7.13 × 10⁻⁴ |
+| 128³ | 9.39 × 10⁻⁷ | 3.22 × 10⁻⁵ |
+
+The first two meshes exceeded the reference tolerances of 5 × 10⁻⁵ kJ/mol
+and 5 × 10⁻⁴ kJ/(mol·nm), despite passing the engine comparison. The third
+mesh passed both tolerances. The [PME receipt](../devtools/data/gromacs_pme_cpu_20261220.json)
+keeps the effective settings, input digests, energy terms and force vectors.
+The two earlier cutoff controls reproduced their archived results with the
+current shared runner.
+
+```bash
+python -B -m devtools.scripts.replay_gromacs_pme_cpu_20261220 \
+    --gmx "$(command -v gmx_d)"
+```
+
+Next run a mapped neutral periodic model through the topology route. Compare
+the exported charges, exclusions and 1–4 exceptions before comparing PME
+energies and forces. Keep reaction field as a separate reference case and
+keep input preparation and process control with the provider. Evaluate the separately built
 [Python bindings](https://manual.gromacs.org/current/gmxapi/userguide/install.html)
 only if the workflow needs them. Leave the general API unchanged
 until these controls and the loss inventory justify an adapter.

@@ -1,0 +1,571 @@
+{
+  "date": "2026-12-20",
+  "issue": "MolI/molsysmt#762",
+  "molsysmt_source_base": "3f863bba10142afa59c1d4ba2346126e3ca7d82d",
+  "site": "Ixtlilton",
+  "platform": "Linux x86_64",
+  "python": "3.14.10",
+  "source_sha256": {
+    "devtools/scripts/replay_gromacs_pme_cpu_20261220.py": "82e9eec61522dbc1d2577231eeac0d79367bf6e3480a830034b21d1e6c3345a2",
+    "devtools/scripts/replay_gromacs_cpu_reference_20261220.py": "60c309e5e01df882ca4444f08f24d7271aa82d32b7153d8424ae4b441295125b",
+    "devtools/scripts/replay_gromacs_periodic_cutoff_20261220.py": "8b886add53bed00a8a290c86868b614185efc3762459be0f773343334e6679e5"
+  },
+  "provider_receipt": "gromacs_double_precision_cpu_20261220.json",
+  "provider_receipt_sha256": "be27cbdab08278dc92930f09a2abc34e0ba4aedc0e41e58cb368305bbda59591",
+  "gromacs_executable_sha256": "fb4f63c8c8e323c0383d06550d21ba608e05e323e939061c2cbd61614a9a0a37",
+  "earlier_replays": {
+    "nonperiodic_receipt": "gromacs_double_precision_cpu_20261220.json",
+    "periodic_cutoff_receipt": "gromacs_periodic_cutoff_cpu_20261220.json",
+    "periodic_cutoff_receipt_sha256": "901126011a4412749af9d7c1742e2ce7e12c27ee7f5dc24e0732a0c2a5f417bd",
+    "inputs_energies_and_forces_reproduced_exactly": true
+  },
+  "pme_comparison": {
+    "gromacs": {
+      "version": "2026.3-conda_forge",
+      "precision": "double",
+      "simd": "AVX2_256",
+      "commands": [
+        [
+          "--version"
+        ],
+        [
+          "grompp",
+          "-f",
+          "control.mdp",
+          "-c",
+          "control.g96",
+          "-p",
+          "control.top",
+          "-o",
+          "control.tpr"
+        ],
+        [
+          "mdrun",
+          "-s",
+          "control.tpr",
+          "-rerun",
+          "control.g96",
+          "-deffnm",
+          "run",
+          "-ntmpi",
+          "1",
+          "-ntomp",
+          "1",
+          "-nb",
+          "cpu",
+          "-bonded",
+          "cpu",
+          "-update",
+          "cpu",
+          "-pme",
+          "cpu",
+          "-notunepme"
+        ],
+        [
+          "traj",
+          "-s",
+          "control.tpr",
+          "-f",
+          "run.trr",
+          "-of",
+          "forces.xvg",
+          "-fp",
+          "-xvg",
+          "none",
+          "-nopbc"
+        ],
+        [
+          "energy",
+          "-f",
+          "run.edr",
+          "-o",
+          "energy.xvg",
+          "-xvg",
+          "xmgrace"
+        ],
+        [
+          "dump",
+          "-s",
+          "control.tpr"
+        ]
+      ]
+    },
+    "openmm_platform": "Reference",
+    "cpu_threads": 1,
+    "box_length_nm": 4.0,
+    "positions_nm": [
+      [
+        0.263671875,
+        0.724609375,
+        1.017578125
+      ],
+      [
+        3.708984375,
+        0.755859375,
+        0.990234375
+      ],
+      [
+        0.994140625,
+        2.533203125,
+        1.009765625
+      ],
+      [
+        2.150390625,
+        2.498046875,
+        1.013671875
+      ],
+      [
+        1.017578125,
+        0.779296875,
+        2.728515625
+      ],
+      [
+        1.630859375,
+        0.736328125,
+        2.732421875
+      ]
+    ],
+    "charges_e": [
+      0.27,
+      -0.32,
+      0.11,
+      -0.11,
+      -0.17,
+      0.22
+    ],
+    "direct_cutoff_nm": 1.0,
+    "neighbor_list_nm": 1.2,
+    "exact_trr_position_and_box_readback": true,
+    "mesh_comparisons": {
+      "32": {
+        "gromacs": {
+          "settings": {
+            "coulombtype": "PME",
+            "coulomb-modifier": "None",
+            "rcoulomb": 1.0,
+            "pme-order": 5,
+            "ewald-rtol": 1e-05,
+            "ewald-geometry": "3d",
+            "epsilon-surface": 0,
+            "epsilon-r": 1,
+            "mesh": [
+              32,
+              32,
+              32
+            ],
+            "gaussian_width_nm_from_log": "0.320163",
+            "alpha_inverse_nm": 3.1234132743408747
+          },
+          "reported_energies_kj_mol": {
+            "LJ-(SR)": 0.0,
+            "Coulomb-(SR)": -68.127657,
+            "Coul.-recip.": 36.215264,
+            "Potential": -31.912393
+          },
+          "total_kj_mol": -31.912393,
+          "total_forces_kj_mol_nm": [
+            [
+              -38.5806178701222,
+              2.04612668822925,
+              -1.66713142992908
+            ],
+            [
+              38.4305582356856,
+              -2.17223464700385,
+              1.82551455105989
+            ],
+            [
+              0.943159735313617,
+              0.0221269089079248,
+              -0.0202607932336923
+            ],
+            [
+              -1.45881537449511,
+              0.0803968359690839,
+              0.0539401330426367
+            ],
+            [
+              13.339237903417,
+              -0.969539433921688,
+              -0.22222830300854
+            ],
+            [
+              -12.66395209433,
+              1.00145159373643,
+              0.0444797247733897
+            ]
+          ],
+          "direct_kj_mol": -0.35824818756113075,
+          "reciprocal_and_self_kj_mol": -31.55414481243887
+        },
+        "openmm": {
+          "version": "8.6.1",
+          "alpha_inverse_nm": 3.1234132743408747,
+          "mesh": [
+            32,
+            32,
+            32
+          ],
+          "direct_kj_mol": -0.35824838516439445,
+          "reciprocal_and_self_kj_mol": -31.55414492626671,
+          "total_kj_mol": -31.912393311431103,
+          "total_forces_kj_mol_nm": [
+            [
+              -38.58061675571941,
+              2.0461266254459938,
+              -1.667131374993739
+            ],
+            [
+              38.43055712128282,
+              -2.1722345842206012,
+              1.8255144961245149
+            ],
+            [
+              0.9431597353136139,
+              0.02212690890792193,
+              -0.020260793233687048
+            ],
+            [
+              -1.4588153744951113,
+              0.08039683596908755,
+              0.05394013304263995
+            ],
+            [
+              13.339235043344381,
+              -0.9695392335344355,
+              -0.22222832122556502
+            ],
+            [
+              -12.663949234257307,
+              1.0014513933491682,
+              0.044479742990421234
+            ]
+          ]
+        },
+        "errors": {
+          "gromacs_vs_openmm": {
+            "energy_kj_mol": 3.114311013519e-07,
+            "force_component_kj_mol_nm": 2.8600726924565834e-06
+          },
+          "gromacs_vs_ewald": {
+            "energy_kj_mol": 0.0021515975531514187,
+            "force_component_kj_mol_nm": 0.03119941018558592
+          },
+          "openmm_vs_ewald": {
+            "energy_kj_mol": 0.0021512861220500668,
+            "force_component_kj_mol_nm": 0.031198295782800756
+          }
+        },
+        "input_sha256": {
+          "control.mdp": "c36d77b2cb3e4316408926bac6f2abdb567d927a63e4c52933cef5df4e0d24a7",
+          "control.top": "3e1b37700b2c5dd48c848c9b6f62653fbba28ac60521e6e9e7ce37809f88a969",
+          "control.g96": "d32a4c8ef4c40e0255f94b4aaf16581e2d52b0035842ad586cffec19249ac25b"
+        }
+      },
+      "64": {
+        "gromacs": {
+          "settings": {
+            "coulombtype": "PME",
+            "coulomb-modifier": "None",
+            "rcoulomb": 1.0,
+            "pme-order": 5,
+            "ewald-rtol": 1e-05,
+            "ewald-geometry": "3d",
+            "epsilon-surface": 0,
+            "epsilon-r": 1,
+            "mesh": [
+              64,
+              64,
+              64
+            ],
+            "gaussian_width_nm_from_log": "0.320163",
+            "alpha_inverse_nm": 3.1234132743408747
+          },
+          "reported_energies_kj_mol": {
+            "LJ-(SR)": 0.0,
+            "Coulomb-(SR)": -68.127657,
+            "Coul.-recip.": 36.213174,
+            "Potential": -31.914483
+          },
+          "total_kj_mol": -31.914483,
+          "total_forces_kj_mol_nm": [
+            [
+              -38.5720882168088,
+              2.02389485260093,
+              -1.64854357198925
+            ],
+            [
+              38.3989931738349,
+              -2.16048860281939,
+              1.80837138003838
+            ],
+            [
+              0.941941177557517,
+              0.026160471949023,
+              -0.0183289044507922
+            ],
+            [
+              -1.45491301723905,
+              0.0799908286999974,
+              0.0565328629608359
+            ],
+            [
+              13.3464989701937,
+              -0.960217399420385,
+              -0.230089185028481
+            ],
+            [
+              -12.6614780757001,
+              0.990793619359406,
+              0.0325942431747041
+            ]
+          ],
+          "direct_kj_mol": -0.35824818756113075,
+          "reciprocal_and_self_kj_mol": -31.556234812438866
+        },
+        "openmm": {
+          "version": "8.6.1",
+          "alpha_inverse_nm": 3.1234132743408747,
+          "mesh": [
+            64,
+            64,
+            64
+          ],
+          "direct_kj_mol": -0.35824838516439445,
+          "reciprocal_and_self_kj_mol": -31.556234713683125,
+          "total_kj_mol": -31.91448309884752,
+          "total_forces_kj_mol_nm": [
+            [
+              -38.57208710240595,
+              2.0238947898177115,
+              -1.6485435170539071
+            ],
+            [
+              38.398992059432004,
+              -2.160488540036174,
+              1.8083713251029265
+            ],
+            [
+              0.941941177557505,
+              0.026160471949025748,
+              -0.01832890445079096
+            ],
+            [
+              -1.4549130172390714,
+              0.07999082869999707,
+              0.05653286296083827
+            ],
+            [
+              13.346496110121024,
+              -0.9602171990331435,
+              -0.2300892032455004
+            ],
+            [
+              -12.661475215627513,
+              0.9907934189721546,
+              0.032594261391715756
+            ]
+          ]
+        },
+        "errors": {
+          "gromacs_vs_openmm": {
+            "energy_kj_mol": 9.884751861477525e-08,
+            "force_component_kj_mol_nm": 2.860072676469372e-06
+          },
+          "gromacs_vs_ewald": {
+            "energy_kj_mol": 6.159755315238158e-05,
+            "force_component_kj_mol_nm": 0.0007126032331425947
+          },
+          "openmm_vs_ewald": {
+            "energy_kj_mol": 6.14987056337668e-05,
+            "force_component_kj_mol_nm": 0.0007125482976890751
+          }
+        },
+        "input_sha256": {
+          "control.mdp": "6620966f8fcb3a614d31fb6082fe331cc98710de2529e4d4251955b520cda3ae",
+          "control.top": "3e1b37700b2c5dd48c848c9b6f62653fbba28ac60521e6e9e7ce37809f88a969",
+          "control.g96": "d32a4c8ef4c40e0255f94b4aaf16581e2d52b0035842ad586cffec19249ac25b"
+        }
+      },
+      "128": {
+        "gromacs": {
+          "settings": {
+            "coulombtype": "PME",
+            "coulomb-modifier": "None",
+            "rcoulomb": 1.0,
+            "pme-order": 5,
+            "ewald-rtol": 1e-05,
+            "ewald-geometry": "3d",
+            "epsilon-surface": 0,
+            "epsilon-r": 1,
+            "mesh": [
+              128,
+              128,
+              128
+            ],
+            "gaussian_width_nm_from_log": "0.320163",
+            "alpha_inverse_nm": 3.1234132743408747
+          },
+          "reported_energies_kj_mol": {
+            "LJ-(SR)": 0.0,
+            "Coulomb-(SR)": -68.127657,
+            "Coul.-recip.": 36.213114,
+            "Potential": -31.914544
+          },
+          "total_kj_mol": -31.914544,
+          "total_forces_kj_mol_nm": [
+            [
+              -38.5716808007614,
+              2.02362307225011,
+              -1.6480096449986
+            ],
+            [
+              38.3993909997766,
+              -2.15999448030029,
+              1.80767842112277
+            ],
+            [
+              0.941884387148483,
+              0.0261408745325846,
+              -0.0182466745862837
+            ],
+            [
+              -1.4548588043666,
+              0.079971221890438,
+              0.0566295016635797
+            ],
+            [
+              13.3466566639803,
+              -0.960186807331203,
+              -0.230265958002582
+            ],
+            [
+              -12.6613825101049,
+              0.990414955516812,
+              0.0322280458146731
+            ]
+          ],
+          "direct_kj_mol": -0.35824818756113075,
+          "reciprocal_and_self_kj_mol": -31.55629481243887
+        },
+        "openmm": {
+          "version": "8.6.1",
+          "alpha_inverse_nm": 3.1234132743408747,
+          "mesh": [
+            128,
+            128,
+            128
+          ],
+          "direct_kj_mol": -0.35824838516439445,
+          "reciprocal_and_self_kj_mol": -31.556295273099188,
+          "total_kj_mol": -31.914543658263582,
+          "total_forces_kj_mol_nm": [
+            [
+              -38.57167968635857,
+              2.023623009466883,
+              -1.648009590063239
+            ],
+            [
+              38.39938988537378,
+              -2.15999441751712,
+              1.8076783661876483
+            ],
+            [
+              0.9418843871484612,
+              0.026140874532586407,
+              -0.018246674586259715
+            ],
+            [
+              -1.4548588043665946,
+              0.07997122189043808,
+              0.05662950166360576
+            ],
+            [
+              13.34665380390769,
+              -0.9601866069439348,
+              -0.23026597621960873
+            ],
+            [
+              -12.661379650032208,
+              0.990414755129521,
+              0.032228064031664255
+            ]
+          ]
+        },
+        "errors": {
+          "gromacs_vs_openmm": {
+            "energy_kj_mol": 3.417364169422399e-07,
+            "force_component_kj_mol_nm": 2.8600726924565834e-06
+          },
+          "gromacs_vs_ewald": {
+            "energy_kj_mol": 5.975531536250855e-07,
+            "force_component_kj_mol_nm": 3.217427658341876e-05
+          },
+          "openmm_vs_ewald": {
+            "energy_kj_mol": 9.392895705673254e-07,
+            "force_component_kj_mol_nm": 3.1059873762728785e-05
+          }
+        },
+        "input_sha256": {
+          "control.mdp": "a780c499d74c02feed4cef6e8e38b725dc9cab01b4ee4da9e2e62817774ce733",
+          "control.top": "3e1b37700b2c5dd48c848c9b6f62653fbba28ac60521e6e9e7ce37809f88a969",
+          "control.g96": "d32a4c8ef4c40e0255f94b4aaf16581e2d52b0035842ad586cffec19249ac25b"
+        }
+      }
+    },
+    "explicit_ewald": {
+      "direct_kj_mol": -0.35824838516594226,
+      "reciprocal_kj_mol": 36.21311260005166,
+      "self_kj_mol": -67.76940881243887,
+      "total_kj_mol": -31.914544597553153,
+      "total_forces_kj_mol_nm": [
+        [
+          -38.5716513100929,
+          2.0236363451160457,
+          -1.6480170432816514
+        ],
+        [
+          38.399358825500016,
+          -2.1599720783799943,
+          1.8076587768052375
+        ],
+        [
+          0.9418815856215134,
+          0.026142074180509487,
+          -0.01824404262041154
+        ],
+        [
+          -1.4548615406426897,
+          0.07997002028901526,
+          0.05663056280708665
+        ],
+        [
+          13.34664443533309,
+          -0.9601880340146111,
+          -0.23026017179922445
+        ],
+        [
+          -12.661371995718968,
+          0.9904116728090543,
+          0.032231918088964834
+        ]
+      ]
+    },
+    "explicit_ewald_max_modes": [
+      24,
+      28
+    ],
+    "explicit_ewald_convergence": {
+      "energy_kj_mol": 0.0,
+      "force_component_kj_mol_nm": 4.263256414560601e-14
+    },
+    "cross_engine_tolerances": {
+      "energy_kj_mol": 3e-06,
+      "force_component_kj_mol_nm": 2e-05
+    },
+    "fine_mesh_vs_explicit_ewald_tolerances": {
+      "energy_kj_mol": 5e-05,
+      "force_component_kj_mol_nm": 0.0005
+    }
+  }
+}

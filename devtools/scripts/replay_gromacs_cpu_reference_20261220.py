@@ -117,6 +117,7 @@ def _gromacs(
     labels=None,
     box_length=_BOX,
     energy_terms=_ENERGY_TERMS,
+    pme_cpu=False,
 ):
     from mdtraj.formats import TRRTrajectoryFile
 
@@ -190,6 +191,7 @@ def _gromacs(
         "cpu",
         "-update",
         "cpu",
+        *(("-pme", "cpu", "-notunepme") if pme_cpu else ()),
     )
     run_log = (work / "run.log").read_text()
     assert "Using 1 MPI thread" in run_log and "Using 1 OpenMP thread" in run_log
@@ -236,13 +238,17 @@ def _gromacs(
         positions, _, _, box, _ = trajectory.read()
     np.testing.assert_array_equal(positions, xyz[None])
     np.testing.assert_array_equal(box, (box_length * np.eye(3))[None])
-    return dict(
+    result = dict(
         **build,
         commands=commands,
         xyz=positions[0],
         forces=_one_row(work / "forces.xvg", xyz.size).reshape(xyz.shape),
         energies=energies,
     )
+    if pme_cpu:
+        result["tpr_dump"] = run("dump", "-s", "control.tpr")
+        result["run_log"] = run_log
+    return result
 
 
 def _openmm_reference(xyz):
