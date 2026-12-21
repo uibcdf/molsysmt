@@ -32,7 +32,7 @@ when Recorda is active.
 
 ## Preparing a runnable TPR
 
-Use `msm.third_party.gromacs.prepare_tpr()` with one prepared native molecule,
+Use `msm.third_party.gromacs.prepare_tpr()` with a prepared native system,
 an explicit `.mdp` file, and either a complete native particle parameter table
 or the index of a saved parameter set. Install the optional GROMACS executable
 in your active environment. The default command is `gmx`. Use `executable=`
@@ -47,13 +47,20 @@ print(result["report"]["effective_settings"]["integrator"])
 
 The compiler uses the selected structure's coordinates, available velocities,
 and periodic cell. Provide the box for periodic settings. The native topology
-export profile requires one connected molecule with explicit particle terms,
-Lorentz–Berthelot mixing, and empty site and constraint tables. Set `gen-vel = no`
-to use this profile. GROMACS must produce a TPR version that the native reader
-can verify. The destination must be a new file.
+export profile requires explicit particle terms, Lorentz–Berthelot mixing,
+and one connected component per populated molecule. Single-particle ions are
+supported. Intramolecular distance constraints are explicit. Rigid three-atom
+waters with symmetric O–H targets, an H–H target and no harmonic terms use
+SETTLE. Intermolecular overrides and virtual sites are outside this profile.
+Use `constraints = none` in the MDP to retain the supplied constraint
+inventory without adding automatic constraints, and `gen-vel = no` to
+preserve the source velocities. The destination must be a new file.
 
 Keep `atom_map` to project data in either direction between the native atoms
 and the compiled particles. `grompp_mdp` contains the preprocessor's MDP output.
+`occurrence_map` gives both directions for groups and molecule copies, with
+`-1` for empty source occurrences. The TOP reuses definitions for identical
+local atom and parameter tables. Each occurrence keeps its own particle rows.
 `effective_mdp` and `report["effective_settings"]` describe the compiled TPR.
 Keep the original MDP for recompilation. See {ref}`Cookbook_Copying_Disk_Systems`
 for a recipe that saves the evidence alongside the TPR.
@@ -67,13 +74,14 @@ particles = msm.get(molsys, particle_parameters=True)
 msm.convert(molsys, to_form="with_parameters.h5msm")
 ```
 
-The native Rust reader imports one molecule occurrence with one massive atom
-per particle, equal A/B assignments, harmonic terms, periodic proper and
-improper torsions, exclusions and explicit listed pairs. It checks the
+The native Rust reader imports molecule occurrences in file order with one
+massive atom per particle, equal A/B assignments, harmonic terms, periodic
+proper and improper torsions, exclusions, listed pairs and explicit distance
+constraints. Each SETTLE term supplies three distance targets. The reader checks the
 compiled 12-6 type matrix against Lorentz–Berthelot mixing. Zero Lennard–Jones
 coefficients use zero sigma and epsilon. The result keeps the original TPR
-order and includes an atom map and a report. Other compiled terms, such as
-constraints or virtual sites, raise an incompatibility error on this route.
+order and includes an atom map and a report. Compiled virtual sites and
+intermolecular terms are rejected on the portable import route.
 Use the original TPR for the full simulation settings and the native table
 for storage or inspection of the imported terms.
 

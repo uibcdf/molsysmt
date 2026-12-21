@@ -12,11 +12,14 @@ pub const IMPROPER: usize = 25;
 pub const LJ14: usize = 33;
 pub const LJ_Q14: usize = 35;
 pub const LJ: usize = 37;
+pub const CONSTRAINT: usize = 62;
+pub const CONSTRAINT_NO_COUPLING: usize = 63;
+pub const SETTLE: usize = 64;
 
 pub fn arity(kind: usize) -> Option<usize> {
     match kind {
-        BOND | LJ14 | LJ_Q14 => Some(2),
-        ANGLE => Some(3),
+        BOND | LJ14 | LJ_Q14 | CONSTRAINT | CONSTRAINT_NO_COUPLING => Some(2),
+        ANGLE | SETTLE => Some(3),
         PROPER | IMPROPER => Some(4),
         _ => None,
     }
@@ -72,6 +75,9 @@ pub struct Compiled {
     pub periodicity: Vec<i32>,
     pub improper: Vec<bool>,
     pub exceptions: Terms<2, 3>,
+    pub constraints: Terms<2, 1>,
+    pub settle_terms: usize,
+    pub molecule_types: usize,
     pub active_pairs: usize,
     pub zero_lj_particles: usize,
     pub pbc_code: i32,
@@ -95,7 +101,7 @@ fn lennard_jones(c6: f64, c12: f64) -> io::Result<[f64; 2]> {
 
 fn lj_types(
     field: &ForceField,
-    particles: &[Particle],
+    used: BTreeSet<usize>,
     precision: usize,
 ) -> io::Result<BTreeMap<usize, [f64; 2]>> {
     let n = field.n_types;
@@ -109,7 +115,6 @@ fn lj_types(
         }
         Ok([parameter.values[0], parameter.values[1]])
     };
-    let used: BTreeSet<_> = particles.iter().map(|atom| atom.kind).collect();
     let mut types = BTreeMap::new();
     for &kind in &used {
         if kind >= n {
@@ -153,8 +158,11 @@ fn endpoints<const N: usize>(atoms: [usize; 4]) -> [usize; N] {
     std::array::from_fn(|i| atoms[i])
 }
 
-pub fn compile(field: ForceField, molecule: Molecule, precision: usize) -> io::Result<Compiled> {
-    let types = lj_types(&field, &molecule.particles, precision)?;
+fn compile_one(
+    field: &ForceField,
+    molecule: &Molecule,
+    types: &BTreeMap<usize, [f64; 2]>,
+) -> io::Result<Compiled> {
     let mut output = Compiled::default();
     output.particles = molecule
         .particles
@@ -172,10 +180,21 @@ pub fn compile(field: ForceField, molecule: Molecule, precision: usize) -> io::R
     }
     let mut pairs: BTreeMap<_, _> = molecule
         .exclusions
-        .into_keys()
-        .map(|pair| (pair, None))
+        .keys()
+        .map(|&pair| (pair, None))
         .collect();
-    for term in molecule.interactions {
+    let mut constraints = BTreeMap::new();
+    let mut add_constraint = |a, b, distance: f64| -> io::Result<()> {
+        let pair = [a, b];
+        let [lo, hi] = if a < b { pair } else { [b, a] };
+        if lo == hi || distance <= 0.0 || constraints.insert([lo, hi], [distance]).is_some() {
+            return Err(invalid(
+                "TPR distance constraint has an invalid target or duplicate endpoints.",
+            ));
+        }
+        Ok(())
+    };
+    for term in &molecule.interactions {
         let parameter = &field.parameters[term.parameter];
         if parameter.kind != term.kind {
             return Err(invalid(
@@ -186,8 +205,14 @@ pub fn compile(field: ForceField, molecule: Molecule, precision: usize) -> io::R
         if parameter.values.iter().any(|value| !value.is_finite()) {
             return Err(invalid("Nonfinite TPR interaction parameter."));
         }
-        if term.kind != LJ_Q14 && (x != x_b || y != y_b) {
-            return Err(unsupported("different A/B interaction parameters"));
+        match term.kind {
+            BOND | ANGLE | PROPER | IMPROPER | LJ14 if x != x_b || y != y_b => {
+                return Err(unsupported("different A/B interaction parameters"));
+            }
+            CONSTRAINT | CONSTRAINT_NO_COUPLING if x != y => {
+                return Err(unsupported("different A/B distance constraints"));
+            }
+            _ => {}
         }
         match term.kind {
             BOND => output.bonds.push((endpoints(term.atoms), [x, y])),
@@ -201,6 +226,22 @@ pub fn compile(field: ForceField, molecule: Molecule, precision: usize) -> io::R
                 output.torsions.push((term.atoms, [x.to_radians(), y]));
                 output.periodicity.push(parameter.periodicity);
                 output.improper.push(term.kind == IMPROPER);
+            }
+            CONSTRAINT | CONSTRAINT_NO_COUPLING => {
+                let [a, b] = endpoints(term.atoms);
+                add_constraint(a, b, x)?;
+            }
+            SETTLE => {
+                let [o, h1, h2] = endpoints(term.atoms);
+                if y >= 2.0 * x {
+                    return Err(invalid(
+                        "TPR SETTLE targets do not form a nondegenerate triangle.",
+                    ));
+                }
+                add_constraint(o, h1, x)?;
+                add_constraint(o, h2, x)?;
+                add_constraint(h1, h2, y)?;
+                output.settle_terms += 1;
             }
             LJ14 | LJ_Q14 => {
                 let [a, b] = endpoints(term.atoms);
@@ -238,5 +279,65 @@ pub fn compile(field: ForceField, molecule: Molecule, precision: usize) -> io::R
         .iter()
         .filter(|(_, values)| values[0] != 0.0 || values[2] != 0.0)
         .count();
+    output.constraints = constraints.into_iter().collect();
     Ok(output)
+}
+
+fn append_terms<const N: usize, const P: usize>(
+    target: &mut Terms<N, P>,
+    source: &Terms<N, P>,
+    offset: usize,
+) {
+    target.extend(
+        source
+            .iter()
+            .map(|&(atoms, values)| (atoms.map(|atom| atom + offset), values)),
+    );
+}
+
+pub fn compile(
+    field: ForceField,
+    molecules: &[Molecule],
+    blocks: &[(usize, usize)],
+    precision: usize,
+) -> io::Result<Compiled> {
+    let used_molecules: BTreeSet<_> = blocks
+        .iter()
+        .filter(|(_, copies)| *copies != 0)
+        .map(|&(index, _)| index)
+        .collect();
+    let used_types = used_molecules
+        .iter()
+        .flat_map(|&index| molecules[index].particles.iter().map(|atom| atom.kind))
+        .collect();
+    let types = lj_types(&field, used_types, precision)?;
+    let mut templates = BTreeMap::new();
+    for index in used_molecules {
+        templates.insert(index, compile_one(&field, &molecules[index], &types)?);
+    }
+    let mut compiled = Compiled {
+        molecule_types: templates.len(),
+        ..Default::default()
+    };
+    for &(index, copies) in blocks {
+        if copies == 0 {
+            continue;
+        }
+        let molecule = &templates[&index];
+        for _ in 0..copies {
+            let offset = compiled.particles.len();
+            compiled.particles.extend(&molecule.particles);
+            append_terms(&mut compiled.bonds, &molecule.bonds, offset);
+            append_terms(&mut compiled.angles, &molecule.angles, offset);
+            append_terms(&mut compiled.torsions, &molecule.torsions, offset);
+            append_terms(&mut compiled.exceptions, &molecule.exceptions, offset);
+            append_terms(&mut compiled.constraints, &molecule.constraints, offset);
+            compiled.periodicity.extend(&molecule.periodicity);
+            compiled.improper.extend(&molecule.improper);
+        }
+        compiled.active_pairs += copies * molecule.active_pairs;
+        compiled.zero_lj_particles += copies * molecule.zero_lj_particles;
+        compiled.settle_terms += copies * molecule.settle_terms;
+    }
+    Ok(compiled)
 }

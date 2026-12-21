@@ -152,8 +152,8 @@ For atom subsets and the treatment of virial and pressure, see
 
 ## Keeping a compiled GROMACS run input and its map
 
-Start with a prepared H5MSM whose saved parameter set describes one connected
-molecule. Supply the original `.mdp` settings and a fresh output filename.
+Start with a prepared H5MSM whose saved parameter set describes its populated
+molecules. Supply the original `.mdp` settings and a fresh output filename.
 Here the first saved parameter set and the first structure are selected.
 
 ```python
@@ -168,6 +168,9 @@ result = msm.third_party.gromacs.prepare_tpr(
 )
 particle_to_atom = result["atom_map"]["output_to_source_atom_indices"]
 Path("run.atom-map.json").write_text(json.dumps(particle_to_atom.tolist()))
+Path("run.occurrence-map.json").write_text(json.dumps({
+    name: indices.tolist() for name, indices in result["occurrence_map"].items()
+}))
 Path("run.compiled.mdp").write_text(result["effective_mdp"])
 ```
 
@@ -176,8 +179,8 @@ compilation. Open the TPR and any trajectory in its particle order with
 `msm.convert(["run.tpr", "trajectory.xtc"])`. See {ref}`Tutorial_Form_file_tpr`
 for the supported parameter and structure profile.
 
-Keep a portable copy of the compiled terms for the supported one-molecule
-profile. Reopen it and query the stored particle table before using it in a
+Keep a portable copy of the compiled terms and constraint distances. Reopen
+it and query the stored particle table before using it in a
 later model preparation.
 
 ```python

@@ -36,7 +36,10 @@ def _particle_table(compiled, indices):
             dict(mass="Da", charge="elementary_charge", sigma="nm", epsilon="kJ/mol"),
         ),
         "combining_rule": "lorentz-berthelot",
-        "distance_constraints": {},
+        "distance_constraints": {
+            "particle_indices": compiled["constraints"]["indices"],
+            "distance": puw.quantity(compiled["constraints"]["values"][:, 0], "nm"),
+        },
         "virtual_sites": [],
     }
     exclusions = compiled["exceptions"]
@@ -105,11 +108,12 @@ def import_tpr_parameters(filename, *, return_recorda=False, skip_digestion=Fals
 
     Notes
     -----
-    This experimental operation reads one massive atom per particle in one
-    molecule occurrence. It imports harmonic bonds and angles, ordered
+    This experimental operation reads one massive atom per particle in the
+    compiled molecule occurrence order. It imports harmonic bonds and angles, ordered
     periodic proper and improper torsions, verified Lorentz-Berthelot 12-6
     coefficients and explicit nonbonded exceptions. Exclusions describe the
     ordinary nonbonded calculation. Active listed pairs replace its terms.
+    Each SETTLE term becomes the two O–H targets and the H–H target.
     The GROMACS type matrix determines only the potential. Zero Lennard-Jones
     coefficients use zero sigma and epsilon. Keep the original TPR for its
     full simulation input record including the electrostatic algorithm,
@@ -166,6 +170,9 @@ def import_tpr_parameters(filename, *, return_recorda=False, skip_digestion=Fals
         "n_ordinary_exclusions": len(compiled["exceptions"]["indices"]),
         "n_active_pair_terms": compiled["active_pairs"],
         "n_zero_lj_particles": compiled["zero_lj_particles"],
+        "n_molecule_types": compiled["n_molecule_types"],
+        "n_molecule_occurrences": molsys.topology.n_molecules,
+        "n_settle_terms": compiled["n_settle_terms"],
         **_particle_parameters.evidence(
             molsys.molecular_mechanics._particle_parameters, n_atoms
         ),

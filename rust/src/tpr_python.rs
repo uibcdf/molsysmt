@@ -141,6 +141,9 @@ fn parameters_dict(py: Python<'_>, model: tpr_mechanics::Compiled) -> PyResult<B
     result.set_item("periodicity", model.periodicity.into_pyarray(py))?;
     result.set_item("improper", model.improper.into_pyarray(py))?;
     result.set_item("exceptions", terms(py, model.exceptions)?)?;
+    result.set_item("constraints", terms(py, model.constraints)?)?;
+    result.set_item("n_settle_terms", model.settle_terms)?;
+    result.set_item("n_molecule_types", model.molecule_types)?;
     result.set_item("active_pairs", model.active_pairs)?;
     result.set_item("zero_lj_particles", model.zero_lj_particles)?;
     result.set_item("pbc_code", model.pbc_code)?;

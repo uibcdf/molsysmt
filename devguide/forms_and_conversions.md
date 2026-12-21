@@ -795,7 +795,10 @@ Topology and geometry each have their own projection. Topology skips
 coordinate and velocity arrays, and Structures skips expanding molecule
 occurrences. Explicit `third_party.gromacs.import_tpr_parameters` projects a
 verified subset of compiled particle tables onto native MolecularMechanics
-and supports H5MSM transport. The structural routes retain their previous
+and supports H5MSM transport. Compiled molecule blocks expand onto the
+original particle axis, with a repeated copy of each local bonded, exclusion
+and distance table. Each SETTLE record projects three distance targets.
+The structural routes retain their previous
 scope. Preserve the compiled TPR for execution and its full simulation settings.
 
 Converting `file:h5` to `mdtraj.Trajectory` reads just the requested source

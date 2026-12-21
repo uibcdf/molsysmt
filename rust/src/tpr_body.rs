@@ -430,16 +430,11 @@ fn read_inventory<R: Read + Seek>(
     let system_name = body.index(symbol_count)?;
     let (parameters, force_field) = body.force_field(capture)?;
     let n_types = body.count(12)?;
-    if capture && n_types != 1 {
-        return Err(mechanics::unsupported("expected one molecule type"));
-    }
     let types = (0..n_types)
         .map(|_| MoleculeType::read(body, symbol_count, parameters, capture))
         .collect::<io::Result<Vec<_>>>()?;
     let n_blocks = body.count(20)?;
-    if capture && n_blocks != 1 {
-        return Err(mechanics::unsupported("expected one molecule block"));
-    }
+    let mut blocks = Vec::new();
     let mut inventory = Inventory {
         symbols,
         system_name,
@@ -447,12 +442,13 @@ fn read_inventory<R: Read + Seek>(
     };
     let mut expanded_atoms = 0;
     for _ in 0..n_blocks {
-        let molecule = &types[body.index(n_types)?];
+        let index = body.index(n_types)?;
+        let molecule = &types[index];
         // Repetition count is independent of bytes remaining in the file.
         let copies =
             usize::try_from(body.int()?).map_err(|_| invalid("Negative TPR molecule count."))?;
-        if capture && copies != 1 {
-            return Err(mechanics::unsupported("expected one molecule occurrence"));
+        if capture {
+            blocks.push((index, copies));
         }
         let width = molecule.atom_names.len();
         let declared_width = body.int()?;
@@ -577,12 +573,15 @@ fn read_inventory<R: Read + Seek>(
     body.skip(exclusions, 4)?;
     let compiled = force_field
         .map(|field| {
-            let molecule = types
+            let molecules = types
                 .into_iter()
-                .next()
-                .and_then(|value| value.mechanics)
-                .ok_or_else(|| invalid("Missing TPR particle data."))?;
-            mechanics::compile(field, molecule, body.precision)
+                .map(|value| {
+                    value
+                        .mechanics
+                        .ok_or_else(|| invalid("Missing TPR particle data."))
+                })
+                .collect::<io::Result<Vec<_>>>()?;
+            mechanics::compile(field, &molecules, &blocks, body.precision)
         })
         .transpose()?;
     Ok((expand.then_some(inventory), compiled))

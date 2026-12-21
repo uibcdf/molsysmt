@@ -171,13 +171,13 @@ def _snapshot(molecular_system, structure_index):
     return xyz, velocities, box
 
 
-def _labels(topology, indices):
-    groups = topology.atoms.group_index.to_numpy(dtype=np.int64)[indices]
-    group_names = topology.groups.group_name.to_numpy()[groups]
-    atom_names = topology.atoms.atom_name.to_numpy()[indices]
+def _labels(layout):
+    groups = layout["snapshot_group_numbers"]
+    group_names = layout["group_names"]
+    atom_names = layout["atom_names"]
     if (
-        len(indices) > 9999999
-        or groups.max() >= 99999
+        len(groups) > 9999999
+        or groups.max() > 99999
         or any(len(name) > 5 for names in (group_names, atom_names) for name in names)
     ):
         raise ArgumentError(
@@ -185,7 +185,7 @@ def _labels(topology, indices):
             caller=_CALLER,
             message="The atom or group labels exceed G96 field widths.",
         )
-    return groups + 1, group_names, atom_names
+    return groups, group_names, atom_names
 
 
 def _write_snapshot(path, labels, xyz, velocities, box):
@@ -225,12 +225,11 @@ def _write_snapshot(path, labels, xyz, velocities, box):
             stream.write(f"BOX\n{vector(components)}\nEND\n")
 
 
-def _verify_tpr(path, labels, xyz, velocities, box):
+def _verify_tpr(path, layout, xyz, velocities, box):
     from molsysmt.native.tpr_file_handler import TprFileHandler
 
     data = TprFileHandler(path).read_structure()
     header, inventory = data["header"], data["inventory"]
-    groups, group_names, atom_names = labels
     if (
         not header["has_input_record"]
         or inventory is None
@@ -243,13 +242,17 @@ def _verify_tpr(path, labels, xyz, velocities, box):
     symbols = np.asarray(inventory["symbols"], dtype=object)
     atoms_to_group = inventory["atom_groups"]
     if not (
-        np.array_equal(symbols[inventory["atom_names"]], atom_names)
+        np.array_equal(symbols[inventory["atom_names"]], layout["atom_names"])
         and np.array_equal(
-            symbols[inventory["group_names"]][atoms_to_group], group_names
+            symbols[inventory["group_names"]][atoms_to_group], layout["group_names"]
         )
         and np.array_equal(
             np.asarray(inventory["group_ids"], dtype=str)[atoms_to_group],
-            groups.astype(str),
+            layout["group_numbers"].astype(str),
+        )
+        and np.array_equal(
+            inventory["group_molecules"][atoms_to_group],
+            layout["particle_molecule_indices"],
         )
     ):
         raise StructuralInconsistencyError(
@@ -348,7 +351,7 @@ def prepare_tpr(
     Parameters
     ----------
     molecular_system : molsysmt.MolSys
-        Native system with one connected molecule, chemical states and coordinates.
+        Native system with molecule memberships, chemical states and coordinates.
     output_filename : str or pathlib.Path
         Destination ending in .tpr. It must not already exist.
     mdp_filename : str or pathlib.Path
@@ -377,7 +380,7 @@ def prepare_tpr(
     Returns
     -------
     dict or tuple
-        Result with tpr_filename, a bidirectional atom_map, grompp_mdp,
+        Result with tpr_filename, a bidirectional atom_map, occurrence_map, grompp_mdp,
         effective_mdp and report. The MDP texts come from grompp and the
         compiled TPR, respectively. The report includes input and output
         hashes, source axes, exporter and provider identity, effective
@@ -390,7 +393,8 @@ def prepare_tpr(
     with zero allowed warnings. It uses the native TPR reader to verify the
     mapped labels, coordinates, velocities and box before publishing.
     The native profile requires Lorentz-Berthelot mixing, explicit exceptions,
-    nonperiodic bonded terms and empty constraint and site tables. The MDP
+    nonperiodic bonded terms and no virtual sites. Explicit distance constraints
+    are supported. Eligible rigid waters use SETTLE. The MDP
     still governs the compiled run settings. Random velocity generation is
     outside this profile. G96 accepts names up to five characters and
     lower-triangular box vectors in nm. The TPR reader must support the
@@ -443,8 +447,20 @@ def prepare_tpr(
                 particle_parameters,
                 chemical_state=chemical_state,
                 parameter_set_index=parameter_set_index,
+                include_layout=True,
             )
             atom_map = topology.pop("atom_map")
+            layout = topology.pop("layout")
+            occurrence_map = {}
+            for element, size in (
+                ("group", molecular_system.topology.n_groups),
+                ("molecule", molecular_system.topology.n_molecules),
+            ):
+                output_to_source = layout[f"output_to_source_{element}_indices"]
+                source_to_output = np.full(size, -1, dtype=np.int64)
+                source_to_output[output_to_source] = np.arange(len(output_to_source))
+                occurrence_map[f"source_to_output_{element}_indices"] = source_to_output
+                occurrence_map[f"output_to_source_{element}_indices"] = output_to_source
             (associated,) = molecular_system._get_structure_chemical_state_indices(
                 [structure_index]
             )
@@ -454,7 +470,7 @@ def prepare_tpr(
                     caller=_CALLER,
                 )
             indices = atom_map["output_to_source_atom_indices"]
-            labels = _labels(molecular_system.topology, indices)
+            labels = _labels(layout)
             if xyz.shape != (len(indices), 3) or (
                 velocities is not None and velocities.shape != xyz.shape
             ):
@@ -471,7 +487,7 @@ def prepare_tpr(
             tpr = work / "prepared.tpr"
             preprocessed = work / "preprocessed.mdp"
             effective = work / "compiled.mdp"
-            verified = _verify_tpr(tpr, labels, mapped_xyz, mapped_velocities, box)
+            verified = _verify_tpr(tpr, layout, mapped_xyz, mapped_velocities, box)
             grompp_mdp = preprocessed.read_bytes().decode("utf-8")
             effective_mdp = effective.read_bytes().decode("utf-8")
             effective_settings = read_settings(effective_mdp)
@@ -499,6 +515,7 @@ def prepare_tpr(
         structure_indices=[structure_index],
         output_to_source_atom_indices=indices,
     )
+    record_selection("gromacs_tpr_occurrences", **occurrence_map)
     record_execution(
         "gromacs_tpr_preparation",
         **report,
@@ -511,6 +528,7 @@ def prepare_tpr(
     return {
         "tpr_filename": str(target),
         "atom_map": atom_map,
+        "occurrence_map": occurrence_map,
         "grompp_mdp": grompp_mdp,
         "effective_mdp": effective_mdp,
         "report": {

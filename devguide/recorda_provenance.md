@@ -183,8 +183,15 @@ axis data and includes a selected set of compiled settings. It excludes the
 full MDP texts and raw CLI output. Failed commands record their exit or budget
 status without storing the CLI output in the journal.
 
+`gromacs_tpr_occurrences` captures group and molecule maps in each direction
+under the same axis-size policy. `topology_export` binds the output
+correspondence by digest and records the counts of molecule occurrences,
+distinct templates and SETTLE terms. The preparation result carries the
+unabridged occurrence maps.
+
 `import_tpr_parameters()` records `gromacs_tpr_parameters` with the TPR and
-particle-table digests, version, numerical precision and retained terms.
+particle-table digests, version, numerical precision, molecule occurrences,
+SETTLE count and retained terms.
 `tpr_parameter_atoms` identifies the identity map from compiled particles to
 the imported atoms. The mechanical digest covers the effective table that
 MolSysMT can persist. The TPR digest includes the full compiled run input.

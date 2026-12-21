@@ -3343,17 +3343,21 @@ data and `MolSys` with its explicit parameter set for joined mechanical
 data. Preserve interchangeable backends behind the same form name.
 
 The [internal native writer](../molsysmt/third_party/gromacs/_write_topology.py)
-exports a self-contained `.top` for one connected molecule with an explicit
+exports a self-contained `.top` for a native molecule inventory with an explicit
 particle table or a bound saved set. It resolves one chemical state, uses
-the Rust connectivity kernel to check that molecule, and emits an atom map
-when grouping the output. It writes the harmonic bonds and angles and each
+the Rust connectivity kernel to check each populated molecule, and emits an atom map
+when grouping the output. Identical local parameter tables share one TOP
+definition. The occurrence map retains each instance and its groups. The writer
+emits harmonic bonds and angles and each
 periodic proper or improper term separately. With `nrexcl = 0`, the writer
 lists all overridden pairs in `[ exclusions ]`. It writes active pairs as
 function 2 with an explicit charge product and Lennard-Jones parameters.
 Zero exceptions therefore remain valid even outside graph-derived exclusions.
 See the [GROMACS topology format](https://manual.gromacs.org/2026.3/reference-manual/topologies/topology-file-formats.html).
 This profile uses Lorentz–Berthelot mixing, one massive particle per atom,
-nonperiodic bonded terms and empty constraint and virtual-site inventories.
+nonperiodic bonded terms and intramolecular distance constraints. Eligible
+rigid three-atom waters use SETTLE, while other distances use explicit
+constraints. Virtual sites and inter-molecule overrides remain outside this scope.
 Coordinates and cell belong to the separate structure input.
 
 In the [native pentalanine replay](../devtools/data/gromacs_native_topology_20261220.json),
@@ -3526,12 +3530,13 @@ skips the Cartesian arrays. Geometry projection validates the topology
 extent and skips expanding the molecule occurrences. Keep `grompp` for
 runnable TPR generation and preserve the original compiled run input.
 
-The explicit `third_party.gromacs.import_tpr_parameters` route now recovers
-portable mechanics for one compiled molecule with equal A/B assignments and
-one massive atom per particle. Rust verifies the used Lennard-Jones matrix
+The explicit `third_party.gromacs.import_tpr_parameters` route recovers
+portable mechanics in the order of the compiled molecule blocks and occurrences,
+with equal A/B assignments and one massive atom per particle. Rust verifies the used Lennard-Jones matrix
 against 12-6 Lorentz–Berthelot coefficients, reads harmonic bonds and angles,
 keeps ordered periodic proper and improper torsions, and verifies exclusions
-and listed pair overrides. It reports unavailable interaction profiles
+and listed pair overrides. Explicit constraints preserve their targets. SETTLE
+becomes two O–H targets and an H–H target. It reports unavailable interaction profiles
 without obstructing structural conversion. The public pentalanine control
 preserved 310 ordinary exclusions, 141 active pair overrides and 132 compiled
 torsions through H5MSM. Recompilation with the original MDP preserved the
@@ -3544,14 +3549,56 @@ It preserves the force selection order, repeated source indices and explicit
 structure axis. The standalone `third_party.gromacs.evaluate_tpr` returns
 the total and forces in one call and accepts an explicit executable. Energy
 alone can be retrieved from a TPR with force output disabled. The retained
-geometry and report refer to the compiled input at time zero. Multi-molecule
-parameterizations and additional interaction families remain separate
-qualification milestones.
+geometry and report refer to the compiled input at time zero. The portable
+route qualifies the multi-molecule water/solute/ion profile separately from
+additional interaction families.
 
 The focused Linux/Python 3.14 campaign passed 202 pytest-receptor checks,
 including the installed GROMACS 2026.3 double-precision controls, affected
 OpenMM energy and force regressions, and four API doctests. The three altered
 documentation notebooks executed and their output copies passed schema checks.
+
+#### Multi-molecule acceptance on BindingMT 181L
+
+The [replay](../devtools/scripts/replay_gromacs_solvated_181l_20261221.py)
+rebuilds the initial 181L model from the pinned BindingMT input manifest and
+verifies the OpenMM System digest before reading its particle terms. A detached
+OpenMM copy normalizes force groups and uses NoCutoff for the table reader.
+The GROMACS recipe independently declares the full periodic calculation. Its
+GROMACS control uses the same PME input and initial positions for both TPRs.
+The result tests parameter transport and single-point energy and forces.
+
+The prepared TPR has 38,364 particles across 11,913 molecule occurrences,
+including 11,902 rigid TIP3P waters and 9 chloride ions. GROMACS compiles four
+molecule types. The 11,902 SETTLE terms and 1,337 solute constraints yield
+37,043 distance targets. All target endpoints and lengths match the source.
+The replay compares all 50,116 ordinary exclusion endpoints and the 6,927
+active pair overrides. The ordered 8,952 nonzero torsions retain their
+parameters and proper/improper classification. GROMACS prunes 2,788
+zero-amplitude terms during compilation.
+Saving and reopening as H5MSM retained the canonical particle table digest
+`6090e7de903c3e5f304524b30711967e02ebfb49ed436b52db9ac39e13c467c7`.
+Both TPRs use PME with an 80³ grid and a 1 nm cutoff. The recompiled TPR
+returned the same total energy and a maximum force component difference of
+2.91 × 10⁻¹¹ kJ/(mol·nm).
+
+On Ixtlilton with Linux/Python 3.14 and GROMACS 2026.3 double precision,
+the CPU replay took 37.25 s and peaked at 440,208 KiB RSS, including input
+reconstruction. Stages measured 24.40 s for rebuilding the OpenMM input,
+3.91 s for first TPR preparation, 1.11 s for parameter import and comparison,
+1.25 s for H5MSM write and reopen, 2.90 s for recompilation, and 2.60 s for
+both single-point evaluations. The TPR and H5MSM were 2,581,140 and 8,599,759
+bytes, respectively. The focused campaign passed 215 pytest-receptor cases
+including the existing OpenMM solvation, GROMACS trajectory and query controls.
+
+```bash
+run=$(mktemp -d)
+trap 'rm -r -- "$run"' EXIT
+export OMP_NUM_THREADS=1 OPENMM_CPU_THREADS=1 OPENBLAS_NUM_THREADS=1
+python -B -m devtools.scripts.replay_gromacs_solvated_181l_20261221 \
+    --bindingmt-data /fast_data_2/MolI/bindingmt/local_data \
+    --gmx "$(command -v gmx_d)" --workdir "$run/181L"
+```
 
 In the MDAnalysis 2.11 fixture set, the four `2lyz_gmx_2024`,
 `2lyz_gmx_2024_4`, `2lyz_gmx_2025_0` and `2lyz_gmx_2026_0` TPRs
