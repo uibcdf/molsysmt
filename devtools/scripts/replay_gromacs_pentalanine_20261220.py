@@ -1,0 +1,323 @@
+"""Check a mapped AMBER peptide on the direct GROMACS topology route."""
+
+import argparse
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import numpy as np
+
+from .replay_gromacs_cpu_reference_20261220 import _BOX, _CUTOFF, _gromacs
+from .replay_gromacs_pme_cpu_20261220 import (
+    _digest,
+    _mdp,
+    _read_pme_settings,
+    _splitting_coefficient,
+)
+
+_MESH = 128
+_TERMS = (
+    "Bond",
+    "Angle",
+    "Proper-Dih.",
+    "Per.-Imp.-Dih.",
+    "LJ-14",
+    "Coulomb-14",
+    "LJ-(SR)",
+    "Coulomb-(SR)",
+    "Coul.-recip.",
+    "Potential",
+)
+_TOL = {"energy_kj_mol": 0.015, "force_component_kj_mol_nm": 0.06}
+
+
+def _native_peptide(msm, original):
+    peptide = msm.build.build_peptide("AceAlaAlaAlaAlaAlaNme")
+    names = peptide.topology.atoms.atom_name
+    bonds = peptide.chemical_states.get_bonds()
+    orders = [
+        2 if {names[left], names[right]} == {"C", "O"} else 1
+        for left, right in zip(bonds.atom1_index, bonds.atom2_index, strict=True)
+    ]
+    assert orders.count(2) == 6
+    msm.set(
+        peptide, element="bond", bond_type=["covalent"] * len(orders), bond_order=orders
+    )
+    groups = msm.get(peptide, element="group", atom_index=True)
+    order = np.concatenate([indices[::-1] for indices in groups])
+    native = msm.permute_atoms(peptide, order)
+    table, read = msm.third_party.parmed.get_particle_parameters(
+        native, original, match_terminal_caps=True, return_report=True
+    )
+    np.testing.assert_array_equal(table["atom_to_particle"], order)
+    np.testing.assert_array_equal(table["particle_to_atom"], np.argsort(order))
+    structure, export = msm.third_party.parmed.build_structure_from_particle_parameters(
+        native, table, return_report=True
+    )
+    return structure, table, {"reader": read, "native_export": export}
+
+
+def _particle_inventory(system, mm):
+    unit = mm.unit
+    (nonbonded,) = [
+        force for force in system.getForces() if isinstance(force, mm.NonbondedForce)
+    ]
+    properties = [
+        [
+            mass.value_in_unit(unit.dalton),
+            charge.value_in_unit(unit.elementary_charge),
+            sigma.value_in_unit(unit.nanometer),
+            epsilon.value_in_unit(unit.kilojoule_per_mole),
+        ]
+        for i in range(nonbonded.getNumParticles())
+        for mass in [system.getParticleMass(i)]
+        for charge, sigma, epsilon in [nonbonded.getParticleParameters(i)]
+    ]
+    exceptions = {}
+    for i in range(nonbonded.getNumExceptions()):
+        a, b, charge, sigma, epsilon = nonbonded.getExceptionParameters(i)
+        key = tuple(sorted((a, b)))
+        assert key not in exceptions
+        exceptions[key] = [
+            charge.value_in_unit(unit.elementary_charge**2),
+            sigma.value_in_unit(unit.nanometer),
+            epsilon.value_in_unit(unit.kilojoule_per_mole),
+        ]
+    return np.array(properties), exceptions, nonbonded
+
+
+def _verify_parameters(original, reopened, mm, app):
+    options = dict(
+        nonbondedMethod=app.NoCutoff,
+        constraints=None,
+        rigidWater=False,
+        removeCMMotion=False,
+    )
+    original_system = original.createSystem(**options)
+    reopened_system = reopened.createSystem(**options)
+    a, a_pairs, _ = _particle_inventory(original_system, mm)
+    b, b_pairs, _ = _particle_inventory(reopened_system, mm)
+    assert a_pairs.keys() == b_pairs.keys()
+    names = ("mass_da", "charge_e", "sigma_nm", "epsilon_kj_mol")
+    errors = dict(zip(names, np.abs(a - b).max(axis=0).tolist(), strict=True))
+    for name, limit in zip(names, (6e-7, 6e-9, 8e-9, 5e-8), strict=True):
+        assert errors[name] <= limit, errors
+    active = [key for key, (q, _, lj) in a_pairs.items() if q != 0.0 or lj != 0.0]
+    excluded = a_pairs.keys() - set(active)
+    assert all(b_pairs[key][0] == b_pairs[key][2] == 0.0 for key in excluded)
+    original_values = np.array([a_pairs[key] for key in active])
+    recovered_values = np.array([b_pairs[key] for key in active])
+    pair_errors = np.abs(original_values - recovered_values).max(axis=0)
+    assert np.all(pair_errors <= [2e-8, 8e-9, 5e-8]), pair_errors
+    before_torsions = _torsions(original_system, mm)
+    after_torsions = _torsions(reopened_system, mm)
+    assert len(before_torsions) == len(after_torsions) == 184
+    for before, after in zip(before_torsions, after_torsions, strict=True):
+        assert before[:5] == after[:5], (before, after)
+        np.testing.assert_allclose(before[5:], after[5:], atol=6e-7, rtol=0)
+    return {
+        "particle_max_abs_errors": errors,
+        "active_exceptions": len(active),
+        "exclusions": len(excluded),
+        "periodic_torsion_terms": len(after_torsions),
+        "active_pair_max_abs_errors": dict(
+            zip(
+                ("charge_product_e2", "sigma_nm", "epsilon_kj_mol"),
+                pair_errors.tolist(),
+                strict=True,
+            )
+        ),
+    }
+
+
+def _torsions(system, mm):
+    terms = []
+    for force in system.getForces():
+        if isinstance(force, mm.PeriodicTorsionForce):
+            for index in range(force.getNumTorsions()):
+                a, b, c, d, order, phase, amplitude = force.getTorsionParameters(index)
+                quartet = min((a, b, c, d), (d, c, b, a))
+                terms.append(
+                    (
+                        *quartet,
+                        order,
+                        phase.value_in_unit(mm.unit.radian),
+                        amplitude.value_in_unit(mm.unit.kilojoule_per_mole),
+                    )
+                )
+    return sorted(terms)
+
+
+def _measure_openmm(original, xyz, settings, mm, app):
+    original.box = [10 * _BOX] * 3 + [90.0] * 3
+    system = original.createSystem(
+        nonbondedMethod=app.PME,
+        nonbondedCutoff=_CUTOFF * mm.unit.nanometer,
+        constraints=None,
+        rigidWater=False,
+        removeCMMotion=False,
+    )
+    (force,) = [
+        item for item in system.getForces() if isinstance(item, mm.NonbondedForce)
+    ]
+    force.setUseDispersionCorrection(False)
+    alpha = _splitting_coefficient(settings["rcoulomb"], settings["ewald-rtol"])
+    force.setPMEParameters(alpha, *settings["mesh"])
+    integrator = mm.VerletIntegrator(0.001)
+    context = mm.Context(system, integrator, mm.Platform.getPlatformByName("Reference"))
+    context.setPositions(xyz)
+    state = context.getState(energy=True, forces=True)
+    unit = mm.unit.kilojoule_per_mole
+    return (
+        state.getPotentialEnergy().value_in_unit(unit),
+        state.getForces(asNumpy=True).value_in_unit(unit / mm.unit.nanometer),
+    )
+
+
+def main():
+    import openmm as mm
+    import openmm.app as app
+    import parmed
+    import recorda
+
+    import molsysmt as msm
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--gmx", required=True, type=Path, help="Path to double-precision gmx"
+    )
+    args = parser.parse_args()
+    files = msm.systems["pentalanine"]
+    top, coordinates = (
+        str(files[f"pentalanine.{extension}"]) for extension in ("prmtop", "inpcrd")
+    )
+    original = parmed.load_file(top, xyz=coordinates)
+    original.strip([atom.residue.name == "WAT" for atom in original.atoms])
+    original.box = None
+    original.remake_parm()
+    xyz = original.coordinates / 10
+    # Supply the same snapshot to both engines and require exact TRR readback.
+    xyz = np.rint((xyz - xyz.mean(axis=0) + _BOX / 2) * 2**18) / 2**18
+    labels = [
+        (atom.residue.idx + 1, atom.residue.name, atom.name) for atom in original.atoms
+    ]
+    with TemporaryDirectory(prefix="molsysmt-gmx-peptide-replay-") as tmp:
+        work = Path(tmp)
+        journal_path = work / "molsysmt.jsonl"
+        with recorda.session("gromacs_pentalanine", path=journal_path):
+            native, table, reports = _native_peptide(msm, original)
+            # Detach the source while preserving individual periodic torsion terms.
+            detached = original.copy(parmed.Structure, split_dihedrals=True)
+            direct = parmed.gromacs.GromacsTopologyFile.from_structure(detached)
+            destination = work / "exported.top"
+            _, write = msm.convert(direct, to_form=destination, return_recorda=True)
+            reopened, read = msm.convert(
+                destination, to_form="parmed.GromacsTopologyFile", return_recorda=True
+            )
+        for name, view in (("gromacs_write", write), ("gromacs_read", read)):
+            assert (
+                recorda.inspect_operation(view.journal_path, view.operation_id) == view
+            )
+            (leg,) = view.operations[0]["outputs"]["conversion_path"]
+            reports[name] = leg["gromacs_parameter_inventory"]
+        assert [
+            (a.residue.idx + 1, a.residue.name, a.name) for a in reopened.atoms
+        ] == labels
+        inspection = _verify_parameters(original, reopened, mm, app)
+        assert (inspection["exclusions"], inspection["active_exceptions"]) == (169, 141)
+
+        joined = parmed.gromacs.GromacsTopologyFile.from_structure(original, copy=True)
+        joined_path = work / "joined.top"
+        msm.convert(joined, to_form=joined_path)
+        joined_reopened = msm.convert(joined_path, to_form="parmed.GromacsTopologyFile")
+        before_count = len(_torsions(joined.createSystem(), mm))
+        after_count = len(_torsions(joined_reopened.createSystem(), mm))
+        assert (before_count, after_count) == (184, 153)
+        joined_control = {
+            "status": "torsions_changed",
+            "before": before_count,
+            "after": after_count,
+        }
+
+        # Ask the unmodified provider to export the reconstructed native potential.
+        zeros = sum(
+            term.type.chgscale == 0 and term.type.epsilon == 0
+            for term in native.adjusts
+        )
+        assert zeros == inspection["exclusions"] and len(native.adjusts) == 310
+        try:
+            parmed.gromacs.GromacsTopologyFile.from_structure(native, copy=True)
+        except ZeroDivisionError:
+            native_bridge = {
+                "status": "provider_rejected",
+                "exception": "ZeroDivisionError",
+                "explicit_zero_exceptions": int(zeros),
+            }
+        else:
+            raise AssertionError(
+                "The native-to-GROMACS path has changed. Check the emitted potential."
+            )
+
+        result = _gromacs(
+            args.gmx.resolve(strict=True),
+            work,
+            xyz,
+            mdp=_mdp(_MESH),
+            labels=labels,
+            topology=destination.read_text(),
+            energy_terms=_TERMS,
+            pme_cpu=True,
+        )
+        assert result["precision"] == "double"
+        settings = _read_pme_settings(result, _MESH)
+        reference_energy, reference_forces = _measure_openmm(
+            original, xyz, settings, mm, app
+        )
+        atom_to_particle = table["atom_to_particle"]
+        native_forces = result["forces"][atom_to_particle]
+        oracle_forces = reference_forces[atom_to_particle]
+        error = {
+            "energy_kj_mol": abs(result["energies"]["Potential"] - reference_energy),
+            "force_component_kj_mol_nm": float(
+                np.abs(native_forces - oracle_forces).max()
+            ),
+        }
+        for name, limit in _TOL.items():
+            assert error[name] <= limit, (
+                name,
+                error,
+                result["energies"],
+                reference_energy,
+            )
+        receipt = {
+            "gromacs": {
+                key: result[key]
+                for key in ("version", "precision", "commands", "energies")
+            },
+            "openmm_reference": mm.__version__,
+            "parmed": parmed.__version__,
+            "input_sha256": {
+                name: _digest(work / name)
+                for name in ("control.mdp", "control.top", "control.g96")
+            },
+            "original_sha256": {
+                "prmtop": _digest(Path(top)),
+                "inpcrd": _digest(Path(coordinates)),
+            },
+            "native_atom_to_engine_particle": atom_to_particle.tolist(),
+            "settings": settings,
+            "topology_verification": inspection,
+            "provider_reports": reports,
+            "native_export_to_gromacs": native_bridge,
+            "joined_torsion_export": joined_control,
+            "reference_energy_kj_mol": reference_energy,
+            "errors": error,
+            "tolerances": _TOL,
+            "native_order_gromacs_forces_kj_mol_nm": native_forces.tolist(),
+            "native_order_openmm_forces_kj_mol_nm": oracle_forces.tolist(),
+        }
+    print(json.dumps(receipt, indent=2, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()

@@ -35,8 +35,10 @@ extends that check on the same implementation.
    in Recorda. The [GROMACS CPU controls](#evaluating-gromacs-as-a-second-engine)
    compare the first matched potential in mixed and double precision and
    verify periodic images, an unshifted cutoff and neutral PME in double
-   precision. Next test a mapped PME model with exclusions and scaled 1–4
-   pairs. Keep periodic and live-model evaluation with the provider.
+   precision. The mapped pentalanine control checks an existing topology
+   export with exclusions and scaled 1–4 pairs and identifies two problems
+   to address in parameter transfer. Keep periodic and live-model evaluation
+   with the provider.
 2. **Consumer replay and data integrity.** Reopen the [#759 control](#bounded-solvent-relaxation)
    with BindingMT and check that the solute is fixed and the wet particle
    map, box and provenance survive. The provider-side check has passed
@@ -3267,10 +3269,45 @@ python -B -m devtools.scripts.replay_gromacs_pme_cpu_20261220 \
     --gmx "$(command -v gmx_d)"
 ```
 
-Next run a mapped neutral periodic model through the topology route. Compare
-the exported charges, exclusions and 1–4 exceptions before comparing PME
-energies and forces. Keep reaction field as a separate reference case and
-keep input preparation and process control with the provider. Evaluate the separately built
+**Mapped pentalanine control on 20 December.** Use the bundled AMBER
+assignment, retain the 62 peptide atoms and place the original peptide
+coordinates in a cubic cell. The direct ParmEd topology route preserves
+169 exclusions, 141 active 1–4 pairs and 184 individual periodic torsion
+terms, with the largest charge change of 2.20 × 10⁻⁹ e after text
+serialization. The replay permutes atoms within each native group and
+projects all returned GROMACS forces through the explicit correspondence.
+Both public `.top` conversions have inspectable Recorda operations.
+
+The split-term export gave a total energy difference of 1.02 × 10⁻⁵ kJ/mol
+and a maximum Cartesian force difference of 7.47 × 10⁻⁴ kJ/(mol·nm)
+against the original AMBER model evaluated by OpenMM Reference at the
+same coordinates and PME settings. The [pentalanine receipt](../devtools/data/gromacs_pentalanine_20261220.json)
+records the input hashes, parameter deviations, map, forces and observed
+provider failures. These differences describe this topology and recipe.
+
+Two provider paths require different fixes. With ParmEd 4.3.1,
+`GromacsTopologyFile.from_structure(..., copy=True)` joins torsion terms
+in memory. This case still has 184 effective terms before serialization,
+but the written file reopens with 153 terms and changed coefficients.
+The replay detaches the AMBER Structure with its individual torsion terms
+preserved. The explicit native parameter path builds the 310 ParmEd
+adjustments correctly. `GromacsTopologyFile.from_structure` then divides
+by the charge scale of an explicit zero exception. An adapter must
+translate the complete exclusion inventory into GROMACS semantics and
+check it on readback, including zero exceptions that do not follow from
+the bond graph. Keep torsion coefficients under the same readback check.
+
+```bash
+python -B -m devtools.scripts.replay_gromacs_pentalanine_20261220 \
+    --gmx "$(command -v gmx_d)"
+```
+
+Use an already parameterized GROMACS topology and an explicit atom map as
+the initial execution input. Address the two transfer failures on the path
+from native particle parameters while keeping the execution interface
+independent of the exporter. Keep reaction field as a separate reference
+case and keep input preparation and process control with the provider.
+Evaluate the separately built
 [Python bindings](https://manual.gromacs.org/current/gmxapi/userguide/install.html)
 only if the workflow needs them. Leave the general API unchanged
 until these controls and the loss inventory justify an adapter.
