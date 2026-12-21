@@ -6,6 +6,9 @@ import pytest
 
 import molsysmt as msm
 from molsysmt import pyunitwizard as puw
+from molsysmt.form import _dict_modules, load_converter
+
+EDGES = {("file:h5md", "molsysmt.Structures")}
 
 
 def _quantity(values, unit):
@@ -67,6 +70,10 @@ def test_reads_ordered_and_repeated_axes_and_persists_h5msm(trajectory, tmp_path
     path, positions, velocities, boxes, steps, times = trajectory
     rows, atoms = [2, 0, 2], [3, 0, 3]
     assert msm.get_form(path) == "file:h5md"
+    adapter = _dict_modules["file:h5md"]
+    converter = load_converter(adapter, adapter._convert_to["molsysmt.Structures"])
+    direct = converter(path, atom_indices=atoms, structure_indices=rows)
+    assert msm.get_form(direct) == "molsysmt.Structures"
     assert msm.get(path, n_atoms=True, n_structures=True) == [4, 3]
     assert msm.get(path, n_structures=True, structure_indices=[2, 0, 2]) == 3
     with puw.context(standard_units=["pm", "fs", "e"]):
@@ -84,7 +91,7 @@ def test_reads_ordered_and_repeated_axes_and_persists_h5msm(trajectory, tmp_path
     target = tmp_path / "selected.h5msm"
     msm.convert(native, to_form=target)
     reopened = msm.h5msm.read(target).structures
-    for value in (native, reopened):
+    for value in (direct, native, reopened):
         np.testing.assert_array_equal(value.structure_id, steps[rows])
         np.testing.assert_allclose(
             _quantity(value.time, "ps"), times[rows], rtol=0, atol=1e-12

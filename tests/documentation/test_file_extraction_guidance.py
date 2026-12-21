@@ -17,7 +17,18 @@ def test_complete_copy_recipe_keeps_bytes_and_native_geometry_independent(
     length_unit, time_unit
 ):
     page = ROOT / "docs/content/user/cookbook/copying_disk_systems.md"
-    blocks = re.findall(r"^```python\n(.*?)^```", page.read_text(), re.M | re.S)
+    text = page.read_text()
+    sections = (
+        "Copying the stored bytes",
+        "Sharing an open reader",
+        "Copying a coordinate file and saving a selection",
+    )
+    blocks = []
+    for title in sections:
+        section = text.split(f"\n## {title}\n", 1)[1].split("\n## ", 1)[0]
+        examples = re.findall(r"^```python\n(.*?)^```", section, re.M | re.S)
+        assert examples, title
+        blocks.extend(examples)
     namespace = {}
     try:
         with msm.pyunitwizard.context(

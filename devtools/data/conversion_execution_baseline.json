@@ -554,6 +554,10 @@
   },
   "explicit_edges": [
     [
+      "file:h5md",
+      "molsysmt.Structures"
+    ],
+    [
       "file:tpr",
       "file:tpr"
     ],

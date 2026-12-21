@@ -27,9 +27,15 @@ def test_coordinate_delivery_recipe_compares_both_selected_poses():
         Path(__file__).resolve().parents[3]
         / "docs/content/user/cookbook/delivering_coordinates.md"
     )
-    recipe = page.read_text().split("## Selecting atoms from an OpenMM PDB file", 1)[1]
-    recipe = recipe.split("## Mapping AMBER particles", 1)[0]
-    inventory, first, selected = re.findall(r"```python\n(.*?)```", recipe, re.S)
+    text = page.read_text()
+    blocks = []
+    for title in (
+        "Selecting atoms from an OpenMM PDB file",
+        "Supplying a pose to PDBFixer",
+    ):
+        section = text.split(f"\n## {title}\n", 1)[1].split("\n## ", 1)[0]
+        blocks.extend(re.findall(r"```python\n(.*?)```", section, re.S))
+    inventory, first, selected = blocks
     namespace = {}
     exec(compile(inventory, str(page), "exec"), namespace)
     reader = namespace["reader"]

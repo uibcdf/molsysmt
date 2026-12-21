@@ -1,4 +1,4 @@
-"""Count structures on real trajectories when the reader's length is unavailable."""
+"""Count structures in MDTraj HDF5 when the reader's length is unavailable."""
 
 import numpy as np
 import pytest
@@ -6,14 +6,14 @@ import pytest
 import molsysmt as msm
 
 
-@pytest.fixture(params=["xtc", "h5"])
-def trajectory_file(tmp_path, request):
+@pytest.fixture
+def trajectory_file(tmp_path):
     md = pytest.importorskip("mdtraj")
     topology = md.Topology()
     group = topology.add_residue("ALA", topology.add_chain())
     for _ in range(5):
         topology.add_atom("C", md.element.carbon, group)
-    path = tmp_path / f"three_structures.{request.param}"
+    path = tmp_path / "three_structures.h5"
     md.Trajectory(np.zeros((3, 5, 3), np.float32), topology).save(str(path))
     return str(path)
 

@@ -97,7 +97,8 @@ def test_differential_xtc_compresses_rhodopsin_at_the_stored_resolution(tmp_path
 
 def test_truncated_xtc_raises_before_returning_a_structure_count(tmp_path):
     path = tmp_path / "truncated.xtc"
-    source = msm.systems["rhodopsin"]["md_1u19.xtc"]
+    source = msm.systems["187L GROMACS"]["187l.xtc"]
+    assert msm.get(source, n_structures=True) == 3
     with open(source, "rb") as stream:
         path.write_bytes(stream.read(200))
     with pytest.raises(OSError, match="Truncated"):

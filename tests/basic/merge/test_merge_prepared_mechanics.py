@@ -32,7 +32,9 @@ def test_merge_preserves_prepared_mechanics_atom_axis(charges):
         )
     else:
         assert merged.partial_charge is None
-    merged.atoms_ff.iloc[0, 0] = "changed"
+    merged.atoms_ff.loc[0, "atom_ff_type"] = "changed"
+    if charges:
+        merged.atoms_ff.loc[0, "partial_charge"] = 0.1
     for item, original in zip((left, right), originals):
         pd.testing.assert_frame_equal(item.atoms_ff, original)
 

@@ -110,6 +110,9 @@ def _arguments(source, target, output, native):
             coordinates=native.structures.coordinates,
             box=native.structures.box,
         )
+    elif source == "parmed.Structure" and target == "file:pdb":
+        # The source has a different unit cell in each structure.
+        kwargs["structure_indices"] = [1]
     elif source == "openmm.Topology":
         kwargs["coordinates"] = msm.pyunitwizard.quantity(
             _water_coordinates()[:1], "nm"
@@ -157,6 +160,14 @@ def test_declared_pdb_edge_executes_directly_and_publicly(
                         line.startswith(("ATOM  ", "HETATM"))
                         for line in Path(result).read_text().splitlines()
                     )
+                    if source == "parmed.Structure":
+                        exported = msm.convert(result, get_missing_bonds=False)
+                        np.testing.assert_allclose(
+                            msm.pyunitwizard.get_value(
+                                exported.structures.coordinates, to_unit="nm"
+                            ),
+                            _water_coordinates()[[1]], atol=1e-7,
+                        )
             finally:
                 if target == "mdtraj.PDBTrajectoryFile" and result is not item:
                     result.close()

@@ -63,6 +63,16 @@ fast checks, the registered scientific evidence and the full required suite
 with pytest-receptor on the exact candidate. Record its source revision,
 Python and native build identities and retain the execution artifacts.
 
+The first 0.25.0 suite attempt ran 23,021 of 38,560 selected cases at
+`4854d9297`. It exposed filesystem-dependent string detection, gaps in the
+conversion census, and stale tutorial and test assumptions. The attempt
+also reached Ixtlilton's 128-task limit when concurrent OpenMM Reference
+contexts started host-sized thread pools. Keep the partial receipt with
+the candidate's evidence. The repeat uses one xdist group for cases that
+request Reference while retaining the default test selection, the
+explicitly requested engine, and the four-CPU quota. Qualify the corrected
+commit from the beginning before publishing the source tag.
+
 ## Resume on 20 December 2026
 
 Start on Forgejo `MolI/molsysmt` `main` from the tested product revision

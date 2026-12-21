@@ -34,7 +34,9 @@ def _load():
     root = os.path.dirname(os.path.abspath(__file__))
     by_form = {}
     with os.scandir(root) as entries:
-        for entry in entries:
+        # Ambiguous strings such as bare CCC must resolve in the same order
+        # on every filesystem and in every checkout.
+        for entry in sorted(entries, key=lambda entry: entry.name):
             if not entry.is_dir() or entry.name == "__pycache__":
                 continue
             try:

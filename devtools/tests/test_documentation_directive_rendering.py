@@ -221,11 +221,32 @@ def test_third_party_trees_keep_distinct_targets_and_navigation(build, legacy):
     # Autosummary renders the OpenMM builder's reference to the cookbook.
     # Use its actual label and heading in this isolated navigation tree.
     heading = (ROOT / f"docs/{cookbook}.md").read_text().split("\n\n", 1)[0]
+    references = {
+        "content/user/tools/molecular_mechanics/get_model_recipe": (
+            "Tutorial_Import_Amber_Model",
+            "Tutorial_Build_Solvated_Amber_Model",
+            "Tutorial_Verify_Solvated_Amber_Model",
+        ),
+        "content/user/tools/third_party/openmm/index": (
+            "Tutorial_Verify_parameterized_system",
+            "Tutorial_OpenMM_particle_transfer",
+        ),
+    }
     extras = {
         f"{cookbook}.md": heading + "\n",
+        "api/third_party/parmed/api_parmed.rst": "ParmEd\n======\n",
         "api/third_party/api_thirds.rst": parent,
         "api/third_party/openmm/api_openmm.rst": child,
     }
+    for tutorial, labels in references.items():
+        source = (ROOT / f"docs/{tutorial}.md").read_text()
+        sections = ["# OpenMM tutorial\n\n"]
+        for label in labels:
+            match = re.search(rf"(?m)^\({label}\)=\n#{{1,6}} (.+)$", source)
+            assert match is not None, label
+            sections.append(f"({label})=\n## {match[1]}\n\n")
+        extras[f"{tutorial}.md"] = "".join(sections)
+    links = "\n".join((cookbook, *references))
     for target in (
         "openmm/forces/api_forces",
         "openmm/platforms/api_platforms",
@@ -234,8 +255,7 @@ def test_third_party_trees_keep_distinct_targets_and_navigation(build, legacy):
         extras[f"api/third_party/{target}.rst"] = f"{target}\n{'=' * len(target)}\n"
     app, warnings, _ = build(
         "# Third-party navigation\n\n```{toctree}\napi/third_party/api_thirds\n"
-        + cookbook
-        + "\n```\n",
+        + f"{links}\n```\n",
         extras,
         extensions=["sphinx.ext.autosummary"],
     )
@@ -254,10 +274,21 @@ def test_third_party_trees_keep_distinct_targets_and_navigation(build, legacy):
     assert len(parent_tree) == 1
     assert parent_tree[0]["includefiles"] == [
         "api/third_party/openmm/api_openmm",
+        "api/third_party/parmed/api_parmed",
     ]
+    autosummary = "api/third_party/openmm/autosummary/"
     assert {tuple(tree["includefiles"]) for tree in child_tree} == {
-        (
-            "api/third_party/openmm/autosummary/molsysmt.third_party.openmm.build_parameterized_system",
+        tuple(
+            f"{autosummary}molsysmt.third_party.openmm.{name}"
+            for name in ("build_parameterized_system", "verify_parameterized_system",
+                         "get_particle_parameters", "build_system_from_particle_parameters")
+        ),
+        tuple(
+            f"{autosummary}molsysmt.third_party.openmm.amber.{name}"
+            for name in ("import_amber_model", "compare_amber_parameter_inheritance",
+                         "derive_amber_partner_models", "get_amber_polar_model",
+                         "export_amber_coordinates", "build_solvated_amber_model",
+                         "verify_solvated_amber_model")
         ),
         tuple(
             f"api/third_party/openmm/{part}/api_{part}"
@@ -602,10 +633,14 @@ def test_all_standard_dropdowns_keep_contents_and_links(build, legacy):
         if record["kind"] == "note":
             assert isinstance(node, nodes.note)
             if record["label"] == "Molecular Mechanics Backend Engine":
-                assert (
-                    "OpenMM" in node.astext()
-                    and "delegating energy evaluations" in node.astext()
-                )
+                note = node.astext()
+                assert "OpenMM" in note
+                if Path(record["path"]).stem == "get_forces":
+                    assert "OpenMM is the default engine" in note
+                    assert "GROMACS CPU evaluation" in note
+                    assert "compiled particle order" in note
+                else:
+                    assert "delegating energy evaluations" in note
         else:
             assert isinstance(node, addnodes.seealso)
             assert list(node.findall(nodes.list_item)), record["path"]

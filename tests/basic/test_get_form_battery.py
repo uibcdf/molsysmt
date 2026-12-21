@@ -21,6 +21,7 @@ the third-party library rather than through `msm.convert`.
 from importlib.util import find_spec
 from pathlib import Path
 
+import h5py
 import pytest
 
 import molsysmt as msm
@@ -31,6 +32,7 @@ from tests.legacy_h5msm import legacy_h5msm_path
 #
 #   ('system', system_name, file_key)  a file shipped with the library
 #   ('convert', origin)                msm.convert from one of ORIGINS
+#   ('path', origin)                   a local fixture path
 #   ('literal', value)                 a string that names or carries the system
 #   ('convert_file', name, key)        msm.convert from a file shipped with the library
 
@@ -54,6 +56,7 @@ ROUTES = {
     ),
     "file:gro": ("system", "rhodopsin", "md_1u19.gro"),
     "file:h5": ("system", "pentalanine", "traj_pentalanine.h5"),
+    "file:h5md": ("path", "h5md_file"),
     "file:h5msm": ("system", "alanine dipeptide", "alanine_dipeptide.h5msm"),
     "file:inpcrd": ("system", "pentalanine", "pentalanine.inpcrd"),
     "file:mol2": ("system", "caffeine", "caffeine.mol2"),
@@ -65,6 +68,8 @@ ROUTES = {
     ),
     "file:prmtop": ("system", "pentalanine", "pentalanine.prmtop"),
     "file:psf": ("system", "POPC", "popc.psf"),
+    "file:tpr": ("system", "187L GROMACS", "187l.tpr"),
+    "file:trr": ("system", "187L GROMACS", "187l.trr"),
     "file:pdbqt": ("fixture_file", "1iep_ligand.pdbqt"),
     "file:trjpk": ("system", "two LJ particles", "traj_two_lj_particles.trjpk"),
     "file:xtc": ("system", "rhodopsin", "md_1u19.xtc"),
@@ -159,14 +164,24 @@ for _form in (
 
 
 @pytest.fixture(scope="module")
-def origins():
+def origins(tmp_path_factory):
     """The systems every route converts from, built once."""
 
     pdb_file = systems["chicken villin HP35"]["1vii.pdb"]
     h5msm_file = systems["alanine dipeptide"]["alanine_dipeptide.h5msm"]
     molsys = msm.convert(h5msm_file, to_form="molsysmt.MolSys")
+    h5md_file = tmp_path_factory.mktemp("form-battery") / "one_atom.h5md"
+    with h5py.File(h5md_file, "w") as handle:
+        metadata = handle.create_group("h5md")
+        metadata.attrs["version"] = [1, 0]
+        metadata.create_group("creator").attrs["name"] = "MolSysMT form battery"
+        position = handle.create_group("particles/system/position")
+        position.create_dataset("value", shape=(1, 1, 3), dtype="f8").attrs["unit"] = "nm"
+        position["step"] = [0]
+        position.create_dataset("time", data=[0.0]).attrs["unit"] = "ps"
     return {
         "pdb_file": pdb_file,
+        "h5md_file": h5md_file,
         "pdbqt_file": str(
             Path(__file__).parents[1] / "form/data/vina_examples/1iep_ligand.pdbqt"
         ),
@@ -219,6 +234,8 @@ def _build(form, origins):
             pytest.skip("PyTraj is not installed")
     if route[0] == "system":
         return systems[route[1]][route[2]]
+    if route[0] == "path":
+        return origins[route[1]]
     if route[0] in {"fixture_file", "fixture_text"}:
         path = (
             Path(__file__).resolve().parents[1] / "form/data/vina_examples" / route[1]
