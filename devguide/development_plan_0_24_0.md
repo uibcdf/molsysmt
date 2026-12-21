@@ -3374,13 +3374,39 @@ python -B -m devtools.scripts.replay_gromacs_pentalanine_20261220 \
     --gmx "$(command -v gmx_d)" --check-native-topology
 ```
 
-Expose preparation of a TPR as a composition of that exporter and
-`gmx grompp`. Require the selected structure, periodic cell when applicable
-and explicit `.mdp` settings. Keep the resulting TPR, atom map and effective
-settings available for replay. Future operations can use the same preparation
-step with an existing `.top`. Keep reaction field as a separate reference
-case. Evaluate the separately built [Python bindings](https://manual.gromacs.org/current/gmxapi/userguide/install.html)
-when the execution workflow requires them.
+`molsysmt.third_party.gromacs.prepare_tpr` composes that exporter with
+`gmx grompp`. It maps the selected coordinates and available velocities to
+the TOP order, verifies the compiled particle labels, vectors and box through
+the native TPR reader, and publishes a new TPR atomically. The result includes
+the map in both directions, the MDP processed by `grompp -po`, and the settings
+read from the actual TPR by `gmx dump -om`. The latter reports settings derived
+during compilation, including the automatically selected PME grid. It is an
+inspection output. Recompile from the original MDP. The
+[GROMACS command reference](https://manual.gromacs.org/documentation/current/onlinehelp/gmx-grompp.html)
+describes the preprocessor inputs and warnings.
+
+The optional executable is declared as `gromacs.grompp` in DepDigest, with
+`gmx` as the default command and `gromacs` from conda-forge as an installation
+route. An explicit alternative is checked and run directly. Availability of
+the command is independent of native TRR, XTC and TPR reading. The public
+preparation tests use `MOLSYSMT_TEST_GMX` and cover a nonidentity atom map,
+two structures, a triclinic cell, a saved parameter set, strict warnings,
+compiled PME settings and an actual zero-step CPU run. Supported compiled
+versions follow the native TPR reader. Linux double precision is the
+qualified preparation control. The focused Linux/Python 3.14 regression
+passed 93 cases with pytest-receptor. The public pentalanine control
+(`tests/third_party/gromacs/test_prepare_tpr.py`, 62 particles in nonidentity
+order) produced TPX 138 with 8-byte precision. At the same positions and
+declared PME settings, its CPU rerun differed from OpenMM Reference by
+1.21 × 10⁻⁶ kJ/mol in potential energy and at most 7.54 × 10⁻⁴ kJ/(mol·nm)
+per Cartesian force component.
+
+Future operations can reuse the preparation step for an existing `.top`.
+Keep reaction field as a separate reference case. Evaluate the separately
+built [Python bindings](https://manual.gromacs.org/current/gmxapi/userguide/install.html)
+when the execution workflow requires them. The
+[H5MSM writer feasibility study](https://git.uibcdf.org/MolI/molsysmt/issues/766)
+tracks direct trajectory output from GROMACS separately.
 
 #### Source and codec options
 
@@ -3394,7 +3420,7 @@ checks. The numerical controls above retain their qualified 2026.3 binary.
 | Candidate | Observed scope | Role for MolSysMT |
 | --- | --- | --- |
 | [libxdrfile](https://github.com/chemfiles/xdrfile), [xdrfort](https://github.com/kmtu/xdrfort/blob/master/example/read-and-write-xtc/read-and-write-xtc.f90) and [xdrf](https://github.com/holehouse-lab/xdrf) | C trajectory codecs and historical Fortran interfaces. The `xdrfort` example reads and writes XTC. | Format reference and interoperability fixtures. |
-| [MDTraj's XTC and TRR bindings](https://github.com/mdtraj/mdtraj/tree/432af8f5d89d6cfb4c98226e947f364f7e51ff42/mdtraj/formats/xtc) and [MDAnalysis `libmdaxdr`](https://github.com/MDAnalysis/mdanalysis/blob/f44c1e09001791b302840f90390275d11ef69497/package/MDAnalysis/lib/formats/libmdaxdr.pyx) | Cython bindings around vendored XDR code. MolSysMT's existing `file:xtc` adapter uses MDTraj. | Baseline for native XTC and TRR performance and fidelity. |
+| [MDTraj's XTC and TRR bindings](https://github.com/mdtraj/mdtraj/tree/432af8f5d89d6cfb4c98226e947f364f7e51ff42/mdtraj/formats/xtc) and [MDAnalysis `libmdaxdr`](https://github.com/MDAnalysis/mdanalysis/blob/f44c1e09001791b302840f90390275d11ef69497/package/MDAnalysis/lib/formats/libmdaxdr.pyx) | Cython bindings around vendored XDR code. The comparison used the original MDTraj-backed `file:xtc` adapter. | Baseline for native XTC and TRR performance and fidelity. |
 | [Rust `xdrfile`](https://docs.rs/xdrfile/latest/xdrfile/) and [Molly](https://docs.rs/molly/latest/molly/) | `xdrfile` wraps C for XTC and TRR. The Molly 0.7 API exposes XTC readers and writers. | Evaluate Molly for XTC and qualify TRR separately, including optional fields and precision. |
 | [MDAnalysis `TPRParser`](https://docs.mdanalysis.org/stable/_modules/MDAnalysis/topology/TPRParser.html), [its coordinate reader](https://docs.mdanalysis.org/2.11.0/documentation_pages/coordinates/TPR.html) and [minitpr](https://github.com/Ladme/minitpr) | Topology and structure import. `minitpr` reads a subset of TPR in pure Rust. | Candidates for TPR inspection or structural import. Use `grompp` to produce the complete run input. |
 
@@ -3444,12 +3470,112 @@ index construction and MolSysMT object creation. The process RSS in the
 receipt includes different language runtimes and is useful only as
 workload context.
 
-Proceed with Molly behind `file:xtc`. Preserve the existing attribute,
-selection and iterator contracts. Qualify indexed access, per-structure
-precision and EOF versus truncation at the native boundary before changing
-the default route. Use the current GROMACS implementation for independent
-interoperability tests. Keep TRR qualification separate, with its own
-precision and optional-field controls.
+The maintainer selected a MolSysMT Rust codec after the comparison. Molly
+and libxdrfile remain independent format references. The native XTC handler
+reads identifiers 1995 and 2023 and preserves stored steps, times, boxes and
+quantization scales. The writer now emits differential runs when they reduce
+the payload and uses absolute quantized coordinates for other compressed
+structures. For the 51 bundled rhodopsin structures it writes 1,022,448
+bytes, compared with 1,383,936 for the initial absolute writer and 1,074,400
+for MDTraj at the same scale. The reductions are 26.1% and 4.8% respectively.
+MDTraj readback matches the source coordinates, steps, times and boxes
+exactly. GROMACS 2026.3 in double precision reads all 51 structures with
+`gmx check`. Its complete `gmx dump` of the native file and source agrees
+after removing filenames (SHA-256
+`1ef579e6b3e320903cfc129456391686d1b1b72b9db18731204f94c01583b7f6`).
+The independent trajectory oracle in
+`tests/third_party/gromacs/test_native_trajectory_io.py` also checks
+coordinates, times, steps and cells from `gmx dump` for raw, absolute and
+differential XTC, a small 2023-header control, and TRR with single,
+double and mixed record precision, velocities and lambda. Run it with
+`MOLSYSMT_TEST_GMX` pointing to
+the GROMACS executable. The MDAnalysis fixtures `xyz_random_walk.xtc`,
+`cobrotoxin.xtc`, `YiiP_lipids.xtc`, and `adk_oplsaa.xtc` also read back
+exactly through MDTraj. Their rewritten sizes decreased by 2.08%, 0.19%,
+3.91%, and 0.23% relative to the original files. In the normal Linux/Python
+3.14 editable checkout, 295 selected pytest-receptor cases passed, along
+with the seven GROMACS interoperability cases in the final focused replay.
+
+TRR has a separate native handler and experimental form with single- and
+double-precision records. Native Structures can preserve dense coordinate,
+velocity and box series, with scalar precision and lambda metadata. The
+file handler also exposes force vectors and coverage for optional fields.
+Pair either trajectory with a topology in the same atom order.
+
+Direct TRR selection is available through `convert` and `extract`. Rust
+copies complete records for structure-only selections. For atom selections it
+copies only the selected encoded components of each available atom vector,
+preserving the requested order and repetitions, original precision, step,
+time, lambda and box. Virial and pressure survive full permutations. Subsets
+and selections that repeat atoms omit these blocks, with a preflight loss that
+strict conversion can reject. The destination is replaced only after a
+successful write, and Recorda captures the actual selection and coverage.
+The independent byte fixture checks a mixed single/double-precision trajectory
+with optional fields. GROMACS 2026.3 double precision reopened requested
+structures `[1, 0, 1]`, with complete and reordered two-atom axes, and verified
+counts, steps, time, coordinates, boxes, velocities and forces. The focused
+Linux/Python 3.14 regression passed 194 pytest-receptor cases, including nine
+GROMACS readbacks, and three trajectory doctests passed separately.
+
+The experimental TPR handler and form cover versioned header inspection,
+atom counts and byte copies. The Rust structural projection supports
+release-tagged TPX 133–138, generations 28 and 29. It retains particle order,
+compiled molecule occurrences, group numbers and insertion codes, chemical
+edges, coordinates, velocities and the initial box. Topology projection
+skips the Cartesian arrays. Geometry projection validates the topology
+extent and skips expanding the molecule occurrences. The next mechanical
+milestone is a versioned import of explicit parameters and their particle
+maps. Keep `grompp` for runnable TPR generation until a native writer can
+be qualified against the corresponding GROMACS versions.
+
+In the MDAnalysis 2.11 fixture set, the four `2lyz_gmx_2024`,
+`2lyz_gmx_2024_4`, `2lyz_gmx_2025_0` and `2lyz_gmx_2026_0` TPRs
+matched all 2,263 coordinate and velocity rows, atom names and 2,186
+chemical edges. The `ala_nnpot_gmx_2026_0.tpr` control also matched all
+23 rows and 22 edges, including connectivity-only entries with a
+parameter index of −1. The public `[TPR, XTC]` control retains the
+original topology when projecting the trajectory structures `[2, 0, 2]`.
+
+The Linux/Python 3.14 source checks passed 282 targeted cases with
+pytest-receptor, plus two writer doctests and the two standalone Rust XTC
+tests. MDTraj independently decoded files written by both trajectory codecs.
+A separate process blocked MDTraj and MDAnalysis for native read, write,
+reopen and iteration. MDAnalysis independently checked the headers of four
+TPRs from GROMACS 4.5.5, 2021 double precision and 2026 development fixtures.
+These checks used an isolated compiled extension from the working source.
+
+#### Competitive scope for native trajectory and run-input I/O
+
+| Reference | What it already provides | Target for MolSysMT |
+| --- | --- | --- |
+| [Molly 0.7](https://docs.rs/crate/molly/0.7.0) | Native Rust XTC reads and writes, classic and extended headers, and atom selection that can stop decompression early. | Compare against the pure Rust path with identical selection workloads. Measure the full native conversion separately. |
+| [libxdrfile](https://github.com/chemfiles/xdrfile) and [MDTraj](https://mdtraj.readthedocs.io/en/latest/api/generated/mdtraj.formats.XTCTrajectoryFile.html) | Established C trajectory codecs and batch/selected array reads in MDTraj. | Retain these interoperability oracles. Qualify differential writing at the original precision and chunked reads through the public API. |
+| [MDAnalysis 2.11 XDR](https://docs.mdanalysis.org/2.11.0/documentation_pages/lib/formats/libmdaxdr.html) and [TPR](https://docs.mdanalysis.org/2.11.0/documentation_pages/coordinates/TPR.html) | Indexed XTC/TRR, preallocated array reads, TRR force/velocity access, and TPR inventory and initial geometry. | Preserve file precision, field presence and atom correspondence through native H5MSM and Recorda. Qualify compiled mechanical parameters separately. |
+| [Chemfiles 0.11](https://github.com/chemfiles/chemfiles/blob/master/CHANGELOG.md) | Native XTC/TRR, extended XTC and TPR read support. | Include it in the full interoperability matrix. Treat extended XTC and TPR import as baseline functionality. |
+
+An isolated warm-cache probe on one Xeon E5-2630 v4 core used the same 51-structure
+rhodopsin trajectory and fully decoded all 5,547 atoms of every requested
+structure. Five measured runs followed one warm-up. The sequential case
+read 408 structures over eight passes and the sparse case made 192
+ordered requests with repeats. The Rust codec was compiled with
+`rustc 1.100.0 -O` and reused one output buffer. MDTraj 1.11.2 and
+MDAnalysis 2.11.0 returned arrays through their Python boundaries (MDTraj batches of 16 for
+sequential reads, MDAnalysis one structure per call). Index creation was
+outside timed intervals. The medians in structures/s were 4,494/4,246 for
+native Rust, 2,026/1,995 for MDTraj and 2,686/2,718 for MDAnalysis. Checksums
+of the decoded sample matched. The two stages to measure next are
+same-boundary codec throughput against Molly and complete public conversion
+including allocation, index setup, ordering and unit-bearing output.
+
+Treat these rates as workload-specific. For XTC, measure early stop by
+last selected atom, index reuse and differential write size across additional
+trajectory families. Check that
+unchanged records can be copied byte for byte when only the structure
+order changes. For TRR, benchmark selective block reads and retention of
+optional fields and double precision. The production comparison should
+include sequential scans, sparse structure and atom selections,
+first-query and warm-index latency, peak memory, write size and
+independent readback at the original file precision.
 
 **Performance boundary.** GROMACS evaluates the potential and forces in
 its compiled engine. Python coordinates validation, file transport, process

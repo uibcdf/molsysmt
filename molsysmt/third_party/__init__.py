@@ -1,6 +1,7 @@
 import importlib
 
 __all__ = [
+    "gromacs",
     "tleap",
     "openmm",
     "openff",

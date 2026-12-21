@@ -115,9 +115,11 @@ complete axis uses a lazy range. Explicit selections and any retained chunks
 need their own storage. The ordinary resident converter materializes its
 requested result in memory.
 
-Metadata queries ask MDTraj for zero output atoms. The provider still
-decodes coordinates into a working buffer and can build an index or traverse
-unrequested records to seek. A typed empty result can require a one-row probe.
+The native XTC reader builds an index from record headers and skips the
+coordinate payload for metadata queries. MDTraj readers receive a
+zero-output-atom request and can still decode coordinates into a working
+buffer or traverse records to seek. A typed empty result can require a
+one-row probe.
 The selected XTC steps and times remain distinct from positional indices.
 DCD supplies cell lengths in angstroms and angles in degrees. A missing
 cell makes the box series unavailable for that projection or chunk. A zero

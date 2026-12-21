@@ -15,6 +15,7 @@ from devtools.scripts.audit_conversion_execution import (
 )
 from molsysmt._private.smonitor import NotImplementedMethodError
 from tests.conversion_truth.test_declared_native_edges import (
+    NATIVE_GROMACS_FORMAT_EDGES,
     TRAJECTORY_FORMS,
     _execute_direct,
 )
@@ -22,6 +23,7 @@ from tests.conversion_truth.test_declared_native_edges import (
 EDGES = sorted(
     (s, t)
     for s, t in planned_edges(declared_edges(), read_plan())
+    - NATIVE_GROMACS_FORMAT_EDGES
     if {s, t} & TRAJECTORY_FORMS
 )
 

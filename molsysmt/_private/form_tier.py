@@ -107,6 +107,8 @@ _TIER_3_FORMS = (
     "file:pdbqt",
     "file:pdb.gz",
     "file:sdf",
+    "file:tpr",
+    "file:trr",
     "file:trjpk",
     "molsysmt.ChemicalStates",
     "molsysmt.ChemicalStatesDict",

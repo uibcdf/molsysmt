@@ -43,6 +43,14 @@ LIBRARIES = {
         "channel": "bioconda",
     },
     "boltz.patchr_cli": {"type": "soft", "pypi": None, "conda": None},
+    "gromacs.grompp": {
+        "type": "soft",
+        "kind": "executable",
+        "executable": "gmx",
+        "pypi": None,
+        "conda": "gromacs",
+        "channel": "conda-forge",
+    },
     "Bio": {"type": "soft", "pypi": "biopython", "conda": "biopython"},
     "rdkit": {"type": "soft", "pypi": "rdkit"},
     "openff.interchange": {
@@ -82,7 +90,6 @@ MAPPING = {
     "mdtraj_GroTrajectoryFile": "mdtraj",
     "mdtraj_AmberRestartFile": "mdtraj",
     "mdtraj_PDBTrajectoryFile": "mdtraj",
-    "file_xtc": "mdtraj",
     "file_dcd": "mdtraj",
     "file_h5": "mdtraj",
     "openmm_Topology": "openmm",

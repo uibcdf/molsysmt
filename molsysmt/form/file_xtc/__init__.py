@@ -3,7 +3,7 @@ form_type = "file"
 form_info = ["", ""]
 
 piped_topological_attribute = None
-piped_structural_attribute = "mdtraj.XTCTrajectoryFile"
+piped_structural_attribute = "molsysmt.Structures"
 piped_any_attribute = None
 
 # Form metadata and export initialization retain their established import order.

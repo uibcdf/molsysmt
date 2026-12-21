@@ -1,12 +1,9 @@
 from molsysmt._private.argdigest import arg_digest
-
-from ..mdtraj_XTCTrajectoryFile.iterators import (
-    StructuresIterator as StructuresIterator_XTCTrajectoryFile,
-)
-from .to_mdtraj_XTCTrajectoryFile import to_mdtraj_XTCTrajectoryFile
+from molsysmt.form._mdtraj_trajectory import _TrajectoryIterator
+from molsysmt.native.xtc_file_handler import XtcFileHandler
 
 
-class StructuresIterator(StructuresIterator_XTCTrajectoryFile):
+class StructuresIterator(_TrajectoryIterator):
     _owns_reader = True
 
     @arg_digest(form="file:xtc")
@@ -24,19 +21,19 @@ class StructuresIterator(StructuresIterator_XTCTrajectoryFile):
         **kwargs,
     ):
         """Iterating over XTC structures and closing the private reader on exit."""
-        reader = to_mdtraj_XTCTrajectoryFile(molecular_system)
+        reader = XtcFileHandler(molecular_system)
         try:
-            super().__init__(
+            self._initialize(
                 reader,
-                atom_indices=atom_indices,
-                start=start,
-                step=step,
-                stop=stop,
-                chunk=chunk,
-                structure_indices=structure_indices,
-                output_type=output_type,
-                skip_digestion=True,
-                **kwargs,
+                atom_indices,
+                structure_indices,
+                start,
+                stop,
+                step,
+                chunk,
+                output_type,
+                kwargs,
+                format_name="xtc",
             )
         except BaseException:
             reader.close()

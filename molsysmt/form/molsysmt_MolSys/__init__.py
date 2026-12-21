@@ -41,6 +41,8 @@ _convert_to = {
     "molsysmt.MolSys": "to_molsysmt_MolSys",
     "mdtraj.Topology": "to_mdtraj_Topology",
     "mdtraj.Trajectory": "to_mdtraj_Trajectory",
+    "file:xtc": "to_file_xtc",
+    "file:trr": "to_file_trr",
     "molsysmt.Topology": "to_molsysmt_Topology",
     "molsysmt.ChemicalStates": "to_molsysmt_ChemicalStates",
     "molsysmt.ChemicalStatesDict": "to_molsysmt_ChemicalStatesDict",

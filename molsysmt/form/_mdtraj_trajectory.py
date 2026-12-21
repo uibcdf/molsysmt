@@ -51,6 +51,7 @@ def read_trajectory(
     if structure_indices is None:
         structure_indices = "all"
     runs, unique, order = structure_runs(reader, structure_indices, read_trajectory)
+    cell_column = 3 if format_name == "xtc" else 1
     cursor = (
         borrowed_reader(reader, format_name=format_name)
         if borrowed
@@ -64,6 +65,13 @@ def read_trajectory(
             if not len(reader):
                 return Structures()
             sample = _read_block(reader, 0, 1, atoms)
+            if sample[cell_column] is not None and np.all(
+                np.abs(sample[cell_column]) < 1e-10
+            ):
+                sample = tuple(
+                    None if index == cell_column else value
+                    for index, value in enumerate(sample)
+                )
             blocks = [
                 tuple(None if value is None else value[:0].copy() for value in sample)
             ]
@@ -77,7 +85,6 @@ def read_trajectory(
 
     # MDTraj reports None for a whole run with no cell, but keeps zero
     # rows in a mixed run. Native boxes must cover the entire selected axis.
-    cell_column = 3 if format_name == "xtc" else 1
     missing_cells = 0
     for block in blocks:
         cells = block[cell_column]
@@ -87,15 +94,23 @@ def read_trajectory(
             absent = np.all(np.abs(cells.reshape(len(cells), -1)) < 1e-10, axis=1)
             missing_cells += int(np.count_nonzero(absent))
     xyz = gather(0)
+    native_xtc = format_name == "xtc" and len(blocks[0]) == 5
     from molsysmt._recorda import captures_outputs, record_conversion_result
 
     if record and captures_outputs():
-        import mdtraj
+        if native_xtc:
+            from molsysmt import __version__ as engine_version
+
+            engine = "molsysmt.rust"
+        else:
+            import mdtraj
+
+            engine, engine_version = "mdtraj", mdtraj.__version__
 
         record_conversion_result(
             "trajectory_read",
-            engine="mdtraj",
-            engine_version=mdtraj.__version__,
+            engine=engine,
+            engine_version=engine_version,
             format=format_name,
             source_intervals=len(runs),
             distinct_structures=sum(count for _, count in runs),
@@ -108,12 +123,28 @@ def read_trajectory(
     if format_name == "xtc":
         time, labels = gather(1), gather(2)
         box = None if missing_cells else gather(3)
-        return Structures(
+        result = Structures(
             coordinates=puw.quantity(xyz, "nm"),
             time=None if time is None else puw.quantity(time, "ps"),
             structure_id=labels,
             box=None if box is None else puw.quantity(box, "nm"),
         )
+        if native_xtc:
+            from molsysmt.native.xtc_file_handler import (
+                PRECISION_COLUMN,
+                PRECISION_UNIT,
+            )
+
+            precision = gather(4)
+            covered = np.flatnonzero(np.isfinite(precision))
+            if len(covered):
+                result.set_column(
+                    PRECISION_COLUMN,
+                    puw.quantity(precision[covered], PRECISION_UNIT),
+                    structure_indices=covered,
+                    source={"format": "xtc", "meaning": "inverse quantization spacing"},
+                )
+        return result
 
     from molsysmt.pbc import get_box_from_lengths_and_angles
 
@@ -180,6 +211,7 @@ class _TrajectoryIterator:
     """Shared XTC and DCD traversal over a projected structure sequence."""
 
     _owns_reader = False
+    _atom_fields = {"coordinates"}
 
     def _initialize(
         self,
@@ -221,13 +253,12 @@ class _TrajectoryIterator:
         try:
             stop = self._offset + max(1, self.chunk)
             positions = self._positions[self._offset : stop]
-            data = read_trajectory(
-                self.molecular_system,
-                self.atom_indices if "coordinates" in self.arguments else [],
-                positions,
-                format_name=self._format_name,
-                borrowed=not self._owns_reader,
+            atoms = (
+                self.atom_indices
+                if self._atom_fields.intersection(self.arguments)
+                else []
             )
+            data = self._read_structures(atoms, positions)
             self.structure_index = np.asarray(positions)
             for key in self.arguments:
                 if key == "structure_index":
@@ -254,6 +285,15 @@ class _TrajectoryIterator:
             return self._output_dictionary
         values = list(self._output_dictionary.values())
         return values[0] if len(values) == 1 else values
+
+    def _read_structures(self, atom_indices, structure_indices):
+        return read_trajectory(
+            self.molecular_system,
+            atom_indices,
+            structure_indices,
+            format_name=self._format_name,
+            borrowed=not self._owns_reader,
+        )
 
     def _close(self):
         if not self._closed and self._owns_reader:

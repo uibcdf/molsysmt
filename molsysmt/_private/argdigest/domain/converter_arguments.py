@@ -436,6 +436,14 @@ CONVERTER_ARGUMENTS = {
         "output_filename",
         "skip_digestion",
     ),
+    "file:tpr": ("output_filename", "skip_digestion"),
+    "file:trr": (
+        "atom_indices",
+        "copy_if_all",
+        "output_filename",
+        "skip_digestion",
+        "structure_indices",
+    ),
     "file:trjpk": (
         "atom_indices",
         "compression",

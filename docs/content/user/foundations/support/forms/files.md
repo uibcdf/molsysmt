@@ -29,7 +29,9 @@ MolSysMT supports the following external file forms. Reading, writing and stream
 | **`file:bcif_gz`** | `.bcif.gz` | Gzipped Binary mmCIF file | Internal BCIF Parser | In-Memory Parsing |
 | **`file:gro`** | `.gro` | GROMACS structure file | `GROFileHandler` | Iterative Streaming |
 | **`file:dcd`** | `.dcd` | CHARMM/NAMD binary trajectory | `mdtraj_DCDTrajectoryFile` | Bounded Chunked Streaming |
-| **`file:xtc`** | `.xtc` | GROMACS compressed trajectory | `mdtraj_XTCTrajectoryFile` | Bounded Chunked Streaming |
+| **`file:xtc`** | `.xtc` | GROMACS compressed trajectory | Native Rust | Bounded chunked streaming |
+| **`file:trr`** | `.trr` | GROMACS full-precision trajectory | Native Rust | Bounded chunked streaming |
+| **`file:tpr`** | `.tpr` | GROMACS compiled run input | Native Rust | Header queries and versioned structural projection |
 | **`file:h5`** | `.h5` / `.trj.h5` | MDTraj HDF5 trajectory | `mdtraj_HDF5TrajectoryFile` | Chunked Streaming |
 | **`file:trjpk`** | `.trjpk` | Pickled coordinate arrays and structure metadata | Existing TRJPK reader | In-Memory Parsing |
 | **`file:mol2`** | `.mol2` | Tripos MOL2 chemical format | Third-Party Adapter | In-Memory Parsing |
@@ -167,19 +169,26 @@ from original source indices and IDs. Caller REMARKs are incorporated before the
 final payload hash is calculated; see {ref}`cookbook-native-pdbqt`.
 
 
-DCD/XTC whole-file identity conversion uses `output_filename`, just like other
+DCD, XTC and TRR whole-file identity conversion uses `output_filename`, just like other
 file targets. With all atoms and structures, an omitted destination creates a
 private session-owned copy; an explicit destination must differ from the source.
 `copy_if_all=False` returns the input only when no destination is supplied.
 These byte copies preserve original headers and do not require MDTraj to decode
 the payload. They do not validate a trajectory's contents.
 
-For selected atoms or structures, convert DCD/XTC to `molsysmt.Structures` or
-H5MSM. Subset serialization back to DCD/XTC is explicitly unsupported and raises
-before writing; it does not silently overwrite the source or discard selection.
-The coordinate reader routes require optional MDTraj, preserve an existing reader's
-position and return unit-bearing data. Open-reader identity/cloning has a separate,
-unqualified ownership contract. See {ref}`Cookbook_Copying_Disk_Systems`.
+For selected atoms or structures, convert DCD, XTC or TRR to
+`molsysmt.Structures` or H5MSM. To write a selected XTC, convert the native
+structures to a new trajectory path. TRR can write selections directly and
+preserve each record's original precision and optional atom vectors. XTC and
+TRR paths use native codecs. DCD and the explicit MDTraj reader forms require
+MDTraj. Queries of caller-owned MDTraj readers preserve their position. See
+{ref}`Cookbook_Copying_Disk_Systems` and {ref}`Tutorial_Form_file_trr`.
+
+A GROMACS TPR holds both the starting structure and the compiled run input.
+`msm.convert()` can project its structural inventory. To prepare a runnable
+TPR from a parameterized native system, use
+`msm.third_party.gromacs.prepare_tpr()` with an explicit MDP. Keep the compiled
+file and its returned particle map. See {ref}`Tutorial_Form_file_tpr`.
 
 A deposited polymer sequence can include positions without coordinates. PDB
 SEQRES declares the monomer order. PDBx can also declare chain-specific PDB

@@ -554,6 +554,38 @@
   },
   "explicit_edges": [
     [
+      "file:tpr",
+      "file:tpr"
+    ],
+    [
+      "file:tpr",
+      "molsysmt.MolSys"
+    ],
+    [
+      "file:tpr",
+      "molsysmt.Structures"
+    ],
+    [
+      "file:tpr",
+      "molsysmt.Topology"
+    ],
+    [
+      "file:trr",
+      "file:trr"
+    ],
+    [
+      "file:trr",
+      "molsysmt.Structures"
+    ],
+    [
+      "molsysmt.MolSys",
+      "file:trr"
+    ],
+    [
+      "molsysmt.Structures",
+      "file:trr"
+    ],
+    [
       "MDAnalysis.topology.PDBParser",
       "MDAnalysis.Topology"
     ],

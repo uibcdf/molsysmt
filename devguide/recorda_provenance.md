@@ -152,6 +152,37 @@ In particular, `openff_partial_charges` describes the import into MolSys.
 A final builder can omit those charges. Consult the conversion report
 for that loss. A preflight prediction adds no executed adapter to the path.
 
+XTC and TRR native conversions report the Rust engine in `trajectory_read`
+or `trajectory_write`. XTC reports coverage of cells and use of stored
+quantization scales. XTC writes also report counts of raw, absolute and
+differential records and the size of the written file. TRR reports coverage
+of source vector fields, omitted force structures in native projection and
+the number of structures written with double precision.
+
+Direct TRR selection through `convert` or `extract` records `trr_selection`
+with source and output sizes, retained and omitted field counts, precision
+counts, and whether records were copied or their encoded vectors projected.
+The `trr_output_to_source` selection uses original positions, with order and
+repetitions. `"all"` marks an unchanged axis. Long selections use Recorda's
+bounded axis representation and carry their exact axis fingerprints in
+`trr_selection`. Use the conversion report to preflight omitted pressure or
+virial blocks before execution.
+
+TPR structural conversion records `tpr_read` with the binary version,
+generation, precision, selected native domain and source particle axis.
+Selected outputs provide a digest and bounded sample of the output-to-source
+particle map. The record identifies omitted forces and simulation input
+records and states whether parameterization was transferred.
+
+`molsysmt.third_party.gromacs.prepare_tpr()` records `gromacs_tpr_axes` and
+`gromacs_tpr_preparation`. They identify the actual structure, state, particle
+map, topology export, executable, input and output files by digest, settings
+read from the compiled input, and TPR readback errors in native units. The
+returned result retains the full map and both MDP texts. The journal bounds
+axis data and includes a selected set of compiled settings. It excludes the
+full MDP texts and raw CLI output. Failed commands record their exit or budget
+status without storing the CLI output in the journal.
+
 For a Universe, `mdanalysis_structures` records the series read together,
 unavailable series and the restored frame. These facts describe the read.
 Check the final destination separately. For example, MDTraj Trajectory

@@ -248,11 +248,12 @@ def test_stream_context_owns_only_readers_created_from_paths(
     path = tmp_path / ("chunks." + suffix)
     mdtraj_selection_ensemble.save(str(path))
     module = import_module("molsysmt.form.file_" + suffix + ".iterators")
-    factory = "to_mdtraj_" + suffix.upper() + "TrajectoryFile"
+    factory = "XtcFileHandler" if suffix == "xtc" else "to_mdtraj_DCDTrajectoryFile"
+    real_factory = getattr(module, factory)
     opened = []
 
     def open_reader(path):
-        handle = md.open(str(path))
+        handle = real_factory(path)
         reader = MagicMock(spec=type(handle), wraps=handle)
         reader.__len__.return_value = len(handle)
         opened.append(reader)
@@ -287,10 +288,18 @@ def test_path_metadata_closes_private_reader_after_short_read(
     md = pytest.importorskip("mdtraj")
     path = tmp_path / ("short." + suffix)
     mdtraj_selection_ensemble.save(str(path))
-    factory = "to_mdtraj_" + suffix.upper() + "TrajectoryFile"
-    module = import_module(f"molsysmt.form.file_{suffix}.{factory}")
-    with md.open(str(path)) as handle:
+    if suffix == "xtc":
+        factory = "XtcFileHandler"
+        module = import_module("molsysmt.native.xtc_file_handler")
+        handle = module.XtcFileHandler(path)
+    else:
+        factory = "to_mdtraj_DCDTrajectoryFile"
+        module = import_module(f"molsysmt.form.file_dcd.{factory}")
+        handle = md.open(str(path))
+    with handle:
         reader = MagicMock(spec=type(handle), wraps=handle)
+        reader.__enter__.return_value = reader
+        reader.__exit__.side_effect = lambda *exc: reader.close()
         reader.__len__.return_value = len(handle)
         reader.read.side_effect = lambda **kwargs: handle.read(
             n_frames=1, atom_indices=kwargs["atom_indices"]

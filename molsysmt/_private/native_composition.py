@@ -14,6 +14,7 @@ def topology_ordered_reference(item, form):
         "string:pdb_text",
         "molsysmt.PDBFileHandler",
         "file:mol2",
+        "file:tpr",
     }
 
 

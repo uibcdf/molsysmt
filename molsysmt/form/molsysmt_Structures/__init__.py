@@ -31,6 +31,8 @@ _convert_to = {
     "molsysmt.MolSys": "to_molsysmt_MolSys",
     "molsysmt.Structures": "to_molsysmt_Structures",
     "file:h5msm": "to_file_h5msm",
+    "file:xtc": "to_file_xtc",
+    "file:trr": "to_file_trr",
     "file:structures_yaml": "to_file_structures_yaml",
     "molsysmt.StructuresDict": "to_molsysmt_StructuresDict",
     "molsysmt.ViewerJSON": "to_molsysmt_ViewerJSON",

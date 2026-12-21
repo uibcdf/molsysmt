@@ -763,8 +763,9 @@ The contractual read scope is:
   file, coordinates, optional velocities, and orthogonal or triclinic box;
 - `file:dcd` and `mdtraj.DCDTrajectoryFile`: coordinate frames, optional box,
   frame selection, atom selection, and source-frame indices as structure IDs;
-- `file:xtc` and `mdtraj.XTCTrajectoryFile`: coordinates, box, time, frame
-  selection, atom selection, and the stored XTC step as structure ID.
+- `file:xtc` and `mdtraj.XTCTrajectoryFile`: coordinates, box, time, structure
+  selection, atom selection, and the stored XTC step as structure ID. The
+  file form reads and writes through the native Rust handler.
 - `file:h5` and `mdtraj.HDF5TrajectoryFile`: embedded MDTraj topology,
   coordinates, optional velocities, box, time, temperature, and available
   kinetic and potential energies. This interoperability format is distinct
@@ -774,6 +775,26 @@ MDTraj reader adapters preserve the caller's file cursor during public getters
 and native conversion. DCD coordinates cross the MDTraj boundary in angstroms;
 XTC coordinates cross it in nanometers. Both are normalized through
 PyUnitWizard and delivered in MolSysMT's canonical units.
+
+The experimental `file:trr` adapter projects coordinates, boxes, velocities,
+time, steps, lambda and the precision of each structure. Its native handler
+reads optional forces and provides masks for field coverage. Keep precision
+and lambda on the structure axis. Use direct TRR-to-TRR selection to retain
+stored fields and mixed coverage. Whole-record writes preserve every byte of
+the selected records. Atom selection preserves encoded coordinates, velocities
+and forces and reports any omitted full-system tensors in the conversion
+preflight. Virial and pressure are omitted unless each source atom occurs
+exactly once in the output. Each selected axis must be nonempty. Reject a
+projection that would leave a record without any real-valued blocks.
+
+The experimental `file:tpr` adapter provides header queries and whole-file
+copies. For release-tagged TPX 133–138 (generations 28 and 29), it also
+projects the original particle axis, group numbers and molecule occurrences,
+compiled chemical connectivity, coordinates, velocities and initial box.
+Topology and geometry each have their own projection. Topology skips
+coordinate and velocity arrays, and Structures skips expanding molecule
+occurrences. Preserve the compiled TPR for force-field parameters, alchemical
+assignments and simulation settings.
 
 Converting `file:h5` to `mdtraj.Trajectory` reads just the requested source
 structures when a selection is supplied. The result preserves their order
@@ -820,8 +841,9 @@ order. Direct conversion to Structures retains the requested positions in
 query order, including repeats. DCD and XTC coordinate queries with an empty
 atom list retain the selected structure count and available per-structure
 series. The XTC and DCD adapters opt in to a selected system query through
-`_get_projected_system_attributes`. A request for metadata alone projects
-zero atoms via `slice(0, 0)` at the MDTraj boundary. The same native Structures
+`_get_projected_system_attributes`. A request for metadata alone reads the
+native XTC header or projects zero atoms via `slice(0, 0)` at the MDTraj
+boundary. The same native Structures
 converter supplies all requested fields, with one read per contiguous run of
 distinct positions and one gather into output order. Keep the source form's
 attribute declarations and source indices when querying the projected object.

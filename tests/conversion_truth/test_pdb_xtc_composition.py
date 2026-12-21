@@ -55,20 +55,20 @@ def test_pdb_xtc_rejects_invalid_selection_with_the_native_syntax_diagnostic():
 
 
 def test_trajectory_read_failure_after_selection_closes_the_owned_reader(monkeypatch):
-    from importlib import import_module
+    from molsysmt.native.xtc_file_handler import XtcFileHandler
 
-    module = import_module(
-        "molsysmt.form.mdtraj_XTCTrajectoryFile.to_molsysmt_Structures"
-    )
     data = msm.systems["rhodopsin"]
     inputs = [data["md_1u19.pdb"], data["md_1u19.xtc"]]
     readers = []
     closed = []
-    real_close = msm.form.close
+    real_close = XtcFileHandler.close
+    real_read = XtcFileHandler.read
 
-    def fail_read(reader, *, atom_indices, structure_indices, skip_digestion):
+    def fail_read(reader, n_frames, atom_indices):
+        if isinstance(atom_indices, slice):
+            return real_read(reader, n_frames, atom_indices)
         assert len(atom_indices) == 348
-        assert list(structure_indices) == [2, 0, 2]
+        assert n_frames == 1
         readers.append(reader)
         raise OSError("unreadable XTC sample")
 
@@ -76,8 +76,8 @@ def test_trajectory_read_failure_after_selection_closes_the_owned_reader(monkeyp
         closed.append(reader)
         return real_close(reader)
 
-    monkeypatch.setattr(module, "to_molsysmt_Structures", fail_read)
-    monkeypatch.setattr(msm.form, "close", close)
+    monkeypatch.setattr(XtcFileHandler, "read", fail_read)
+    monkeypatch.setattr(XtcFileHandler, "close", close)
     with pytest.raises(OSError, match="unreadable XTC sample"):
         msm.convert(inputs, selection='atom_name=="CA"', structure_indices=[2, 0, 2])
     assert len(readers) == 1

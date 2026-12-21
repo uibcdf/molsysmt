@@ -29,20 +29,15 @@ def to_molsysmt_Structures(
     .. versionadded:: 1.0.0
     """
 
-    import molsysmt as msm
-    from molsysmt.form.mdtraj_XTCTrajectoryFile.to_molsysmt_Structures import (
-        to_molsysmt_Structures as mdtraj_XTCTrajectoryFile_to_molsysmt_Structures,
-    )
+    from molsysmt.form._mdtraj_trajectory import read_trajectory
+    from molsysmt.native.xtc_file_handler import XtcFileHandler
 
-    from .to_mdtraj_XTCTrajectoryFile import to_mdtraj_XTCTrajectoryFile
-
-    tmp_item = to_mdtraj_XTCTrajectoryFile(item, skip_digestion=True)
-    try:
-        return mdtraj_XTCTrajectoryFile_to_molsysmt_Structures(
-            tmp_item,
-            atom_indices=atom_indices,
-            structure_indices=structure_indices,
-            skip_digestion=True,
+    with XtcFileHandler(item) as reader:
+        return read_trajectory(
+            reader,
+            atom_indices,
+            structure_indices,
+            format_name="xtc",
+            borrowed=False,
+            record=True,
         )
-    finally:
-        msm.form.close(tmp_item)

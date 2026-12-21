@@ -1043,7 +1043,7 @@ sections:
           - name: reviewed_file_xtc_references
             file: docs/content/user/tools/form/file/file_xtc.ipynb
             agents_file: docs/content/user/tools/form/file/file_xtc.ipynb.AGENTS.md
-            description: 6 adapter declarations and 5 registered routes, with published implementation references and explicit operation/prerequisite limits.
+            description: Native XTC codec, 6 adapter declarations, 5 outgoing routes and selected native trajectory output.
             status: pending_review
           - name: reviewed_file_xyz_references
             file: docs/content/user/tools/form/file/file_xyz.ipynb
@@ -1156,6 +1156,12 @@ sections:
           - file: docs/content/user/tools/form/file/file_trjpk.ipynb
             agents_file: docs/content/user/tools/form/file/file_trjpk.ipynb.AGENTS.md
             description: Header axis counts, eager structural queries and ordered subset export through StructuresDict.
+          - file: docs/content/user/tools/form/file/file_tpr.md
+            agents_file: docs/content/user/tools/form/file/file_tpr.md.AGENTS.md
+            description: Native header queries and structural projection, and preparation of a compiled GROMACS run input with a particle map and effective settings.
+          - file: docs/content/user/tools/form/file/file_trr.md
+            agents_file: docs/content/user/tools/form/file/file_trr.md.AGENTS.md
+            description: Native TRR reads, writes and ordered selections, optional vector coverage, original precision, and handling of global virial and pressure.
           - file: docs/content/user/tools/form/file/h5msm_05.md
             agents_file: docs/content/user/tools/form/file/h5msm_05.md.AGENTS.md
             description: Modular persistence, topology layer-4 naming declarations, layer-3 atom/molecule and layer-2 chain/group membership, scoped file queries with repeated/nonconsecutive projections, independent projected reads, typed history, complementary file composition, shared axes, explicit state maps, field-specific stored encodings and legacy migration.

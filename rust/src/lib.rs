@@ -28,6 +28,13 @@ mod symmetric;
 mod threads;
 mod topology;
 mod vectors;
+mod tpr;
+mod tpr_body;
+mod tpr_python;
+mod trr;
+mod trr_python;
+mod xtc;
+mod xtc_python;
 
 // --------------------------------------------------------------- synthetic bench probes
 
@@ -229,6 +236,9 @@ fn _rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     geometry::register(m)?;
     series::register(m)?;
     topology::register(m)?;
+    tpr_python::register(m)?;
+    trr_python::register(m)?;
+    xtc_python::register(m)?;
     rmsd::register(m)?;
     axes::register(m)?;
     pca::register(m)?;

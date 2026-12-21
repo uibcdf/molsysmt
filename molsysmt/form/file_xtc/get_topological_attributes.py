@@ -26,16 +26,10 @@ def get_n_atoms_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    import mdtraj as md
+    from molsysmt.native.xtc_file_handler import XtcFileHandler
 
-    with md.open(item) as tmp_item:
-        try:
-            output = tmp_item.n_atoms
-        except Exception:
-            # We try to read coordinates of one frame to see the shape
-            coords = tmp_item.read(n_frames=1)[0]
-            output = coords.shape[1]
-    return output
+    with XtcFileHandler(item) as reader:
+        return reader.n_atoms
 
 
 # List of functions to be imported

@@ -245,11 +245,17 @@ _COORDINATE_TRAJECTORY_PROFILE = {
     "mode": "coordinate_trajectory",
 }
 
+_XTC_WRITE_PROFILE = {
+    "mode": "xtc_write",
+}
+
 _H5MSM_TO_STRUCTURES_PROFILE = {
     "mode": "h5msm_to_structures",
 }
 
 _CONVERSION_AUDIT_PROFILES = {
+    ("molsysmt.MolSys", "file:xtc"): _XTC_WRITE_PROFILE,
+    ("molsysmt.Structures", "file:xtc"): _XTC_WRITE_PROFILE,
     (
         "molsysmt.Structures",
         "molsysmt.StructuresDict",
@@ -1029,6 +1035,68 @@ def _audit_coordinate_trajectory(source_form, target_form):
     return []
 
 
+def _audit_xtc_write(item, source_form):
+    """Report stored domains outside XTC and its coordinate/time precision."""
+    structures = item.structures if source_form == "molsysmt.MolSys" else item
+    issues = _audit_declared_capability_projection(item, source_form, "file:xtc")
+    if structures is None:
+        return issues
+    if any(name != "xtc_precision" for name in structures.column_names):
+        issues.append(
+            ConversionIssue(
+                attribute="structure_columns",
+                reason="XTC only encodes the quantization scale from native custom columns.",
+                kind="schema_limitation",
+                scope="structures",
+            )
+        )
+    for field, reason in {
+        "coordinates": "XTC uses single precision and quantizes compressed coordinates.",
+        "time": "XTC stores times in single precision.",
+        "box": "XTC stores box vectors in single precision.",
+    }.items():
+        if getattr(structures, field) is not None:
+            issues.append(
+                ConversionIssue(
+                    attribute=field,
+                    reason=reason,
+                    kind="schema_limitation",
+                    scope="structures",
+                )
+            )
+    return issues
+
+
+def _audit_trr_selection(item, selection, structure_indices, syntax, converter_options):
+    """Report full-system TRR tensors removed from the selected records."""
+    from molsysmt._private.variables import is_all
+    from molsysmt.native.trr_file_handler import TrrFileHandler
+
+    options = converter_options or {}
+    if "atom_indices" in options:
+        atoms = options["atom_indices"]
+    elif is_all(selection):
+        return []
+    else:
+        from molsysmt.basic import select
+
+        atoms = select(item, element="atom", selection=selection, syntax=syntax)
+    if is_all(atoms):
+        return []
+    with TrrFileHandler(item) as reader:
+        report = reader.selection_info(structure_indices, atoms)
+    return [
+        ConversionIssue(
+            attribute=name,
+            reason=f"The TRR atom selection omits {name} tensors from {count} selected records because they describe the full source atom set.",
+            kind="target_projection",
+            scope="structures",
+        )
+        for name, count in report["omitted_field_coverage"].items()
+        if count
+    ]
+
+
 def _audit_h5msm_to_structures(item, source_form):
     """Return losses from an H5MSM compound form to native structures."""
 
@@ -1122,6 +1190,8 @@ def _audit_registered_profile(
         )
     if profile is not None and profile.get("mode") == "coordinate_trajectory":
         return _audit_coordinate_trajectory(source_form, target_form)
+    if profile is not None and profile.get("mode") == "xtc_write":
+        return _audit_xtc_write(item, source_form)
     if profile is not None and profile.get("mode") == "h5msm_to_structures":
         return _audit_h5msm_to_structures(item, source_form)
     return []
@@ -1631,6 +1701,12 @@ def build_conversion_report(
     )
     analysis_issues = audit_analysis_projection(molecular_system, target_form)
     issues = [*naming_issues, *analysis_issues]
+    if source_item is not None and source_form == target_form == "file:trr":
+        issues.extend(
+            _audit_trr_selection(
+                source_item, selection, structure_indices, syntax, converter_options
+            )
+        )
     if (
         source_form == "molsysmt.MolSys"
         and target_form == "XYZ"

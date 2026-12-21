@@ -98,10 +98,10 @@ for the number of distinct structures without a cell.
 
 ## Copying a coordinate file and saving a selection
 
-DCD/XTC byte copies have the same lifetime rules. Selected coordinate conversion
-requires optional MDTraj; subset serialization back to DCD/XTC is unsupported.
-Save selected structures as H5MSM instead. Here the source carries coordinates
-without a topology; the H5MSM output keeps that structural scope.
+DCD, XTC and TRR byte copies have the same lifetime rules. DCD decoding
+requires optional MDTraj. XTC and TRR use the native codecs. In this DCD
+example, the source carries coordinates without a topology. The H5MSM
+output keeps that structural scope.
 
 ```python
 source = msm.systems['chicken villin HP35']['traj_chicken_villin_HP35_solvated.dcd']
@@ -124,6 +124,57 @@ The input remains unchanged. Explicit source aliases are rejected even for a
 whole-file output. `copy_if_all=False` returns the source only with all atoms,
 all structures and no output filename. File-handler copying has separate
 capabilities; it must not be inferred from a successful file-path copy.
+
+To save selected XTC data, first convert the selection to
+`molsysmt.Structures` and then give the writer a new path.
+
+```python
+source = msm.systems['rhodopsin']['md_1u19.xtc']
+with tempfile.TemporaryDirectory() as directory:
+    selected = msm.convert(source, to_form='molsysmt.Structures',
+                           selection=[3, 1], structure_indices=[2, 0, 2])
+    msm.convert(selected, to_form=Path(directory) / 'selected.xtc')
+```
+
+For TRR, extract the requested structures directly to a new trajectory.
+This retains all stored fields in each selected record, including forces when
+present, and preserves the requested order and repetitions.
+
+```python
+source = msm.systems['rhodopsin']['md_1u19.trr']
+with tempfile.TemporaryDirectory() as directory:
+    msm.extract(source, structure_indices=[2, 0, 2],
+                output_filename=Path(directory) / 'selected.trr')
+```
+
+For atom subsets and the treatment of virial and pressure, see
+{ref}`Tutorial_Form_file_trr`.
+
+## Keeping a compiled GROMACS run input and its map
+
+Start with a prepared H5MSM whose saved parameter set describes one connected
+molecule. Supply the original `.mdp` settings and a fresh output filename.
+Here the first saved parameter set and the first structure are selected.
+
+```python
+import json
+from pathlib import Path
+
+import molsysmt as msm
+
+molsys = msm.convert("prepared.h5msm")
+result = msm.third_party.gromacs.prepare_tpr(
+    molsys, "run.tpr", "original.mdp", parameter_set_index=0,
+)
+particle_to_atom = result["atom_map"]["output_to_source_atom_indices"]
+Path("run.atom-map.json").write_text(json.dumps(particle_to_atom.tolist()))
+Path("run.compiled.mdp").write_text(result["effective_mdp"])
+```
+
+The compiled MDP is an inspection record. Retain `original.mdp` for a later
+compilation. Open the TPR and any trajectory in its particle order with
+`msm.convert(["run.tpr", "trajectory.xtc"])`. See {ref}`Tutorial_Form_file_tpr`
+for the supported parameter and structure profile.
 
 ## Extracting stored coordinates safely
 
