@@ -3349,6 +3349,16 @@ step with an existing `.top`. Keep reaction field as a separate reference
 case. Evaluate the separately built [Python bindings](https://manual.gromacs.org/current/gmxapi/userguide/install.html)
 when the execution workflow requires them.
 
+**Performance boundary.** GROMACS evaluates the potential and forces in
+its compiled engine. Python coordinates validation, file transport, process
+execution and Recorda. Use MolSysMT's Rust backend for heavy local work on
+atom and parameter inventories and result buffers. Reuse existing kernels
+for compatible operations. For multiple structures, follow the
+[chunked-execution contract](SCALABILITY.md) and preserve structure order
+and memory bounds. Measure process startup, serialization, engine time and
+reprojection separately on a large model and an ensemble. The single-point
+replay qualifies numerical behavior and atom order.
+
 **MolSysSuite ownership.** MolSysMT owns GROMACS formats and engine
 integration. Its contract covers file readers, atom and structure
 correspondence, units, boxes, time, model parameters and execution evidence.
