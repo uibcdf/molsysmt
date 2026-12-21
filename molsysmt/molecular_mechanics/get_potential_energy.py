@@ -52,7 +52,8 @@ def get_potential_energy(
         retain their actual platform. Unknown names and known unavailable
         platforms have separate native diagnostics. Device failures propagate.
     engine : str, default='OpenMM'
-        Computation engine. Currently only 'OpenMM' is implemented.
+        Computation engine. 'GROMACS' reads the total from the initial geometry
+        of a compiled TPR using the CPU platform and the gmx command on PATH.
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     skip_digestion : bool, default=False
@@ -141,10 +142,15 @@ def get_potential_energy(
     when configured. The query preserves the model, its active state and
     its force assignments.
 
+    The GROMACS route uses selection='all' and the compiled potential, with
+    no model overrides or decomposition. It evaluates one snapshot at time
+    zero. For a custom executable, use the GROMACS provider operation.
+
     See Also
     --------
     molsysmt.molecular_mechanics.get_forces
     molsysmt.third_party.openmm.build_system_from_particle_parameters
+    molsysmt.third_party.gromacs.evaluate_tpr
 
     Examples
     --------
@@ -174,6 +180,27 @@ def get_potential_energy(
         NotImplementedMethodError,
     )
 
+    if engine == "GROMACS":
+        from molsysmt.third_party.gromacs.evaluate_tpr import (
+            evaluate_initial,
+            validate_tpr_request,
+        )
+
+        tpr = validate_tpr_request(
+            molecular_system,
+            platform,
+            __name__,
+            (
+                ("selection", not is_all(selection)),
+                ("decomposition", decomposition),
+                ("force_groups", force_groups is not None),
+                ("particle_parameters", particle_parameters is not None),
+                ("parameter_set_index", parameter_set_index is not None),
+                ("non_bonded_method", non_bonded_method is not None),
+            ),
+        )
+        energy = evaluate_initial(tpr, include_forces=False)["potential_energy_kj_mol"]
+        return puw.standardize(puw.quantity(energy, "kJ/mol"))
     if engine != "OpenMM":
         raise NotImplementedMethodError(method=engine, caller=__name__)
 

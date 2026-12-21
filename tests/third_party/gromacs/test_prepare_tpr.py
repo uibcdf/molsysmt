@@ -192,6 +192,78 @@ def test_prepare_tpr_reports_the_compiled_pme_grid(snapshot, tmp_path, gmx):
     assert all(mesh) and mesh == tuple(map(int, reported.groups()))
 
 
+def test_gromacs_public_energy_and_ordered_forces(snapshot, tmp_path, gmx, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path / "journal"))
+    source, parameters, mdp, *_ = snapshot
+    executable = tmp_path / "gmx"
+    executable.symlink_to(gmx)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    output = tmp_path / "evaluation.tpr"
+    provider = msm.third_party.gromacs
+    provider.prepare_tpr(
+        source, output, mdp, parameters, structure_index=1, executable=gmx
+    )
+    evaluated, journal = provider.evaluate_tpr(
+        output, executable=gmx, return_recorda=True
+    )
+    view = recorda.inspect_operation(journal.journal_path, journal.operation_id)
+    recorded = view.operations[0]["outputs"]["gromacs_rerun"]
+    assert (
+        recorded["force_output"] == "native_trr"
+        and recorded["coordinate_source"] == "submitted_trr"
+    )
+    assert recorded["tpr_sha256"] == sha256(output.read_bytes()).hexdigest()
+
+    mechanics = msm.molecular_mechanics
+    energy = mechanics.get_potential_energy(output, engine="gromacs")
+    assert puw.get_value(energy, to_unit="kJ/mol") == puw.get_value(
+        evaluated["potential_energy"], to_unit="kJ/mol"
+    )
+    forces = puw.get_value(evaluated["forces"], to_unit="kJ/mol/nm")
+    selected = mechanics.get_forces(
+        output, engine="GROMACS", selection=[5, 0, 5], structure_indices=[0, 0]
+    )
+    np.testing.assert_array_equal(
+        puw.get_value(selected, to_unit="kJ/mol/nm"),
+        np.repeat(forces[None, [5, 0, 5]], 2, axis=0),
+    )
+    ca = msm.select(output, selection='atom_name == "CA"')
+    magnitude = mechanics.get_forces(
+        output, engine="GROMACS", selection='atom_name == "CA"', magnitude=True
+    )
+    np.testing.assert_allclose(
+        puw.get_value(magnitude, to_unit="kJ/mol/nm"),
+        np.linalg.norm(forces[ca], axis=1),
+        atol=1e-12,
+    )
+    assert mechanics.get_forces(output, engine="GROMACS", selection=[]).shape == (0, 3)
+    with pytest.raises(msm.ArgumentError, match="compiled TPR defines"):
+        mechanics.get_potential_energy(output, engine="GROMACS", decomposition=True)
+    with pytest.raises(msm.ArgumentError, match="structure_indices"):
+        mechanics.get_forces(output, engine="GROMACS", structure_indices=[1])
+
+    mdp.write_text(mdp.read_text().replace("nstfout = 1", "nstfout = 0"))
+    without_forces = tmp_path / "energy-only.tpr"
+    provider.prepare_tpr(
+        source, without_forces, mdp, parameters, structure_index=1, executable=gmx
+    )
+    assert puw.get_value(
+        mechanics.get_potential_energy(without_forces, engine="GROMACS"),
+        to_unit="kJ/mol",
+    ) == puw.get_value(energy, to_unit="kJ/mol")
+    with pytest.raises(ValueError, match="nstfout"):
+        mechanics.get_forces(without_forces, engine="GROMACS")
+
+    mdp.write_text(mdp.read_text() + "free-energy = yes\ninit-lambda = 0.5\n")
+    alchemical = tmp_path / "alchemical.tpr"
+    provider.prepare_tpr(
+        source, alchemical, mdp, parameters, structure_index=1, executable=gmx
+    )
+    with pytest.raises(ValueError, match="static nonalchemical TPR"):
+        mechanics.get_potential_energy(alchemical, engine="GROMACS")
+
+
 def test_prepare_tpr_checks_structure_and_executable_before_publishing(
     snapshot, tmp_path, monkeypatch
 ):
@@ -211,10 +283,12 @@ def test_prepare_tpr_checks_structure_and_executable_before_publishing(
     assert not target.exists()
 
 
-def test_public_tpr_matches_the_pentalanine_reference(tmp_path, gmx):
+def test_public_tpr_matches_the_pentalanine_reference(tmp_path, gmx, monkeypatch):
     mm = pytest.importorskip("openmm")
     app = pytest.importorskip("openmm.app")
     parmed = pytest.importorskip("parmed")
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path / "journal"))
 
     from devtools.scripts.replay_gromacs_cpu_reference_20261220 import _write_g96
     from devtools.scripts.replay_gromacs_pentalanine_20261220 import (
@@ -264,8 +338,55 @@ def test_public_tpr_matches_the_pentalanine_reference(tmp_path, gmx):
     reference_energy, reference_forces = _measure_openmm(
         original, xyz, settings, mm, app
     )
+    imported, view = msm.third_party.gromacs.import_tpr_parameters(
+        target, return_recorda=True
+    )
+    imported_report = imported["report"]
+    journal = recorda.inspect_operation(view.journal_path, view.operation_id)
+    assert journal.operations[0]["outputs"]["gromacs_tpr_parameters"] == imported_report
+    assert (
+        imported_report["n_ordinary_exclusions"],
+        imported_report["n_active_pair_terms"],
+        imported_report["n_periodic_torsions"],
+    ) == (310, 141, 132)
+    assert imported_report["tpr_sha256"] == result["report"]["tpr_sha256"]
+    molsys = imported["molecular_system"]
+    actual = msm.get(molsys, particle_parameters=True)
+    output_to_source = result["atom_map"]["output_to_source_atom_indices"]
+    output_to_amber = source_to_amber[output_to_source]
+    for key, unit in [
+        ("mass", "Da"),
+        ("charge", "elementary_charge"),
+        ("epsilon", "kJ/mol"),
+    ]:
+        np.testing.assert_allclose(
+            puw.get_value(actual[key], to_unit=unit),
+            puw.get_value(table[key], to_unit=unit)[output_to_amber],
+            rtol=2e-13,
+            atol=0,
+        )
+    assert (
+        msm.get(molsys, particle_parameters=True)["periodic_torsions"]["kind"]
+        .tolist()
+        .count("improper")
+        > 0
+    )
+    stored = tmp_path / "restored.h5msm"
+    msm.convert(molsys, to_form=stored)
+    reopened = msm.convert(stored)
+    rebuilt_path = tmp_path / "rebuilt.tpr"
+    rebuilt = msm.third_party.gromacs.prepare_tpr(
+        reopened,
+        rebuilt_path,
+        mdp,
+        msm.get(reopened, particle_parameters=True),
+        executable=gmx,
+    )
+    assert (
+        rebuilt["report"]["topology_export"]["particle_parameters_sha256"]
+        == imported_report["particle_parameters_sha256"]
+    )
     atom_map = result["atom_map"]
-    output_to_source = atom_map["output_to_source_atom_indices"]
     rows = source.topology.atoms.iloc[output_to_source]
     groups = rows.group_index.to_numpy(dtype=np.int64)
     labels = zip(
@@ -282,6 +403,17 @@ def test_public_tpr_matches_the_pentalanine_reference(tmp_path, gmx):
         snapshot,
         atom_map["source_to_output_atom_indices"],
         timeout_seconds=30,
+    )
+    transported = evaluate_tpr(
+        gmx,
+        rebuilt_path,
+        snapshot,
+        atom_map["source_to_output_atom_indices"],
+        timeout_seconds=30,
+    )
+    assert transported["potential_energy_kj_mol"] == measured["potential_energy_kj_mol"]
+    np.testing.assert_allclose(
+        transported["forces_kj_mol_nm"], measured["forces_kj_mol_nm"], atol=1e-8, rtol=0
     )
     assert (
         abs(measured["potential_energy_kj_mol"] - reference_energy)

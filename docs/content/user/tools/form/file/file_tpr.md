@@ -57,3 +57,38 @@ and the compiled particles. `grompp_mdp` contains the preprocessor's MDP output.
 `effective_mdp` and `report["effective_settings"]` describe the compiled TPR.
 Keep the original MDP for recompilation. See {ref}`Cookbook_Copying_Disk_Systems`
 for a recipe that saves the evidence alongside the TPR.
+
+## Importing the compiled particle parameters
+
+```python
+result = msm.third_party.gromacs.import_tpr_parameters("run.tpr")
+molsys = result["molecular_system"]
+particles = msm.get(molsys, particle_parameters=True)
+msm.convert(molsys, to_form="with_parameters.h5msm")
+```
+
+The native Rust reader imports one molecule occurrence with one massive atom
+per particle, equal A/B assignments, harmonic terms, periodic proper and
+improper torsions, exclusions and explicit listed pairs. It checks the
+compiled 12-6 type matrix against Lorentz–Berthelot mixing. Zero Lennard–Jones
+coefficients use zero sigma and epsilon. The result keeps the original TPR
+order and includes an atom map and a report. Other compiled terms, such as
+constraints or virtual sites, raise an incompatibility error on this route.
+Use the original TPR for the full simulation settings and the native table
+for storage or inspection of the imported terms.
+
+## Evaluating the compiled model on CPU
+
+```python
+energy = msm.molecular_mechanics.get_potential_energy("run.tpr", engine="GROMACS")
+forces = msm.molecular_mechanics.get_forces(
+    "run.tpr", engine="GROMACS", selection=[5, 0, 5],
+)
+```
+
+The CPU runner evaluates the initial geometry at time zero for static,
+nonalchemical TPRs. Energy is the total. Force selection gathers rows from the full
+calculation in requested order and preserves repetitions. For force
+readback, use a TPR compiled with positive `nstfout`. To request an explicit
+CLI executable or retrieve energy and forces in one run, use
+`msm.third_party.gromacs.evaluate_tpr("run.tpr", executable="gmx_d")`.

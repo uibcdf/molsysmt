@@ -49,8 +49,14 @@ def digest_engine(engine, caller=None):
     from molsysmt.supported.engines import lowercase_engines
 
     if isinstance(engine, str):
+        normalized = engine.lower()
+        if normalized == "gromacs" and caller not in (
+            "molsysmt.molecular_mechanics.get_potential_energy.get_potential_energy",
+            "molsysmt.molecular_mechanics.get_forces.get_forces",
+        ):
+            raise ArgumentError("engine", value=engine, caller=caller)
         try:
-            return lowercase_engines[engine.lower()]
+            return lowercase_engines[normalized]
         except Exception:
             pass
 

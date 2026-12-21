@@ -30,6 +30,7 @@ mod topology;
 mod vectors;
 mod tpr;
 mod tpr_body;
+mod tpr_mechanics;
 mod tpr_python;
 mod trr;
 mod trr_python;

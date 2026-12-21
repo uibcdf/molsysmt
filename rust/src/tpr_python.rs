@@ -3,10 +3,11 @@ use std::io::{self, BufReader};
 use std::path::PathBuf;
 
 use numpy::{ndarray::Array2, IntoPyArray};
+use pyo3::exceptions::PyNotImplementedError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
-use crate::{tpr, tpr_body};
+use crate::{tpr, tpr_body, tpr_mechanics};
 
 #[pyfunction]
 fn read_tpr_header(py: Python<'_>, filename: PathBuf) -> PyResult<Bound<'_, PyDict>> {
@@ -41,21 +42,36 @@ fn header_dict(py: Python<'_>, header: tpr::Header) -> PyResult<Bound<'_, PyDict
 }
 
 #[pyfunction]
-#[pyo3(signature = (filename, include_inventory=true, include_vectors=true))]
+#[pyo3(signature = (filename, include_inventory=true, include_vectors=true, include_parameters=false))]
 fn read_tpr_structure(
     py: Python<'_>,
     filename: PathBuf,
     include_inventory: bool,
     include_vectors: bool,
+    include_parameters: bool,
 ) -> PyResult<Bound<'_, PyDict>> {
-    let (header, projection) = py.detach(move || -> io::Result<_> {
-        let file = File::open(filename)?;
-        let length = file.metadata()?.len();
-        let mut reader = BufReader::new(file);
-        let header = tpr::read(&mut reader, length)?;
-        let projection = tpr_body::read(&mut reader, &header, include_inventory, include_vectors)?;
-        Ok((header, projection))
-    })?;
+    let (header, projection) = py
+        .detach(move || -> io::Result<_> {
+            let file = File::open(filename)?;
+            let length = file.metadata()?.len();
+            let mut reader = BufReader::new(file);
+            let header = tpr::read(&mut reader, length)?;
+            let projection = tpr_body::read(
+                &mut reader,
+                &header,
+                include_inventory,
+                include_vectors,
+                include_parameters,
+            )?;
+            Ok((header, projection))
+        })
+        .map_err(|error| {
+            if error.kind() == io::ErrorKind::Unsupported {
+                PyNotImplementedError::new_err(error.to_string())
+            } else {
+                error.into()
+            }
+        })?;
     let n_atoms = header.n_atoms as usize;
     let result = PyDict::new(py);
     for (name, values) in [
@@ -89,6 +105,45 @@ fn read_tpr_structure(
     };
     result.set_item("inventory", inventory)?;
     result.set_item("header", header_dict(py, header)?)?;
+    result.set_item(
+        "parameters",
+        projection
+            .parameters
+            .map(|model| parameters_dict(py, model))
+            .transpose()?,
+    )?;
+    Ok(result)
+}
+
+fn rows<T: numpy::Element, const N: usize>(data: Vec<[T; N]>) -> io::Result<Array2<T>> {
+    let size = data.len();
+    Array2::from_shape_vec((size, N), data.into_iter().flatten().collect())
+        .map_err(io::Error::other)
+}
+
+fn terms<'py, const N: usize, const P: usize>(
+    py: Python<'py>,
+    data: tpr_mechanics::Terms<N, P>,
+) -> PyResult<Bound<'py, PyDict>> {
+    let table = PyDict::new(py);
+    let (indices, values) = data.into_iter().unzip();
+    table.set_item("indices", rows(indices)?.into_pyarray(py))?;
+    table.set_item("values", rows(values)?.into_pyarray(py))?;
+    Ok(table)
+}
+
+fn parameters_dict(py: Python<'_>, model: tpr_mechanics::Compiled) -> PyResult<Bound<'_, PyDict>> {
+    let result = PyDict::new(py);
+    result.set_item("particles", rows(model.particles)?.into_pyarray(py))?;
+    result.set_item("bonds", terms(py, model.bonds)?)?;
+    result.set_item("angles", terms(py, model.angles)?)?;
+    result.set_item("torsions", terms(py, model.torsions)?)?;
+    result.set_item("periodicity", model.periodicity.into_pyarray(py))?;
+    result.set_item("improper", model.improper.into_pyarray(py))?;
+    result.set_item("exceptions", terms(py, model.exceptions)?)?;
+    result.set_item("active_pairs", model.active_pairs)?;
+    result.set_item("zero_lj_particles", model.zero_lj_particles)?;
+    result.set_item("pbc_code", model.pbc_code)?;
     Ok(result)
 }
 

@@ -187,8 +187,10 @@ MDTraj. Queries of caller-owned MDTraj readers preserve their position. See
 A GROMACS TPR holds both the starting structure and the compiled run input.
 `msm.convert()` can project its structural inventory. To prepare a runnable
 TPR from a parameterized native system, use
-`msm.third_party.gromacs.prepare_tpr()` with an explicit MDP. Keep the compiled
-file and its returned particle map. See {ref}`Tutorial_Form_file_tpr`.
+`msm.third_party.gromacs.prepare_tpr()` with an explicit MDP. For a supported
+compiled potential, `msm.third_party.gromacs.import_tpr_parameters()` attaches
+the particle table to a native `MolSys`. Keep the compiled file and its
+returned particle map. See {ref}`Tutorial_Form_file_tpr`.
 
 A deposited polymer sequence can include positions without coordinates. PDB
 SEQRES declares the monomer order. PDBx can also declare chain-specific PDB

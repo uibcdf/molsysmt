@@ -55,8 +55,8 @@ def get_forces(
     magnitude : bool, default=False
         Return each atom's Euclidean force norm instead of its three components.
     engine : str, default='OpenMM'
-        Execution engine. Only OpenMM is implemented. It supplies the actual
-        potential-force calculation; no different engine is used on failure.
+        Execution engine. 'GROMACS' reads forces from one compiled TPR on
+        the CPU platform using the gmx command on PATH.
     syntax : str, default='MolSysMT'
         Syntax interpreting selection queries. See :ref:`Introduction_Selection`.
     skip_digestion : bool, default=False
@@ -155,6 +155,9 @@ def get_forces(
       caller-owned arrays and process RSS are outside that estimate.
     - Completed engine execution is credited through optional Ackredit capture.
       Attribution and scientific profiles are distinct from release qualification.
+    - The GROMACS route evaluates the compiled initial geometry at time zero.
+      Enable forces through nstfout in the TPR settings. Selections refer to
+      the original TPR particle axis and gather from the full calculation.
 
     See Also
     --------
@@ -162,6 +165,8 @@ def get_forces(
         Evaluate the potential energy of a declared molecular model.
     molsysmt.basic.convert
         Construct an engine representation using supported model requests.
+    molsysmt.third_party.gromacs.evaluate_tpr
+        Evaluate a compiled TPR with an explicit GROMACS executable.
 
     Examples
     --------
@@ -187,8 +192,27 @@ def get_forces(
     caller = "molsysmt.molecular_mechanics.get_forces"
     if element != "atom":
         raise ArgumentChoiceError("element", element, ["atom"], caller=caller)
+    if engine == "GROMACS":
+        from molsysmt.third_party.gromacs.evaluate_tpr import (
+            selected_forces,
+            validate_tpr_request,
+        )
+
+        tpr = validate_tpr_request(
+            molecular_system,
+            platform,
+            caller,
+            (
+                ("particle_parameters", particle_parameters is not None),
+                ("parameter_set_index", parameter_set_index is not None),
+                ("non_bonded_method", non_bonded_method is not None),
+            ),
+        )
+        return selected_forces(tpr, selection, structure_indices, magnitude, syntax)
     if engine != "OpenMM":
-        raise ArgumentChoiceError("engine", engine, ["OpenMM"], caller=caller)
+        raise ArgumentChoiceError(
+            "engine", engine, ["OpenMM", "GROMACS"], caller=caller
+        )
     from molsysmt._private.particle_evaluation import resolve_request
 
     request = resolve_request(

@@ -1158,7 +1158,7 @@ sections:
             description: Header axis counts, eager structural queries and ordered subset export through StructuresDict.
           - file: docs/content/user/tools/form/file/file_tpr.md
             agents_file: docs/content/user/tools/form/file/file_tpr.md.AGENTS.md
-            description: Native header queries and structural projection, and preparation of a compiled GROMACS run input with a particle map and effective settings.
+            description: Native structural projection, mapped preparation and particle parameter import for compiled GROMACS TPR files, plus single-point CPU evaluation.
           - file: docs/content/user/tools/form/file/file_trr.md
             agents_file: docs/content/user/tools/form/file/file_trr.md.AGENTS.md
             description: Native TRR reads, writes and ordered selections, optional vector coverage, original precision, and handling of global virial and pressure.

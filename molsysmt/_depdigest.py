@@ -43,7 +43,7 @@ LIBRARIES = {
         "channel": "bioconda",
     },
     "boltz.patchr_cli": {"type": "soft", "pypi": None, "conda": None},
-    "gromacs.grompp": {
+    "gromacs.cli": {
         "type": "soft",
         "kind": "executable",
         "executable": "gmx",

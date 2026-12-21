@@ -13,6 +13,17 @@ from molsysmt._recorda import captures_outputs, record_conversion_result
 _CALLER = "molsysmt.native.tpr_file_handler"
 
 
+def source_stamp(path):
+    state = path.stat()
+    return (
+        state.st_dev,
+        state.st_ino,
+        state.st_size,
+        state.st_mtime_ns,
+        state.st_ctime_ns,
+    )
+
+
 def _fill_topology(topology, data):
     """Assign molecules from compiled occurrences and retain source labels."""
     import pandas as pd
@@ -65,6 +76,20 @@ def _native_structures(data):
         if vector is not None
     }
     return Structures(**kwargs)
+
+
+def _native_molsys(data):
+    from molsysmt.native import MolSys
+
+    molsys = MolSys(**_inventory_sizes(data))
+    inventory = data["inventory"]
+    _fill_topology(molsys.topology, inventory)
+    molsys.chemical_states._append_chemical_state_bonds(
+        inventory["bonds"], bond_type="covalent", evidence="explicit"
+    )
+    molsys.chemical_states._states[0].connectivity_completeness = "partial"
+    molsys.structures = _native_structures(data)
+    return molsys
 
 
 def _record_projection(data, output_atoms, atom_indices, *, domain):
@@ -135,11 +160,15 @@ class TprFileHandler:
 
         return deepcopy(self._header)
 
-    def read_structure(self, *, include_inventory=True, include_vectors=True):
+    def read_structure(
+        self, *, include_inventory=True, include_vectors=True, include_parameters=False
+    ):
         """Reading the supported TPX inventory, coordinates and velocities."""
         from molsysmt._rust import read_tpr_structure
 
-        return read_tpr_structure(self.filename, include_inventory, include_vectors)
+        return read_tpr_structure(
+            self.filename, include_inventory, include_vectors, include_parameters
+        )
 
     def to_structures(self, atom_indices="all", structure_indices="all"):
         """Projecting the initial structure with native length and velocity units."""
@@ -157,17 +186,8 @@ class TprFileHandler:
 
     def to_molsys(self, atom_indices="all", structure_indices="all"):
         """Projecting the stored topology and initial structure in particle order."""
-        from molsysmt.native import MolSys
-
         data = self.read_structure()
-        molsys = MolSys(**_inventory_sizes(data))
-        inventory = data["inventory"]
-        _fill_topology(molsys.topology, inventory)
-        molsys.chemical_states._append_chemical_state_bonds(
-            inventory["bonds"], bond_type="covalent", evidence="explicit"
-        )
-        molsys.chemical_states._states[0].connectivity_completeness = "partial"
-        molsys.structures = _native_structures(data)
+        molsys = _native_molsys(data)
         selected = molsys.extract(
             atom_indices=atom_indices,
             structure_indices=structure_indices,

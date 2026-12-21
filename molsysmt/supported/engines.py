@@ -1,6 +1,7 @@
 engines = [
     "Amber",
     "Biopython",
+    "GROMACS",
     "PDBFixer",
     "ProMod3",
     "PATCHR",

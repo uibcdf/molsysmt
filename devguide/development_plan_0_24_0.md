@@ -3385,7 +3385,7 @@ inspection output. Recompile from the original MDP. The
 [GROMACS command reference](https://manual.gromacs.org/documentation/current/onlinehelp/gmx-grompp.html)
 describes the preprocessor inputs and warnings.
 
-The optional executable is declared as `gromacs.grompp` in DepDigest, with
+The optional executable is declared as `gromacs.cli` in DepDigest, with
 `gmx` as the default command and `gromacs` from conda-forge as an installation
 route. An explicit alternative is checked and run directly. Availability of
 the command is independent of native TRR, XTC and TPR reading. The public
@@ -3523,10 +3523,35 @@ release-tagged TPX 133–138, generations 28 and 29. It retains particle order,
 compiled molecule occurrences, group numbers and insertion codes, chemical
 edges, coordinates, velocities and the initial box. Topology projection
 skips the Cartesian arrays. Geometry projection validates the topology
-extent and skips expanding the molecule occurrences. The next mechanical
-milestone is a versioned import of explicit parameters and their particle
-maps. Keep `grompp` for runnable TPR generation until a native writer can
-be qualified against the corresponding GROMACS versions.
+extent and skips expanding the molecule occurrences. Keep `grompp` for
+runnable TPR generation and preserve the original compiled run input.
+
+The explicit `third_party.gromacs.import_tpr_parameters` route now recovers
+portable mechanics for one compiled molecule with equal A/B assignments and
+one massive atom per particle. Rust verifies the used Lennard-Jones matrix
+against 12-6 Lorentz–Berthelot coefficients, reads harmonic bonds and angles,
+keeps ordered periodic proper and improper torsions, and verifies exclusions
+and listed pair overrides. It reports unavailable interaction profiles
+without obstructing structural conversion. The public pentalanine control
+preserved 310 ordinary exclusions, 141 active pair overrides and 132 compiled
+torsions through H5MSM. Recompilation with the original MDP preserved the
+energy and matched the force components within 10⁻⁸ kJ/(mol·nm).
+
+`get_potential_energy` and `get_forces` now accept `engine='GROMACS'` for the
+single initial structure of a runnable static, nonalchemical TPR. This CPU route submits the
+geometry through native TRR and reads force vectors through the same codec.
+It preserves the force selection order, repeated source indices and explicit
+structure axis. The standalone `third_party.gromacs.evaluate_tpr` returns
+the total and forces in one call and accepts an explicit executable. Energy
+alone can be retrieved from a TPR with force output disabled. The retained
+geometry and report refer to the compiled input at time zero. Multi-molecule
+parameterizations and additional interaction families remain separate
+qualification milestones.
+
+The focused Linux/Python 3.14 campaign passed 202 pytest-receptor checks,
+including the installed GROMACS 2026.3 double-precision controls, affected
+OpenMM energy and force regressions, and four API doctests. The three altered
+documentation notebooks executed and their output copies passed schema checks.
 
 In the MDAnalysis 2.11 fixture set, the four `2lyz_gmx_2024`,
 `2lyz_gmx_2024_4`, `2lyz_gmx_2025_0` and `2lyz_gmx_2026_0` TPRs

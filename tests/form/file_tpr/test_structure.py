@@ -17,7 +17,9 @@ def _xdr_text(value):
     return pack(">ii", len(value) + 1, len(value)) + value + bytes(-len(value) % 4)
 
 
-def _fixture(path, real_code, *, version=138, malformed_bond=False):
+def _fixture(
+    path, real_code, *, version=138, malformed_bond=False, has_input_record=False
+):
     """Writing a literal TPX body with two copies of one declared water type."""
 
     def integers(*values):
@@ -51,8 +53,14 @@ def _fixture(path, real_code, *, version=138, malformed_bond=False):
     body += integers(1, 0, 2, 3, 0, 0, 6)  # One block, two copies, six particles.
     body += b"\0" + integers(*([0] * 23)) + pack(">q", 0)  # CMAP, groups, exclusions.
     body += reals(positions.ravel()) + reals(velocities.ravel())
+    if has_input_record:
+        body += integers(0) + b"\0" + integers(0)
     width = 8 if real_code == "d" else 4
-    flags = integers(6, 0, 0) + reals([0.0]) + integers(0, 1, 1, 1, 0, 1)
+    flags = (
+        integers(6, 0, 0)
+        + reals([0.0])
+        + integers(int(has_input_record), 1, 1, 1, 0, 1)
+    )
     header = _xdr_text(b"VERSION synthetic") + integers(
         width, version, 29 if version == 138 else 28
     )
@@ -157,6 +165,14 @@ def test_invalid_tpr_bond_index_never_returns_a_partial_inventory(tmp_path):
     assert msm.get(source, n_atoms=True) == 6
     with pytest.raises(OSError, match="outside the declared axis"):
         msm.convert(source)
+
+
+def test_unrepresented_mechanical_terms_keep_the_structural_route(tmp_path):
+    source = tmp_path / "waters.tpr"
+    _fixture(source, "d", has_input_record=True)
+    with pytest.raises(NotImplementedError, match="interaction function 4"):
+        msm.third_party.gromacs.import_tpr_parameters(source)
+    assert msm.convert(source).topology.n_atoms == 6
 
 
 def test_older_tpr_supports_header_queries_without_decoding_its_inventory(tmp_path):

@@ -88,6 +88,12 @@ molsysmt.third_party.openff.get_particle_parameters:
   summary: "Checks an atom map and charge sources, then reads SMIRNOFF terms, distance constraints and rigid water sites for a native chemical state."
   doc_ref: "{func}`molsysmt.third_party.openff.get_particle_parameters`"
 
+molsysmt.third_party.gromacs.import_tpr_parameters:
+  name: "msm.third_party.gromacs.import_tpr_parameters"
+  first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"
+  summary: "Reads supported compiled particle terms in TPR particle order into a native MolecularMechanics domain."
+  doc_ref: "{ref}`Tutorial_Form_file_tpr`"
+
 molsysmt.third_party.parmed.get_particle_parameters:
   name: "msm.third_party.parmed.get_particle_parameters"
   first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"

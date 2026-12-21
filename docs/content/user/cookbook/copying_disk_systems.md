@@ -176,6 +176,21 @@ compilation. Open the TPR and any trajectory in its particle order with
 `msm.convert(["run.tpr", "trajectory.xtc"])`. See {ref}`Tutorial_Form_file_tpr`
 for the supported parameter and structure profile.
 
+Keep a portable copy of the compiled terms for the supported one-molecule
+profile. Reopen it and query the stored particle table before using it in a
+later model preparation.
+
+```python
+imported = msm.third_party.gromacs.import_tpr_parameters("run.tpr")
+msm.convert(imported["molecular_system"], to_form="run.h5msm")
+reopened = msm.convert("run.h5msm")
+particle_parameters = msm.get(reopened, particle_parameters=True)
+```
+
+The compiled TPR remains the input to the GROMACS calculation. With an active
+GROMACS installation, use `engine="GROMACS"` in the energy and force queries
+to check its initial geometry.
+
 ## Extracting stored coordinates safely
 
 Supported file extraction adapters also keep whole-file copies independent.

@@ -183,6 +183,17 @@ axis data and includes a selected set of compiled settings. It excludes the
 full MDP texts and raw CLI output. Failed commands record their exit or budget
 status without storing the CLI output in the journal.
 
+`import_tpr_parameters()` records `gromacs_tpr_parameters` with the TPR and
+particle-table digests, version, numerical precision and retained terms.
+`tpr_parameter_atoms` identifies the identity map from compiled particles to
+the imported atoms. The mechanical digest covers the effective table that
+MolSysMT can persist. The TPR digest includes the full compiled run input.
+`evaluate_tpr()` and the generic energy and force entry points with
+`engine='GROMACS'` record `gromacs_rerun` with the executable and input
+fingerprints, submitted geometry, effective CPU route and output quantities.
+Force selection and repeated structure indices also use the generic force
+axis record.
+
 For a Universe, `mdanalysis_structures` records the series read together,
 unavailable series and the restored frame. These facts describe the read.
 Check the final destination separately. For example, MDTraj Trajectory

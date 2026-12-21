@@ -1,12 +1,13 @@
 //! Structural projection of the compact GROMACS TPX body, versions 133–138.
 //!
 //! The versioned layouts are documented by the GROMACS TPX serializer and
-//! interaction-function enumeration. Parameter widths are used only to reach
-//! later fields. This module does not deserialize a simulation input record.
+//! interaction-function enumeration. Mechanical projection optionally retains
+//! supported compiled terms. Run settings remain in the original input record.
 
 use std::io::{self, Read, Seek, SeekFrom};
 
 use crate::tpr::{self, invalid, Header};
+use crate::tpr_mechanics as mechanics;
 
 const FIRST_VERSION: i32 = 133;
 const LAST_VERSION: i32 = 138;
@@ -58,6 +59,18 @@ impl<R: Read + Seek> Body<'_, R> {
         Ok(byte[0])
     }
 
+    fn short(&mut self) -> io::Result<u16> {
+        self.take(2)?;
+        let mut bytes = [0; 2];
+        self.reader.read_exact(&mut bytes)?;
+        Ok(u16::from_be_bytes(bytes))
+    }
+
+    fn real(&mut self) -> io::Result<f64> {
+        self.take(self.precision)?;
+        tpr::real(self.reader, self.precision)
+    }
+
     fn count(&mut self, min_width: usize) -> io::Result<usize> {
         let count = usize::try_from(self.int()?).map_err(|_| invalid("Negative TPR count."))?;
         if count as u64 > self.remaining / min_width as u64 {
@@ -104,13 +117,24 @@ impl<R: Read + Seek> Body<'_, R> {
         Ok(output)
     }
 
-    fn skip_force_field(&mut self) -> io::Result<usize> {
-        let _atom_types = self.int()?;
+    fn force_field(&mut self, capture: bool) -> io::Result<(usize, Option<mechanics::ForceField>)> {
+        let atom_types = self.int()?;
         let count = self.count(4)?;
         let kinds = (0..count)
             .map(|_| self.int())
             .collect::<io::Result<Vec<_>>>()?;
-        self.skip(1, 8 + self.precision)?; // Repulsion exponent, fudgeQQ.
+        let mut field = if capture {
+            Some(mechanics::ForceField {
+                n_types: usize::try_from(atom_types)
+                    .map_err(|_| invalid("Negative TPR atom type count."))?,
+                repulsion: f64::from_bits(self.u64()?),
+                fudge_qq: self.real()?,
+                parameters: Vec::with_capacity(count),
+            })
+        } else {
+            self.skip(1, 8 + self.precision)?;
+            None
+        };
         for kind in kinds {
             // Each entry counts values in the serialized interaction parameter
             // record, independently of the arity of a topology interaction.
@@ -157,27 +181,65 @@ impl<R: Read + Seek> Body<'_, R> {
                     ))
                 }
             };
-            self.skip(1, reals * self.precision + integers * 4)?;
+            let stored = if let Some(field) = &mut field {
+                let kind = kind as usize;
+                let mut parameter = mechanics::Parameter {
+                    kind,
+                    values: [0.0; 5],
+                    periodicity: 0,
+                };
+                let captured = mechanics::arity(kind).is_some() || kind == mechanics::LJ;
+                if captured {
+                    for value in &mut parameter.values[..reals] {
+                        *value = self.real()?;
+                    }
+                    if integers == 1 {
+                        parameter.periodicity = self.int()?;
+                    }
+                }
+                field.parameters.push(parameter);
+                captured
+            } else {
+                false
+            };
+            if !stored {
+                self.skip(1, reals * self.precision + integers * 4)?;
+            }
         }
-        Ok(count)
+        Ok((count, field))
     }
 
-    fn bonds(&mut self, atom_count: usize, parameter_count: usize) -> io::Result<Vec<[usize; 2]>> {
+    fn interactions(
+        &mut self,
+        atom_count: usize,
+        parameter_count: usize,
+        mut capture: Option<&mut mechanics::Molecule>,
+    ) -> io::Result<Vec<[usize; 2]>> {
         let mut bonds = Vec::new();
         for kind in 0..INTERACTION_FUNCTIONS {
             if kind == 78 && self.version < NNP_ENERGY_SLOT {
                 continue;
             }
             let count = self.count(4)?;
+            if count == 0 {
+                continue;
+            }
             // The GROMACS chemical-bond flags identify compiled chemical edges.
             // SETTLE describes O–H connectivity plus a non-bonded H–H distance.
-            let arity = match kind {
-                0..=4 | 6 | 7 | 62 => 2,
-                64 => 3,
-                _ => {
+            let chemical = match kind {
+                0..=4 | 6 | 7 | 62 => Some(2),
+                64 => Some(3),
+                _ => None,
+            };
+            let arity = if capture.is_some() {
+                mechanics::arity(kind)
+                    .ok_or_else(|| mechanics::unsupported(format!("interaction function {kind}")))?
+            } else {
+                let Some(arity) = chemical else {
                     self.skip(count, 4)?;
                     continue;
-                }
+                };
+                arity
             };
             if count % (arity + 1) != 0 {
                 return Err(invalid("TPR bond list has an incomplete interaction."));
@@ -193,13 +255,25 @@ impl<R: Read + Seek> Body<'_, R> {
                         "TPR chemical edge references an invalid parameter.",
                     ));
                 }
-                let first = self.index(atom_count)?;
-                for _ in 1..arity {
-                    let other = self.index(atom_count)?;
-                    if first == other {
-                        return Err(invalid("TPR chemical bond repeats a particle."));
+                let mut atoms = [0; 4];
+                for atom in &mut atoms[..arity] {
+                    *atom = self.index(atom_count)?;
+                }
+                if chemical.is_some() {
+                    let first = atoms[0];
+                    for &other in &atoms[1..arity] {
+                        if first == other {
+                            return Err(invalid("TPR chemical bond repeats a particle."));
+                        }
+                        bonds.push([first.min(other), first.max(other)]);
                     }
-                    bonds.push([first.min(other), first.max(other)]);
+                }
+                if let Some(molecule) = &mut capture {
+                    molecule.interactions.push(mechanics::Interaction {
+                        kind,
+                        parameter: parameter as usize,
+                        atoms,
+                    });
                 }
             }
         }
@@ -215,6 +289,7 @@ struct MoleculeType {
     group_names: Vec<usize>,
     group_ids: Vec<String>,
     bonds: Vec<[usize; 2]>,
+    mechanics: Option<mechanics::Molecule>,
 }
 
 impl MoleculeType {
@@ -222,6 +297,7 @@ impl MoleculeType {
         body: &mut Body<'_, R>,
         symbols: usize,
         parameter_count: usize,
+        capture: bool,
     ) -> io::Result<Self> {
         let name = body.index(symbols)?;
         let atom_count = body.count(body.precision * 4 + 16)?;
@@ -231,8 +307,32 @@ impl MoleculeType {
         }
         let mut atom_groups = Vec::with_capacity(atom_count);
         let mut atomic_numbers = Vec::with_capacity(atom_count);
+        let mut mechanics = capture.then(mechanics::Molecule::default);
         for _ in 0..atom_count {
-            body.skip(1, 4 * body.precision + 8)?; // A/B masses and charges, types, particle kind.
+            if let Some(molecule) = &mut mechanics {
+                let mass = body.real()?;
+                let charge = body.real()?;
+                let mass_b = body.real()?;
+                let charge_b = body.real()?;
+                let kind = body.short()?;
+                let kind_b = body.short()?;
+                let particle_type = body.int()?;
+                if mass != mass_b || charge != charge_b || kind != kind_b {
+                    return Err(mechanics::unsupported("different A/B particle assignments"));
+                }
+                if particle_type != 0 || mass <= 0.0 || !mass.is_finite() || !charge.is_finite() {
+                    return Err(mechanics::unsupported(
+                        "nonmassive or non-atom particle inventory",
+                    ));
+                }
+                molecule.particles.push(mechanics::Particle {
+                    mass,
+                    charge,
+                    kind: usize::from(kind),
+                });
+            } else {
+                body.skip(1, 4 * body.precision + 8)?;
+            }
             atom_groups.push(body.index(group_count)?);
             atomic_numbers.push(body.int()?);
         }
@@ -252,13 +352,44 @@ impl MoleculeType {
             }
             group_ids.push(label);
         }
-        let bonds = body.bonds(atom_count, parameter_count)?;
+        let bonds = body.interactions(atom_count, parameter_count, mechanics.as_mut())?;
         let charge_groups = body.count(4)?;
         body.skip(charge_groups + 1, 4)?;
         let exclusion_lists = body.count(4)?;
         let exclusion_entries = body.count(4)?;
-        body.skip(exclusion_lists + 1, 4)?;
-        body.skip(exclusion_entries, 4)?;
+        if let Some(molecule) = &mut mechanics {
+            if exclusion_lists != atom_count {
+                return Err(invalid(
+                    "TPR exclusion rows do not match the particle axis.",
+                ));
+            }
+            let offsets = (0..=exclusion_lists)
+                .map(|_| body.index(exclusion_entries + 1))
+                .collect::<io::Result<Vec<_>>>()?;
+            if offsets[0] != 0
+                || offsets[exclusion_lists] != exclusion_entries
+                || offsets.windows(2).any(|pair| pair[0] > pair[1])
+            {
+                return Err(invalid("Invalid TPR exclusion offsets."));
+            }
+            for (a, offsets) in offsets.windows(2).enumerate() {
+                for _ in offsets[0]..offsets[1] {
+                    let b = body.index(atom_count)?;
+                    if a == b {
+                        continue;
+                    }
+                    let (pair, bit) = if a < b { ([a, b], 1) } else { ([b, a], 2) };
+                    let mask = molecule.exclusions.entry(pair).or_default();
+                    if *mask & bit != 0 {
+                        return Err(invalid("Duplicate TPR exclusion."));
+                    }
+                    *mask |= bit;
+                }
+            }
+        } else {
+            body.skip(exclusion_lists + 1, 4)?;
+            body.skip(exclusion_entries, 4)?;
+        }
         Ok(Self {
             name,
             atom_names,
@@ -267,6 +398,7 @@ impl MoleculeType {
             group_names,
             group_ids,
             bonds,
+            mechanics,
         })
     }
 }
@@ -289,18 +421,25 @@ fn read_inventory<R: Read + Seek>(
     body: &mut Body<'_, R>,
     atom_count: usize,
     expand: bool,
-) -> io::Result<Option<Inventory>> {
+    capture: bool,
+) -> io::Result<(Option<Inventory>, Option<mechanics::Compiled>)> {
     let symbol_count = body.count(8)?;
     let symbols = (0..symbol_count)
         .map(|_| body.string())
         .collect::<io::Result<_>>()?;
     let system_name = body.index(symbol_count)?;
-    let parameters = body.skip_force_field()?;
+    let (parameters, force_field) = body.force_field(capture)?;
     let n_types = body.count(12)?;
+    if capture && n_types != 1 {
+        return Err(mechanics::unsupported("expected one molecule type"));
+    }
     let types = (0..n_types)
-        .map(|_| MoleculeType::read(body, symbol_count, parameters))
+        .map(|_| MoleculeType::read(body, symbol_count, parameters, capture))
         .collect::<io::Result<Vec<_>>>()?;
     let n_blocks = body.count(20)?;
+    if capture && n_blocks != 1 {
+        return Err(mechanics::unsupported("expected one molecule block"));
+    }
     let mut inventory = Inventory {
         symbols,
         system_name,
@@ -312,6 +451,9 @@ fn read_inventory<R: Read + Seek>(
         // Repetition count is independent of bytes remaining in the file.
         let copies =
             usize::try_from(body.int()?).map_err(|_| invalid("Negative TPR molecule count."))?;
+        if capture && copies != 1 {
+            return Err(mechanics::unsupported("expected one molecule occurrence"));
+        }
         let width = molecule.atom_names.len();
         let declared_width = body.int()?;
         if declared_width != width as i32 || copies > (atom_count - expanded_atoms) / width {
@@ -321,6 +463,9 @@ fn read_inventory<R: Read + Seek>(
         }
         for _ in 0..2 {
             let references = body.count(3 * body.precision)?;
+            if capture && references != 0 {
+                return Err(mechanics::unsupported("position restraint references"));
+            }
             body.skip(references, 3 * body.precision)?;
         }
         let new_atoms = copies * width;
@@ -392,7 +537,10 @@ fn read_inventory<R: Read + Seek>(
     match body.byte()? {
         0 => {}
         1 => {
-            let bonds = body.bonds(atom_count, parameters)?;
+            if capture {
+                return Err(mechanics::unsupported("intermolecular interactions"));
+            }
+            let bonds = body.interactions(atom_count, parameters, None)?;
             if expand {
                 inventory.bonds.extend(bonds);
             }
@@ -402,6 +550,9 @@ fn read_inventory<R: Read + Seek>(
     inventory.bonds.sort_unstable();
     inventory.bonds.dedup();
     let grids = body.count(1)?;
+    if capture && grids != 0 {
+        return Err(mechanics::unsupported("CMAP grids"));
+    }
     let spacing = body.count(1)?;
     let cells = grids
         .checked_mul(spacing)
@@ -420,14 +571,28 @@ fn read_inventory<R: Read + Seek>(
     }
     let exclusions =
         usize::try_from(body.u64()?).map_err(|_| invalid("TPR exclusion count overflow."))?;
+    if capture && exclusions != 0 {
+        return Err(mechanics::unsupported("intermolecular exclusions"));
+    }
     body.skip(exclusions, 4)?;
-    Ok(expand.then_some(inventory))
+    let compiled = force_field
+        .map(|field| {
+            let molecule = types
+                .into_iter()
+                .next()
+                .and_then(|value| value.mechanics)
+                .ok_or_else(|| invalid("Missing TPR particle data."))?;
+            mechanics::compile(field, molecule, body.precision)
+        })
+        .transpose()?;
+    Ok((expand.then_some(inventory), compiled))
 }
 
 pub struct Projection {
     pub inventory: Option<Inventory>,
     pub coordinates: Option<Vec<f64>>,
     pub velocities: Option<Vec<f64>>,
+    pub parameters: Option<mechanics::Compiled>,
 }
 
 pub fn supports(header: &Header) -> bool {
@@ -442,6 +607,7 @@ pub fn read<R: Read + Seek>(
     header: &Header,
     include_inventory: bool,
     include_vectors: bool,
+    include_parameters: bool,
 ) -> io::Result<Projection> {
     if !supports(header) {
         return Err(invalid("The native TPR body reader requires a release-tagged TPX version 133 through 138, generation 28 or 29."));
@@ -459,10 +625,13 @@ pub fn read<R: Read + Seek>(
     }
     body.skip(header.n_temperature_groups as usize, body.precision)?;
     let atom_count = header.n_atoms as usize;
-    let inventory = if header.has_topology {
-        read_inventory(&mut body, atom_count, include_inventory)?
+    if include_parameters && (!header.has_topology || !header.has_input_record) {
+        return Err(mechanics::unsupported("missing topology or input record"));
+    }
+    let (inventory, mut parameters) = if header.has_topology {
+        read_inventory(&mut body, atom_count, include_inventory, include_parameters)?
     } else {
-        None
+        (None, None)
     };
     let mut read_vectors = |present: bool| {
         if !present {
@@ -484,9 +653,21 @@ pub fn read<R: Read + Seek>(
             "TPR remaining body disagrees with the input-record flag.",
         ));
     }
+    if let Some(model) = &mut parameters {
+        model.pbc_code = body.int()?;
+        if body.byte()? != 0 {
+            return Err(mechanics::unsupported(
+                "periodic molecules with periodic bonded interactions",
+            ));
+        }
+        if !(0..=3).contains(&model.pbc_code) || body.remaining == 0 {
+            return Err(invalid("Invalid TPR input-record boundary."));
+        }
+    }
     Ok(Projection {
         inventory,
         coordinates,
         velocities,
+        parameters,
     })
 }

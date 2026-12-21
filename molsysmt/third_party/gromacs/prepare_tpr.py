@@ -4,13 +4,12 @@ import os
 import subprocess
 from hashlib import file_digest, sha256
 from pathlib import Path
-from shutil import copyfile, which
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 from time import monotonic
 
 import numpy as np
 import pandas as pd
-from depdigest import dep_digest
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
@@ -23,6 +22,8 @@ from molsysmt._private.smonitor import (
 )
 from molsysmt._recorda import record_execution, record_selection, recorded_call
 
+from ._executable import resolve_executable
+from ._mdp import read_settings
 from ._write_topology import write_topology
 
 _CALLER = "molsysmt.third_party.gromacs.prepare_tpr"
@@ -75,23 +76,6 @@ _RECORDED_SETTINGS = (
 def _digest(path):
     with path.open("rb") as stream:
         return file_digest(stream, "sha256").hexdigest()
-
-
-def _mdp_settings(text):
-    settings = {}
-    for line in text.splitlines():
-        name, separator, value = line.partition(";")[0].partition("=")
-        if separator:
-            settings[name.strip().lower().replace("_", "-")] = value.strip()
-    return settings
-
-
-@dep_digest("gromacs.grompp", when={"executable": "gmx"})
-def _resolve_executable(executable):
-    launcher = which(executable)
-    if launcher is None:
-        raise FileNotFoundError(f"GROMACS executable not found: {executable}")
-    return Path(launcher).absolute()
 
 
 def _run_grompp(executable, work, timeout):
@@ -431,7 +415,7 @@ def prepare_tpr(
     target = target.absolute()
     xyz, velocities, box = _snapshot(molecular_system, structure_index)
     settings_bytes = mdp_filename.read_bytes()
-    settings = _mdp_settings(settings_bytes.decode("utf-8"))
+    settings = read_settings(settings_bytes.decode("utf-8"))
     if settings.get("gen-vel", "no").lower() != "no":
         raise ArgumentError(
             "mdp_filename",
@@ -448,7 +432,7 @@ def prepare_tpr(
         chemical_state = molecular_system._resolve_structure_chemical_state_index(
             [structure_index]
         )
-    launcher = _resolve_executable(executable)
+    launcher = resolve_executable(executable)
 
     with atomic_new_file(target, suffix=".tpr") as staged:
         with TemporaryDirectory(prefix=".molsysmt-grompp-", dir=target.parent) as temp:
@@ -490,7 +474,7 @@ def prepare_tpr(
             verified = _verify_tpr(tpr, labels, mapped_xyz, mapped_velocities, box)
             grompp_mdp = preprocessed.read_bytes().decode("utf-8")
             effective_mdp = effective.read_bytes().decode("utf-8")
-            effective_settings = _mdp_settings(effective_mdp)
+            effective_settings = read_settings(effective_mdp)
             report = {
                 "schema": "molsysmt.gromacs_prepared_tpr@1",
                 "method": "gromacs_grompp",

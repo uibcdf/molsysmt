@@ -793,8 +793,10 @@ projects the original particle axis, group numbers and molecule occurrences,
 compiled chemical connectivity, coordinates, velocities and initial box.
 Topology and geometry each have their own projection. Topology skips
 coordinate and velocity arrays, and Structures skips expanding molecule
-occurrences. Preserve the compiled TPR for force-field parameters, alchemical
-assignments and simulation settings.
+occurrences. Explicit `third_party.gromacs.import_tpr_parameters` projects a
+verified subset of compiled particle tables onto native MolecularMechanics
+and supports H5MSM transport. The structural routes retain their previous
+scope. Preserve the compiled TPR for execution and its full simulation settings.
 
 Converting `file:h5` to `mdtraj.Trajectory` reads just the requested source
 structures when a selection is supplied. The result preserves their order
