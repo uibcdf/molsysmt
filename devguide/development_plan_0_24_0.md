@@ -3787,22 +3787,48 @@ Recorda recorded that the Structures projection omitted those samples.
 The shared build keeps the input and output digests, trajectories and
 journals in `qualification/187l/`.
 
-Publish the experimental reader checkpoint before extending format scope.
-Then benchmark TRR and H5MD output and bounded transfer to H5MSM on the
-same longer 187L workload. Match saved fields, sampling frequency,
-precision and flush policy, and report file size, peak memory, engine-side
-output cost and conversion/readback cost separately. Keep the compiled
-TPR fixed for that benchmark. Qualify TPRs newly produced by the GitLab
-development build in a separate control.
+**Paired 200-step benchmark, 21 December 2026.** The 187L benchmark used
+the published reader in
+[`35842b74e`](https://git.uibcdf.org/MolI/molsysmt/src/commit/35842b74efcce0f2bf06016541404d91137b7e3d).
+The four single-thread
+GROMACS runs used the same bundled TPR, with the format order reversed
+between the two pairs. Each pair agreed exactly in positions, box, step,
+time, forces and potential energy at all 21 observations. Both transfers
+wrote uncompressed H5MSM in blocks of four with the fixed TPR inventory
+and chemical state. Public conversions checked every retained row.
+The combined TPR/trajectory replay also selected `[20, 0, 20]` through
+Recorda and recovered those step labels in that order.
+
+| Median per format across the two pairs | TRR | H5MD |
+| --- | ---: | ---: |
+| Full `mdrun` (s) | 50.58 | 51.86 |
+| GROMACS trajectory-write activity (s) | 0.556 | 0.268 |
+| Trajectory size (bytes) | 38,589,684 | 38,662,152 |
+| Warm-cache decode of H5MSM fields (s) | 0.426 | 0.063 |
+| H5MSM append and flush (s) | 0.045 | 0.048 |
+| Public H5MSM readback (s) | 2.076 | 1.837 |
+
+The trajectory-write timer includes common XTC output. GROMACS explicitly
+flushes the TRR stream after each output and H5MD at checkpoint and close.
+The benchmark measured a final file sync separately for both formats.
+The H5MSM outputs contain 29,661,036 bytes each, with the common structural
+series and fixed inventory. The producer files also contain forces.
+The benchmark service peaked at 515.7 MiB with no swap. The focused
+regression passed 26 tests with pytest-receptor. The
+[recipe and shared receipt location](https://git.uibcdf.org/MolI/gromacs-integration/src/commit/2a2c3b8a8c7143dac3008783a4ce6bb7619606cf/README.md#reproducing-the-187l-trajectory-comparison)
+retain the individual timings, file digests, logs, Recorda journals and
+one pair of exact source trajectories. This control used the previously
+bundled TPR. Qualification of TPRs produced by GitLab main remains separate.
 
 The feasibility study in [Forgejo #766](https://git.uibcdf.org/MolI/molsysmt/issues/766)
-can then evaluate a small GROMACS-side patch on the same pinned source.
+can now evaluate a small GROMACS-side patch on the same pinned source.
 Use the [incremental H5MSM 1.0 Structures contract](h5msm_format.md#incremental-openmm-trajectories)
 as the reference for the first position, cell, time and step series. Keep
 particle order explicit and check direct public readback and iteration
-against TRR. Treat incomplete files and checkpoint restart as explicit
-acceptance cases before considering wider use. Benchmark against H5MD
-interchange to judge whether maintaining the patch is worthwhile.
+against TRR. The initial experiment uses coordinate-only output and writes
+a new part on checkpoint restart. Incomplete files and safe same-file
+restart remain explicit acceptance cases. The measurements make direct
+readback and checkpoint behavior the priorities for this experiment.
 
 #### Competitive scope for native trajectory and run-input I/O
 
