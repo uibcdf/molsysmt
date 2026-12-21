@@ -3,7 +3,7 @@
 use std::io::{self, Read, Seek};
 
 const MIN_VERSION: i32 = 58;
-const MAX_VERSION: i32 = 138;
+const MAX_VERSION: i32 = 140;
 const MAX_GENERATION: i32 = 29;
 const SIZED_VERSION: i32 = 119;
 const SIZED_GENERATION: i32 = 27;

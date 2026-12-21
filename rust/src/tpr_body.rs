@@ -1,4 +1,4 @@
-//! Structural projection of the compact GROMACS TPX body, versions 133–138.
+//! Structural projection of the compact GROMACS TPX body, versions 133–140.
 //!
 //! The versioned layouts are documented by the GROMACS TPX serializer and
 //! interaction-function enumeration. Mechanical projection optionally retains
@@ -10,7 +10,9 @@ use crate::tpr::{self, invalid, Header};
 use crate::tpr_mechanics as mechanics;
 
 const FIRST_VERSION: i32 = 133;
-const LAST_VERSION: i32 = 138;
+// 139 moves output controls within the input record. 140 gives the
+// second CMAP parameter index a meaning without changing its layout.
+const LAST_VERSION: i32 = 140;
 const MARTINI_B_STATE: i32 = 134;
 const NNP_ENERGY_SLOT: i32 = 137;
 const INTERACTION_FUNCTIONS: usize = 95;
@@ -609,7 +611,7 @@ pub fn read<R: Read + Seek>(
     include_parameters: bool,
 ) -> io::Result<Projection> {
     if !supports(header) {
-        return Err(invalid("The native TPR body reader requires a release-tagged TPX version 133 through 138, generation 28 or 29."));
+        return Err(invalid("The native TPR body reader requires a release-tagged TPX version 133 through 140, generation 28 or 29."));
     }
     let remaining = header.body_size.unwrap();
     reader.seek(SeekFrom::Start(header.body_start))?;

@@ -62,14 +62,16 @@ def _fixture(
         + integers(int(has_input_record), 1, 1, 1, 0, 1)
     )
     header = _xdr_text(b"VERSION synthetic") + integers(
-        width, version, 29 if version == 138 else 28
+        width, version, 29 if version >= 137 else 28
     )
     header += _xdr_text(b"release") + flags + pack(">q", len(body))
     path.write_bytes(header + body + bytes(-len(body) % 4))
     return positions, velocities, box
 
 
-@pytest.mark.parametrize(("precision", "version"), [("f", 133), ("d", 138)])
+@pytest.mark.parametrize(
+    ("precision", "version"), [("f", 133), ("d", 138), ("f", 139), ("d", 140)]
+)
 def test_native_tpr_structure_domains(tmp_path, precision, version):
     from molsysmt.form import _dict_modules, load_converter
     from molsysmt.native.tpr_file_handler import TprFileHandler
@@ -180,5 +182,12 @@ def test_older_tpr_supports_header_queries_without_decoding_its_inventory(tmp_pa
     _fixture(source, "d", version=132)
     assert msm.get(source, n_atoms=True) == 6
     assert not msm.has_attribute(source, "atom_name")
-    with pytest.raises(OSError, match="version 133 through 138"):
+    with pytest.raises(OSError, match="version 133 through 140"):
+        msm.convert(source)
+
+
+def test_future_tpr_layout_is_rejected_before_structural_projection(tmp_path):
+    source = tmp_path / "future.tpr"
+    _fixture(source, "d", version=141)
+    with pytest.raises(OSError, match="Unsupported TPR file version"):
         msm.convert(source)

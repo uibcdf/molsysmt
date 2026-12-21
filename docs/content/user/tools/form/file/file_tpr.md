@@ -4,7 +4,8 @@
 A GROMACS TPR file holds a compiled run input. MolSysMT's experimental form
 supports byte-preserving copies, header queries and structural projection.
 The native Rust reader projects the body of release-tagged TPX versions
-133–138, generations 28 and 29.
+133–140, generations 28 and 29. TPX 140 was checked against GROMACS GitLab
+`main` at revision `05a553da8`.
 
 ```python
 import molsysmt as msm

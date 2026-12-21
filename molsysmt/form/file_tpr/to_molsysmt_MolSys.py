@@ -26,7 +26,7 @@ def to_molsysmt_MolSys(
 
     Notes
     -----
-    Structural projection supports release-tagged TPX versions 133–138,
+    Structural projection supports release-tagged TPX versions 133–140,
     generations 28 and 29. Molecular mechanics parameters, alchemical
     assignments and the compiled run input remain in the source TPR file.
     """

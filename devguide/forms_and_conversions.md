@@ -798,7 +798,7 @@ connectivity stay in the source. Supply the matching TPR to retain its
 inventory and chemical graph when converting to H5MSM.
 
 The experimental `file:tpr` adapter provides header queries and whole-file
-copies. For release-tagged TPX 133–138 (generations 28 and 29), it also
+copies. For release-tagged TPX 133–140 (generations 28 and 29), it also
 projects the original particle axis, group numbers and molecule occurrences,
 compiled chemical connectivity, coordinates, velocities and initial box.
 Topology and geometry each have their own projection. Topology skips

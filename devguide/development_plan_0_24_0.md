@@ -3525,7 +3525,7 @@ GROMACS readbacks, and three trajectory doctests passed separately.
 
 The experimental TPR handler and form cover versioned header inspection,
 atom counts and byte copies. The Rust structural projection supports
-release-tagged TPX 133–138, generations 28 and 29. It retains particle order,
+release-tagged TPX 133–140, generations 28 and 29. It retains particle order,
 compiled molecule occurrences, group numbers and insertion codes, chemical
 edges, coordinates, velocities and the initial box. Topology projection
 skips the Cartesian arrays. Geometry projection validates the topology
@@ -3893,25 +3893,44 @@ positions, steps and state associations. A standalone export in Chromium
 was 3.80 × 10⁻⁶ Å, and the browser reported zero page errors.
 All 17 directed checks passed with pytest-receptor.
 
-**Status of this GROMACS work package.** Eight of ten milestones have
-bounded evidence. These cover native XTC/TRR, TOP and supported TPR,
+**Status of this GROMACS work package.** Ten milestones have functional
+evidence. The preceding eight cover native XTC/TRR, TOP and supported TPR,
 mechanics engine, demo and shared tooling, H5MD reading, direct
 self-contained H5MSM with split restart, the three-route benchmark and
-MolSysViewer receiving. The count weights each milestone equally.
+MolSysViewer receiving. The two following checks complete the planned
+functional controls. Installation of a full patched build remains pending.
 
-1. Continue with same-file checkpoint recovery in
-   [#766](https://git.uibcdf.org/MolI/molsysmt/issues/766). Establish the
-   last common committed structure across the checkpoint and trajectory
-   before extending or truncating the file. Compare against uninterrupted
-   execution and exercise incomplete rows and identity mismatches.
-   The existing split-output control verified the duplicate step 20 and
-   used public `append_structures` with strict attributes to recover the
-   five structures in a new file. The two original parts retained their
-   bytes.
-2. Qualify the native reader on TPRs produced by the exact GitLab main
-   revision. Retain the generating binary, fixture digests and comparison
-   against GROMACS's own reader. The producer and browser benchmarks
-   used a release TPR from GROMACS 2026.3.
+1. **Same-file restart qualified on the rebuilt translation units.**
+   The [restart patch and control](https://git.uibcdf.org/MolI/gromacs-integration/src/commit/1b27f259020f76d056647090def19cbdfc7c9715/README.md#restarting-the-same-h5msm-from-a-checkpoint)
+   under [#766](https://git.uibcdf.org/MolI/molsysmt/issues/766) store the
+   committed structure count and boundary in the GROMACS checkpoint.
+   GROMACS checks the original TPR and trajectory before changing the
+   outputs, then rolls back uncommitted rows across the aligned datasets.
+   The H5MSM 1.0 root remains compatible with the existing reader.
+   In 187L, checkpoint steps 20 and 15 covered a complete trajectory tail,
+   a partially written tail, and coordinate-only output. Each recovery
+   retained the original file and reproduced `[0, 10, 20, 30, 40]`
+   with exact positions, times and cells. The two self-contained
+   recoveries preserved the topology, bonds and state for all five
+   structures. A missing prefix, a changed retained row, a substituted
+   trajectory, a different TPR and a changed output format all failed
+   before modifying an existing file. The runtime used four rebuilt
+   translation units linked against the qualified library for the same
+   upstream revision. Repeat with the complete rebuilt prefix before
+   promoting it for shared use.
+2. **TPX 140 qualified.** GROMACS GitLab `main` at `05a553da8` ran
+   `grompp` to generate a double-precision, release-tagged 187L TPR,
+   generation 29. The native reader now accepts the TPX 139 and 140
+   layouts. TPX 139 moves output settings within the input record, and
+   TPX 140 gives the existing second CMAP index a meaning. The structural
+   layout and the already supported portable parameter subset remain valid.
+   In 187L the 38,280 particle labels, 11,883 molecule occurrences and
+   26,419 bonds agreed. All positions and the box matched GROMACS's dump
+   within its printed rounding, and all velocities matched exactly. The
+   native portable parameters and particle map had the same fingerprints
+   as the bundled release TPR. All 39 directed tests passed with
+   pytest-receptor. The fixture, independent dump and Recorda journal are
+   retained with the [reproduction and receipt](https://git.uibcdf.org/MolI/gromacs-integration/src/commit/9151c4bc6aacfe0efac348325d256cd2cfbc3473/README.md#native-tpx-140-receiving).
 
 #### Competitive scope for native trajectory and run-input I/O
 
