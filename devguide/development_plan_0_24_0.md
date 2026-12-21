@@ -36,9 +36,9 @@ extends that check on the same implementation.
    compare the first matched potential in mixed and double precision and
    verify periodic images, an unshifted cutoff and neutral PME in double
    precision. The mapped pentalanine control checks an existing topology
-   export with exclusions and scaled 1–4 pairs and identifies two problems
-   to address in parameter transfer. Keep periodic and live-model evaluation
-   with the provider.
+   export with exclusions and scaled 1–4 pairs. Its [prepared-input replay](#executing-a-prepared-gromacs-model)
+   isolates execution from topology export. Next design the bounded native
+   export and its parameter readback checks.
 2. **Consumer replay and data integrity.** Reopen the [#759 control](#bounded-solvent-relaxation)
    with BindingMT and check that the solute is fixed and the wet particle
    map, box and provenance survive. The provider-side check has passed
@@ -3302,15 +3302,52 @@ python -B -m devtools.scripts.replay_gromacs_pentalanine_20261220 \
     --gmx "$(command -v gmx_d)"
 ```
 
-Use an already parameterized GROMACS topology and an explicit atom map as
-the initial execution input. Address the two transfer failures on the path
-from native particle parameters while keeping the execution interface
-independent of the exporter. Keep reaction field as a separate reference
-case and keep input preparation and process control with the provider.
-Evaluate the separately built
-[Python bindings](https://manual.gromacs.org/current/gmxapi/userguide/install.html)
-only if the workflow needs them. Leave the general API unchanged
-until these controls and the loss inventory justify an adapter.
+#### Executing a prepared GROMACS model
+
+The [internal runner](../molsysmt/third_party/gromacs/_rerun.py) evaluates
+one engine-ordered G96 structure against a compiled TPR using GROMACS
+`mdrun -rerun` on one CPU thread. The TPR supplies the effective potential
+and run settings. The supplied atom permutation sets the result order for
+coordinates and forces. The runner checks the returned atom count, structure
+count and time and reports hashes of the inputs, provider executable, map
+and returned geometry. The replay verifies those facts by reopening the
+Recorda operation. The map declares correspondence to the supplied inputs.
+
+The [prepared-input receipt](../devtools/data/gromacs_prepared_tpr_20261220.json)
+compares the mapped pentalanine result with the previous direct replay.
+A separate installed-engine test executes a compiled cutoff model in a
+fresh process with ParmEd, OpenMM and MDTraj imports blocked. This route
+executes a single-point energy and Cartesian force calculation.
+
+```bash
+python -B -m devtools.scripts.replay_gromacs_pentalanine_20261220 \
+    --gmx "$(command -v gmx_d)" --check-prepared
+```
+
+#### Choosing the topology conversion route
+
+Keep verified ParmEd readers and interchange paths. Use GROMACS directly
+for compiled models and preserve the TPR with the corresponding atom map.
+Use the native domains as the conversion pivot when the intermediate
+representation preserves the requested fields. Qualify any direct edge
+by a specific fidelity, execution or measured performance requirement.
+
+For a `MolSys` with an explicit particle parameter set, design one native
+GROMACS topology exporter. It writes the supported potential to `.top`
+and any required `.itp` files. It resolves a chemical state and exports
+an atom map. It verifies proper and improper terms, complete exclusions
+and active 1–4 charge products and Lennard-Jones terms on readback. It
+reports unsupported terms before writing. Coordinates and the box remain
+in the structure input. Require explicit parameter assignments in addition
+to the structural inventory.
+
+Expose preparation of a TPR as a composition of that exporter and
+`gmx grompp`. Require the selected structure, periodic cell when applicable
+and explicit `.mdp` settings. Keep the resulting TPR, atom map and effective
+settings available for replay. Future operations can use the same preparation
+step with an existing `.top`. Keep reaction field as a separate reference
+case. Evaluate the separately built [Python bindings](https://manual.gromacs.org/current/gmxapi/userguide/install.html)
+when the execution workflow requires them.
 
 **MolSysSuite ownership.** MolSysMT owns GROMACS formats and engine
 integration. Its contract covers file readers, atom and structure

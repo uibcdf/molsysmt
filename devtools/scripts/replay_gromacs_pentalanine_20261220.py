@@ -186,6 +186,11 @@ def main():
     parser.add_argument(
         "--gmx", required=True, type=Path, help="Path to double-precision gmx"
     )
+    parser.add_argument(
+        "--check-prepared",
+        action="store_true",
+        help="Replay the compiled TPR through MolSysMT",
+    )
     args = parser.parse_args()
     files = msm.systems["pentalanine"]
     top, coordinates = (
@@ -316,6 +321,53 @@ def main():
             "native_order_gromacs_forces_kj_mol_nm": native_forces.tolist(),
             "native_order_openmm_forces_kj_mol_nm": oracle_forces.tolist(),
         }
+        if args.check_prepared:
+            from molsysmt._recorda import recorded_call
+            from molsysmt.third_party.gromacs._rerun import evaluate_tpr
+
+            @recorded_call("devtools.replay_gromacs_prepared", "molecular_mechanics")
+            def run_prepared(tpr, snapshot, *, return_recorda=False):
+                return evaluate_tpr(
+                    args.gmx, tpr, snapshot, atom_to_particle, timeout_seconds=30
+                )
+
+            with recorda.session("gromacs_prepared", path=work / "prepared.jsonl"):
+                prepared, view = run_prepared(
+                    work / "control.tpr", work / "control.g96", return_recorda=True
+                )
+            assert (
+                recorda.inspect_operation(view.journal_path, view.operation_id) == view
+            )
+            detail = view.operations[0]["outputs"]["gromacs_rerun"]
+            assert detail == {
+                key: value
+                for key, value in prepared["report"].items()
+                if key != "commands"
+            }
+            np.testing.assert_array_equal(
+                prepared["source_to_particle"], atom_to_particle
+            )
+            np.testing.assert_array_equal(
+                prepared["particle_to_source"], table["particle_to_atom"]
+            )
+            coordinate_error_nm = float(
+                np.abs(prepared["coordinates_nm"] - xyz[None, atom_to_particle]).max()
+            )
+            assert coordinate_error_nm <= 0.51e-9, coordinate_error_nm
+            force_error = float(
+                np.abs(prepared["forces_kj_mol_nm"] - native_forces[None]).max()
+            )
+            assert force_error <= 1e-10, force_error
+            assert prepared["potential_energy_kj_mol"] == float(
+                result["energies"]["Potential"]
+            )
+            receipt["prepared_tpr_replay"] = {
+                **prepared["report"],
+                "max_coordinate_serialization_difference_nm": coordinate_error_nm,
+                "max_force_component_difference_kj_mol_nm": force_error,
+                "potential_energy_equal": True,
+                "recorda_reopened_and_matched": True,
+            }
     print(json.dumps(receipt, indent=2, allow_nan=False))
 
 

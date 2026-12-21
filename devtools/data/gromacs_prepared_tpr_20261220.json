@@ -1,0 +1,106 @@
+{
+  "date": "2026-12-20",
+  "issue": "MolI/molsysmt#762",
+  "molsysmt_source_base": "6d2f53aba3f70b4b094268602cb482c2f5ed82da",
+  "site": "Ixtlilton",
+  "pentalanine_control_receipt": "gromacs_pentalanine_20261220.json",
+  "pentalanine_control_receipt_sha256": "5247025b903623ac78b99d7bf5c76d5a88327422345bb5d53efb7e454032eecd",
+  "source_sha256": {
+    "molsysmt/third_party/gromacs/_rerun.py": "fc7e033221fa488236244629d202366eef0cfdc0bafbeff27bd4d6f13db7188c",
+    "devtools/scripts/replay_gromacs_pentalanine_20261220.py": "70fdc2f2bc5bbf9fdcb0f47ca30e3cb2a3e46d20193bc38e1df1a203305e6367",
+    "tests/third_party/gromacs/test_rerun.py": "3ae7f0294a5d8680a93519a5290c3e6fe62bca97ba06ebc6a21ad1a24e4df22f"
+  },
+  "current_preparation_input_sha256": {
+    "control.mdp": "a780c499d74c02feed4cef6e8e38b725dc9cab01b4ee4da9e2e62817774ce733",
+    "control.top": "e386c65a00980181a504891b0a2bde8abf3a980b67be2f9b46c5ffdf80594a3e",
+    "control.g96": "cea61be1e07f319b67870028c2dc635ed939465a29931257b2f760d5085f64ba"
+  },
+  "pentalanine_parameter_and_energy_checks_reproduced": true,
+  "prepared_tpr_replay": {
+    "method": "gromacs_mdrun_rerun",
+    "version": "2026.3-conda_forge",
+    "precision": "double",
+    "mpi_library": "thread_mpi",
+    "provider_executable_sha256": "fb4f63c8c8e323c0383d06550d21ba608e05e323e939061c2cbd61614a9a0a37",
+    "cpu_threads": 1,
+    "n_atoms": 62,
+    "n_structures": 1,
+    "source_atom_map_sha256": "be10e441ed8147a38cbae718f8b5f5bf768ad1ec7d9522e4778fd12545c3e966",
+    "source_coordinates_nm_sha256": "82f258f92ea060b80bcc5e9c8c8bff5de7aec0c58b0fd910099b63a552a802ac",
+    "source_forces_kj_mol_nm_sha256": "2b451ea7f4ffb0a111f9d88f12e5ecd5fbdfd4264308ac2c51051233e3ac9995",
+    "structure_time_ps": 0.0,
+    "potential_energy_kj_mol": 37.507097,
+    "energy_output": "gmx energy Potential",
+    "force_output": "gmx traj -fp",
+    "tpr_sha256": "808a3836508a1564ebbead0bce3e7629ca1e8fa1e8a40be13fa2fceac6e13e0c",
+    "snapshot_sha256": "cea61be1e07f319b67870028c2dc635ed939465a29931257b2f760d5085f64ba",
+    "commands": [
+      [
+        "--version"
+      ],
+      [
+        "mdrun",
+        "-s",
+        "model.tpr",
+        "-rerun",
+        "snapshot.g96",
+        "-deffnm",
+        "run",
+        "-ntmpi",
+        "1",
+        "-ntomp",
+        "1",
+        "-nb",
+        "cpu",
+        "-bonded",
+        "cpu",
+        "-update",
+        "cpu",
+        "-pme",
+        "cpu",
+        "-notunepme"
+      ],
+      [
+        "traj",
+        "-s",
+        "model.tpr",
+        "-f",
+        "run.trr",
+        "-ox",
+        "coordinates.xvg",
+        "-of",
+        "forces.xvg",
+        "-fp",
+        "-xvg",
+        "none",
+        "-nopbc"
+      ],
+      [
+        "energy",
+        "-f",
+        "run.edr",
+        "-o",
+        "potential.xvg",
+        "-xvg",
+        "none"
+      ]
+    ],
+    "max_coordinate_serialization_difference_nm": 5.000000413701855e-10,
+    "max_force_component_difference_kj_mol_nm": 9.947598300641403e-14,
+    "potential_energy_equal": true,
+    "recorda_reopened_and_matched": true
+  },
+  "test_receipt": {
+    "profile": "pytest-receptor llm",
+    "tests": 18,
+    "failures": 0,
+    "skips": 0,
+    "blocked_python_providers": [
+      "parmed",
+      "openmm",
+      "mdtraj"
+    ],
+    "blocked_providers_test": "test_compiled_model_runs_with_other_providers_blocked",
+    "runtime_environment": "Linux/Python 3.14, Conda-forge double-precision GROMACS in a disposable prefix"
+  }
+}
