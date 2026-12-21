@@ -3842,6 +3842,25 @@ truncated cell series. The focused regression passed 233 tests through
 pytest-receptor. Larger output benchmarks and same-file checkpoint
 recovery remain separate acceptance work.
 
+**Self-contained GROMACS output, 21 December 2026.** The optional
+`-h5msm-template` route in
+[gromacs-integration `dcec57d`](https://git.uibcdf.org/MolI/gromacs-integration/src/commit/dcec57d78d913525aad97e79826c5253a56778b4/README.md#self-contained-trajectories-with-a-compiled-inventory)
+uses a template produced by MolSysMT from a supported TPR. Before creating
+the output, GROMACS verifies the template's embedded TPR bytes against the
+run input. It copies the stable inventory and single chemical state once,
+then appends each structure together with its state association. The
+resulting H5MSM 1.0 reopens as a MolSys from its path alone.
+
+The 187L receiving check used a release TPR prepared by GROMACS 2026.3 and
+the pinned patched 2028.0-dev build for dynamics. MolSysMT recovered all
+38,280 atoms, 26,419 TPR-projected bonds and state index 0 at all five
+steps. Positions, boxes, step labels and times matched TRR exactly.
+Each new checkpoint part carried its own inventory and state map. The
+same-inventory TPR with different bytes was rejected, as were a template
+on the TRR route and same-file restart. Recorda captured template
+preparation and independent reopening of the result. The focused
+regression passed 288 tests with pytest-receptor.
+
 #### Competitive scope for native trajectory and run-input I/O
 
 | Reference | What it already provides | Target for MolSysMT |
