@@ -787,6 +787,16 @@ preflight. Virial and pressure are omitted unless each source atom occurs
 exactly once in the output. Each selected axis must be nonempty. Reject a
 projection that would leave a record without any real-valued blocks.
 
+The experimental `file:h5md` adapter reads explicit-sample H5MD 1.0 and
+the H5MD 1.1 trajectory layout from the GROMACS tests. It reads one fixed
+population with HDF5 hyperslabs and uses the shared HDF5 row selection
+to retain ordered and repeated atom and structure positions. It projects
+positions, fixed or aligned boxes, step IDs, time and aligned velocities.
+Absent GROMACS unit attributes use the producer's nm, ps and nm/ps
+conventions. Other producers must declare units. Force observations and
+connectivity stay in the source. Supply the matching TPR to retain its
+inventory and chemical graph when converting to H5MSM.
+
 The experimental `file:tpr` adapter provides header queries and whole-file
 copies. For release-tagged TPX 133–138 (generations 28 and 29), it also
 projects the original particle axis, group numbers and molecule occurrences,

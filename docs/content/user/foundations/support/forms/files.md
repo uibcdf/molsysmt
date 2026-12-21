@@ -33,6 +33,7 @@ MolSysMT supports the following external file forms. Reading, writing and stream
 | **`file:trr`** | `.trr` | GROMACS full-precision trajectory | Native Rust | Bounded chunked streaming |
 | **`file:tpr`** | `.tpr` | GROMACS compiled run input | Native Rust | Header queries and versioned structural projection |
 | **`file:h5`** | `.h5` / `.trj.h5` | MDTraj HDF5 trajectory | `mdtraj_HDF5TrajectoryFile` | Chunked Streaming |
+| **`file:h5md`** | `.h5md` | HDF5 Molecular Data trajectory | Native adapter through h5py | Bounded chunked reads of one particle population |
 | **`file:trjpk`** | `.trjpk` | Pickled coordinate arrays and structure metadata | Existing TRJPK reader | In-Memory Parsing |
 | **`file:mol2`** | `.mol2` | Tripos MOL2 chemical format | Third-Party Adapter | In-Memory Parsing |
 | **`file:prmtop`** | `.prmtop` | AMBER topology file | `openmm_AmberPrmtopFile` | Full Topology Parsing |

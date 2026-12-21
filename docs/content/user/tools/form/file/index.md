@@ -13,6 +13,7 @@ On-disk molecular structure, trajectory, and topology file formats supported by 
 | [fasta](file_fasta.ipynb) | FASTA biological sequence file format |
 | [gro](file_gro.ipynb) | GROMACS coordinate and velocity (GRO) file format |
 | [h5](file_h5.ipynb) | Generic Hierarchical Data Format (HDF5) container file |
+| [h5md](file_h5md.md) | HDF5 H5MD trajectory with a fixed particle population |
 | [h5msm](file_h5msm.ipynb) | MolSysMT native HDF5 molecular system file format |
 | [H5MSM 0.5](h5msm_05.md) | Modular, versioned HDF5 storage and 0.4 migration |
 | [H5MSM 1.0](h5msm_10.md) | Default native persistence, stored mechanics and source-preserving migration |
@@ -51,6 +52,7 @@ On-disk molecular structure, trajectory, and topology file formats supported by 
    fasta <file_fasta.ipynb>
    gro <file_gro.ipynb>
    h5 <file_h5.ipynb>
+   h5md <file_h5md.md>
    h5msm <file_h5msm.ipynb>
    H5MSM 0.5 <h5msm_05.md>
    H5MSM 1.0 <h5msm_10.md>

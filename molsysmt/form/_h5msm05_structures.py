@@ -5,7 +5,7 @@ from math import gcd
 import h5py
 import numpy as np
 
-from molsysmt._private.h5msm_storage.indexing import read_rows
+from molsysmt._private.h5msm_storage.indexing import read_atom_rows, read_rows
 from molsysmt._private.h5msm_storage.structure_columns import (
     read_columns,
     write_columns,
@@ -98,24 +98,6 @@ def _selection(indices, size, name):
     if np.any(values < 0) or np.any(values >= size):
         raise IndexError(f"{name} contains an index outside the stored axis.")
     return values.astype(np.int64, copy=False)
-
-
-def _atom_rows(dataset, frame_indices, atom_indices):
-    """Read only requested atoms, preserving both requested axis orders."""
-    frames = (
-        np.arange(dataset.shape[0], dtype=np.int64)
-        if frame_indices is None
-        else frame_indices
-    )
-    shape = (len(frames), len(atom_indices), *dataset.shape[2:])
-    if not len(frames) or not len(atom_indices):
-        return np.empty(shape, dtype=dataset.dtype)
-    unique_frames, frame_inverse = np.unique(frames, return_inverse=True)
-    unique_atoms, atom_inverse = np.unique(atom_indices, return_inverse=True)
-    selected = np.stack(
-        [dataset[int(frame), unique_atoms, ...] for frame in unique_frames], axis=0
-    )
-    return selected[frame_inverse][:, atom_inverse, ...]
 
 
 def _series_shape(name, n_structures, n_atoms):
@@ -520,12 +502,12 @@ def read_independent_structures(
                     else frame_selection[start:stop]
                 )
                 if atoms is not None:
-                    return _atom_rows(dataset, selected, atoms)
+                    return read_atom_rows(dataset, selected, atoms)
                 return read_rows(dataset, selected)
 
             values = _StructureArray._from_reader(shape, read_geometry)
         elif name in _ATOM_FIELDS and atom_selection is not None:
-            values = _atom_rows(dataset, frame_selection, atom_selection)
+            values = read_atom_rows(dataset, frame_selection, atom_selection)
         else:
             values = read_rows(dataset, frame_selection)
         if name == "structure_id" and dataset.attrs.get("value_kind") == "string":

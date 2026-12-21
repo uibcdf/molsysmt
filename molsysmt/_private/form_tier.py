@@ -101,6 +101,7 @@ _TIER_3_FORMS = (
     "biopython.PDBStructure",
     "file:crd",
     "file:fasta",
+    "file:h5md",
     "file:inpcrd",
     "file:pir",
     "file:prmtop",

@@ -3745,6 +3745,36 @@ separately measure engine-side output at the same geometry, precision,
 topology coverage and flush policy to establish the cost and benefit of
 a direct GROMACS writer.
 
+#### Reading H5MD written by GROMACS
+
+The conda-forge 2026.3 double-precision executable recognized H5MD but
+rejected `mdrun -o 187l.h5md` because the binary was compiled without HDF5.
+The Debian 2026.4-1 double-precision shared library also contains that
+diagnostic and has no linked HDF5 dependency. The 187L producer comparison
+therefore needs an HDF5-enabled executable. Build the clean upstream
+2026.4 source (`6c69f720`) in a disposable prefix with CMake 3.28 or newer,
+`GMX_USE_HDF5=ON` and `GMX_DOUBLE=ON`. Use the operator's CPU-build turn,
+retain the CMake choices and executable digest, then repeat the same TPR
+through TRR and H5MD in one CPU thread. The build prerequisites are in the
+[GROMACS installation guide](https://manual.gromacs.org/2026.4/install-guide/index.html#h5md-trajectory-output-file-format).
+
+The experimental [H5MD reader](../docs/content/user/tools/form/file/file_h5md.md)
+was checked against the upstream `spc2-traj.h5md` and its companion TRR
+from `src/testutils/simulationdatabase` in that source revision. It recovered
+the six-particle trajectory's two positions, boxes, velocities, steps and
+times exactly, including a repeated and reordered selection on each axis.
+The selected series survived an H5MSM round trip in the same order, with
+MDTraj, MDAnalysis, ParmEd and OpenMM blocked during the replay.
+The reference SHA-256 values are
+`5242aeb7c668776a0040625901f31d117fb6711f06749ab0e653c20053b1bae0` for H5MD
+and `c026acf4e1792ed44f563ce7204ab047127c20241b7fc280fd0a5cf10c8cd25d`
+for TRR. A separate adapter test composes the bundled 187L TPR with an
+H5MD file constructed from its TRR, independently of the producer benchmark.
+The test checks the original particle order and the Recorda trajectory leg.
+The focused H5MD, H5MSM iterator, TRR, XTC and GROMACS replay campaign passed
+182 checks with pytest-receptor. The form audit classified all 99 adapters
+and found no unreachable attribute declarations.
+
 #### Competitive scope for native trajectory and run-input I/O
 
 | Reference | What it already provides | Target for MolSysMT |

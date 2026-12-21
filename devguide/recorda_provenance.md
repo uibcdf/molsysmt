@@ -209,6 +209,11 @@ per-structure boxes, submitted coordinates, energies and forces by digest.
 Temporary observation identifiers can differ from the physical times. The
 returned report keeps the source times and boxes.
 
+A `file:h5md` projection records the selected atom and structure axes plus
+the producer, units, velocity coverage and omitted force-sample count.
+Composition with a TPR keeps this evidence on the H5MD-to-Structures leg.
+The TPR supplies the inventory and chemical graph.
+
 For a Universe, `mdanalysis_structures` records the series read together,
 unavailable series and the restored frame. These facts describe the read.
 Check the final destination separately. For example, MDTraj Trajectory
