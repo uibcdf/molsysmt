@@ -37,8 +37,8 @@ extends that check on the same implementation.
    verify periodic images, an unshifted cutoff and neutral PME in double
    precision. The mapped pentalanine control checks an existing topology
    export with exclusions and scaled 1–4 pairs. Its [prepared-input replay](#executing-a-prepared-gromacs-model)
-   isolates execution from topology export. Next design the bounded native
-   export and its parameter readback checks.
+   isolates execution from topology export. The first native TOP writer
+   qualifies a single connected molecule and feeds the same GROMACS compiler.
 2. **Consumer replay and data integrity.** Reopen the [#759 control](#bounded-solvent-relaxation)
    with BindingMT and check that the solute is fixed and the wet particle
    map, box and provenance survive. The provider-side check has passed
@@ -3332,14 +3332,47 @@ Use the native domains as the conversion pivot when the intermediate
 representation preserves the requested fields. Qualify any direct edge
 by a specific fidelity, execution or measured performance requirement.
 
-For a `MolSys` with an explicit particle parameter set, design one native
-GROMACS topology exporter. It writes the supported potential to `.top`
-and any required `.itp` files. It resolves a chemical state and exports
-an atom map. It verifies proper and improper terms, complete exclusions
-and active 1–4 charge products and Lennard-Jones terms on readback. It
-reports unsupported terms before writing. Coordinates and the box remain
-in the structure input. Require explicit parameter assignments in addition
-to the structural inventory.
+Keep the existing `file:top`, `file:gro` and `file:xtc` form identities when
+adding native adapters. Treat `file:trr` and `file:tpr` as new forms. Register
+each with decided attribute and selection contracts, verified conversion
+routes and a declared dependency boundary. A structural TPR reader can
+expose the inventory and coordinates it actually decodes. A route that
+delivers a compiled run input keeps its complete GROMACS model and recipe
+as separate evidence. Use `Structures` as the native domain for trajectory
+data and `MolSys` with its explicit parameter set for joined mechanical
+data. Preserve interchangeable backends behind the same form name.
+
+The [internal native writer](../molsysmt/third_party/gromacs/_write_topology.py)
+exports a self-contained `.top` for one connected molecule with an explicit
+particle table or a bound saved set. It resolves one chemical state, uses
+the Rust connectivity kernel to check that molecule, and emits an atom map
+when grouping the output. It writes the harmonic bonds and angles and each
+periodic proper or improper term separately. With `nrexcl = 0`, the writer
+lists all overridden pairs in `[ exclusions ]`. It writes active pairs as
+function 2 with an explicit charge product and Lennard-Jones parameters.
+Zero exceptions therefore remain valid even outside graph-derived exclusions.
+See the [GROMACS topology format](https://manual.gromacs.org/2026.3/reference-manual/topologies/topology-file-formats.html).
+This profile uses Lorentz–Berthelot mixing, one massive particle per atom,
+nonperiodic bonded terms and empty constraint and virtual-site inventories.
+Coordinates and cell belong to the separate structure input.
+
+In the [native pentalanine replay](../devtools/data/gromacs_native_topology_20261220.json),
+`gmx grompp` compiles the written TOP and the mapped G96 coordinates.
+The TOP contains all 184 torsions. The compiled inventory retains 310
+excluded ordinary pairs, 141 active exceptions and all 132 nonzero torsions.
+GROMACS omits the 52 zero-amplitude torsions during compilation. The check
+compares the affected atom endpoints, 1–4 charge products and Lennard-Jones
+coefficients, and the effective torsion parameters against the input table.
+`gmx mdrun -rerun` matches the source AMBER model in OpenMM
+Reference within 1.22 × 10⁻⁶ kJ/mol and 7.55 × 10⁻⁴ kJ/(mol·nm) per
+Cartesian force component. The input atom groups were interleaved before
+export, so the comparison exercises a nonidentity output map. The replay
+verifies the export's recorded outcome through Recorda.
+
+```bash
+python -B -m devtools.scripts.replay_gromacs_pentalanine_20261220 \
+    --gmx "$(command -v gmx_d)" --check-native-topology
+```
 
 Expose preparation of a TPR as a composition of that exporter and
 `gmx grompp`. Require the selected structure, periodic cell when applicable
@@ -3348,6 +3381,34 @@ settings available for replay. Future operations can use the same preparation
 step with an existing `.top`. Keep reaction field as a separate reference
 case. Evaluate the separately built [Python bindings](https://manual.gromacs.org/current/gmxapi/userguide/install.html)
 when the execution workflow requires them.
+
+#### Source and codec options
+
+The upstream source reference is GROMACS 2026.4 at
+[`6c69f720`](https://gitlab.com/gromacs/gromacs/-/tree/v2026.4).
+For XTC and TRR, inspect `xtcio.cpp`, `trrio.cpp` and `libxdrf.cpp`. For TPR,
+`grompp.cpp` calls `write_tpx_state` after preparing the run input, system
+topology and state. `tpxio.cpp` owns the binary format and the version
+checks. The numerical controls above retain their qualified 2026.3 binary.
+
+| Candidate | Observed scope | Role for MolSysMT |
+| --- | --- | --- |
+| [libxdrfile](https://github.com/chemfiles/xdrfile), [xdrfort](https://github.com/kmtu/xdrfort/blob/master/example/read-and-write-xtc/read-and-write-xtc.f90) and [xdrf](https://github.com/holehouse-lab/xdrf) | C trajectory codecs and historical Fortran interfaces. The `xdrfort` example reads and writes XTC. | Format reference and interoperability fixtures. |
+| [MDTraj's XTC and TRR bindings](https://github.com/mdtraj/mdtraj/tree/432af8f5d89d6cfb4c98226e947f364f7e51ff42/mdtraj/formats/xtc) and [MDAnalysis `libmdaxdr`](https://github.com/MDAnalysis/mdanalysis/blob/f44c1e09001791b302840f90390275d11ef69497/package/MDAnalysis/lib/formats/libmdaxdr.pyx) | Cython bindings around vendored XDR code. MolSysMT's existing `file:xtc` adapter uses MDTraj. | Baseline for native XTC and TRR performance and fidelity. |
+| [Rust `xdrfile`](https://docs.rs/xdrfile/latest/xdrfile/) and [Molly](https://docs.rs/molly/latest/molly/) | `xdrfile` wraps C for XTC and TRR. The Molly 0.7 API exposes XTC readers and writers. | Evaluate Molly for XTC and qualify TRR separately, including optional fields and precision. |
+| [MDAnalysis `TPRParser`](https://docs.mdanalysis.org/stable/_modules/MDAnalysis/topology/TPRParser.html), [its coordinate reader](https://docs.mdanalysis.org/2.11.0/documentation_pages/coordinates/TPR.html) and [minitpr](https://github.com/Ladme/minitpr) | Topology and structure import. `minitpr` reads a subset of TPR in pure Rust. | Candidates for TPR inspection or structural import. Use `grompp` to produce the complete run input. |
+
+For an XTC backend comparison, use long trajectories and perform sequential,
+sparse and repeated structure selections. Check coordinates at the reported
+compression precision, triclinic cells, time, step, truncation handling and
+the cost of seeking. Compare peak memory as well as decoded structures per
+second. Use fixtures for the classic XTC identifier 1995 and the extended
+identifier 2023. The current GROMACS source documents 64-bit compressed
+buffer sizes for the extended variant. For TRR, cover single and double
+precision and verify the presence of coordinates, velocities and forces
+independently. The native `.top` exporter is independent of the trajectory
+codec. See the current [XTC definitions](https://raw.githubusercontent.com/gromacs/gromacs/v2026.4/src/gromacs/fileio/xdrf.h)
+and [TRR implementation](https://raw.githubusercontent.com/gromacs/gromacs/v2026.4/src/gromacs/fileio/trrio.cpp).
 
 **Performance boundary.** GROMACS evaluates the potential and forces in
 its compiled engine. Python coordinates validation, file transport, process

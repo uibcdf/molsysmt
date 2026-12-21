@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -54,7 +55,7 @@ def _native_peptide(msm, original):
     structure, export = msm.third_party.parmed.build_structure_from_particle_parameters(
         native, table, return_report=True
     )
-    return structure, table, {"reader": read, "native_export": export}
+    return native, structure, table, {"reader": read, "native_export": export}
 
 
 def _particle_inventory(system, mm):
@@ -174,6 +175,218 @@ def _measure_openmm(original, xyz, settings, mm, app):
     )
 
 
+def _check_compiled_topology(dump, table, output_to_particle):
+    particle_to_output = np.argsort(output_to_particle)
+    exceptions = table["exceptions"]
+    expected_pairs = particle_to_output[exceptions["particle_pairs"]]
+    expected_exclusions = {tuple(sorted(pair)) for pair in expected_pairs}
+    read_exclusions = set()
+    for atom, values in re.findall(
+        r"^\s*excls\[(\d+)\](?:\[num=\d+\])?=\{([^}]*)\}", dump, re.M
+    ):
+        index = int(atom)
+        read_exclusions.update(
+            tuple(sorted((index, j)))
+            for j in map(int, re.findall(r"\d+", values))
+            if j != index
+        )
+    assert read_exclusions == expected_exclusions, (
+        len(read_exclusions),
+        len(expected_exclusions),
+    )
+
+    params = {}
+    number = r"\s*([+-]?[\d.]+(?:[eE][+-]?\d+)?)"
+    pattern = rf"functype\[(\d+)\]=LJC14_Q,\s*fqq={number},\s*qi={number},\s*qj={number},\s*c6={number},\s*c12={number}"
+    for index, fudge, qi, qj, c6, c12 in re.findall(pattern, dump):
+        params[int(index)] = (
+            float(fudge) * float(qi) * float(qj),
+            float(c6),
+            float(c12),
+        )
+    compiled = {}
+    for index, a, b in re.findall(
+        r"^\s*\d+\s+type=(\d+)\s+\(LJC14_Q\)\s+(\d+)\s+(\d+)", dump, re.M
+    ):
+        pair = tuple(sorted((int(a), int(b))))
+        assert pair not in compiled
+        compiled[pair] = params[int(index)]
+    units = {
+        "charge_product": "elementary_charge**2",
+        "sigma": "nm",
+        "epsilon": "kJ/mol",
+    }
+    from molsysmt import pyunitwizard as puw
+
+    columns = [
+        puw.get_value(exceptions[key], to_unit=unit) for key, unit in units.items()
+    ]
+    expected_active = {
+        tuple(sorted(pair)): (charge, 4 * epsilon * sigma**6, 4 * epsilon * sigma**12)
+        for pair, charge, sigma, epsilon in zip(expected_pairs, *columns, strict=True)
+        if charge != 0.0 or epsilon != 0.0
+    }
+    assert compiled.keys() == expected_active.keys(), (
+        len(compiled),
+        len(expected_active),
+    )
+    values = np.array(list(expected_active.values()))
+    retrieved = np.array([compiled[pair] for pair in expected_active])
+    np.testing.assert_allclose(retrieved, values, rtol=6e-8, atol=0)
+    torsion_types = {
+        int(i): (float(phase), float(amplitude), int(multiplicity))
+        for i, phase, amplitude, multiplicity in re.findall(
+            rf"functype\[(\d+)\]=(?:PDIHS|PIDIHS),\s*phiA={number},\s*cpA={number},"
+            rf"\s*phiB=\s*[\d.eE+-]+,\s*cpB=\s*[\d.eE+-]+,\s*mult=(\d+)",
+            dump,
+        )
+    }
+    torsion_rows = re.findall(
+        r"^\s*\d+\s+type=(\d+)\s+\((PDIHS|PIDIHS)\)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)",
+        dump,
+        re.M,
+    )
+    compiled_torsions = []
+    for i, kind, *atoms in torsion_rows:
+        phase, amplitude, multiplicity = torsion_types[int(i)]
+        if amplitude != 0.0:
+            compiled_torsions.append(
+                (kind, *map(int, atoms), multiplicity, phase, amplitude)
+            )
+    table_torsions = table["periodic_torsions"]
+    expected_torsions = sorted(
+        ("PDIHS" if kind == "proper" else "PIDIHS", *atoms, period, phase, amplitude)
+        for kind, atoms, period, phase, amplitude in zip(
+            table_torsions["kind"],
+            particle_to_output[table_torsions["particle_indices"]],
+            table_torsions["periodicity"],
+            puw.get_value(table_torsions["phase"], to_unit="degree"),
+            puw.get_value(table_torsions["amplitude"], to_unit="kJ/mol"),
+            strict=True,
+        )
+        if amplitude != 0.0
+    )
+    for actual, expected in zip(
+        sorted(compiled_torsions), expected_torsions, strict=True
+    ):
+        assert actual[:6] == expected[:6], (actual, expected)
+        np.testing.assert_allclose(actual[6:], expected[6:], atol=1e-7, rtol=6e-8)
+    return {
+        "exclusions": len(read_exclusions),
+        "active_pairs": len(compiled),
+        "periodic_torsions": len(torsion_rows),
+        "nonzero_periodic_torsions": len(compiled_torsions),
+        "zero_amplitude_torsions_removed": len(table_torsions["kind"])
+        - len(torsion_rows),
+        "pair_max_abs_errors_charge_product_c6_c12": np.abs(retrieved - values)
+        .max(axis=0)
+        .tolist(),
+    }
+
+
+def _check_native_topology(
+    msm, recorda, original, carrier, geometry, reference, executable, work
+):
+    from molsysmt._recorda import recorded_call
+    from molsysmt.third_party.gromacs._write_topology import write_topology
+
+    work.mkdir()
+    n_atoms = carrier.topology.n_atoms
+    interleaved = msm.permute_atoms(
+        carrier, np.r_[np.arange(1, n_atoms, 2), np.arange(0, n_atoms, 2)]
+    )
+    table = msm.third_party.parmed.get_particle_parameters(
+        interleaved, original, match_terminal_caps=True
+    )
+    target = work / "native.top"
+
+    @recorded_call("devtools.replay_native_gromacs_topology", "molecular_mechanics")
+    def export(output_filename, *, return_recorda=False):
+        return write_topology(interleaved, output_filename, table)
+
+    with recorda.session("gromacs_native_topology", path=work / "native.jsonl"):
+        report, view = export(target, return_recorda=True)
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    detail = view.operations[0]["outputs"]["gromacs_topology_export"]
+    assert detail == {key: value for key, value in report.items() if key != "atom_map"}
+    assert _digest(target) == report["topology_sha256"]
+    torsion_lines = re.search(r"\[ dihedrals \]\n(.*?)\n\n", target.read_text(), re.S)[
+        1
+    ].splitlines()
+    assert len(torsion_lines) == report["n_periodic_torsions"] == 184
+    assert (
+        report["n_explicit_gromacs_exclusions"],
+        report["n_active_pair_terms"],
+        report["n_zero_exceptions"],
+    ) == (310, 141, 169)
+    mapping = report["atom_map"]
+    output_to_source = mapping["output_to_source_atom_indices"]
+    source_to_output = mapping["source_to_output_atom_indices"]
+    assert np.any(output_to_source != np.arange(n_atoms))
+    np.testing.assert_array_equal(
+        output_to_source[source_to_output], np.arange(n_atoms)
+    )
+    source_to_particle = table["atom_to_particle"]
+    output_to_particle = source_to_particle[output_to_source]
+    atom_rows = interleaved.topology.atoms.iloc[output_to_source]
+    output_groups = atom_rows.group_index.to_numpy(dtype=np.int64)
+    labels = list(
+        zip(
+            output_groups + 1,
+            interleaved.topology.groups.group_name.to_numpy()[output_groups],
+            atom_rows.atom_name.tolist(),
+            strict=True,
+        )
+    )
+    result = _gromacs(
+        executable,
+        work,
+        geometry[output_to_particle],
+        mdp=_mdp(_MESH),
+        topology=target.read_text(),
+        labels=labels,
+        energy_terms=_TERMS,
+        pme_cpu=True,
+    )
+    assert result["precision"] == "double"
+    settings = _read_pme_settings(result, _MESH)
+    compiled = _check_compiled_topology(result["tpr_dump"], table, output_to_particle)
+    original_energy, original_forces = reference
+    source_forces = result["forces"][source_to_output]
+    np.testing.assert_allclose(
+        source_forces,
+        original_forces[source_to_particle],
+        atol=_TOL["force_component_kj_mol_nm"],
+        rtol=0,
+    )
+    np.testing.assert_allclose(
+        result["energies"]["Potential"],
+        original_energy,
+        atol=_TOL["energy_kj_mol"],
+        rtol=0,
+    )
+    return {
+        "recorda_reopened_and_matched": True,
+        **detail,
+        "settings": settings,
+        "compiled_inventory": compiled,
+        "source_to_output_atom_indices": source_to_output.tolist(),
+        "source_to_amber_particle": source_to_particle.tolist(),
+        "input_sha256": {
+            name: _digest(work / name)
+            for name in ("control.mdp", "control.g96", "control.tpr")
+        },
+        "energies_kj_mol": result["energies"],
+        "reference_energy_kj_mol": original_energy,
+        "energy_error_kj_mol": abs(
+            float(result["energies"]["Potential"]) - original_energy
+        ),
+        "max_force_component_error_kj_mol_nm": float(
+            np.abs(source_forces - original_forces[source_to_particle]).max()
+        ),
+    }
+
+
 def main():
     import openmm as mm
     import openmm.app as app
@@ -190,6 +403,11 @@ def main():
         "--check-prepared",
         action="store_true",
         help="Replay the compiled TPR through MolSysMT",
+    )
+    parser.add_argument(
+        "--check-native-topology",
+        action="store_true",
+        help="Compile and evaluate the directly written native topology",
     )
     args = parser.parse_args()
     files = msm.systems["pentalanine"]
@@ -210,7 +428,7 @@ def main():
         work = Path(tmp)
         journal_path = work / "molsysmt.jsonl"
         with recorda.session("gromacs_pentalanine", path=journal_path):
-            native, table, reports = _native_peptide(msm, original)
+            carrier, native, table, reports = _native_peptide(msm, original)
             # Detach the source while preserving individual periodic torsion terms.
             detached = original.copy(parmed.Structure, split_dihedrals=True)
             direct = parmed.gromacs.GromacsTopologyFile.from_structure(detached)
@@ -368,6 +586,19 @@ def main():
                 "potential_energy_equal": True,
                 "recorda_reopened_and_matched": True,
             }
+        if args.check_native_topology:
+            # Parameter import precedes the choice of a periodic execution box.
+            original.box = None
+            receipt["native_topology_replay"] = _check_native_topology(
+                msm,
+                recorda,
+                original,
+                carrier,
+                xyz,
+                (reference_energy, reference_forces),
+                args.gmx.resolve(strict=True),
+                work / "native-compiler",
+            )
     print(json.dumps(receipt, indent=2, allow_nan=False))
 
 
