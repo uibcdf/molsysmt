@@ -3820,15 +3820,27 @@ retain the individual timings, file digests, logs, Recorda journals and
 one pair of exact source trajectories. This control used the previously
 bundled TPR. Qualification of TPRs produced by GitLab main remains separate.
 
-The feasibility study in [Forgejo #766](https://git.uibcdf.org/MolI/molsysmt/issues/766)
-can now evaluate a small GROMACS-side patch on the same pinned source.
-Use the [incremental H5MSM 1.0 Structures contract](h5msm_format.md#incremental-openmm-trajectories)
-as the reference for the first position, cell, time and step series. Keep
-particle order explicit and check direct public readback and iteration
-against TRR. The initial experiment uses coordinate-only output and writes
-a new part on checkpoint restart. Incomplete files and safe same-file
-restart remain explicit acceptance cases. The measurements make direct
-readback and checkpoint behavior the priorities for this experiment.
+**Direct H5MSM prototype, 21 December 2026.** The feasibility study in
+[Forgejo #766](https://git.uibcdf.org/MolI/molsysmt/issues/766) added
+`mdrun -o trajectory.h5msm` to the pinned experimental GROMACS build in
+[gromacs-integration `1d117e0`](https://git.uibcdf.org/MolI/gromacs-integration/src/commit/1d117e0e963bd26d8cf8c2378226419346311097/README.md#direct-h5msm-output-experiment).
+The writer uses the
+[incremental H5MSM 1.0 Structures contract](h5msm_format.md#incremental-openmm-trajectories)
+and emits positions, cell, time and signed 64-bit steps in the GROMACS
+particle order. The first profile requires one simulation rank, HDF5 and
+coordinate-only output.
+
+The 187L control matched the uninterrupted TRR exactly at steps
+`[0, 10, 20, 30, 40]`. MolSysMT `93532a1bf` reopened the H5MSM directly,
+iterated a repeated structural selection, and recorded the composition
+with the matching original TPR. Checkpoint restart with `-noappend`
+wrote a new part and preserved the first one byte for byte. Both parts
+matched the uninterrupted TRR exactly, with step 20 present in both.
+The implementation rejected an existing target, a request for forces and
+same-file checkpoint append. MolSysMT rejected the control with a
+truncated cell series. The focused regression passed 233 tests through
+pytest-receptor. Larger output benchmarks and same-file checkpoint
+recovery remain separate acceptance work.
 
 #### Competitive scope for native trajectory and run-input I/O
 
