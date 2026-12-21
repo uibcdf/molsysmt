@@ -3916,7 +3916,10 @@ functional controls. Installation of a full patched build remains pending.
    trajectory, a different TPR and a changed output format all failed
    before modifying an existing file. The runtime used four rebuilt
    translation units linked against the qualified library for the same
-   upstream revision. Repeat with the complete rebuilt prefix before
+   upstream revision. The [Ixtlilton rebuild procedure](https://git.uibcdf.org/MolI/gromacs-integration/src/commit/bacef9ebbbe81288de51659388b07502d883a623/qualification/ixtlilton-checkpoint-build.md)
+   verifies the pinned source and three patch layers. Its configuration
+   and build plan passed on a fresh checkout and on the prepared build.
+   Repeat the 187L control with the complete rebuilt prefix before
    promoting it for shared use.
 2. **TPX 140 qualified.** GROMACS GitLab `main` at `05a553da8` ran
    `grompp` to generate a double-precision, release-tagged 187L TPR,
