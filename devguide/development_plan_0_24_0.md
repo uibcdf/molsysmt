@@ -3410,6 +3410,47 @@ independently. The native `.top` exporter is independent of the trajectory
 codec. See the current [XTC definitions](https://raw.githubusercontent.com/gromacs/gromacs/v2026.4/src/gromacs/fileio/xdrf.h)
 and [TRR implementation](https://raw.githubusercontent.com/gromacs/gromacs/v2026.4/src/gromacs/fileio/trrio.cpp).
 
+#### Comparing XTC codecs
+
+The [20 December replay](../devtools/scripts/replay_xtc_codecs_20261220.py)
+compares the MDTraj 1.11.2 low-level XTC reader with a [standalone Rust probe](../devtools/prototypes/xtc_codecs/Cargo.toml)
+pinned to Molly 0.7.0 and `xdrfile` 0.3.0. The binary is a development
+tool with its own Cargo lock. The public `file:xtc` control reads the
+bundled rhodopsin at structure indices `[2, 0, 2]` and compares positions,
+time and cell to the existing low-level route.
+
+Both Rust probes exactly reproduced classic XTC coordinates, box, time and
+step for the sampled rhodopsin structures, the triclinic control and a
+three-atom uncompressed control. Molly also decoded a small fixture with the
+2023 header and 64-bit compressed length. The current MDTraj and Rust
+`xdrfile` readers rejected that fixture. All three readers rejected a
+truncated compressed payload when asked for the affected structure.
+
+For writing, the replay changes the quantization scale of one compressed
+structure to 2500 nm⁻¹. Molly preserves the scale, the coordinates and the
+bytes in this control. The Rust `xdrfile` wrapper writes the same structure
+at 1000 nm⁻¹. The maximum coordinate change is 4.01 × 10⁻⁴ nm and the
+box, time and step remain exact. The [receipt](../devtools/data/xtc_codec_comparison_20261220.json)
+records the controls and comparators.
+
+On one Intel Xeon E5-2630 v4 CPU at Ixtlilton, a warm 25.8 MB replay of
+1,224 rhodopsin structures gives Molly approximately 2.4 times the read
+rate of MDTraj. The 128-position sparse and repeated selection gives about
+2.6 times the rate with a ready index. The replay measures medians over
+three trials after a warm-up per reader and access pattern. Rust decodes
+one structure at a time. MDTraj uses batches of 16 for consecutive reads
+and one structure per explicit seek. The rates exclude process startup,
+index construction and MolSysMT object creation. The process RSS in the
+receipt includes different language runtimes and is useful only as
+workload context.
+
+Proceed with Molly behind `file:xtc`. Preserve the existing attribute,
+selection and iterator contracts. Qualify indexed access, per-structure
+precision and EOF versus truncation at the native boundary before changing
+the default route. Use the current GROMACS implementation for independent
+interoperability tests. Keep TRR qualification separate, with its own
+precision and optional-field controls.
+
 **Performance boundary.** GROMACS evaluates the potential and forces in
 its compiled engine. Python coordinates validation, file transport, process
 execution and Recorda. Use MolSysMT's Rust backend for heavy local work on

@@ -1,0 +1,373 @@
+{
+  "date": "2026-12-20",
+  "issue": "MolI/molsysmt#762",
+  "molsysmt_source_base": "712b16e6f53abc77f051ad5cabd8e4b1a7a38a4d",
+  "site": "Ixtlilton",
+  "cpu": "Intel(R) Xeon(R) CPU E5-2630 v4 @ 2.20GHz",
+  "cpu_affinity_logical_cores": 1,
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "cargo_profile": "release",
+  "crate_pins": {
+    "molly": {
+      "version": "0.7.0",
+      "crate_sha256": "75dccedc345e14623ecc79262729c65fb6a7262751e1ad7e4230664475c7957b"
+    },
+    "xdrfile": {
+      "version": "0.3.0",
+      "crate_sha256": "bf1595f570602d54ac2e301f814d6ad5c00446043930d7912525ab3d10985b4f"
+    }
+  },
+  "source_sha256": {
+    "devtools/prototypes/xtc_codecs/Cargo.lock": "6c4459d5eb6bec6e176c2f51aa83ff271420dd77f584903f17d38aa3c72e3644",
+    "devtools/prototypes/xtc_codecs/Cargo.toml": "7089fe422e9366e6f9b319c1838878c214f001ab7a0b516100b34cae90c0b9b2",
+    "devtools/prototypes/xtc_codecs/src/main.rs": "1c975e66fef7a886ec1a4aa5ef3dce4b93ddc243802fa90a387684b73227c2cc",
+    "devtools/scripts/replay_xtc_codecs_20261220.py": "452d9970a64c9d8ad6a000370fd0b973b001e368597986022065985b8deea604"
+  },
+  "tests": {
+    "profile": "pytest-receptor llm",
+    "passed": 17,
+    "failed": 0,
+    "skipped": 0
+  },
+  "replay": {
+    "platform": "Linux x86_64",
+    "python": "3.14.10",
+    "mdtraj": "1.11.2",
+    "source_atoms": 5547,
+    "source_structures": 51,
+    "source_sha256": "8279bc6723a4b2e70d6ef3e83fbbcaeb3f981d80546ef4195b7b1d7ba5815af1",
+    "probe_sha256": "83c8e8314513087fadda7c923563ee4c02f04dcd5312da5f48d8bdaf3dc8fc5a",
+    "public_io_control": {
+      "structure_indices": [
+        2,
+        0,
+        2
+      ],
+      "coordinates_box_and_time_exact": true
+    },
+    "fidelity": {
+      "classic_repeated_selection": {
+        "sha256": "8279bc6723a4b2e70d6ef3e83fbbcaeb3f981d80546ef4195b7b1d7ba5815af1",
+        "backends": {
+          "molly": {
+            "status": "decoded",
+            "max_coordinate_difference_nm": 0.0,
+            "box_time_and_step_exact": true,
+            "frame_precision_inverse_nm": [
+              1000.0,
+              1000.0,
+              1000.0,
+              1000.0,
+              1000.0
+            ]
+          },
+          "xdrfile": {
+            "status": "decoded",
+            "max_coordinate_difference_nm": 0.0,
+            "box_time_and_step_exact": true,
+            "frame_precision_inverse_nm": null
+          }
+        }
+      },
+      "triclinic_repeated_selection": {
+        "sha256": "95ce4c9167f7d7084b4320b387cf9545ce6cf4fa0d288160d62ad7f6a85dca54",
+        "backends": {
+          "molly": {
+            "status": "decoded",
+            "max_coordinate_difference_nm": 0.0,
+            "box_time_and_step_exact": true,
+            "frame_precision_inverse_nm": [
+              1000.0,
+              1000.0,
+              1000.0,
+              1000.0
+            ]
+          },
+          "xdrfile": {
+            "status": "decoded",
+            "max_coordinate_difference_nm": 0.0,
+            "box_time_and_step_exact": true,
+            "frame_precision_inverse_nm": null
+          }
+        }
+      },
+      "uncompressed_three_atoms": {
+        "sha256": "6ee33a7c25a3b63a4a9aa7acbcf1839c9dc2336f663651a2481f0d697306d667",
+        "backends": {
+          "molly": {
+            "status": "decoded",
+            "max_coordinate_difference_nm": 0.0,
+            "box_time_and_step_exact": true,
+            "frame_precision_inverse_nm": null
+          },
+          "xdrfile": {
+            "status": "decoded",
+            "max_coordinate_difference_nm": 0.0,
+            "box_time_and_step_exact": true,
+            "frame_precision_inverse_nm": null
+          }
+        }
+      },
+      "extended_magic_2023": {
+        "sha256": "9174efb255c648b5cb0bc3987cd94a77483476449ce266db3388a3853e312f9d",
+        "backends": {
+          "molly": {
+            "status": "decoded",
+            "max_coordinate_difference_nm": 0.0,
+            "box_time_and_step_exact": true,
+            "frame_precision_inverse_nm": [
+              1000.0
+            ]
+          },
+          "xdrfile": {
+            "status": "rejected",
+            "reason": "Error: CouldNotCheckNAtoms(CApiError { code: ExdrMagic, task: ReadNumAtoms })"
+          },
+          "mdtraj": {
+            "status": "rejected",
+            "reason": "OSError"
+          }
+        }
+      },
+      "truncated_payload": {
+        "sha256": "dcfb0d2bcbb35a65935af0fbe1c2185bca198e63700eda08ac4e5a982fe3715b",
+        "backends": {
+          "molly": {
+            "status": "rejected",
+            "reason": "Error: Error { kind: UnexpectedEof, message: \"failed to fill whole buffer\" }"
+          },
+          "xdrfile": {
+            "status": "rejected",
+            "reason": "(xdrfile error) Undocumented error 3Error: CApiError { code: Exdr3dx, task: Read }"
+          },
+          "mdtraj": {
+            "status": "rejected",
+            "reason": "RuntimeError"
+          }
+        }
+      }
+    },
+    "write_roundtrip": {
+      "input_precision_inverse_nm": 2500.0,
+      "input_sha256": "fc245a5aec2af8f59ed887d1ff8327b1fd6463d6d1477a394ba7e7d59228b36e",
+      "backends": {
+        "molly": {
+          "precision_inverse_nm": 2500.0,
+          "box_time_and_step_exact": true,
+          "max_coordinate_difference_nm": 0.0,
+          "sha256": "fc245a5aec2af8f59ed887d1ff8327b1fd6463d6d1477a394ba7e7d59228b36e"
+        },
+        "xdrfile": {
+          "precision_inverse_nm": 1000.0,
+          "box_time_and_step_exact": true,
+          "max_coordinate_difference_nm": 0.00040030479431152344,
+          "sha256": "58072e73f5dde3185e0c3e6570b846f4ff29de274d2e01aaee7141a3e187336e"
+        }
+      }
+    },
+    "performance": {
+      "base_file_copies": 24,
+      "structures_in_file": 1224,
+      "bytes": 25785600,
+      "sha256": "b300ba2aed8190a8c9dfd1382ea4292febc9f47b586885ea66f8096070b1d610",
+      "trials": {
+        "seq": {
+          "structures_per_trial": 1224,
+          "backends": {
+            "molly": {
+              "seconds": [
+                0.255292783,
+                0.261830262,
+                0.259154062
+              ],
+              "median_structures_per_second": 4723.059289728593,
+              "max_process_rss_kib": 2612
+            },
+            "xdrfile": {
+              "seconds": [
+                0.618718841,
+                0.606233806,
+                0.601645098
+              ],
+              "median_structures_per_second": 2019.0230038078741,
+              "max_process_rss_kib": 2760
+            },
+            "mdtraj": {
+              "seconds": [
+                0.6281371871009469,
+                0.6287201769882813,
+                0.6060655959881842
+              ],
+              "median_structures_per_second": 1948.618908632284,
+              "max_process_rss_kib": 119064
+            }
+          }
+        },
+        "seek": {
+          "structures_per_trial": 128,
+          "backends": {
+            "molly": {
+              "seconds": [
+                0.02796268,
+                0.026141537,
+                0.025947425
+              ],
+              "median_structures_per_second": 4896.422119326801,
+              "max_process_rss_kib": 2488
+            },
+            "xdrfile": {
+              "seconds": [
+                0.063286929,
+                0.064309145,
+                0.063784807
+              ],
+              "median_structures_per_second": 2006.7474688760915,
+              "max_process_rss_kib": 2612
+            },
+            "mdtraj": {
+              "seconds": [
+                0.06726903899107128,
+                0.0674715070053935,
+                0.07152925292029977
+              ],
+              "median_structures_per_second": 1897.0970959603437,
+              "max_process_rss_kib": 119260
+            }
+          }
+        }
+      },
+      "seek_indices": [
+        1223,
+        0,
+        1,
+        1223,
+        791,
+        20,
+        120,
+        284,
+        43,
+        471,
+        1098,
+        1014,
+        511,
+        1082,
+        410,
+        120,
+        444,
+        960,
+        370,
+        722,
+        909,
+        707,
+        1123,
+        350,
+        157,
+        783,
+        452,
+        455,
+        806,
+        152,
+        472,
+        34,
+        558,
+        311,
+        928,
+        924,
+        643,
+        1116,
+        783,
+        40,
+        1024,
+        894,
+        338,
+        1047,
+        830,
+        683,
+        1168,
+        694,
+        522,
+        1060,
+        427,
+        943,
+        882,
+        911,
+        218,
+        1177,
+        1121,
+        1118,
+        225,
+        539,
+        643,
+        954,
+        979,
+        316,
+        750,
+        527,
+        1175,
+        482,
+        1096,
+        968,
+        120,
+        286,
+        151,
+        928,
+        415,
+        827,
+        567,
+        102,
+        220,
+        638,
+        36,
+        764,
+        502,
+        987,
+        165,
+        322,
+        366,
+        875,
+        1219,
+        1184,
+        270,
+        434,
+        191,
+        883,
+        1217,
+        803,
+        1097,
+        842,
+        681,
+        439,
+        404,
+        290,
+        606,
+        873,
+        856,
+        291,
+        907,
+        686,
+        591,
+        2,
+        226,
+        1181,
+        1206,
+        325,
+        1085,
+        1014,
+        24,
+        766,
+        26,
+        1111,
+        264,
+        1000,
+        1078,
+        1024,
+        1085,
+        210,
+        712,
+        703
+      ],
+      "warmup_runs_per_backend": 1,
+      "measured_repetitions": 3
+    }
+  }
+}

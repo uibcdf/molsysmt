@@ -1,0 +1,9 @@
+[package]
+name = "molsysmt-xtc-codecs"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+molly = "=0.7.0"
+xdrfile = "=0.3.0"
