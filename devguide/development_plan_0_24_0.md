@@ -39,7 +39,7 @@ extends that check on the same implementation.
    export with exclusions and scaled 1–4 pairs. Its [prepared-input replay](#executing-a-prepared-gromacs-model)
    isolates execution from topology export. The first native TOP writer
    qualifies a single connected molecule and feeds the same GROMACS compiler.
-   The [21 December trajectory checkpoint](#reading-h5md-written-by-gromacs)
+   The [21 December trajectory checkpoint](#gromacs-trajectory-qualification-checkpoint)
    gives the current GROMACS I/O work order and the 187L producer evidence.
 2. **Consumer replay and data integrity.** Reopen the [#759 control](#bounded-solvent-relaxation)
    with BindingMT and check that the solute is fixed and the wet particle
@@ -3860,6 +3860,58 @@ same-inventory TPR with different bytes was rejected, as were a template
 on the TRR route and same-file restart. Recorda captured template
 preparation and independent reopening of the result. The focused
 regression passed 288 tests with pytest-receptor.
+
+#### GROMACS trajectory qualification checkpoint
+
+**Measured on 21 December 2026.** Three single-threaded rotations on the
+same 187L TPR compared TRR plus transfer, H5MD plus transfer and direct
+H5MSM. All three routes reopened with the same 38,280 atoms, 26,419 bonds
+and chemical state. For all 21 structures, positions, cells, step labels
+and times agreed exactly. The common XTC and potential-energy output
+matched byte for byte within each rotation. The coordinate-only profile
+covered the fields shared by all three routes. Recorda retained the
+template preparation and public reopening of each final result.
+
+| Route | Median to a complete H5MSM (s) | Median with an existing template (s) |
+| --- | ---: | ---: |
+| TRR and transfer | 52.45 | 52.45 |
+| H5MD and transfer | 53.64 | 53.64 |
+| Direct H5MSM | 53.46 | 51.50 |
+
+The total includes GROMACS execution, the producer file sync and any
+transfer process. The first direct run also includes template preparation.
+The three first-use ranges overlap. Direct output removes the intermediate
+trajectory and transfer. See the [recipe and shared evidence](https://git.uibcdf.org/MolI/gromacs-integration/src/commit/01f2f25a80575101b2bca4ad139d293927cf5dac/README.md#three-routes-to-the-same-self-contained-h5msm)
+for per-run timings, file digests, resource measurements and Recorda journals.
+
+**MolSysViewer receiving.** Public `msm.view` on MolSysMT `a04424bae`
+and MolSysViewer `5d9eab2d8` reopened the self-contained five-structure
+GROMACS output. Python recovered the exact stable inventory, bonds,
+positions, steps and state associations. A standalone export in Chromium
+159 preserved the full atom count through the navigation sequence
+`[0, 4, 0, 2, 0]`. The maximum coordinate error on 16 witness atoms
+was 3.80 × 10⁻⁶ Å, and the browser reported zero page errors.
+All 17 directed checks passed with pytest-receptor.
+
+**Status of this GROMACS work package.** Eight of ten milestones have
+bounded evidence. These cover native XTC/TRR, TOP and supported TPR,
+mechanics engine, demo and shared tooling, H5MD reading, direct
+self-contained H5MSM with split restart, the three-route benchmark and
+MolSysViewer receiving. The count weights each milestone equally.
+
+1. Continue with same-file checkpoint recovery in
+   [#766](https://git.uibcdf.org/MolI/molsysmt/issues/766). Establish the
+   last common committed structure across the checkpoint and trajectory
+   before extending or truncating the file. Compare against uninterrupted
+   execution and exercise incomplete rows and identity mismatches.
+   The existing split-output control verified the duplicate step 20 and
+   used public `append_structures` with strict attributes to recover the
+   five structures in a new file. The two original parts retained their
+   bytes.
+2. Qualify the native reader on TPRs produced by the exact GitLab main
+   revision. Retain the generating binary, fixture digests and comparison
+   against GROMACS's own reader. The producer and browser benchmarks
+   used a release TPR from GROMACS 2026.3.
 
 #### Competitive scope for native trajectory and run-input I/O
 
