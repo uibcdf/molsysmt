@@ -1,0 +1,46 @@
+{
+  "files": {
+    "187l.top": {
+      "bytes": 1652203,
+      "sha256": "de67251425a2f869dbcf5a827b4327031ba294b41d10277bd3fe235f257c59b6"
+    },
+    "187l.tpr": {
+      "bytes": 2580256,
+      "sha256": "82383a9080433a7f98d22597401e36a4466135ae9326fa8416d507f5affa6004"
+    },
+    "187l.trr": {
+      "bytes": 2756652,
+      "sha256": "d27128c4e5155e81677d8e939cfb6645ab77982c2867a0824deeec0f91a72948"
+    },
+    "187l.xtc": {
+      "bytes": 417932,
+      "sha256": "f435fc8debc8f579989bf49802d90a8635ad1da3097dfd14dbabc52253c907b0"
+    }
+  },
+  "gromacs": {
+    "executable_sha256": "fb4f63c8c8e323c0383d06550d21ba608e05e323e939061c2cbd61614a9a0a37",
+    "precision": "double",
+    "version": "2026.3-conda_forge"
+  },
+  "input_manifest_sha256": "7d1d25ece7eb0af2983eb5e086cfc001e545ded97b8716803a83bfabf87bf31a",
+  "n_atoms": 38280,
+  "openmm_system_sha256": "fb51805617c95bed73134bd977c77ba74aa7b255dd7e3030d8b5503394388287",
+  "preparation_map_sha256": "c603a716d59bcc42eaa4d24ce85bfef4a087ddf678fc0b66cd5a1f2bcc89baea",
+  "relax_max_force_kj_mol_nm": 7631.6617150837,
+  "relax_mdp": "integrator = steep\nnsteps = 350\ndt = 0.001\npbc = xyz\ncutoff-scheme = Verlet\nnstlist = 1\nverlet-buffer-tolerance = -1\nrlist = 1.2\ncoulombtype = PME\ncoulomb-modifier = None\nrcoulomb = 1.0\nvdwtype = Cut-off\nvdw-modifier = None\nrvdw = 1.0\nDispCorr = EnerPres\nconstraints = none\ncomm-mode = None\ntcoupl = no\npcoupl = no\nnstcalcenergy = 1\nnstenergy = 25\nnstxout = 0\nnstfout = 0\npme-order = 5\nfourier-nx = 80\nfourier-ny = 80\nfourier-nz = 80\newald-rtol = 1e-05\newald-geometry = 3d\nepsilon-surface = 0\ncontinuation = yes\nld-seed = 732\nemstep = 0.005\nemtol = 1000\n",
+  "relaxed_g96_sha256": "be5ed3ce7fd85bb62a4c054edb32e0720c3968a553cd61acb608d72d38fabd51",
+  "schema": "molsysmt.gromacs_187l_demo@1",
+  "source": "PDB 187L, full L99A lysozyme and p-xylene prepared by BindingMT",
+  "steps": [
+    0,
+    10,
+    20
+  ],
+  "time_ps": [
+    0.0,
+    0.01,
+    0.02
+  ],
+  "trajectory_mdp": "integrator = md\nnsteps = 20\ndt = 0.001\npbc = xyz\ncutoff-scheme = Verlet\nnstlist = 1\nverlet-buffer-tolerance = -1\nrlist = 1.2\ncoulombtype = PME\ncoulomb-modifier = None\nrcoulomb = 1.0\nvdwtype = Cut-off\nvdw-modifier = None\nrvdw = 1.0\nDispCorr = EnerPres\nconstraints = none\ncomm-mode = Linear\ntcoupl = no\npcoupl = no\nnstcalcenergy = 1\nnstenergy = 10\nnstxout = 10\nnstfout = 10\npme-order = 5\nfourier-nx = 80\nfourier-ny = 80\nfourier-nz = 80\newald-rtol = 1e-05\newald-geometry = 3d\nepsilon-surface = 0\ncontinuation = yes\nld-seed = 732\nnstxout-compressed = 10\ncompressed-x-precision = 1000\nnstcomm = 10\nlincs-iter = 2\n",
+  "xtc_max_coordinate_error_nm": 0.0005008772976440312
+}

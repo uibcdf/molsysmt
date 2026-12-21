@@ -231,6 +231,11 @@ systems["rhodopsin"]["md_1u19.traj"] = path("molsysmt.data.traj", "md_1u19.traj"
 systems["rhodopsin"]["md_1u19.trr"] = path("molsysmt.data.trr", "md_1u19.trr")
 systems["rhodopsin"]["md_1u19.xtc"] = path("molsysmt.data.xtc", "md_1u19.xtc")
 
+systems["187L GROMACS"] = {
+    name: path("molsysmt.data.gromacs", name)
+    for name in ("187l.tpr", "187l.top", "187l.trr", "187l.xtc")
+}
+
 
 # -----------------------------------------------------------------------------
 # Rich Metadata Catalog & File Descriptions
@@ -509,6 +514,17 @@ systems.info = {
             "md_1u19.traj": "MDTraj trajectory file.",
             "md_1u19.trr": "GROMACS TRR full-precision binary trajectory file.",
             "md_1u19.xtc": "GROMACS XTC compressed binary trajectory file.",
+        },
+    },
+    "187L GROMACS": {
+        "title": "Solvated T4 lysozyme L99A with p-xylene (187L)",
+        "category": "Small & Globular Proteins",
+        "summary": "A short GROMACS trajectory with 38,280 atoms and three structures.",
+        "files": {
+            "187l.tpr": "Compiled GROMACS run input with the initial geometry and PME settings.",
+            "187l.top": "Standalone text topology used to compile the TPR.",
+            "187l.trr": "Three double-precision coordinate samples with boxes, steps and times.",
+            "187l.xtc": "The same three samples on the XTC coordinate grid of 0.001 nm.",
         },
     },
 }

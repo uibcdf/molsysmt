@@ -22,3 +22,19 @@ correct files.
 * Data2
 * ...
 
+## 187L GROMACS demo
+
+`molsysmt.systems["187L GROMACS"]` contains a compiled TPR, a
+self-contained TOP, and two short trajectories in the same particle order.
+The trajectories contain the same three sampled structures with coordinates,
+periodic boxes, steps and times. The TRR uses double precision. The XTC
+uses a coordinate grid of 0.001 nm.
+
+The [generation recipe](_make/gromacs_187l.py) reconstructs the pinned
+BindingMT 187L control, relaxes it with a fixed minimization budget and
+runs 20 CPU integration steps. The purpose is to demonstrate file
+interoperability and ordered selections. The [receipt](gromacs/187l.json)
+records the settings, source and output digests and actual structures.
+Use the [TPR walkthrough](../../docs/content/user/tools/form/file/file_tpr.md)
+to open the trajectories with their topology.
+

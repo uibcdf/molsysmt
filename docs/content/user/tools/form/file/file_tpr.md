@@ -109,15 +109,23 @@ the entire selection in the requested order. This example returns structure 2,
 structure 0, and another observation of structure 2.
 
 ```python
+import molsysmt as msm
+
+demo = msm.systems["187L GROMACS"]
 result = msm.third_party.gromacs.evaluate_tpr(
-    "run.tpr",
-    trajectory="production.trr",
+    demo["187l.tpr"],
+    trajectory=demo["187l.trr"],
     structure_indices=[2, 0, 2],
     executable="gmx_d",
 )
 energies = result["potential_energy"]
 forces = result["forces"]
 ```
+
+To open the bundled compressed trajectory with the same topology, use
+`msm.convert([demo["187l.tpr"], demo["187l.xtc"]], structure_indices=[2, 0, 2])`.
+The bundled `187l.top` contains the standalone GROMACS topology. Both
+trajectories contain the same three samples.
 
 The trajectory must contain all TPR particles. Use the compiled particle order
 or pass the `atom_map` from `prepare_tpr()` to use the original atom order.

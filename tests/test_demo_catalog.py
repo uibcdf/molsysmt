@@ -2,6 +2,7 @@
 
 import json
 import re
+from hashlib import file_digest
 from importlib.resources import files
 
 import h5py
@@ -14,6 +15,51 @@ from devtools.scripts.validate_demo_assets import validate
 
 def test_bundled_h5msm_assets_match_current_schema_and_legacy_receipts():
     validate()
+
+
+def test_187l_gromacs_demo_has_one_atom_axis_and_matching_trajectories():
+    demo = msm.systems["187L GROMACS"]
+    receipt_path = files("molsysmt.data.gromacs").joinpath("187l.json")
+    receipt = json.loads(receipt_path.read_text())
+    assert (
+        set(demo)
+        == set(receipt["files"])
+        == set(msm.systems.info["187L GROMACS"]["files"])
+    )
+    for name, facts in receipt["files"].items():
+        path = demo[name]
+        assert path.stat().st_size == facts["bytes"]
+        with path.open("rb") as source:
+            assert file_digest(source, "sha256").hexdigest() == facts["sha256"]
+    system = msm.convert(demo["187l.tpr"], to_form="molsysmt.MolSys")
+    assert system.topology.n_atoms == receipt["n_atoms"] == 38280
+    rows = [2, 0, 2]
+    selected = [
+        msm.convert([demo["187l.tpr"], demo[f"187l.{suffix}"]], structure_indices=rows)
+        for suffix in ("trr", "xtc")
+    ]
+    puw = msm.pyunitwizard
+    for value in selected:
+        np.testing.assert_array_equal(
+            value.topology.atoms.atom_name, system.topology.atoms.atom_name
+        )
+        np.testing.assert_array_equal(
+            np.asarray(value.structures.structure_id, dtype=str),
+            np.asarray(receipt["steps"], dtype=str)[rows],
+        )
+        np.testing.assert_allclose(
+            puw.get_value(value.structures.time, to_unit="ps"),
+            np.asarray(receipt["time_ps"])[rows],
+            rtol=0,
+            atol=1e-8,
+        )
+    for name, tolerance in (("coordinates", 0.00051), ("box", 5e-7)):
+        trr, xtc = (
+            puw.get_value(getattr(value.structures, name), to_unit="nm")
+            for value in selected
+        )
+        np.testing.assert_array_equal(trr[0], trr[2])
+        np.testing.assert_allclose(trr, xtc, rtol=0, atol=tolerance)
 
 
 def test_alanine_catalog_and_manifest_match_public_inventory():

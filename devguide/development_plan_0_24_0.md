@@ -3696,6 +3696,55 @@ trajectory output (#766)](https://git.uibcdf.org/MolI/molsysmt/issues/766).
 An output comparison needs to isolate trajectory writing and reading at the
 same output precision on longer trajectories.
 
+#### Bundled 187L dynamics example and H5MSM transfer
+
+`msm.systems["187L GROMACS"]` ships a standalone TOP, compiled TPR,
+double-precision TRR and compressed XTC for the same 38,280-particle model.
+The 20-step CPU run with GROMACS 2026.3 double precision produced structures
+at steps 0, 10 and 20 with times 0, 0.01 and 0.02 ps. The coordinates and
+cells have a common particle order. The largest XTC coordinate difference
+from TRR was 0.00050088 nm. The prepared model uses PME, explicit SETTLE
+water constraints and a finite steepest-descent relaxation. Its relaxation
+ended at the step budget with a maximum force of 7,632 kJ/(mol·nm).
+These samples demonstrate file interoperability.
+
+The shipped TOP compiled to the same TPR bytes from the relaxed geometry
+and recorded MDP. Replaying `[2, 0, 2]` against the shipped TRR recovered
+the original MD potential energies exactly. Force components agreed
+within 7.68 × 10⁻¹³ kJ/(mol·nm) against the pre-distribution GROMACS TRR
+that also retained forces. Recorda preserved the ordered source indices.
+The bundled TRR contains the coordinate series, steps, times and cells.
+The [generation recipe](../molsysmt/data/_make/gromacs_187l.py) and
+[artifact receipt](../molsysmt/data/gromacs/187l.json) record the inputs,
+effective settings and committed hashes. The four files total 7,407,043 bytes.
+An independent regeneration reproduced the TOP, TPR and XTC byte for byte.
+The regenerated TRR retained identical steps, times and cells, with a
+maximum coordinate difference of 4.45 × 10⁻¹⁵ nm. The catalog notebook
+was executed and 77 targeted checks passed with pytest-receptor.
+
+For the [H5MSM feasibility study](https://git.uibcdf.org/MolI/molsysmt/issues/766),
+extend the same TPR to 200 steps with `gmx mdrun -nsteps 200` and keep its
+21 coordinate samples in a double-precision TRR. The [benchmark script](../devtools/scripts/benchmark_gromacs_trajectory_h5msm.py)
+reads blocks of four structures, stages the fixed TPR topology and chemical
+state in each H5MSM and appends the coordinates, cells, steps and times.
+Reopening each block recovered those fields exactly. The coordinate TRR
+occupied 19.30 MB and the H5MSM outputs include the fixed molecular inventory.
+The values below come from one CPU run. The write time covers appends and
+flushes after initialization. The read time sums the public H5MSM
+conversions over the same six blocks.
+
+| H5MSM compression | Size (MB) | TRR decode (s) | H5MSM append (s) | H5MSM public read (s) |
+| --- | ---: | ---: | ---: | ---: |
+| LZF | 26.95 | 0.396 | 0.175 | 1.838 |
+| gzip | 25.92 | 0.403 | 0.970 | 2.340 |
+| None | 29.66 | 0.359 | 0.047 | 1.801 |
+
+Fixed-inventory initialization took 0.217–0.240 s. The benchmark and
+verification peaked at 253,052 KiB RSS. The next comparison should
+separately measure engine-side output at the same geometry, precision,
+topology coverage and flush policy to establish the cost and benefit of
+a direct GROMACS writer.
+
 #### Competitive scope for native trajectory and run-input I/O
 
 | Reference | What it already provides | Target for MolSysMT |
