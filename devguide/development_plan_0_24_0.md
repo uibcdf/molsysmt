@@ -39,6 +39,8 @@ extends that check on the same implementation.
    export with exclusions and scaled 1–4 pairs. Its [prepared-input replay](#executing-a-prepared-gromacs-model)
    isolates execution from topology export. The first native TOP writer
    qualifies a single connected molecule and feeds the same GROMACS compiler.
+   The [21 December trajectory checkpoint](#reading-h5md-written-by-gromacs)
+   gives the current GROMACS I/O work order and the 187L producer evidence.
 2. **Consumer replay and data integrity.** Reopen the [#759 control](#bounded-solvent-relaxation)
    with BindingMT and check that the solute is fixed and the wet particle
    map, box and provenance survive. The provider-side check has passed
@@ -3750,13 +3752,12 @@ a direct GROMACS writer.
 The conda-forge 2026.3 double-precision executable recognized H5MD but
 rejected `mdrun -o 187l.h5md` because the binary was compiled without HDF5.
 The Debian 2026.4-1 double-precision shared library also contains that
-diagnostic and has no linked HDF5 dependency. The 187L producer comparison
-therefore needs an HDF5-enabled executable. Build the clean upstream
-2026.4 source (`6c69f720`) in a disposable prefix with CMake 3.28 or newer,
-`GMX_USE_HDF5=ON` and `GMX_DOUBLE=ON`. Use the operator's CPU-build turn,
-retain the CMake choices and executable digest, then repeat the same TPR
-through TRR and H5MD in one CPU thread. The build prerequisites are in the
-[GROMACS installation guide](https://manual.gromacs.org/2026.4/install-guide/index.html#h5md-trajectory-output-file-format).
+diagnostic and has no linked HDF5 dependency. On 21 December, the shared
+Ixtlilton build pinned GitLab main at
+`05a553da8ab70cec2657bb669adbc3927ba42d64` with double precision, CPU
+AVX2 and HDF5 1.14.6. See
+[MolI-Infraestructura #17](https://git.uibcdf.org/MolI/MolI-Infraestructura/issues/17)
+for the installed prefix, evidence and build recipe.
 
 The experimental [H5MD reader](../docs/content/user/tools/form/file/file_h5md.md)
 was checked against the upstream `spc2-traj.h5md` and its companion TRR
@@ -3774,6 +3775,34 @@ The test checks the original particle order and the Recorda trajectory leg.
 The focused H5MD, H5MSM iterator, TRR, XTC and GROMACS replay campaign passed
 182 checks with pytest-receptor. The form audit classified all 99 adapters
 and found no unreachable attribute declarations.
+
+**187L producer parity, 21 December 2026.** The shared binary ran the
+bundled TPR twice on one CPU thread with `-reprod`. Both formats recorded
+38,280 atoms at steps 0, 10 and 20. Positions, box, times, forces and
+potential energy agreed exactly in this control. The files had no
+velocity series. On Python 3.14.10, MolSysMT `847f5b107` composed the
+original TPR with the GROMACS H5MD and reopened `[2, 0, 2]` from H5MSM
+in that order. Force values were compared in the producer files.
+Recorda recorded that the Structures projection omitted those samples.
+The shared build keeps the input and output digests, trajectories and
+journals in `qualification/187l/`.
+
+Publish the experimental reader checkpoint before extending format scope.
+Then benchmark TRR and H5MD output and bounded transfer to H5MSM on the
+same longer 187L workload. Match saved fields, sampling frequency,
+precision and flush policy, and report file size, peak memory, engine-side
+output cost and conversion/readback cost separately. Keep the compiled
+TPR fixed for that benchmark. Qualify TPRs newly produced by the GitLab
+development build in a separate control.
+
+The feasibility study in [Forgejo #766](https://git.uibcdf.org/MolI/molsysmt/issues/766)
+can then evaluate a small GROMACS-side patch on the same pinned source.
+Use the [incremental H5MSM 1.0 Structures contract](h5msm_format.md#incremental-openmm-trajectories)
+as the reference for the first position, cell, time and step series. Keep
+particle order explicit and check direct public readback and iteration
+against TRR. Treat incomplete files and checkpoint restart as explicit
+acceptance cases before considering wider use. Benchmark against H5MD
+interchange to judge whether maintaining the patch is worthwhile.
 
 #### Competitive scope for native trajectory and run-input I/O
 
