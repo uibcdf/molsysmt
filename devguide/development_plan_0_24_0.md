@@ -7,15 +7,33 @@ and measurements after saving and reopening it. The second aim is to extend
 what can be measured or modelled with a known accuracy and resource cost.
 The Studio add-on and the coordinated 1.0 review are deferred.
 
+## Source tag validation decision for 0.25.0
+
+On 21 December 2026 Diego approved publishing only the Forgejo source tag
+for MolSysMT 0.25.0, with qualification on Linux x86-64 and Python 3.14.
+The scoped exception applies to this tag. Run the fast release checks,
+Ruff, all registered scientific evidence with zero skips and the complete
+default pytest suite on the exact committed candidate. Keep the compiled
+Rust input and the source and provider identities with the JUnit,
+pytest-receptor and scientific evidence receipts. The tag carries the
+scope in its annotation.
+
+The package builds, package publication and other platform lanes are
+outside this source-tag checkpoint. Keep the full release review
+and installed MolSysViewer receiving under their existing trackers.
+[Published 0.24.0 precedent](#source-tag-validation-decision-on-3-december) ·
+[Release gate](release_gate.md) ·
+[CI recovery](https://git.uibcdf.org/MolI/MolI-git/issues/9).
+
 ## Preflight for the next source tag
 
 The 21 December 2026 preflight started from Forgejo `0c37de757`, 297
 commits after the published `0.24.0` tag. Consider `0.25.0` for the
 changes to native GROMACS I/O, parameterized molecular mechanics and
-H5MSM persistence. The version and publication scope are pending the
-maintainer's decision. The [previous source-tag exception](#source-tag-validation-decision-on-3-december)
-applied to `0.24.0`. Use the [release gate](release_gate.md) or document
-a new exception for the selected tag before final qualification.
+H5MSM persistence. The preflight preceded the
+[maintainer's decision for 0.25.0](#source-tag-validation-decision-for-0250).
+The [previous source-tag exception](#source-tag-validation-decision-on-3-december)
+applied to `0.24.0`.
 
 - The first fast preflight found a rounding call in the compressed XTC
   writer. The corrected Rust quantizer compares the fraction directly
@@ -40,7 +58,7 @@ a new exception for the selected tag before final qualification.
   [integration build](https://git.uibcdf.org/MolI/gromacs-integration/src/commit/bacef9ebbbe81288de51659388b07502d883a623/qualification/ixtlilton-checkpoint-build.md).
   Keep that installation outside the proposed MolSysMT source-tag gate.
 
-After scope approval, prepare the candidate metadata and run the applicable
+Prepare the candidate metadata and run the applicable
 fast checks, the registered scientific evidence and the full required suite
 with pytest-receptor on the exact candidate. Record its source revision,
 Python and native build identities and retain the execution artifacts.
