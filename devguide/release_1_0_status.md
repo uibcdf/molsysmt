@@ -516,7 +516,7 @@ owns final review.
 | Work | Evidence required to close | 22 December checkpoint |
 | --- | --- | --- |
 | Consumer mutation migration ([#632](https://git.uibcdf.org/MolI/molsysmt/issues/632)) | The published BindingMT, MolSysViewer, ElastNetMT and TopoMT sources request mutation at the affected call sites. Their targeted controls must exercise the known mutation or return behavior. | BindingMT and MolSysViewer have integrated their changes. ElastNetMT `fe78fcf9` contains the three edits from [PR #11](https://git.uibcdf.org/MolI/elastnetmt/pulls/11) and passed 34 checks. TopoMT's original base failed both unit-policy cases by producing one structure where two were expected. [TopoMT PR #200](https://git.uibcdf.org/MolI/topomt/pulls/200) added the remaining five explicit calls. TopoMT integrated it as `cc7e4a3a` and confirmed 198 passing tests and 57 optional-provider or fixture skips with MolSysMT `823f6f4a` and the `in_place=False` default. The wider failures reproduced on the unpatched base. All four consumers have now received the migration. [TopoMT #153](https://git.uibcdf.org/MolI/topomt/issues/153). |
-| Supported conversion and getter profiles ([#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)) | For each profile below retain an executed public route and assertion-bearing fidelity evidence for the fields that the route promises. Compare the source and output axes, report losses and verify a refusal for incompatible input where applicable. Record the scope and owner of remaining catalogue debt. | The initial batches passed 51 and 111 checks. The [native H5MSM checkpoint](#native-h5msm-fidelity-checkpoint--2026-12-22) qualified the first profile with 350 checks, including a producer-to-consumer trajectory control. The other profiles still need a final review. |
+| Supported conversion and getter profiles ([#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)) | For each profile below retain an executed public route and assertion-bearing fidelity evidence for the fields that the route promises. Compare the source and output axes, report losses and verify a refusal for incompatible input where applicable. Record the scope and owner of remaining catalogue debt. | The [native H5MSM checkpoint](#native-h5msm-fidelity-checkpoint--2026-12-22) passed 350 checks. The [deposited structure checkpoint](#deposited-structure-fidelity-checkpoint--2026-12-22) passed 1,408 checks. Complete the remaining trajectory and provider profiles. |
 | Chemical states and interaction boundaries ([#43](https://git.uibcdf.org/MolI/molsysmt/issues/43), [#42](https://git.uibcdf.org/MolI/molsysmt/issues/42)) | Check canonical ownership, state resolution, selected bonds, sparse observations with explicit coverage, and H5MSM persistence on supported axes. Verify the current [chemistry migration](chemical_states_migration.md) and [interaction contracts](interactions_api.md) against executed controls and owning consumer returns. | Passed 75 targeted tests for ownership, selected state, interaction invalidation and saved parameter sets. Reconcile the remaining compatibility decisions under the owning issues. |
 | Historical charges and scientific meaning ([#764](https://git.uibcdf.org/MolI/molsysmt/issues/764), [#62](https://git.uibcdf.org/MolI/molsysmt/issues/62)) | Identify which historical datasets are usable, recoverable from original unit-bearing assignments and atom maps, or unverified. Settle the user-visible ECI interpretation and mark what evidence supports it. | The current charge writer and identified BindingMT reference panel are verified. Additional historical material and the ECI interpretation retain their owning issues. |
 | Exact pair, Jupyter and documentation ([#694](https://git.uibcdf.org/MolI/molsysmt/issues/694), [PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696), [#631](https://git.uibcdf.org/MolI/molsysmt/issues/631)) | Agree both producer identities and run the required source and installed gates. Retain exact package digests, initial-draw and session-recovery receipts, rendered examples and regenerated scenes with their matching runtime. | Candidate selection and execution await authorization. Earlier scoped receipts remain attached to their own producers. |
@@ -594,8 +594,36 @@ The commands, input hashes, JUnit, pytest-receptor events and native
 route comparison are under
 `qualification/h5msm-29-20261222-de2179c64` in the
 [shared data area](shared_development_data.md#available-inputs).
-Next review the deposited structure profile, then the remaining trajectory
-and provider profiles under [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29).
+The [deposited structure checkpoint](#deposited-structure-fidelity-checkpoint--2026-12-22)
+continues the conversion review under [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29).
+
+#### Deposited structure fidelity checkpoint — 2026-12-22
+
+On `047390a3c`, Linux x86-64 and Python 3.14.10 passed 1,408
+selected checks with pytest-receptor and zero failures, errors or skips.
+The selection spans the public PDB, mmCIF and BinaryCIF forms, gzip
+inputs, declared direct routes, native CIF coordinate extraction and
+the changed conversion doctests.
+
+| Control | Verified behavior |
+| --- | --- |
+| [Deposited rows and alternates](../tests/form/test_deposited_atom_queries.py) | Compare PDB fixed columns and CIF atom-site rows from the provider with public getters and loaded MolSys data. Preserve source identity and repeated query positions. Apply each format's model-local alternate policy. |
+| [CIF chemistry](../tests/form/mmcif_PdbxContainers_DataContainer/test_chemical_state_fidelity.py) | Keep explicit formal zero separate from missing charges in getters. Reject nonintegral and out-of-range charges with their source site ID. Aligned models with different chemistry receive separate states. Repeated structure selections and H5MSM reopening preserve those assignments and the reference state. |
+| [CIF declarations](../tests/form/mmcif_PdbxContainers_DataContainer/test_declared_covalent_links.py) and [distinct models](../tests/form/mmcif_PdbxContainers_DataContainer/test_structure_ids.py) | Keep a declared edge attached to a nonprimary alternate endpoint. Separate different model inventories in requested order, including repetitions. Use explicit per-model atom indices or extract atoms from each returned MolSys. Byte copies and parsed containers are the route for preserving all deposited row IDs; native MolSys has one stable atom-ID axis per aligned ensemble. |
+| [PDB input and export](../tests/conversion_truth/test_pdb_fidelity.py) | Read a blank occupancy or B-factor field as missing, with explicit zero retained. Native PDB export projects the reference state and writes explicit formal zero as blank. The conversion report identifies that loss and strict conversion rejects it before creating a file. |
+| [PDB inference](../tests/form/file_pdb/test_connectivity_policy.py) and [CIF inference](../tests/form/mmcif_PdbxContainers_DataContainer/test_connectivity_policy.py) | Preserve declared edges independently of inference. The receipts identify the effective PDB engine and count declared and inferred edges before atom selection. CIF also records the positional model-state map for aligned inventories. |
+
+The first run had 22 failures from a missing CIF symbol in the checkout's
+older editable Rust extension. The successful rerun used the exact extension
+from the previously qualified `3cf36e507` CIF wheel in an isolated test
+process. The Rust sources and build configuration match across those
+revisions. Both execution receipts and the replay launcher are in
+`qualification/deposited-29-20261222-047390a3c` in the
+[shared data area](shared_development_data.md#available-inputs).
+
+The next profile is trajectory fidelity across XTC, DCD, GRO and MDTraj HDF5.
+BinaryCIF codec development remains under
+[#771](https://git.uibcdf.org/MolI/molsysmt/issues/771).
 
 #### Portable selection before 1.0
 
