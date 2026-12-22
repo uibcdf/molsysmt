@@ -689,6 +689,36 @@ to use the established provider, which includes the topology and chemical-compon
 comparison. Qualification of the installed extension and selection of a
 public interface remain pending.
 
+**Installed qualification and public dispatch in #771.** The development
+environment still loads a Rust extension without the CIF entry points. Use a
+wheel from a clean checkout of `0d9feeda8` and the existing
+[exact-commit wheel procedure](release_1_0_rust_packaging_c2_artifact.md#exact-commit-wheel).
+Follow the Ixtlilton package-build reservation. Install the wheel in a
+disposable Python 3.14 environment and run from outside the checkout. Verify
+that both the package and its optimized Rust extension resolve to that
+installation. Preserve the wheel digest, installed paths and pytest-receptor
+receipt. The first acceptance run should cover
+`tests/native/test_cif_file_handler.py` and
+`tests/form/file_cif/test_native_structures.py` with the installed decoder and
+writer. That set covers text and gzip, block selection, the 1L2Y ensemble,
+separate model axes, assembly projection and Recorda. The preflight collected
+all 19 tests from an external working directory with isolated Python.
+
+Bind the requested CIF block before applying the atom selection in
+`msm.convert` or validating its structure indices. A local probe temporarily
+substituted a converter that opened the second block after normal dispatch.
+The first block contained C1 and O1 in that order. The second deposited them
+in the opposite order in two models. Selecting C1 through the second block's
+own inventory produced X coordinates of 10 and 20 Å. Selecting through the
+file before the substituted converter chose index zero and delivered O1 at
+11 and 21 Å. Model index 1 succeeded in this probe. Exercise both valid and
+out-of-range model positions against the effective block in the public tests.
+
+Qualify one-block conversion to `Structures` as an explicit choice first.
+Confirm the per-block axes in the result and in Recorda. Define the public
+return shape for all blocks and separate model results before exposing those
+modes through `convert`.
+
 ### Studio review and host handoff
 
 **2026-11-29.** The **MolSysMT** workspace in **Studio → Add-ons** opens on
