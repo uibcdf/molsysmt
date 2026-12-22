@@ -154,6 +154,26 @@ def test_signature_local_controls_documentation_and_discovery(view):
             method(**{extra: None})
 
 
+def test_model_inputs_reach_native_periodic_model_validation(view, engine):
+    before = snapshot(view)
+    # Structurally valid input metadata is enough to exercise the native
+    # rejection for missing preparation of the wet model.
+    dry_model = {
+        "system": None,
+        "atom_map": {},
+        "source_filename": "unused.prmtop",
+        "report": {},
+    }
+    with pytest.raises(msm.ArgumentConflictError, match="original wet model"):
+        view.addons.molsysmt.molecular_mechanics.potential_energy_minimization(
+            model_inputs={
+                "molecular_system": view.molsys,
+                "prepared_model": dry_model,
+            },
+        )
+    unchanged(view, before)
+
+
 @pytest.mark.parametrize("energy_unit", ["kJ/mol", "kcal/mol"])
 @pytest.mark.parametrize("in_place", [False, True])
 @pytest.mark.parametrize("update_view", [False, True])

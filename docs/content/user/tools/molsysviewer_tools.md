@@ -1459,6 +1459,11 @@ to control stopping. With `return_report=True`, the result dictionary holds
 `molecular_system` and the native convergence `report`. For managed in-place
 minimization, `molecular_system` is `None` and the report is still returned.
 
+For {ref}`relaxing a verified AMBER solvent box <Tutorial_Relax_Amber_Solvent>`,
+load the wet MolSys in the view and pass the original periodic `prepared_model`.
+Supply the dry MolSys and its original AMBER model under `model_inputs`.
+This profile returns a detached result with its report.
+
 Its default `in_place=False` returns an independent molecular system. Keep that
 result deliberately; the current view is preserved:
 
