@@ -75,7 +75,7 @@ def select(
     -------
     list or str
         If `to_syntax` is `None`, returns a list of selected element indices.
-        Otherwise, returns a translated selection string in the specified syntax.
+        Otherwise, returns an expression for those indices in the specified syntax.
 
 
     Raises
@@ -158,7 +158,7 @@ def select(
     :func:`molsysmt.basic.get`
         Retrieving attributes of selected elements.
     :func:`molsysmt.basic.translate_selection`
-        Translating a rule independently of a molecular system.
+        Translating the selection rule independently of a molecular system.
 
 
     Examples

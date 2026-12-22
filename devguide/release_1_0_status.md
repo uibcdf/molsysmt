@@ -551,6 +551,14 @@ SHA-256 of `SHA256SUMS` is
 portability proposal following the directional registry correction under
 [#140](https://git.uibcdf.org/MolI/molsysmt/issues/140).
 
+The resolved-index output predates this work. The August 2021 `4fd6ed005`
+`select(..., to_syntaxis=...)` formatted `output_indices`. The `0.25.0`
+tutorial headed “Translation between different syntaxes” likewise shows
+`index` and `resid` outputs. A replay using that tag's dispatcher and MDTraj
+formatter rendered a name query as `index 1`. On a reordered receiver, the
+new expression translator rendered the same rule as `name CA and resname GLY`
+and recovered the intended atom at position 0.
+
 The first correctness pass uses the coordinates and cell of the explicitly
 requested structures for MDAnalysis syntax in `select`, `extract` and direct
 `convert` routes. An explicit list returns one result only when the atom
