@@ -60,6 +60,14 @@ matches = [
 ]
 ```
 
+To inspect the atoms selected in the second structure with VMD, format those
+resolved positions as a VMD expression. Use it on an inventory with the same
+atom ordering. The expression identifies the atoms selected at that position.
+
+```python
+vmd_selection = msm.select(universe, matches[1], to_syntax="VMD")
+```
+
 With PBC, the primary source supplies the box. Compound centers use the supplied
 positions; reconstruct participants before taking a center when they span periodic
 images. For large distance outputs, consume disk-backed handles in blocks and

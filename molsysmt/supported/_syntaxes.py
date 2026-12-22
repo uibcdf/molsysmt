@@ -1,18 +1,23 @@
 syntax_capabilities = {
     "MolSysMT": {
         "select": True,
-        "to_syntax": False,
-        "scope": "Any supported molecular-system form",
+        "to_syntax": True,
+        "scope": "Any supported form; output addresses the selected element axis",
     },
     "MDTraj": {
         "select": True,
         "to_syntax": True,
-        "scope": "Any input convertible to mdtraj.Topology",
+        "scope": "Inputs convertible to mdtraj.Topology; atom, group and chain output",
     },
     "MDAnalysis": {
         "select": True,
-        "to_syntax": False,
-        "scope": "Inputs convertible to MDAnalysis.Universe",
+        "to_syntax": True,
+        "scope": "Inputs convertible to MDAnalysis.Universe; atom, group and chain output",
+    },
+    "VMD": {
+        "select": True,
+        "to_syntax": True,
+        "scope": "Atom-index lists and ranges, all and none; atom, group and chain output",
     },
 }
 

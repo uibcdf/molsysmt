@@ -1,4 +1,5 @@
 import errno
+from numbers import Integral
 
 import numpy as np
 from smonitor import signal
@@ -11,6 +12,7 @@ from molsysmt._private.smonitor import (
     NotSupportedSyntaxError,
 )
 from molsysmt._private.variables import is_all, is_iterable_of_iterables
+from molsysmt._recorda import record_execution, record_selection
 from molsysmt.element import _singular_element_to_plural
 
 from ._index_validation import (
@@ -104,6 +106,14 @@ def select(
       selection restores an existing Universe's cursor after evaluation, including
       on error. To obtain different matches per structure, call once per position.
     - An empty result translated to MDTraj matches zero atoms.
+    - An output expression preserves membership on a matching index axis.
+      Reading it back can sort the indices and remove repetitions. Native
+      MolSysMT output addresses the requested element directly. MDAnalysis
+      and VMD output address atoms and can project source groups and chains
+      onto their atoms. A selected parent without atoms cannot be projected.
+    - VMD input supports ``all``, ``none`` and ``index`` with lists and
+      inclusive ``to`` ranges. This subset uses the source atom positions
+      and runs without the VMD program.
     - The selection is always returned as indices corresponding to the specified element level,
       unless a translation to another syntax is explicitly requested via `to_syntax`.
     - A valid ``bonded to`` operand matching no atoms yields an empty selection.
@@ -158,6 +168,12 @@ def select(
     [20, 25, 30, 33, 53, 58, 108, 114, 141, 150, 151, 154, 156]
     >>> msm.select(molsys, 'all bonded to atom_type=="Xe"')
     []
+    >>> query = msm.select(molsys, [4, 1, 4], to_syntax='VMD')
+    >>> msm.select(molsys, query, syntax='VMD')
+    [1, 4]
+    >>> query = msm.select(molsys, [2, 0], element='group', to_syntax='MolSysMT')
+    >>> msm.select(molsys, query, element='group')
+    [0, 2]
 
     Chemical-state attributes, such as ``formal_charge``, are also selectable
     when available in the resolved native state.
@@ -248,21 +264,24 @@ def select(
         if syntax in _dict_select:
             try:
                 direct_bond_selection = False
-                direct_group_selection = False
-                if syntax == "MolSysMT" and element in {
-                    "group",
-                    "chain",
-                    "molecule",
-                    "entity",
-                }:
-                    from .selector._group_inventory import select_inventory
+                direct_indices = None
+                if syntax == "MolSysMT":
+                    from .selector.molsysmt import select_index_expression
 
-                    hierarchy_indices = select_inventory(
+                    direct_indices = select_index_expression(
                         molecular_system, selection, element
                     )
-                    if hierarchy_indices is not None:
-                        output_indices = hierarchy_indices
-                        direct_group_selection = True
+                    if direct_indices is None and element in {
+                        "group",
+                        "chain",
+                        "molecule",
+                        "entity",
+                    }:
+                        from .selector._group_inventory import select_inventory
+
+                        direct_indices = select_inventory(
+                            molecular_system, selection, element
+                        )
                 if syntax == "MolSysMT" and element == "bond":
                     from .selector.molsysmt import (
                         select_bonds_standard,
@@ -270,8 +289,8 @@ def select(
                     )
 
                     direct_bond_selection = selection_uses_bond_attributes(selection)
-                if direct_group_selection:
-                    pass
+                if direct_indices is not None:
+                    output_indices = direct_indices
                 elif direct_bond_selection:
                     output_indices = select_bonds_standard(molecular_system, selection)
                 else:
@@ -299,7 +318,7 @@ def select(
         else:
             raise NotSupportedSyntaxError(syntax=syntax)
 
-        if direct_bond_selection or direct_group_selection:
+        if direct_bond_selection or direct_indices is not None:
             pass
 
         elif element == "atom":
@@ -366,9 +385,26 @@ def select(
 
     else:
         if to_syntax in _dict_indices_to_selection:
+            if output_indices is None or any(
+                not isinstance(index, Integral) for index in output_indices
+            ):
+                raise ArgumentError(
+                    argument="selection",
+                    value=selection,
+                    caller="molsysmt.select",
+                    message="Selection translation requires a single collection of element indices.",
+                )
             output = _dict_indices_to_selection[to_syntax](
                 molecular_system, output_indices, element
             )
+            record_execution(
+                "selection_translation",
+                mode="resolved_indices",
+                input_syntax=syntax,
+                output_syntax=to_syntax,
+                source_element=element,
+            )
+            record_selection("selection_translation_axis", indices=output_indices)
         else:
             raise NotSupportedSyntaxError(syntax=to_syntax)
 

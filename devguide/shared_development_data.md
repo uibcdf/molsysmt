@@ -26,6 +26,7 @@ SHA-256 of each dataset manifest.
 | `qualification/0.24/installed-pair-600e76ad4` | The exact MolSysMT Linux ABI3 wheel used for the installed Jupyter checks and its provenance. The receipt identifies the matching wheel in the MolSysViewer shared directory and the receiver commit. [MolSysMT #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696) |
 | `qualification/cif-block-771-20261221-0a5e2aef6` | The exact Linux ABI3 wheel exposing CIF block selection, with installed Python 3.14 receipts for the internal and public reader checks. [MolSysMT #771](https://git.uibcdf.org/MolI/molsysmt/issues/771) |
 | `qualification/cif-collection-771-20261222-3cf36e507` | The exact Linux ABI3 wheel for the public CIF block and model collection modes, with 32 installed Python 3.14 checks, wheel and import provenance, and the reproducible launcher. [MolSysMT #771](https://git.uibcdf.org/MolI/molsysmt/issues/771) |
+| `qualification/selection-indices-768-20261222` | The Python 3.14 selection suite and 18 independent VMD round trips, with the replay script, provider artifact pin, and source hashes. [MolSysMT #768](https://git.uibcdf.org/MolI/molsysmt/issues/768) |
 
 ## Checking the complete inventory
 

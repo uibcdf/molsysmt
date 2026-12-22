@@ -568,9 +568,25 @@ axes in the Recorda extraction receipt.
 [MDAnalysis guards](../tests/basic/select/test_mdanalysis_structure_scope.py) ·
 [MDTraj readback guard](../tests/basic/select/test_syntax_capabilities.py).
 
-The next pass qualifies index-based round trips and the additional registry
-directions for native MolSysMT, MDAnalysis and VMD. Translation of portable
-expressions has its own acceptance checks in #768.
+The second pass qualifies index-based output for MolSysMT, MDTraj, MDAnalysis
+and VMD. MolSysMT output addresses the original element axis, including groups
+without atoms and state-local bond positions. MDAnalysis and VMD output
+project selected groups and chains to source atom indices and reject selected
+parents without atoms. MDTraj continues to use its matching residue and chain
+axes. Reading an expression recovers an index set, whose order and multiplicity
+are independent of the original request.
+
+VMD input is limited to `all`, `none`, and `index` lists and inclusive ranges.
+MolSysMT evaluates this subset in the active Python environment. A separate
+VMD 1.9.4a26 run through the pinned conda-forge `vmd-python` 3.1.7 artifact
+recovered the identical atom set in 18 input and output controls. The focused
+Linux/Python 3.14 battery passed 514 cases with pytest-receptor, including
+MDTraj and MDAnalysis readback and the VMD evidence in Recorda. See the
+[shared receipt](shared_development_data.md#available-inputs) and
+[index round-trip guards](../tests/basic/select/test_portable_index_selections.py).
+
+The remaining #768 work concerns portable expression translation and its
+failure behavior when a source predicate has no equivalent.
 
 #### Provider interoperation checkpoint — 2026-12-21
 

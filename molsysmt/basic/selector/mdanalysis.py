@@ -1,6 +1,8 @@
-from molsysmt._private.smonitor import ArgumentError, NotImplementedMethodError
+from molsysmt._private.smonitor import ArgumentError
 from molsysmt._private.variables import is_all
 from molsysmt._recorda import captures_outputs, record_execution, record_selection
+
+from ._indices import atom_indices_for_export
 
 
 def select(molecular_system, selection="all", structure_indices="all"):
@@ -74,7 +76,5 @@ def select(molecular_system, selection="all", structure_indices="all"):
 
 
 def indices_to_selection(molecular_system, indices, element="atom"):
-
-    raise NotImplementedMethodError(
-        caller="molsysmt.basic.selector.mdanalysis.indices_to_selection"
-    )
+    atoms = atom_indices_for_export(molecular_system, indices, element, "MDAnalysis")
+    return "index " + " ".join(map(str, atoms)) if len(atoms) else "not all"

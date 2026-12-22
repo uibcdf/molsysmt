@@ -95,6 +95,14 @@ the active or explicit structure scope, and the geometry convention. The
 bounded `mdanalysis_selection_axes` entry identifies the evaluated structure
 positions and matching atom indices in the source selection inventory.
 
+A recorded operation that delegates an index query using VMD syntax can carry
+`vmd_selection` and `vmd_selection_axes`. They identify the MolSysMT parser
+and the resolved atom positions. Selection translation records the input and
+output syntaxes and the source element in `selection_translation`. Its source
+positions are in `selection_translation_axis`. MDAnalysis and VMD group or
+chain export can also record the atom projection. These fields follow the
+owning operation's output policy and use the standard index-size limit.
+
 ### Reading resident conversion decisions
 
 When native extraction discards an inventory, the operation that executes

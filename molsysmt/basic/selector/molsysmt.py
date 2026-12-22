@@ -9,6 +9,10 @@ from molsysmt._private.strings import get_parenthesis
 from molsysmt._private.variables import is_all
 from molsysmt.element import _element_index, _plural_elements_to_singular
 
+_INDEX_MEMBERSHIP = re.compile(
+    r"([a-z]+_index)\s+in\s*\[\s*([0-9]+(?:\s*,\s*[0-9]+)*\s*)?\]"
+)
+
 
 def select(molecular_system, selection="all", structure_indices="all"):
 
@@ -36,6 +40,29 @@ def select(molecular_system, selection="all", structure_indices="all"):
             atom_indices = select_standard(molecular_system, selection)
 
     return atom_indices
+
+
+def indices_to_selection(molecular_system, indices, element="atom"):
+    from molsysmt._private.smonitor import ArgumentError
+
+    if element not in _element_index:
+        raise ArgumentError("element", value=element, caller="molsysmt.select")
+    return f"{_element_index[element]} in [{', '.join(map(str, indices))}]"
+
+
+def select_index_expression(molecular_system, selection, element):
+    """Resolve a membership of literal positions directly on its own axis."""
+    match = _INDEX_MEMBERSHIP.fullmatch(selection)
+    if match is None or match[1] != _element_index.get(element):
+        return None
+
+    from .._index_validation import _get_count
+
+    size = _get_count(molecular_system, element)
+    if size is None:
+        return None
+    positions = (int(token) for token in match[2].split(",")) if match[2] else ()
+    return sorted({index for index in positions if index < size})
 
 
 def select_standard(item, selection):

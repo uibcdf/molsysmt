@@ -9,15 +9,38 @@ MolSysMT provides a native declarative selection engine and selected interoperab
 
 | Syntax | Selection Input | Translation Output | Scope |
 | :--- | :---: | :---: | :--- |
-| **`MolSysMT`** (native) | Yes | No | Any supported molecular-system form |
-| **`MDTraj`** | Yes | Yes | Inputs convertible to `mdtraj.Topology` |
-| **`MDAnalysis`** | Yes | No | Inputs convertible to `MDAnalysis.Universe` |
+| **`MolSysMT`** (native) | Yes | Yes | Any supported molecular-system form. Output uses the requested element axis. |
+| **`MDTraj`** | Yes | Yes | Inputs convertible to `mdtraj.Topology`. Output uses atom, residue or chain positions. |
+| **`MDAnalysis`** | Yes | Yes | Inputs convertible to `MDAnalysis.Universe`. Output uses atom positions. |
+| **`VMD`** | Yes | Yes | Atom-index lists and ranges, `all` and `none`. Output uses atom positions. |
 
 Input query interpretation is selected via `syntax=...`; output translation is requested via `to_syntax=...`. A syntax supported in one direction is not implicitly supported in the other. Users can inspect the active runtime matrix via `msm.supported.syntaxes()`.
 
 The native **`MolSysMT`** syntax supports topological attributes (including `atom_name`, `atom_type`, `group_name`, `group_id`, `chain_id`, `molecule_type`, `entity_type`), logical operators (`and`, `or`, `not`), and grouping parenthetical expressions.
 
 Built-in selection shortcuts (such as `"backbone"`, `"heavy atoms"`, `"solvent"`, `"hydrogens"`) are configured dynamically through `msm.configure.selection_shortcuts`.
+
+## Reusing a resolved selection
+
+`to_syntax` first resolves the query on the input system. The returned
+expression names positions in that inventory. Use it on a receiver with the
+same positions and ordering. Apply an atom correspondence map before exporting
+to a receiver with reordered atoms. An expression describes a set, so reading
+it back can sort the indices and discard repetitions. Keep the numerical result
+when you need the original order or repetitions.
+
+With `to_syntax="MolSysMT"`, read the expression using the same `element`.
+For components and bonds, use the same resolved chemical state. With
+`to_syntax="MDAnalysis"` or `to_syntax="VMD"`, groups and chains are projected
+to their source atom positions. A selected group or chain without atoms raises
+an error. `to_syntax="MDTraj"` uses positions on the receiving topology's
+atom, residue or chain axis. For parent selections, this requires matching
+parent axes as well as atom order.
+
+The VMD subset runs without VMD installed. `index 1 4 to 6` selects atom
+positions 1, 4, 5 and 6 when they exist. `all` and `none` select the full and
+empty atom sets. Other VMD predicates, such as `name` and `within`, raise an
+argument error. See the [VMD keyword reference](https://www.ks.uiuc.edu/Research/vmd/current/ug/node90.html).
 
 ## Empty connectivity selections
 

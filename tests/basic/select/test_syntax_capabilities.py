@@ -20,6 +20,7 @@ def test_declared_directions_match_the_dispatch_tables():
         "MolSysMT",
         "MDTraj",
         "MDAnalysis",
+        "VMD",
     )
 
 
@@ -27,9 +28,13 @@ def test_supported_syntaxes_reports_both_directions():
     observed = msm.supported.syntaxes().data.set_index("Syntax")
 
     assert observed.loc["MolSysMT", "Selection input"]
-    assert not observed.loc["MolSysMT", "Translation output"]
+    assert observed.loc["MolSysMT", "Translation output"]
     assert observed.loc["MDTraj", "Selection input"]
     assert observed.loc["MDTraj", "Translation output"]
+    assert observed.loc["MDAnalysis", "Selection input"]
+    assert observed.loc["MDAnalysis", "Translation output"]
+    assert observed.loc["VMD", "Selection input"]
+    assert observed.loc["VMD", "Translation output"]
 
 
 def test_historical_registry_module_keeps_public_report_callable():
@@ -49,9 +54,7 @@ def test_unimplemented_input_syntaxes_are_rejected_during_digestion(
         msm.select(t4_h5msm_molsys, selection="all", syntax=syntax)
 
 
-@pytest.mark.parametrize(
-    "to_syntax", ["Amber", "ParmEd", "MolSysMT_NEW", "MDAnalysis", "NGLView"]
-)
+@pytest.mark.parametrize("to_syntax", ["Amber", "ParmEd", "MolSysMT_NEW", "NGLView"])
 def test_unimplemented_output_syntaxes_are_rejected_during_digestion(
     t4_h5msm_molsys,
     to_syntax,
