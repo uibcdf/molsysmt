@@ -1789,9 +1789,12 @@ for issue in report.issues:
     print(issue.attribute, issue.reason)
 ```
 
-For one molecule the first pose is available by default. To keep its full
-ensemble, convert the OpenFF Molecule itself. A periodic box can be present
-even if positions are absent. Use `strict=True` to reject known losses.
+For one molecule the first pose is available by default. To recover its full
+embedded ensemble, convert the single-molecule Topology to `openff.Molecule`
+with the default structure selection and `return_report=True`. The report
+identifies the omitted box. An explicit `structure_indices=[0]` keeps only the
+Topology's exposed pose. A periodic box can be present even if positions are
+absent. Use `strict=True` to reject known losses.
 
 (Cookbook_OpenFF_charges)=
 ## Checking partial charge coverage in OpenFF

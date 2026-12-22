@@ -862,12 +862,14 @@ CONVERTER_ARGUMENTS = {
         "structure_indices",
     ),
     "openff.Topology": (
+        "atom_indices",
         "compression",
         "compression_opts",
         "float_precision",
         "get_missing_bonds",
         "int_precision",
         "skip_digestion",
+        "structure_indices",
     ),
     "openmm.AmberInpcrdFile": (
         "atom_indices",

@@ -30,6 +30,114 @@ def _nm(value):
     return puw.get_value(value, to_unit="nm")
 
 
+def test_direct_molecule_projection_preserves_metadata_and_reports_box():
+    molecule = _water(count=2)
+    molecule.atoms[0].metadata.update(residue_number="017", insertion_code="B")
+    molecule.properties["annotation"] = {"history": [3, 4]}
+    source = molecule.to_topology()
+    source.box_vectors = 3.0 * np.eye(3) * unit.nanometer
+    original = next(iter(source.molecules))
+
+    result, report = msm.convert(source, to_form="openff.Molecule", return_report=True)
+    assert result is not original
+    assert result.n_conformers == 2
+    assert dict(result.atoms[0].metadata) == dict(original.atoms[0].metadata)
+    assert result.properties == original.properties
+    np.testing.assert_array_equal(result.partial_charges.m, original.partial_charges.m)
+    result.properties["annotation"]["history"].clear()
+    assert original.properties["annotation"]["history"] == [3, 4]
+    assert report == msm.get_conversion_report(source, to_form="openff.Molecule")
+    assert report.is_lossy
+    assert {issue.attribute for issue in report.issues} == {"box"}
+    with pytest.raises(NotCompatibleConversionError, match="box"):
+        msm.convert(source, to_form="openff.Molecule", strict=True)
+
+    borrowed = msm.convert(source, to_form="openff.Molecule", copy_if_all=False)
+    assert borrowed is original
+
+
+def test_direct_openff_conformer_axes_are_distinct_and_keep_request_order():
+    molecule = _water(count=2)
+    original = [row.m_as("angstrom").copy() for row in molecule.conformers]
+    target = msm.convert(
+        molecule, to_form="openff.Topology", structure_indices=[1, 0, 1], strict=True
+    )
+    stored = next(iter(target.molecules))
+    assert stored is not molecule
+    assert stored.n_conformers == 3
+    for conformer, index in zip(stored.conformers, [1, 0, 1], strict=True):
+        np.testing.assert_array_equal(conformer.m_as("angstrom"), original[index])
+    np.testing.assert_allclose(
+        target.get_positions().m_as("angstrom"), original[1], rtol=0, atol=1e-12
+    )
+
+    repeated = msm.convert(
+        target, to_form="openff.Molecule", structure_indices=[0, 0], copy_if_all=False
+    )
+    assert repeated is not stored
+    assert repeated.n_conformers == 2
+    repeated.conformers[0][0, 0] = -9 * unit.angstrom
+    np.testing.assert_array_equal(repeated.conformers[1].m_as("angstrom"), original[1])
+    np.testing.assert_array_equal(stored.conformers[0].m_as("angstrom"), original[1])
+    for source, form in ((molecule, "openff.Topology"), (target, "openff.Molecule")):
+        empty = msm.convert(source, to_form=form, structure_indices=[])
+        empty = next(iter(empty.molecules)) if form == "openff.Topology" else empty
+        assert empty.n_conformers == 0
+        np.testing.assert_array_equal(
+            empty.partial_charges.m, molecule.partial_charges.m
+        )
+
+
+@pytest.mark.parametrize("selection", [[0], [1, 0, 2], [0, 1, 1], []])
+def test_direct_openff_routes_reject_changed_atom_inventory(selection):
+    molecule = _water()
+    for source, form in (
+        (molecule, "openff.Topology"),
+        (molecule.to_topology(), "openff.Molecule"),
+    ):
+        report = msm.get_conversion_report(source, to_form=form, selection=selection)
+        assert report.outcome == "rejected"
+        assert report.issues[0].attribute == "atom_indices"
+        with pytest.raises(
+            NotCompatibleConversionError, match="complete atom inventory"
+        ):
+            msm.convert(source, to_form=form, selection=selection)
+        with pytest.raises(
+            NotCompatibleConversionError, match="complete atom inventory"
+        ):
+            msm.convert(source, to_form=form, atom_indices=selection)
+        assert msm.convert(source, to_form=form, selection=[0, 1, 2]).n_atoms == 3
+
+
+@pytest.mark.parametrize("count", [0, 2])
+def test_direct_molecule_projection_rejects_other_topology_cardinalities(count):
+    source = Topology.from_molecules([_water() for _ in range(count)])
+    report = msm.get_conversion_report(source, to_form="openff.Molecule")
+    assert report.outcome == "rejected"
+    assert report.issues[0].attribute == "molecules"
+    with pytest.raises(
+        NotCompatibleConversionError, match="exactly one OpenFF Molecule"
+    ):
+        msm.convert(source, to_form="openff.Molecule")
+
+
+def test_direct_molecule_projection_records_capture_of_box_loss(tmp_path, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    source = _water(count=2).to_topology()
+    source.box_vectors = 3 * np.eye(3) * unit.nanometer
+    result, journal = msm.convert(
+        source, to_form="openff.Molecule", structure_indices=[0], return_recorda=True
+    )
+    assert result.n_conformers == 1
+    report = recorda.inspect_operation(journal.journal_path, journal.operation_id)
+    outputs = report.operations[0]["outputs"]
+    facts = outputs["conversion_path"][-1]["openff_molecule_projection"]
+    assert facts["n_conformers"] == 1
+    assert facts["omitted_periodic_box"] is True
+    assert facts["shares_source_molecule"] is False
+
+
 @pytest.mark.parametrize("length,time", [("nm", "ps"), ("pm", "fs")])
 def test_one_position_set_units_repetition_and_selected_inventory(length, time):
     source = Topology.from_molecules([_water()])

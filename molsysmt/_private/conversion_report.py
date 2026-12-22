@@ -2046,6 +2046,49 @@ def build_conversion_report(
                 )
     same_form = source_form == target_form
     audited_scopes = get_conversion_audit_scopes(source_form, target_form)
+    if source_item is not None and {source_form, target_form} == {
+        "openff.Molecule",
+        "openff.Topology",
+    }:
+        from molsysmt._private.variables import is_all
+        from molsysmt.basic import select
+        from molsysmt.form.openff_Molecule._projection import (
+            COMPLETE_ATOM_INVENTORY,
+            SINGLE_MOLECULE,
+            has_full_atom_axis,
+            single_molecule,
+        )
+
+        atom_indices = (converter_options or {}).get("atom_indices", selection)
+        if not is_all(atom_indices) and atom_indices is not None:
+            atom_indices = select(
+                source_item, selection=atom_indices, syntax=syntax, skip_digestion=True
+            )
+        topology_source = source_form == "openff.Topology"
+        invalid_molecule = topology_source and single_molecule(source_item) is None
+        if invalid_molecule or not has_full_atom_axis(atom_indices, source_item.n_atoms):
+            issue = ConversionIssue(
+                attribute="molecules" if invalid_molecule else "atom_indices",
+                scope="topology",
+                kind="adapter_limitation",
+                reason=SINGLE_MOLECULE if invalid_molecule else COMPLETE_ATOM_INVENTORY,
+            )
+            return ConversionReport(
+                from_form=source_form,
+                to_form=target_form,
+                outcome="rejected",
+                audited_scopes=("topology",),
+                issues=(*issues, issue),
+            )
+        audited_scopes = tuple(dict.fromkeys((*audited_scopes, "structures")))
+        if topology_source and source_item.box_vectors is not None:
+            issues.append(
+                ConversionIssue(
+                    attribute="box",
+                    scope="structures",
+                    reason="An OpenFF Molecule has no periodic box field.",
+                )
+            )
     if (
         source_form in {"file:psf", "openmm.CharmmPsfFile"}
         and not same_form

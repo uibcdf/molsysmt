@@ -1208,6 +1208,18 @@ chemical contracts:
   selection skips reading positions. No provider structure label is inferred.
   The OpenMM adapter restores formal charges after OpenFF supplies the
   hierarchy. It retains selected atoms once in source order with global IDs.
+  Direct conversions between OpenFF Molecule and Topology keep the complete
+  atom inventory in source order. An atom subset or permutation fails
+  explicitly. Converting a Molecule to Topology preserves the selected
+  conformers in its contained molecule, with the first one supplying the
+  topology position set. The reverse conversion requires a single OpenFF
+  Molecule. It copies the embedded ensemble by default, while an explicit
+  structure selection addresses the topology's one exposed pose. Use
+  `copy_if_all=False` to borrow the contained molecule when retaining the
+  whole ensemble. The conversion report and Recorda identify the loss of
+  the topology's periodic box. See the
+  [public controls](../tests/form/openff_Topology/test_geometry.py) and
+  [Forgejo #769](https://git.uibcdf.org/MolI/molsysmt/issues/769).
   RDKit to OpenFF accepts unique atoms in request order and repeated
   conformers. Relative double-bond tags require verified E/Z labels on a
   private copy. Use explicit hydrogen atoms with per-atom charge arrays.
