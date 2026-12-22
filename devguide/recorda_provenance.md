@@ -1023,8 +1023,11 @@ time from a stored zero. Velocities labelled `unavailable_from_reader`
 may still be present in the original restart file.
 
 `openmm_snapshot` records the simulation step, the position and velocity
-flags of the State and the fields carried by the target. For example, XYZ
-can deliver positions from a State that also contains velocities.
+flags of the State and the fields carried by the target. For a State
+projected to XYZ or native Structures, `openmm_snapshot_projection.omitted_fields`
+lists selected captured fields outside the target. An empty structure
+selection has no omitted observations. `openmm_native_inventory` counts
+selected groups whose insertion codes were omitted on import.
 `openmm_access.ownership` distinguishes a borrowed Context or System from
 unrestricted reuse of the same object. The [journal test](../tests/form/openmm_Simulation/test_runtime_exports.py)
 checks these facts against the delivered objects and reopened operation.

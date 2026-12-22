@@ -139,4 +139,15 @@ def read_native(item, atom_indices="all", get_missing_bonds=True, skip_digestion
     if not is_all(atom_indices):
         native = native.extract(atom_indices=atom_indices, skip_digestion=True)
 
+    from molsysmt._recorda import captures_outputs, record_conversion_result
+
+    if captures_outputs():
+        from ._selection import count_insertion_codes
+
+        count = count_insertion_codes(item, atom_indices)
+        if count:
+            record_conversion_result(
+                "openmm_native_inventory", n_groups_with_omitted_insertion_codes=count
+            )
+
     return native

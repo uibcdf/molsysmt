@@ -242,6 +242,118 @@ def test_forces_only_identify_particles_but_cannot_supply_positions(runtime, con
     check_quantity(result.box, CELL[None], "nm")
 
 
+def test_snapshot_reports_captured_losses_before_fetching_coordinates(
+    runtime, monkeypatch, tmp_path
+):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    state = runtime[CTX].getState(
+        getPositions=True, getVelocities=True, getForces=True, getEnergy=True
+    )
+    atoms = [3, 0, 3]
+    rows = [0, 0]
+    (xyz, report), view = msm.convert(
+        state,
+        to_form="XYZ",
+        selection=atoms,
+        structure_indices=rows,
+        return_report=True,
+        return_recorda=True,
+    )
+    check_quantity(xyz, np.repeat(XYZ[None, atoms], 2, axis=0), "nm")
+    captured = {"step_count", "forces", "potential_energy", "kinetic_energy"}
+    fields = {issue.attribute for issue in report.issues}
+    assert fields == captured | {"velocities", "time", "box"}
+    assert report.outcome == "lossy" and "structures" in report.audited_scopes
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    (leg,) = view.operations[0]["outputs"]["conversion_path"]
+    assert set(leg["openmm_snapshot_projection"]["omitted_fields"]) == fields
+    assert leg["openmm_snapshot"]["step"] == 299
+
+    (series, resident_report), view = msm.convert(
+        state,
+        to_form="molsysmt.Structures",
+        selection=atoms,
+        structure_indices=rows,
+        return_report=True,
+        return_recorda=True,
+    )
+    assert {issue.attribute for issue in resident_report.issues} == captured
+    (leg,) = view.operations[0]["outputs"]["conversion_path"]
+    assert set(leg["openmm_snapshot_projection"]["omitted_fields"]) == captured
+    check_quantity(
+        series.velocities, np.repeat(VELOCITIES[None, atoms], 2, axis=0), "nm/ps"
+    )
+    staged, staged_report = msm.convert(series, to_form="XYZ", return_report=True)
+    check_quantity(staged, np.repeat(XYZ[None, atoms], 2, axis=0), "nm")
+    assert {issue.attribute for issue in staged_report.issues} == {
+        "velocities",
+        "time",
+        "box",
+    }
+
+    def fail(**kwargs):
+        pytest.fail("Strict preflight must not fetch selected position vectors.")
+
+    monkeypatch.setattr(state, "getPositions", fail)
+    with pytest.raises(NotCompatibleConversionError, match="forces"):
+        msm.convert(state, to_form="XYZ", strict=True)
+
+
+def test_snapshot_report_distinguishes_empty_selection_and_uncaptured_fields(runtime):
+    state = runtime[CTX].getState(getPositions=True)
+    _, report = msm.convert(state, to_form="XYZ", return_report=True)
+    assert {issue.attribute for issue in report.issues} == {"step_count", "time", "box"}
+    state = runtime[CTX].getState(getPositions=True, getForces=True, getVelocities=True)
+    _, report = msm.convert(state, to_form="XYZ", atom_indices=[], return_report=True)
+    assert {issue.attribute for issue in report.issues} == {"step_count", "time", "box"}
+    xyz, report = msm.convert(
+        state, to_form="XYZ", structure_indices=[], return_report=True, strict=True
+    )
+    assert xyz.shape == (0, 4, 3) and not report.issues
+    forces_only = runtime[CTX].getState(getForces=True)
+    with pytest.raises(NotCompatibleConversionError, match="coordinates"):
+        msm.convert(forces_only, to_form="XYZ", strict=True)
+
+
+def test_native_inventory_reports_selected_insertion_codes(
+    runtime, monkeypatch, tmp_path
+):
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    source = runtime[SIM]
+    next(source.topology.residues()).insertionCode = "B"
+    atoms = [3, 1, 3]
+    topo, direct_report = msm.convert(
+        source, to_form="openmm.Topology", selection=atoms, return_report=True
+    )
+    assert next(topo.residues()).insertionCode == "B"
+    assert "insertion_code" not in {issue.attribute for issue in direct_report.issues}
+    (model, native_report), view = msm.convert(
+        source,
+        to_form="molsysmt.MolSys",
+        selection=atoms,
+        return_report=True,
+        return_recorda=True,
+    )
+    (issue,) = (
+        issue for issue in native_report.issues if issue.attribute == "insertion_code"
+    )
+    assert issue.scope == "source_metadata"
+    assert "source_metadata" in native_report.audited_scopes
+    assert model.topology.atoms.atom_id.tolist() == ["12", "14"]
+    (leg,) = view.operations[0]["outputs"]["conversion_path"]
+    assert leg["openmm_native_inventory"] == {
+        "n_groups_with_omitted_insertion_codes": 1
+    }
+    with pytest.raises(NotCompatibleConversionError, match="insertion_code"):
+        msm.convert(topo, to_form="molsysmt.Topology", strict=True)
+    _, empty_report = msm.convert(
+        source, to_form="molsysmt.MolSys", selection=[], return_report=True
+    )
+    assert "insertion_code" not in {issue.attribute for issue in empty_report.issues}
+
+
 @pytest.mark.parametrize("target", (*POSES, *INVENTORIES))
 @pytest.mark.parametrize(
     "selection,kept", [("all", [0, 1, 2, 3]), ([3, 2, 1, 3], [1, 2, 3])]

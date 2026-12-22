@@ -1191,6 +1191,12 @@ def convert(
     - Selections from XTC or DCD that mix structures with and without cells
       retain the coordinates and omit the box series. The conversion report
       identifies this loss and strict conversion rejects the selection.
+    - An OpenMM State can supply its captured coordinates and velocities to
+      native Structures, together with its time and box. Conversion reports
+      list omitted observations, including the simulation step and any
+      captured forces or energies. XYZ also omits time, box and velocities.
+      Imports of OpenMM inventories into native Topology or MolSys report
+      insertion codes on the selected groups that the native inventory omits.
     - MDTraj HDF5 paths and readers can project selected positions directly
       to an MDTraj Trajectory, including files without an embedded topology.
       The report identifies stored velocities, temperature and energies that

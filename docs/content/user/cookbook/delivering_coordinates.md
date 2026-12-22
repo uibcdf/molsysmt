@@ -1004,9 +1004,18 @@ vectors. A conversion to `XYZ` requires positions. A `State` with only
 forces can supply the particle count, but native `Structures` carries only
 the time and box in that case.
 
+Use `return_report=True` to see which captured fields the projection omits.
+For example, an `XYZ` result contains coordinates and omits the time, box,
+step and any captured velocities. `Structures` retains the time, box and
+velocities. Keep the original `State` for captured forces or energies. Use
+Recorda to retain the step with the conversion record.
+
 For a Simulation, `selection=[3, 1, 3]` delivers exactly those rows to
 `Structures`. Choosing `molsysmt.MolSys` instead yields atoms 1 and 3
 in topology order, with the corresponding positions and velocities.
+The direct `openmm.Topology` result keeps the declared cell and insertion
+codes. An import to MolSys uses the current cell from the Context and
+reports omitted insertion codes.
 
 ## Selecting a deposited PDB model before repair
 

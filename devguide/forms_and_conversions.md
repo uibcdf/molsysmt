@@ -42,6 +42,13 @@ Use `--runtime-bridges --repetitions 5` to check the
 [OpenMM runtime routes](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#openmm-runtime-routes-through-native-domains).
 Distinguish the periodic cell on a Simulation's declared topology from
 the current cell in its Context. A native snapshot has the latter.
+The direct Topology export keeps the declared cell and insertion codes.
+Converting selected OpenMM inventories to native Topology or MolSys reports
+omitted insertion codes. Direct State projections report omitted captured
+fields, including forces, energy and the simulation step. XYZ also drops
+the cell, time and velocities. Recorda retains the step and the list of
+omitted fields on the snapshot leg. Keep the original State when its full
+captured contents are needed.
 
 Use `--pilot --repetitions 3` to compare public routes from MDTraj. Each
 variant starts from the same original trajectory. Apply the selection on the

@@ -7,6 +7,18 @@ def retained_atoms(item, indices, caller):
     return _retained_atoms(item, indices, caller, provider="openmm")
 
 
+def count_insertion_codes(topology, atom_indices):
+    """Count residues with a nonblank insertion code touched by the selection."""
+    from molsysmt._private.variables import is_all
+
+    if atom_indices is None or is_all(atom_indices):
+        residues = topology.residues()
+    else:
+        retained = set(atom_indices)
+        residues = {atom.residue for atom in topology.atoms() if atom.index in retained}
+    return sum(bool((residue.insertionCode or "").strip()) for residue in residues)
+
+
 def retained_coordinates(topology, coordinates, retained, caller, *, allow_empty=False):
     """Match either full input coordinates or an already gathered companion."""
     from molsysmt._private.smonitor import ArgumentError

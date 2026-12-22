@@ -31,6 +31,11 @@ def to_XYZ(item, atom_indices="all", structure_indices="all", skip_digestion=Fal
     NotCompatibleConversionError
         If the State was captured without positions.
 
+    Notes
+    -----
+    The conversion report identifies captured fields omitted by the coordinate
+    array. Recorda retains the simulation step and records the projection.
+
     .. admonition:: User guide
 
         See :ref:`Tutorial_Form_openmm_State`.
@@ -50,5 +55,11 @@ def to_XYZ(item, atom_indices="all", structure_indices="all", skip_digestion=Fal
         raise NotCompatibleConversionError(
             "openmm.State", "XYZ", {"coordinates"}, caller=to_XYZ
         )
-    record_snapshot(item, coordinates=True, velocities=False, cell=False)
+    record_snapshot(
+        item,
+        coordinates=True,
+        velocities=False,
+        cell=False,
+        projection=("XYZ", atoms, models),
+    )
     return coordinates

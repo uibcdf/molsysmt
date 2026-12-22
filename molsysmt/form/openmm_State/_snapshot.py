@@ -50,7 +50,31 @@ def selected_axes(state, atoms, structures, caller):
     return atoms, structures
 
 
-def record_snapshot(state, *, coordinates, velocities, cell):
+def omitted_snapshot_fields(state, target, atoms, structures):
+    """Identify captured fields outside the requested structural projection."""
+    if structures is None or (not is_all(structures) and len(structures) == 0):
+        return []
+    fields = ["step_count"]
+    flags = state.getDataTypes()
+    if target == "XYZ":
+        fields.extend(("box", "time"))
+    if atoms is not None and (is_all(atoms) or len(atoms)):
+        if target == "XYZ" and flags & state.Velocities:
+            fields.append("velocities")
+        if flags & state.Forces:
+            fields.append("forces")
+    if flags & state.Energy:
+        fields.extend(("potential_energy", "kinetic_energy"))
+    if flags & state.Parameters and state.getParameters():
+        fields.append("context_parameters")
+    if flags & state.ParameterDerivatives and state.getEnergyParameterDerivatives():
+        fields.append("energy_parameter_derivatives")
+    if flags & state.IntegratorParameters:
+        fields.append("integrator_parameters")
+    return fields
+
+
+def record_snapshot(state, *, coordinates, velocities, cell, projection=None):
     from molsysmt._recorda import captures_outputs, record_conversion_result
 
     if captures_outputs():
@@ -63,3 +87,12 @@ def record_snapshot(state, *, coordinates, velocities, cell):
             velocities_delivered=velocities,
             box_delivered=cell,
         )
+        if projection is not None:
+            target, atoms, structures = projection
+            record_conversion_result(
+                "openmm_snapshot_projection",
+                target=target,
+                omitted_fields=omitted_snapshot_fields(
+                    state, target, atoms, structures
+                ),
+            )

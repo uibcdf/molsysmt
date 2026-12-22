@@ -615,28 +615,31 @@ def _audit_declared_capability_projection(item, source_form, target_form):
     return issues
 
 
-def _audit_native_xyz(item, selection, structure_indices, syntax):
+def _audit_native_xyz(item, source_form, selection, structure_indices, syntax):
     """Report selected atom labels and stored sampling metadata lost from a coordinate array."""
     from molsysmt._private.variables import is_all
     from molsysmt.basic import select
 
     fields = []
-    if item.topology is not None:
-        atoms = item.topology.atoms
-        if not is_all(selection):
-            indices = select(
-                item,
-                selection=selection,
-                structure_indices=structure_indices,
-                syntax=syntax,
-            )
-            atoms = atoms.iloc[indices]
+    inventory = item.topology if source_form == "molsysmt.MolSys" else None
+    selected_atoms = None
+    if not is_all(selection):
+        selected_atoms = select(
+            item,
+            selection=selection,
+            structure_indices=structure_indices,
+            syntax=syntax,
+        )
+    if inventory is not None:
+        atoms = inventory.atoms
+        if selected_atoms is not None:
+            atoms = atoms.iloc[selected_atoms]
         fields.extend(
             (name, "topology")
             for name in ("atom_id", "atom_name", "atom_type")
             if atoms[name].notna().any()
         )
-    structures = item.structures
+    structures = item.structures if source_form == "molsysmt.MolSys" else item
     if (
         structures is not None
         and structures.n_structures
@@ -647,9 +650,22 @@ def _audit_native_xyz(item, selection, structure_indices, syntax):
     ):
         fields.extend(
             (name, "structures")
-            for name in ("structure_id", "time", "box")
+            for name in (
+                "structure_id",
+                "time",
+                "box",
+                "temperature",
+                "potential_energy",
+                "kinetic_energy",
+            )
             if getattr(structures, name) is not None
         )
+        if selected_atoms is None or len(selected_atoms):
+            fields.extend(
+                (name, "structures")
+                for name in ("velocities", "occupancy", "b_factor")
+                if getattr(structures, name) is not None
+            )
         if structures.column_names:
             fields.append(("structure_columns", "structures"))
     return [
@@ -661,6 +677,56 @@ def _audit_native_xyz(item, selection, structure_indices, syntax):
         )
         for name, scope in fields
     ]
+
+
+def _audit_openmm_snapshot(item, target, atom_selection, structure_indices, syntax):
+    from molsysmt._private.variables import is_all
+    from molsysmt.basic import select
+    from molsysmt.form.openmm_State._snapshot import omitted_snapshot_fields
+
+    atoms = atom_selection
+    if not is_all(atom_selection) and atom_selection is not None:
+        atoms = select(
+            item,
+            selection=atom_selection,
+            structure_indices=structure_indices,
+            syntax=syntax,
+            skip_digestion=True,
+        )
+    issues = [
+        _schema_limitation(name, target, scope="structures")
+        for name in omitted_snapshot_fields(item, target, atoms, structure_indices)
+    ]
+    if target == "XYZ" and not item.getDataTypes() & item.Positions:
+        issues.append(
+            ConversionIssue(
+                attribute="coordinates",
+                reason="The OpenMM State was captured without positions required for XYZ.",
+                kind="missing_input",
+                scope="structures",
+            )
+        )
+    return issues
+
+
+def _audit_openmm_native_inventory(item, source_form, target, selection, syntax):
+    from molsysmt.form.openmm_Topology._selection import count_insertion_codes
+
+    topology = item if source_form == "openmm.Topology" else item.topology
+    count = count_insertion_codes(topology, _retained_atoms(item, selection, syntax))
+    if count:
+        return [
+            ConversionIssue(
+                attribute="insertion_code",
+                scope="source_metadata",
+                kind="adapter_limitation",
+                reason=(
+                    f"The projection to {target} omits insertion codes in {count} "
+                    "selected OpenMM groups."
+                ),
+            )
+        ]
+    return []
 
 
 def _audit_native_molsys_to_builder(item):
@@ -1726,6 +1792,7 @@ def build_conversion_report(
 
     target_form = canonical_target_form(to_form)
     source_item, source_form = _single_source(molecular_system, from_form)
+    atom_selection = (converter_options or {}).get("atom_indices", selection)
     if missing := missing_psf_assignments(source_form, target_form):
         return ConversionReport(
             from_form=source_form,
@@ -1801,13 +1868,38 @@ def build_conversion_report(
                 source_item, selection, structure_indices, syntax, converter_options
             )
         )
-    if (
-        source_form == "molsysmt.MolSys"
+    native_xyz = (
+        source_item is not None
         and target_form == "XYZ"
-        and source_item is not None
-    ):
+        and source_form in {"molsysmt.MolSys", "molsysmt.Structures"}
+    )
+    if native_xyz:
         issues.extend(
-            _audit_native_xyz(source_item, selection, structure_indices, syntax)
+            _audit_native_xyz(
+                source_item, source_form, atom_selection, structure_indices, syntax
+            )
+        )
+    openmm_snapshot = (
+        source_item is not None
+        and source_form == "openmm.State"
+        and target_form in {"XYZ", "molsysmt.Structures"}
+    )
+    if openmm_snapshot:
+        issues.extend(
+            _audit_openmm_snapshot(
+                source_item, target_form, atom_selection, structure_indices, syntax
+            )
+        )
+    openmm_inventory = (
+        source_item is not None
+        and source_form in {"openmm.Topology", "openmm.Modeller", "openmm.Simulation"}
+        and target_form in {"molsysmt.MolSys", "molsysmt.Topology"}
+    )
+    if openmm_inventory:
+        issues.extend(
+            _audit_openmm_native_inventory(
+                source_item, source_form, target_form, atom_selection, syntax
+            )
         )
     mol2_export = source_form == "file:mol2" and target_form in {
         "mdtraj.Topology",
@@ -2140,8 +2232,12 @@ def build_conversion_report(
                 )
     same_form = source_form == target_form
     audited_scopes = get_conversion_audit_scopes(source_form, target_form)
-    if (hdf5_trajectory or box_projection) and audited_scopes != ("all",):
+    if (
+        hdf5_trajectory or box_projection or openmm_snapshot or native_xyz
+    ) and audited_scopes != ("all",):
         audited_scopes = (*audited_scopes, "structures")
+    if openmm_inventory:
+        audited_scopes = (*audited_scopes, "source_metadata")
     if source_item is not None and {source_form, target_form} == {
         "openff.Molecule",
         "openff.Topology",

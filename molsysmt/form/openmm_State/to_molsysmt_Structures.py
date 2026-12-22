@@ -35,6 +35,8 @@ def to_molsysmt_Structures(
     -----
     Coordinates and velocities are independent optional fields. Each missing
     field remains None. A State without particle data only supplies time and box.
+    The conversion report identifies omitted observations such as captured
+    forces and energies. Recorda keeps the simulation step as provenance.
 
     Examples
     --------
@@ -87,5 +89,6 @@ def to_molsysmt_Structures(
         coordinates=coordinates is not None,
         velocities=velocities is not None,
         cell=box is not None,
+        projection=("molsysmt.Structures", atoms, models),
     )
     return result
