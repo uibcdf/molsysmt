@@ -73,12 +73,21 @@ request Reference while retaining the default test selection, the
 explicitly requested engine, and the four-CPU quota. Qualify the corrected
 commit from the beginning before publishing the source tag.
 
+## After the 0.25.0 source tag
+
+The Forgejo source tag points to `a1643f633`. The Linux/Python 3.14
+qualification passed 38,488 tests with 80 skips and all 121 registered
+scientific checks. The subsequent [Rust editable check](rust_kernel_optimization_guide.md#0-the-rule-that-produced-everything-below)
+qualified the optimized development binary under [#767](https://git.uibcdf.org/MolI/molsysmt/issues/767).
+The [complete GROMACS restart build](#gromacs-trajectory-qualification-checkpoint)
+is a separate integration qualification under [#766](https://git.uibcdf.org/MolI/molsysmt/issues/766).
+
 ## Resume on 20 December 2026
 
 Start on Forgejo `MolI/molsysmt` `main` from the tested product revision
 [`98b630ca5`](https://git.uibcdf.org/MolI/molsysmt/src/commit/98b630ca51c6fe4f6d122dfbb13c3d9a99962250).
 The published tag is `0.24.0`. The 1.0 platform and package qualification
-remain deferred under [#334](https://git.uibcdf.org/MolI/molsysmt/issues/334).
+remain deferred under [Forgejo #49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
 See [native partition energies](#counting-particle-pairs-in-native-partitions)
 for the implementation, the H5MSM and Recorda contracts and the 19 December
 regression. The [solvated check below](#comparing-nonbonded-queries-in-a-solvated-model)
@@ -1886,7 +1895,7 @@ The 15 fast checks passed. The user examples ran locally. A focused
 Sphinx build checked the API, tutorial, cookbook, two Foundations pages
 and five course modules. The notebook code and stored outputs match
 `679cd5325`. Full qualification remains deferred under
-[#334](https://git.uibcdf.org/MolI/molsysmt/issues/334).
+[Forgejo #49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
 
 ### Assigning virtual sites to nonbonded selections
 
@@ -2006,7 +2015,7 @@ under the rejection only. The journal checks cover disabled capture
 and a 33-row selection whose indices are replaced by counts and a
 digest. The [selector fix](https://git.uibcdf.org/MolI/molsysmt/commit/d919d4d634f0a838ab7f37e40d105a5c0384c450)
 is independent of the OpenMM adapter. The 15 fast gates passed.
-Platform qualification under [#334](https://git.uibcdf.org/MolI/molsysmt/issues/334)
+Platform qualification under [Forgejo #49](https://git.uibcdf.org/MolI/molsysmt/issues/49)
 remains deferred.
 
 ### Evaluating explicit native potentials
@@ -2072,7 +2081,7 @@ devtools/tests/test_native_viewer_integration.py
 
 All 1,242 selected tests passed in 222.09 s. The 18 warnings identify
 unused working assignments when an explicit model was chosen. The
-[#334](https://git.uibcdf.org/MolI/molsysmt/issues/334) platform matrix
+[Forgejo #49](https://git.uibcdf.org/MolI/molsysmt/issues/49) platform matrix
 and installed-package checks remain deferred.
 
 ### Combining SMIRNOFF solutes and water
@@ -2148,7 +2157,7 @@ before the listed water file in one Toolkit force field.
 All 848 tests passed in 151.59 s with nine warnings for unused stored
 OpenMM settings. All four mixtures also passed reading, Recorda capture
 and transport with OpenMM, SimTK and ParmEd imports blocked. The
-[#334](https://git.uibcdf.org/MolI/molsysmt/issues/334) platform matrix
+[Forgejo #49](https://git.uibcdf.org/MolI/molsysmt/issues/49) platform matrix
 and installed-package checks remain deferred.
 
 ### Transferring SMIRNOFF water sites
@@ -2215,7 +2224,7 @@ this case. See the [Recorda fields](recorda_provenance.md#reading-an-interchange
 All 830 selected tests passed in 140.98 s with nine warnings about unused
 stored OpenMM settings. The three OpenFF recipes and transport of the four
 water models also ran with OpenMM, SimTK and ParmEd imports blocked.
-The [#334](https://git.uibcdf.org/MolI/molsysmt/issues/334) platform
+The [Forgejo #49](https://git.uibcdf.org/MolI/molsysmt/issues/49) platform
 matrix and installed-package checks remain deferred.
 
 ### Transferring SMIRNOFF distance constraints
@@ -2275,7 +2284,7 @@ molsysmt/third_party/openmm/build_system_from_particle_parameters.py
 All 806 selected tests passed in 128.72 s with nine warnings about
 unused stored OpenMM settings. Both OpenFF recipes and the rigid water
 H5MSM and dictionary transfer ran with OpenMM, SimTK and ParmEd imports
-blocked. The [#334](https://git.uibcdf.org/MolI/molsysmt/issues/334)
+blocked. The [Forgejo #49](https://git.uibcdf.org/MolI/molsysmt/issues/49)
 platform matrix and installed-package checks remain deferred.
 
 ### Mapping an Interchange potential
@@ -2323,7 +2332,7 @@ Reopening the native input through H5MSM gave the same particle digest.
 In a separate interpreter without Interchange, Toolkit conversion still
 worked and the reader identified the Conda package on use. Focused Sphinx
 checks resolved the new course, foundation, recipe, tutorial and API
-links. The 15 fast checks passed. The [#334](https://git.uibcdf.org/MolI/molsysmt/issues/334)
+links. The 15 fast checks passed. The [Forgejo #49](https://git.uibcdf.org/MolI/molsysmt/issues/49)
 matrix and installed-package qualification remain deferred.
 
 ### Checking constrained SMIRNOFF exports
@@ -2457,7 +2466,7 @@ the module still imported and DepDigest identified the optional
 `openff-interchange-base` package on use. For the permuted methanol,
 the reopened OpenMM build journal reported six particles, 15 exceptions
 and three proper terms. The particle digest matched the saved values
-and their map. The [#334](https://git.uibcdf.org/MolI/molsysmt/issues/334)
+and their map. The [Forgejo #49](https://git.uibcdf.org/MolI/molsysmt/issues/49)
 Linux matrix remains in the nightly backlog. Installed-package checks
 and release qualification remain deferred.
 
@@ -2578,7 +2587,7 @@ assignments (3), unused mechanical settings, legacy H5MSM, a pandas
 deprecation and an implausible PDB cell. All 42 docstring examples in
 the changed modules and the caffeine exercise passed separately.
 Only Markdown sources changed in the twelve notebooks.
-The [#334](https://git.uibcdf.org/MolI/molsysmt/issues/334) Linux
+The [Forgejo #49](https://git.uibcdf.org/MolI/molsysmt/issues/49) Linux
 matrix remains pending for this development batch. Keep it in the
 nightly backlog until a complete run passes. Installed-package and
 release qualification remain deferred.
@@ -3964,9 +3973,10 @@ evidence. The preceding eight cover native XTC/TRR, TOP and supported TPR,
 mechanics engine, demo and shared tooling, H5MD reading, direct
 self-contained H5MSM with split restart, the three-route benchmark and
 MolSysViewer receiving. The two following checks complete the planned
-functional controls. Installation of a full patched build remains pending.
+functional controls. The full patched build has been independently received
+and installed in the shared Ixtlilton area.
 
-1. **Same-file restart qualified on the rebuilt translation units.**
+1. **Same-file restart qualified on the complete shared build.**
    The [restart patch and control](https://git.uibcdf.org/MolI/gromacs-integration/src/commit/1b27f259020f76d056647090def19cbdfc7c9715/README.md#restarting-the-same-h5msm-from-a-checkpoint)
    under [#766](https://git.uibcdf.org/MolI/molsysmt/issues/766) store the
    committed structure count and boundary in the GROMACS checkpoint.
@@ -3980,13 +3990,14 @@ functional controls. Installation of a full patched build remains pending.
    recoveries preserved the topology, bonds and state for all five
    structures. A missing prefix, a changed retained row, a substituted
    trajectory, a different TPR and a changed output format all failed
-   before modifying an existing file. The runtime used four rebuilt
-   translation units linked against the qualified library for the same
-   upstream revision. The [Ixtlilton rebuild procedure](https://git.uibcdf.org/MolI/gromacs-integration/src/commit/bacef9ebbbe81288de51659388b07502d883a623/qualification/ixtlilton-checkpoint-build.md)
-   verifies the pinned source and three patch layers. Its configuration
-   and build plan passed on a fresh checkout and on the prepared build.
-   Repeat the 187L control with the complete rebuilt prefix before
-   promoting it for shared use.
+   before modifying an existing file. The first run used four rebuilt
+   translation units linked against the library for the same upstream
+   revision. The complete executable subsequently repeated all eight
+   controls using GitLab `05a553da8`, three verified patch layers and
+   MolSysMT `e49630505`. The Linux/Python 3.14 receiving run recorded
+   1571 passed with pytest-receptor. The
+   [integration receipt and shared prefix](https://git.uibcdf.org/MolI/gromacs-integration/src/commit/e2d4c4cf6a11fff9cd293d398178d0335553827d/README.md#full-restart-build-on-ixtlilton)
+   pin the archived TRR, H5MSM, Recorda operations and binary digests.
 2. **TPX 140 qualified.** GROMACS GitLab `main` at `05a553da8` ran
    `grompp` to generate a double-precision, release-tagged 187L TPR,
    generation 29. The native reader now accepts the TPX 139 and 140
