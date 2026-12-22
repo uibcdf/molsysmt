@@ -516,7 +516,7 @@ owns final review.
 | Work | Evidence required to close | 22 December checkpoint |
 | --- | --- | --- |
 | Consumer mutation migration ([#632](https://git.uibcdf.org/MolI/molsysmt/issues/632)) | The published BindingMT, MolSysViewer, ElastNetMT and TopoMT sources request mutation at the affected call sites. Their targeted controls must exercise the known mutation or return behavior. | BindingMT and MolSysViewer have integrated their changes. ElastNetMT `fe78fcf9` contains the three edits from [PR #11](https://git.uibcdf.org/MolI/elastnetmt/pulls/11) and passed 34 checks. TopoMT's original base failed both unit-policy cases by producing one structure where two were expected. [TopoMT PR #200](https://git.uibcdf.org/MolI/topomt/pulls/200) added the remaining five explicit calls. TopoMT integrated it as `cc7e4a3a` and confirmed 198 passing tests and 57 optional-provider or fixture skips with MolSysMT `823f6f4a` and the `in_place=False` default. The wider failures reproduced on the unpatched base. All four consumers have now received the migration. [TopoMT #153](https://git.uibcdf.org/MolI/topomt/issues/153). |
-| Supported conversion and getter profiles ([#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)) | For each profile below retain an executed public route and assertion-bearing fidelity evidence for the fields that the route promises. Compare the source and output axes, report losses and verify a refusal for incompatible input where applicable. Record the scope and owner of remaining catalogue debt. | The [native H5MSM checkpoint](#native-h5msm-fidelity-checkpoint--2026-12-22) passed 350 checks, the [deposited structure checkpoint](#deposited-structure-fidelity-checkpoint--2026-12-22) passed 1,408 and the [coordinate trajectory checkpoint](#coordinate-trajectory-fidelity-checkpoint--2026-12-22) passed 319. Provider interoperation is next. |
+| Supported conversion and getter profiles ([#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)) | For each profile below retain an executed public route and assertion-bearing fidelity evidence for the fields that the route promises. Compare the source and output axes, report losses and verify a refusal for incompatible input where applicable. Record the scope and owner of remaining catalogue debt. | The [native H5MSM checkpoint](#native-h5msm-fidelity-checkpoint--2026-12-22) passed 350 checks, the [deposited structure checkpoint](#deposited-structure-fidelity-checkpoint--2026-12-22) passed 1,408 and the [coordinate trajectory checkpoint](#coordinate-trajectory-fidelity-checkpoint--2026-12-22) passed 319. The [OpenMM and ParmEd checkpoint](#openmm-and-parmed-interoperation-checkpoint--2026-12-22) passed 718 with 48 optional LEaP skips. MDAnalysis, RDKit and OpenFF follow. |
 | Chemical states and interaction boundaries ([#43](https://git.uibcdf.org/MolI/molsysmt/issues/43), [#42](https://git.uibcdf.org/MolI/molsysmt/issues/42)) | Check canonical ownership, state resolution, selected bonds, sparse observations with explicit coverage, and H5MSM persistence on supported axes. Verify the current [chemistry migration](chemical_states_migration.md) and [interaction contracts](interactions_api.md) against executed controls and owning consumer returns. | Passed 75 targeted tests for ownership, selected state, interaction invalidation and saved parameter sets. Reconcile the remaining compatibility decisions under the owning issues. |
 | Historical charges and scientific meaning ([#764](https://git.uibcdf.org/MolI/molsysmt/issues/764), [#62](https://git.uibcdf.org/MolI/molsysmt/issues/62)) | Identify which historical datasets are usable, recoverable from original unit-bearing assignments and atom maps, or unverified. Settle the user-visible ECI interpretation and mark what evidence supports it. | The current charge writer and identified BindingMT reference panel are verified. Additional historical material and the ECI interpretation retain their owning issues. |
 | Exact pair, Jupyter and documentation ([#694](https://git.uibcdf.org/MolI/molsysmt/issues/694), [PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696), [#631](https://git.uibcdf.org/MolI/molsysmt/issues/631)) | Agree both producer identities and run the required source and installed gates. Retain exact package digests, initial-draw and session-recovery receipts, rendered examples and regenerated scenes with their matching runtime. | The [MolSysViewer development-pair receipt](#molsysviewer-development-pair-receipt--2026-12-22) covers 66 local browser suites. Candidate selection and execution await authorization. |
@@ -663,10 +663,36 @@ GROMACS witness. This run also executed the GROMACS readback tests for native
 XTC and TRR. The static inventory at this revision has 600 declared edges,
 385 planned cases and 215 recorded unexecuted cases.
 
-The [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) provider profile is
-next. Prioritize consumer-used OpenMM, MDAnalysis, ParmEd, RDKit and OpenFF
-routes and compare the selected axes and documented losses before widening
-the catalogue.
+The [OpenMM and ParmEd checkpoint](#openmm-and-parmed-interoperation-checkpoint--2026-12-22)
+continues the provider profile under [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29).
+
+#### OpenMM and ParmEd interoperation checkpoint — 2026-12-22
+
+MolSysMT `54cd56c04` passed 718 focused checks with pytest-receptor on Linux
+x86-64 and Python 3.14.10 with OpenMM 8.6.1 and ParmEd 4.3.1. There were
+zero failures or errors. The 48 skipped cases use Amber LEaP as an
+independent peptide oracle. LEaP was unavailable in the development
+environment. The recorded wheel supplied the verified Rust extension from
+`3cf36e507`, whose Rust sources and build configuration match the source.
+
+| Control | Verified behavior |
+| --- | --- |
+| [OpenMM State](../tests/form/openmm_Simulation/test_runtime_exports.py) | Direct XYZ and explicit native Structures projections give the same coordinates for repeated and reordered positions. The report lists captured fields that the particular target omits. It distinguishes absent vectors and empty selections. Strict conversion rejects omissions before reading positions. Recorda keeps the simulation step and the selected projection's omissions. |
+| [OpenMM Simulation](../tests/form/openmm_Simulation/test_runtime_exports.py) | The direct Topology export retains the declared 3 nm cell and insertion codes. MolSys carries the active Context box and reports the insertion-code loss on import. Modeller retains the active pose through either route, and the direct route also retains the source insertion codes. The source positions, velocities, cell, clock and step were unchanged by the comparisons. |
+| [ParmEd GROMACS adapters](../tests/form/parmed_GromacsTopologyFile/test_parameterized_conversions.py) | The three-position selection retains its connectivity and charges on both paths to ParmEd Structure. Only the direct ParmEd projection retains the explicit 1–4 adjustment. The native import also reports lost particle masses, Lennard-Jones assignments and bond parameters. Direct OpenMM and MDTraj topology outputs retain one-based source positions when ParmEd supplies missing serials. |
+
+The graph has 163 two-step native paths among 230 external direct routes
+when counted by source-target pair. Keep the direct OpenMM and ParmEd
+routes in these controls. Their target semantics differ from the tested
+native paths. On this small OpenMM control the five warmed serial medians
+for the topology export were 0.78 ms directly and 139 ms through MolSys.
+
+The [shared data area](shared_development_data.md#available-inputs) has
+`qualification/openmm-parmed-29-20261222-54cd56c04` with the comparison
+results, replay, input and runtime digests, JUnit and pytest-receptor events.
+It also records the interrupted broader collection separately. Extend the
+comparison to consumer-facing MDAnalysis, RDKit and OpenFF routes before
+widening the catalogue.
 
 #### Portable selection before 1.0
 
