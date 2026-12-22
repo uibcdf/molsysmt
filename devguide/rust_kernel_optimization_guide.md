@@ -21,6 +21,17 @@ level and Rust debug assertions. The installed wheel and Conda checks require
 a release profile with optimization and disabled debug assertions. See
 [Forgejo #767](https://git.uibcdf.org/MolI/molsysmt/issues/767).
 
+On 21 December 2026, the Ixtlilton editable built from `e49630505` loaded
+the Cargo release binary byte for byte. The same source built with both
+profiles on Linux x86-64 (Xeon E5-2630 v4, Python 3.14.10, Rust 1.100.0)
+returned byte-identical arrays. The median of seven timed calls after one
+warm-up fell from 81.73 to 6.37 ms for 20 structures of the bundled
+`md_1u19.xtc`, and from 129.19 to 35.41 ms for minimum-image distances
+among 1,536 atoms. All 112 targeted tests passed with pytest-receptor. The
+issue links to the shared input hashes, raw timings and test receipts. The
+wheel and Conda validation logic is covered by the targeted tests. This
+checkpoint qualifies the editable build.
+
 On this codebase, source-level speculation about kernel performance had a hit rate of about
 1 in 3. Every real win here was found either by a differential benchmark or by
 `objdump`-ing the built `.so` — never by reading Rust and reasoning about it. Two of the
