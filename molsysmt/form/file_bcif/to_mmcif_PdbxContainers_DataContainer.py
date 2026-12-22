@@ -1,5 +1,3 @@
-from os import fspath
-
 from molsysmt._private.argdigest import arg_digest
 
 
@@ -29,24 +27,11 @@ def to_mmcif_PdbxContainers_DataContainer(
     .. versionadded:: 1.0.0
     """
 
-    from mmcif.io.BinaryCifReader import BinaryCifReader
-    from smonitor.integrations import context_extra, emit_from_catalog
+    from molsysmt.native.bcif_file_handler import BinaryCifFileHandler
+    from molsysmt.native.cif_file_handler import first_cif_container
 
-    from molsysmt._private.smonitor import CATALOG
-
-    binary_cif_reader = BinaryCifReader()
-    containers = binary_cif_reader.deserialize(fspath(item))
-
-    if len(containers) > 1:
-        emit_from_catalog(
-            CATALOG["warnings"]["MultiContainerWarning"],
-            extra=context_extra(
-                caller="molsysmt.form.file_bcif.to_mmcif_PdbxContainers_DataContainer",
-                operation="parse",
-                extra={"format": "BCIF"},
-            ),
-        )
-
-    tmp_item = containers[0]
-
-    return tmp_item
+    return first_cif_container(
+        BinaryCifFileHandler(item).read_containers(),
+        file_format="BCIF",
+        caller="molsysmt.form.file_bcif.to_mmcif_PdbxContainers_DataContainer",
+    )

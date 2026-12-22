@@ -591,6 +591,32 @@ MolSys-to-CIF/BinaryCIF feature and its deterministic fixtures. The pilot
 receipts are in shared qualification data under
 `mmcif-reader-pilot-771-20261221` and `mmcif-writer-pilot-771-20261221`.
 
+The first implementation in #771 introduces internal
+[`CifFileHandler`](../molsysmt/native/cif_file_handler.py) and
+[`BinaryCifFileHandler`](../molsysmt/native/bcif_file_handler.py).
+The four existing public file forms read through the installed mmCIF provider
+and select the first block. An empty provider result raises a format error.
+The private Rust text path reads every data block and writes new plain or gzip
+CIF documents. It preserves data and loop order, numeric spelling and the
+distinction between missing values and quoted literals. It normalizes document
+layout and discards comments. This path handles data documents with CIF 1.1
+text syntax. CIF 2.0 and dictionary save frames are outside its scope.
+[IUCr CIF 1.1 syntax](https://www.iucr.org/what-we-do/digital-standards/cif/cif1/file-syntax).
+
+**Parity-tested with an isolated PyO3 build.** The round-trip controls use
+bundled 1VII and 1TCD and compare atom IDs, coordinates, occupancy and B-factors
+after native projection. Gemmi independently matched the ordered item names,
+loop columns and 1,050,964 raw values before and after writing for nine bundled entries
+(1VII, 1TCD, 181L, 1BRS, 1L2Y, 2NZT, 1ATP, 1YCR and 1CEN). The inputs were
+decoded from BinaryCIF with py-mmcif and serialized with its `PdbxWriter`.
+The in-memory prototype crossing into Python for every token was slower than
+the corresponding Gemmi document calls. Qualify a projection of selected
+columns that avoids building all Python values before adopting the Rust
+reader and record the effective parser at the public conversion boundary.
+Native BinaryCIF decoding and encoding remain pending in #771. Public export
+from native molecular systems remains in #23.
+[CIF regression controls](../tests/native/test_cif_file_handler.py).
+
 ### Studio review and host handoff
 
 **2026-11-29.** The **MolSysMT** workspace in **Studio → Add-ons** opens on

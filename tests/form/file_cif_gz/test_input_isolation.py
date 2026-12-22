@@ -150,3 +150,17 @@ def test_multiple_containers_keep_the_existing_warning(
     assert emitted[0][0]["code"] == "MSM-WARN-IO-002"
     assert container.getName() == "first"
     assert list(tmp_path.iterdir()) == [source]
+
+
+@pytest.mark.parametrize("suffix", [".cif", ".cif.gz"])
+def test_document_without_data_blocks_reports_a_format_error(
+    tmp_path, reader_backend, suffix
+):
+    from molsysmt._private.smonitor import FormatError
+
+    source = tmp_path / f"header-only{suffix}"
+    content = b"# A comment without a data block.\n"
+    source.write_bytes(gzip.compress(content) if suffix.endswith(".gz") else content)
+
+    with pytest.raises(FormatError):
+        msm.convert(source, to_form="mmcif.PdbxContainers.DataContainer")

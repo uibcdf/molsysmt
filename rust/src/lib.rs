@@ -11,6 +11,8 @@ use rayon::prelude::*;
 
 mod angles;
 mod axes;
+mod cif;
+mod cif_python;
 mod dihedral_ops;
 mod dihedrals;
 mod distances;
@@ -245,6 +247,7 @@ fn _rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     geometry::register(m)?;
     series::register(m)?;
     topology::register(m)?;
+    cif_python::register(m)?;
     tpr_python::register(m)?;
     trr_python::register(m)?;
     xtc_python::register(m)?;

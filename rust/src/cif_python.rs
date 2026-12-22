@@ -1,0 +1,21 @@
+use crate::cif::{self, Document};
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
+
+#[pyfunction]
+fn _parse_cif_text<'a>(py: Python<'_>, text: &'a str) -> PyResult<Document<&'a str>> {
+    py.detach(|| cif::parse(text))
+        .map_err(|error| PyValueError::new_err(error.to_string()))
+}
+
+#[pyfunction]
+fn _write_cif_text(py: Python<'_>, document: Document<String>) -> PyResult<String> {
+    py.detach(|| cif::write(&document))
+        .map_err(|error| PyValueError::new_err(error.to_string()))
+}
+
+pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_function(wrap_pyfunction!(_parse_cif_text, module)?)?;
+    module.add_function(wrap_pyfunction!(_write_cif_text, module)?)?;
+    Ok(())
+}

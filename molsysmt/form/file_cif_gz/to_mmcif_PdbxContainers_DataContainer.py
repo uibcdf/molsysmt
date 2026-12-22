@@ -48,27 +48,10 @@ def to_mmcif_PdbxContainers_DataContainer(
     .. versionadded:: 1.0.0
     """
 
-    from tempfile import TemporaryDirectory
+    from molsysmt.native.cif_file_handler import CifFileHandler, first_cif_container
 
-    from mmcif.io import IoAdapter
-    from smonitor.integrations import context_extra, emit_from_catalog
-
-    from molsysmt._private.smonitor import CATALOG
-
-    io = IoAdapter()
-    with TemporaryDirectory(prefix="molsysmt-cif-") as directory:
-        containers = io.readFile(item, outDirPath=directory)
-
-    if len(containers) > 1:
-        emit_from_catalog(
-            CATALOG["warnings"]["MultiContainerWarning"],
-            extra=context_extra(
-                caller="molsysmt.form.file_cif_gz.to_mmcif_PdbxContainers_DataContainer",
-                operation="parse",
-                extra={"format": "CIF_GZ"},
-            ),
-        )
-
-    tmp_item = containers[0]
-
-    return tmp_item
+    return first_cif_container(
+        CifFileHandler(item).read_containers(),
+        file_format="CIF_GZ",
+        caller="molsysmt.form.file_cif_gz.to_mmcif_PdbxContainers_DataContainer",
+    )
