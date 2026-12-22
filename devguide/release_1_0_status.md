@@ -546,6 +546,39 @@ patch are in the shared MolI qualification directory
 SHA-256 of `SHA256SUMS` is
 `af9ea105ee029e88c1c6237b87110415424d7261c8eb4f9761f881b9e638b9f3`.
 
+#### Portable selection before 1.0
+
+[Forgejo #768](https://git.uibcdf.org/MolI/molsysmt/issues/768) records the
+portability proposal following the directional registry correction under
+[#140](https://git.uibcdf.org/MolI/molsysmt/issues/140). The first reproduced
+defects are an MDAnalysis coordinate query using the current cursor instead
+of the requested structure, and an empty MDTraj export whose expression
+matches a nonempty selection. Close those correctness cases under the stable
+selection contract. Qualify index-based round trips separately from expression
+translation, with explicit decisions for MDTraj, MDAnalysis, VMD and native
+MolSysMT. Add syntax directions to the public registry after their round-trip
+controls pass. Records for other dialects remain in their owning issues.
+
+#### Provider interoperation checkpoint — 2026-12-21
+
+The OpenFF Molecule and Topology routes now honor conformer selections,
+return an independent result by default, reject changed atom inventories,
+and report an omitted periodic box. The 365 targeted checks passed on
+`74e4aef40`, including the established MDAnalysis, OpenMM, ParmEd and
+RDKit paths. The JUnit and pytest-receptor receipts and the two selector
+reproducers are in shared qualification data under
+`openff-interoperation-769-20261221-74e4aef40`. See
+[Forgejo #769](https://git.uibcdf.org/MolI/molsysmt/issues/769) and the
+[interoperation contract](forms_and_conversions.md#contractual-chemical-interoperability-forms).
+
+[Forgejo #771](https://git.uibcdf.org/MolI/molsysmt/issues/771) owns a
+post-1.0 benchmark of Rust CIF and BinaryCIF readers. The pilot separates
+text parsing, compressed BinaryCIF decoding and native materialization on
+bundled 1VII and 1TCD. It uses the portable UIBCDF py-mmcif package and
+Gemmi as an independent CIF text reference. The reproduction and raw
+samples are in shared qualification data under
+`mmcif-reader-pilot-771-20261221`.
+
 ### Studio review and host handoff
 
 **2026-11-29.** The **MolSysMT** workspace in **Studio → Add-ons** opens on
