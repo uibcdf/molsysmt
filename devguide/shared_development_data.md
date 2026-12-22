@@ -25,6 +25,7 @@ SHA-256 of each dataset manifest.
 | `providers/boltz2-patchr-6c161b15` | The Boltz-2 confidence checkpoint and molecular dictionary archive used by the PATCHR benchmark. Both files match the distributor's SHA-256 values. The directory retains the MIT license. [Boltz-2 model distribution](https://huggingface.co/boltz-community/boltz-2) |
 | `qualification/0.24/installed-pair-600e76ad4` | The exact MolSysMT Linux ABI3 wheel used for the installed Jupyter checks and its provenance. The receipt identifies the matching wheel in the MolSysViewer shared directory and the receiver commit. [MolSysMT #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696) |
 | `qualification/cif-block-771-20261221-0a5e2aef6` | The exact Linux ABI3 wheel exposing CIF block selection, with installed Python 3.14 receipts for the internal and public reader checks. [MolSysMT #771](https://git.uibcdf.org/MolI/molsysmt/issues/771) |
+| `qualification/cif-collection-771-20261222-3cf36e507` | The exact Linux ABI3 wheel for the public CIF block and model collection modes, with 32 installed Python 3.14 checks, wheel and import provenance, and the reproducible launcher. [MolSysMT #771](https://git.uibcdf.org/MolI/molsysmt/issues/771) |
 
 ## Checking the complete inventory
 

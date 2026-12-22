@@ -723,8 +723,17 @@ The bundled 1L2Y control repeated selection of model positions
 conversion, including the deposited labels `["38", "1", "10", "38"]`.
 On Linux/Python 3.14 the affected CIF, BinaryCIF and conversion suite passed
 1,122 tests with pytest-receptor against the updated Python source and the
-unchanged Rust extension from the qualified wheel below. The collection modes
-still need exact-commit installed-wheel qualification.
+unchanged Rust extension from the earlier qualified wheel.
+
+On 22 December the exact `3cf36e50708daccca259695228a323f1c5ecfa9c` wheel
+passed 32 focused tests with pytest-receptor on Linux/Python 3.14. The run
+covered the native CIF handler, the public block and model collection modes,
+Recorda, and the installed `convert` doctest. Both wheel validators passed.
+The imported Python modules and optimized Rust extension resolved inside the
+disposable environment and matched their producer bytes. The wheel SHA-256
+is `c958ba9d7fbe0da831ea610941fb56f7032576e557bc2959b97ffbe539ecc85c`.
+The [shared receipt](shared_development_data.md#available-inputs) retains the
+artifact, source and provider identities, JUnit, and pytest-receptor events.
 
 The wheel built from `0a5e2aef6d476af7e1f667274ff35323203fb22c` passed all
 1,116 installed tests on Linux/Python 3.14 with pytest-receptor. Its SHA-256
