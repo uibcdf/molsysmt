@@ -443,10 +443,9 @@ assessment at the development checkpoint.
    ([#632](https://git.uibcdf.org/MolI/molsysmt/issues/632)). BindingMT
    [integrated its changes](https://git.uibcdf.org/MolI/bindingmt/pulls/98)
    and [MolSysViewer integrated its regression change](https://git.uibcdf.org/MolI/molsysviewer/pulls/368).
-   TopoMT
-   [#153](https://git.uibcdf.org/MolI/topomt/issues/153) and ElastNetMT
-   [PR #11](https://git.uibcdf.org/MolI/elastnetmt/pulls/11) still own
-   receiving. Reconcile the bounded ChemicalStates and interaction-domain
+   ElastNetMT also integrated its changes, and TopoMT received the last
+   pending migration on `cc7e4a3a`. See the evidence in the
+   [closure checkpoint](#first-closure-checkpoint-under-forgejo-49). Reconcile the bounded ChemicalStates and interaction-domain
    contracts under [#43](https://git.uibcdf.org/MolI/molsysmt/issues/43)
    and [#42](https://git.uibcdf.org/MolI/molsysmt/issues/42). Select
    mandatory conversion and getter profiles using
@@ -516,7 +515,7 @@ owns final review.
 
 | Work | Evidence required to close | 21 December checkpoint |
 | --- | --- | --- |
-| Consumer mutation migration ([#632](https://git.uibcdf.org/MolI/molsysmt/issues/632)) | The published BindingMT, MolSysViewer, ElastNetMT and TopoMT sources request mutation at the affected call sites. Their targeted controls must exercise the known mutation or return behavior. | BindingMT and MolSysViewer have integrated their changes. ElastNetMT `fe78fcf9` contains the three edits from [PR #11](https://git.uibcdf.org/MolI/elastnetmt/pulls/11) and passed 34 checks. TopoMT's original base failed both unit-policy cases by producing one structure where two were expected. [TopoMT PR #200](https://git.uibcdf.org/MolI/topomt/pulls/200) implements the remaining five explicit calls, with 125 passing checks and four optional-provider skips. TopoMT owner review and integration remain pending. |
+| Consumer mutation migration ([#632](https://git.uibcdf.org/MolI/molsysmt/issues/632)) | The published BindingMT, MolSysViewer, ElastNetMT and TopoMT sources request mutation at the affected call sites. Their targeted controls must exercise the known mutation or return behavior. | BindingMT and MolSysViewer have integrated their changes. ElastNetMT `fe78fcf9` contains the three edits from [PR #11](https://git.uibcdf.org/MolI/elastnetmt/pulls/11) and passed 34 checks. TopoMT's original base failed both unit-policy cases by producing one structure where two were expected. [TopoMT PR #200](https://git.uibcdf.org/MolI/topomt/pulls/200) added the remaining five explicit calls. TopoMT integrated it as `cc7e4a3a` and confirmed 198 passing tests and 57 optional-provider or fixture skips with MolSysMT `823f6f4a` and the `in_place=False` default. The wider failures reproduced on the unpatched base. All four consumers have now received the migration. [TopoMT #153](https://git.uibcdf.org/MolI/topomt/issues/153). |
 | Supported conversion and getter profiles ([#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)) | For each profile below retain an executed public route and assertion-bearing fidelity evidence for the fields that the route promises. Compare the source and output axes, report losses and verify a refusal for incompatible input where applicable. Record the scope and owner of remaining catalogue debt. | The first local checks passed 51 cases covering mutation, coordinate trajectories, scoped H5MSM queries, composed H5MSM axes and audit integrity. The second batch passed 111 PDB fidelity, CIF/BCIF and MDTraj HDF5 cases. The full profile review remains open. |
 | Chemical states and interaction boundaries ([#43](https://git.uibcdf.org/MolI/molsysmt/issues/43), [#42](https://git.uibcdf.org/MolI/molsysmt/issues/42)) | Check canonical ownership, state resolution, selected bonds, sparse observations with explicit coverage, and H5MSM persistence on supported axes. Verify the current [chemistry migration](chemical_states_migration.md) and [interaction contracts](interactions_api.md) against executed controls and owning consumer returns. | Passed 75 targeted tests for ownership, selected state, interaction invalidation and saved parameter sets. Reconcile the remaining compatibility decisions under the owning issues. |
 | Historical charges and scientific meaning ([#764](https://git.uibcdf.org/MolI/molsysmt/issues/764), [#62](https://git.uibcdf.org/MolI/molsysmt/issues/62)) | Identify which historical datasets are usable, recoverable from original unit-bearing assignments and atom maps, or unverified. Settle the user-visible ECI interpretation and mark what evidence supports it. | The current charge writer and identified BindingMT reference panel are verified. Additional historical material and the ECI interpretation retain their owning issues. |
@@ -571,13 +570,26 @@ reproducers are in shared qualification data under
 [Forgejo #769](https://git.uibcdf.org/MolI/molsysmt/issues/769) and the
 [interoperation contract](forms_and_conversions.md#contractual-chemical-interoperability-forms).
 
-[Forgejo #771](https://git.uibcdf.org/MolI/molsysmt/issues/771) owns a
-post-1.0 benchmark of Rust CIF and BinaryCIF readers. The pilot separates
-text parsing, compressed BinaryCIF decoding and native materialization on
-bundled 1VII and 1TCD. It uses the portable UIBCDF py-mmcif package and
-Gemmi as an independent CIF text reference. The reproduction and raw
-samples are in shared qualification data under
-`mmcif-reader-pilot-771-20261221`.
+[Forgejo #771](https://git.uibcdf.org/MolI/molsysmt/issues/771) owns the
+post-1.0 study of a Rust CIF and BinaryCIF reader and writer for MolSysMT.
+The pilot measures text parsing, compressed BinaryCIF decoding, native
+materialization and text serialization on bundled 1VII and 1TCD. It uses
+the portable UIBCDF py-mmcif package and Gemmi as an independent CIF text
+reference. For the 1TCD text document, Gemmi read in 8.17 ms and wrote in
+1.53 ms, while the measured Python read and write stages took 109.41 ms
+and 333.52 ms. The writer probe reopened both results and compared the
+values of all 68 categories. These are document-level measurements.
+[Gemmi parser and document design](https://gemmi.readthedocs.io/en/latest/cif.html#dom-and-sax).
+
+The prototype should compare reusable Rust codecs and a narrow owned codec
+behind the same MolSysMT projection. Keep a document path for category
+tables and a column-oriented path for selected structures. Compare a generic
+document writer with a writer from the native atom, group, state and
+structure domains, and distinguish their output and loss contracts.
+[Forgejo #23](https://git.uibcdf.org/MolI/molsysmt/issues/23) owns the public
+MolSys-to-CIF/BinaryCIF feature and its deterministic fixtures. The pilot
+receipts are in shared qualification data under
+`mmcif-reader-pilot-771-20261221` and `mmcif-writer-pilot-771-20261221`.
 
 ### Studio review and host handoff
 
@@ -1563,9 +1575,9 @@ also restores the streaming paths exposed by the focused cohort.
 
 TopoMT's full suite was interrupted after nine minutes and remains
 incomplete. A representative AlphaSpace2 periodic SASA failure and the
-MOLE/MoloVol collection collision reproduced on its unchanged base. Keep
-the consumer receiving open under #632 until the owners have integrated
-their call-site changes.
+MOLE/MoloVol collection collision reproduced on its unchanged base. The later TopoMT integration and
+its separate receiving evidence are recorded in the
+[21 December checkpoint](#first-closure-checkpoint-under-forgejo-49).
 
 The audit also reproduced partial publication with
 `append_structures([first, second], source, attribute_policy="strict")`:
