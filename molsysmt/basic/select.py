@@ -111,9 +111,9 @@ def select(
       MolSysMT output addresses the requested element directly. MDAnalysis
       and VMD output address atoms and can project source groups and chains
       onto their atoms. A selected parent without atoms cannot be projected.
-    - VMD input supports ``all``, ``none`` and ``index`` with lists and
-      inclusive ``to`` ranges. This subset uses the source atom positions
-      and runs without the VMD program.
+    - VMD input supports ``all``, ``none``, atom-index lists and inclusive
+      ``to`` ranges, and the portable exact-name and Boolean expressions.
+      This subset runs without the VMD program.
     - The selection is always returned as indices corresponding to the specified element level,
       unless a translation to another syntax is explicitly requested via `to_syntax`.
     - A valid ``bonded to`` operand matching no atoms yields an empty selection.
@@ -157,6 +157,8 @@ def select(
     --------
     :func:`molsysmt.basic.get`
         Retrieving attributes of selected elements.
+    :func:`molsysmt.basic.translate_selection`
+        Translating a rule independently of a molecular system.
 
 
     Examples

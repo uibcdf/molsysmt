@@ -1071,6 +1071,13 @@
       "documentation": "docs/content/user/tools/basic",
       "contract_tests": "tests/basic"
     },
+    "molsysmt.basic.translate_selection": {
+      "stability": "stable",
+      "introduced": "pre-1.0",
+      "owner": "basic",
+      "documentation": "docs/content/user/tools/basic/translate_selection.md",
+      "contract_tests": "tests/basic/test_translate_selection.py"
+    },
     "molsysmt.basic.view": {
       "stability": "stable",
       "introduced": "pre-1.0",
@@ -2190,6 +2197,13 @@
       "owner": "topology",
       "documentation": "docs/content/user/tools/topology",
       "contract_tests": "tests/topology"
+    },
+    "molsysmt.translate_selection": {
+      "stability": "stable",
+      "introduced": "pre-1.0",
+      "owner": "root",
+      "documentation": "docs/content/user/tools/basic/translate_selection.md",
+      "contract_tests": "tests/basic/test_translate_selection.py"
     },
     "molsysmt.view": {
       "stability": "stable",

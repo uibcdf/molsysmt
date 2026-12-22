@@ -103,6 +103,11 @@ positions are in `selection_translation_axis`. MDAnalysis and VMD group or
 chain export can also record the atom projection. These fields follow the
 owning operation's output policy and use the standard index-size limit.
 
+`translate_selection` has its own `selection_translation` operation profile.
+With `return_recorda=True`, the paired receipt identifies the portable
+atom-predicate profile and both dialects. It records expression translation
+as its mode. The returned rule belongs to the caller like any other result.
+
 ### Reading resident conversion decisions
 
 When native extraction discards an inventory, the operation that executes

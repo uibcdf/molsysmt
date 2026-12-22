@@ -585,8 +585,27 @@ MDTraj and MDAnalysis readback and the VMD evidence in Recorda. See the
 [shared receipt](shared_development_data.md#available-inputs) and
 [index round-trip guards](../tests/basic/select/test_portable_index_selections.py).
 
-The remaining #768 work concerns portable expression translation and its
-failure behavior when a source predicate has no equivalent.
+The expression pass adds `msm.translate_selection(selection, syntax,
+to_syntax)` for all four dialects. It translates exact atom and group names,
+zero-based atom-index literals and Boolean combinations without loading a
+system. The receiver reads the translated rule against its own inventory.
+The parser preserves source precedence, including equal `and` and `or`
+precedence in MDAnalysis. Unsupported predicates fail with an argument error.
+VMD input now evaluates the same portable name and Boolean expressions, as
+well as its established standalone index ranges.
+
+The tests execute all 16 expression directions across two atom orderings.
+Linux/Python 3.14 passed 617 checks with pytest-receptor. The exact VMD
+1.9.4a26 provider independently matched 28 translated expressions and eight
+original VMD queries. The receipt includes Recorda coverage, the source
+hashes and the replay to reproduce the provider comparison. See the
+[shared receipt](shared_development_data.md#available-inputs),
+[public tool guide](../docs/content/user/tools/basic/translate_selection.md)
+and [expression guards](../tests/basic/test_translate_selection.py).
+
+The profile deliberately excludes provider-dependent predicates and numbering,
+geometry, connectivity, wildcards, regex and range translation. Broader
+dialects or predicates remain follow-up work under #768 and #4.
 
 #### Provider interoperation checkpoint — 2026-12-21
 

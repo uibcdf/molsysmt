@@ -38,6 +38,7 @@ API Basic
    remove
    select
    set
+   translate_selection
    view
    where_is_attribute
 

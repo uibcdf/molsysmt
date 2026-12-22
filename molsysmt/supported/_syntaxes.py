@@ -17,7 +17,7 @@ syntax_capabilities = {
     "VMD": {
         "select": True,
         "to_syntax": True,
-        "scope": "Atom-index lists and ranges, all and none; atom, group and chain output",
+        "scope": "Atom-index lists and ranges, exact names and Boolean expressions; atom, group and chain output",
     },
 }
 

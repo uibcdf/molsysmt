@@ -28,6 +28,7 @@
 | [Remove](remove.ipynb) | Removing elements or structures from a molecular system |
 | [Select](select.ipynb) | Selecting elements of a molecular system |
 | [Set](set.ipynb) | Setting attribute values to a molecular system |
+| [Translate selection](translate_selection.md) | Translating a selection rule between syntaxes |
 | [View](view.ipynb) | Showing a molecular system |
 | [Where is attribute](where_is_attribute.ipynb) | Getting the item where a specific attribute is found |
 
@@ -63,6 +64,7 @@
    remove.ipynb
    select.ipynb
    set.ipynb
+   translate_selection.md
    view.ipynb
    where_is_attribute.ipynb
    permute_atoms.md

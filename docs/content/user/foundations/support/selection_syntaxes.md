@@ -12,7 +12,7 @@ MolSysMT provides a native declarative selection engine and selected interoperab
 | **`MolSysMT`** (native) | Yes | Yes | Any supported molecular-system form. Output uses the requested element axis. |
 | **`MDTraj`** | Yes | Yes | Inputs convertible to `mdtraj.Topology`. Output uses atom, residue or chain positions. |
 | **`MDAnalysis`** | Yes | Yes | Inputs convertible to `MDAnalysis.Universe`. Output uses atom positions. |
-| **`VMD`** | Yes | Yes | Atom-index lists and ranges, `all` and `none`. Output uses atom positions. |
+| **`VMD`** | Yes | Yes | Atom-index lists and ranges, exact names and Boolean expressions. Output uses atom positions. |
 
 Input query interpretation is selected via `syntax=...`; output translation is requested via `to_syntax=...`. A syntax supported in one direction is not implicitly supported in the other. Users can inspect the active runtime matrix via `msm.supported.syntaxes()`.
 
@@ -37,10 +37,27 @@ an error. `to_syntax="MDTraj"` uses positions on the receiving topology's
 atom, residue or chain axis. For parent selections, this requires matching
 parent axes as well as atom order.
 
-The VMD subset runs without VMD installed. `index 1 4 to 6` selects atom
+The VMD subset runs without VMD installed. The standalone range query
+`index 1 4 to 6` selects atom
 positions 1, 4, 5 and 6 when they exist. `all` and `none` select the full and
-empty atom sets. Other VMD predicates, such as `name` and `within`, raise an
-argument error. See the [VMD keyword reference](https://www.ks.uiuc.edu/Research/vmd/current/ug/node90.html).
+empty atom sets. Expressions can also use exact `name` and `resname`
+predicates and Boolean operations. Unsupported VMD predicates such as `within`
+raise an argument error. See the [VMD keyword reference](https://www.ks.uiuc.edu/Research/vmd/current/ug/node90.html).
+
+## Translating a rule between syntaxes
+
+Use {func}`molsysmt.basic.translate_selection` to translate the expression
+itself. The source and destination can each be MolSysMT, MDTraj, MDAnalysis or
+VMD. `atom_name`/`name`, `group_name`/`resname` and `atom_index`/`index` are
+supported as literal equalities or membership lists. Use uppercase ASCII labels
+containing at least one letter. For MDTraj inputs, quote labels that begin with
+a digit or contain underscores. `and`, `or`, `not` and parentheses retain the
+source grouping, including MDAnalysis's left-to-right Boolean precedence.
+
+Literal positions keep their positional meaning. Predicates with wildcards,
+regular expressions, ranges, geometry, chemistry-specific shortcuts and
+provider-specific numbering produce an explicit error in expression translation.
+See {ref}`Tutorial_Translate_Selection` for reusable examples.
 
 ## Empty connectivity selections
 

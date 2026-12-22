@@ -148,8 +148,8 @@ def test_vmd_index_subset_matches_the_provider_membership(topology, query, expec
         "index 2 to",
         "index -1",
         "index 2147483648",
-        "name CA",
-        "index 1 or all",
+        "name C*",
+        "within 5 of index 0",
     ],
 )
 def test_vmd_unsupported_or_invalid_expressions_raise(topology, query):

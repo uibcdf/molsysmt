@@ -1,18 +1,17 @@
-"""Reading the VMD index subset without a runtime VMD dependency."""
+"""Reading the portable VMD selection subset."""
 
 from molsysmt._private.smonitor import ArgumentError
 from molsysmt._recorda import record_execution, record_selection
 
 from ._indices import atom_indices_for_export
-
-_MAX_VMD_INDEX = 2**31 - 1
+from ._portable import MAX_PORTABLE_INDEX, parse_expression, render_expression
 
 
 def _position(text):
     if not text.isascii() or not text.isdecimal():
         raise ValueError("VMD indices must be non-negative decimal integers.")
     index = int(text)
-    if index > _MAX_VMD_INDEX:
+    if index > MAX_PORTABLE_INDEX:
         raise ValueError("A VMD index must fit in a signed 32-bit integer.")
     return index
 
@@ -21,11 +20,16 @@ def select(molecular_system, selection="all", structure_indices="all"):
     from molsysmt.basic import get
 
     fields = selection.split()
+    method = "atom_indices"
     if fields == ["none"]:
         atom_indices = []
     elif fields == ["all"]:
         atom_indices = list(range(get(molecular_system, n_atoms=True)))
-    elif len(fields) > 1 and fields[0] == "index":
+    elif (
+        len(fields) > 1
+        and fields[0] == "index"
+        and all(field == "to" or field.isdecimal() for field in fields[1:])
+    ):
         tokens = iter(fields[1:])
         token = next(tokens, None)
         spans = []
@@ -46,13 +50,17 @@ def select(molecular_system, selection="all", structure_indices="all"):
                 atom_indices.extend(range(start, stop))
                 next_unused = stop
     else:
-        raise ValueError(
-            "VMD input supports only 'all', 'none' and 'index' lists or ranges."
-        )
+        from .molsysmt import select as select_native
 
-    record_execution(
-        "vmd_selection", engine="MolSysMT", dialect="VMD", method="atom_indices"
-    )
+        expression = parse_expression(selection, "VMD")
+        atom_indices = select_native(
+            molecular_system,
+            render_expression(expression, "MolSysMT"),
+            structure_indices,
+        )
+        method = "portable_expression"
+
+    record_execution("vmd_selection", engine="MolSysMT", dialect="VMD", method=method)
     record_selection("vmd_selection_axes", atom_indices=atom_indices)
     return atom_indices
 
@@ -61,7 +69,7 @@ def indices_to_selection(molecular_system, indices, element="atom"):
     atoms = atom_indices_for_export(molecular_system, indices, element, "VMD")
     if len(atoms) == 0:
         return "none"
-    if max(atoms) > _MAX_VMD_INDEX:
+    if max(atoms) > MAX_PORTABLE_INDEX:
         raise ArgumentError(
             argument="selection",
             caller="molsysmt.select",

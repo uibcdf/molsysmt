@@ -66,6 +66,7 @@ _LAZY_ATTRIBUTES = {
     "get_label": (".basic", "get_label"),
     "get_form": (".basic", "get_form"),
     "select": (".basic", "select"),
+    "translate_selection": (".basic", "translate_selection"),
     "convert": (".basic", "convert"),
     "get_conversion_report": (".basic", "get_conversion_report"),
     "ConversionIssue": (".basic", "ConversionIssue"),
