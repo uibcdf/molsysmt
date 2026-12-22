@@ -304,6 +304,19 @@ reopen the operation and compare the selected conformer count.
 
 ### Reading PDB and MOL2 projections
 
+For a native PDB read, check `pdb_connectivity_read` on the conversion
+leg. The requested and actual engines, method, status and declared and
+inferred counts describe the canonical sites before output selection.
+On fallback after an optional engine error, the record identifies the
+error type. Detailed declaration diagnostics and original bond indices
+remain in chemical-state preparation history.
+
+For an aligned ensemble from CIF or BinaryCIF, `cif_model_chemistry`
+identifies the structure-to-state association in numeric model order
+before output selection. The leg's adapter indices describe the
+requested structure order and repetitions. `cif_connectivity` describes
+the declared and inferred edges on retained source sites.
+
 For MDAnalysis, compare `mdanalysis_inventory.source_atom_indices` with
 `pdb_projection.source_structure_indices`. Writers targeting MOL2 record the retained
 `parmed_inventory` and `mol2_projection` with the selected pose, numbering,

@@ -5,10 +5,109 @@ import pytest
 
 import molsysmt as msm
 from molsysmt._private.conversion_report import build_conversion_report
+from molsysmt._private.smonitor import FormatError
 from molsysmt.form.mmcif_PdbxContainers_DataContainer._bond_state import (
     BondAccumulator,
     metadata_from_chem_comp_bond,
 )
+
+from .test_declared_covalent_links import source_with_link
+from .test_primary_occupancy import _as_file, _container
+
+
+@pytest.mark.parametrize("form", ["container", "cif", "cif.gz", "bcif", "bcif.gz"])
+def test_deposited_formal_charge_follows_reference_and_selected_states(form, tmp_path):
+    source = _container([[0, 1], [0.5, 1], [1, 0]])
+    sites = source.getObj("atom_site")
+    for index, charge in enumerate(("0", ".", "+1", "?", "0", "?")):
+        sites.setValue(charge, "pdbx_formal_charge", index)
+    item = source if form == "container" else _as_file(source, tmp_path, form)
+
+    assert msm.get(item, element="atom", selection=[1, 0, 1], formal_charge=True) == [
+        None,
+        0,
+        None,
+    ]
+    observed = msm.get(
+        item,
+        element="atom",
+        selection=[1, 0, 1],
+        structure_indices=[2, 0, 2],
+        atom_id=True,
+        formal_charge=True,
+        occupancy=True,
+        output_type="dictionary",
+    )
+    assert observed["atom_id"] == ["2", "1", "2"]
+    assert observed["formal_charge"] == [None, 0, None]
+    assert observed["occupancy"].tolist() == [[0, 1, 0], [1, 0, 1], [0, 1, 0]]
+
+    orders = [1, 0, 2, 1]
+    native = msm.convert(item, structure_indices=orders, get_missing_bonds=False)
+    destination = msm.convert(native, to_form=tmp_path / "chemistry.h5msm")
+    for system in (native, destination, msm.convert(destination)):
+        assert list(msm.get(system, structure_id=True)) == ["2", "1", "3", "2"]
+        assert msm.get(system, structure_chemical_state_index=True) == [1, 0, 0, 1]
+        assert msm.get(system, n_chemical_states=True) == 2
+        assert msm.get(system, element="atom", formal_charge=True) == [0, None]
+        assert msm.get(
+            system,
+            element="atom",
+            chemical_state="structure",
+            structure_indices=[3, 0],
+            formal_charge=True,
+        ) == [1, None]
+        assert msm.get(
+            system,
+            element="atom",
+            chemical_state="structure",
+            structure_indices=[2, 1],
+            formal_charge=True,
+        ) == [0, None]
+        assert msm.get(system, n_bonds=True) == 0
+
+
+def test_recorda_keeps_the_source_model_state_map_and_declared_connectivity(
+    tmp_path, monkeypatch
+):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    source = source_with_link(models=2)
+    sites = source.getObj("atom_site")
+    sites.setValue("0", "pdbx_formal_charge", 0)
+    sites.setValue("-1", "pdbx_formal_charge", 2)
+    path = _as_file(source, tmp_path, "bcif.gz")
+    result, view = msm.convert(
+        path,
+        get_missing_bonds=False,
+        structure_indices=[1, 0, 1],
+        return_recorda=True,
+    )
+    assert msm.get(result, structure_chemical_state_index=True) == [1, 0, 1]
+    reopened = recorda.inspect_operation(view.journal_path, view.operation_id)
+    (leg,) = reopened.operations[0]["outputs"]["conversion_path"]
+    assert leg["adapter_indices"]["structure_indices"] == [1, 0, 1]
+    assert leg["cif_model_chemistry"] == {
+        "scope": "numeric_model_order_before_output_selection",
+        "n_models": 2,
+        "n_chemical_states": 2,
+        "structure_chemical_state_indices": [0, 1],
+    }
+    assert leg["cif_connectivity"]["inference_enabled"] is False
+    assert leg["cif_connectivity"]["declared_bond_count"] == 2
+    assert leg["cif_connectivity"]["inferred_bond_count"] == 0
+    for state in (0, 1):
+        assert msm.get(
+            result, element="bond", chemical_state=state, bond_evidence=True
+        ) == ["explicit"]
+
+
+@pytest.mark.parametrize("value", [0.5, "bad", "32768"])
+def test_invalid_deposited_formal_charge_names_the_source_atom(value):
+    source = _container([[1, 1]])
+    source.getObj("atom_site").setValue(value, "pdbx_formal_charge", 1)
+    with pytest.raises(FormatError, match=r"pdbx_formal_charge.*_atom_site.id '2'"):
+        msm.convert(source, get_missing_bonds=False)
 
 
 def test_chem_comp_bond_order_and_aromaticity_are_independent():

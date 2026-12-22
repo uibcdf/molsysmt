@@ -1180,6 +1180,14 @@ def convert(
       Multiple chemical states acquire unknown trajectory associations. Named
       analyses on that reference require an explicit structure mapping and
       otherwise reject; matching selected counts do not establish correspondence.
+    - Reading mmCIF or BinaryCIF into MolSys retains explicit formal zero
+      separately from missing charge. Aligned models share their atom
+      inventory. Distinct deposited chemical assignments or bond tables
+      become separate states associated with their structures. Query the
+      native result with ``chemical_state="structure"`` and a homogeneous
+      structure selection. Native PDB writers use the reference chemical
+      state and leave zero formal charges blank. Use H5MSM to retain both
+      distinctions on export.
     - For declared mechanical arguments, explicit conversion keywords take
       precedence over supported stored source settings, then library defaults.
       Explicit None remains an override, for example to disable a stored

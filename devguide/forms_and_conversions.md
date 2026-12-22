@@ -372,7 +372,9 @@ Guard: `tests/form/mmcif_PdbxContainers_DataContainer/test_atom_site_identifiers
 ### CIF connectivity
 
 CIF and BinaryCIF adapters preserve mapped `chem_comp_bond` and supported
-`struct_conn` declarations. Native conversion with `get_missing_bonds=True`
+`struct_conn` declarations. Every deposited variant endpoint maps to its
+canonical alternate site in the reduced graph. This graph does not
+represent alternate-specific chemistry. Native conversion with `get_missing_bonds=True`
 also runs optional bond inference. For phosphothreonine (TPO), the adapter
 delegates intra-group heavy-atom evidence to
 `build.get_covalent_bond_candidates` after alternate-site reduction. It adds
@@ -401,6 +403,12 @@ order, independently of source row encounter order. Coordinates and labels
 receive the same nonconsecutive/repeated structure-index selections. CIF,
 BinaryCIF and their gzip routes share this interpretation; native extraction
 and H5MSM retain the selected labels without replacing them by indices.
+An aligned ensemble retains distinct chemical assignments and bond tables
+as native states. The first model on the numeric axis supplies the reference
+state. Repeated structures preserve their own state indices, even when the
+first requested structure belongs to a different state. Reference formal charge
+is available to file and container getters. Explicit zero stays zero and an
+unassigned charge stays missing. Query a non-reference state after conversion.
 
 A wholly absent/unknown model column supplies no IDs. Its atom rows describe one
 unlabeled structure; model boundaries are not guessed from repeated atom names.

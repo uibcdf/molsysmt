@@ -296,12 +296,16 @@ def _build_topology_from_content(
     item, get_missing_bonds=True, bond_inference_engine=None, *, from_naming_scheme=None
 ):
     """Project stable inventory from the declared PDB domain reader."""
-    return _build_domains_from_content(
+    from molsysmt._private.pdb_connectivity import record_read
+
+    output = _build_domains_from_content(
         item,
         get_missing_bonds,
         bond_inference_engine,
         from_naming_scheme=from_naming_scheme,
-    ).topology
+    )
+    record_read(output.chemical_states)
+    return output.topology
 
 
 def _build_bioassemblies(content, chain_rows):
@@ -512,7 +516,7 @@ def _apply_compnd_names(item, molsys):
 def _build_molsys_from_pdb_handler(
     item, get_missing_bonds=True, bond_inference_engine=None, *, from_naming_scheme=None
 ):
-    from molsysmt._private.pdb_connectivity import validate_policy
+    from molsysmt._private.pdb_connectivity import record_read, validate_policy
 
     validate_policy(get_missing_bonds, bond_inference_engine)
     native_inference = get_missing_bonds and bond_inference_engine == "MolSysMT"
@@ -528,6 +532,7 @@ def _build_molsys_from_pdb_handler(
         from molsysmt.build import infer_covalent_bonds
 
         output = infer_covalent_bonds(output, structure_indices=0)
+    record_read(output.chemical_states)
     _apply_compnd_names(item, output)
     return output
 

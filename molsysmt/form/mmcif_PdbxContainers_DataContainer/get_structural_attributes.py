@@ -221,17 +221,23 @@ def get_formal_charge_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_MolecularMechanics import (
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+    from molsysmt.form.molsysmt_MolSys import (
         get_formal_charge_from_atom as aux_get,
     )
-    from molsysmt.form.molsysmt_MolecularMechanics.to_molsysmt_MolecularMechanics import (
-        to_molsysmt_MolecularMechanics,
+
+    from .to_molsysmt_MolSys import to_molsysmt_MolSys
+
+    tmp_item = to_molsysmt_MolSys(
+        item, structure_indices=[], get_missing_bonds=False, skip_digestion=True
     )
+    if isinstance(tmp_item, list):
+        raise StructuralInconsistencyError(
+            reason="CIF formal charge requires one aligned atom inventory. Convert its models separately.",
+            caller=__name__ + ".get_formal_charge_from_atom",
+        )
 
-    tmp_item = to_molsysmt_MolecularMechanics(item, skip_digestion=True)
-    output = aux_get(tmp_item, indices=indices, skip_digestion=True)
-
-    return output
+    return aux_get(tmp_item, indices=indices, skip_digestion=True)
 
 
 @arg_digest(form=form)

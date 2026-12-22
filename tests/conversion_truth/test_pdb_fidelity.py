@@ -706,7 +706,35 @@ def test_pdb_formal_charge_capacity_is_reported_and_rejected(rich_molsys):
         selection=[1, 2],
         return_report=True,
     )
-    assert "formal_charge" not in {issue.attribute for issue in report.issues}
+    assert {
+        issue.kind for issue in report.issues if issue.attribute == "formal_charge"
+    } == {"canonicalization"}
+
+
+def test_pdb_export_reports_that_known_zero_reopens_as_missing(rich_molsys, tmp_path):
+    source = _with_pdb_scalar_fields(rich_molsys)
+    msm.set(source, element="atom", formal_charge=[0, None, -1, None])
+    path = tmp_path / "formal_charge.pdb"
+    text, report = msm.convert(
+        source,
+        to_form="string:pdb_text",
+        return_report=True,
+    )
+    assert {
+        issue.kind for issue in report.issues if issue.attribute == "formal_charge"
+    } == {"canonicalization"}
+    record_rows = [line for line in text.splitlines() if line.startswith("ATOM")]
+    assert [line[78:80] for line in record_rows[:4]] == ["  ", "  ", "1-", "  "]
+    restored = msm.convert(text, get_missing_bonds=False)
+    assert msm.get(restored, element="atom", formal_charge=True) == [
+        None,
+        None,
+        -1,
+        None,
+    ]
+    with pytest.raises(msm.NotCompatibleConversionError, match="formal_charge"):
+        msm.convert(source, to_form=path, strict=True)
+    assert not path.exists()
 
 
 def test_pdb_report_exposes_malformed_charge_conect_and_bioassembly_records():

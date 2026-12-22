@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 import molsysmt as msm
 
@@ -52,30 +53,37 @@ def test_pdb_queries_follow_deposited_rows():
     _check(path, labels, xyz)
 
 
-def test_cif_queries_follow_deposited_rows(hp35_cif_file):
+@pytest.mark.parametrize(
+    "fixture", ["hp35_cif_file", "hp35_bcif_file", "hp35_bcif_gz_file"]
+)
+def test_cif_queries_follow_deposited_rows(fixture, request):
     from mmcif.io import IoAdapter
+    from mmcif.io.BinaryCifReader import BinaryCifReader
 
-    (entry,) = IoAdapter().readFile(hp35_cif_file)
+    path = request.getfixturevalue(fixture)
+    (entry,) = (
+        BinaryCifReader().deserialize(str(path))
+        if ".bcif" in Path(path).suffixes
+        else IoAdapter().readFile(path)
+    )
     sites = entry.getObj("atom_site")
 
     def column(key):
-        return [sites.getValue(key, i) for i in range(8)]
+        return [str(sites.getValue(key, i)) for i in range(8)]
 
     labels = {
         "atom_id": column("id"),
         "atom_name": column("auth_atom_id"),
         "group_id": column("auth_seq_id"),
-        "chain_id": column("auth_asym_id"),
+        "chain_id": column("label_asym_id"),
     }
     xyz = np.asarray([column("Cartn_" + axis) for axis in "xyz"], dtype=float).T
-    _check(hp35_cif_file, labels, xyz)
+    _check(path, labels, xyz)
 
 
 def test_model_local_alternates_and_occupancy_follow_format_policy(
     tmp_path, monkeypatch
 ):
-    import pytest
-
     recorda = pytest.importorskip("recorda")
     monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
     from tests.conversion_truth.test_pdb_fidelity import _pdb_atom_line

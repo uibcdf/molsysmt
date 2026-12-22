@@ -823,6 +823,15 @@ def _audit_native_pdb_write(
                     scope="chemical_state",
                 )
             )
+        if formal_charge is not None and formal_charge.eq(0).any():
+            issues.append(
+                ConversionIssue(
+                    attribute="formal_charge",
+                    reason="The PDB writer encodes an explicit formal charge of zero as blank.",
+                    kind="canonicalization",
+                    scope="chemical_state",
+                )
+            )
 
         bonds = payload.chemical_states._resolve_chemical_state().bonds
         if "bond_type" in bonds and bonds["bond_type"].notna().any():

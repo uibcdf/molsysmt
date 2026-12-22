@@ -33,6 +33,14 @@ exact heavy-atom template on the observed atoms. Deposited edges keep their
 evidence and known orders. See
 {ref}`Tutorial_Form_mmcif_PdbxContainers_DataContainer` for the reader contract.
 
+An aligned CIF or BinaryCIF ensemble can carry distinct deposited chemistry
+across its models. A formal charge of zero is a recorded assignment. An
+absent charge is unknown. The default query uses the first numeric model's
+reference chemistry. Convert the file to MolSys, then use
+`msm.get(molsys, element="atom", formal_charge=True, chemical_state="structure",
+structure_indices=[i])` to read the chemistry assigned to structure position
+`i`. H5MSM retains those associations when you save the ensemble.
+
 PDB reading also retains a typed, per-declaration audit in the chemical-state
 preparation history. A missing/ambiguous endpoint, unrepresented symmetry image
 or contradictory sulfur partnership is different from an ordinary redundant

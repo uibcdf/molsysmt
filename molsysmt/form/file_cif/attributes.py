@@ -85,7 +85,7 @@ attributes["n_bioassemblies"] = True
 ###
 
 
-# attributes['formal_charge'] = True
+attributes["formal_charge"] = True
 # attributes['partial_charge'] = True
 
 del _all_attributes

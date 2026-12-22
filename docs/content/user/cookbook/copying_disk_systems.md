@@ -313,6 +313,10 @@ records whether inference ran and how many declared and inferred bonds were
 present before output selection. When the reader uses the TPO template, the
 entry also records its reference, the source IDs of added pairs, and any
 discrepancies. The counts cover the source even when the lists are shortened.
+For aligned models, `cif_model_chemistry` gives the state indices in original
+numeric model order. For a native PDB read, `pdb_connectivity_read` gives the
+effective inference engine and the declared and inferred counts before
+selection. Inspect the native preparation history for individual PDB records.
 Extraction records the resolved indices in the source space. The adapter
 defines the order of the returned inventory. Alignment records the executed
 engine and, in scientific report mode, the source indices for each column.

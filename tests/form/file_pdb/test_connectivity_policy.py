@@ -361,6 +361,51 @@ def test_disabled_inference_cannot_silently_ignore_an_explicit_engine(declared_1
         )
 
 
+@pytest.mark.parametrize(
+    "options, requested, actual, status",
+    (
+        ({"get_missing_bonds": False}, None, None, "disabled"),
+        ({"bond_inference_engine": "OpenMM"}, "OpenMM", "OpenMM", "inferred"),
+        ({"bond_inference_engine": "MolSysMT"}, "MolSysMT", "MolSysMT", "added"),
+    ),
+)
+def test_recorda_reports_effective_reader_connectivity_before_selection(
+    declared_181l, options, requested, actual, status, tmp_path, monkeypatch
+):
+    if actual == "OpenMM":
+        pytest.importorskip("openmm")
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    path, _, serials, expected_pairs, _ = declared_181l
+    output, view = msm.convert(
+        path, selection=[6, 0, 1], return_recorda=True, **options
+    )
+    assert msm.get(output, element="atom", atom_id=True) == [
+        serials[index] for index in (0, 1, 6)
+    ]
+    reopened = recorda.inspect_operation(view.journal_path, view.operation_id)
+    legs = reopened.operations[0]["outputs"]["conversion_path"]
+    (facts,) = [
+        leg["pdb_connectivity_read"] for leg in legs if "pdb_connectivity_read" in leg
+    ]
+    history = output.chemical_states.get_preparation_history()
+    assert facts["atom_axis"] == "canonical_source_sites_before_output_selection"
+    assert facts["n_atoms"] == len(serials)
+    assert facts["declared_bond_count"] == len(expected_pairs)
+    assert facts["inferred_bond_count"] == history[-1]["output"]["n_bonds"] - len(
+        expected_pairs
+    )
+    assert (
+        facts["inferred_bond_count"] > 0
+        if actual
+        else facts["inferred_bond_count"] == 0
+    )
+    assert facts["requested_engine"] == requested
+    assert facts["actual_engine"] == actual
+    assert facts["status"] == status
+    assert facts["method"] == history[-1]["report"]["method"]
+
+
 def test_native_selected_atoms_keep_historical_indices_and_remap_current_bonds(
     declared_181l,
 ):

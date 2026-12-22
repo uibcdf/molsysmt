@@ -107,3 +107,33 @@ def record(
         except PackageNotFoundError:
             report["software"]["openmm"] = None
     append_report(state, report, 0)
+
+
+def record_read(chemical_states):
+    """Summarize the fresh reader's preparation records on its conversion leg."""
+    from molsysmt._recorda import captures_outputs, record_conversion_result
+
+    if not captures_outputs():
+        return
+    state = chemical_states._resolve_chemical_state()
+    declaration, *inference = state._preparation_history
+    source = declaration["report"]
+    native = inference[0]["report"] if inference else None
+    inferred_bonds = (
+        len(source["inferred_bond_indices"])
+        if native is None
+        else native["n_added_bonds"]
+    )
+    record_conversion_result(
+        "pdb_connectivity_read",
+        atom_axis="canonical_source_sites_before_output_selection",
+        n_atoms=len(state.atom_attributes),
+        declared_bond_count=len(state.bonds) - inferred_bonds,
+        inferred_bond_count=inferred_bonds,
+        requested_engine=source["requested_engine"] if native is None else "MolSysMT",
+        actual_engine=source["actual_engine"] if native is None else native["engine"],
+        status=source["status"] if native is None else native["status"],
+        method=source["method"] if native is None else native["method"],
+        software=source["software"] if native is None else native["software"],
+        error_type=None if source["error"] is None else source["error"]["type"],
+    )

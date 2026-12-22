@@ -60,6 +60,31 @@ def test_numeric_native_group_ids_do_not_lose_declared_covalent_links():
     assert bonds.evidence.tolist() == ["explicit"]
 
 
+@pytest.mark.parametrize("form", ["container", "cif", "bcif"])
+def test_declaration_on_a_nonprimary_middle_variant_keeps_the_canonical_edge(
+    form, tmp_path
+):
+    source = source_with_link()
+    atoms = source.getObj("atom_site")
+    carbon = atoms.getRowList()[0]
+    for index, label, occupancy in ((0, "A", "0.1"), (1, "B", "0.2"), (2, "C", "0.7")):
+        if index:
+            atoms.append(list(carbon))
+        row = 0 if index == 0 else index + 1
+        atoms.setValue(str(index + 1) + "01", "id", row)
+        atoms.setValue(label, "label_alt_id", row)
+        atoms.setValue(occupancy, "occupancy", row)
+    connections = source.getObj("struct_conn")
+    connections.appendAttribute("pdbx_ptnr1_label_alt_id")
+    connections.setValue("B", "pdbx_ptnr1_label_alt_id", 0)
+    item = source if form == "container" else _as_file(source, tmp_path, form)
+    result = msm.convert(item, get_missing_bonds=False)
+    labels = msm.get(result, element="atom", atom_id=True)
+    assert set(labels) == {"301", "2"}
+    assert msm.get(result, element="bond", bonded_atom_pairs=True) == [[0, 1]]
+    assert msm.get(result, element="bond", bond_evidence=True) == ["explicit"]
+
+
 @pytest.mark.parametrize("form", ["container", "cif", "cif.gz", "bcif", "bcif.gz"])
 @pytest.mark.parametrize("models", [1, 2])
 @pytest.mark.parametrize("variant", ["numeric", "label-not-author", "insertion"])

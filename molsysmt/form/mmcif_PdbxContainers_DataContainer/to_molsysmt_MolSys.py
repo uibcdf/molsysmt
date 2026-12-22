@@ -86,6 +86,11 @@ def to_molsysmt_MolSys(
     one unlabeled structure. Partly missing, invalid or conflicting model
     labels raise FormatError. Incompatible model inventories retain the existing
     warning and separate-system result, each with its own deposited label.
+    For an aligned ensemble, different chemical assignments and bond
+    tables become distinct states on the shared atom axis. The first
+    model on the numeric axis supplies the reference chemistry. Known
+    formal charges in elementary-charge units include zero. Missing
+    charge cells remain unassigned.
 
     Entity and chain indices follow their first occurrence among represented
     atom sites. Revisiting an earlier label does not affect allocation of the
@@ -183,6 +188,7 @@ def to_molsysmt_MolSys(
     observations = read_observations(item.getObj("atom_site").data, index_att)
     atom_id, coordinates, occupancy, alternate_location, b_factor = observations
     b_column = index_att.get("B_iso_or_equiv")
+    charge_column = index_att.get("pdbx_formal_charge")
 
     group_index_to_atom_indices = {}
 
@@ -214,10 +220,20 @@ def to_molsysmt_MolSys(
         atom_name[atom_index] = atom_site_name(
             atom_record, index_att, "atom_id", source_atom_id
         )
-        if "pdbx_formal_charge" in index_att:
-            charge = atom_record[index_att["pdbx_formal_charge"]]
-            if str(charge).strip() not in {"", ".", "?"}:
-                formal_charge[atom_index] = int(charge)
+        if charge_column is not None:
+            charge = atom_record[charge_column]
+            if charge is not None and str(charge).strip() not in {"", ".", "?"}:
+                try:
+                    value = int(str(charge))
+                    if not -32768 <= value <= 32767:
+                        raise ValueError("Charge is outside the native integer range.")
+                except ValueError as error:
+                    raise FormatError(
+                        f"Invalid _atom_site.pdbx_formal_charge {charge!r} for "
+                        f"_atom_site.id {source_atom_id!r}.",
+                        caller=_CALLER,
+                    ) from error
+                formal_charge[atom_index] = value
 
         aux_group_id, inserted = author_group_id(atom_record, index_att)
         with_insertions |= inserted
@@ -766,17 +782,24 @@ def to_molsysmt_MolSys(
         primary_sites = choose_primary_sites(
             alt_atom_indices,
             zip(
-                alt_model_numbers, alt_atom_names, alt_group_ids, alt_chain_ids, strict=True
+                alt_model_numbers,
+                alt_atom_names,
+                alt_group_ids,
+                alt_chain_ids,
+                strict=True,
             ),
             occupancy,
             alternate_location,
         )
         to_be_fixed_in_bonds = {
-            max(rows): primary for primary, rows in primary_sites.items()
+            row: primary
+            for primary, rows in primary_sites.items()
+            for row in rows
+            if row != primary
         }
 
-        atom_indices_to_be_kept, atoms_to_be_removed_with_alt_loc = retained_site_indices(
-            n_atoms, primary_sites
+        atom_indices_to_be_kept, atoms_to_be_removed_with_alt_loc = (
+            retained_site_indices(n_atoms, primary_sites)
         )
         dict_old_to_new_atom_indices = {
             jj: ii for ii, jj in enumerate(atom_indices_to_be_kept)
@@ -1035,12 +1058,7 @@ def to_molsysmt_MolSys(
             )
 
         if all(comparison):
-            for ii in range(1, n_models):
-                item_per_model[0].structures.append_structures(
-                    item_per_model[ii].structures
-                )
-
-            tmp_item = item_per_model[0]
+            tmp_item = _combine_model_structures(item_per_model)
 
         else:
             warn(
@@ -1088,3 +1106,44 @@ def to_molsysmt_MolSys(
     )
 
     return tmp_item
+
+
+def _combine_model_structures(models):
+    """Append structures whose stable atom inventories were already aligned."""
+    from molsysmt._recorda import (
+        _recorded_indices,
+        captures_outputs,
+        record_conversion_result,
+    )
+    from molsysmt.native._table_columns import equivalent
+
+    first, *remaining = models
+    chemistry = first.chemical_states
+    state_indices = [0]
+    for model in remaining:
+        incoming = model.chemical_states._resolve_chemical_state()
+        for state_index, state in enumerate(chemistry._states):
+            # Component labels are generated before model extraction. State
+            # identity follows assignments, graph and graph coverage.
+            if (
+                state.connectivity_completeness == incoming.connectivity_completeness
+                and equivalent(state.atom_attributes, incoming.atom_attributes)
+                and equivalent(state.bonds, incoming.bonds)
+            ):
+                break
+        else:
+            state_index = chemistry._append_state(incoming)
+        state_indices.append(state_index)
+        first.structures.append_structures(model.structures)
+
+    if chemistry.n_chemical_states > 1:
+        first._set_structure_chemical_state_indices(state_indices)
+    if captures_outputs():
+        record_conversion_result(
+            "cif_model_chemistry",
+            scope="numeric_model_order_before_output_selection",
+            n_models=len(models),
+            n_chemical_states=chemistry.n_chemical_states,
+            structure_chemical_state_indices=_recorded_indices(state_indices),
+        )
+    return first
