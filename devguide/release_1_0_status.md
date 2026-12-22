@@ -3,7 +3,8 @@
 ## Resume from here
 
 For current development use the [20 December checkpoint](development_plan_0_24_0.md#resume-on-20-december-2026).
-This ledger retains the deferred 1.0 decisions. The isolated mechanics
+The [21 December readiness assessment](#readiness-assessment-after-the-0250-source-tag--2026-12-21)
+summarizes the remaining 1.0 decisions. The isolated mechanics
 replay covers a specific development revision and has no release authority.
 
 The post-handoff [mechanics integrity review](development_plan_0_24_0.md#mechanics-integrity-and-next-checks)
@@ -425,6 +426,84 @@ maintainer decision in #334 and a corresponding consumer return in
 [MolSysViewer #315](https://github.com/uibcdf/molsysviewer/issues/315).
 Use the [frozen scope](release_1_0_scope.md) for issue admission and the dated
 sections below for earlier evidence.
+
+### Readiness assessment after the 0.25.0 source tag — 2026-12-21
+
+MolSysMT 0.25.0 at `a1643f633` passed its approved Linux/Python 3.14
+source qualification with 38,488 tests passed, 80 skips, 121 registered
+scientific checks passed and a warning-clean Sphinx build. The historical
+GitHub stabilization reference is [GitHub #334](https://github.com/uibcdf/molsysmt/issues/334).
+Use [Forgejo #49](https://git.uibcdf.org/MolI/molsysmt/issues/49) for the
+internal queue. The coordinated 1.0 preparation remains deferred under
+the [accepted scope](release_1_0_scope.md). The following is a readiness
+assessment at the development checkpoint.
+
+1. **Close or explicitly disposition risks in the supported API.** Finish
+   consumer adoption of the already implemented uniform mutation default
+   ([#632](https://git.uibcdf.org/MolI/molsysmt/issues/632)). BindingMT
+   [integrated its changes](https://git.uibcdf.org/MolI/bindingmt/pulls/98)
+   and [MolSysViewer integrated its regression change](https://git.uibcdf.org/MolI/molsysviewer/pulls/368).
+   TopoMT
+   [#153](https://git.uibcdf.org/MolI/topomt/issues/153) and ElastNetMT
+   [PR #11](https://git.uibcdf.org/MolI/elastnetmt/pulls/11) still own
+   receiving. Reconcile the bounded ChemicalStates and interaction-domain
+   contracts under [#43](https://git.uibcdf.org/MolI/molsysmt/issues/43)
+   and [#42](https://git.uibcdf.org/MolI/molsysmt/issues/42). Select
+   mandatory conversion and getter profiles using
+   [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29), the
+   [form contract](forms_and_conversions.md) and actual consumers.
+   For those profiles verify atom/structure correspondence, missing-field
+   behavior, units, state associations and declared loss. Execute smoke
+   cases for availability and separate scientific comparisons for fidelity.
+   Qualify stable H5MSM readback and legacy migration with those selections.
+2. **Resolve scientific claims that outlive the current source.**
+   The current writer has the unit fix. The audit in
+   [#764](https://git.uibcdf.org/MolI/molsysmt/issues/764) verifies the
+   identified 24-carrier BindingMT panel.
+   For datasets outside the audited scope, retain the original unit-bearing
+   assignments and atom maps and document what can be recovered. Compare
+   individual charges because a neutral total can hide conversion errors. Decide the stable user-facing meaning of the
+   Collantes ECI branch under [#62](https://git.uibcdf.org/MolI/molsysmt/issues/62).
+   The existing record establishes uncertainty about a physical
+   charge interpretation. Keep other scientific claims tied to the tested
+   profile and the stability registry.
+3. **Prepare and receive the exact coordinated pair when authorized.**
+   Agree clean MolSysMT and MolSysViewer producer revisions, dependency
+   floors, build numbers and artifact digests. Run the maintained
+   [release gate](release_gate.md) for those revisions. This includes eight
+   Linux/macOS source cells for Python 3.11–3.14, native wheel and public
+   runtime checks, and 16 installed Conda pair cells under the current
+   Python support policy. The four native Conda platforms include
+   `win-64`; Windows wheels retain experimental status. Previous local
+   source, wheel and browser receipts retain the scope of their producers.
+4. **Finish the actual Jupyter and documentation handoff.** Integrate or
+   settle [PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696),
+   qualify the installed pair under
+   [#694](https://git.uibcdf.org/MolI/molsysmt/issues/694) and
+   [MolSysViewer #27](https://git.uibcdf.org/MolI/molsysviewer/issues/27),
+   and retain the initial native draw, continuous and prolonged recovery
+   receipts. Refresh published scenes and their matching runtime under
+   [#631](https://git.uibcdf.org/MolI/molsysmt/issues/631). Receive the
+   strict site build, executed examples and maintainer review using the
+   [technical handoff](technical_handoff_for_1_0_documentation_review.md).
+   The startup optimization [PR #765](https://git.uibcdf.org/MolI/molsysmt/pulls/765)
+   has local timings. The required acceptance is the actual final-pair
+   workflow and its existing deadline.
+5. **Prepare citation and publication separately.** Align the citation
+   and version metadata on the candidate. After maintainer sign-off, use
+   the exact tested artifact identities for promotion and verify the version
+   DOI and source evidence when the GitHub Release is archived by Zenodo.
+   [Release and citation contract](release_and_citation.md).
+
+The next engineering checkpoint is a finite closure list under Forgejo
+#49 for the stable contract, consumer migrations and the exact evidence
+each needs. General mechanics expansion in
+[#762](https://git.uibcdf.org/MolI/molsysmt/issues/762), additional
+GROMACS output profiles and new prediction or loop engines remain
+development work unless a supported 1.0 workflow demonstrably needs
+them. For [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759), the
+provider has the bounded control and the independent BindingMT replay
+remains to be recorded. Candidate preparation awaits a maintainer decision.
 
 ### Studio review and host handoff
 
