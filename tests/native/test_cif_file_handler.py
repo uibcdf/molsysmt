@@ -60,6 +60,41 @@ def test_cif_document_write_rejects_invalid_content_and_existing_destination(tmp
     assert list(tmp_path.iterdir()) == [output]
 
 
+def test_cif_columns_keep_file_order_raw_values_and_empty_blocks(tmp_path):
+    source = tmp_path / "input.cif.gz"
+    content = (
+        "data_first\n_entry.id first\n"
+        "loop_\n_atom_site.id\n_atom_site.Cartn_x\n_atom_site.occupancy\n"
+        "one -1.00 '.'\ntwo 0.00 .\nthree 5.30 ?\n"
+        "data_second\n_other.name second\n"
+    )
+    source.write_bytes(gzip.compress(content.encode()))
+    handler = CifFileHandler(source)
+
+    assert handler.read_document(tags=["_atom_site.Occupancy", "_atom_site.id"]) == [
+        (
+            "first",
+            [
+                (
+                    True,
+                    ["_atom_site.id", "_atom_site.occupancy"],
+                    ["one", "'.'", "two", ".", "three", "?"],
+                ),
+            ],
+        ),
+        ("second", []),
+    ]
+    assert handler.read_document(tags=[]) == [("first", []), ("second", [])]
+    assert handler.read_document(tags=["_missing.tag"]) == [("first", []), ("second", [])]
+
+
+def test_unrequested_cif_loop_must_have_complete_rows(tmp_path):
+    source = tmp_path / "input.cif"
+    source.write_text("data_first\n_entry.id first\nloop_\n_a\n_b\n1\n")
+    with pytest.raises(ValueError, match="Incomplete CIF loop rows"):
+        CifFileHandler(source).read_document(tags=["_entry.id"])
+
+
 @pytest.mark.parametrize(
     ("system", "filename", "n_atoms"),
     [

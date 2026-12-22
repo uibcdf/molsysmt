@@ -617,6 +617,34 @@ Native BinaryCIF decoding and encoding remain pending in #771. Public export
 from native molecular systems remains in #23.
 [CIF regression controls](../tests/native/test_cif_file_handler.py).
 
+**Selected columns in #771.** The internal reader accepts full CIF item names
+case-insensitively and returns only those items in file order. It keeps every
+block and every row of a selected loop. The parser still checks all source
+tags and loop widths, including omitted ones. On the three bundled controls,
+the eight selected `_atom_site` columns matched Gemmi exactly, including the
+raw spelling of values. The request covered IDs, XYZ, alternate location,
+occupancy, B-factor and model number.
+
+| Entry | Selected values | Previous Rust full (ms) | Current Rust full (ms) | Rust columns (ms) | Gemmi columns (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1VII | 4,768 | 1.85 | 1.84 | 1.09 | 1.95 |
+| 1TCD | 31,864 | 10.34 | 9.51 | 5.51 | 11.46 |
+| 2NZT | 108,368 | 31.11 | 30.54 | 17.88 | 27.10 |
+
+These are medians of 21 interleaved in-memory calls on Ixtlilton. The inputs
+were text prepared with `PdbxWriter` from the bundled BCIF files. Both selected
+routes returned the same row-major Python lists. Gemmi 0.7.5 parsed the text
+and supplied the columns through `Block.find_values`. The isolated PyO3
+build used optimization level 3 with Python 3.14.10. File I/O, decompression
+and native object construction are outside the measurement.
+
+The next measurement should extend through construction of
+`molsysmt.Structures` using `_atom_site` and `_cell`. Its current mmCIF route
+constructs a full `MolSys`. Reuse the structural projection semantics and
+check deposited model labels, alternate locations, occupancy, B-factors and
+unit cells, including nonconsecutive and repeated structure selections.
+Keep the public provider until that comparison passes.
+
 ### Studio review and host handoff
 
 **2026-11-29.** The **MolSysMT** workspace in **Studio → Add-ons** opens on

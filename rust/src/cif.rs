@@ -120,6 +120,20 @@ impl<'a> Lexer<'a> {
         }
         Err(error(start, "Unterminated CIF text field"))
     }
+
+    fn read_loop_values(
+        &mut self,
+        lookahead: &mut Option<Token<'a>>,
+        mut visit: impl FnMut(&'a str),
+    ) -> Result<usize, ParseError> {
+        let mut count = 0;
+        while let Some(value) = lookahead.filter(|next| next.kind == Kind::Value) {
+            visit(value.text);
+            count += 1;
+            *lookahead = self.next()?;
+        }
+        Ok(count)
+    }
 }
 
 fn has_prefix(text: &str, prefix: &str) -> bool {
@@ -177,6 +191,19 @@ fn unique<'a>(
 }
 
 pub fn parse(input: &str) -> Result<Document<&str>, ParseError> {
+    parse_matching(input, |_| true)
+}
+
+pub fn parse_columns<'a>(input: &'a str, tags: &[String]) -> Result<Document<&'a str>, ParseError> {
+    parse_matching(input, |tag| {
+        tags.iter().any(|wanted| wanted.eq_ignore_ascii_case(tag))
+    })
+}
+
+fn parse_matching(
+    input: &str,
+    matches_tag: impl Fn(&str) -> bool,
+) -> Result<Document<&str>, ParseError> {
     if input.starts_with("#\\#CIF_2.0") {
         return Err(error(0, "CIF 2.0 syntax is unsupported"));
     }
@@ -212,29 +239,53 @@ pub fn parse(input: &str) -> Result<Document<&str>, ParseError> {
                         .next()?
                         .filter(|next| next.kind == Kind::Value)
                         .ok_or_else(|| error(token.offset, "Missing CIF item value"))?;
-                    items.push((false, vec![token.text], vec![value.text]));
+                    if matches_tag(token.text) {
+                        items.push((false, vec![token.text], vec![value.text]));
+                    }
                     lookahead = lexer.next()?;
                 }
                 Kind::Loop => {
                     let mut headings = Vec::new();
+                    let mut keep_column = Vec::new();
                     let mut values = Vec::new();
                     lookahead = lexer.next()?;
                     while let Some(tag) = lookahead.filter(|next| next.kind == Kind::Tag) {
                         unique(&mut tags, tag.text, tag.offset, "Duplicate CIF item")?;
-                        headings.push(tag.text);
+                        let keep = matches_tag(tag.text);
+                        if keep {
+                            headings.push(tag.text);
+                        }
+                        keep_column.push(keep);
                         lookahead = lexer.next()?;
                     }
-                    if headings.is_empty() {
+                    let width = keep_column.len();
+                    if width == 0 {
                         return Err(error(token.offset, "Missing CIF loop headings"));
                     }
-                    while let Some(value) = lookahead.filter(|next| next.kind == Kind::Value) {
-                        values.push(value.text);
-                        lookahead = lexer.next()?;
-                    }
-                    if values.is_empty() || values.len() % headings.len() != 0 {
+                    let count = match headings.len() {
+                        0 => lexer.read_loop_values(&mut lookahead, |_| {})?,
+                        selected if selected == width => {
+                            lexer.read_loop_values(&mut lookahead, |value| values.push(value))?
+                        }
+                        _ => {
+                            let mut column = 0;
+                            lexer.read_loop_values(&mut lookahead, |value| {
+                                if keep_column[column] {
+                                    values.push(value);
+                                }
+                                column += 1;
+                                if column == width {
+                                    column = 0;
+                                }
+                            })?
+                        }
+                    };
+                    if count == 0 || count % width != 0 {
                         return Err(error(token.offset, "Incomplete CIF loop rows"));
                     }
-                    items.push((true, headings, values));
+                    if !headings.is_empty() {
+                        items.push((true, headings, values));
+                    }
                 }
                 _ => return Err(error(token.offset, "Expected a CIF item or loop")),
             }
@@ -371,6 +422,49 @@ mod tests {
             [";first\n;", "other", "next", ";second\n;"]
         );
         assert_eq!(parse(&write(&document).unwrap()).unwrap(), document);
+    }
+
+    #[test]
+    fn selecting_columns_without_changing_the_row_or_block_axes() {
+        let input = concat!(
+            "data_first\n_scalar.id one\n_unused.note x\n",
+            "loop_\n_atom.id\n_atom.unknown\n_atom.obs\n",
+            "A1 7 '?'\nA2 8 ?\n",
+            "data_second\n_unused.id two\n",
+        );
+        let tags = ["_ATOM.OBS", "_atom.id", "_scalar.id", "_ATOM.ID"].map(str::to_owned);
+        assert_eq!(
+            parse_columns(input, &tags).unwrap(),
+            [
+                (
+                    "first",
+                    vec![
+                        (false, vec!["_scalar.id"], vec!["one"]),
+                        (
+                            true,
+                            vec!["_atom.id", "_atom.obs"],
+                            vec!["A1", "'?'", "A2", "?"]
+                        ),
+                    ],
+                ),
+                ("second", vec![]),
+            ]
+        );
+    }
+
+    #[test]
+    fn validating_omitted_items_and_loop_widths() {
+        let tags = ["_selected.id".to_owned()];
+        let input = "data_test\n_selected.id A\nloop_\n_omitted.a\n_omitted.b\n1\n";
+        assert!(parse_columns(input, &tags)
+            .unwrap_err()
+            .to_string()
+            .contains("Incomplete CIF loop rows"));
+        let input = "data_test\n_selected.id A\n_omitted.id B\n_OMITTED.id C\n";
+        assert!(parse_columns(input, &tags)
+            .unwrap_err()
+            .to_string()
+            .contains("Duplicate CIF item"));
     }
 
     #[test]

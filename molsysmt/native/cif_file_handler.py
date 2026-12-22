@@ -22,13 +22,23 @@ class CifFileHandler:
         with TemporaryDirectory(prefix="molsysmt-cif-") as directory:
             return IoAdapter().readFile(self.path, outDirPath=directory)
 
-    def read_document(self):
-        """Read all data blocks with raw tags and value lexemes in input order."""
-        from molsysmt._rust import _parse_cif_text
+    def read_document(self, *, tags=None):
+        """Read all blocks with raw tags and value lexemes in input order.
 
+        Optional tags select full CIF item names case-insensitively. The reader
+        validates the complete file and retains the source order and row axes
+        of selected items and loops. Absent names add no columns.
+        """
         opener = gzip.open if self.compressed else open
         with opener(self.path, "rt", encoding="utf-8", newline="") as stream:
-            return _parse_cif_text(stream.read())
+            text = stream.read()
+        if tags is None:
+            from molsysmt._rust import _parse_cif_text
+
+            return _parse_cif_text(text)
+        from molsysmt._rust import _parse_cif_columns
+
+        return _parse_cif_columns(text, tags)
 
     def write_document(self, document):
         """Write a validated CIF document to a new path without replacing a file.
