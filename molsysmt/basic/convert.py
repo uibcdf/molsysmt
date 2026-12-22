@@ -1008,6 +1008,7 @@ def convert(
     skip_digestion=False,
     *,
     from_naming_scheme=None,
+    cif_block_index=None,
     return_recorda=False,
     **kwargs,
 ):
@@ -1048,6 +1049,14 @@ def convert(
         context, not a chemical-state assignment or force-field validation.
         Semantic selections on these readers use that interpreted inventory;
         existing native types are not recomputed merely by adding metadata.
+    cif_block_index : int or none, default=None
+        Zero-based data block position for a single CIF or CIF.gz source
+        converted to ``molsysmt.Structures``. None keeps the standard file
+        route. Atom selections and structure indices refer to the chosen
+        block. Explicit atom indices and the full atom selection use the
+        native text reader when no conversion audit or naming override is
+        requested. Topology-dependent selections and conversion audits use
+        the installed mmCIF provider on that block.
     return_recorda : bool, default=False
         Return ``(native_result, operation_record)``. The first element includes
         the conversion report when ``return_report=True``.
@@ -1348,6 +1357,19 @@ def convert(
     ...     msm.h5msm.read_layers(target, layers='interactions')
     {'interactions': {}}
 
+    Reading the coordinate block of a CIF file:
+
+    >>> with TemporaryDirectory() as directory:
+    ...     source = Path(directory) / 'pose.cif'
+    ...     _ = source.write_text(
+    ...         "data_notes\\n_entry.id notes\\n"
+    ...         "data_pose\\n_atom_site.id 1\\n_atom_site.label_asym_id A\\n"
+    ...         "_atom_site.label_alt_id .\\n_atom_site.Cartn_x 1\\n"
+    ...         "_atom_site.Cartn_y 2\\n_atom_site.Cartn_z 3\\n")
+    ...     molsys = msm.convert(source, to_form='molsysmt.Structures', cif_block_index=1)
+    ...     molsys.coordinates.shape
+    (1, 1, 3)
+
 
     .. admonition:: Tutorial with more examples
 
@@ -1438,6 +1460,51 @@ def convert(
     record_execution("source", forms=from_form, materialized_h5msm=fresh_file_result)
     if fresh_file_result:
         record_conversion("file:h5msm", from_form, maybe_read_modular_h5msm, {})
+
+    cif_source_form = None
+    if cif_block_index is not None:
+        from molsysmt._private.smonitor import ArgumentError
+        from molsysmt.form.file_cif._structures import (
+            read_block_as_container,
+            read_structures,
+        )
+
+        if from_form not in ("file:cif", "file:cif.gz") or to_form != "molsysmt.Structures":
+            raise ArgumentError(
+                "cif_block_index",
+                caller="molsysmt.convert",
+                message="A CIF block index requires one CIF or CIF.gz input and a Structures target.",
+            )
+        if "atom_indices" in kwargs and not is_all(selection):
+            raise ArgumentError(
+                "atom_indices",
+                caller="molsysmt.convert",
+                message="Use either selection or explicit element indices, not both.",
+            )
+        indexed_selection = isinstance(selection, (list, tuple, np.ndarray)) and all(
+            isinstance(value, (int, np.integer)) and not isinstance(value, (bool, np.bool_))
+            for value in selection
+        )
+        if (
+            (is_all(selection) or indexed_selection)
+            and not strict
+            and not return_report
+            and from_naming_scheme is None
+            and kwargs.keys() <= {"atom_indices"}
+        ):
+            atoms = kwargs.get("atom_indices", selection)
+            record_conversion(
+                from_form, to_form, read_structures,
+                {"atom_indices": atoms, "structure_indices": structure_indices},
+            )
+            return read_structures(
+                molecular_system, atoms, structure_indices, block_index=cif_block_index
+            )
+
+        cif_source_form = from_form
+        from_form = "mmcif.PdbxContainers.DataContainer"
+        record_conversion(cif_source_form, from_form, read_block_as_container, {})
+        molecular_system = read_block_as_container(molecular_system, cif_block_index)
 
     from ._index_validation import validate_structure_indices
 
@@ -1570,10 +1637,10 @@ def convert(
             converter_options=kwargs,
             from_naming_scheme=from_naming_scheme,
         )
-        if composite_forms is not None:
+        if composite_forms is not None or cif_source_form is not None:
             from dataclasses import replace
 
-            report = replace(report, from_form=composite_forms)
+            report = replace(report, from_form=cif_source_form or composite_forms)
         if strict and report.is_lossy:
             raise NotCompatibleConversionError(
                 report.from_form,
@@ -1620,6 +1687,29 @@ def convert(
             if isinstance(output, (list, tuple)) and len(output) == 1:
                 output = output[0]
             return (output, report) if return_report else output
+
+    if cif_source_form is not None and kwargs.keys() <= {"atom_indices"}:
+        from molsysmt.form.file_cif._structures import project_block_structures
+
+        from .select import select
+
+        if is_all(selection) or indexed_selection:
+            atoms = kwargs.get("atom_indices", selection)
+        else:
+            atoms = select(
+                molecular_system,
+                selection=selection,
+                structure_indices=structure_indices,
+                element="atom",
+                syntax=syntax,
+                skip_digestion=True,
+            )
+        record_conversion(
+            from_form, to_form, project_block_structures,
+            {"atom_indices": atoms, "structure_indices": structure_indices},
+        )
+        output = project_block_structures(molecular_system, atoms, structure_indices)
+        return (output, report) if return_report else output
 
     if to_form == "file:h5msm" or str(to_form).endswith(".h5msm"):
         options = dict(kwargs)

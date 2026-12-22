@@ -10,7 +10,7 @@ from mmcif.io.PdbxWriter import PdbxWriter
 
 import molsysmt as msm
 from molsysmt import pyunitwizard as puw
-from molsysmt._private.smonitor import FormatError
+from molsysmt._private.smonitor import ArgumentError, FormatError
 from molsysmt.form.file_cif._structures import read_structures
 from tests.form.mmcif_PdbxContainers_DataContainer.test_primary_occupancy import (
     _container,
@@ -282,8 +282,123 @@ def test_data_blocks_are_selected_or_returned_as_independent_results(
     assert warnings == ["MSM-WARN-IO-002"]
     with pytest.raises(FormatError, match="About.*no atom-site"):
         read_structures(path, block_index=1)
-    with pytest.raises(IndexError):
+    with pytest.raises(ArgumentError, match="block indices"):
         read_structures(path, block_index=3)
+
+
+@pytest.mark.parametrize("suffix", [".cif", ".cif.gz"])
+def test_public_selected_block_owns_atom_and_model_indices(tmp_path, suffix):
+    first = source_with_labels(["1"])
+    first.setName("First")
+    second = source_with_labels(["4", "22"])
+    second.setName("Second")
+    rows = second.getObj("atom_site").data
+    rows[:] = [rows[1], rows[0], rows[3], rows[2]]
+    path = _write_cif([first, second], tmp_path / f"selection{suffix}")
+    kwargs = dict(
+        to_form="molsysmt.Structures", cif_block_index=1, structure_indices=[1, 0, 1]
+    )
+
+    by_index = msm.convert(path, selection=[1], **kwargs)
+    by_name = msm.convert(path, selection='atom_name == "C1"', **kwargs)
+    _assert_structures(by_index, by_name)
+    assert by_index.structure_id.tolist() == ["22", "4", "22"]
+    np.testing.assert_allclose(
+        puw.get_value(by_name.coordinates, to_unit="angstrom")[:, 0, 0],
+        [20.0, 10.0, 20.0],
+        rtol=0,
+        atol=1e-12,
+    )
+    audited, report = msm.convert(
+        path, selection='atom_name == "C1"', return_report=True, **kwargs
+    )
+    _assert_structures(audited, by_index)
+    assert report.from_form == f"file:{suffix[1:]}"
+    assert report.to_form == "molsysmt.Structures"
+
+    with pytest.raises(ArgumentError, match="block indices"):
+        msm.convert(path, to_form="molsysmt.Structures", cif_block_index=2)
+    with pytest.raises(ArgumentError, match="out-of-range structure indices"):
+        msm.convert(
+            path,
+            to_form="molsysmt.Structures",
+            cif_block_index=1,
+            structure_indices=[2],
+        )
+    with pytest.raises(ArgumentError, match="out-of-range atom indices"):
+        msm.convert(
+            path, to_form="molsysmt.Structures", cif_block_index=1, selection=[2]
+        )
+
+
+def test_public_block_index_rejects_other_form_routes_and_invalid_values(tmp_path):
+    container = source_with_labels(["1"])
+    path = _write_cif(container, tmp_path / "input.cif")
+    with pytest.raises(ArgumentError, match="Structures target"):
+        msm.convert(path, to_form="molsysmt.MolSys", cif_block_index=0)
+    with pytest.raises(ArgumentError, match="requires one CIF"):
+        msm.convert(container, to_form="molsysmt.Structures", cif_block_index=0)
+    for position in (-1, True, 1.0, "all"):
+        with pytest.raises(ArgumentError, match="nonnegative integer index"):
+            msm.convert(path, to_form="molsysmt.Structures", cif_block_index=position)
+    with pytest.raises(
+        ArgumentError, match="either selection or explicit element indices"
+    ):
+        msm.convert(
+            path,
+            to_form="molsysmt.Structures",
+            cif_block_index=0,
+            selection=[0],
+            atom_indices=[0],
+        )
+
+
+def test_reporting_keeps_selected_model_from_a_block_with_distinct_atom_axes(tmp_path):
+    source = source_with_labels(["3", "7"])
+    source.getObj("atom_site").data.pop()
+    path = _write_cif(source, tmp_path / "report.cif")
+    arguments = dict(
+        to_form="molsysmt.Structures", cif_block_index=0, structure_indices=[1]
+    )
+
+    direct = msm.convert(path, **arguments)
+    audited, report = msm.convert(path, **arguments, return_report=True)
+    _assert_structures(audited, direct)
+    assert audited.coordinates.shape == (1, 1, 3)
+    assert audited.structure_id.tolist() == ["7"]
+    assert report.from_form == "file:cif"
+
+
+@pytest.mark.parametrize(
+    ("selection", "engine"), [([0], "rust"), ('atom_name == "C1"', "py-mmcif")]
+)
+def test_public_block_uses_recorda_for_the_effective_parser(
+    tmp_path, monkeypatch, selection, engine
+):
+    recorda = pytest.importorskip("recorda")
+    if not hasattr(recorda, "call"):
+        pytest.skip("Requires per-call provenance.")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    first = source_with_labels(["1"])
+    first.setName("First")
+    second = source_with_labels(["12"])
+    second.setName("Second")
+    path = _write_cif([first, second], tmp_path / "blocks.cif")
+
+    output, receipt = msm.convert(
+        path,
+        to_form="molsysmt.Structures",
+        cif_block_index=1,
+        selection=selection,
+        return_recorda=True,
+    )
+    assert output.structure_id.tolist() == ["12"]
+    first_leg = receipt.operations[0]["outputs"]["conversion_path"][0]
+    assert first_leg["source_form"] == "file:cif"
+    assert first_leg["cif_reader"] == {"engine": engine, "data_block_index": 1}
+    assert (
+        recorda.inspect_operation(receipt.journal_path, receipt.operation_id) == receipt
+    )
 
 
 def test_candidate_records_the_parser_and_observation_policy(tmp_path, monkeypatch):

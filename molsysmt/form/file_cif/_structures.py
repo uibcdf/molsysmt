@@ -28,7 +28,11 @@ from molsysmt.form.mmcif_PdbxContainers_DataContainer._structure_observations im
     retained_site_indices,
 )
 from molsysmt.native import Structures
-from molsysmt.native.cif_file_handler import CifFileHandler, first_cif_container
+from molsysmt.native.cif_file_handler import (
+    CifFileHandler,
+    first_cif_container,
+    select_cif_container,
+)
 
 _CALLER = "molsysmt.form.file_cif._structures.read_structures"
 
@@ -209,6 +213,10 @@ def _check_model_axes(rows, columns, atom_ids, model_rows, labels, block_name):
 
 
 def _read_block(item, atom_indices, structure_indices, split_models):
+    from molsysmt.basic._index_validation import (
+        validate_element_indices,
+        validate_structure_indices,
+    )
     from molsysmt.native._bioassembly import restrict
 
     site = item.getObj("atom_site")
@@ -235,13 +243,16 @@ def _read_block(item, atom_indices, structure_indices, split_models):
         model_rows = np.split(ordered, np.cumsum(counts[:-1]))
 
     axis = np.arange(len(models))
+    structure_indices = validate_structure_indices(
+        None,
+        structure_indices,
+        _CALLER,
+        count_getter=lambda _: len(models),
+    )
     positions = (
         axis
-        if is_all(structure_indices)
-        else axis[np.atleast_1d(np.asarray(structure_indices, dtype=int))]
-    )
-    atoms = (
-        "all" if is_all(atom_indices) else np.sort(np.asarray(atom_indices, dtype=int))
+        if structure_indices is None or is_all(structure_indices)
+        else np.asarray(structure_indices, dtype=int)
     )
     box = read_cell(item)
     bioassembly = read_bioassembly(item, chain_index.keys())
@@ -260,6 +271,18 @@ def _read_block(item, atom_indices, structure_indices, split_models):
                 labels,
                 item.getName(),
             )
+        atoms = "all"
+        if atom_indices is not None and not is_all(atom_indices):
+            atoms = np.sort(
+                validate_element_indices(
+                    None,
+                    atom_indices,
+                    "atom",
+                    "selection",
+                    _CALLER,
+                    count_getter=lambda _: len(row_indices[0]),
+                )
+            ).astype(int, copy=False)
         model_atoms = np.stack(row_indices)
 
         alternate = None
@@ -327,6 +350,29 @@ def _read_block(item, atom_indices, structure_indices, split_models):
     return result, facts
 
 
+def read_block_as_container(filename, cif_block_index):
+    """Bind topology-dependent selections and audits to one provider data block."""
+    blocks = CifFileHandler(filename).read_containers()
+    item = select_cif_container(blocks, cif_block_index, caller="molsysmt.convert")
+    if not item.exists("atom_site"):
+        raise FormatError(
+            f"Block {item.getName()!r} contains no atom-site observations.",
+            caller="molsysmt.convert",
+        )
+    record_conversion_result(
+        "cif_reader", engine="py-mmcif", data_block_index=cif_block_index
+    )
+    return item
+
+
+def project_block_structures(item, atom_indices, structure_indices):
+    """Apply the direct structure projection to a bound provider data block."""
+    result, facts = _read_block(item, atom_indices, structure_indices, split_models=False)
+    for category, report in facts.items():
+        record_conversion_result(category, **report)
+    return result
+
+
 def read_structures(
     filename,
     atom_indices="all",
@@ -384,9 +430,7 @@ def read_structures(
         )
     else:
         position = index(block_index)
-        if not 0 <= position < len(blocks):
-            raise IndexError("CIF data block index is out of range.")
-        block = blocks[position]
+        block = select_cif_container(blocks, position, caller=_CALLER)
     item = _projected_container(block)
     if not item.exists("atom_site"):
         raise FormatError(

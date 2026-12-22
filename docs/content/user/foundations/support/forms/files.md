@@ -53,9 +53,15 @@ MolSysMT supports the following external file forms. Reading, writing and stream
 | **`file:structures_yaml`** | `.structures.yaml` | Declarative structures YAML specification | Internal YAML Parser | Declarative Parsing |
 
 Reading a local compressed CIF preserves the source and neighboring files.
-Each read uses independent temporary storage, allowing concurrent reads from an
-input directory without write permission. Temporary artifacts are removed after
-success or failure. Parsing remains eager; see {ref}`Tutorial_Form_file_cif_gz`.
+The standard reader uses independent temporary storage, allowing concurrent
+reads from an input directory without write permission. Temporary artifacts
+are removed after success or failure. Parsing remains eager. See
+{ref}`Tutorial_Form_file_cif_gz`.
+
+One CIF data block can contain several deposited models. To read a particular
+block into `molsysmt.Structures`, pass its zero-based position as
+`cif_block_index` to {func}`molsysmt.basic.convert`. Atom selections and
+structure indices refer to that block.
 
 For local PDB conversion to `molsysmt.MolSys` or `molsysmt.Topology`, use
 `get_missing_bonds=False` to retain only connectivity declared in PDB records.

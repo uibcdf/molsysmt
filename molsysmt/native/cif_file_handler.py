@@ -2,6 +2,7 @@
 
 import gzip
 from io import TextIOWrapper
+from operator import index
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -76,3 +77,18 @@ def first_cif_container(containers, *, file_format, caller):
             ),
         )
     return containers[0]
+
+
+def select_cif_container(containers, block_index, *, caller):
+    """Select one zero-based data block from a parsed document."""
+    from molsysmt._private.smonitor import ArgumentError
+
+    position = index(block_index)
+    if not 0 <= position < len(containers):
+        raise ArgumentError(
+            "cif_block_index",
+            value=block_index,
+            caller=caller,
+            message=f"CIF data block indices must be in [0, {len(containers)}).",
+        )
+    return containers[position]

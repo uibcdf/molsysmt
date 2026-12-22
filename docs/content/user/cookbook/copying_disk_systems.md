@@ -259,6 +259,12 @@ For selected AMBER `.inpcrd` coordinates, use
 `msm.convert(source, to_form='molsysmt.Structures', selection=[2, 0, 2])`.
 The OpenMM `AmberInpcrdFile` route requires the complete source record.
 
+For the second data block of a local CIF or CIF.gz, use
+`msm.convert(source, to_form="molsysmt.Structures", cif_block_index=1,
+selection='atom_name == "CA"', structure_indices=[0])`. The atom query and
+the first structure position belong to that block. Capture Recorda to inspect
+the effective block and reader used for the conversion.
+
 Use `output_filename` as the canonical destination in supported identity
 converters. Converters retaining `output_name` accept it as a legacy alias;
 providing both spellings raises `ArgumentConflictError` before writing. Alias

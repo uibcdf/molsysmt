@@ -684,40 +684,31 @@ Median end-to-end time from CIF.gz was 161 ms for the direct path and 2,479 ms
 for the established adapter. The single-model 1TCD control took 47 ms and
 243 ms, respectively. Each measurement used five interleaved reads under
 the same isolated PyO3 setup. The CIF and BinaryCIF regression selection
-passed all 1,016 tests with pytest-receptor. The public converter continues
-to use the established provider, which includes the topology and chemical-component
-comparison. Qualification of the installed extension and selection of a
-public interface remain pending.
+passed all 1,016 tests with pytest-receptor. The default converter uses the
+established provider and includes the topology and chemical-component
+comparison.
 
-**Installed qualification and public dispatch in #771.** The development
-environment still loads a Rust extension without the CIF entry points. Use a
-wheel from a clean checkout of `0d9feeda8` and the existing
+**Installed qualification and public dispatch in #771.** An optimized
+Linux/Python 3.14 wheel built from `0d9feeda8` passed the archive and
+installed Rust checks and all 19 selected CIF tests with pytest-receptor.
+The package and extension both resolved inside a disposable environment.
+This run used the existing
 [exact-commit wheel procedure](release_1_0_rust_packaging_c2_artifact.md#exact-commit-wheel).
-Follow the Ixtlilton package-build reservation. Install the wheel in a
-disposable Python 3.14 environment and run from outside the checkout. Verify
-that both the package and its optimized Rust extension resolve to that
-installation. Preserve the wheel digest, installed paths and pytest-receptor
-receipt. The first acceptance run should cover
-`tests/native/test_cif_file_handler.py` and
-`tests/form/file_cif/test_native_structures.py` with the installed decoder and
-writer. That set covers text and gzip, block selection, the 1L2Y ensemble,
-separate model axes, assembly projection and Recorda. The preflight collected
-all 19 tests from an external working directory with isolated Python.
 
-Bind the requested CIF block before applying the atom selection in
-`msm.convert` or validating its structure indices. A local probe temporarily
-substituted a converter that opened the second block after normal dispatch.
-The first block contained C1 and O1 in that order. The second deposited them
-in the opposite order in two models. Selecting C1 through the second block's
-own inventory produced X coordinates of 10 and 20 Å. Selecting through the
-file before the substituted converter chose index zero and delivered O1 at
-11 and 21 Å. Model index 1 succeeded in this probe. Exercise both valid and
-out-of-range model positions against the effective block in the public tests.
+`msm.convert(..., to_form="molsysmt.Structures", cif_block_index=1)` now
+selects the second CIF or CIF.gz block. The native reader handles direct atom
+indices and complete atom selections. Topology-dependent selections and
+conversion audits read the chosen block through py-mmcif and apply the same
+structural projection to its atom-site table. Recorda records the selected
+position and effective reader. The original two-block probe produced 11 and
+21 Å for O1 when atom indices were resolved on the first block. The public
+regression now selects C1 on the second block at 10 and 20 Å and tests model
+bounds against that block. A separate regression verifies that requesting a
+report preserves an explicit model selection in a block with different atom
+inventories.
 
-Qualify one-block conversion to `Structures` as an explicit choice first.
-Confirm the per-block axes in the result and in Recorda. Define the public
-return shape for all blocks and separate model results before exposing those
-modes through `convert`.
+The public choice is one block and one `Structures` target. The return
+contract for all blocks and separate model results is still under review.
 
 ### Studio review and host handoff
 
