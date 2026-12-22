@@ -615,7 +615,12 @@ and [expression guards](../tests/basic/select/test_expression_translation.py).
 
 The profile deliberately excludes provider-dependent predicates and numbering,
 geometry, connectivity, wildcards, regex and range translation. Broader
-dialects or predicates remain follow-up work under #768 and #4.
+VMD and portable grammar coverage can be revisited when a consumer supplies
+queries with an equivalent interpretation across the providers. The initial
+1.0 profile covers MolSysMT, MDTraj, MDAnalysis and VMD. The verified
+consumer workflows fit those four dialects, and PyTraj is on standby.
+Reassess PyTraj/AMBER under [#4](https://git.uibcdf.org/MolI/molsysmt/issues/4)
+when a supported runtime and a concrete interoperability case are available.
 
 #### Provider interoperation checkpoint — 2026-12-21
 

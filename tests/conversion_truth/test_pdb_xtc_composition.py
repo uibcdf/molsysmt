@@ -21,7 +21,19 @@ def test_pdb_xtc_selected_ensemble_survives_native_storage(tmp_path, order):
     )
     path = str(tmp_path / "selected.h5msm")
     msm.convert(result, to_form=path)
-    for system in (result, msm.convert(path)):
+    composed_path = msm.convert(
+        [pdb, xtc],
+        to_form=tmp_path / "composed.h5msm",
+        selection='atom_name=="CA"',
+        structure_indices=order,
+    )
+    for system in (
+        result,
+        path,
+        msm.convert(path),
+        composed_path,
+        msm.convert(composed_path),
+    ):
         assert len(ca) == 348
         assert msm.get(system, element="atom", atom_id=True) == [
             str(a.serial) for a in ca

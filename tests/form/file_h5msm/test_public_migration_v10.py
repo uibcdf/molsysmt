@@ -57,6 +57,10 @@ def test_migrate_independent_layers_without_composing_a_molsys(
     with h5py.File(source, "r") as file:
         original_metadata = dict(file.attrs)
     original = source.read_bytes()
+    if source_version == "0.6":
+        with pytest.raises(ValueError, match="empty mechanics layer.*native presence"):
+            msm.convert(source, to_form="molsysmt.MolSys")
+        assert source.read_bytes() == original
 
     output_options = {"format_version": "1.0"} if explicit_version else {}
     assert msm.convert(source, to_form=target, **output_options) == target
