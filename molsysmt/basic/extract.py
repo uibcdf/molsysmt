@@ -210,7 +210,11 @@ def extract(
         from . import get
 
         selected = select(
-            molecular_system, selection=selection, element=element, syntax=syntax
+            molecular_system,
+            selection=selection,
+            structure_indices=structure_indices,
+            element=element,
+            syntax=syntax,
         )
         record_selection("parent_selection", **{f"{element}_indices": selected})
         parents = get(molecular_system, element="atom", **{element + "_index": True})
@@ -248,7 +252,11 @@ def extract(
 
     if not is_all(selection):
         atom_indices = select(
-            molecular_system, selection=selection, syntax=syntax, skip_digestion=True
+            molecular_system,
+            selection=selection,
+            structure_indices=structure_indices,
+            syntax=syntax,
+            skip_digestion=True,
         )
     else:
         atom_indices = "all"

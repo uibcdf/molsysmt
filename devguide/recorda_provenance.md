@@ -89,6 +89,12 @@ The proposals for common contributor guidance and wider adoption are
 [MolI #101](https://git.uibcdf.org/MolI/MolI/issues/101) and
 [MolSysSuite #139](https://git.uibcdf.org/MolI/MolSysSuite/issues/139).
 
+When a recorded extraction or conversion delegates an atom query to
+MDAnalysis, `mdanalysis_selection` identifies the provider and its version,
+the active or explicit structure scope, and the geometry convention. The
+bounded `mdanalysis_selection_axes` entry identifies the evaluated structure
+positions and matching atom indices in the source selection inventory.
+
 ### Reading resident conversion decisions
 
 When native extraction discards an inventory, the operation that executes

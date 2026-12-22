@@ -19,17 +19,12 @@ def select(molecular_system, selection="all", structure_indices="all"):
 
 def indices_to_selection(molecular_system, indices, element="atom"):
 
-    output_string = ""
-
-    if element == "atom":
-        output_string = "index " + " ".join([str(ii) for ii in indices])
-    elif element == "group":
-        output_string = "resid " + " ".join([str(ii) for ii in indices])
-    elif element == "chain":
-        output_string = "chainid " + " ".join([str(ii) for ii in indices])
-    else:
+    keywords = {"atom": "index", "group": "resid", "chain": "chainid"}
+    if element not in keywords:
         raise NotImplementedMethodError(
             caller="molsysmt.basic.selector.mdtraj.indices_to_selection"
         )
 
-    return output_string
+    if len(indices) == 0:
+        return "index < 0"
+    return keywords[element] + " " + " ".join(map(str, indices))

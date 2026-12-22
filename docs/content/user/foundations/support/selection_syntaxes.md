@@ -35,6 +35,10 @@ ambiguous chemistry continues to raise its documented diagnostic. See
 
 ## MDTraj parser compatibility
 
+An empty atom, group or chain selection translates to a valid MDTraj expression
+that matches zero atoms. Output expressions describe the resolved indices on the
+target inventory from which those indices were obtained.
+
 MDTraj input selection uses its installed PyParsing provider. PyParsing 3.3.3
 regresses symbolic `<=` and `>=` comparisons; MolSysMT's optional `soft` extra
 and maintained development/test environments exclude that exact version.
@@ -59,6 +63,17 @@ their cause in the public `ArgumentError`.
 See [MDTraj #2190](https://github.com/mdtraj/mdtraj/issues/2190),
 [PyParsing #672](https://github.com/pyparsing/pyparsing/issues/672) and
 [MolSysMT #484](https://github.com/uibcdf/molsysmt/issues/484).
+
+## MDAnalysis structure scope
+
+For an MDAnalysis query, pass `structure_indices=[i]` to use the coordinates and
+cell of structure position `i`. Distances in the expression use angstroms. The
+provider uses periodic geometry for supported predicates when a cell is present.
+MolSysMT restores the original cursor of a supplied Universe after evaluation,
+including on error. The default `structure_indices="all"` uses the active
+provider structure for MDAnalysis syntax. An explicit list may contain several
+positions if they all produce the same atom indices. For different per-structure
+results, call once per position.
 
 ## Missing hierarchy
 

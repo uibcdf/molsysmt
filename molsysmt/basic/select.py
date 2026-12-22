@@ -41,7 +41,7 @@ def select(
     This function returns the indices of elements that match a selection query (unless `to_syntax` is used). The selection
     can be based on topological or structural attributes and applied at different hierarchical
     levels such as atoms, groups, components, molecules, chains or entities. If `to_syntax` is specified, the function
-    returns a translated selection string instead of indices.
+    formats the resolved indices as a selection string instead of returning them directly.
 
     Selection strings must follow one of the syntaxes described in :ref:`Introduction_Selection`.
 
@@ -53,7 +53,9 @@ def select(
     selection : str, list, tuple, or numpy.ndarray, default='all'
         Selection string or boolean/integer array specifying elements.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Zero-based structure indices to use in geometric queries. For MDAnalysis
+        syntax, the default uses the provider's active structure. An explicit
+        list requires the same atom matches in every requested structure.
     element : str, default='atom'
         Structural element level to query ('atom', 'group', 'component', 'molecule', 'chain', 'entity').
     mask : str, list, tuple, numpy.ndarray, or None, default=None
@@ -61,7 +63,7 @@ def select(
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     to_syntax : str or None, default=None
-        Selection syntax used to format the returned selection string.
+        Selection syntax used to format the indices resolved for this source.
     chemical_state : {'reference', 'structure'}, int, or None, default='reference'
         Chemical state used to resolve state-dependent attributes.
     skip_digestion : bool, default=False
@@ -97,6 +99,11 @@ def select(
     - Selection syntaxes and valid query expressions are described in :ref:`Introduction_Selection`.
     - Syntax support is directional. :func:`molsysmt.supported.syntaxes`
       reports the accepted input and output directions and their scope.
+    - MDAnalysis expressions use its native length unit (angstrom) and periodic
+      geometry rules with the selected structure's cell. Explicit structure
+      selection restores an existing Universe's cursor after evaluation, including
+      on error. To obtain different matches per structure, call once per position.
+    - An empty result translated to MDTraj matches zero atoms.
     - The selection is always returned as indices corresponding to the specified element level,
       unless a translation to another syntax is explicitly requested via `to_syntax`.
     - A valid ``bonded to`` operand matching no atoms yields an empty selection.

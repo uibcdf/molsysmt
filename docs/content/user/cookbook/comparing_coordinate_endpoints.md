@@ -48,6 +48,18 @@ For a source with group membership, use `output_type="sorted pairs"` and
 Each result is a list of unique source group-index pairs in the orientation
 of the explicit endpoints. Choose atom endpoints for this projection.
 
+For an MDAnalysis Universe with at least two structures, compare spatial
+matches by passing one structure position at a time. This uses each selected
+structure's cell where the provider applies periodic geometry and leaves the
+Universe cursor at its original position.
+
+```python
+matches = [
+    msm.select(universe, "around 4 index 0", syntax="MDAnalysis", structure_indices=[i])
+    for i in [0, 1]
+]
+```
+
 With PBC, the primary source supplies the box. Compound centers use the supplied
 positions; reconstruct participants before taking a center when they span periodic
 images. For large distance outputs, consume disk-backed handles in blocks and

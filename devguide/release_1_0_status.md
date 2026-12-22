@@ -549,14 +549,28 @@ SHA-256 of `SHA256SUMS` is
 
 [Forgejo #768](https://git.uibcdf.org/MolI/molsysmt/issues/768) records the
 portability proposal following the directional registry correction under
-[#140](https://git.uibcdf.org/MolI/molsysmt/issues/140). The first reproduced
-defects are an MDAnalysis coordinate query using the current cursor instead
-of the requested structure, and an empty MDTraj export whose expression
-matches a nonempty selection. Close those correctness cases under the stable
-selection contract. Qualify index-based round trips separately from expression
-translation, with explicit decisions for MDTraj, MDAnalysis, VMD and native
-MolSysMT. Add syntax directions to the public registry after their round-trip
-controls pass. Records for other dialects remain in their owning issues.
+[#140](https://git.uibcdf.org/MolI/molsysmt/issues/140).
+
+The first correctness pass uses the coordinates and cell of the explicitly
+requested structures for MDAnalysis syntax in `select`, `extract` and direct
+`convert` routes. An explicit list returns one result only when the atom
+indices agree across the requested positions. The provider cursor is restored
+after evaluation. The default scope still uses the active provider structure.
+MDTraj output now represents an empty set with `index < 0` for each supported
+output element. The control executes the emitted expression in MDTraj.
+
+The saved issue replay recovered atom `[0]` from MDAnalysis structure 1 and an
+empty selection from MDTraj. The focused Linux/Python 3.14 suite passed 468
+tests with pytest-receptor, MDAnalysis 2.11.0 and MDTraj 1.11.2. The controls
+include periodic geometry, restored cursors on success and parser failure,
+subsets with deposited IDs distinct from indices, and the effective selection
+axes in the Recorda extraction receipt.
+[MDAnalysis guards](../tests/basic/select/test_mdanalysis_structure_scope.py) ·
+[MDTraj readback guard](../tests/basic/select/test_syntax_capabilities.py).
+
+The next pass qualifies index-based round trips and the additional registry
+directions for native MolSysMT, MDAnalysis and VMD. Translation of portable
+expressions has its own acceptance checks in #768.
 
 #### Provider interoperation checkpoint — 2026-12-21
 

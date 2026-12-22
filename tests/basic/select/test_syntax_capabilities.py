@@ -62,3 +62,16 @@ def test_unimplemented_output_syntaxes_are_rejected_during_digestion(
 
 def test_mdtraj_output_direction_is_executable(t4_h5msm_molsys):
     assert msm.select(t4_h5msm_molsys, [0, 1], to_syntax="MDTraj") == "index 0 1"
+
+
+@pytest.mark.parametrize("element", ["atom", "group", "chain"])
+def test_mdtraj_empty_translation_selects_no_atoms(element):
+    mdtraj = pytest.importorskip("mdtraj")
+    topology = mdtraj.Topology()
+    residue = topology.add_residue("GLY", topology.add_chain())
+    for name in ("N", "CA", "C"):
+        topology.add_atom(name, mdtraj.element.carbon, residue)
+
+    query = msm.select(topology, [], element=element, to_syntax="MDTraj")
+
+    assert topology.select(query).tolist() == []

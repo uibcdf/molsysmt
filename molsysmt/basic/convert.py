@@ -86,6 +86,7 @@ def _convert_one_to_one(
                         molecular_system,
                         element=element,
                         selection=selection,
+                        structure_indices=structure_indices,
                         syntax=syntax,
                         skip_digestion=True,
                     )
