@@ -710,6 +710,13 @@ inventories.
 The public choice is one block and one `Structures` target. The return
 contract for all blocks and separate model results is still under review.
 
+The wheel built from `0a5e2aef6d476af7e1f667274ff35323203fb22c` passed all
+1,116 installed tests on Linux/Python 3.14 with pytest-receptor. Its SHA-256
+is `7709b12d1e9f8ec9a5830ff1eac8762a0f0c9f1fe9785128a8db9f5add283b78`.
+The wheel and both qualification receipts are pinned in
+[shared development data](shared_development_data.md#available-inputs).
+The Ixtlilton turn ended after all compilation and test units had exited.
+
 ### Studio review and host handoff
 
 **2026-11-29.** The **MolSysMT** workspace in **Studio → Add-ons** opens on
