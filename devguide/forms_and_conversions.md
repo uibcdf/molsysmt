@@ -284,6 +284,11 @@ the chemical history. An exact reverse alone adds no bond-order warning.
 Additional repetitions still trigger the adapter limitation. For ligand
 parameterization verify order and charge with a chemical format.
 
+PDB ATOM and HETATM readers treat blank occupancy and B-factor fields as
+missing observations. A mixed series retains numeric zero and NaN on the
+same site axis. Use H5MSM when a selected observation array contains
+missing values that native PDB writing refuses to serialize.
+
 ### CIF primary observations
 
 The shared mmCIF DataContainer converter supplies primary dimensionless occupancy
@@ -415,8 +420,10 @@ unlabeled structure; model boundaries are not guessed from repeated atom names.
 Partly missing labels, noninteger/out-of-range model numbers and conflicting
 spellings for one numeric model fail with FormatError before native output.
 Different model inventories retain the established warning/separate-system
-result, with each returned model carrying its own deposited ID. A label-only
-getter does not certify inventory compatibility or infer a chemical state.
+result in the requested order, including repeated model positions. Use
+explicit `atom_indices` to gather an atom subset on each such inventory or
+select the atoms from each returned system. A label-only getter does not
+certify inventory compatibility or infer a chemical state.
 The private adapter helper shares only this declared model-axis interpretation;
 ArgDigest public boundaries, units and connectivity policy remain unchanged.
 

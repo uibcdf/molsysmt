@@ -7,6 +7,11 @@ import numpy as np
 # https://www.wwpdb.org/documentation/file-format-content/format33/v3.3.html
 
 
+def _parse_optional_float(field):
+    """Read a present scalar without converting a blank PDB field to zero."""
+    return float(field) if field.strip() else None
+
+
 def _parse_serial(s):
     """Parse a PDB atom serial-number field (columns 7-11, 5 chars).
 
@@ -1144,8 +1149,8 @@ def parse_format33(file):
                     record_element.x = float(line[30:38])
                     record_element.y = float(line[38:46])
                     record_element.z = float(line[46:54])
-                    record_element.occupancy = float(line[54:60])
-                    record_element.tempFactor = float(line[60:66])
+                    record_element.occupancy = _parse_optional_float(line[54:60])
+                    record_element.tempFactor = _parse_optional_float(line[60:66])
                     record_element.element = line[76:78].strip()
                     record_element.charge = line[78:80]
 
@@ -1164,8 +1169,8 @@ def parse_format33(file):
                     record_element.x = float(line[30:38])
                     record_element.y = float(line[38:46])
                     record_element.z = float(line[46:54])
-                    record_element.occupancy = float(line[54:60])
-                    record_element.tempFactor = float(line[60:66])
+                    record_element.occupancy = _parse_optional_float(line[54:60])
+                    record_element.tempFactor = _parse_optional_float(line[60:66])
                     record_element.element = line[76:78].strip()
                     record_element.charge = line[78:80]
 

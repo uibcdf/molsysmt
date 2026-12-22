@@ -26,9 +26,15 @@ def to_molsysmt_Topology(
     molsysmt.Topology
         Resulting object in molsysmt.Topology form.
 
+    Raises
+    ------
+    StructuralInconsistencyError
+        If the models have different atom inventories and cannot share one topology.
 
     .. versionadded:: 1.0.0
     """
+
+    from molsysmt._private.smonitor import StructuralInconsistencyError
 
     from .to_molsysmt_MolSys import to_molsysmt_MolSys
 
@@ -39,4 +45,9 @@ def to_molsysmt_Topology(
         skip_digestion=True,
     )
 
+    if isinstance(tmp_item, list):
+        raise StructuralInconsistencyError(
+            reason="CIF models have different atom inventories. Convert the requested model to MolSys before querying a topology.",
+            caller=__name__ + ".to_molsysmt_Topology",
+        )
     return tmp_item.topology

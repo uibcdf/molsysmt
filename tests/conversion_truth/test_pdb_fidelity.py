@@ -737,6 +737,36 @@ def test_pdb_export_reports_that_known_zero_reopens_as_missing(rich_molsys, tmp_
     assert not path.exists()
 
 
+@pytest.mark.parametrize("record", ["ATOM  ", "HETATM"])
+def test_pdb_blank_observations_do_not_turn_into_zero(record, tmp_path):
+    first = _pdb_atom_line(1, "C1", "LIG", "A", 1, (1, 0, 0), "C")
+    second = _pdb_atom_line(2, "O1", "LIG", "A", 1, (2, 0, 0), "O")
+    text = (
+        record
+        + first[6:54]
+        + "  0.00  0.00"
+        + first[66:]
+        + record
+        + second[6:54]
+        + " " * 12
+        + second[66:]
+        + "END\n"
+    )
+    path = tmp_path / "blank.pdb"
+    path.write_text(text)
+    native = msm.convert(path, get_missing_bonds=False)
+    full = msm.convert(native, to_form=tmp_path / "blank.h5msm")
+    for system in (text, path, native, full):
+        occupancy, b_factor = msm.get(
+            system, element="atom", selection=[1, 0, 1], occupancy=True, b_factor=True
+        )
+        expected = [[np.nan, 0, np.nan]]
+        np.testing.assert_array_equal(occupancy, expected)
+        np.testing.assert_array_equal(
+            puw.get_value(b_factor, to_unit="nm**2"), expected
+        )
+
+
 def test_pdb_report_exposes_malformed_charge_conect_and_bioassembly_records():
     pdb_text = (
         "REMARK 350 BIOMOLECULE: 1\n"

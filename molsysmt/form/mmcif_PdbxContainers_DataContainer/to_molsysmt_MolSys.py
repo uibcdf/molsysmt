@@ -84,8 +84,9 @@ def to_molsysmt_MolSys(
     structure indices preserve their order and repetitions independently of
     these labels. Wholly missing labels remain None; atom rows then describe
     one unlabeled structure. Partly missing, invalid or conflicting model
-    labels raise FormatError. Incompatible model inventories retain the existing
-    warning and separate-system result, each with its own deposited label.
+    labels raise FormatError. Incompatible model inventories produce a warning
+    and separate systems, each with its own deposited label, in the requested
+    structure order including repetitions.
     For an aligned ensemble, different chemical assignments and bond
     tables become distinct states on the shared atom axis. The first
     model on the numeric axis supplies the reference chemistry. Known
@@ -1068,9 +1069,9 @@ def to_molsysmt_MolSys(
                 )
             )
 
-            tmp_item = item_per_model
-
-            return tmp_item
+            return _select_separate_models(
+                item_per_model, structure_indices, atom_indices
+            )
 
     elif n_models == 1 and model_structure_ids[int(models[0])] is not None:
         tmp_item.structures.structure_id = np.asarray(
@@ -1106,6 +1107,24 @@ def to_molsysmt_MolSys(
     )
 
     return tmp_item
+
+
+def _select_separate_models(models, structure_indices, atom_indices):
+    """Project each requested model on its own atom inventory."""
+    from molsysmt._private.variables import is_all
+    from molsysmt.basic._index_validation import validate_structure_indices
+
+    selected = validate_structure_indices(
+        None, structure_indices, _CALLER, count_getter=lambda _: len(models)
+    )
+    if selected is None or is_all(selected):
+        if is_all(atom_indices):
+            return models
+        selected = range(len(models))
+    return [
+        models[index].extract(atom_indices=atom_indices, skip_digestion=True)
+        for index in selected
+    ]
 
 
 def _combine_model_structures(models):

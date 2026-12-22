@@ -304,7 +304,7 @@ reopen the operation and compare the selected conformer count.
 
 ### Reading PDB and MOL2 projections
 
-For a native PDB read, check `pdb_connectivity_read` on the conversion
+For a PDB read into MolSys, check `pdb_connectivity_read` on the conversion
 leg. The requested and actual engines, method, status and declared and
 inferred counts describe the canonical sites before output selection.
 On fallback after an optional engine error, the record identifies the

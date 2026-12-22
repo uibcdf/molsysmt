@@ -6,7 +6,11 @@ import numpy as np
 import pytest
 
 import molsysmt as msm
-from molsysmt._private.smonitor import FormatError, MolecularSystemMismatchWarning
+from molsysmt._private.smonitor import (
+    FormatError,
+    MolecularSystemMismatchWarning,
+    StructuralInconsistencyError,
+)
 from tests.form.mmcif_PdbxContainers_DataContainer.test_primary_occupancy import (
     _as_file,
     _container,
@@ -126,6 +130,41 @@ def test_incompatible_model_inventories_keep_each_label_and_the_existing_warning
         result = msm.convert(source, to_form="molsysmt.MolSys")
     assert isinstance(result, list) and len(result) == 2
     assert [m.structures.structure_id.tolist() for m in result] == [["5"], ["17"]]
+
+
+@pytest.mark.parametrize("form", ["container", "cif", "bcif"])
+def test_incompatible_models_honor_selection_order_and_repetitions(form, tmp_path):
+    source = source_with_labels(["5", "17"])
+    sites = source.getObj("atom_site")
+    for name in ("auth_atom_id", "label_atom_id"):
+        sites.setValue("O2", name, 3)
+    item = source if form == "container" else _as_file(source, tmp_path, form)
+    with pytest.warns(MolecularSystemMismatchWarning):
+        result = msm.convert(
+            item, atom_indices=[1], structure_indices=[1, 0, 1], get_missing_bonds=False
+        )
+    assert [list(msm.get(model, structure_id=True)) for model in result] == [
+        ["17"],
+        ["5"],
+        ["17"],
+    ]
+    assert [msm.get(model, element="atom", atom_name=True) for model in result] == [
+        ["O2"],
+        ["O1"],
+        ["O2"],
+    ]
+    assert result[0] is not result[2]
+    with pytest.warns(MolecularSystemMismatchWarning):
+        one = msm.convert(item, structure_indices=[1], get_missing_bonds=False)
+    assert list(msm.get(one, structure_id=True)) == ["17"]
+    with pytest.warns(MolecularSystemMismatchWarning):
+        empty = msm.convert(item, structure_indices=[], get_missing_bonds=False)
+    assert empty == []
+    with (
+        pytest.warns(MolecularSystemMismatchWarning),
+        pytest.raises(StructuralInconsistencyError, match="different atom inventories"),
+    ):
+        msm.convert(item, to_form="molsysmt.Topology", get_missing_bonds=False)
 
 
 def test_bundled_nmr_labels_remain_aligned_with_selected_deposited_coordinates():

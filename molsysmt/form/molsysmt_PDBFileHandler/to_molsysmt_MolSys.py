@@ -296,16 +296,12 @@ def _build_topology_from_content(
     item, get_missing_bonds=True, bond_inference_engine=None, *, from_naming_scheme=None
 ):
     """Project stable inventory from the declared PDB domain reader."""
-    from molsysmt._private.pdb_connectivity import record_read
-
-    output = _build_domains_from_content(
+    return _build_domains_from_content(
         item,
         get_missing_bonds,
         bond_inference_engine,
         from_naming_scheme=from_naming_scheme,
-    )
-    record_read(output.chemical_states)
-    return output.topology
+    ).topology
 
 
 def _build_bioassemblies(content, chain_rows):
