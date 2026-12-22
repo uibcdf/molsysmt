@@ -11,6 +11,7 @@ def main() -> int:
     print(
         "MolSysMT installed Rust extension validation passed: "
         f"exports={result['exports']} | minimum_image={result['minimum_image']} | "
+        f"profile=release | opt_level={result['opt_level']} | "
         f"extension={result['extension']}"
     )
     return 0

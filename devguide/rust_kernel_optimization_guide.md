@@ -13,6 +13,14 @@ about the layer below that, once the algorithm is settled.
 
 **Measure, then change. Read the emitted assembly before concluding a loop is optimal.**
 
+Editable installs select Cargo's optimized release profile explicitly. Before
+benchmarking, confirm that `molsysmt._rust.__file__` points to the intended
+checkout and check its private `_build_profile` tuple. The standard build
+reports `("release", "3", False)` for the Cargo profile, optimization
+level and Rust debug assertions. The installed wheel and Conda checks require
+a release profile with optimization and disabled debug assertions. See
+[Forgejo #767](https://git.uibcdf.org/MolI/molsysmt/issues/767).
+
 On this codebase, source-level speculation about kernel performance had a hit rate of about
 1 in 3. Every real win here was found either by a differential benchmark or by
 `objdump`-ing the built `.so` — never by reading Rust and reasoning about it. Two of the

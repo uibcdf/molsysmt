@@ -105,6 +105,21 @@ def _validate_rust_exports(rust) -> int:
     return len(public_exports)
 
 
+def validate_release_profile(rust) -> str:
+    """Verifying the compiled extension's release profile and returning its opt level."""
+
+    profile = getattr(rust, "_build_profile", None)
+    if (
+        isinstance(profile, tuple)
+        and len(profile) == 3
+        and profile[0] == "release"
+        and profile[1] in ("1", "2", "3", "s", "z")
+        and profile[2] is False
+    ):
+        return profile[1]
+    raise RuntimeError(f"expected an optimized Rust release build, found {profile!r}")
+
+
 def validate_installed_extension() -> dict[str, object]:
     """Validating the installed private extension without importing MolSysMT."""
 
@@ -122,6 +137,7 @@ def validate_installed_extension() -> dict[str, object]:
         )
 
     rust = _load_private_extension(extension_path)
+    opt_level = validate_release_profile(rust)
     export_count = _validate_rust_exports(rust)
 
     box = np.diag([10.0, 10.0, 10.0])
@@ -139,6 +155,7 @@ def validate_installed_extension() -> dict[str, object]:
         "extension": str(extension_path),
         "exports": export_count,
         "minimum_image": minimum_image,
+        "opt_level": opt_level,
     }
 
 
@@ -176,6 +193,7 @@ def main() -> int:
         "MolSysMT installed Rust wheel validation passed: "
         f"{wheel.name} | exports={result['exports']} | "
         f"minimum_image={result['minimum_image']} | "
+        f"profile=release | opt_level={result['opt_level']} | "
         f"extension={result['extension']}"
     )
     return 0

@@ -150,6 +150,7 @@ path = "rust/Cargo.toml"
 binding = "PyO3"
 py-limited-api = "cp311"
 features = ["extension-module"]
+debug = false
 
 [tool.distutils.bdist_wheel]
 py-limited-api = "cp311"

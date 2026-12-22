@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "exports": [
+    "TrrFileReader",
+    "XtcFileReader",
     "angle",
     "box_is_orthogonal",
     "box_is_orthogonal_single_structure",
@@ -85,6 +87,8 @@
     "principal_component_analysis",
     "probe_num_threads",
     "quaternion_to_rotation_matrix",
+    "read_tpr_header",
+    "read_tpr_structure",
     "rodrigues_rotation",
     "serie_to_chunks",
     "set_dihedral_angles",
@@ -102,6 +106,8 @@
     "wrap_to_pbc",
     "wrap_to_pbc_center",
     "wrap_to_pbc_center_vector_single_structure",
-    "wrap_to_pbc_vector_single_structure"
+    "wrap_to_pbc_vector_single_structure",
+    "write_trr",
+    "write_xtc"
   ]
 }

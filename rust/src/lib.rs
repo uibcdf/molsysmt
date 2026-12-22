@@ -223,6 +223,14 @@ fn neighbor_counts<'py>(
 
 #[pymodule]
 fn _rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add(
+        "_build_profile",
+        (
+            env!("MOLSYSMT_RUST_PROFILE"),
+            env!("MOLSYSMT_RUST_OPT_LEVEL"),
+            cfg!(debug_assertions),
+        ),
+    )?;
     threads::register(m)?;
     // Private production kernels.
     mathlib::register(m)?;

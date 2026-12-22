@@ -35,11 +35,12 @@ def test_valid_sdist_passes(tmp_path):
     assert MODULE.validate_sdist(archive) == []
 
 
-def test_missing_rust_manifest_fails(tmp_path):
+@pytest.mark.parametrize("required_file", ["rust/Cargo.toml", "rust/build.rs"])
+def test_missing_required_rust_source_fails(tmp_path, required_file):
     archive = tmp_path / "molsysmt-1.0.0.tar.gz"
-    _write_sdist(archive, omit={"rust/Cargo.toml"})
+    _write_sdist(archive, omit={required_file})
     problems = MODULE.validate_sdist(archive)
-    assert any("rust/Cargo.toml" in problem for problem in problems)
+    assert any(required_file in problem for problem in problems)
 
 
 def test_cache_and_binary_artifacts_fail(tmp_path):

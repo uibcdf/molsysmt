@@ -172,13 +172,19 @@ def test_installed_validator_requires_exactly_one_wheel(tmp_path):
 
 def test_rust_export_manifest_is_exact_and_includes_parallel_controls():
     exports = INSTALLED_MODULE.expected_rust_exports()
-    assert len(exports) == 102
+    assert len(exports) == 108
     assert {
+        "TrrFileReader",
+        "XtcFileReader",
         "get_available_num_threads",
         "probe_num_threads",
         "get_least_squares_planes",
         "get_mic_pair_observations",
         "get_vectors",
+        "read_tpr_header",
+        "read_tpr_structure",
+        "write_trr",
+        "write_xtc",
     } <= exports
 
 
@@ -206,6 +212,44 @@ def test_installed_export_gate_rejects_unreviewed_surface_changes(change):
         match = "unexpected=.*unreviewed_kernel"
     with pytest.raises(RuntimeError, match=match):
         INSTALLED_MODULE._validate_rust_exports(SimpleNamespace(**exports))
+
+
+def test_editable_build_selects_release_profile_by_default():
+    from setuptools import Distribution
+
+    rust = pytest.importorskip("setuptools_rust")
+    from setuptools_rust.build import build_rust
+
+    config = tomllib.loads(
+        (Path(__file__).resolve().parents[2] / "pyproject.toml").read_text()
+    )["tool"]["setuptools-rust"]["ext-modules"]
+    (settings,) = (entry for entry in config if entry["target"] == "molsysmt._rust")
+    extension = rust.RustExtension(settings["target"], debug=settings.get("debug"))
+    command = build_rust(Distribution())
+    command.inplace = True
+
+    assert not command._is_debug_build(extension)
+    command.debug = True
+    assert command._is_debug_build(extension)
+
+
+def test_installed_validator_accepts_an_optimized_release_profile():
+    rust = SimpleNamespace(_build_profile=("release", "3", False))
+    assert INSTALLED_MODULE.validate_release_profile(rust) == "3"
+
+
+@pytest.mark.parametrize(
+    "profile",
+    [None, ("debug", "3", False), ("release", "0", False), ("release", "3", True)],
+)
+def test_installed_validator_rejects_unqualified_rust_builds(profile):
+    rust = (
+        SimpleNamespace()
+        if profile is None
+        else SimpleNamespace(_build_profile=profile)
+    )
+    with pytest.raises(RuntimeError, match="expected an optimized Rust release build"):
+        INSTALLED_MODULE.validate_release_profile(rust)
 
 
 def test_data_package_excludes_generated_cache_but_keeps_scientific_resources(tmp_path):

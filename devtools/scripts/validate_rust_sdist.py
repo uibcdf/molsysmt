@@ -19,6 +19,7 @@ REQUIRED_SUFFIXES = {
     "rust-toolchain.toml",
     "rust/Cargo.toml",
     "rust/Cargo.lock",
+    "rust/build.rs",
     "rust/src/lib.rs",
     "molsysmt/__init__.py",
     "molsysmt/py.typed",
