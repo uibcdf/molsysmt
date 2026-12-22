@@ -137,30 +137,38 @@ def alternate_payload(primary_sites, retained, observations):
     return [output]
 
 
+def alternate_site_facts(primary_sites):
+    return {
+        "primary_policy": "highest_known_occupancy_then_A_then_source_order",
+        "unknown_occupancy_policy": "first_deposited",
+        "scope": "source_models_before_selection",
+        "site_count": len(primary_sites),
+        "variant_count": sum(len(rows) for rows in primary_sites.values()),
+        "nonfirst_primary_count": sum(
+            int(primary != rows[0]) for primary, rows in primary_sites.items()
+        ),
+    }
+
+
+def b_factor_facts(b_factor):
+    from molsysmt._recorda import _recorded_indices
+
+    missing = np.flatnonzero(np.isnan(b_factor[0]))
+    return {
+        "atom_axis": "retained_source_sites_before_output_selection",
+        "missing_count": int(missing.size),
+        "missing_indices": _recorded_indices(missing),
+        "source_unit": "angstrom**2",
+    }
+
+
 def record_alternate_sites(primary_sites):
     if captures_outputs() and primary_sites:
         record_conversion_result(
-            "alternate_sites",
-            primary_policy="highest_known_occupancy_then_A_then_source_order",
-            unknown_occupancy_policy="first_deposited",
-            scope="source_models_before_selection",
-            site_count=len(primary_sites),
-            variant_count=sum(len(rows) for rows in primary_sites.values()),
-            nonfirst_primary_count=sum(
-                int(primary != rows[0]) for primary, rows in primary_sites.items()
-            ),
+            "alternate_sites", **alternate_site_facts(primary_sites)
         )
 
 
 def record_b_factors(b_factor):
     if captures_outputs():
-        from molsysmt._recorda import _recorded_indices
-
-        missing = np.flatnonzero(np.isnan(b_factor[0]))
-        record_conversion_result(
-            "cif_b_factor",
-            atom_axis="retained_source_sites_before_output_selection",
-            missing_count=int(missing.size),
-            missing_indices=_recorded_indices(missing),
-            source_unit="angstrom**2",
-        )
+        record_conversion_result("cif_b_factor", **b_factor_facts(b_factor))

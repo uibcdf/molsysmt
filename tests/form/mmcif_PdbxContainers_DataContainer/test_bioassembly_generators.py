@@ -24,8 +24,7 @@ def public_container():
 
 def _container(public_container, rows):
     container = deepcopy(public_container)
-    # Only assembly declarations are synthetic; the bundled coordinates are public.
-    container.replace(
+    container.append(
         DataCategory(
             "pdbx_struct_oper_list",
             attributeNameList=[
@@ -50,7 +49,7 @@ def _container(public_container, rows):
             ],
         )
     )
-    container.replace(
+    container.append(
         DataCategory(
             "pdbx_struct_assembly_gen",
             attributeNameList=["assembly_id", "asym_id_list", "oper_expression"],

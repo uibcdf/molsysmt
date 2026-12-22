@@ -22,7 +22,11 @@ def restrict(catalogue, chain_index_map):
                 [chain_index_map[int(index)] for index in chains[i]] for i in operations
             ]
             for field in ("rotations", "translations"):
-                assembly[field] = assembly[field][operations]
+                values = assembly[field]
+                if isinstance(values, (list, tuple)):
+                    assembly[field] = [values[i] for i in operations]
+                else:
+                    assembly[field] = values[operations]
         else:
             if not all(int(index) in chain_index_map for index in chains):
                 continue

@@ -5,10 +5,12 @@ import gzip
 import numpy as np
 import pytest
 from mmcif.api.DataCategory import DataCategory
+from mmcif.api.PdbxContainers import DataContainer
 from mmcif.io.PdbxWriter import PdbxWriter
 
 import molsysmt as msm
 from molsysmt import pyunitwizard as puw
+from molsysmt._private.smonitor import FormatError
 from molsysmt.form.file_cif._structures import read_structures
 from tests.form.mmcif_PdbxContainers_DataContainer.test_primary_occupancy import (
     _container,
@@ -21,7 +23,9 @@ from tests.form.mmcif_PdbxContainers_DataContainer.test_structure_ids import (
 def _write_cif(container, path):
     opener = gzip.open if path.suffix == ".gz" else open
     with opener(path, "wt", encoding="utf-8") as stream:
-        PdbxWriter(stream).write([container])
+        PdbxWriter(stream).write(
+            container if isinstance(container, list) else [container]
+        )
     return path
 
 
@@ -86,14 +90,8 @@ def _assert_structures(observed, expected):
     ],
 )
 def test_direct_structures_match_real_cif_with_and_without_atom_selection(
-    system, name, suffix, tmp_path, monkeypatch
+    system, name, suffix, tmp_path
 ):
-    from molsysmt.form.file_cif import _structures
-
-    def fail_if_fallback(*args, **kwargs):
-        pytest.fail("A single deposited model should use the direct path.")
-
-    monkeypatch.setattr(_structures, "_read_with_provider", fail_if_fallback)
     container = msm.convert(
         msm.systems[system][f"{name}.bcif.gz"],
         to_form="mmcif.PdbxContainers.DataContainer",
@@ -152,25 +150,140 @@ def test_direct_structures_keep_variant_sites_and_apply_cell_policy(method, tmp_
     assert result.alternate_location[1][0]["atom_id"].tolist() == ["1", "2"]
 
 
-def test_multiple_models_use_existing_model_and_selection_semantics(
-    tmp_path, monkeypatch
-):
-    from molsysmt.form.file_cif import _structures
+def test_multiple_models_keep_model_labels_and_per_model_alternates(tmp_path):
+    source = _container(
+        [[0.4, 0.6, 1.0], [0.7, 0.3, 1.0], [0.1, 0.9, "?"]], alternatives=True
+    )
+    sites = source.getObj("atom_site")
+    for rows, label in ((range(0, 3), "009"), (range(3, 6), "2"), (range(6, 9), "51")):
+        for row in rows:
+            sites.setValue(label, "pdbx_PDB_model_num", row)
+    path = _write_cif(source, tmp_path / "models.cif")
 
-    path = _write_cif(source_with_labels(["009", "2", "51"]), tmp_path / "models.cif")
-
-    def fail_if_direct(*args, **kwargs):
-        pytest.fail(
-            "The direct path cannot certify chemical equivalence across models."
-        )
-
-    monkeypatch.setattr(_structures, "read_observations", fail_if_direct)
     expected = msm.convert(
         path, to_form="molsysmt.Structures", structure_indices=[2, 0, 2]
     )
     result = read_structures(path, structure_indices=[2, 0, 2])
     _assert_structures(result, expected)
     assert result.structure_id.tolist() == ["51", "2", "51"]
+    assert result.alternate_location[0][0]["atom_id"].tolist() == ["7", "8"]
+    np.testing.assert_array_equal(
+        puw.get_value(result.coordinates, to_unit="angstrom")[:, 0, 0],
+        [31.0, 20.0, 31.0],
+    )
+
+
+def test_nmr_models_match_the_established_converter(tmp_path):
+    source = msm.convert(
+        msm.systems["Trp-Cage"]["1l2y.bcif.gz"],
+        to_form="mmcif.PdbxContainers.DataContainer",
+    )
+    path = _write_cif(source, tmp_path / "1l2y.cif.gz")
+    selection = [37, 0, 9, 37]
+    expected = msm.convert(
+        path, to_form="molsysmt.Structures", structure_indices=selection
+    )
+    result = read_structures(path, structure_indices=selection)
+    _assert_structures(result, expected)
+    assert result.structure_id.tolist() == ["38", "1", "10", "38"]
+    assert result.coordinates.shape == (4, 304, 3)
+
+
+def test_different_atom_inventories_can_be_read_as_independent_models(tmp_path):
+    source = source_with_labels(["009", "2"])
+    source.getObj("atom_site").data.pop()
+    path = _write_cif(source, tmp_path / "different.cif")
+    with pytest.raises(FormatError, match="different deposited atom axes"):
+        read_structures(path)
+
+    frames = read_structures(path, split_models=True, structure_indices=[1, 0, 1])
+    assert [frame.structure_id.tolist() for frame in frames] == [
+        ["009"],
+        ["2"],
+        ["009"],
+    ]
+    assert [frame.coordinates.shape for frame in frames] == [
+        (1, 2, 3),
+        (1, 1, 3),
+        (1, 2, 3),
+    ]
+    assert frames[0] is not frames[2]
+    assert read_structures(path, structure_indices=[0]).coordinates.shape == (1, 1, 3)
+
+
+def test_models_with_nonunique_site_identity_cannot_share_an_axis(tmp_path):
+    source = source_with_labels(["1", "2"])
+    sites = source.getObj("atom_site")
+    for row in (1, 3):
+        sites.setValue("C1", "auth_atom_id", row)
+        sites.setValue("C1", "label_atom_id", row)
+        sites.setValue("C", "type_symbol", row)
+    path = _write_cif(source, tmp_path / "ambiguous.cif")
+    with pytest.raises(FormatError, match="nonunique deposited sites"):
+        read_structures(path)
+    assert len(read_structures(path, split_models=True)) == 2
+
+
+def test_ensemble_atom_selection_keeps_only_applicable_assembly_operations(tmp_path):
+    from tests.form.mmcif_PdbxContainers_DataContainer.test_bioassembly_generators import (
+        _container as with_assembly,
+    )
+
+    source = source_with_labels(["5", "9"])
+    sites = source.getObj("atom_site")
+    for row in (1, 3):
+        sites.setValue("B", "auth_asym_id", row)
+        sites.setValue("B", "label_asym_id", row)
+    source.getObj("struct_asym").append(["B", "1"])
+    source = with_assembly(source, [["1", "A", "1"], ["1", "B", "2"]])
+    path = _write_cif(source, tmp_path / "assembly.cif")
+
+    result = read_structures(path, atom_indices=[1], structure_indices=[1, 0])
+    expected = msm.convert(
+        path, to_form="molsysmt.Structures", selection=[1], structure_indices=[1, 0]
+    )
+    _assert_structures(result, expected)
+    assert result.bioassembly["1"]["chain_indices"] == [[0]]
+    assert len(result.bioassembly["1"]["translations"]) == 1
+    np.testing.assert_allclose(
+        puw.get_value(result.bioassembly["1"]["translations"][0], to_unit="nm"),
+        [1, 0, 0],
+    )
+
+
+@pytest.mark.parametrize("suffix", [".cif", ".cif.gz"])
+def test_data_blocks_are_selected_or_returned_as_independent_results(
+    tmp_path, monkeypatch, suffix
+):
+    import smonitor.integrations
+
+    first = source_with_labels(["3", "17"])
+    first.setName("First")
+    last = source_with_labels(["8"])
+    last.setName("Last")
+    metadata = DataContainer("About")
+    metadata.append(
+        DataCategory("entry", attributeNameList=["id"], rowList=[["About"]])
+    )
+    path = _write_cif([first, metadata, last], tmp_path / f"blocks{suffix}")
+    warnings = []
+    monkeypatch.setattr(
+        smonitor.integrations,
+        "emit_from_catalog",
+        lambda event, **options: warnings.append(event["code"]),
+    )
+    assert read_structures(path).structure_id.tolist() == ["3", "17"]
+    assert warnings == ["MSM-WARN-IO-002"]
+    assert read_structures(path, block_index=2).structure_id.tolist() == ["8"]
+    blocks = read_structures(path, block_index="all")
+    assert list(blocks) == ["First", "Last"]
+    assert blocks["First"].coordinates.shape == (2, 2, 3)
+    assert blocks["Last"].coordinates.shape == (1, 2, 3)
+    assert warnings == ["MSM-WARN-IO-002"]
+    with pytest.raises(FormatError, match="About.*no atom-site"):
+        read_structures(path, block_index=1)
+    with pytest.raises(IndexError):
+        read_structures(path, block_index=3)
 
 
 def test_candidate_records_the_parser_and_observation_policy(tmp_path, monkeypatch):
@@ -196,6 +309,53 @@ def test_candidate_records_the_parser_and_observation_policy(tmp_path, monkeypat
     assert leg["cif_reader"] == {"engine": "rust", "data_block_index": 0}
     assert leg["alternate_sites"]["nonfirst_primary_count"] == 1
     assert leg["cif_b_factor"]["missing_indices"] == [0]
+    assert (
+        recorda.inspect_operation(receipt.journal_path, receipt.operation_id) == receipt
+    )
+
+
+def test_recorda_keeps_each_block_model_axis_and_measurement_coverage(
+    tmp_path, monkeypatch
+):
+    recorda = pytest.importorskip("recorda")
+    if not hasattr(recorda, "call"):
+        pytest.skip("Requires per-call provenance.")
+    from molsysmt.form import file_cif
+
+    def candidate(item, atom_indices, structure_indices, skip_digestion=False):
+        return read_structures(item, atom_indices, structure_indices, block_index="all")
+
+    monkeypatch.setitem(file_cif._convert_to, "molsysmt.Structures", candidate)
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    first = source_with_labels(["3", "17"])
+    first.setName("First")
+    last = source_with_labels(["8"])
+    last.setName("Last")
+    last.getObj("atom_site").setValue("?", "B_iso_or_equiv", 1)
+    metadata = DataContainer("About")
+    metadata.append(
+        DataCategory("entry", attributeNameList=["id"], rowList=[["About"]])
+    )
+    path = _write_cif([first, metadata, last], tmp_path / "blocks.cif")
+
+    result, receipt = msm.convert(
+        path, to_form="molsysmt.Structures", return_recorda=True
+    )
+    assert list(result) == ["First", "Last"]
+    reader = receipt.operations[0]["outputs"]["conversion_path"][0]["cif_reader"]
+    assert reader["engine"] == "rust"
+    assert reader["data_block_count"] == 3
+    assert reader["skipped_block_indices"] == [1]
+    first, last = reader["blocks"]
+    assert first["data_block_index"] == 0
+    assert first["models"] == {
+        "source_count": 2,
+        "indices": [0, 1],
+        "axis": "deposited_atom_sites",
+    }
+    assert first["cif_b_factor"]["missing_count"] == 0
+    assert last["data_block_index"] == 2
+    assert last["cif_b_factor"]["missing_indices"] == [1]
     assert (
         recorda.inspect_operation(receipt.journal_path, receipt.operation_id) == receipt
     )

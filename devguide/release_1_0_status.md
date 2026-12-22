@@ -639,8 +639,8 @@ build used optimization level 3 with Python 3.14.10. File I/O, decompression
 and native object construction are outside the measurement.
 
 **Direct structures in #771.** An internal candidate constructs
-`molsysmt.Structures` for a single deposited model from selected CIF item
-names. The candidate and the established path share the interpretation of
+`molsysmt.Structures` from selected CIF item names. The candidate and the
+established path share the interpretation of
 atom-site observations, alternate locations, cells and biological assembly
 operators. Rust parses the text and projects the columns. The candidate uses
 py-mmcif table classes to carry the selected rows. Recorda captures the
@@ -662,15 +662,32 @@ structure labels, coordinates in nm, occupancy, B-factors in nm², alternate
 sites, boxes and assembly operations. Separate controls covered explicit atom
 selection, repeated structures and an NMR entry with a nominal cell.
 An independent replay against the converter in `73eb57788` matched all nine
-bundled entries used for the document check, including the 38-model 1L2Y
-through the established path.
+bundled entries used for the document check.
 [Direct structure controls](../tests/form/file_cif/test_native_structures.py).
 
-The candidate delegates multi-block and multi-model CIFs to the established
-adapter. For multiple models, that adapter compares topology and chemical
-components before sharing an atom axis. The public converter continues to use
-the established provider. Qualify the direct route in the installed extension
-and decide how to expose it before changing that default.
+The direct candidate selects a zero-based data block with `block_index`.
+With `block_index="all"` it returns the coordinate blocks as independent
+results in file order, keyed by their original names. The first-block default
+retains the existing warning. The raw CIF document path also retains blocks
+containing only metadata. Recorda reports coordinate-block results and skipped
+metadata-block positions with bounded summaries.
+
+Inside each block, the direct converter sorts deposited models by number
+and preserves label spelling, requested order and repetitions. Shared axes
+require the same unique deposited atom sites in the same order after resolving
+alternate locations within each model. A selection with distinct atom axes can
+be read with `split_models=True` to return independent `Structures` objects.
+Selection retains only biological assembly operations whose chains are present.
+
+The direct path reproduced all 38 models of 1L2Y with 304 atoms per model.
+Median end-to-end time from CIF.gz was 161 ms for the direct path and 2,479 ms
+for the established adapter. The single-model 1TCD control took 47 ms and
+243 ms, respectively. Each measurement used five interleaved reads under
+the same isolated PyO3 setup. The CIF and BinaryCIF regression selection
+passed all 1,016 tests with pytest-receptor. The public converter continues
+to use the established provider, which includes the topology and chemical-component
+comparison. Qualification of the installed extension and selection of a
+public interface remain pending.
 
 ### Studio review and host handoff
 

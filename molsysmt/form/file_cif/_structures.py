@@ -1,13 +1,17 @@
 """Experimental CIF text route for building Structures directly."""
 
-from pathlib import Path
+from operator import index
 
 import numpy as np
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.smonitor import FormatError
 from molsysmt._private.variables import is_all
-from molsysmt._recorda import record_conversion_result
+from molsysmt._recorda import (
+    _recorded_indices,
+    captures_outputs,
+    record_conversion_result,
+)
 from molsysmt.form.mmcif_PdbxContainers_DataContainer._model_axis import model_axis
 from molsysmt.form.mmcif_PdbxContainers_DataContainer._structure_metadata import (
     read_bioassembly,
@@ -15,16 +19,16 @@ from molsysmt.form.mmcif_PdbxContainers_DataContainer._structure_metadata import
 )
 from molsysmt.form.mmcif_PdbxContainers_DataContainer._structure_observations import (
     alternate_payload,
+    alternate_site_facts,
     atom_site_name,
     author_group_id,
+    b_factor_facts,
     choose_primary_sites,
     read_observations,
-    record_alternate_sites,
-    record_b_factors,
     retained_site_indices,
 )
 from molsysmt.native import Structures
-from molsysmt.native.cif_file_handler import CifFileHandler
+from molsysmt.native.cif_file_handler import CifFileHandler, first_cif_container
 
 _CALLER = "molsysmt.form.file_cif._structures.read_structures"
 
@@ -43,6 +47,13 @@ _STRUCTURE_FIELDS = {
         "auth_seq_id",
         "pdbx_PDB_ins_code",
         "label_asym_id",
+        "auth_asym_id",
+        "label_seq_id",
+        "label_entity_id",
+        "label_comp_id",
+        "auth_comp_id",
+        "type_symbol",
+        "pdbx_formal_charge",
     ),
     "cell": (
         "length_a",
@@ -67,6 +78,17 @@ _ITEMS = {
     for category, names in _STRUCTURE_FIELDS.items()
     for name in names
 }
+_SITE_IDENTITY_FIELDS = (
+    "label_asym_id",
+    "auth_asym_id",
+    "label_atom_id",
+    "label_comp_id",
+    "label_seq_id",
+    "auth_seq_id",
+    "label_entity_id",
+    "pdbx_PDB_ins_code",
+    "pdbx_formal_charge",
+)
 
 
 def _value(lexeme):
@@ -125,113 +147,256 @@ def _projected_container(block):
     return container
 
 
-def _read_with_provider(filename, atom_indices, structure_indices, reason):
-    if Path(filename).suffix == ".gz":
-        from molsysmt.form.file_cif_gz.to_molsysmt_Structures import (
-            to_molsysmt_Structures,
+def _primary_sites(rows, columns, observations, model_numbers, chain_ids):
+    variants = np.flatnonzero(~np.isin(observations.alternate_ids, [".", "?", ""]))
+    if not variants.size:
+        return {}
+    groups, inserted = zip(*(author_group_id(row, columns) for row in rows))
+    groups = np.asarray(groups, dtype=object if any(inserted) else int)
+    keys = (
+        (
+            model_numbers[row],
+            atom_site_name(rows[row], columns, "atom_id", observations.atom_ids[row]),
+            groups[row],
+            chain_ids[row],
         )
-    else:
-        from .to_molsysmt_Structures import to_molsysmt_Structures
-
-    record_conversion_result("cif_reader", engine="py-mmcif", reason=reason)
-    return to_molsysmt_Structures(
-        filename,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
+        for row in variants
+    )
+    return choose_primary_sites(
+        variants, keys, observations.occupancy, observations.alternate_ids
     )
 
 
-def read_structures(filename, atom_indices="all", structure_indices="all"):
-    """Build a single deposited model from selected CIF columns.
-
-    Multiple deposited models use the established converter, which compares
-    their topologies and chemical components before sharing a structure axis.
-    """
-    blocks = CifFileHandler(filename).read_document(tags=list(_ITEMS))
-    if len(blocks) > 1:
-        return _read_with_provider(
-            filename, atom_indices, structure_indices, "multiple_blocks"
+def _check_model_axes(rows, columns, atom_ids, model_rows, labels, block_name):
+    """Require the same unique deposited sites in the same order in selected models."""
+    identity = [columns[name] for name in _SITE_IDENTITY_FIELDS if name in columns]
+    element = columns.get("type_symbol")
+    if element is None or "auth_seq_id" not in columns:
+        raise FormatError(
+            f"Block {block_name!r} is missing atom identity fields for a shared model axis. "
+            "Read the models separately with split_models=True.",
+            caller=_CALLER,
         )
 
-    item = _projected_container(blocks[0])
-    if not item.exists("atom_site"):
-        raise FormatError("CIF contains no atom-site observations.", caller=_CALLER)
-    _, model_labels = model_axis(item)
-    if len(model_labels) > 1:
-        return _read_with_provider(
-            filename, atom_indices, structure_indices, "multiple_models"
+    def keys(indices):
+        output = []
+        for row_index in indices:
+            row = rows[row_index]
+            output.append(
+                (
+                    atom_site_name(row, columns, "atom_id", atom_ids[row_index]),
+                    atom_site_name(row, columns, "comp_id", atom_ids[row_index]),
+                    row[element].upper(),
+                    *(row[column] for column in identity),
+                )
+            )
+        return output
+
+    reference = keys(model_rows[0])
+    if len(set(reference)) != len(reference):
+        raise FormatError(
+            f"Block {block_name!r} has nonunique deposited sites in model {labels[0]!r}. "
+            "Read the models separately with split_models=True.",
+            caller=_CALLER,
         )
+    for label, indices in zip(labels[1:], model_rows[1:], strict=True):
+        if keys(indices) != reference:
+            raise FormatError(
+                f"Block {block_name!r} has different deposited atom axes in models "
+                f"{labels[0]!r} and {label!r}. Read the models separately with split_models=True.",
+                caller=_CALLER,
+            )
+
+
+def _read_block(item, atom_indices, structure_indices, split_models):
+    from molsysmt.native._bioassembly import restrict
 
     site = item.getObj("atom_site")
     rows = site.data
     columns = {name: i for i, name in enumerate(site.getAttributeList())}
+    model_numbers, model_labels = model_axis(item)
     observations = read_observations(rows, columns)
-    atom_ids, coordinates, occupancy, alternate_ids, b_factor = observations
-
     chain_ids = np.asarray(
         [row[columns["label_asym_id"]] for row in rows], dtype=object
     )
-    source_chain_indices = {name: i for i, name in enumerate(dict.fromkeys(chain_ids))}
-    alternate = None
-    variant_indices = np.flatnonzero(~np.isin(alternate_ids, [".", "?", ""]))
-    if variant_indices.size:
-        groups, inserted = zip(*(author_group_id(row, columns) for row in rows))
-        groups = np.asarray(groups, dtype=object if any(inserted) else int)
-        keys = (
-            (
-                atom_site_name(rows[index], columns, "atom_id", atom_ids[index]),
-                groups[index],
-                chain_ids[index],
-            )
-            for index in variant_indices
-        )
-        primary_sites = choose_primary_sites(
-            variant_indices, keys, occupancy, alternate_ids
-        )
-        retained, _ = retained_site_indices(len(rows), primary_sites)
-        alternate = alternate_payload(primary_sites, retained, observations)
-        coordinates = coordinates[:, retained, :]
-        occupancy = occupancy[retained]
-        b_factor = b_factor[:, retained]
-        chain_ids = chain_ids[retained]
-        record_alternate_sites(primary_sites)
+    chain_index = {name: i for i, name in enumerate(dict.fromkeys(chain_ids))}
+    primary = _primary_sites(rows, columns, observations, model_numbers, chain_ids)
+    retained = (
+        retained_site_indices(len(rows), primary)[0]
+        if primary
+        else np.arange(len(rows))
+    )
 
-    model_label = next(iter(model_labels.values()), None)
+    models, counts = np.unique(model_numbers[retained], return_counts=True)
+    if len(models) == 1:
+        model_rows = [retained]
+    else:
+        ordered = retained[np.argsort(model_numbers[retained], kind="stable")]
+        model_rows = np.split(ordered, np.cumsum(counts[:-1]))
+
+    axis = np.arange(len(models))
+    positions = (
+        axis
+        if is_all(structure_indices)
+        else axis[np.atleast_1d(np.asarray(structure_indices, dtype=int))]
+    )
+    atoms = (
+        "all" if is_all(atom_indices) else np.sort(np.asarray(atom_indices, dtype=int))
+    )
+    box = read_cell(item)
+    bioassembly = read_bioassembly(item, chain_index.keys())
+    has_occupancy = not np.isnan(observations.occupancy[retained]).all()
     has_b_factor = "B_iso_or_equiv" in columns
-    if has_b_factor:
-        record_b_factors(b_factor)
-    structures = Structures()
-    structures.append(
-        structure_id=None
-        if model_label is None
-        else np.asarray([model_label], dtype=object),
-        coordinates=puw.standardize(puw.quantity(coordinates, "angstroms")),
-        box=read_cell(item),
-        occupancy=None if np.isnan(occupancy).all() else occupancy[np.newaxis, :],
-        alternate_location=alternate,
-        b_factor=(
-            puw.quantity(b_factor, "angstroms**2", standardized=True)
-            if has_b_factor
-            else None
-        ),
-        skip_digestion=True,
-    )
-    structures.bioassembly = read_bioassembly(item, source_chain_indices.keys())
-    if not is_all(atom_indices):
-        atom_indices = np.sort(np.asarray(atom_indices, dtype=int))
-        if structures.bioassembly is not None:
-            from molsysmt.native._bioassembly import restrict
 
-            kept_chains = dict.fromkeys(chain_ids[atom_indices])
-            structures.bioassembly = restrict(
-                structures.bioassembly,
-                {source_chain_indices[name]: i for i, name in enumerate(kept_chains)},
+    def build(selected):
+        row_indices = [model_rows[position] for position in selected]
+        labels = [model_labels[int(models[position])] for position in selected]
+        if len(set(selected)) > 1:
+            _check_model_axes(
+                rows,
+                columns,
+                observations.atom_ids,
+                row_indices,
+                labels,
+                item.getName(),
             )
-    record_conversion_result("cif_reader", engine="rust", data_block_index=0)
-    return structures.extract(
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        copy_if_all=False,
-        skip_digestion=True,
-    )
+        model_atoms = np.stack(row_indices)
+
+        alternate = None
+        if primary:
+            alternate = []
+            for source_rows in row_indices:
+                sites = {row: primary[row] for row in source_rows if row in primary}
+                if sites:
+                    alternate.extend(
+                        alternate_payload(sites, source_rows, observations)
+                    )
+                else:
+                    alternate.append({})
+
+        result = Structures()
+        result.append(
+            structure_id=None
+            if labels[0] is None
+            else np.asarray(labels, dtype=object),
+            coordinates=puw.standardize(
+                puw.quantity(observations.coordinates[0, model_atoms, :], "angstroms")
+            ),
+            box=None if box is None else box[np.zeros(len(selected), dtype=int)],
+            occupancy=observations.occupancy[model_atoms] if has_occupancy else None,
+            alternate_location=alternate,
+            b_factor=puw.quantity(
+                observations.b_factor[0, model_atoms], "angstroms**2", standardized=True
+            )
+            if has_b_factor
+            else None,
+            skip_digestion=True,
+        )
+        if len(models) > 1 or not is_all(atoms):
+            first_rows = row_indices[0] if is_all(atoms) else row_indices[0][atoms]
+            kept_chains = dict.fromkeys(chain_ids[first_rows])
+            result.bioassembly = restrict(
+                bioassembly,
+                {chain_index[name]: i for i, name in enumerate(kept_chains)},
+            )
+        else:
+            result.bioassembly = bioassembly
+        return result.extract(
+            atom_indices=atoms, copy_if_all=False, skip_digestion=True
+        )
+
+    if split_models:
+        result = [build([position]) for position in positions]
+    elif positions.size:
+        result = build(positions)
+    else:
+        result = build([0]).extract(structure_indices=positions, skip_digestion=True)
+
+    facts = {}
+    if captures_outputs():
+        if len(models) > 1:
+            facts["models"] = {
+                "source_count": int(len(models)),
+                "indices": _recorded_indices(positions),
+                "axis": "independent" if split_models else "deposited_atom_sites",
+            }
+        if primary:
+            facts["alternate_sites"] = alternate_site_facts(primary)
+        if has_b_factor:
+            facts["cif_b_factor"] = b_factor_facts(observations.b_factor[:, retained])
+    return result, facts
+
+
+def read_structures(
+    filename,
+    atom_indices="all",
+    structure_indices="all",
+    *,
+    block_index=None,
+    split_models=False,
+):
+    """Read one CIF data block or return all coordinate blocks in source order.
+
+    Select a data block by its zero-based index. The default takes the first
+    block and retains the established multiple-block warning. With "all",
+    the dictionary keys are the original names of blocks containing atom sites.
+    Selections apply independently inside each block. Model indices follow the
+    numeric model order. A combined result requires the same unique deposited
+    sites in the same order. With split_models=True each selected model is
+    returned as an independent Structures in selection order.
+    """
+    handler = CifFileHandler(filename)
+    blocks = handler.read_document(tags=list(_ITEMS))
+    if block_index == "all":
+        output = {}
+        summaries = []
+        skipped_indices = []
+        for position, block in enumerate(blocks):
+            item = _projected_container(block)
+            if not item.exists("atom_site"):
+                skipped_indices.append(position)
+                continue
+            result, facts = _read_block(
+                item, atom_indices, structure_indices, split_models
+            )
+            output[block[0]] = result
+            if captures_outputs() and len(summaries) < 16:
+                summaries.append({"data_block_index": position, **facts})
+        if not output:
+            raise FormatError("CIF contains no blocks with atom sites.", caller=_CALLER)
+        if captures_outputs():
+            record_conversion_result(
+                "cif_reader",
+                engine="rust",
+                data_block_count=len(blocks),
+                skipped_block_indices=_recorded_indices(skipped_indices),
+                blocks=summaries,
+                omitted_summary_count=len(output) - len(summaries),
+            )
+        return output
+
+    if block_index is None:
+        position = 0
+        block = first_cif_container(
+            blocks,
+            file_format="CIF_GZ" if handler.compressed else "CIF",
+            caller=_CALLER,
+        )
+    else:
+        position = index(block_index)
+        if not 0 <= position < len(blocks):
+            raise IndexError("CIF data block index is out of range.")
+        block = blocks[position]
+    item = _projected_container(block)
+    if not item.exists("atom_site"):
+        raise FormatError(
+            f"Block {block[0]!r} contains no atom-site observations.", caller=_CALLER
+        )
+    result, facts = _read_block(item, atom_indices, structure_indices, split_models)
+    reader = {"engine": "rust", "data_block_index": position}
+    if "models" in facts:
+        reader["models"] = facts.pop("models")
+    record_conversion_result("cif_reader", **reader)
+    for category, report in facts.items():
+        record_conversion_result(category, **report)
+    return result
