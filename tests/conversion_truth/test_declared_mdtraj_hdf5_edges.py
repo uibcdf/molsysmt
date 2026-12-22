@@ -387,6 +387,22 @@ def test_file_hdf5_subset_with_coordinates_without_embedded_topology(
     assert trajectory.topology is None
     np.testing.assert_array_equal(trajectory.xyz, xyz)
     np.testing.assert_array_equal(trajectory.time, time)
+    selected = msm.convert(
+        path,
+        to_form="mdtraj.Trajectory",
+        selection=[3, 1, 3],
+        structure_indices=[2, 0, 2],
+    )
+    assert selected.topology is None
+    np.testing.assert_array_equal(selected.xyz, xyz[[2, 0, 2]][:, [1, 3]])
+    np.testing.assert_array_equal(selected.time, time[[2, 0, 2]])
+    with mdtraj.open(str(path)) as reader:
+        reader.seek(1)
+        empty = msm.convert(
+            reader, to_form="mdtraj.Trajectory", selection=[3, 1], structure_indices=[]
+        )
+        assert empty.topology is None and empty.xyz.shape == (0, 2, 3)
+        assert reader.tell() == 1
     result = msm.convert(
         path,
         to_form="file:h5",
@@ -464,3 +480,79 @@ def test_system_vectors_follow_selected_storage_rows(hdf5_source):
     np.testing.assert_allclose(
         msm.pyunitwizard.get_value(velocities, to_unit="nm/ps"), xyz[rows] * 2
     )
+
+
+@pytest.mark.parametrize("borrow", [False, True])
+def test_hdf5_to_trajectory_reports_only_stored_fields_it_cannot_carry(
+    hdf5_source, borrow, tmp_path, monkeypatch
+):
+    mdtraj = pytest.importorskip("mdtraj")
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path / "records"))
+    path, xyz, time, box = hdf5_source
+    original = path.read_bytes()
+    kwargs = dict(
+        to_form="mdtraj.Trajectory", selection=[3, 1, 3], structure_indices=[2, 0, 2]
+    )
+    with mdtraj.open(str(path)) if borrow else nullcontext(path) as source:
+        if borrow:
+            source.seek(1)
+        (trajectory, report), view = msm.convert(
+            source, return_report=True, return_recorda=True, **kwargs
+        )
+        assert report.outcome == "lossy"
+        assert "structures" in report.audited_scopes
+        assert not report.is_exhaustive
+        assert {
+            issue.attribute for issue in report.issues if issue.scope == "structures"
+        } == {"velocities", "kinetic_energy", "temperature"}
+        np.testing.assert_array_equal(trajectory.xyz, xyz[[2, 0, 2]][:, [1, 3]])
+        np.testing.assert_array_equal(trajectory.time, time[[2, 0, 2]])
+        np.testing.assert_allclose(
+            trajectory.unitcell_vectors, box[[2, 0, 2]], atol=1e-6
+        )
+        reopened = recorda.inspect_operation(view.journal_path, view.operation_id)
+        (leg,) = [
+            leg
+            for leg in reopened.operations[0]["outputs"]["conversion_path"]
+            if "hdf5_trajectory" in leg
+        ]
+        assert leg["target_form"] == "mdtraj.Trajectory"
+        assert leg["hdf5_trajectory"]["time_source"] == "stored"
+        assert leg["hdf5_trajectory"]["omitted_fields"] == [
+            "kinetic_energy",
+            "temperature",
+            "velocities",
+        ]
+        assert leg["hdf5_trajectory"]["source_intervals"] == 2
+        assert leg["hdf5_trajectory"]["output_structures"] == 3
+        assert leg["hdf5_trajectory"]["source_atom_indices"] == [1, 3]
+
+        def forbidden(*args, **options):
+            pytest.fail("Strict mode decoded trajectory records before rejection.")
+
+        monkeypatch.setattr(
+            mdtraj.formats.HDF5TrajectoryFile, "read_as_traj", forbidden
+        )
+        with pytest.raises(msm.NotCompatibleConversionError, match="velocities"):
+            msm.convert(source, strict=True, **kwargs)
+        if borrow:
+            assert source.tell() == 1
+    assert path.read_bytes() == original
+
+
+def test_hdf5_generated_time_is_distinguished_from_stored_time(tmp_path):
+    mdtraj = pytest.importorskip("mdtraj")
+    path = tmp_path / "untimed.h5"
+    with mdtraj.formats.HDF5TrajectoryFile(str(path), "w") as writer:
+        writer.write(np.zeros((3, 2, 3), dtype=np.float32))
+    result, report = msm.convert(
+        path,
+        to_form="mdtraj.Trajectory",
+        structure_indices=[2, 0, 2],
+        return_report=True,
+    )
+    np.testing.assert_array_equal(result.time, [2, 0, 2])
+    assert [(issue.attribute, issue.kind) for issue in report.issues] == [
+        ("time", "target_inference")
+    ]

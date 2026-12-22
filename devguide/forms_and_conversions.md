@@ -121,6 +121,11 @@ Keep the direct trajectory and topology adapters. Topology alone lacks
 state-owned bonds. A joined MolSys can supply these bonds, but a series
 of boxes cannot be assigned to one OpenMM topology without choosing a
 structure. See the [HDF5 comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-hdf5-route-comparison).
+The resident `mdtraj.Trajectory` routes support coordinate-only input
+with numeric atom and structure selections. The bounded structural audit
+inspects stored datasets without reading trajectory rows. It reports
+omitted velocities, temperature and energies, and time synthesized from
+source positions when no measured time is stored.
 
 ### Checking GROMACS topology routes
 
@@ -775,7 +780,9 @@ missing rather than fabricate them.
 The contractual read scope is:
 
 - `file:gro` and `molsysmt.GROFileHandler`: atom and group labels present in the
-  file, coordinates, optional velocities, and orthogonal or triclinic box;
+  first entry, variable fixed-width coordinates, optional velocities, title
+  time and step when present, and orthogonal or triclinic box. A missing velocity
+  vector is NaN in a partial velocity series. Explicit zeros remain stored;
 - `file:dcd` and `mdtraj.DCDTrajectoryFile`: coordinate frames, optional box,
   frame selection, atom selection, and source-frame indices as structure IDs;
 - `file:xtc` and `mdtraj.XTCTrajectoryFile`: coordinates, box, time, structure
@@ -790,6 +797,12 @@ MDTraj reader adapters preserve the caller's file cursor during public getters
 and native conversion. DCD coordinates cross the MDTraj boundary in angstroms;
 XTC coordinates cross it in nanometers. Both are normalized through
 PyUnitWizard and delivered in MolSysMT's canonical units.
+XTC and DCD projections retain a box series only when every selected structure
+has a cell. When a selection mixes structures with and without cells, the
+conversion report counts the distinct source positions in both categories and
+reports that the target omits the box series. Strict conversion rejects this
+projection. A selection containing only structures without cells has no box to
+preserve.
 
 The experimental `file:trr` adapter projects coordinates, boxes, velocities,
 time, steps, lambda and the precision of each structure. Its native handler

@@ -1044,6 +1044,75 @@ def _audit_coordinate_trajectory(source_form, target_form):
     return []
 
 
+def _audit_trajectory_box(item, source_form, structure_indices):
+    """Detect a partly populated box series before native projection."""
+
+    from contextlib import nullcontext
+
+    from molsysmt.form._mdtraj_trajectory import selected_box_coverage
+
+    format_name = (
+        "xtc" if source_form in {"file:xtc", "mdtraj.XTCTrajectoryFile"} else "dcd"
+    )
+    if source_form == "file:xtc":
+        from molsysmt.native.xtc_file_handler import XtcFileHandler
+
+        reader_context = XtcFileHandler(item)
+    elif source_form == "file:dcd":
+        from molsysmt.form.file_dcd.to_mdtraj_DCDTrajectoryFile import (
+            to_mdtraj_DCDTrajectoryFile,
+        )
+
+        reader_context = to_mdtraj_DCDTrajectoryFile(item, skip_digestion=True)
+    else:
+        reader_context = nullcontext(item)
+
+    with reader_context as reader:
+        present, missing = selected_box_coverage(
+            reader, structure_indices, format_name=format_name
+        )
+    if present and missing:
+        return [
+            ConversionIssue(
+                attribute="box",
+                reason=(
+                    f"Of the distinct selected source positions, {present} have a cell "
+                    f"and {missing} are missing one. The target omits the box series."
+                ),
+                kind="target_projection",
+                scope="structures",
+            )
+        ]
+    return []
+
+
+def _audit_mdtraj_hdf5_trajectory(item, structure_indices):
+    """Inspect stored series without fetching trajectory payloads."""
+    from molsysmt.form._mdtraj_file import structure_runs
+    from molsysmt.form._mdtraj_hdf5_query import _reader
+    from molsysmt.form.mdtraj_HDF5TrajectoryFile._selection import (
+        trajectory_field_projection,
+    )
+
+    with _reader(item) as reader:
+        runs, _, _ = structure_runs(reader, structure_indices, _audit_mdtraj_hdf5_trajectory)
+        omitted, time_source = trajectory_field_projection(reader, bool(runs))
+    issues = [
+        _schema_limitation(name, "mdtraj.Trajectory", scope="structures")
+        for name in omitted
+    ]
+    if time_source == "source_structure_index":
+        issues.append(
+            ConversionIssue(
+                attribute="time",
+                reason="The HDF5 input has no time series. MDTraj uses the source structure positions as time.",
+                kind="target_inference",
+                scope="structures",
+            )
+        )
+    return issues
+
+
 def _audit_xtc_write(item, source_form):
     """Report stored domains outside XTC and its coordinate/time precision."""
     structures = item.structures if source_form == "molsysmt.MolSys" else item
@@ -1710,6 +1779,22 @@ def build_conversion_report(
     )
     analysis_issues = audit_analysis_projection(molecular_system, target_form)
     issues = [*naming_issues, *analysis_issues]
+    hdf5_trajectory = (
+        source_item is not None
+        and source_form in {"file:h5", "mdtraj.HDF5TrajectoryFile"}
+        and target_form == "mdtraj.Trajectory"
+    )
+    if hdf5_trajectory:
+        issues.extend(_audit_mdtraj_hdf5_trajectory(source_item, structure_indices))
+    box_projection = source_item is not None and (
+        source_form in {"file:xtc", "file:dcd", "mdtraj.XTCTrajectoryFile", "mdtraj.DCDTrajectoryFile"}
+        and (
+            target_form in {"molsysmt.Structures", "molsysmt.MolSys", "file:h5msm"}
+            or (source_form == "file:xtc" and target_form == "mdtraj.Trajectory")
+        )
+    )
+    if box_projection:
+        issues.extend(_audit_trajectory_box(source_item, source_form, structure_indices))
     if source_item is not None and source_form == target_form == "file:trr":
         issues.extend(
             _audit_trr_selection(
@@ -2055,6 +2140,8 @@ def build_conversion_report(
                 )
     same_form = source_form == target_form
     audited_scopes = get_conversion_audit_scopes(source_form, target_form)
+    if (hdf5_trajectory or box_projection) and audited_scopes != ("all",):
+        audited_scopes = (*audited_scopes, "structures")
     if source_item is not None and {source_form, target_form} == {
         "openff.Molecule",
         "openff.Topology",

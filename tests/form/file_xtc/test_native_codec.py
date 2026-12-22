@@ -105,6 +105,22 @@ def test_truncated_xtc_raises_before_returning_a_structure_count(tmp_path):
         msm.get(path, n_structures=True)
 
 
+def test_xtc_steps_and_precision_survive_h5msm_recovery(tmp_path):
+    mdtraj = pytest.importorskip("mdtraj")
+    path = msm.systems["187L GROMACS"]["187l.xtc"]
+    h5msm = msm.convert(
+        path, to_form=tmp_path / "selected.h5msm", structure_indices=[2, 0, 2]
+    )
+    restored = msm.convert(h5msm, to_form="molsysmt.Structures")
+    output = msm.convert(restored, to_form=tmp_path / "recovered.xtc")
+    with mdtraj.formats.XTCTrajectoryFile(str(path)) as original:
+        source_fields = original.read()
+    with mdtraj.formats.XTCTrajectoryFile(output) as exported:
+        recovered_fields = exported.read()
+    for recovered, original in zip(recovered_fields, source_fields, strict=True):
+        np.testing.assert_array_equal(recovered, original[[2, 0, 2]])
+
+
 def test_xtc_report_distinguishes_velocity_loss_and_actual_writer(
     tmp_path, monkeypatch
 ):

@@ -23,5 +23,7 @@ attributes["n_atoms"] = True
 attributes["coordinates"] = True
 attributes["velocities"] = True
 attributes["box"] = True
+attributes["time"] = True
+attributes["structure_id"] = True
 
 del _all_attributes

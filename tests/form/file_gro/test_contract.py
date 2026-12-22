@@ -92,3 +92,79 @@ def test_file_gro_matches_openmm_for_coordinates_and_box(gro_path, gro_molsys):
         puw.get_value(gro_molsys.structures.box, to_unit="nm")[0],
         expected_box,
     )
+
+
+def test_native_gro_keeps_extended_decimals_title_and_missing_velocity(tmp_path):
+    path = tmp_path / "precise.gro"
+    xyz = [[-123.123456, 1234.234567, -0.345678], [0, 0.123456, 0.654321]]
+    velocity = [0, -0.0123456, 0.0234567]
+    with path.open("w") as stream:
+        stream.write("Extended coordinate precision t= 7.125 step= 87\n    2\n")
+        for i, (label, row) in enumerate(zip(("C1", "O2"), xyz, strict=True)):
+            stream.write(f"{7:5d}{'LIG':<5s}{label:>5s}{i + 41:5d}")
+            stream.write("".join(f"{value:11.6f}" for value in row))
+            if i == 1:
+                stream.write("".join(f"{value:11.7f}" for value in velocity))
+            stream.write("\n")
+        stream.write("2.0 3.0 4.0\n")
+    original = path.read_bytes()
+    source = msm.convert(path, get_missing_bonds=False, structure_indices=[0, 0])
+    destination = msm.convert(source, to_form=tmp_path / "precise.h5msm")
+    for system, rows in ((path, [0, 0]), (source, "all"), (destination, "all")):
+        ids, coordinates, velocities = msm.get(
+            system,
+            element="atom",
+            atom_id=True,
+            coordinates=True,
+            velocities=True,
+            structure_indices=rows,
+        )
+        assert ids == ["41", "42"]
+        np.testing.assert_array_equal(
+            puw.get_value(coordinates, to_unit="nm"), [xyz, xyz]
+        )
+        np.testing.assert_array_equal(
+            puw.get_value(velocities, to_unit="nm/ps"),
+            [[[np.nan] * 3, velocity], [[np.nan] * 3, velocity]],
+        )
+        time, steps = msm.get(
+            system, time=True, structure_id=True, structure_indices=rows
+        )
+        np.testing.assert_array_equal(puw.get_value(time, to_unit="ps"), [7.125, 7.125])
+        assert [str(step) for step in steps] == ["87", "87"]
+    assert path.read_bytes() == original
+
+
+def test_native_gro_without_title_metadata_does_not_invent_time_or_step(gro_path):
+    assert msm.get(gro_path, time=True, structure_id=True) == [None, None]
+
+
+def test_gro_journal_captures_inferred_connectivity_before_selection(
+    tmp_path, monkeypatch
+):
+    from tests.conversion_truth.test_declared_gro_edges import GRO_TEXT as WATER_GRO
+
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    path = tmp_path / "water.gro"
+    path.write_text(WATER_GRO)
+    result, view = msm.convert(path, selection=[0, 2], return_recorda=True)
+    assert msm.get(result, element="bond", bonded_atom_pairs=True) == [[0, 1]]
+    assert msm.get(result, element="bond", bond_evidence=True) == ["inferred"]
+    assert msm.get(result, connectivity_completeness=True) == "partial"
+    reopened = recorda.inspect_operation(view.journal_path, view.operation_id)
+    (leg,) = [
+        leg
+        for leg in reopened.operations[0]["outputs"]["conversion_path"]
+        if "gro_read" in leg
+    ]
+    assert leg["gro_read"] == {
+        "scope": "native_first_entry_before_output_selection",
+        "n_atoms": 3,
+        "coordinate_field_width": 8,
+        "velocity_atom_count": 0,
+        "time_source": "title",
+        "step_source": "absent",
+        "inference_enabled": True,
+        "inferred_bond_count": 2,
+    }

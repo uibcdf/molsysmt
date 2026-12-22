@@ -320,6 +320,10 @@ selection. Inspect the native preparation history for individual PDB records.
 Extraction records the resolved indices in the source space. The adapter
 defines the order of the returned inventory. Alignment records the executed
 engine and, in scientific report mode, the source indices for each column.
+For an MDTraj HDF5 projection to `mdtraj.Trajectory`, `hdf5_trajectory`
+records the retained atom axis, omitted fields and the origin of time.
+The native `gro_read` entry records metadata and velocity coverage for the
+first GRO entry before selection.
 Long index lists may be recorded as a count and an omission. Capture policy
 can exclude an operation or its inputs and outputs. The profiles are
 `molecular_conversion`, `molecular_extraction`, `sequence_alignment` and

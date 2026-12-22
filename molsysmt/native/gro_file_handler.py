@@ -1,9 +1,38 @@
 import io
+import re
+from math import isfinite
 from pathlib import PosixPath
 
 import numpy as np
 
 from molsysmt import pyunitwizard as puw
+from molsysmt._private.smonitor import FormatError
+
+_CALLER = "molsysmt.native.GROFileHandler"
+_TIME = re.compile(
+    r"(?<!\w)t=\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)(?![\w.])"
+)
+_STEP = re.compile(r"(?<!\w)step=\s*([+-]?\d+)(?![\w.])")
+
+
+def _coordinate_width(payload):
+    """Infer fixed columns from the first three coordinate decimal points."""
+    first = payload.find(".")
+    second = payload.find(".", first + 1)
+    third = payload.find(".", second + 1)
+    if min(first, second, third) < 0 or not first < second < third:
+        return 8
+    width = second - first
+    if width < 5 or third - second != width:
+        raise ValueError("Inconsistent coordinate column widths.")
+    return width
+
+
+def _read_vector(payload, width):
+    values = tuple(float(payload[i : i + width]) for i in (0, width, 2 * width))
+    if not all(map(isfinite, values)):
+        raise ValueError("A coordinate or velocity field is not finite.")
+    return values
 
 
 class GROAtomicCoordinateEntry:
@@ -30,6 +59,9 @@ class GROAtomicCoordinateEntry:
         self.coordinates = None
         self.velocities = None
         self.box = None
+        self.time = None
+        self.step = None
+        self.coordinate_field_width = None
 
 
 def parse(file):
@@ -45,6 +77,14 @@ def parse(file):
     gro = GROAtomicCoordinateEntry()
 
     gro.header = file.readline().strip()
+    if time_match := _TIME.search(gro.header):
+        time = float(time_match[1])
+        if isfinite(time):
+            gro.time = puw.quantity(np.array([time]), "ps")
+    if step_match := _STEP.search(gro.header):
+        step = int(step_match[1])
+        if -(2**63) <= step < 2**63:
+            gro.step = step
     gro.n_atoms = int(file.readline().strip())
 
     gro.atom_names = np.ndarray(shape=[gro.n_atoms], dtype=object)
@@ -59,14 +99,31 @@ def parse(file):
     group_index = -1
     former_group_id = -1
     former_group_name = None
-    check_velocities = True
-    with_velocities = False
+    width = None
 
     for ii in range(gro.n_atoms):
-        line = file.readline()
-
-        group_id = int(line[:5])
-        group_name = line[5:10].strip()
+        line = file.readline().rstrip("\r\n")
+        payload = line[20:]
+        try:
+            group_id = int(line[:5])
+            group_name = line[5:10].strip()
+            gro.atom_ids[ii] = int(line[15:20])
+            gro.atom_names[ii] = line[10:15].strip()
+            if width is None:
+                width = _coordinate_width(payload)
+            gro.coordinates[ii, :] = _read_vector(payload, width)
+            velocities = payload[3 * width :]
+            if velocities.strip():
+                if velocities[3 * width :].strip():
+                    raise ValueError("Extra fields after the velocity triple.")
+                if gro.velocities is None:
+                    gro.velocities = np.full((gro.n_atoms, 3), np.nan)
+                gro.velocities[ii, :] = _read_vector(velocities, width)
+        except ValueError as error:
+            raise FormatError(
+                f"Invalid GRO atom record on line {ii + 3}: {error}",
+                caller=_CALLER,
+            ) from error
 
         if former_group_id != group_id or former_group_name != group_name:
             gro.group_ids.append(group_id)
@@ -75,46 +132,31 @@ def parse(file):
             former_group_id = group_id
             former_group_name = group_name
 
-        gro.atom_ids[ii] = int(line[15:20])
-        gro.atom_names[ii] = line[10:15].strip()
         gro.atom_group_index[ii] = group_index
 
-        gro.coordinates[ii, :] = [
-            float(line[20:28]),
-            float(line[28:36]),
-            float(line[36:44]),
-        ]
+    gro.coordinate_field_width = width
+    try:
+        box_values = [float(value) for value in file.readline().split()]
+        if len(box_values) not in {3, 9} or not all(map(isfinite, box_values)):
+            raise ValueError("Expected three or nine finite box values.")
+    except ValueError as error:
+        raise FormatError(f"Invalid GRO box record: {error}", caller=_CALLER) from error
 
-        if check_velocities:
-            if len(line) > 68:
-                gro.velocities = np.ndarray(shape=[gro.n_atoms, 3], dtype=float)
-                with_velocities = True
-                check_velocities = False
-
-        if with_velocities:
-            gro.velocities[ii, :] = [
-                float(line[44:52]),
-                float(line[52:60]),
-                float(line[60:68]),
-            ]
-
-    box_values = file.readline().split()
-
-    gro.box[0, 0] = float(box_values[0])
-    gro.box[1, 1] = float(box_values[1])
-    gro.box[2, 2] = float(box_values[2])
+    gro.box[0, 0], gro.box[1, 1], gro.box[2, 2] = box_values[:3]
 
     if len(box_values) == 9:
-        gro.box[0, 1] = float(box_values[3])
-        gro.box[0, 2] = float(box_values[4])
-        gro.box[1, 0] = float(box_values[5])
-        gro.box[1, 2] = float(box_values[6])
-        gro.box[2, 0] = float(box_values[7])
-        gro.box[2, 1] = float(box_values[8])
+        (
+            gro.box[0, 1],
+            gro.box[0, 2],
+            gro.box[1, 0],
+            gro.box[1, 2],
+            gro.box[2, 0],
+            gro.box[2, 1],
+        ) = box_values[3:]
 
     gro.coordinates = puw.quantity(gro.coordinates, "nm")
     gro.box = puw.quantity(gro.box, "nm")
-    if with_velocities:
+    if gro.velocities is not None:
         gro.velocities = puw.quantity(gro.velocities, "nm/ps")
 
     gro.group_ids = np.array(gro.group_ids, dtype=int)

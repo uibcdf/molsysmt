@@ -1188,6 +1188,17 @@ def convert(
       structure selection. Native PDB writers use the reference chemical
       state and leave zero formal charges blank. Use H5MSM to retain both
       distinctions on export.
+    - Selections from XTC or DCD that mix structures with and without cells
+      retain the coordinates and omit the box series. The conversion report
+      identifies this loss and strict conversion rejects the selection.
+    - MDTraj HDF5 paths and readers can project selected positions directly
+      to an MDTraj Trajectory, including files without an embedded topology.
+      The report identifies stored velocities, temperature and energies that
+      the target omits, and identifies position-based times when the file
+      omits its time series. Use Structures or H5MSM to keep the stored fields.
+    - The native GRO route reads the first entry, including an available
+      title time in ps and step label. It reads variable fixed-width coordinates
+      and keeps missing velocity vectors separate from explicit zero vectors.
     - For declared mechanical arguments, explicit conversion keywords take
       precedence over supported stored source settings, then library defaults.
       Explicit None remains an override, for example to disable a stored

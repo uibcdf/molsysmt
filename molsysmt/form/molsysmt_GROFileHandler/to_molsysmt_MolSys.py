@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 
 from molsysmt._private.argdigest import arg_digest
 
@@ -40,13 +39,21 @@ def to_molsysmt_MolSys(
     molsysmt.MolSys
         Resulting object in molsysmt.MolSys form.
 
+    Notes
+    -----
+    Reads the first GRO entry. Coordinate and velocity fields share the
+    precision inferred from the coordinate columns. Unreported velocity
+    vectors remain missing. An available title time is in ps, and the
+    title step supplies the structure ID.
 
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt import pyunitwizard as puw
     from molsysmt.build import get_missing_bonds as _get_missing_bonds
     from molsysmt.native import MolSys
 
+    entry = item.entry
     tmp_item = MolSys(
         n_atoms=item.entry.n_atoms, n_groups=item.entry.n_groups, n_chains=1
     )
@@ -75,24 +82,27 @@ def to_molsysmt_MolSys(
     tmp_item.topology.chains.iloc[0, 1] = "A"
 
     tmp_item.structures.append(
-        coordinates=item.entry.coordinates,
-        box=item.entry.box,
-        velocities=item.entry.velocities,
+        coordinates=entry.coordinates,
+        box=entry.box,
+        velocities=entry.velocities,
+        time=entry.time,
     )
+    if entry.step is not None:
+        tmp_item.structures.structure_id = np.array([entry.step], dtype=np.int64)
 
+    n_inferred = 0
     if get_missing_bonds:
         from molsysmt._private.amino_acid_templates import inference_selection
 
         bonds = _get_missing_bonds(
             tmp_item, selection=inference_selection(tmp_item.topology)
         )
-        bonds = np.array(bonds)
-        tmp_item.chemical_states._set_chemical_state_bonds(
-            pd.DataFrame(columns=["atom1_index", "atom2_index"])
-        )
-        tmp_item.chemical_states._append_chemical_state_bonds(bonds, sort=False)
-
-        del bonds
+        n_inferred = len(bonds)
+        if n_inferred:
+            tmp_item.chemical_states._append_chemical_state_bonds(
+                bonds, types="covalent", evidence="inferred", sort=False
+            )
+            tmp_item.chemical_states._resolve_chemical_state().connectivity_completeness = "partial"
 
         tmp_item.rebuild_components()
         tmp_item.topology.rebuild_molecules()
@@ -103,6 +113,32 @@ def to_molsysmt_MolSys(
             redefine_names=False,
         )
         tmp_item.topology.rebuild_entities()
+
+    from molsysmt._recorda import captures_outputs, record_conversion_result
+
+    if captures_outputs():
+        n_velocities = (
+            0
+            if entry.velocities is None
+            else int(
+                np.count_nonzero(
+                    np.isfinite(puw.get_value(entry.velocities, to_unit="nm/ps")).all(
+                        axis=1
+                    )
+                )
+            )
+        )
+        record_conversion_result(
+            "gro_read",
+            scope="native_first_entry_before_output_selection",
+            n_atoms=entry.n_atoms,
+            coordinate_field_width=entry.coordinate_field_width,
+            velocity_atom_count=n_velocities,
+            time_source="title" if entry.time is not None else "absent",
+            step_source="title" if entry.step is not None else "absent",
+            inference_enabled=get_missing_bonds,
+            inferred_bond_count=n_inferred,
+        )
 
     tmp_item = tmp_item.extract(
         atom_indices=atom_indices,

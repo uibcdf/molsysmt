@@ -37,6 +37,32 @@ def _read_block(reader, start, count, atoms):
     return fields
 
 
+def _missing_box_count(boxes, count):
+    if boxes is None:
+        return count
+    if count == 0:
+        return 0
+    rows = boxes.reshape(count, -1)
+    return int(np.count_nonzero(np.all(np.abs(rows) < 1e-10, axis=1)))
+
+
+def selected_box_coverage(reader, structure_indices, *, format_name):
+    """Count distinct selected cells without allocating an output coordinate series."""
+    cell_column = 3 if format_name == "xtc" else 1
+    if structure_indices is None:
+        structure_indices = "all"
+    runs, _, _ = structure_runs(reader, structure_indices, selected_box_coverage)
+    total = missing = 0
+    with borrowed_reader(reader, format_name=format_name):
+        for start, count in runs:
+            for offset in range(0, count, 1024):
+                n_rows = min(1024, count - offset)
+                cells = _read_block(reader, start + offset, n_rows, slice(0, 0))[cell_column]
+                missing += _missing_box_count(cells, n_rows)
+                total += n_rows
+    return total - missing, missing
+
+
 def read_trajectory(
     reader, atom_indices, structure_indices, *, format_name, borrowed=True, record=False
 ):
@@ -85,14 +111,9 @@ def read_trajectory(
 
     # MDTraj reports None for a whole run with no cell, but keeps zero
     # rows in a mixed run. Native boxes must cover the entire selected axis.
-    missing_cells = 0
-    for block in blocks:
-        cells = block[cell_column]
-        if cells is None:
-            missing_cells += len(block[0])
-        elif len(cells):
-            absent = np.all(np.abs(cells.reshape(len(cells), -1)) < 1e-10, axis=1)
-            missing_cells += int(np.count_nonzero(absent))
+    missing_cells = sum(
+        _missing_box_count(block[cell_column], len(block[0])) for block in blocks
+    )
     xyz = gather(0)
     native_xtc = format_name == "xtc" and len(blocks[0]) == 5
     from molsysmt._recorda import captures_outputs, record_conversion_result

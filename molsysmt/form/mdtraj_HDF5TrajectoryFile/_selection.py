@@ -17,6 +17,19 @@ _FIELDS = {
 }
 
 
+def trajectory_field_projection(reader, has_structures):
+    """Describe the fields represented by MDTraj's resident Trajectory."""
+    if not has_structures:
+        return [], "absent"
+    omitted = sorted(
+        attribute
+        for attribute, (node, _) in _FIELDS.items()
+        if attribute not in {"coordinates", "time"} and node in reader.root
+    )
+    time_source = "stored" if "time" in reader.root else "source_structure_index"
+    return omitted, time_source
+
+
 def inventory(reader, atom_indices, caller):
     from molsysmt.form.mdtraj_Topology._selection import retained_atoms
 

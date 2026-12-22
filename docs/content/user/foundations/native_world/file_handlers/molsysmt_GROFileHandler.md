@@ -10,7 +10,9 @@ The handler loads the source text into a resident buffer and parses the **first
 entry**. It is a single-entry reader, not a streaming trajectory reader. It
 retains atom/group labels, fixed-width coordinates, optional velocities and
 three- or nine-value periodic boxes. GRO positions are in nm and velocities
-in nm/ps; the nine-value box is represented by three row vectors.
+in nm/ps. The reader infers the field width from the coordinate columns
+and represents a nine-value box by three row vectors. If only some atoms have
+velocity vectors, missing rows use NaN. Explicit zero vectors remain zero.
 The [GROMACS format reference](https://manual.gromacs.org/current/reference-manual/file-formats.html#gro)
 describes the external record layout.
 
@@ -22,6 +24,8 @@ Parsed fields live under `handler.entry`, not directly on the handler:
 | :--- | :--- | :--- |
 | **`file`** | `io.StringIO` | Resident source stream; its owner closes it. |
 | **`entry.header`** | str | First entry's title line. |
+| **`entry.time`** | quantity or None | Time in ps from an available `t=` title field. |
+| **`entry.step`** | int or None | Step from an available `step=` title field. It supplies the native structure ID. |
 | **`entry.n_atoms`** | int | Atom count declared by the entry. |
 | **`entry.atom_names`, `entry.atom_ids`** | arrays | Deposited atom labels; native conversion normalizes IDs to strings. |
 | **`entry.group_names`, `entry.group_ids`** | arrays | Group labels, distinct from zero-based indices. |
@@ -85,8 +89,8 @@ supported attributes rather than assuming every GRO form retains every field.
 GRO declares labels and coordinates, but no covalent bonds. The native conversion
 uses {func}`molsysmt.build.get_missing_bonds` unless `get_missing_bonds=False`.
 Inference occurs on the complete first entry before atom extraction. Consecutive
-groups with equal IDs remain distinct when their names differ. Inferred bonds
-do not certify arbitrary chemistry or assign force-field parameters.
+groups with equal IDs remain distinct when their names differ. Candidate bonds
+carry inferred evidence and the graph has partial coverage when they are added.
 
 Supply `from_naming_scheme='amber'` to {func}`molsysmt.basic.convert` only when
 Amber is the source group-name convention. Native file/handler readers apply

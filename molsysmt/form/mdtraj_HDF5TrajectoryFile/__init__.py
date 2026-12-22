@@ -32,12 +32,14 @@ from .iterators import StructuresIterator, TopologyIterator  # noqa: E402
 _convert_to = {
     "mdtraj.HDF5TrajectoryFile": "to_mdtraj_HDF5TrajectoryFile",
     "mdtraj.Topology": "to_mdtraj_Topology",
+    "mdtraj.Trajectory": "to_mdtraj_Trajectory",
     "openmm.Topology": "to_openmm_Topology",
     "molsysmt.MolSys": "to_molsysmt_MolSys",
     "molsysmt.Topology": "to_molsysmt_Topology",
     "molsysmt.Structures": "to_molsysmt_Structures",
 }
 
+_conversion_opt_kwargs = {"mdtraj.Trajectory": ["chemical_state"]}
 
 bonds_are_explicit = False
 bonds_can_be_computed = False

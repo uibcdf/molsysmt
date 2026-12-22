@@ -236,6 +236,12 @@ the producer, units, velocity coverage and omitted force-sample count.
 Composition with a TPR keeps this evidence on the H5MD-to-Structures leg.
 The TPR supplies the inventory and chemical graph.
 
+For GRO, `gro_read` identifies the first native entry, its coordinate
+field width, time and step sources, observed velocity count and inferred
+edge count before selection. For an MDTraj HDF5 projection to a resident
+Trajectory, `hdf5_trajectory` identifies the provider, retained atom
+positions, source intervals, omitted fields and origin of time.
+
 For a Universe, `mdanalysis_structures` records the series read together,
 unavailable series and the restored frame. These facts describe the read.
 Check the final destination separately. For example, MDTraj Trajectory

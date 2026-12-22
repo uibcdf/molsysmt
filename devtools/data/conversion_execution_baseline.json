@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v34",
+  "profile": "resident-files-v35",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -828,6 +828,10 @@
     [
       "mdtraj.HDF5TrajectoryFile",
       "mdtraj.Topology"
+    ],
+    [
+      "mdtraj.HDF5TrajectoryFile",
+      "mdtraj.Trajectory"
     ],
     [
       "mdtraj.HDF5TrajectoryFile",

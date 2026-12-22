@@ -1,5 +1,6 @@
 """Testing exhaustive fidelity for coordinate-only trajectory forms."""
 
+from contextlib import nullcontext
 from pathlib import Path
 
 import numpy as np
@@ -239,6 +240,63 @@ def test_dcd_native_routes_are_exhaustive_and_preserve_handler_cursor(tmp_path):
         puw.get_value(structures.coordinates, to_unit="nm"),
         atol=1.0e-6,
     )
+
+
+@pytest.mark.parametrize("borrowed", [False, True])
+def test_xtc_mixed_box_coverage_is_reported_before_projection(tmp_path, borrowed):
+    mdtraj = pytest.importorskip("mdtraj")
+    path = tmp_path / "mixed-cells.xtc"
+    coordinates = np.zeros((2, 4, 3), dtype=np.float32)
+    coordinates[1] = 0.5
+    boxes = np.stack([np.zeros((3, 3)), np.eye(3)]).astype(np.float32)
+    with mdtraj.formats.XTCTrajectoryFile(str(path), "w") as writer:
+        writer.write(coordinates, box=boxes)
+
+    reader = (
+        mdtraj.formats.XTCTrajectoryFile(str(path)) if borrowed else nullcontext(path)
+    )
+    with reader as source:
+        if borrowed:
+            source.read()
+            assert source.tell() == 2
+        result, report = msm.convert(
+            source,
+            to_form="molsysmt.Structures",
+            structure_indices=[1, 0, 1],
+            return_report=True,
+        )
+        np.testing.assert_array_equal(
+            puw.get_value(result.coordinates, to_unit="nm"), coordinates[[1, 0, 1]]
+        )
+        assert result.box is None
+        assert report.is_exhaustive and report.outcome == "lossy"
+        (issue,) = report.issues
+        assert issue.attribute == "box"
+        assert "1 have a cell and 1 are missing one" in issue.reason
+
+        destination = tmp_path / "mixed.h5msm"
+        with pytest.raises(msm.NotCompatibleConversionError, match="box"):
+            msm.convert(
+                source,
+                to_form="file:h5msm",
+                output_filename=destination,
+                structure_indices=[1, 0, 1],
+                strict=True,
+            )
+        assert not destination.exists()
+
+        present = msm.convert(
+            source, to_form="molsysmt.Structures", structure_indices=[1], strict=True
+        )
+        np.testing.assert_array_equal(
+            puw.get_value(present.box, to_unit="nm"), boxes[1:]
+        )
+        absent = msm.convert(
+            source, to_form="molsysmt.Structures", structure_indices=[0], strict=True
+        )
+        assert absent.box is None
+        if borrowed:
+            assert source.tell() == 2
 
 
 def test_xtc_routes_are_exhaustive_and_report_step_id_loss(
