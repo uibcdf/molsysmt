@@ -31,6 +31,7 @@ SHA-256 of each dataset manifest.
 | `qualification/selection-dispatch-768-20261222` | Qualification of both `select` modes with 638 checks, Recorda coverage and the VMD replay whose inputs and results match the preceding expression receipt. [MolSysMT #768](https://git.uibcdf.org/MolI/molsysmt/issues/768) |
 | `qualification/selection-expressions-768-20261222` | Expression translation checks on two atom orderings, the 617-test receipt and independent VMD readback of 28 translated and eight original expressions. [MolSysMT #768](https://git.uibcdf.org/MolI/molsysmt/issues/768) |
 | `qualification/selection-indices-768-20261222` | The Python 3.14 selection suite and 18 independent VMD round trips, with the replay script, provider artifact pin, and source hashes. [MolSysMT #768](https://git.uibcdf.org/MolI/molsysmt/issues/768) |
+| `qualification/trajectory-29-20261222-68b8fe04b` | The 319-test trajectory fidelity receipt for XTC, DCD, GRO and MDTraj HDF5. Includes source and native runtime hashes, the replay command and the independent GROMACS readback of the extended GRO control. [MolSysMT #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) |
 
 ## Checking the complete inventory
 

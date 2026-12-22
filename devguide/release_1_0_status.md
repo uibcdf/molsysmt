@@ -516,7 +516,7 @@ owns final review.
 | Work | Evidence required to close | 22 December checkpoint |
 | --- | --- | --- |
 | Consumer mutation migration ([#632](https://git.uibcdf.org/MolI/molsysmt/issues/632)) | The published BindingMT, MolSysViewer, ElastNetMT and TopoMT sources request mutation at the affected call sites. Their targeted controls must exercise the known mutation or return behavior. | BindingMT and MolSysViewer have integrated their changes. ElastNetMT `fe78fcf9` contains the three edits from [PR #11](https://git.uibcdf.org/MolI/elastnetmt/pulls/11) and passed 34 checks. TopoMT's original base failed both unit-policy cases by producing one structure where two were expected. [TopoMT PR #200](https://git.uibcdf.org/MolI/topomt/pulls/200) added the remaining five explicit calls. TopoMT integrated it as `cc7e4a3a` and confirmed 198 passing tests and 57 optional-provider or fixture skips with MolSysMT `823f6f4a` and the `in_place=False` default. The wider failures reproduced on the unpatched base. All four consumers have now received the migration. [TopoMT #153](https://git.uibcdf.org/MolI/topomt/issues/153). |
-| Supported conversion and getter profiles ([#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)) | For each profile below retain an executed public route and assertion-bearing fidelity evidence for the fields that the route promises. Compare the source and output axes, report losses and verify a refusal for incompatible input where applicable. Record the scope and owner of remaining catalogue debt. | The [native H5MSM checkpoint](#native-h5msm-fidelity-checkpoint--2026-12-22) passed 350 checks. The [deposited structure checkpoint](#deposited-structure-fidelity-checkpoint--2026-12-22) passed 1,408 checks. Complete the remaining trajectory and provider profiles. |
+| Supported conversion and getter profiles ([#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)) | For each profile below retain an executed public route and assertion-bearing fidelity evidence for the fields that the route promises. Compare the source and output axes, report losses and verify a refusal for incompatible input where applicable. Record the scope and owner of remaining catalogue debt. | The [native H5MSM checkpoint](#native-h5msm-fidelity-checkpoint--2026-12-22) passed 350 checks, the [deposited structure checkpoint](#deposited-structure-fidelity-checkpoint--2026-12-22) passed 1,408 and the [coordinate trajectory checkpoint](#coordinate-trajectory-fidelity-checkpoint--2026-12-22) passed 319. Provider interoperation is next. |
 | Chemical states and interaction boundaries ([#43](https://git.uibcdf.org/MolI/molsysmt/issues/43), [#42](https://git.uibcdf.org/MolI/molsysmt/issues/42)) | Check canonical ownership, state resolution, selected bonds, sparse observations with explicit coverage, and H5MSM persistence on supported axes. Verify the current [chemistry migration](chemical_states_migration.md) and [interaction contracts](interactions_api.md) against executed controls and owning consumer returns. | Passed 75 targeted tests for ownership, selected state, interaction invalidation and saved parameter sets. Reconcile the remaining compatibility decisions under the owning issues. |
 | Historical charges and scientific meaning ([#764](https://git.uibcdf.org/MolI/molsysmt/issues/764), [#62](https://git.uibcdf.org/MolI/molsysmt/issues/62)) | Identify which historical datasets are usable, recoverable from original unit-bearing assignments and atom maps, or unverified. Settle the user-visible ECI interpretation and mark what evidence supports it. | The current charge writer and identified BindingMT reference panel are verified. Additional historical material and the ECI interpretation retain their owning issues. |
 | Exact pair, Jupyter and documentation ([#694](https://git.uibcdf.org/MolI/molsysmt/issues/694), [PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696), [#631](https://git.uibcdf.org/MolI/molsysmt/issues/631)) | Agree both producer identities and run the required source and installed gates. Retain exact package digests, initial-draw and session-recovery receipts, rendered examples and regenerated scenes with their matching runtime. | Candidate selection and execution await authorization. Earlier scoped receipts remain attached to their own producers. |
@@ -621,9 +621,35 @@ revisions. Both execution receipts and the replay launcher are in
 `qualification/deposited-29-20261222-047390a3c` in the
 [shared data area](shared_development_data.md#available-inputs).
 
-The next profile is trajectory fidelity across XTC, DCD, GRO and MDTraj HDF5.
 BinaryCIF codec development remains under
 [#771](https://git.uibcdf.org/MolI/molsysmt/issues/771).
+
+#### Coordinate trajectory fidelity checkpoint — 2026-12-22
+
+On `68b8fe04b`, Linux x86-64 and Python 3.14.10 passed 319 selected
+checks with pytest-receptor. JUnit and the receptor agree on zero failures,
+errors and skips. The cases include 17 warnings about off-axis attributes
+and legacy H5MSM. The test process reused the verified Rust extension from
+`3cf36e507` with matching Rust sources and build configuration.
+
+| Control | Verified behavior |
+| --- | --- |
+| [XTC](../tests/form/file_xtc/test_native_codec.py) | Reopen the bundled 187L trajectory through H5MSM and write the `[2, 0, 2]` selection to XTC. MDTraj reads the resulting coordinates, cells, times and simulation steps identically. |
+| [DCD and XTC projections](../tests/conversion_truth/test_coordinate_trajectory_fidelity.py) | Keep reordered and repeated positions without moving a caller-owned reader's cursor. DCD supplies source positions as native labels and leaves time absent. XTC reports loss of step labels on export to MDTraj Trajectory. Native projections report omitted cells when the selection mixes known and absent cells. Strict conversion rejects the loss before writing H5MSM. |
+| [GRO](../tests/form/file_gro/test_contract.py) | Read extended coordinate and velocity fields from the first entry. Preserve explicit velocity zeros and represent absent vectors as missing. Keep time and step when present in the title. Recorda identifies those inputs and counts inferred bonds before output selection. GROMACS `05a553da8` converted the six-decimal fixture to double-precision TRR. The two readers agreed exactly on coordinates, velocities, cell, time of 7.125 ps and step 87. |
+| [MDTraj HDF5](../tests/conversion_truth/test_declared_mdtraj_hdf5_edges.py) | The path and borrowed reader use the selected direct route to MDTraj Trajectory, including numerical atom selection with no embedded topology. Reports and Recorda identify omitted velocities, temperature and energies and distinguish stored time from positional time. Strict conversion checks those constraints before decoding trajectory arrays. |
+
+The [shared data area](shared_development_data.md#available-inputs) contains
+`qualification/trajectory-29-20261222-68b8fe04b` with both runtime identities,
+replay commands, input hashes, JUnit, pytest-receptor events and the independent
+GROMACS witness. This run also executed the GROMACS readback tests for native
+XTC and TRR. The static inventory at this revision has 600 declared edges,
+385 planned cases and 215 recorded unexecuted cases.
+
+The [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) provider profile is
+next. Prioritize consumer-used OpenMM, MDAnalysis, ParmEd, RDKit and OpenFF
+routes and compare the selected axes and documented losses before widening
+the catalogue.
 
 #### Portable selection before 1.0
 
