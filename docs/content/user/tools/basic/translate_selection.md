@@ -1,10 +1,11 @@
 (Tutorial_Translate_Selection)=
-# Translate selection
+# Translating selection rules
 
 *Translating a selection rule between syntaxes.*
 
-Use {func}`molsysmt.basic.translate_selection` to reuse a query in another
-selection engine. The function translates the rule without loading a system.
+Use {func}`molsysmt.basic.select` with `to_syntax` and omit the molecular system
+to reuse a query in another selection engine. The rule translates without
+loading an inventory.
 
 :::{versionadded} 1.0.0
 :::
@@ -12,7 +13,7 @@ selection engine. The function translates the rule without loading a system.
 :::{admonition} API documentation
 :class: dropdown
 
-{func}`molsysmt.basic.translate_selection`
+{func}`molsysmt.basic.select`
 :::
 
 ## Basic usage
@@ -22,8 +23,8 @@ Translate a rule for matching atoms named `CA` in two group names.
 ```python
 import molsysmt as msm
 
-query = msm.translate_selection(
-    'atom_name == "CA" and group_name in ["ALA", "GLY"]',
+query = msm.select(
+    selection='atom_name == "CA" and group_name in ["ALA", "GLY"]',
     syntax="MolSysMT",
     to_syntax="VMD",
 )
@@ -41,8 +42,8 @@ MDTraj and VMD give `and` higher precedence. The translated expression keeps
 the grouping of the source dialect.
 
 ```python
-query = msm.translate_selection(
-    "name CA or name N and resname GLY", syntax="MDAnalysis", to_syntax="VMD"
+query = msm.select(
+    selection="name CA or name N and resname GLY", syntax="MDAnalysis", to_syntax="VMD"
 )
 assert query == "(name CA or name N) and resname GLY"
 ```
@@ -53,5 +54,5 @@ expressions, geometry, connectivity and provider-defined shortcuts such as
 `protein` raise `msm.ArgumentError`. See the
 {ref}`user-foundations-support-selection-syntaxes` for the supported spellings.
 
-To export the atoms already selected on a specific system, use
+To export the atoms found on a specific system, pass that system to
 {func}`molsysmt.basic.select` with `to_syntax`.

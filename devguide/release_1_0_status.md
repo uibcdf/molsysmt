@@ -593,23 +593,25 @@ MDTraj and MDAnalysis readback and the VMD evidence in Recorda. See the
 [shared receipt](shared_development_data.md#available-inputs) and
 [index round-trip guards](../tests/basic/select/test_portable_index_selections.py).
 
-The expression pass adds `msm.translate_selection(selection, syntax,
-to_syntax)` for all four dialects. It translates exact atom and group names,
-zero-based atom-index literals and Boolean combinations without loading a
-system. The receiver reads the translated rule against its own inventory.
-The parser preserves source precedence, including equal `and` and `or`
-precedence in MDAnalysis. Unsupported predicates fail with an argument error.
-VMD input now evaluates the same portable name and Boolean expressions, as
-well as its established standalone index ranges.
+For expression translation, call `msm.select(selection=..., syntax=...,
+to_syntax=...)` without a molecular system. Providing a system continues to
+export the resolved indices. The two modes share that public entry point.
+The standalone name was a local draft in `d8f0fe34c` and was removed before
+publication. The parser accepts exact atom and group names, zero-based
+atom-index literals and Boolean combinations across all four dialects. It
+preserves source precedence, including equal `and` and `or` precedence in
+MDAnalysis. VMD input evaluates the same portable name and Boolean
+expressions, as well as its established standalone index ranges.
 
 The tests execute all 16 expression directions across two atom orderings.
-Linux/Python 3.14 passed 617 checks with pytest-receptor. The exact VMD
-1.9.4a26 provider independently matched 28 translated expressions and eight
-original VMD queries. The receipt includes Recorda coverage, the source
+In the consolidated interface, Linux/Python 3.14 passed 638 checks with
+pytest-receptor. The same inputs and atom sets were reproduced byte for byte
+against VMD 1.9.4a26 for 28 translated expressions and eight original VMD
+queries. The receipt includes the Recorda checks for both modes, source
 hashes and the replay to reproduce the provider comparison. See the
 [shared receipt](shared_development_data.md#available-inputs),
 [public tool guide](../docs/content/user/tools/basic/translate_selection.md)
-and [expression guards](../tests/basic/test_translate_selection.py).
+and [expression guards](../tests/basic/select/test_expression_translation.py).
 
 The profile deliberately excludes provider-dependent predicates and numbering,
 geometry, connectivity, wildcards, regex and range translation. Broader

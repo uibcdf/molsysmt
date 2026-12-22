@@ -8,7 +8,6 @@ from .get_attributes import get_attributes
 from .get_label import get_label
 from .get_form import get_form
 from .select import select
-from .translate_selection import translate_selection
 from .convert import convert
 from .get_conversion_report import get_conversion_report
 from .conversion_report import ConversionIssue, ConversionReport

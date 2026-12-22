@@ -116,6 +116,7 @@
     }
   },
   "signature_waivers": {
+    "molsysmt/basic/select.py:select": "MolI/molsysmt#768 makes molecular_system optional for expression translation and adds keyword-only return_recorda. All existing positional arguments and resolved-index semantics retain their contract. Guarded by tests/basic/select/test_expression_translation.py.",
     "molsysmt/third_party/openmm/reporters/h5msm.py:H5MSMReporter.close": "MolI/molsysmt#762 adds keyword-only return_recorda=False for a bounded summary of a completed H5MSM trajectory. Ordinary close() returns None and remains repeatable. See tests/third_party/openmm/reporters/test_H5MSMReporter.py.",
     "molsysmt/molecular_mechanics/get_non_bonded_pair_parameters.py:get_non_bonded_pair_parameters": "MolI/molsysmt#762 adds keyword-only particle_pairs=None for mechanical particles without atom indices. Existing OpenMM atom requests retain the original report. See tests/molecular_mechanics/test_non_bonded_pair_parameters.py and test_native_non_bonded_pairs.py.",
     "molsysmt/molecular_mechanics/get_non_bonded_potential_energy.py:get_non_bonded_potential_energy": "MolI/molsysmt#762 adds keyword-only return_recorda=False for live nonbonded energies. The positional arguments and default unit-bearing result are preserved. See tests/molecular_mechanics/get_non_bonded_potential_energy/test_get_non_bonded_potential_energy.py. MolI/molsysmt#762 also adds optional keyword-only particle_parameters, parameter_set_index and non_bonded_method for explicit native potentials. See tests/molecular_mechanics/test_particle_evaluation.py.",
@@ -1070,13 +1071,6 @@
       "owner": "basic",
       "documentation": "docs/content/user/tools/basic",
       "contract_tests": "tests/basic"
-    },
-    "molsysmt.basic.translate_selection": {
-      "stability": "stable",
-      "introduced": "pre-1.0",
-      "owner": "basic",
-      "documentation": "docs/content/user/tools/basic/translate_selection.md",
-      "contract_tests": "tests/basic/test_translate_selection.py"
     },
     "molsysmt.basic.view": {
       "stability": "stable",
@@ -2197,13 +2191,6 @@
       "owner": "topology",
       "documentation": "docs/content/user/tools/topology",
       "contract_tests": "tests/topology"
-    },
-    "molsysmt.translate_selection": {
-      "stability": "stable",
-      "introduced": "pre-1.0",
-      "owner": "root",
-      "documentation": "docs/content/user/tools/basic/translate_selection.md",
-      "contract_tests": "tests/basic/test_translate_selection.py"
     },
     "molsysmt.view": {
       "stability": "stable",

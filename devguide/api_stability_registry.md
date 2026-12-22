@@ -10,7 +10,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 
 | Classification | Symbols |
 | --- | ---: |
-| stable | 126 |
+| stable | 124 |
 | experimental | 219 |
 | outside-contract | 13 |
 | deprecated lifecycle | 0 |
@@ -101,7 +101,6 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.third_party` | outside-contract | active | pre-1.0 |
 | `molsysmt.thirds` | outside-contract | active | pre-1.0 |
 | `molsysmt.topology` | stable | active | pre-1.0 |
-| `molsysmt.translate_selection` | stable | active | pre-1.0 |
 | `molsysmt.view` | stable | active | pre-1.0 |
 | `molsysmt.warn` | experimental | active | pre-1.0 |
 | `molsysmt.warn_once` | experimental | active | pre-1.0 |
@@ -137,7 +136,6 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.basic.remove` | stable | active | pre-1.0 |
 | `molsysmt.basic.select` | stable | active | pre-1.0 |
 | `molsysmt.basic.set` | stable | active | pre-1.0 |
-| `molsysmt.basic.translate_selection` | stable | active | pre-1.0 |
 | `molsysmt.basic.view` | stable | active | pre-1.0 |
 | `molsysmt.basic.where_is_attribute` | stable | active | pre-1.0 |
 

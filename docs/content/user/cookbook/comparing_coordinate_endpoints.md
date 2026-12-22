@@ -72,7 +72,7 @@ To find the atoms named `CA` separately in another inventory, translate the
 name rule itself. The receiving system evaluates its own names and positions.
 
 ```python
-ca_query = msm.translate_selection('atom_name == "CA"', syntax="MolSysMT", to_syntax="VMD")
+ca_query = msm.select(selection='atom_name == "CA"', syntax="MolSysMT", to_syntax="VMD")
 ```
 
 With PBC, the primary source supplies the box. Compound centers use the supplied

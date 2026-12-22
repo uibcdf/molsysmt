@@ -63,8 +63,12 @@ def _declared_inputs(recorda, arguments):
     return fields
 
 
-def recorded_call(name, profile, *, rejection=None):
-    """Capture a public call and, if declared, its bounded rejection evidence."""
+def recorded_call(name, profile, *, rejection=None, when=None):
+    """Capture a public call and its bounded evidence.
+
+    An optional ``when(args, kwargs)`` predicate limits automatic capture.
+    Explicit ``return_recorda=True`` requests still create their own record.
+    """
 
     def decorate(function):
         parameters = signature(function)
@@ -91,6 +95,9 @@ def recorded_call(name, profile, *, rejection=None):
                         caller=name,
                         message="Per-call provenance requires a Recorda build with recorda.call.",
                     )
+                return function(*args, **kwargs)
+
+            if requested is False and when is not None and not when(args, kwargs):
                 return function(*args, **kwargs)
 
             try:

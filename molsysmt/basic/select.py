@@ -12,7 +12,7 @@ from molsysmt._private.smonitor import (
     NotSupportedSyntaxError,
 )
 from molsysmt._private.variables import is_all, is_iterable_of_iterables
-from molsysmt._recorda import record_execution, record_selection
+from molsysmt._recorda import record_execution, record_selection, recorded_call
 from molsysmt.element import _singular_element_to_plural
 
 from ._index_validation import (
@@ -23,11 +23,51 @@ from ._index_validation import (
 from .selector import _dict_indices_to_selection, _dict_select
 
 
+def _is_expression_translation(args, kwargs):
+    return (args[0] if args else kwargs.get("molecular_system")) is None
+
+
+def _translate_expression(selection, syntax, to_syntax):
+    from .selector._portable import parse_expression, render_expression
+
+    if not isinstance(selection, str):
+        raise ArgumentError(
+            argument="selection",
+            value=selection,
+            caller="molsysmt.select",
+            message="Selection translation without a molecular system requires an expression string.",
+        )
+    try:
+        result = render_expression(
+            parse_expression(selection.strip(), syntax), to_syntax
+        )
+    except (SyntaxError, ValueError, RecursionError) as error:
+        raise ArgumentError(
+            argument="selection",
+            value=selection,
+            caller="molsysmt.select",
+            cause=error,
+            message=f"Cannot translate the expression from {syntax} to {to_syntax}. {error}",
+        ) from error
+
+    record_execution(
+        "selection_translation",
+        mode="expression",
+        profile="portable_atom_predicates",
+        input_syntax=syntax,
+        output_syntax=to_syntax,
+    )
+    return result
+
+
 @signal(tags=["api", "selection"])
+@recorded_call(
+    "molsysmt.select", "molecular_selection", when=_is_expression_translation
+)
 @arg_digest()
 @resolve_chemical_state(bounded_file_queries=True)
 def select(
-    molecular_system,
+    molecular_system=None,
     selection="all",
     structure_indices="all",
     element="atom",
@@ -36,24 +76,27 @@ def select(
     to_syntax=None,
     chemical_state="reference",
     skip_digestion=False,
+    *,
+    return_recorda=False,
 ):
     """
-    Selecting elements from a molecular system.
+    Selecting elements or translating an atom-selection expression.
 
-    This function returns the indices of elements that match a selection query (unless `to_syntax` is used). The selection
-    can be based on topological or structural attributes and applied at different hierarchical
-    levels such as atoms, groups, components, molecules, chains or entities. If `to_syntax` is specified, the function
-    formats the resolved indices as a selection string instead of returning them directly.
+    With a molecular system, the query selects elements and returns their
+    indices. With a system and ``to_syntax``, the output is an expression for
+    those resolved indices. To translate a portable rule for another system,
+    supply ``selection``, ``syntax`` and ``to_syntax`` without a molecular system.
 
     Selection strings must follow one of the syntaxes described in :ref:`Introduction_Selection`.
 
 
     Parameters
     ----------
-    molecular_system : molecular system
-        Molecular system in any supported MolSysMT format.
+    molecular_system : molecular system or None, default=None
+        System on which to evaluate the query. Omit it to translate the rule.
     selection : str, list, tuple, or numpy.ndarray, default='all'
         Selection string or boolean/integer array specifying elements.
+        Rule translation requires a string.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Zero-based structure indices to use in geometric queries. For MDAnalysis
         syntax, the default uses the provider's active structure. An explicit
@@ -65,17 +108,20 @@ def select(
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     to_syntax : str or None, default=None
-        Selection syntax used to format the indices resolved for this source.
+        Output syntax for the resolved indices or, without a system, the rule.
     chemical_state : {'reference', 'structure'}, int, or None, default='reference'
         Chemical state used to resolve state-dependent attributes.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    return_recorda : bool, default=False
+        Whether to return the Recorda operation alongside the result.
 
     Returns
     -------
-    list or str
-        If `to_syntax` is `None`, returns a list of selected element indices.
-        Otherwise, returns an expression for those indices in the specified syntax.
+    list, str, tuple or None
+        Selected indices, an expression for those indices, or a translated rule.
+        An unset selection on a molecular system can return ``None``.
+        With ``return_recorda=True``, returns ``(result, operation_record)``.
 
 
     Raises
@@ -101,6 +147,10 @@ def select(
     - Selection syntaxes and valid query expressions are described in :ref:`Introduction_Selection`.
     - Syntax support is directional. :func:`molsysmt.supported.syntaxes`
       reports the accepted input and output directions and their scope.
+    - Rule translation supports exact uppercase atom and group names, literal
+      atom indices and Boolean logic across MolSysMT, MDTraj, MDAnalysis and VMD.
+      It uses atom predicates without a mask, selected structures or a specified
+      chemical state. See :ref:`Tutorial_Translate_Selection`.
     - MDAnalysis expressions use its native length unit (angstrom) and periodic
       geometry rules with the selected structure's cell. Explicit structure
       selection restores an existing Universe's cursor after evaluation, including
@@ -157,8 +207,6 @@ def select(
     --------
     :func:`molsysmt.basic.get`
         Retrieving attributes of selected elements.
-    :func:`molsysmt.basic.translate_selection`
-        Translating the selection rule independently of a molecular system.
 
 
     Examples
@@ -176,6 +224,8 @@ def select(
     >>> query = msm.select(molsys, [2, 0], element='group', to_syntax='MolSysMT')
     >>> msm.select(molsys, query, element='group')
     [0, 2]
+    >>> msm.select(selection='atom_name == "CA" and group_name == "GLY"', to_syntax='MDTraj')
+    'name CA and resname GLY'
 
     Chemical-state attributes, such as ``formal_charge``, are also selectable
     when available in the resolved native state.
@@ -199,6 +249,31 @@ def select(
 
     .. versionadded:: 1.0.0
     """
+
+    if molecular_system is None:
+        if to_syntax is None:
+            raise ArgumentError(
+                argument="molecular_system",
+                caller="molsysmt.select",
+                message="A molecular system is required to evaluate a selection. Supply 'to_syntax' to translate a rule.",
+            )
+        for argument, value, compatible in (
+            ("element", element, element == "atom"),
+            ("mask", mask, mask is None or is_all(mask)),
+            (
+                "structure_indices",
+                structure_indices,
+                structure_indices is None or is_all(structure_indices),
+            ),
+        ):
+            if not compatible:
+                raise ArgumentError(
+                    argument=argument,
+                    value=value,
+                    caller="molsysmt.select",
+                    message=f"'{argument}' requires a molecular system for this selection.",
+                )
+        return _translate_expression(selection, syntax, to_syntax)
 
     from molsysmt.basic import get, where_is_attribute
     from molsysmt.form import _dict_modules
@@ -384,6 +459,11 @@ def select(
 
     if to_syntax is None:
         output = output_indices
+        if return_recorda:
+            record_execution(
+                "selection_evaluation", input_syntax=syntax, element=element
+            )
+            record_selection("selection_evaluation_axis", indices=output_indices)
 
     else:
         if to_syntax in _dict_indices_to_selection:

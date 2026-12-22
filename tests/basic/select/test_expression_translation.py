@@ -68,9 +68,7 @@ def test_every_direction_preserves_compound_expression_on_two_inventories(
         if (name in ("CA", "N") and group != "GLY") or name == "1HG"
     ]
 
-    translated = msm.translate_selection(
-        queries[source], syntax=source, to_syntax=target
-    )
+    translated = msm.select(selection=queries[source], syntax=source, to_syntax=target)
 
     assert _atom_indices(receivers[source], queries[source], source) == expected
     assert _atom_indices(receivers[target], translated, target) == expected
@@ -87,7 +85,7 @@ def test_boolean_precedence_is_taken_from_the_source_dialect(systems, source, ta
         if name == "CA" and (source != "MDAnalysis" or group == "GLY")
     ]
 
-    translated = msm.translate_selection(query, syntax=source, to_syntax=target)
+    translated = msm.select(selection=query, syntax=source, to_syntax=target)
 
     assert _atom_indices(receivers[source], query, source) == expected
     assert _atom_indices(receivers[target], translated, target) == expected
@@ -106,10 +104,10 @@ def test_empty_all_and_index_literals_reach_every_receiver(
     systems, target, query, expected
 ):
     receivers, _, _ = systems
-    translated = msm.translate_selection(query, syntax="MolSysMT", to_syntax=target)
+    translated = msm.select(selection=query, syntax="MolSysMT", to_syntax=target)
 
     assert _atom_indices(receivers[target], translated, target) == expected
-    read_back = msm.translate_selection(translated, syntax=target, to_syntax="MolSysMT")
+    read_back = msm.select(None, translated, syntax=target, to_syntax="MolSysMT")
     assert msm.select(receivers["MolSysMT"], read_back) == expected
 
 
@@ -126,7 +124,7 @@ def test_literal_comparisons_preserve_digit_prefixes_and_underscores(
 ):
     receivers, names, _ = systems
     expected = [index for index, atom in enumerate(names) if atom in {"1HG", "C_3"}]
-    translated = msm.translate_selection(query, syntax=syntax, to_syntax="VMD")
+    translated = msm.select(selection=query, syntax=syntax, to_syntax="VMD")
 
     assert _atom_indices(receivers[syntax], query, syntax) == expected
     assert msm.select(receivers["VMD"], translated, syntax="VMD") == expected
@@ -154,7 +152,53 @@ def test_literal_comparisons_preserve_digit_prefixes_and_underscores(
 )
 def test_unsupported_or_malformed_clauses_are_refused(syntax, query, reason):
     with pytest.raises(msm.ArgumentError, match=reason):
-        msm.translate_selection(query, syntax=syntax, to_syntax="MolSysMT")
+        msm.select(selection=query, syntax=syntax, to_syntax="MolSysMT")
+
+
+def test_system_presence_selects_rule_or_resolved_indices(systems):
+    receivers, names, groups = systems
+    source = receivers["MolSysMT"]
+    query = 'atom_name == "CA" and group_name == "GLY"'
+    matching_index = next(
+        i
+        for i, pair in enumerate(zip(names, groups, strict=True))
+        if pair == ("CA", "GLY")
+    )
+
+    assert msm.select(source, query) == [matching_index]
+    # Preserve all existing positional arguments, including skip_digestion.
+    assert (
+        msm.select(
+            source, query, "all", "atom", None, "MolSysMT", "MDTraj", "reference", True
+        )
+        == f"index {matching_index}"
+    )
+    assert msm.select(selection=query, to_syntax="MDTraj") == "name CA and resname GLY"
+    assert msm.basic.select is msm.select
+
+
+def test_select_is_the_public_expression_translation_entry_point():
+    assert msm.select(to_syntax="VMD") == "all"
+    assert not hasattr(msm, "translate_selection")
+    assert not hasattr(msm.basic, "translate_selection")
+
+
+@pytest.mark.parametrize(
+    ("arguments", "message"),
+    [
+        ({"to_syntax": None}, "molecular system is required"),
+        ({"selection": [0, 1]}, "requires an expression string"),
+        ({"mask": [0]}, "'mask' requires"),
+        ({"structure_indices": [0]}, "'structure_indices' requires"),
+        ({"element": "group"}, "'element' requires"),
+        ({"chemical_state": 0}, "chemical_state"),
+    ],
+)
+def test_evaluation_options_require_a_system(arguments, message):
+    options = {"selection": 'atom_name == "CA"', "to_syntax": "VMD"}
+    options.update(arguments)
+    with pytest.raises(msm.ArgumentError, match=message):
+        msm.select(**options)
 
 
 def test_translation_works_without_an_inventory_and_records_the_profile(
@@ -165,14 +209,15 @@ def test_translation_works_without_an_inventory_and_records_the_profile(
         pytest.skip("Requires per-call provenance.")
     monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
 
-    text, receipt = msm.translate_selection(
-        "atom_name == 'CA'",
+    text, receipt = msm.select(
+        selection="atom_name == 'CA'",
         syntax="molsysmt",
         to_syntax="mdanalysis",
         return_recorda=True,
     )
 
     assert text == "name CA"
+    assert receipt.operations[0]["name"] == "molsysmt.select"
     assert receipt.operations[0]["outputs"]["selection_translation"] == {
         "mode": "expression",
         "profile": "portable_atom_predicates",
@@ -182,3 +227,38 @@ def test_translation_works_without_an_inventory_and_records_the_profile(
     assert (
         recorda.inspect_operation(receipt.journal_path, receipt.operation_id) == receipt
     )
+
+
+def test_translation_and_requested_evaluation_record_their_actual_modes(tmp_path):
+    recorda = pytest.importorskip("recorda")
+    if not hasattr(recorda, "call"):
+        pytest.skip("Requires per-call provenance.")
+    topology = Topology(n_atoms=2)
+    query = "atom_index == 1"
+    path = tmp_path / "modes.jsonl"
+    with recorda.session("select modes", path=path):
+        with recorda.call("selection consumer", return_recorda=True) as parent:
+            assert msm.select(topology, query) == [1]
+            assert msm.select(selection=query, to_syntax="MDTraj") == "index 1"
+            result, evaluated = msm.select(
+                topology, query, to_syntax="MDTraj", return_recorda=True
+            )
+            assert result == "index 1"
+    parent_record = recorda.inspect_operation(path, parent.operation_id)
+    operation_names = [operation["name"] for operation in parent_record.operations]
+    assert operation_names == [
+        "selection consumer",
+        "molsysmt.select",
+        "molsysmt.select",
+    ]
+    assert (
+        parent_record.operations[1]["outputs"]["selection_translation"]["mode"]
+        == "expression"
+    )
+    assert (
+        evaluated.operations[0]["outputs"]["selection_translation"]["mode"]
+        == "resolved_indices"
+    )
+    assert evaluated.operations[0]["outputs"]["selection_translation_axis"] == {
+        "indices": [1]
+    }

@@ -51,7 +51,10 @@ def digest_molecular_system(molecular_system, caller=None):
 
     if molecular_system is None and caller_matches(caller, "editable"):
         return None
-    if molecular_system is None and caller == "molsysmt.basic.view.view":
+    if molecular_system is None and caller in {
+        "molsysmt.basic.select.select",
+        "molsysmt.basic.view.view",
+    }:
         return None
 
     if caller == "molsysmt.basic.view.view":

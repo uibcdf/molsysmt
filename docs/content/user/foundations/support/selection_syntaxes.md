@@ -46,10 +46,11 @@ raise an argument error. See the [VMD keyword reference](https://www.ks.uiuc.edu
 
 ## Translating a rule between syntaxes
 
-Use {func}`molsysmt.basic.translate_selection` to translate the expression
-itself. The source and destination can each be MolSysMT, MDTraj, MDAnalysis or
-VMD. `atom_name`/`name`, `group_name`/`resname` and `atom_index`/`index` are
-supported as literal equalities or membership lists. Use uppercase ASCII labels
+Use {func}`molsysmt.basic.select` with `syntax` and `to_syntax` and omit the
+molecular system to translate the rule. The source and destination can each be
+MolSysMT, MDTraj, MDAnalysis or VMD. `atom_name`/`name`, `group_name`/`resname`
+and `atom_index`/`index` are supported as literal equalities or membership lists.
+Use uppercase ASCII labels
 containing at least one letter. For MDTraj inputs, quote labels that begin with
 a digit or contain underscores. `and`, `or`, `not` and parentheses retain the
 source grouping, including MDAnalysis's left-to-right Boolean precedence.

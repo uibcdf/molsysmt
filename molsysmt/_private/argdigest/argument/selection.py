@@ -28,11 +28,6 @@ def digest_selection(selection, syntax="MolSysMT", caller=None):
 
     from ._correspondence_axes import CALLERS, flat_axis
 
-    if caller == "molsysmt.basic.translate_selection.translate_selection":
-        if isinstance(selection, str):
-            return selection
-        raise ArgumentError("selection", value=selection, caller=caller)
-
     if caller in {
         "molsysmt.molecular_mechanics.get_forces.get_forces",
         "molsysmt.build.add_missing_terminal_cappings.add_missing_terminal_cappings",
