@@ -505,6 +505,47 @@ them. For [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759), the
 provider has the bounded control and the independent BindingMT replay
 remains to be recorded. Candidate preparation awaits a maintainer decision.
 
+#### First closure checkpoint under Forgejo #49
+
+Work in the following order. Record the reviewed source, command or consumer
+handoff, result, and remaining condition in the owning issue. A disposition of
+deferred work identifies the scope being deferred, its owner and the condition
+for reconsideration. The [release gate](release_gate.md) owns candidate
+qualification and the [technical handoff](technical_handoff_for_1_0_documentation_review.md)
+owns final review.
+
+| Work | Evidence required to close | 21 December checkpoint |
+| --- | --- | --- |
+| Consumer mutation migration ([#632](https://git.uibcdf.org/MolI/molsysmt/issues/632)) | The published BindingMT, MolSysViewer, ElastNetMT and TopoMT sources request mutation at the affected call sites. Their targeted controls must exercise the known mutation or return behavior. | BindingMT and MolSysViewer have integrated their changes. ElastNetMT `fe78fcf9` contains the three edits from [PR #11](https://git.uibcdf.org/MolI/elastnetmt/pulls/11) and passed 34 checks. TopoMT's original base failed both unit-policy cases by producing one structure where two were expected. [TopoMT PR #200](https://git.uibcdf.org/MolI/topomt/pulls/200) implements the remaining five explicit calls, with 125 passing checks and four optional-provider skips. TopoMT owner review and integration remain pending. |
+| Supported conversion and getter profiles ([#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)) | For each profile below retain an executed public route and assertion-bearing fidelity evidence for the fields that the route promises. Compare the source and output axes, report losses and verify a refusal for incompatible input where applicable. Record the scope and owner of remaining catalogue debt. | The first local checks passed 51 cases covering mutation, coordinate trajectories, scoped H5MSM queries, composed H5MSM axes and audit integrity. The second batch passed 111 PDB fidelity, CIF/BCIF and MDTraj HDF5 cases. The full profile review remains open. |
+| Chemical states and interaction boundaries ([#43](https://git.uibcdf.org/MolI/molsysmt/issues/43), [#42](https://git.uibcdf.org/MolI/molsysmt/issues/42)) | Check canonical ownership, state resolution, selected bonds, sparse observations with explicit coverage, and H5MSM persistence on supported axes. Verify the current [chemistry migration](chemical_states_migration.md) and [interaction contracts](interactions_api.md) against executed controls and owning consumer returns. | Passed 75 targeted tests for ownership, selected state, interaction invalidation and saved parameter sets. Reconcile the remaining compatibility decisions under the owning issues. |
+| Historical charges and scientific meaning ([#764](https://git.uibcdf.org/MolI/molsysmt/issues/764), [#62](https://git.uibcdf.org/MolI/molsysmt/issues/62)) | Identify which historical datasets are usable, recoverable from original unit-bearing assignments and atom maps, or unverified. Settle the user-visible ECI interpretation and mark what evidence supports it. | The current charge writer and identified BindingMT reference panel are verified. Additional historical material and the ECI interpretation retain their owning issues. |
+| Exact pair, Jupyter and documentation ([#694](https://git.uibcdf.org/MolI/molsysmt/issues/694), [PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696), [#631](https://git.uibcdf.org/MolI/molsysmt/issues/631)) | Agree both producer identities and run the required source and installed gates. Retain exact package digests, initial-draw and session-recovery receipts, rendered examples and regenerated scenes with their matching runtime. | Candidate selection and execution await authorization. Earlier scoped receipts remain attached to their own producers. |
+
+Start the conversion and getter review with these profiles. Use the
+[form contract](forms_and_conversions.md), the stable API registry and actual
+consumer routes when deciding which fields to assert.
+
+| Profile | Witnesses and expected exit |
+| --- | --- |
+| Native domains and H5MSM | Use native MolSys and structural or chemical projections with the current H5MSM writer and supported older readers. Compare atom and group correspondence, repeated and reordered structures, nullable values, bonds, assigned state and supported persisted layers. Check getters and materialized round trips. |
+| Deposited structures | Use PDB, mmCIF and BinaryCIF cases with explicit atom identities, alternate sites, missing versus zero occupancy or charge, and distinct model labels. Check the documented precedence and provenance of inferred connectivity. Verify the exported fields separately from those omitted by the file format. |
+| Coordinate trajectories | Exercise XTC, DCD, GRO and MDTraj HDF5 with representative ordered selections. Check coordinates and cells in canonical units, available time and step data, and the declared differences of coordinate-only and labeled formats. |
+| Provider interoperation | Check the supported OpenMM snapshots and the consumer-used MDAnalysis, ParmEd, RDKit and OpenFF routes at their declared provider floors. Apply selections once in composed conversions, compare the observed atom and structure maps, and verify expected missing or lossy fields. Use optional profiles and reports for the documented provider limits. |
+
+At MolSysMT `162e14ade`, the static execution inventory reported 599 declared
+edges, 384 planned smoke cases and 215 recorded unexecuted edges across the
+catalogue. The separate Tier 1 fidelity inventory reported 44 exhaustive
+preflight edges of 468 direct declarations. These audits describe coverage
+plans and analysis scope. The targeted pytest results above record execution.
+The remaining planned routes retain their own evidence needs under #29.
+
+The verified JUnit, pytest-receptor events, audit JSON files and TopoMT
+patch are in the shared MolI qualification directory
+`molsysmt/local_data/qualification/1.0-first-closure-20261221-162e14ade`.
+SHA-256 of `SHA256SUMS` is
+`af9ea105ee029e88c1c6237b87110415424d7261c8eb4f9761f881b9e638b9f3`.
+
 ### Studio review and host handoff
 
 **2026-11-29.** The **MolSysMT** workspace in **Studio → Add-ons** opens on
