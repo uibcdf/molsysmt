@@ -513,10 +513,10 @@ for reconsideration. The [release gate](release_gate.md) owns candidate
 qualification and the [technical handoff](technical_handoff_for_1_0_documentation_review.md)
 owns final review.
 
-| Work | Evidence required to close | 21 December checkpoint |
+| Work | Evidence required to close | 22 December checkpoint |
 | --- | --- | --- |
 | Consumer mutation migration ([#632](https://git.uibcdf.org/MolI/molsysmt/issues/632)) | The published BindingMT, MolSysViewer, ElastNetMT and TopoMT sources request mutation at the affected call sites. Their targeted controls must exercise the known mutation or return behavior. | BindingMT and MolSysViewer have integrated their changes. ElastNetMT `fe78fcf9` contains the three edits from [PR #11](https://git.uibcdf.org/MolI/elastnetmt/pulls/11) and passed 34 checks. TopoMT's original base failed both unit-policy cases by producing one structure where two were expected. [TopoMT PR #200](https://git.uibcdf.org/MolI/topomt/pulls/200) added the remaining five explicit calls. TopoMT integrated it as `cc7e4a3a` and confirmed 198 passing tests and 57 optional-provider or fixture skips with MolSysMT `823f6f4a` and the `in_place=False` default. The wider failures reproduced on the unpatched base. All four consumers have now received the migration. [TopoMT #153](https://git.uibcdf.org/MolI/topomt/issues/153). |
-| Supported conversion and getter profiles ([#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)) | For each profile below retain an executed public route and assertion-bearing fidelity evidence for the fields that the route promises. Compare the source and output axes, report losses and verify a refusal for incompatible input where applicable. Record the scope and owner of remaining catalogue debt. | The first local checks passed 51 cases covering mutation, coordinate trajectories, scoped H5MSM queries, composed H5MSM axes and audit integrity. The second batch passed 111 PDB fidelity, CIF/BCIF and MDTraj HDF5 cases. The full profile review remains open. |
+| Supported conversion and getter profiles ([#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)) | For each profile below retain an executed public route and assertion-bearing fidelity evidence for the fields that the route promises. Compare the source and output axes, report losses and verify a refusal for incompatible input where applicable. Record the scope and owner of remaining catalogue debt. | The initial batches passed 51 and 111 checks. The [native H5MSM checkpoint](#native-h5msm-fidelity-checkpoint--2026-12-22) qualified the first profile with 350 checks, including a producer-to-consumer trajectory control. The other profiles still need a final review. |
 | Chemical states and interaction boundaries ([#43](https://git.uibcdf.org/MolI/molsysmt/issues/43), [#42](https://git.uibcdf.org/MolI/molsysmt/issues/42)) | Check canonical ownership, state resolution, selected bonds, sparse observations with explicit coverage, and H5MSM persistence on supported axes. Verify the current [chemistry migration](chemical_states_migration.md) and [interaction contracts](interactions_api.md) against executed controls and owning consumer returns. | Passed 75 targeted tests for ownership, selected state, interaction invalidation and saved parameter sets. Reconcile the remaining compatibility decisions under the owning issues. |
 | Historical charges and scientific meaning ([#764](https://git.uibcdf.org/MolI/molsysmt/issues/764), [#62](https://git.uibcdf.org/MolI/molsysmt/issues/62)) | Identify which historical datasets are usable, recoverable from original unit-bearing assignments and atom maps, or unverified. Settle the user-visible ECI interpretation and mark what evidence supports it. | The current charge writer and identified BindingMT reference panel are verified. Additional historical material and the ECI interpretation retain their owning issues. |
 | Exact pair, Jupyter and documentation ([#694](https://git.uibcdf.org/MolI/molsysmt/issues/694), [PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696), [#631](https://git.uibcdf.org/MolI/molsysmt/issues/631)) | Agree both producer identities and run the required source and installed gates. Retain exact package digests, initial-draw and session-recovery receipts, rendered examples and regenerated scenes with their matching runtime. | Candidate selection and execution await authorization. Earlier scoped receipts remain attached to their own producers. |
@@ -544,6 +544,58 @@ patch are in the shared MolI qualification directory
 `molsysmt/local_data/qualification/1.0-first-closure-20261221-162e14ade`.
 SHA-256 of `SHA256SUMS` is
 `af9ea105ee029e88c1c6237b87110415424d7261c8eb4f9761f881b9e638b9f3`.
+
+#### Native H5MSM fidelity checkpoint — 2026-12-22
+
+Linux x86-64 and Python 3.14.10 passed 350 focused checks on `de2179c64`
+with pytest-receptor. JUnit confirms zero failures, errors or skips. This
+qualifies the first profile for the tested scope. It includes reads of
+archived H5MSM 0.3, 0.4 and 0.6 inputs, modular 0.5 and 0.6 controls and
+the default 1.0 writer. Compatibility warnings for legacy readers and
+off-axis fields accompany the checks.
+
+The [selected round trip](../tests/conversion_truth/test_h5msm_fidelity.py)
+checks a resident system, file getters, a reopened system and extracted
+subsets. It compares atom and group IDs, unordered and repeated getter
+positions, repeated structure order, coordinates in nm, B factors in
+nm², absent velocities, zeros and NaNs, and the retained bond in the
+assigned chemical state. Recorda preserves the input structure order and
+the atom indices passed to the native projection. Tests for named
+structure columns, saved parameter sets and interactions verify their
+scoped persistence separately.
+
+The [rhodopsin control](../tests/conversion_truth/test_pdb_xtc_composition.py)
+compares the public PDB and XTC composition API and the explicit MolSys
+intermediate. Both H5MSM outputs are queried directly and as reopened
+MolSys objects. MDTraj independently supplies the 348 Cα atom IDs,
+coordinates, periodic cells, times and step labels, including request
+`[2, 0, 2]`. The composition API already uses the native intermediate.
+
+Keep the dedicated whole-file H5MSM migration. The
+[migration guard](../tests/form/file_h5msm/test_public_migration_v10.py)
+uses a 0.6 input with independent structure, chemical and mechanics
+layers. The 1.0 rewrite preserves their axes, maps and source metadata.
+The MolSys projection refuses the explicitly empty mechanics layer,
+which has no native presence marker. Retain an explicit route for such
+files and report unsupported projections. Compare the other candidate
+routes by field, selection behavior and measured workload before
+removing a direct adapter.
+
+The same checkout reproduced the known GROMACS and OpenMM differences.
+In the GROMACS control the direct ParmEd route retained the explicit 1–4
+adjustment while the MolSys projection reported its omission. For an
+OpenMM Simulation exporting to Topology, the direct route retained the
+declared cell and insertion codes. Through MolSys it returned the
+runtime cell and omitted the insertion codes. The five-call medians for
+that resident control were 0.73 ms direct and 149 ms via MolSys, on one
+pinned CPU after warmup. Keep the direct routes for these contracts.
+
+The commands, input hashes, JUnit, pytest-receptor events and native
+route comparison are under
+`qualification/h5msm-29-20261222-de2179c64` in the
+[shared data area](shared_development_data.md#available-inputs).
+Next review the deposited structure profile, then the remaining trajectory
+and provider profiles under [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29).
 
 #### Portable selection before 1.0
 
