@@ -16,35 +16,6 @@ from molsysmt._private.smonitor import (
 _CALLER = "molsysmt.form.mmcif_PdbxContainers_DataContainer.to_molsysmt_MolSys"
 
 
-def _site_b_factor(value, atom_id):
-    if value is None or str(value).strip() in {".", "?"}:
-        return np.nan
-    try:
-        number = float(value)
-    except (ValueError, TypeError):
-        number = np.nan
-    if not np.isfinite(number):
-        raise FormatError(
-            reason=f"Invalid _atom_site.B_iso_or_equiv {value!r} for atom ID {atom_id!r}.",
-            caller=_CALLER,
-        )
-    return number
-
-
-def _atom_site_name(record, columns, field, atom_id):
-    author, label = f"auth_{field}", f"label_{field}"
-    for name in (author, label):
-        index = columns.get(name)
-        if index is not None:
-            value = record[index]
-            if value is not None and str(value).strip() not in {"", ".", "?"}:
-                return value
-    raise FormatError(
-        reason=f"_atom_site.id {atom_id!r} has neither a usable {author} nor {label}.",
-        caller=_CALLER,
-    )
-
-
 @arg_digest(form="mmcif.PdbxContainers.DataContainer")
 def to_molsysmt_MolSys(
     item,
@@ -170,6 +141,17 @@ def to_molsysmt_MolSys(
         metadata_from_chem_comp_bond,
     )
     from ._model_axis import model_axis
+    from ._structure_metadata import read_bioassembly, read_cell
+    from ._structure_observations import (
+        alternate_payload,
+        atom_site_name,
+        author_group_id,
+        choose_primary_sites,
+        read_observations,
+        record_alternate_sites,
+        record_b_factors,
+        retained_site_indices,
+    )
 
     if isinstance(item, str):
         from .to_mmcif_PdbxContainers_DataContainer import (
@@ -189,7 +171,6 @@ def to_molsysmt_MolSys(
     n_atoms = len(item.getObj("atom_site").data)
 
     atom_name = np.empty(n_atoms, dtype=object)
-    atom_id = np.empty(n_atoms, dtype=object)
     atom_type = np.empty(n_atoms, dtype=object)
     formal_charge = [pd.NA] * n_atoms
 
@@ -199,10 +180,8 @@ def to_molsysmt_MolSys(
 
     atom_num_model, model_structure_ids = model_axis(item)
 
-    coordinates = np.empty([1, n_atoms, 3], dtype=float)
-    occupancy = np.full(n_atoms, np.nan, dtype=float)
-    alternate_location = np.empty(n_atoms, dtype=object)
-    b_factor = np.full((1, n_atoms), np.nan)
+    observations = read_observations(item.getObj("atom_site").data, index_att)
+    atom_id, coordinates, occupancy, alternate_location, b_factor = observations
     b_column = index_att.get("B_iso_or_equiv")
 
     group_index_to_atom_indices = {}
@@ -230,10 +209,9 @@ def to_molsysmt_MolSys(
     chain_index_to_entity_index = []
 
     for atom_index, atom_record in enumerate(item.getObj("atom_site").data):
-        source_atom_id = str(atom_record[index_att["id"]])
-        atom_id[atom_index] = source_atom_id
+        source_atom_id = atom_id[atom_index]
         atom_type[atom_index] = atom_record[index_att["type_symbol"]].upper()
-        atom_name[atom_index] = _atom_site_name(
+        atom_name[atom_index] = atom_site_name(
             atom_record, index_att, "atom_id", source_atom_id
         )
         if "pdbx_formal_charge" in index_att:
@@ -241,33 +219,14 @@ def to_molsysmt_MolSys(
             if str(charge).strip() not in {"", ".", "?"}:
                 formal_charge[atom_index] = int(charge)
 
-        coordinates[0, atom_index, 0] = atom_record[index_att["Cartn_x"]]
-        coordinates[0, atom_index, 1] = atom_record[index_att["Cartn_y"]]
-        coordinates[0, atom_index, 2] = atom_record[index_att["Cartn_z"]]
-
-        if "occupancy" in index_att:
-            value = atom_record[index_att["occupancy"]]
-            if value is not None and str(value).strip() not in {"", ".", "?"}:
-                occupancy[atom_index] = float(value)
-        alternate_location[atom_index] = atom_record[index_att["label_alt_id"]]
-        if b_column is not None:
-            b_factor[0, atom_index] = _site_b_factor(
-                atom_record[b_column], source_atom_id
-            )
-
-        aux_group_id = atom_record[index_att["auth_seq_id"]]
-        aux_group_name = _atom_site_name(
+        aux_group_id, inserted = author_group_id(atom_record, index_att)
+        with_insertions |= inserted
+        aux_group_name = atom_site_name(
             atom_record, index_att, "comp_id", source_atom_id
         )
         aux_chain_id = atom_record[index_att["label_asym_id"]]
         aux_chain_name = atom_record[index_att["auth_asym_id"]]
         aux_entity_id = str(atom_record[index_att["label_entity_id"]])
-
-        if atom_record[index_att["pdbx_PDB_ins_code"]] not in ["?", "."]:
-            aux_group_id = (
-                str(aux_group_id) + atom_record[index_att["pdbx_PDB_ins_code"]]
-            )
-            with_insertions = True
 
         if aux_entity_id not in entity_id_to_entity_index:
             entity_index = len(entity_id)
@@ -804,42 +763,20 @@ def to_molsysmt_MolSys(
         alt_chain_ids = chain_id[alt_chain_indices]
         alt_model_numbers = atom_num_model[alt_atom_indices]
 
-        aux_dict = {}
-        for aux_atom_index, aux_atom_name, aux_group_id, aux_chain_id, aux_model in zip(
+        primary_sites = choose_primary_sites(
             alt_atom_indices,
-            alt_atom_names,
-            alt_group_ids,
-            alt_chain_ids,
-            alt_model_numbers,
-        ):
-            aux_key = (aux_model, aux_atom_name, aux_group_id, aux_chain_id)
-            if aux_key in aux_dict:
-                aux_dict[aux_key].append(aux_atom_index)
-            else:
-                aux_dict[aux_key] = [aux_atom_index]
-        atoms_to_be_removed_with_alt_loc = []
-        chosen_with_alt_loc = []
-        to_be_fixed_in_bonds = {}
-        for same_atoms in aux_dict.values():
-            alt_occupancy = occupancy[same_atoms]
-            alt_loc = alternate_location[same_atoms]
-            known = np.flatnonzero(np.isfinite(alt_occupancy))
-            if known.size:
-                candidates = known[
-                    np.isclose(alt_occupancy[known], np.max(alt_occupancy[known]))
-                ]
-                label_a = candidates[alt_loc[candidates] == "A"]
-                chosen = same_atoms[label_a[0] if label_a.size else candidates[0]]
-            else:
-                chosen = same_atoms[0]
-            chosen_with_alt_loc.append(chosen)
-            atoms_to_be_removed_with_alt_loc += [
-                ii for ii in same_atoms if ii != chosen
-            ]
-            to_be_fixed_in_bonds[max(same_atoms)] = chosen
+            zip(
+                alt_model_numbers, alt_atom_names, alt_group_ids, alt_chain_ids, strict=True
+            ),
+            occupancy,
+            alternate_location,
+        )
+        to_be_fixed_in_bonds = {
+            max(rows): primary for primary, rows in primary_sites.items()
+        }
 
-        atom_indices_to_be_kept = np.setdiff1d(
-            np.arange(n_atoms), atoms_to_be_removed_with_alt_loc
+        atom_indices_to_be_kept, atoms_to_be_removed_with_alt_loc = retained_site_indices(
+            n_atoms, primary_sites
         )
         dict_old_to_new_atom_indices = {
             jj: ii for ii, jj in enumerate(atom_indices_to_be_kept)
@@ -853,39 +790,10 @@ def to_molsysmt_MolSys(
                 dict_old_to_new_atom_indices[ii] for ii in atoms_without_bonds
             ]
 
-        if captures_outputs():
-            record_conversion_result(
-                "alternate_sites",
-                primary_policy="highest_known_occupancy_then_A_then_source_order",
-                unknown_occupancy_policy="first_deposited",
-                scope="source_models_before_selection",
-                site_count=len(chosen_with_alt_loc),
-                variant_count=int(alt_atom_indices.size),
-                nonfirst_primary_count=sum(
-                    int(chosen != sites[0])
-                    for chosen, sites in zip(
-                        chosen_with_alt_loc, aux_dict.values(), strict=True
-                    )
-                ),
-            )
-
-        aux_alternate_location = [{}]
-        for chosen, same_atoms in zip(chosen_with_alt_loc, aux_dict.values()):
-            atom_index = dict_old_to_new_atom_indices[chosen]
-            aux_coordinates = puw.quantity(
-                coordinates[0, same_atoms, :], unit="angstroms", standardized=True
-            )
-            aux_b_factor = puw.quantity(
-                b_factor[0, same_atoms], unit="angstroms**2", standardized=True
-            )
-            aux_dict = {
-                "location_id": alternate_location[same_atoms],
-                "occupancy": occupancy[same_atoms],
-                "b_factor": aux_b_factor,
-                "atom_id": atom_id[same_atoms],
-                "coordinates": aux_coordinates,
-            }
-            aux_alternate_location[0][atom_index] = aux_dict
+        record_alternate_sites(primary_sites)
+        aux_alternate_location = alternate_payload(
+            primary_sites, atom_indices_to_be_kept, observations
+        )
 
         atom_name = atom_name[atom_indices_to_be_kept]
         atom_id = atom_id[atom_indices_to_be_kept]
@@ -926,164 +834,11 @@ def to_molsysmt_MolSys(
     coordinates = puw.quantity(coordinates, "angstroms")
     coordinates = puw.standardize(coordinates)
 
-    check_if_cell = True
-    if item.exists("exptl"):
-        if "NMR" in item.getObj("exptl").getValue("method"):
-            check_if_cell = False
+    box = read_cell(item)
+    bioassembly = read_bioassembly(item, chain_id)
 
-    if item.exists("cell") and check_if_cell:
-        from molsysmt.pbc import get_box_from_lengths_and_angles
-
-        index_att = {
-            jj: ii for ii, jj in enumerate(item.getObj("cell").getAttributeList())
-        }
-
-        cell_data = item.getObj("cell").data[0]
-
-        cell_lengths = np.empty([1, 3], dtype="float64")
-        cell_angles = np.empty([1, 3], dtype="float64")
-
-        cell_lengths[0, 0] = cell_data[index_att["length_a"]]
-        cell_lengths[0, 1] = cell_data[index_att["length_b"]]
-        cell_lengths[0, 2] = cell_data[index_att["length_c"]]
-
-        cell_angles[0, 0] = cell_data[index_att["angle_alpha"]]
-        cell_angles[0, 1] = cell_data[index_att["angle_beta"]]
-        cell_angles[0, 2] = cell_data[index_att["angle_gamma"]]
-
-        cell_lengths = puw.quantity(cell_lengths, "angstroms")
-        cell_angles = puw.quantity(cell_angles, "degrees")
-
-        box = get_box_from_lengths_and_angles(
-            cell_lengths, cell_angles, skip_digestion=True
-        )
-        box = puw.standardize(box)
-
-    else:
-        box = None
-
-    bioassembly = {}
-
-    if item.exists("pdbx_struct_oper_list") and item.exists("pdbx_struct_assembly_gen"):
-        operators = {}
-
-        index_att = {
-            jj: ii
-            for ii, jj in enumerate(
-                item.getObj("pdbx_struct_oper_list").getAttributeList()
-            )
-        }
-        for record in item.getObj("pdbx_struct_oper_list"):
-            matrix = np.zeros([3, 3], dtype=float)
-            vector = np.zeros([3], dtype=float)
-            matrix[0, 0] = record[index_att["matrix[1][1]"]]
-            matrix[0, 1] = record[index_att["matrix[1][2]"]]
-            matrix[0, 2] = record[index_att["matrix[1][3]"]]
-            matrix[1, 0] = record[index_att["matrix[2][1]"]]
-            matrix[1, 1] = record[index_att["matrix[2][2]"]]
-            matrix[1, 2] = record[index_att["matrix[2][3]"]]
-            matrix[2, 0] = record[index_att["matrix[3][1]"]]
-            matrix[2, 1] = record[index_att["matrix[3][2]"]]
-            matrix[2, 2] = record[index_att["matrix[3][3]"]]
-            vector[0] = record[index_att["vector[1]"]]
-            vector[1] = record[index_att["vector[2]"]]
-            vector[2] = record[index_att["vector[3]"]]
-            vector = puw.quantity(vector, unit="angstroms", standardized=True)
-            operators[str(record[index_att["id"]])] = {
-                "matrix": matrix,
-                "vector": vector,
-            }
-
-        index_att = {
-            jj: ii
-            for ii, jj in enumerate(
-                item.getObj("pdbx_struct_assembly_gen").getAttributeList()
-            )
-        }
-        old_chain_id_to_chain_index = {jj: ii for ii, jj in enumerate(chain_id)}
-        for record in item.getObj("pdbx_struct_assembly_gen"):
-            assembly_id = str(record[index_att["assembly_id"]])
-            aux = {"chain_indices": [], "rotations": [], "translations": []}
-            old_chain_ids = record[index_att["asym_id_list"]].split(",")
-            aux["chain_indices"] = [
-                old_chain_id_to_chain_index[ii] for ii in old_chain_ids
-            ]
-            operation_expression = record[index_att["oper_expression"]]
-            if isinstance(operation_expression, int):
-                operation_expression = str(operation_expression)
-            oper = []
-            oper2 = []
-            parenCount = operation_expression.count("(")
-            if parenCount == 0:
-                if "," in operation_expression:
-                    oper.extend(operation_expression.split(","))
-                else:
-                    oper.append(operation_expression)
-            if parenCount == 1:
-                oper.extend(_parse_operation_expression(operation_expression))
-            if parenCount == 2:
-                temp = operation_expression.find(")")
-                oper.extend(
-                    _parse_operation_expression(operation_expression[0 : temp + 1])
-                )
-                oper2.extend(
-                    _parse_operation_expression(operation_expression[temp + 1 :])
-                )
-            if (
-                not oper
-                or any(not factor for factor in oper)
-                or (parenCount == 2 and not oper2)
-            ):
-                raise FormatError(
-                    reason=(
-                        f"Unsupported or empty operation expression "
-                        f"{operation_expression!r} for assembly {assembly_id!r}."
-                    ),
-                    caller="molsysmt.form.mmcif_PdbxContainers_DataContainer.to_molsysmt_MolSys",
-                )
-            if len(oper2) == 0:
-                for ii in oper:
-                    aux["rotations"].append(operators[str(ii)]["matrix"])
-                    aux["translations"].append(operators[str(ii)]["vector"])
-            else:
-                for ii in oper:
-                    for jj in oper2:
-                        aux_trans, aux_rot = _compose_operation(
-                            operators[str(ii)]["vector"],
-                            operators[str(ii)]["matrix"],
-                            operators[str(jj)]["vector"],
-                            operators[str(jj)]["matrix"],
-                        )
-                        aux["rotations"].append(aux_rot)
-                        aux["translations"].append(aux_trans)
-
-            if assembly_id not in bioassembly:
-                bioassembly[assembly_id] = aux
-            else:
-                previous = bioassembly[assembly_id]
-                previous_chains = previous["chain_indices"]
-                if previous_chains and isinstance(previous_chains[0], list):
-                    previous_chains.extend(
-                        [list(aux["chain_indices"]) for _ in aux["rotations"]]
-                    )
-                elif previous_chains != aux["chain_indices"]:
-                    previous["chain_indices"] = [
-                        list(previous_chains) for _ in previous["rotations"]
-                    ] + [list(aux["chain_indices"]) for _ in aux["rotations"]]
-                previous["rotations"].extend(aux["rotations"])
-                previous["translations"].extend(aux["translations"])
-
-    if captures_outputs() and b_column is not None:
-        from molsysmt._recorda import _recorded_indices
-
-        missing = np.flatnonzero(np.isnan(b_factor[0]))
-        record_conversion_result(
-            "cif_b_factor",
-            atom_axis="retained_source_sites_before_output_selection",
-            missing_count=int(missing.size),
-            missing_indices=_recorded_indices(missing),
-            source_unit="angstrom**2",
-        )
+    if b_column is not None:
+        record_b_factors(b_factor)
     b_factor = (
         None
         if b_column is None
@@ -1333,65 +1088,3 @@ def to_molsysmt_MolSys(
     )
 
     return tmp_item
-
-
-def _parse_operation_expression(expression):
-    operations = []
-    stops = [",", "-", ")"]
-
-    currentOp = ""
-    i = 1
-
-    # Iterate over the operation expression
-    while i in range(1, len(expression) - 1):
-        pos = i
-
-        # Read an operation
-        while expression[pos] not in stops and pos < len(expression) - 1:
-            pos += 1
-        currentOp = expression[i:pos]
-
-        # Handle single operations
-        if expression[pos] != "-":
-            operations.append(currentOp)
-            i = pos
-
-        # Handle ranges
-        if expression[pos] == "-":
-            pos += 1
-            i = pos
-
-            # Read in the range's end value
-            while expression[pos] not in stops:
-                pos += 1
-            end = int(expression[i:pos])
-
-            # Add all the operations in [currentOp, end]
-            for val in range((int(currentOp)), end + 1):
-                operations.append(str(val))
-            i = pos
-        i += 1
-    return operations
-
-
-def _compose_operation(trans1, rot1, trans2, rot2):
-
-    trans1_value, trans1_unit = puw.get_value_and_unit(trans1)
-    trans2_value, trans2_unit = puw.get_value_and_unit(trans2)
-
-    op1 = np.zeros([4, 4], dtype=float)
-    op1[3, 3] = 1.0
-    op1[:3, :3] = rot1
-    op1[:3, 3] = trans1_value
-
-    op2 = np.zeros([4, 4], dtype=float)
-    op2[3, 3] = 1.0
-    op2[:3, :3] = rot2
-    op2[:3, 3] = trans2_value
-
-    composed = np.dot(op1, op2)
-
-    output_trans = puw.quantity(composed[:3, 3], trans1_unit)
-    output_rot = composed[:3, :3]
-
-    return output_trans, output_rot
