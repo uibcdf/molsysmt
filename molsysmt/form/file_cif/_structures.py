@@ -178,7 +178,7 @@ def _check_model_axes(rows, columns, atom_ids, model_rows, labels, block_name):
     if element is None or "auth_seq_id" not in columns:
         raise FormatError(
             f"Block {block_name!r} is missing atom identity fields for a shared model axis. "
-            "Read the models separately with split_models=True.",
+            "Read the models separately with cif_split_models=True.",
             caller=_CALLER,
         )
 
@@ -200,19 +200,30 @@ def _check_model_axes(rows, columns, atom_ids, model_rows, labels, block_name):
     if len(set(reference)) != len(reference):
         raise FormatError(
             f"Block {block_name!r} has nonunique deposited sites in model {labels[0]!r}. "
-            "Read the models separately with split_models=True.",
+            "Read the models separately with cif_split_models=True.",
             caller=_CALLER,
         )
     for label, indices in zip(labels[1:], model_rows[1:], strict=True):
         if keys(indices) != reference:
             raise FormatError(
                 f"Block {block_name!r} has different deposited atom axes in models "
-                f"{labels[0]!r} and {label!r}. Read the models separately with split_models=True.",
+                f"{labels[0]!r} and {label!r}. Read the models separately with cif_split_models=True.",
                 caller=_CALLER,
             )
 
 
-def _read_block(item, atom_indices, structure_indices, split_models):
+def _group_model_rows(model_numbers, retained):
+    numbers = model_numbers[retained]
+    models, counts = np.unique(numbers, return_counts=True)
+    if len(models) == 1:
+        return models, [retained]
+    ordered = retained[np.argsort(numbers, kind="stable")]
+    return models, np.split(ordered, np.cumsum(counts[:-1]))
+
+
+def _read_block(
+    item, atom_indices, structure_indices, split_models, *, model_atom_indices=None
+):
     from molsysmt.basic._index_validation import (
         validate_element_indices,
         validate_structure_indices,
@@ -221,6 +232,11 @@ def _read_block(item, atom_indices, structure_indices, split_models):
 
     site = item.getObj("atom_site")
     rows = site.data
+    if not rows:
+        raise FormatError(
+            f"Block {item.getName()!r} contains no atom-site observations.",
+            caller=_CALLER,
+        )
     columns = {name: i for i, name in enumerate(site.getAttributeList())}
     model_numbers, model_labels = model_axis(item)
     observations = read_observations(rows, columns)
@@ -235,12 +251,7 @@ def _read_block(item, atom_indices, structure_indices, split_models):
         else np.arange(len(rows))
     )
 
-    models, counts = np.unique(model_numbers[retained], return_counts=True)
-    if len(models) == 1:
-        model_rows = [retained]
-    else:
-        ordered = retained[np.argsort(model_numbers[retained], kind="stable")]
-        model_rows = np.split(ordered, np.cumsum(counts[:-1]))
+    models, model_rows = _group_model_rows(model_numbers, retained)
 
     axis = np.arange(len(models))
     structure_indices = validate_structure_indices(
@@ -259,7 +270,7 @@ def _read_block(item, atom_indices, structure_indices, split_models):
     has_occupancy = not np.isnan(observations.occupancy[retained]).all()
     has_b_factor = "B_iso_or_equiv" in columns
 
-    def build(selected):
+    def build(selected, selection):
         row_indices = [model_rows[position] for position in selected]
         labels = [model_labels[int(models[position])] for position in selected]
         if len(set(selected)) > 1:
@@ -272,11 +283,11 @@ def _read_block(item, atom_indices, structure_indices, split_models):
                 item.getName(),
             )
         atoms = "all"
-        if atom_indices is not None and not is_all(atom_indices):
+        if selection is not None and not is_all(selection):
             atoms = np.sort(
                 validate_element_indices(
                     None,
-                    atom_indices,
+                    selection,
                     "atom",
                     "selection",
                     _CALLER,
@@ -329,15 +340,25 @@ def _read_block(item, atom_indices, structure_indices, split_models):
         )
 
     if split_models:
-        result = [build([position]) for position in positions]
+        result = [
+            build(
+                [position],
+                atom_indices
+                if model_atom_indices is None
+                else model_atom_indices[position],
+            )
+            for position in positions
+        ]
     elif positions.size:
-        result = build(positions)
+        result = build(positions, atom_indices)
     else:
-        result = build([0]).extract(structure_indices=positions, skip_digestion=True)
+        result = build([0], atom_indices).extract(
+            structure_indices=positions, skip_digestion=True
+        )
 
     facts = {}
     if captures_outputs():
-        if len(models) > 1:
+        if len(models) > 1 or split_models:
             facts["models"] = {
                 "source_count": int(len(models)),
                 "indices": _recorded_indices(positions),
@@ -367,7 +388,9 @@ def read_block_as_container(filename, cif_block_index):
 
 def project_block_structures(item, atom_indices, structure_indices):
     """Apply the direct structure projection to a bound provider data block."""
-    result, facts = _read_block(item, atom_indices, structure_indices, split_models=False)
+    result, facts = _read_block(
+        item, atom_indices, structure_indices, split_models=False
+    )
     for category, report in facts.items():
         record_conversion_result(category, **report)
     return result

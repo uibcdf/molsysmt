@@ -1009,6 +1009,7 @@ def convert(
     *,
     from_naming_scheme=None,
     cif_block_index=None,
+    cif_split_models=False,
     return_recorda=False,
     **kwargs,
 ):
@@ -1049,7 +1050,7 @@ def convert(
         context, not a chemical-state assignment or force-field validation.
         Semantic selections on these readers use that interpreted inventory;
         existing native types are not recomputed merely by adding metadata.
-    cif_block_index : int or none, default=None
+    cif_block_index : int, 'all', or none, default=None
         Zero-based data block position for a single CIF or CIF.gz source
         converted to ``molsysmt.Structures``. None keeps the standard file
         route. Atom selections and structure indices refer to the chosen
@@ -1057,6 +1058,14 @@ def convert(
         native text reader when no conversion audit or naming override is
         requested. Topology-dependent selections and conversion audits use
         the installed mmCIF provider on that block.
+        With 'all', return a dictionary keyed by the original names of blocks
+        containing atom sites, in file order. Apply each selection within
+        each block.
+    cif_split_models : bool, default=False
+        Return the selected models of each CIF block as separate
+        ``molsysmt.Structures`` objects in the requested order. Each object
+        has its own atom axis. Without an explicit block position, read the
+        first block. For all blocks, each dictionary value is a list.
     return_recorda : bool, default=False
         Return ``(native_result, operation_record)``. The first element includes
         the conversion report when ``return_report=True``.
@@ -1067,6 +1076,8 @@ def convert(
         The converted molecular system in the requested `to_form`. If `to_form` is a list,
         a list of converted systems is returned. With `return_report=True`, returns
         ``(output, report)`` or ``(outputs, reports)`` for multiple targets.
+        CIF block dictionaries and separate-model lists have matching
+        dictionary or list reports.
 
 
     Raises
@@ -1368,7 +1379,11 @@ def convert(
     ...         "_atom_site.Cartn_y 2\\n_atom_site.Cartn_z 3\\n")
     ...     molsys = msm.convert(source, to_form='molsysmt.Structures', cif_block_index=1)
     ...     molsys.coordinates.shape
+    ...     blocks = msm.convert(source, to_form='molsysmt.Structures',
+    ...                          cif_block_index='all', cif_split_models=True)
+    ...     [(name, len(models)) for name, models in blocks.items()]
     (1, 1, 3)
+    [('pose', 1)]
 
 
     .. admonition:: Tutorial with more examples
@@ -1462,7 +1477,7 @@ def convert(
         record_conversion("file:h5msm", from_form, maybe_read_modular_h5msm, {})
 
     cif_source_form = None
-    if cif_block_index is not None:
+    if cif_block_index is not None or cif_split_models:
         from molsysmt._private.smonitor import ArgumentError
         from molsysmt.form.file_cif._structures import (
             read_block_as_container,
@@ -1471,9 +1486,9 @@ def convert(
 
         if from_form not in ("file:cif", "file:cif.gz") or to_form != "molsysmt.Structures":
             raise ArgumentError(
-                "cif_block_index",
+                "cif_block_index" if cif_block_index is not None else "cif_split_models",
                 caller="molsysmt.convert",
-                message="A CIF block index requires one CIF or CIF.gz input and a Structures target.",
+                message="CIF block and model selection requires one CIF or CIF.gz input and a Structures target.",
             )
         if "atom_indices" in kwargs and not is_all(selection):
             raise ArgumentError(
@@ -1498,7 +1513,19 @@ def convert(
                 {"atom_indices": atoms, "structure_indices": structure_indices},
             )
             return read_structures(
-                molecular_system, atoms, structure_indices, block_index=cif_block_index
+                molecular_system, atoms, structure_indices,
+                block_index=cif_block_index, split_models=cif_split_models,
+            )
+
+        if cif_block_index == "all" or cif_split_models:
+            from molsysmt.form.file_cif._structure_collection import (
+                convert_cif_collection,
+            )
+
+            return convert_cif_collection(
+                molecular_system, from_form, cif_block_index, cif_split_models,
+                selection, structure_indices, syntax, strict, return_report,
+                from_naming_scheme, indexed_selection, kwargs,
             )
 
         cif_source_form = from_form

@@ -707,8 +707,24 @@ bounds against that block. A separate regression verifies that requesting a
 report preserves an explicit model selection in a block with different atom
 inventories.
 
-The public choice is one block and one `Structures` target. The return
-contract for all blocks and separate model results is still under review.
+The public CIF and CIF.gz collection modes retain one `Structures` target.
+`cif_block_index="all"` returns a dictionary of coordinate blocks keyed by
+their deposited names. `cif_split_models=True` returns multiple model
+structures with independent atom axes in the selected model order. Combining
+the options returns a dictionary of lists. Reports follow the same layout.
+Atom queries and audits use the inventory of each effective block or split
+model. Recorda identifies the parser, source block indices, skipped metadata
+blocks and effective model positions. The collection regressions cover
+different atom order across blocks, different inventories across models,
+repeated model selections and matching report shapes.
+The bundled 1L2Y control repeated selection of model positions
+`[37, 0, 9, 37]` with an alpha-carbon query and separate reports. Each
+20-atom result matched the corresponding structure from the established
+conversion, including the deposited labels `["38", "1", "10", "38"]`.
+On Linux/Python 3.14 the affected CIF, BinaryCIF and conversion suite passed
+1,122 tests with pytest-receptor against the updated Python source and the
+unchanged Rust extension from the qualified wheel below. The collection modes
+still need exact-commit installed-wheel qualification.
 
 The wheel built from `0a5e2aef6d476af7e1f667274ff35323203fb22c` passed all
 1,116 installed tests on Linux/Python 3.14 with pytest-receptor. Its SHA-256

@@ -61,7 +61,9 @@ are removed after success or failure. Parsing remains eager. See
 One CIF data block can contain several deposited models. To read a particular
 block into `molsysmt.Structures`, pass its zero-based position as
 `cif_block_index` to {func}`molsysmt.basic.convert`. Atom selections and
-structure indices refer to that block.
+structure indices refer to that block. Use `cif_block_index="all"` to address
+each coordinate block independently. Use `cif_split_models=True` when the
+selected models should keep separate atom axes.
 
 For local PDB conversion to `molsysmt.MolSys` or `molsysmt.Topology`, use
 `get_missing_bonds=False` to retain only connectivity declared in PDB records.

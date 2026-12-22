@@ -338,7 +338,7 @@ def test_public_block_index_rejects_other_form_routes_and_invalid_values(tmp_pat
         msm.convert(path, to_form="molsysmt.MolSys", cif_block_index=0)
     with pytest.raises(ArgumentError, match="requires one CIF"):
         msm.convert(container, to_form="molsysmt.Structures", cif_block_index=0)
-    for position in (-1, True, 1.0, "all"):
+    for position in (-1, True, 1.0, "first"):
         with pytest.raises(ArgumentError, match="nonnegative integer index"):
             msm.convert(path, to_form="molsysmt.Structures", cif_block_index=position)
     with pytest.raises(
@@ -351,6 +351,8 @@ def test_public_block_index_rejects_other_form_routes_and_invalid_values(tmp_pat
             selection=[0],
             atom_indices=[0],
         )
+    with pytest.raises(ArgumentError, match="cif_split_models"):
+        msm.convert(path, to_form="molsysmt.Structures", cif_split_models="yes")
 
 
 def test_reporting_keeps_selected_model_from_a_block_with_distinct_atom_axes(tmp_path):
@@ -367,6 +369,126 @@ def test_reporting_keeps_selected_model_from_a_block_with_distinct_atom_axes(tmp
     assert audited.coordinates.shape == (1, 1, 3)
     assert audited.structure_id.tolist() == ["7"]
     assert report.from_form == "file:cif"
+
+
+@pytest.mark.parametrize("suffix", [".cif", ".cif.gz"])
+def test_public_all_blocks_resolve_their_own_selected_atoms(tmp_path, suffix):
+    first = source_with_labels(["3", "12"])
+    first.setName("First")
+    metadata = DataContainer("Metadata")
+    metadata.append(
+        DataCategory("entry", attributeNameList=["id"], rowList=[["Metadata"]])
+    )
+    second = source_with_labels(["8", "21"])
+    second.setName("Second")
+    rows = second.getObj("atom_site").data
+    rows[:] = [rows[1], rows[0], rows[3], rows[2]]
+    path = _write_cif([first, metadata, second], tmp_path / f"collection{suffix}")
+    args = dict(
+        to_form="molsysmt.Structures",
+        cif_block_index="all",
+        structure_indices=[1, 0, 1],
+    )
+
+    numeric = msm.convert(path, selection=[0], **args)
+    output, reports = msm.convert(
+        path, selection='atom_name == "C1"', return_report=True, **args
+    )
+    assert list(output) == list(reports) == list(numeric) == ["First", "Second"]
+    assert output["First"].structure_id.tolist() == ["12", "3", "12"]
+    assert output["Second"].structure_id.tolist() == ["21", "8", "21"]
+    np.testing.assert_allclose(
+        puw.get_value(output["Second"].coordinates, to_unit="angstrom")[:, 0, 0],
+        [20, 10, 20],
+    )
+    np.testing.assert_allclose(
+        puw.get_value(numeric["Second"].coordinates, to_unit="angstrom")[:, 0, 0],
+        [21, 11, 21],
+    )
+    assert reports["Second"].from_form == f"file:{suffix[1:]}"
+
+
+def test_public_split_selects_and_audits_each_distinct_model(tmp_path):
+    source = source_with_labels(["3", "7"])
+    sites = source.getObj("atom_site")
+    sites.data.pop(2)
+    path = _write_cif(source, tmp_path / "distinct.cif")
+    arguments = dict(
+        to_form="molsysmt.Structures",
+        cif_split_models=True,
+        structure_indices=[1, 0, 1],
+    )
+    independent = msm.convert(path, **arguments)
+    audited, reports = msm.convert(path, return_report=True, **arguments)
+    selected = msm.convert(path, selection='atom_name == "O1"', **arguments)
+
+    assert independent[0] is not independent[2]
+    assert [value.structure_id.tolist() for value in independent] == [
+        ["7"],
+        ["3"],
+        ["7"],
+    ]
+    assert [value.coordinates.shape for value in independent] == [
+        (1, 1, 3),
+        (1, 2, 3),
+        (1, 1, 3),
+    ]
+    for exact, reference in zip(audited, independent, strict=True):
+        _assert_structures(exact, reference)
+    assert len(reports) == 3 and all(
+        report.from_form == "file:cif" for report in reports
+    )
+    for value in selected:
+        assert value.coordinates.shape == (1, 1, 3)
+    np.testing.assert_allclose(
+        [
+            puw.get_value(value.coordinates, to_unit="angstrom")[0, 0, 0]
+            for value in selected
+        ],
+        [21, 11, 21],
+    )
+
+
+def test_public_split_report_matches_nested_block_results(tmp_path):
+    first = source_with_labels(["4", "9"])
+    first.setName("First")
+    second = source_with_labels(["21"])
+    second.setName("Second")
+    path = _write_cif([first, second], tmp_path / "nested.cif")
+    arguments = dict(
+        to_form="molsysmt.Structures", cif_block_index="all", cif_split_models=True
+    )
+    expected = msm.convert(path, **arguments)
+    output, reports = msm.convert(path, return_report=True, **arguments)
+    assert list(output) == list(reports) == ["First", "Second"]
+    assert len(output["First"]) == len(reports["First"]) == 2
+    assert len(output["Second"]) == len(reports["Second"]) == 1
+    for block, models in output.items():
+        for model, reference in zip(models, expected[block], strict=True):
+            _assert_structures(model, reference)
+    assert all(
+        report.to_form == "molsysmt.Structures"
+        for group in reports.values()
+        for report in group
+    )
+
+
+def test_audited_block_collection_requires_unique_source_names(tmp_path, monkeypatch):
+    from molsysmt.native.cif_file_handler import CifFileHandler
+
+    first = source_with_labels(["3"])
+    first.setName("Duplicate")
+    second = source_with_labels(["8"])
+    second.setName("duplicate")
+    path = tmp_path / "blocks.cif"
+    monkeypatch.setattr(CifFileHandler, "read_containers", lambda _: [first, second])
+    with pytest.raises(FormatError, match="Duplicate CIF data block"):
+        msm.convert(
+            path,
+            to_form="molsysmt.Structures",
+            cif_block_index="all",
+            return_report=True,
+        )
 
 
 @pytest.mark.parametrize(
@@ -429,18 +551,13 @@ def test_candidate_records_the_parser_and_observation_policy(tmp_path, monkeypat
     )
 
 
+@pytest.mark.parametrize(("audited", "engine"), [(False, "rust"), (True, "py-mmcif")])
 def test_recorda_keeps_each_block_model_axis_and_measurement_coverage(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, audited, engine
 ):
     recorda = pytest.importorskip("recorda")
     if not hasattr(recorda, "call"):
         pytest.skip("Requires per-call provenance.")
-    from molsysmt.form import file_cif
-
-    def candidate(item, atom_indices, structure_indices, skip_digestion=False):
-        return read_structures(item, atom_indices, structure_indices, block_index="all")
-
-    monkeypatch.setitem(file_cif._convert_to, "molsysmt.Structures", candidate)
     monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
     first = source_with_labels(["3", "17"])
     first.setName("First")
@@ -453,12 +570,17 @@ def test_recorda_keeps_each_block_model_axis_and_measurement_coverage(
     )
     path = _write_cif([first, metadata, last], tmp_path / "blocks.cif")
 
-    result, receipt = msm.convert(
-        path, to_form="molsysmt.Structures", return_recorda=True
+    value, receipt = msm.convert(
+        path,
+        to_form="molsysmt.Structures",
+        cif_block_index="all",
+        return_report=audited,
+        return_recorda=True,
     )
+    result = value[0] if audited else value
     assert list(result) == ["First", "Last"]
     reader = receipt.operations[0]["outputs"]["conversion_path"][0]["cif_reader"]
-    assert reader["engine"] == "rust"
+    assert reader["engine"] == engine
     assert reader["data_block_count"] == 3
     assert reader["skipped_block_indices"] == [1]
     first, last = reader["blocks"]

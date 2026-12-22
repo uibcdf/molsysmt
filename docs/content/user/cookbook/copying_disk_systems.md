@@ -265,6 +265,13 @@ selection='atom_name == "CA"', structure_indices=[0])`. The atom query and
 the first structure position belong to that block. Capture Recorda to inspect
 the effective block and reader used for the conversion.
 
+For all blocks with atom-site observations, use `cif_block_index="all"`. The
+result maps deposited block names to coordinate objects in file order. Add
+`cif_split_models=True` when models have different atom inventories or when
+each model needs its own atom query. In this mode each block maps to a list
+of `Structures` objects, and `return_report=True` gives a parallel mapping
+of lists of reports.
+
 Use `output_filename` as the canonical destination in supported identity
 converters. Converters retaining `output_name` accept it as a legacy alias;
 providing both spellings raises `ArgumentConflictError` before writing. Alias
