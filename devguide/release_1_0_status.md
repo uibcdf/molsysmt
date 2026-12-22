@@ -519,7 +519,7 @@ owns final review.
 | Supported conversion and getter profiles ([#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)) | For each profile below retain an executed public route and assertion-bearing fidelity evidence for the fields that the route promises. Compare the source and output axes, report losses and verify a refusal for incompatible input where applicable. Record the scope and owner of remaining catalogue debt. | The [native H5MSM checkpoint](#native-h5msm-fidelity-checkpoint--2026-12-22) passed 350 checks, the [deposited structure checkpoint](#deposited-structure-fidelity-checkpoint--2026-12-22) passed 1,408 and the [coordinate trajectory checkpoint](#coordinate-trajectory-fidelity-checkpoint--2026-12-22) passed 319. Provider interoperation is next. |
 | Chemical states and interaction boundaries ([#43](https://git.uibcdf.org/MolI/molsysmt/issues/43), [#42](https://git.uibcdf.org/MolI/molsysmt/issues/42)) | Check canonical ownership, state resolution, selected bonds, sparse observations with explicit coverage, and H5MSM persistence on supported axes. Verify the current [chemistry migration](chemical_states_migration.md) and [interaction contracts](interactions_api.md) against executed controls and owning consumer returns. | Passed 75 targeted tests for ownership, selected state, interaction invalidation and saved parameter sets. Reconcile the remaining compatibility decisions under the owning issues. |
 | Historical charges and scientific meaning ([#764](https://git.uibcdf.org/MolI/molsysmt/issues/764), [#62](https://git.uibcdf.org/MolI/molsysmt/issues/62)) | Identify which historical datasets are usable, recoverable from original unit-bearing assignments and atom maps, or unverified. Settle the user-visible ECI interpretation and mark what evidence supports it. | The current charge writer and identified BindingMT reference panel are verified. Additional historical material and the ECI interpretation retain their owning issues. |
-| Exact pair, Jupyter and documentation ([#694](https://git.uibcdf.org/MolI/molsysmt/issues/694), [PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696), [#631](https://git.uibcdf.org/MolI/molsysmt/issues/631)) | Agree both producer identities and run the required source and installed gates. Retain exact package digests, initial-draw and session-recovery receipts, rendered examples and regenerated scenes with their matching runtime. | Candidate selection and execution await authorization. Earlier scoped receipts remain attached to their own producers. |
+| Exact pair, Jupyter and documentation ([#694](https://git.uibcdf.org/MolI/molsysmt/issues/694), [PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696), [#631](https://git.uibcdf.org/MolI/molsysmt/issues/631)) | Agree both producer identities and run the required source and installed gates. Retain exact package digests, initial-draw and session-recovery receipts, rendered examples and regenerated scenes with their matching runtime. | The [MolSysViewer development-pair receipt](#molsysviewer-development-pair-receipt--2026-12-22) covers 66 local browser suites. Candidate selection and execution await authorization. |
 
 Start the conversion and getter review with these profiles. Use the
 [form contract](forms_and_conversions.md), the stable API registry and actual
@@ -538,6 +538,23 @@ catalogue. The separate Tier 1 fidelity inventory reported 44 exhaustive
 preflight edges of 468 direct declarations. These audits describe coverage
 plans and analysis scope. The targeted pytest results above record execution.
 The remaining planned routes retain their own evidence needs under #29.
+
+#### MolSysViewer development-pair receipt — 2026-12-22
+
+MolSysViewer `a102f7fe41174105d9311e326b1a30a9e9184924` and the installed
+MolSysMT development wheel from `3cf36e50708daccca259695228a323f1c5ecfa9c`
+passed 66 of 66 core suites in one local browser run on Linux x86-64 with
+Python 3.14.10. The run took 4,110 seconds and covered interactions, Studio
+capture, MSV recovery and offline Movie playback. MolSysMT checked the
+MolSysViewer receipt manifest, the wheel SHA-256 and the match between the
+wheel's Rust extension and the bytes mapped by the live capture bridge.
+The producer record keeps the replay and artifact identities.
+[MolSysViewer receipt](https://git.uibcdf.org/MolI/molsysviewer/src/commit/6ac025e2ce24107f56cc4724c929180683efd3a8/devguide/development_data.md#december-22-complete-core-browser-run-with-molsysmt-025)
+
+The coordinated 1.0 producer agreement and hosted execution remain open
+under [#49](https://git.uibcdf.org/MolI/molsysmt/issues/49). The installed
+Jupyter qualification continues under [#694](https://git.uibcdf.org/MolI/molsysmt/issues/694)
+and [PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696).
 
 The verified JUnit, pytest-receptor events, audit JSON files and TopoMT
 patch are in the shared MolI qualification directory
