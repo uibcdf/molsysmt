@@ -254,7 +254,12 @@ with msv.new_view() as view:
     assert tools.conversions(['molsysmt.MolSys'], ['molsysmt.Topology'], output_type='dictionary')['data'] == [[True]]
     table = tools.syntaxes(output_type='dataframe').set_index('Syntax')
     assert bool(table.loc['MolSysMT', 'Selection input']) is True
-    assert bool(table.loc['MolSysMT', 'Translation output']) is False
+    assert bool(table.loc['MolSysMT', 'Translation output']) is True
+    translated = msm.select(selection='name CA', syntax='VMD', to_syntax='MolSysMT')
+    with msv.demo['dialanine'] as sample:
+        expected = msm.select(sample.molsys, 'name CA', syntax='VMD')
+        assert expected
+        assert msm.select(sample.molsys, translated, syntax='MolSysMT') == expected
     assert view.molsys is None
 assert alias_error() == before
 print(json.dumps({{'native_alias_error': before, 'metadata': 'passed'}}))
