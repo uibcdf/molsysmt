@@ -3743,6 +3743,21 @@ analysis coverage, and records the examined scope in preparation history.
 See {ref}`Attaching terminal atoms <Tutorial_Add_Terminal_Atoms>` and
 {func}`molsysmt.build.add_terminal_atoms` for record fields and native limits.
 
+(user-tools-molsysviewer-reconstructing-peptide-gaps)=
+### Reconstructing peptide gaps
+
+The experimental methods in `view.addons.molsysmt.build` use the loaded system
+as the receiver. Use `get_missing_residue_coordinates_from_template` with an
+explicit donor, or `model_missing_loop` to sample candidates for an internal
+gap with two observed flanks. Inspect the native reports before selecting
+coordinates. The optional providers and their validation rules follow the
+{ref}`native tutorials <Tutorial_Add_missing_residues>`.
+
+Use `add_missing_residues` with the gap and chosen coordinates to obtain a
+separate system. Request `return_report=True` for atom and group maps and
+`return_recorda=True` for a Recorda operation record alongside the result.
+The source scene stays available for comparison while you review the output.
+
 ### Repairing supported missing heavy atoms
 
 `view.addons.molsysmt.build.add_missing_heavy_atoms` returns a new molecular

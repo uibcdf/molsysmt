@@ -11,6 +11,7 @@ from argdigest import UnknownArgumentError
 
 import molsysmt as msm
 from molsysmt._private.smonitor import (
+    ArgumentError,
     StructuralAttributeDropWarning,
     UnassessedResidueWarning,
 )
@@ -22,6 +23,7 @@ from tests.build.add_missing_heavy_atoms.test_modified_residues import (
     _incomplete_residue,
 )
 from tests.build.add_terminal_atoms.test_add_terminal_atoms import system
+from tests.build.test_add_missing_residues import assert_retained_coordinates, positions
 from tests.molsysviewer_molsysmt.test_build_assignment_tools import (
     same,
     snapshot,
@@ -31,6 +33,129 @@ from tests.native.test_preparation_history import assert_tree
 
 puw = msm.pyunitwizard
 NAMES = ("add_terminal_atoms", "add_missing_heavy_atoms")
+GAP_METHODS = (
+    "add_missing_residues",
+    "get_missing_residue_coordinates_from_template",
+    "model_missing_loop",
+)
+
+
+@pytest.fixture
+def peptide_gap():
+    template = msm.build.build_peptide("AlaGlyVal")
+    observed = msm.extract(template, selection="group_index != 1")
+    return observed, {(0, 1): ["GLY"]}, template
+
+
+@pytest.mark.parametrize("name", GAP_METHODS)
+def test_gap_tools_keep_native_signatures_and_bind_primary(name, peptide_gap):
+    observed, gap, template = peptide_gap
+    coordinates = {key: [positions(template, "group_index==1")] for key in gap}
+    parameters = {
+        "add_missing_residues": (gap, coordinates),
+        "get_missing_residue_coordinates_from_template": (gap, template),
+        "model_missing_loop": (gap,),
+    }
+    with msv.new_view(observed) as view:
+        tools = view.addons.molsysmt
+        method = getattr(tools.build, name)
+        native = inspect.signature(getattr(msm.build, name))
+        assert inspect.signature(method) == native.replace(
+            parameters=list(native.parameters.values())[1:]
+        )
+        assert name in dir(tools.build)
+        assert not hasattr(tools, name)
+        assert method.digestion_plan is not None
+        assert "\nmolecular_system :" not in inspect.getdoc(method)
+        for extra in ("molecular_system", "update_view", "in_place"):
+            with pytest.raises(UnknownArgumentError):
+                method(*parameters[name], **{extra: None})
+
+
+def test_gap_template_and_insertion_preserve_maps_measurements_and_recorda(
+    peptide_gap, tmp_path, monkeypatch
+):
+    pytest.importorskip("Bio")
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path / "recorda"))
+    observed, gap, template = peptide_gap
+    with msv.new_view(observed) as view:
+        source = view.molsys
+        original = np.arange(source.get_n_atoms(), dtype=float)[None, :] / 100
+        source.structures.occupancy = original.copy()
+        source.structures.b_factor = puw.quantity(original.copy(), "nm**2")
+        view.regions.add(selection=[0], tag="keep")
+        view.shapes.add_sphere(atom_indices=[0], tag="anchor")
+        before = snapshot(view)
+        donor_xyz = template.structures.coordinates.copy()
+        tools = view.addons.molsysmt.build
+        options = dict(
+            flank_size=1,
+            template_source={"model_id": "peptide-control"},
+            template_confidence={"plddt": [88.0, 91.0, 93.0]},
+            max_alignments=2,
+            max_alignment_cells=100,
+        )
+        proposal = tools.get_missing_residue_coordinates_from_template(
+            gap, template, **options
+        )
+        same(
+            proposal,
+            msm.build.get_missing_residue_coordinates_from_template(
+                source, gap, template, **options
+            ),
+        )
+        assert proposal["report"]["alignment_region"]["status"] == "agreed"
+        assert proposal["residue_coordinates"].keys() == gap.keys()
+        same(template.structures.coordinates, donor_xyz)
+
+        result, receipt = tools.add_missing_residues(
+            gap,
+            proposal["residue_coordinates"],
+            attribute_policy={"occupancy": "preserve", "b_factor": "preserve"},
+            return_report=True,
+            return_recorda=True,
+        )
+        output, report = result["molecular_system"], result["report"]
+        assert output.topology.groups.group_name.tolist() == ["ALA", "GLY", "VAL"]
+        assert_retained_coordinates(source, output, report)
+        inverse = report["atom_map"]["output_to_source_atom_indices"]
+        retained = inverse >= 0
+        for values in (
+            output.structures.occupancy,
+            puw.get_value(output.structures.b_factor, to_unit="nm**2"),
+        ):
+            np.testing.assert_array_equal(
+                values[:, retained], original[:, inverse[retained]]
+            )
+            assert np.isnan(values[:, ~retained]).all()
+        assert (
+            recorda.inspect_operation(receipt.journal_path, receipt.operation_id)
+            == receipt
+        )
+        assert receipt.operations[0]["name"] == "molsysmt.build.add_missing_residues"
+        unchanged(view, before)
+
+
+def test_gap_loop_retains_attempt_report_and_leaves_scene_unchanged(peptide_gap):
+    pytest.importorskip("openmm")
+    pytest.importorskip("pdbfixer")
+    observed, gap, _ = peptide_gap
+    with msv.new_view(observed) as view:
+        tools = view.addons.molsysmt.build
+        before = snapshot(view)
+        with pytest.raises(ArgumentError, match="max_attempts"):
+            tools.model_missing_loop(gap, max_attempts=0)
+        outcome = tools.model_missing_loop(
+            gap, engine="PDBFixer", random_seed=711, max_attempts=1, max_seconds=12
+        )
+        report = outcome["report"]
+        assert report["source_flank_group_indices"] == [0, 1]
+        assert report["stop_reason"] == "attempt_limit"
+        assert [row["seed"] for row in report["attempts"]] == [711]
+        assert len(outcome["candidates"]) == 1
+        assert outcome["candidates"][0]["residue_coordinates"].keys() == gap.keys()
+        unchanged(view, before)
 
 
 def source_for(name):

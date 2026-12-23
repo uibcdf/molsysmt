@@ -71,11 +71,18 @@ MolSysMT owns the scientific operation and molecular data fidelity.
 ## Native operations awaiting add-on review
 
 The [inventory test](../devtools/tests/test_molsysviewer_tools_api_inventory.py)
-checks the exact unexposed paths against the real provider and add-on. The
-three outstanding Build calls in [#695](https://git.uibcdf.org/MolI/molsysmt/issues/695)
-remain under that review. The following experimental additions are available
-through MolSysMT directly. Each row identifies what a future add-on review
-needs to check before moving a path into the exposed inventory.
+checks the exact unexposed paths against the real provider and add-on.
+The six routes reviewed under [#695](https://git.uibcdf.org/MolI/molsysmt/issues/695)
+are available through the expert API. For gap reconstruction, the current
+primary is the receiver. Template transfer and loop modeling return candidate
+data and reports. Insertion uses caller-supplied coordinates and returns an
+independent system, with native correspondence and optional Recorda evidence.
+The [gap receiving checks](../tests/molsysviewer_molsysmt/test_build_expansion_tools.py)
+exercise these experimental contracts and source-scene preservation.
+
+The following experimental additions are available through MolSysMT directly.
+Each row identifies what a future add-on review needs to check before moving a
+path into the exposed inventory.
 
 | Native paths | Evidence needed for delegation |
 | --- | --- |

@@ -5,8 +5,7 @@ from pathlib import Path
 
 from devtools.scripts.audit_molsysviewer_tools_api import collect_inventory
 
-# Reviewed native additions awaiting independent facade receiving. Keep the
-# original #695 scope separate and require review for any change in either set.
+# Reviewed native additions awaiting independent facade receiving.
 _NATIVE_EXPERIMENTS = {
     # Projection requires a separate verified addition and returns two maps.
     "build.apply_hydrogen_addition": "primary",
@@ -95,6 +94,9 @@ def test_inventory_records_real_complete_and_missing_public_routes():
         "mutate",
         "build_peptide",
         "add_missing_heavy_atoms",
+        "add_missing_residues",
+        "get_missing_residue_coordinates_from_template",
+        "model_missing_loop",
         "add_missing_bonds",
         "solve_atoms_with_alternate_location",
         "solvate",
@@ -148,11 +150,7 @@ def test_inventory_records_real_complete_and_missing_public_routes():
     assert rows["build.add_ions"]["input_kind"] == "primary"
     # Check each full list, including gaps predating the native additions.
     for scope, existing in {
-        "build": [
-            "build.add_missing_residues",
-            "build.get_missing_residue_coordinates_from_template",
-            "build.model_missing_loop",
-        ],
+        "build": [],
         # The original document can declare a construct absent from the scene.
         "topology": ["topology.get_deposited_sequence"],
         "structure": [],

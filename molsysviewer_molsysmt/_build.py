@@ -3,6 +3,8 @@
 from argdigest import arg_digest
 from smonitor import signal
 
+from molsysmt.topology._sequence import DEFAULT_ALIGNMENT_CELL_BUDGET
+
 from ._basic import _native_documentation
 from ._chemical_edits import _run_add_missing_bonds, _run_reconcile_protonation
 from ._geometry import _run_alternate_locations
@@ -112,8 +114,17 @@ def _independent_build_documentation(name, *, local_skip=False):
             if name == "remove_overlapping_molecules"
             else "returns a dictionary containing a separate molecular system and its report; "
             if name == "add_terminal_atoms"
+            else "returns candidate coordinates and their report; "
+            if name == "get_missing_residue_coordinates_from_template"
+            else "returns a set of candidate conformations and an attempt report; "
+            if name == "model_missing_loop"
             else "returns a separate molecular system, optionally in its native system/report dictionary; "
-            if name in {"add_missing_heavy_atoms", "add_missing_terminal_cappings"}
+            if name
+            in {
+                "add_missing_heavy_atoms",
+                "add_missing_residues",
+                "add_missing_terminal_cappings",
+            }
             else "returns a separate molecular system; "
             if name
             in {
@@ -136,6 +147,12 @@ def _independent_build_documentation(name, *, local_skip=False):
             "or optional engine is selected or prepared by the addon. An open "
             "loaded owner is required.\n"
         )
+        if name == "add_missing_residues":
+            function.__doc__ += (
+                "The caller supplies the gap and coordinates. Native atom and group maps, "
+                "attribute coverage and optional Recorda evidence accompany the result "
+                "when requested.\n"
+            )
         if name == "project_atom_names":
             function.__doc__ += (
                 "Export naming projection\n------------------------\n"
@@ -342,6 +359,9 @@ class _BuildTools:
         "merge_nonpolar_hydrogens",
         "add_terminal_atoms",
         "add_missing_heavy_atoms",
+        "add_missing_residues",
+        "get_missing_residue_coordinates_from_template",
+        "model_missing_loop",
         "add_missing_bonds",
         "solve_atoms_with_alternate_location",
         "add_missing_hydrogens",
@@ -872,6 +892,101 @@ class _BuildTools:
                 "new_atoms": new_atoms,
                 "coordinates": coordinates,
                 "attribute_policy": attribute_policy,
+                "skip_digestion": skip_digestion,
+            },
+        )
+
+    @_independent_build_documentation("add_missing_residues")
+    @signal(tags=["addon", "build", "preparation"])
+    @arg_digest(config="molsysviewer_molsysmt._argdigest")
+    def add_missing_residues(
+        self,
+        missing_residues,
+        residue_coordinates,
+        *,
+        detection_report=None,
+        attribute_policy="intersection",
+        return_report=False,
+        skip_digestion=False,
+        return_recorda=False,
+    ):
+        return self._call(
+            "add_missing_residues",
+            {
+                "missing_residues": missing_residues,
+                "residue_coordinates": residue_coordinates,
+                "detection_report": detection_report,
+                "attribute_policy": attribute_policy,
+                "return_report": return_report,
+                "skip_digestion": skip_digestion,
+                "return_recorda": return_recorda,
+            },
+        )
+
+    @_independent_build_documentation("get_missing_residue_coordinates_from_template")
+    @signal(tags=["addon", "build", "preparation"])
+    @arg_digest(config="molsysviewer_molsysmt._argdigest")
+    def get_missing_residue_coordinates_from_template(
+        self,
+        missing_residues,
+        template,
+        *,
+        template_chain_index=0,
+        flank_size=2,
+        fit_atom_names=("N", "CA", "C"),
+        alignment_index=None,
+        detection_report=None,
+        template_source=None,
+        template_confidence=None,
+        skip_digestion=False,
+        max_alignments=None,
+        max_alignment_cells=DEFAULT_ALIGNMENT_CELL_BUDGET,
+    ):
+        return self._call(
+            "get_missing_residue_coordinates_from_template",
+            {
+                "missing_residues": missing_residues,
+                "template": template,
+                "template_chain_index": template_chain_index,
+                "flank_size": flank_size,
+                "fit_atom_names": fit_atom_names,
+                "alignment_index": alignment_index,
+                "detection_report": detection_report,
+                "template_source": template_source,
+                "template_confidence": template_confidence,
+                "skip_digestion": skip_digestion,
+                "max_alignments": max_alignments,
+                "max_alignment_cells": max_alignment_cells,
+            },
+        )
+
+    @_independent_build_documentation("model_missing_loop")
+    @signal(tags=["addon", "build", "preparation"])
+    @arg_digest(config="molsysviewer_molsysmt._argdigest")
+    def model_missing_loop(
+        self,
+        missing_residues,
+        *,
+        detection_report=None,
+        engine="PDBFixer",
+        max_attempts=3,
+        max_seconds=60.0,
+        random_seed=0,
+        clash_distance="0.18 nm",
+        refinement=None,
+        skip_digestion=False,
+    ):
+        return self._call(
+            "model_missing_loop",
+            {
+                "missing_residues": missing_residues,
+                "detection_report": detection_report,
+                "engine": engine,
+                "max_attempts": max_attempts,
+                "max_seconds": max_seconds,
+                "random_seed": random_seed,
+                "clash_distance": clash_distance,
+                "refinement": refinement,
                 "skip_digestion": skip_digestion,
             },
         )

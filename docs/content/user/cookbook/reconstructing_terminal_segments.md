@@ -27,6 +27,9 @@ using the transfer. A conflict or an incomplete search requires review.
    measured occupancies and B factors, pass
    `attribute_policy={"occupancy": "preserve", "b_factor": "preserve"}`.
    Store the result in H5MSM to retain missing entries for modeled atoms.
+   With a loaded MolSysViewer view, the
+   {ref}`expert add-on <user-tools-molsysviewer-reconstructing-peptide-gaps>`
+   can run the same insertion and return a separate system for comparison.
 3. If the chemistry supports a parameterized model, optionally minimize
    only the selected generated atoms. Recheck peptide geometry and close
    contacts after relaxation and record the decision with the original
