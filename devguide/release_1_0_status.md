@@ -845,21 +845,31 @@ insertion, a donor transfer, a PDBFixer attempt and the reopened Recorda record.
 merged cleanly in an isolated source rehearsal on `9f2434b47`. Its receiver
 tests, import and runtime checks, and session diagnostics passed 130 cases
 with zero failures, errors or skips. The [shared data manifest](shared_development_data.md#available-inputs)
-pins the JUnit, pytest-receptor events and command. Forgejo still shows a draft
-with failed CI statuses and no Actions tasks available for inspection. The
-focused rehearsal and earlier installed-wheel checks support the receiver
-review. Complete applicable PR validation and the separate exact staged-pair
-Jupyter checks remain open under [#694](https://git.uibcdf.org/MolI/molsysmt/issues/694)
-and [#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
+pins the JUnit, pytest-receptor events and command. At that checkpoint, Forgejo
+showed a draft. The hosted statuses describe cancelled jobs and two failures
+recorded at zero seconds. The focused rehearsal and earlier installed-wheel
+checks provided initial receiver evidence.
 
 The combined check with the Build facade on MolSysMT `a3c189c46` and
 the same PR head passed 199 focused cases with zero failures, errors or
 skips. MolSysViewer confirmed `ef571c21` as the source for this preflight.
 The [combined receipt](shared_development_data.md#available-inputs) records
-the merge tree and frozen provider revisions. The complete source suite
-requires the Ixtlilton operator's time window. The private
-`molsysmt-pre1-receiver.Q43ZI2f9` scratch directory holds the prepared source
-and launcher under Diego's account until that run or a change of inputs.
+the merge tree and frozen provider revisions.
+
+The complete source suite passed on `43587813c` with 38,810 passing tests,
+80 skips and zero failures or errors. JUnit separately records three modules
+skipped at collection for optional providers. The 15 fast gates, Ruff,
+strict Sphinx and all nine rendered form-reference checks passed. The
+[shared receipt](shared_development_data.md#available-inputs) preserves the
+command, frozen dependencies, native binary identity, JUnit and pytest-receptor
+events, and the earlier interrupted and failed attempts. Corrections restored
+the scoped MDTraj HDF5 inventory, the stale form reference rows, the CIF and
+Recorda arguments on the expert facade, and the scientific and argument guards.
+Forgejo merged the PR at `61c30c92c`. Its tree is identical to the tested
+tree `d499df155665530db221ef31aace91f293cc3c8b`. The installed Conda pair and
+actual Jupyter qualification remain under
+[#694](https://git.uibcdf.org/MolI/molsysmt/issues/694) and
+[#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
 
 [MolSysViewer #33](https://git.uibcdf.org/MolI/molsysviewer/issues/33)
 retains the exact-pair core browser run, complete Movie
