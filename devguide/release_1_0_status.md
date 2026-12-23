@@ -518,7 +518,7 @@ owns final review.
 | Consumer mutation migration ([#632](https://git.uibcdf.org/MolI/molsysmt/issues/632)) | The published BindingMT, MolSysViewer, ElastNetMT and TopoMT sources request mutation at the affected call sites. Their targeted controls must exercise the known mutation or return behavior. | BindingMT and MolSysViewer have integrated their changes. ElastNetMT `fe78fcf9` contains the three edits from [PR #11](https://git.uibcdf.org/MolI/elastnetmt/pulls/11) and passed 34 checks. TopoMT's original base failed both unit-policy cases by producing one structure where two were expected. [TopoMT PR #200](https://git.uibcdf.org/MolI/topomt/pulls/200) added the remaining five explicit calls. TopoMT integrated it as `cc7e4a3a` and confirmed 198 passing tests and 57 optional-provider or fixture skips with MolSysMT `823f6f4a` and the `in_place=False` default. The wider failures reproduced on the unpatched base. All four consumers have now received the migration. [TopoMT #153](https://git.uibcdf.org/MolI/topomt/issues/153). |
 | Supported conversion and getter profiles ([#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)) | For each profile below retain an executed public route and assertion-bearing fidelity evidence for the fields that the route promises. Compare the source and output axes, report losses and verify a refusal for incompatible input where applicable. Record the scope and owner of remaining catalogue debt. | The [native H5MSM checkpoint](#native-h5msm-fidelity-checkpoint--2026-12-22) passed 350 checks, the [deposited structure checkpoint](#deposited-structure-fidelity-checkpoint--2026-12-22) passed 1,408 and the [coordinate trajectory checkpoint](#coordinate-trajectory-fidelity-checkpoint--2026-12-22) passed 319. The [OpenMM and ParmEd checkpoint](#openmm-and-parmed-interoperation-checkpoint--2026-12-22) passed 718 with 48 optional LEaP skips. The [MDAnalysis checkpoint](#mdanalysis-interoperation-checkpoint--2026-12-22) passed 379 with one optional PyTraj skip. The [RDKit and OpenFF checkpoint](#rdkit-and-openff-interoperation-checkpoint--2026-12-22) passed 422 with five skips. The profile review is complete. #29 retains the catalogue follow-up. |
 | Chemical states and interaction boundaries ([#43](https://git.uibcdf.org/MolI/molsysmt/issues/43), [#42](https://git.uibcdf.org/MolI/molsysmt/issues/42)) | Check canonical ownership, state resolution, selected bonds, sparse observations with explicit coverage, and H5MSM persistence on supported axes. Verify the current [chemistry migration](chemical_states_migration.md) and [interaction contracts](interactions_api.md) against executed controls and owning consumer returns. | The [installed compatibility checkpoint](#chemical-states-and-interaction-compatibility-checkpoint--2026-12-22) passed 2,406 tests with two optional-unit-provider skips. The development wheel is with MolSysViewer. Both issues retain final-candidate recertification. |
-| Historical charges and scientific meaning ([#764](https://git.uibcdf.org/MolI/molsysmt/issues/764), [#62](https://git.uibcdf.org/MolI/molsysmt/issues/62)) | Identify which historical datasets are usable, recoverable from original unit-bearing assignments and atom maps, or unverified. Settle the user-visible ECI interpretation and mark what evidence supports it. | The current charge writer and identified BindingMT reference panel are verified. Additional historical material and the ECI interpretation retain their owning issues. |
+| Historical charges and scientific meaning ([#764](https://git.uibcdf.org/MolI/molsysmt/issues/764), [#62](https://git.uibcdf.org/MolI/molsysmt/issues/62)) | Identify which historical datasets are usable, recoverable from original unit-bearing assignments and atom maps, or unverified. Settle the user-visible ECI interpretation and mark what evidence supports it. | The [charge and descriptor checkpoint](#historical-charge-and-descriptor-checkpoint--2026-12-22) verifies all six 181L carriers and documents ECI as a polarity score. Other charge archives and the original Collantes table and unit convention retain their owning issues. |
 | Exact pair, Jupyter and documentation ([#694](https://git.uibcdf.org/MolI/molsysmt/issues/694), [PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696), [#631](https://git.uibcdf.org/MolI/molsysmt/issues/631)) | Agree both producer identities and run the required source and installed gates. Retain exact package digests, initial-draw and session-recovery receipts, rendered examples and regenerated scenes with their matching runtime. | The [MolSysViewer development-pair receipts](#molsysviewer-development-pair-receipt--2026-12-22) cover 66 local browser suites, seven installed Jupyter profiles and 30 same-kernel recoveries. Candidate selection and execution await authorization. |
 
 Start the conversion and getter review with these profiles. Use the
@@ -759,8 +759,16 @@ in the 1.0 closure plan is the compatibility decision for ChemicalStates and int
 
 MolSysMT `6b3d4bc76` is the Python source for the Linux ABI3 development wheel.
 The wheel uses the verified Rust binary from `3cf36e507` with identical
-Rust sources and build configuration. MolSysViewer received that artifact for a
-new installed development-pair run under its #27 and #356.
+Rust sources and build configuration. MolSysViewer qualified that development
+wheel with its `6ac025e2` wheel under its #27 and #356. Linux/Python 3.14.10
+passed 19 provider and 85 MolSysViewer headless tests, with one expected skip in
+the MolSysViewer selection. All seven browser checks passed. Both popups were
+exercised, both scenes were recovered in one kernel, and subsequent analysis
+retained source identities and selective invalidation. The manifest
+`c4bf93a7bf6bd1276866e4c99f00a654b62a4066b897f6cf9e66ad3139996f08`
+was verified in MolSysViewer's shared
+`qualification/pre-1.0/2026-12-22-addon-h5msm-6b3d4bc76`.
+[MolSysViewer receipt](https://git.uibcdf.org/MolI/molsysviewer/src/commit/e7a86203d066c60bec45843c108257276ff36134/devguide/development_data.md#december-22-installed-add-on-after-the-h5msm-correction)
 
 The installed Linux/Python 3.14.10 run passed 2,406 tests with zero failures
 or errors. The two skips require optional unit providers `unyt` and `astropy`.
@@ -789,6 +797,35 @@ The final-candidate gates and exact MolSysViewer pair remain open under
 review covers historical charge inputs and the Collantes electronic charge
 index under [#764](https://git.uibcdf.org/MolI/molsysmt/issues/764) and
 [#62](https://git.uibcdf.org/MolI/molsysmt/issues/62).
+
+#### Historical charge and descriptor checkpoint — 2026-12-22
+
+The [181L replay](development_plan_0_24_0.md#auditing-charges-embedded-in-the-original-181l-studies)
+verified six H5MSM carriers embedded in the original BindingMT comparison
+and paired H5BDM archives. It reproduced all 10,412 full-atom receptor values
+against four frozen input graphs. It checked 9,730 stored charges, 12 mapped
+poses and the captured PDBQT of the 28 comparison runs and two paired runs.
+The archived charge arrays agree per atom in elementary charge. The six
+carriers have no saved parameter sets. No replacement was
+needed for these files. [#764](https://git.uibcdf.org/MolI/molsysmt/issues/764)
+remains the tracker for newly located archives and their original assignments.
+
+The [Collantes review](pending_bugs/collantes_eci_charge_semantics.md#descriptor-interpretation-and-a-third-published-table--2026-12-22)
+uses published descriptions of ECI as a sum of atomic charge magnitudes for
+side-chain polarity. The current legacy aggregate is a sum of descriptor
+scores. The Sahoo supplement matches 18 group-level ECI scores and corroborates
+the reversed ASN and GLN values in the two earlier comparisons. The originating
+table and normalization remain unresolved. The public API, User Guide,
+Cookbook and Common Core explain how to interpret the legacy unit wrapper.
+The two lookup tables retain their historical numbers.
+
+On MolSysMT `2738e40df`, the Linux/Python 3.14.10 replay reproduced the
+charge audit, and pytest-receptor recorded 57 passes with zero failures or
+skips. The charge tutorial and Common Core module executed seven and five
+code cells, respectively. Use
+`qualification/historical-charge-764-eci-62-20261222-2738e40df` in the
+[shared data area](shared_development_data.md#available-inputs) for the
+commands, environment and receipts.
 
 #### Portable selection before 1.0
 

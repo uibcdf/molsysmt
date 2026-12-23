@@ -1,0 +1,565 @@
+{
+  "issue": "MolI/molsysmt#764",
+  "source_head": "2738e40df096c2b06ab68e4c23cd048007851e54",
+  "python": "3.14.10",
+  "bindingmt": "0.4.0+50.gbde2939e",
+  "rdkit": "2026.9.2",
+  "recorda": "0.3.3",
+  "recorda_conversions_reopened": 4,
+  "owner_manifests": {
+    "retained": "c7b0de5a1d1c3bc808bad75cdc8f2005e3bfe799ac4d9c57789595507117f85e",
+    "ensemble": "419649e70bbd602d36d0757943da7375a647bf722cbcdb768bf642927aa66ffb"
+  },
+  "receptors": {
+    "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0": {
+      "source_sha256": "a1e45f9d0427404207f8415f5763251853296684cbeaf82bebf4ce413070a11b",
+      "expanded_atoms": 2603,
+      "source_charge_sha256": "abff7b928dfccfc1b066e6f780a24c7cdb50f4c4fae3d0910fb88caceff28ea6",
+      "projected_charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+      "transfers": 988,
+      "prepared_atoms": 1615,
+      "rdkit_producer": "2026.09.2"
+    },
+    "cf75aa5a-6038-4e6e-960a-763ffd8a1945/1": {
+      "source_sha256": "2e8984d24dad35c0538ab2810e943cf489d137eb33d5dac1d84a3e6c3f38d1f0",
+      "expanded_atoms": 2603,
+      "source_charge_sha256": "abff7b928dfccfc1b066e6f780a24c7cdb50f4c4fae3d0910fb88caceff28ea6",
+      "projected_charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+      "transfers": 988,
+      "prepared_atoms": 1615,
+      "rdkit_producer": "2026.09.2"
+    },
+    "cf75aa5a-6038-4e6e-960a-763ffd8a1945/2": {
+      "source_sha256": "fc0bfd92e0ab77c50f31add9ff37f8322c03510154e72661655d779377c3bf18",
+      "expanded_atoms": 2603,
+      "source_charge_sha256": "abff7b928dfccfc1b066e6f780a24c7cdb50f4c4fae3d0910fb88caceff28ea6",
+      "projected_charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+      "transfers": 988,
+      "prepared_atoms": 1615,
+      "rdkit_producer": "2026.09.2"
+    },
+    "cf75aa5a-6038-4e6e-960a-763ffd8a1945/3": {
+      "source_sha256": "780bdedf90f34c3b2ae3a8f6ef5f63457f015678562e177faaa8632992ea8872",
+      "expanded_atoms": 2603,
+      "source_charge_sha256": "abff7b928dfccfc1b066e6f780a24c7cdb50f4c4fae3d0910fb88caceff28ea6",
+      "projected_charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+      "transfers": 988,
+      "prepared_atoms": 1615,
+      "rdkit_producer": "2026.09.2"
+    }
+  },
+  "native_comparison_runs": {
+    "benzene-r0-s229": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+      "partner_state_id": "181L-BNZ-explicit-benzene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+        "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+        "max_rounding_e": 0.0
+      }
+    },
+    "p-xylene-r1-s17": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/1",
+      "partner_state_id": "187L-PXY-explicit-p-xylene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "c643fb319acbe1cf6da587fc09464d19c46b08bb404f8bcfec7b823f99ae6b95",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "a5005106b0671d6ad84d747065452542e50daead695dd192199eb3af02d822db",
+        "pdbqt_sha256": "3a3da636d89b492181c51473b9c387430d4557a846613409a7c8b7c792213e62",
+        "max_rounding_e": 0.000497068356609824
+      }
+    },
+    "p-xylene-r1-s53": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/1",
+      "partner_state_id": "187L-PXY-explicit-p-xylene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "c643fb319acbe1cf6da587fc09464d19c46b08bb404f8bcfec7b823f99ae6b95",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "a5005106b0671d6ad84d747065452542e50daead695dd192199eb3af02d822db",
+        "pdbqt_sha256": "3a3da636d89b492181c51473b9c387430d4557a846613409a7c8b7c792213e62",
+        "max_rounding_e": 0.000497068356609824
+      }
+    },
+    "p-xylene-r0-s197": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+      "partner_state_id": "187L-PXY-explicit-p-xylene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "a5005106b0671d6ad84d747065452542e50daead695dd192199eb3af02d822db",
+        "pdbqt_sha256": "3a3da636d89b492181c51473b9c387430d4557a846613409a7c8b7c792213e62",
+        "max_rounding_e": 0.000497068356609824
+      }
+    },
+    "p-xylene-r0-s17": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+      "partner_state_id": "187L-PXY-explicit-p-xylene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "a5005106b0671d6ad84d747065452542e50daead695dd192199eb3af02d822db",
+        "pdbqt_sha256": "3a3da636d89b492181c51473b9c387430d4557a846613409a7c8b7c792213e62",
+        "max_rounding_e": 0.000497068356609824
+      }
+    },
+    "p-xylene-r0-s229": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+      "partner_state_id": "187L-PXY-explicit-p-xylene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "a5005106b0671d6ad84d747065452542e50daead695dd192199eb3af02d822db",
+        "pdbqt_sha256": "3a3da636d89b492181c51473b9c387430d4557a846613409a7c8b7c792213e62",
+        "max_rounding_e": 0.000497068356609824
+      }
+    },
+    "benzene-r0-s79": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+      "partner_state_id": "181L-BNZ-explicit-benzene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+        "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+        "max_rounding_e": 0.0
+      }
+    },
+    "p-xylene-r0-s163": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+      "partner_state_id": "187L-PXY-explicit-p-xylene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "a5005106b0671d6ad84d747065452542e50daead695dd192199eb3af02d822db",
+        "pdbqt_sha256": "3a3da636d89b492181c51473b9c387430d4557a846613409a7c8b7c792213e62",
+        "max_rounding_e": 0.000497068356609824
+      }
+    },
+    "p-xylene-r0-s101": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+      "partner_state_id": "187L-PXY-explicit-p-xylene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "a5005106b0671d6ad84d747065452542e50daead695dd192199eb3af02d822db",
+        "pdbqt_sha256": "3a3da636d89b492181c51473b9c387430d4557a846613409a7c8b7c792213e62",
+        "max_rounding_e": 0.000497068356609824
+      }
+    },
+    "benzene-r0-s17": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+      "partner_state_id": "181L-BNZ-explicit-benzene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+        "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+        "max_rounding_e": 0.0
+      }
+    },
+    "p-xylene-r2-s53": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/2",
+      "partner_state_id": "187L-PXY-explicit-p-xylene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "c4fd84a5a5ef375b7640207ae029fbc9e58d681a73f8f177c8b3117f8003cbc7",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "a5005106b0671d6ad84d747065452542e50daead695dd192199eb3af02d822db",
+        "pdbqt_sha256": "3a3da636d89b492181c51473b9c387430d4557a846613409a7c8b7c792213e62",
+        "max_rounding_e": 0.000497068356609824
+      }
+    },
+    "benzene-r0-s101": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+      "partner_state_id": "181L-BNZ-explicit-benzene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+        "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+        "max_rounding_e": 0.0
+      }
+    },
+    "p-xylene-r0-s137": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+      "partner_state_id": "187L-PXY-explicit-p-xylene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "a5005106b0671d6ad84d747065452542e50daead695dd192199eb3af02d822db",
+        "pdbqt_sha256": "3a3da636d89b492181c51473b9c387430d4557a846613409a7c8b7c792213e62",
+        "max_rounding_e": 0.000497068356609824
+      }
+    },
+    "benzene-r0-s163": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+      "partner_state_id": "181L-BNZ-explicit-benzene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+        "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+        "max_rounding_e": 0.0
+      }
+    },
+    "benzene-r0-s137": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+      "partner_state_id": "181L-BNZ-explicit-benzene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+        "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+        "max_rounding_e": 0.0
+      }
+    },
+    "benzene-r0-s53": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+      "partner_state_id": "181L-BNZ-explicit-benzene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+        "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+        "max_rounding_e": 0.0
+      }
+    },
+    "p-xylene-r2-s17": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/2",
+      "partner_state_id": "187L-PXY-explicit-p-xylene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "c4fd84a5a5ef375b7640207ae029fbc9e58d681a73f8f177c8b3117f8003cbc7",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "a5005106b0671d6ad84d747065452542e50daead695dd192199eb3af02d822db",
+        "pdbqt_sha256": "3a3da636d89b492181c51473b9c387430d4557a846613409a7c8b7c792213e62",
+        "max_rounding_e": 0.000497068356609824
+      }
+    },
+    "p-xylene-r0-s53": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+      "partner_state_id": "187L-PXY-explicit-p-xylene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "a5005106b0671d6ad84d747065452542e50daead695dd192199eb3af02d822db",
+        "pdbqt_sha256": "3a3da636d89b492181c51473b9c387430d4557a846613409a7c8b7c792213e62",
+        "max_rounding_e": 0.000497068356609824
+      }
+    },
+    "benzene-r3-s53": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/3",
+      "partner_state_id": "181L-BNZ-explicit-benzene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "b2c74879f48325c64422fc681a2c03186a540c78a583f1c942662f7084c88281",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+        "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+        "max_rounding_e": 0.0
+      }
+    },
+    "benzene-r2-s17": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/2",
+      "partner_state_id": "181L-BNZ-explicit-benzene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "c4fd84a5a5ef375b7640207ae029fbc9e58d681a73f8f177c8b3117f8003cbc7",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+        "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+        "max_rounding_e": 0.0
+      }
+    },
+    "p-xylene-r3-s17": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/3",
+      "partner_state_id": "187L-PXY-explicit-p-xylene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "b2c74879f48325c64422fc681a2c03186a540c78a583f1c942662f7084c88281",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "a5005106b0671d6ad84d747065452542e50daead695dd192199eb3af02d822db",
+        "pdbqt_sha256": "3a3da636d89b492181c51473b9c387430d4557a846613409a7c8b7c792213e62",
+        "max_rounding_e": 0.000497068356609824
+      }
+    },
+    "benzene-r0-s197": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+      "partner_state_id": "181L-BNZ-explicit-benzene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+        "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+        "max_rounding_e": 0.0
+      }
+    },
+    "benzene-r1-s53": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/1",
+      "partner_state_id": "181L-BNZ-explicit-benzene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "c643fb319acbe1cf6da587fc09464d19c46b08bb404f8bcfec7b823f99ae6b95",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+        "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+        "max_rounding_e": 0.0
+      }
+    },
+    "p-xylene-r3-s53": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/3",
+      "partner_state_id": "187L-PXY-explicit-p-xylene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "b2c74879f48325c64422fc681a2c03186a540c78a583f1c942662f7084c88281",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "a5005106b0671d6ad84d747065452542e50daead695dd192199eb3af02d822db",
+        "pdbqt_sha256": "3a3da636d89b492181c51473b9c387430d4557a846613409a7c8b7c792213e62",
+        "max_rounding_e": 0.000497068356609824
+      }
+    },
+    "benzene-r3-s17": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/3",
+      "partner_state_id": "181L-BNZ-explicit-benzene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "b2c74879f48325c64422fc681a2c03186a540c78a583f1c942662f7084c88281",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+        "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+        "max_rounding_e": 0.0
+      }
+    },
+    "p-xylene-r0-s79": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+      "partner_state_id": "187L-PXY-explicit-p-xylene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "a5005106b0671d6ad84d747065452542e50daead695dd192199eb3af02d822db",
+        "pdbqt_sha256": "3a3da636d89b492181c51473b9c387430d4557a846613409a7c8b7c792213e62",
+        "max_rounding_e": 0.000497068356609824
+      }
+    },
+    "benzene-r2-s53": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/2",
+      "partner_state_id": "181L-BNZ-explicit-benzene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "c4fd84a5a5ef375b7640207ae029fbc9e58d681a73f8f177c8b3117f8003cbc7",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+        "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+        "max_rounding_e": 0.0
+      }
+    },
+    "benzene-r1-s17": {
+      "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/1",
+      "partner_state_id": "181L-BNZ-explicit-benzene",
+      "receptor": {
+        "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+        "pdbqt_sha256": "c643fb319acbe1cf6da587fc09464d19c46b08bb404f8bcfec7b823f99ae6b95",
+        "max_rounding_e": 0.0004996874415043318
+      },
+      "partner": {
+        "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+        "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+        "max_rounding_e": 0.0
+      }
+    }
+  },
+  "archives": {
+    "181l-comparison.h5bdm": {
+      "sha256": "44b295ff8915f9b89f3464017fb16a0decc2917b59be01cdd155db21a3bf50b2",
+      "carriers": {
+        "benzene_ensemble": {
+          "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/3",
+          "partner_state_id": "181L-BNZ-explicit-benzene",
+          "receptor": {
+            "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+            "pdbqt_sha256": "b2c74879f48325c64422fc681a2c03186a540c78a583f1c942662f7084c88281",
+            "max_rounding_e": 0.0004996874415043318
+          },
+          "partner": {
+            "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+            "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+            "max_rounding_e": 0.0
+          },
+          "mapped_poses": 1,
+          "checked_working_charges": 1621,
+          "working_charge_sha256": "d5344543eabb05ce6fde42fa06c88388358cf906df7b20ed49147d2b0242faa9",
+          "saved_parameter_sets": 0
+        },
+        "benzene_reference_only": {
+          "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+          "partner_state_id": "181L-BNZ-explicit-benzene",
+          "receptor": {
+            "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+            "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+            "max_rounding_e": 0.0004996874415043318
+          },
+          "partner": {
+            "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+            "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+            "max_rounding_e": 0.0
+          },
+          "mapped_poses": 1,
+          "checked_working_charges": 1621,
+          "working_charge_sha256": "d5344543eabb05ce6fde42fa06c88388358cf906df7b20ed49147d2b0242faa9",
+          "saved_parameter_sets": 0
+        },
+        "p-xylene_ensemble": {
+          "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/1",
+          "partner_state_id": "187L-PXY-explicit-p-xylene",
+          "receptor": {
+            "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+            "pdbqt_sha256": "c643fb319acbe1cf6da587fc09464d19c46b08bb404f8bcfec7b823f99ae6b95",
+            "max_rounding_e": 0.0004996874415043318
+          },
+          "partner": {
+            "charge_sha256": "a5005106b0671d6ad84d747065452542e50daead695dd192199eb3af02d822db",
+            "pdbqt_sha256": "3a3da636d89b492181c51473b9c387430d4557a846613409a7c8b7c792213e62",
+            "max_rounding_e": 0.000497068356609824
+          },
+          "mapped_poses": 4,
+          "checked_working_charges": 1623,
+          "working_charge_sha256": "fd93d1de0809a6d363739a9ce8a0bd2816f9e4d2b0240c59c05b00dc0ab6c33f",
+          "saved_parameter_sets": 0
+        },
+        "p-xylene_reference_only": {
+          "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+          "partner_state_id": "187L-PXY-explicit-p-xylene",
+          "receptor": {
+            "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+            "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+            "max_rounding_e": 0.0004996874415043318
+          },
+          "partner": {
+            "charge_sha256": "a5005106b0671d6ad84d747065452542e50daead695dd192199eb3af02d822db",
+            "pdbqt_sha256": "3a3da636d89b492181c51473b9c387430d4557a846613409a7c8b7c792213e62",
+            "max_rounding_e": 0.000497068356609824
+          },
+          "mapped_poses": 3,
+          "checked_working_charges": 1623,
+          "working_charge_sha256": "fd93d1de0809a6d363739a9ce8a0bd2816f9e4d2b0240c59c05b00dc0ab6c33f",
+          "saved_parameter_sets": 0
+        }
+      }
+    },
+    "181l-paired.h5bdm": {
+      "sha256": "4f4f4ddceadc506fcc9ce05408c7ccef6af84da71094e26b8fd154c924802eea",
+      "carriers": {
+        "reference": {
+          "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/0",
+          "partner_state_id": "181L-BNZ-explicit-benzene",
+          "receptor": {
+            "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+            "pdbqt_sha256": "60950cc10ea146ebe4eff7454f2789a206a5b80f531d9c27990d2a101869ce32",
+            "max_rounding_e": 0.0004996874415043318
+          },
+          "partner": {
+            "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+            "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+            "max_rounding_e": 0.0
+          },
+          "mapped_poses": 1,
+          "checked_working_charges": 1621,
+          "working_charge_sha256": "d5344543eabb05ce6fde42fa06c88388358cf906df7b20ed49147d2b0242faa9",
+          "saved_parameter_sets": 0
+        },
+        "sampled": {
+          "receptor_state_id": "cf75aa5a-6038-4e6e-960a-763ffd8a1945/1",
+          "partner_state_id": "181L-BNZ-explicit-benzene",
+          "receptor": {
+            "charge_sha256": "ee7af4fbfc9411e1ee5e50d71873f9243d2bf4832ca921fc3b2673d6a328fdbb",
+            "pdbqt_sha256": "c643fb319acbe1cf6da587fc09464d19c46b08bb404f8bcfec7b823f99ae6b95",
+            "max_rounding_e": 0.0004996874415043318
+          },
+          "partner": {
+            "charge_sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1",
+            "pdbqt_sha256": "cd4848eaa41a7e9357ca4e376b140ba053749ff251aefb5cd030f4261b34d20e",
+            "max_rounding_e": 0.0
+          },
+          "mapped_poses": 2,
+          "checked_working_charges": 1621,
+          "working_charge_sha256": "d5344543eabb05ce6fde42fa06c88388358cf906df7b20ed49147d2b0242faa9",
+          "saved_parameter_sets": 0
+        }
+      }
+    }
+  }
+}

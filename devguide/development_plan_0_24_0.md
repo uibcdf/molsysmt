@@ -471,6 +471,41 @@ replaying the input preparations.
 python -B -m devtools.scripts.replay_bindingmt_panel_charge_audit_20261220
 ```
 
+#### Auditing charges embedded in the original 181L studies
+
+The earlier census counted registered standalone H5MSM files. The
+[181L replay](../devtools/scripts/replay_181l_archive_charge_audit_20261222.py)
+extends it to the original paired and comparison H5BDM archives registered by
+BindingMT. It verifies the two owner manifests, the frozen ensemble ZIP, all
+four receptor inputs and the two original H5BDM files.
+
+One independent RDKit calculation for each original receptor graph reproduced
+10,412 full-atom charges by digest. The replay verified the declared atom maps
+and reproduced 3,952 hydrogen-to-parent transfers to the 6,460 retained
+receptor positions. The four conversion calls reopened in Recorda. For each
+ligand, the reference is the archived full-precision prepared charge vector
+and the captured input submitted to the docking backend.
+
+The six embedded H5MSM carriers contained 9,730 working partial charges in
+elementary charge and zero saved parameter sets. Every charge matched its
+archived preparation vector on the mapped atom axis. Atom names, IDs and the
+receptor coordinates agreed, and the BindingMT reader verified the 12 mapped
+pose bindings. Captured PDBQT values matched the ordered vectors within the
+format's rounding bound across the 28 comparison runs and both paired runs.
+The largest discrepancy was 0.0004996874415043318 elementary charge.
+
+The [machine-readable results](../devtools/data/bindingmt_181l_charge_audit_764_20261222.json)
+record the checked archives, native inputs and charge-vector digests.
+Use the original [BindingMT data](https://git.uibcdf.org/MolI/bindingmt/issues/103)
+at the shared site root. The replay extracts only working copies and uses
+no docking engine. It qualifies the stored working assignments in this
+population. Archived derived scores and historical files without source
+assignments stay outside this evidence.
+
+```bash
+python -B -m devtools.scripts.replay_181l_archive_charge_audit_20261222
+```
+
 #### Bounding the saved parameter set exposure
 
 Saved mechanical parameter sets arrived on the development branch on
