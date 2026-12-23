@@ -283,6 +283,37 @@ def test_native_projection_reports_forces_and_only_retained_opaque_bonds(
     assert _stamp(stored_universe) == before
 
 
+@pytest.mark.parametrize("source_kind", ["universe", "atomgroup"])
+def test_projection_audits_spatial_selection_on_requested_geometry(
+    stored_universe, source_kind
+):
+    source, _ = _source(stored_universe, source_kind)
+    stored_universe.trajectory[0]
+    selected, report = msm.convert(
+        source,
+        to_form="molsysmt.MolSys",
+        selection="prop x > 20",
+        syntax="MDAnalysis",
+        structure_indices=[2],
+        return_report=True,
+    )
+    assert selected.topology.atoms.atom_id.tolist() == ["10", "11", "12", "13", "14"]
+    assert {issue.attribute for issue in report.issues} == {
+        "forces",
+        "bond_source_type",
+    }
+    with pytest.raises(msm.NotCompatibleConversionError, match="bond_source_type"):
+        msm.convert(
+            source,
+            to_form="molsysmt.MolSys",
+            selection="prop x > 20",
+            syntax="MDAnalysis",
+            structure_indices=[2],
+            strict=True,
+        )
+    assert stored_universe.trajectory.frame == 0
+
+
 def test_atomgroup_to_mdtraj_matches_explicit_native_route(
     stored_universe, tmp_path, monkeypatch
 ):

@@ -754,7 +754,7 @@ def _audit_mdanalysis(
     }
     from_group = source_form == "MDAnalysis.AtomGroup"
     universe = item.universe if from_group else item
-    atoms = _retained_atoms(item, selection, syntax)
+    atoms = _retained_atoms(item, selection, syntax, structure_indices=structure_indices)
     if from_group:
         atoms = (
             set(item.indices)
@@ -1540,13 +1540,18 @@ def _instance_has(module, item, attribute, source_form, state_index=None):
     )
 
 
-def _retained_atoms(item, selection, syntax):
+def _retained_atoms(item, selection, syntax, *, structure_indices="all"):
     from molsysmt._private.variables import is_all
     from molsysmt.basic import select
 
     if is_all(selection):
         return None
-    return set(select(item, selection=selection, syntax=syntax, skip_digestion=True))
+    return set(
+        select(
+            item, selection=selection, syntax=syntax,
+            structure_indices=structure_indices, skip_digestion=True,
+        )
+    )
 
 
 def _engine_topology_issues(item, selection, syntax, state_index):
