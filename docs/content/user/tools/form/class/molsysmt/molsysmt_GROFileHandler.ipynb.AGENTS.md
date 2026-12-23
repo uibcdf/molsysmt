@@ -8,7 +8,7 @@ Governance rules and frozen contracts for the paired `molsysmt_GROFileHandler.ip
 2. **Cell 2 (Markdown - Header & Overview)**: Target anchor `(Tutorial_Form_molsysmt_GROFileHandler)=`, clean title `# GROFileHandler`, technical metadata, versionadded, collapsible API documentation dropdown, and Overview.
 3. **Cell 3 (Markdown - Supported Attributes)**: Single unified Markdown table listing all 62 declared attributes, with instance availability explained. No code cells.
 4. **Cell 4 (Markdown - Implemented Operations)**: Table with columns `Function / Module` and `Description` for available operations and explicitly unavailable hooks in `{mod}`molsysmt.form.molsysmt_GROFileHandler`` plus collapsible `{note}` dropdown.
-5. **Cell 5 (Markdown - Supported Conversions)**: Table with columns `Target Form`, `Form Type`, and `API Documentation` covering all 5 direct conversions.
+5. **Cell 5 (Markdown - Supported Conversions)**: Table with columns `Target Form`, `Form Type`, and `API Documentation` covering all 4 direct conversions.
 6. **Cell 6 (Markdown - Related Tools & References)**: Collapsible `{seealso}` dropdown linking to Foundations and Form tools.
 
 ## Availability and evidence
