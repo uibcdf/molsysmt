@@ -103,6 +103,28 @@ def test_native_read_results(view, name, kwargs):
     assert bound == native
 
 
+def test_bound_selection_preserves_native_recorda(view, tmp_path, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    tools = view.addons.molsysmt
+    target = view.molsys
+    scene = view.export_state()
+    query = "atom_type=='N'"
+
+    indices, receipt = tools.select(selection=query, return_recorda=True)
+
+    assert indices == msm.select(target, selection=query)
+    assert indices
+    assert receipt.operations[0]["name"] == "molsysmt.select"
+    assert receipt.operations[0]["outputs"]["selection_evaluation_axis"] == {
+        "indices": indices
+    }
+    assert (
+        recorda.inspect_operation(receipt.journal_path, receipt.operation_id) == receipt
+    )
+    assert view.molsys is target and view.export_state() == scene
+
+
 def test_native_errors_and_primary_override(view):
     tools = view.addons.molsysmt
     for name, kwargs in (

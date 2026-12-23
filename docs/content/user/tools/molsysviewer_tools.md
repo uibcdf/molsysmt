@@ -645,6 +645,8 @@ The bound methods omit the primary `molecular_system` argument. You cannot
 override it with another system. Inspect a signature or call `help` on the
 method for the remaining native parameters. `skip_digestion` keeps the native
 trusted-call contract; it does not bypass view lifetime checks.
+`tools.basic.select(return_recorda=True)` returns the native selection result
+and operation record together.
 
 ## Inspecting and constructing periodic boxes
 

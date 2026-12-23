@@ -1371,6 +1371,8 @@ class _BasicTools:
         to_syntax=None,
         chemical_state="reference",
         skip_digestion=False,
+        *,
+        return_recorda=False,
     ):
         return self._call(
             "select",
@@ -1383,6 +1385,7 @@ class _BasicTools:
                 "to_syntax": to_syntax,
                 "chemical_state": chemical_state,
                 "skip_digestion": skip_digestion,
+                "return_recorda": return_recorda,
             },
         )
 
