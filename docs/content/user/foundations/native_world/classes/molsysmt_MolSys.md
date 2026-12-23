@@ -635,7 +635,8 @@ hydrogen-bond roles can change at fixed coordinates. MolSysMT conservatively
 invalidates all covered structures because it does not infer each method's
 chemical dependencies. Empty atom/bond selections and bond ID changes preserve
 analyses. Assigning or clearing `structure_chemical_state_index` invalidates
-only the selected structures. Earlier result/query snapshots remain available.
+only the selected structures. Unselected structures keep their resolved states,
+including an implicit single state. Earlier result/query snapshots remain available.
 
 Controlled `ChemicalStates.add_bonds()` / `remove_bonds()` also notify the owner.
 Their bonds, rebuilt components and analysis invalidation are staged together;

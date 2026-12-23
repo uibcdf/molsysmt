@@ -177,7 +177,9 @@ def set(
     - Explicit integer state selection requires native ChemicalStates or
       MolSys. Convert external forms before editing a non-reference state.
     - ``structure_chemical_state_index`` sets the nullable MolSys association
-      aligned to `structure_indices`; it does not change the topology reference.
+      aligned to `structure_indices`. A partial assignment keeps the resolved
+      states of untouched structures, including an implicit single state.
+      The reference state is unchanged.
     - Editing coordinates or box through a native MolSys invalidates every
       named interaction analysis on the selected structures. Their observations
       are removed and those structures become unevaluated. Other structures

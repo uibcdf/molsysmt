@@ -41,8 +41,8 @@ assert restored.n_chemical_states == 1
 
 MolSys can supply its independent collection; pure Topology cannot. Standalone
 ChemicalStatesDict preserves typed NumPy columns, null masks, state order and
-history. MolSysDict 0.2 adds JSON-safe typed transport; H5MSM 0.5 remains the
-numeric storage route. See
+history. Use MolSysDict 0.2 for JSON-safe typed transport and
+{ref}`H5MSM 1.0 <user-tools-form-h5msm-10>` for numeric storage. See
 {ref}`ChemicalStates <user-foundations-native-world-classes-molsysmt-chemicalstates>`
 and {ref}`MolSysDict <user-foundations-native-world-classes-molsysmt-molsysdict>`.
 

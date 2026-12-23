@@ -17,6 +17,52 @@ from molsysmt.native import ChemicalStates, MolSys
 from molsysmt.native._chemical_state import _ChemicalStateStorage
 
 
+@pytest.mark.parametrize("version", ["0.5", "0.6", "1.0"])
+def test_public_readback_preserves_the_sdf_bond_column_order(tmp_path, version):
+    molsys = msm.convert(msm.systems["caffeine"]["caffeine.sdf"])
+    original = molsys.chemical_states.get_bonds().copy()
+    assert len(original) == 25
+    assert original.columns.get_loc("bond_order_evidence") < original.columns.get_loc(
+        "bond_type"
+    )
+    assert original.columns.get_loc("evidence") < original.columns.get_loc(
+        "joins_components"
+    )
+    path = tmp_path / "caffeine.h5msm"
+
+    msm.h5msm.write(molsys, path, format_version=version)
+    restored = msm.h5msm.read(path)
+
+    pd.testing.assert_frame_equal(restored.chemical_states.get_bonds(), original)
+
+
+def test_bond_columns_without_stored_creation_order_remain_readable(tmp_path):
+    molsys = msm.convert(msm.systems["caffeine"]["caffeine.sdf"])
+    # An explicitly unknown order has a null evidence entry beside observed ones.
+    msm.set(molsys, element="bond", selection=[0], bond_order=None)
+    original = molsys.chemical_states.get_bonds()
+    assert pd.isna(original.loc[0, "bond_order_evidence"])
+    assert original["bond_order_evidence"].notna().any()
+    path = tmp_path / "unordered.h5msm"
+    msm.h5msm.write(molsys, path)
+    pd.testing.assert_frame_equal(
+        msm.h5msm.read(path).chemical_states.get_bonds(), original
+    )
+    with h5py.File(path, "r+") as file:
+        state = file["chemical_states/0"]
+        old = state["bonds"]
+        recreated = state.create_group("unordered", track_order=False)
+        for name in old:
+            old.copy(name, recreated)
+        del state["bonds"]
+        state.move("unordered", "bonds")
+
+    restored = msm.h5msm.read(path)
+    pd.testing.assert_frame_equal(
+        restored.chemical_states.get_bonds(), original, check_like=True
+    )
+
+
 def test_chemical_state_only_layer_roundtrips_without_topology(tmp_path):
     topology = MolSys(n_atoms=3)
     topology.chemical_states._resolve_chemical_state().state_id = "reactant"

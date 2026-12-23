@@ -533,6 +533,13 @@ ChemicalStatesDict uses version 3 for the same optional bond column and reads
 versions 1, 2 and 3. Native SDF conversion and the modular round trips are guarded
 in [the chemical readiness tests](../tests/physchem/test_get_chemical_readiness.py).
 
+Modular writers track the creation order of the bond datasets so that reopening
+the file preserves the column order of the native bond table. Readers use
+the schema's field order for older groups without recorded creation order.
+Data types, null masks and bond row positions continue to follow the existing
+schema. The [caffeine SDF control](../tests/form/file_h5msm/test_chemical_states_v05_probe.py)
+checks the order through the public writer and reader.
+
 ## Version 0.4 topology
 
 `/topology` stores stable atom identity and semantic hierarchy:

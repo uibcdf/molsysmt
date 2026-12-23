@@ -157,6 +157,9 @@ their recorded units. Public queries follow your PyUnitWizard policy.
 
 The ChemicalStates layer uses schema 3 when it carries integer bond-order
 evidence. See the {ref}`shared chemical-state schema <user-tools-form-h5msm-05>`.
+When reopening a modular file, MolSysMT restores the original bond column order
+if the file recorded it. Older files without that information use the schema's
+field order.
 
 ## Named structure columns
 

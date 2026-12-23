@@ -14,6 +14,24 @@ supersedes: []
 
 # Promote ChemicalStates to an independent native MolSys domain
 
+## Current compatibility contract — 2026-12-22
+
+The accepted [#255 cutover](../chemical_states_migration.md) governs current
+compatibility. `Topology` owns only stable inventory. `ChemicalStates` is the
+sole authority for bonds, components and state-local assignments. Use the
+`MolSys` queries or the independent chemical domain to access those fields.
+The facade described in the original proposal and earlier checkpoints was
+retired by that cutover.
+
+Partial association edits preserve the resolved states of untouched structures
+and invalidate named analysis coverage on the selected structures. The modular
+H5MSM writer now retains the bond table's column order. Files without recorded
+creation order keep their schema-defined readback order.
+
+The [release status](../release_1_0_status.md) records the source and development
+artifact checks. This issue retains its final-candidate recertification under
+the [release plan](../release_1_0_scope.md).
+
 ## Source dependency satisfied — 2026-11-02
 
 The #255 independent-domain refactor and local/eight-cell source qualification

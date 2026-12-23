@@ -1132,9 +1132,10 @@ Final-candidate recertification remains in the
 The delivered implementation is recorded in
 [`uibcdf/molsysmt#252`](archive/resolved_proposals/implement_experimental_sparse_interactions_results_and_queries.md).
 
-H5MSM 0.5 has an optional interaction layer. Public `molsysmt.h5msm.write`
-and `read` preserve named analyses attached to `MolSys`; `write_layers` and
-`read_layers` also handle interaction-only files. The public readers currently
+Modular H5MSM has an optional interaction layer. Public `molsysmt.h5msm.write`
+and `read` preserve named analyses attached to `MolSys`. Use `write_layers` and
+`read_layers` for interaction-only files. The default writer emits root 1.0,
+and the reader accepts the supported modular versions. The public readers currently
 materialize each selected analysis. An indexed selective HDF5 reader exists
 internally, but it is not yet a supported public file-backed query API. That
 private reader validates implemented modular roots 0.5, 0.6 and 1.0 through the
@@ -1161,8 +1162,8 @@ checks establish structural consistency; equal axis sizes do not prove that
 two independently supplied systems have the same atom or structure ordering.
 
 The H5MSM writer is responsible for the scientific correspondence of layers
-and their declared associations. The 0.5 reader validates those associations;
-it does not independently authenticate the molecular origin of the layers.
+and their declared associations. The modular reader validates the associations
+encoded in the file.
 When loading an analysis from a separate file, the caller is responsible for
 choosing the matching system and aligning both local axes before attachment.
 If ordering differs, supply that correspondence explicitly through a supported

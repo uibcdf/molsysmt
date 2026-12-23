@@ -958,10 +958,10 @@ class MolSys(NativeQueries):
                 caller="molsysmt.native.MolSys",
             )
 
-        if self._structure_chemical_state_indices is None:
-            candidate = pd.array([pd.NA] * n_structures, dtype="Int64")
-        else:
-            candidate = self._structure_chemical_state_indices.copy()
+        if not len(indices):
+            return
+
+        candidate = self._get_structure_chemical_state_indices()
         candidate[indices] = array
         with self._invalidating_interaction_frames(indices):
             self._structure_chemical_state_indices = candidate

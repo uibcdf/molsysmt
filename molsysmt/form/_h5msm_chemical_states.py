@@ -86,11 +86,13 @@ def _write_nullable_table(group, table, dtypes, dataset_options):
             )
 
 
-def _read_nullable_table(group, dtypes, index):
+def _read_nullable_table(group, dtypes, index, *, stored_order=False):
     output = pd.DataFrame(index=index)
-    for name, dtype in dtypes.items():
-        if name not in group:
+    column_names = group if stored_order else dtypes
+    for name in column_names:
+        if name not in dtypes or name not in group:
             continue
+        dtype = dtypes[name]
         dataset = group[name]
         values = dataset.asstr()[:] if dtype == "string" else dataset[:]
         series = pd.Series(pd.array(values, dtype=dtype), index=index)
@@ -182,7 +184,8 @@ def write_chemical_states(chemical_states, topology_group, dataset_options):
 
 
 def _write_states_group(
-    states_group, states, n_atoms, reference_index, dataset_options, *, schema=1
+    states_group, states, n_atoms, reference_index, dataset_options, *,
+    schema=1, track_bond_column_order=None,
 ):
     """Write state records without depending on their position in the file."""
     states_group.attrs["n_chemical_states"] = len(states)
@@ -216,7 +219,7 @@ def _write_states_group(
             atom_attributes, state.atom_attributes, _ATOM_DTYPES, dataset_options
         )
 
-        bonds = group.create_group("bonds")
+        bonds = group.create_group("bonds", track_order=track_bond_column_order)
         bond_dtypes = _BOND_DTYPES_V3 if schema == 3 else _BOND_DTYPES
         _write_nullable_table(bonds, state.bonds, bond_dtypes, dataset_options)
         if state._preparation_history:
@@ -293,10 +296,15 @@ def _read_states_group(states_group, n_atoms, *, schema=1):
         atom_attributes = _read_nullable_table(
             group["atom_attributes"], _ATOM_DTYPES, range(n_atoms)
         )
-        bond_count = len(group["bonds"]["atom1_index"])
+        bond_group = group["bonds"]
+        bond_count = len(bond_group["atom1_index"])
         bond_dtypes = _BOND_DTYPES_V3 if schema == 3 else _BOND_DTYPES
+        creation_order = bond_group.id.get_create_plist().get_link_creation_order()
         bond_table = _read_nullable_table(
-            group["bonds"], bond_dtypes, range(bond_count)
+            bond_group,
+            bond_dtypes,
+            range(bond_count),
+            stored_order=bool(creation_order & h5py.h5p.CRT_ORDER_TRACKED),
         )
         bonds = Bonds_DataFrame(n_bonds=0)
         for name in bond_table.columns:
@@ -356,6 +364,7 @@ def write_independent_chemical_states(root, states, dataset_options=None):
         states._reference_index,
         {} if dataset_options is None else dataset_options,
         schema=schema,
+        track_bond_column_order=True,
     )
 
 

@@ -282,7 +282,7 @@ Changing a returned record does not modify the analysis. A stored block count
 continues to describe the original execution after extraction or invalidation;
 it is not a count of frames still present. H5MSM preserves these records.
 
-New interaction payloads use codec version 2 inside H5MSM 0.5. Current readers
+Modular H5MSM writes interaction payloads with codec version 2. Current readers
 also load version 1 and move its recorded execution keys out of `parameters`.
 Older MolSysMT builds supporting only codec 1 must be updated to read new files.
 
@@ -760,8 +760,8 @@ atoms are outside it and are not claimed as evaluated. Adding atoms from a
 source `MolSys` that already has analyses, or appending structures from such a
 source, requires an explicit analysis merge policy and currently raises an
 error. H5MSM 0.4 and MolSysDict 0.1 cannot store attached analyses and
-reject that export. H5MSM 0.5 writes and reads the named analyses with the
-system; `Interactions.save()` remains available for standalone results.
+reject that export. Modular H5MSM writes and reads the named analyses with the
+system. Use `Interactions.save()` for standalone results.
 
 ## Directional halogen observations
 
@@ -800,7 +800,7 @@ retain their separate chemical roles; `involving_selection` queries return an oc
 once. Internal queries require all actual branch atoms, including mediator
 O and the participating H. An unused water H is not an extra participant.
 Both analyses retain evaluated-empty frames, original references/producer
-versions, units and observed images through named H5MSM 0.5 conversion.
+versions, units and observed images through named modular H5MSM conversion.
 
 ## Querying molecular metadata
 

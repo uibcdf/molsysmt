@@ -1,20 +1,10 @@
-"""
-Unit and regression test for the is solvate module of the molsysmt package on molsysmt MolSys molecular
-systems.
-"""
-
-# Import package, test suite, and other packages as needed
-
-import pytest
+"""Test the legacy build route against the bundled structure."""
 
 import molsysmt as msm
 
-pytestmark = pytest.mark.network
-
 
 def test_get_disulfide_bonds():
-
-    molsys = msm.convert("5XJH")
+    molsys = msm.convert(msm.systems["PETase"]["5xjh.pdb"])
 
     dsbonds1 = msm.build.get_disulfide_bonds(molsys, max_bond_length="2.05 angstroms")
     dsbonds2 = msm.build.get_disulfide_bonds(molsys, max_bond_length=None)

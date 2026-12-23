@@ -62,6 +62,51 @@ def test_single_state_association_is_implicit_without_allocating_storage():
     assert molsys._structure_chemical_state_indices is None
 
 
+@pytest.mark.parametrize(
+    "assignment, selected_state", [(0, 0), (None, pd.NA), (pd.NA, pd.NA)]
+)
+def test_partial_assignment_keeps_untouched_implicit_state_and_coverage(
+    assignment, selected_state, tmp_path
+):
+    molsys = MolSys(n_atoms=2)
+    molsys.chemical_states.add_bonds([[0, 1]])
+    molsys.structures.coordinates = msm.pyunitwizard.quantity(
+        np.zeros((3, 2, 3)), "nm"
+    )
+    analysis = msm.Interactions.from_records(
+        [],
+        n_atoms=2,
+        n_structures=3,
+        evaluated_structure_indices=[0, 1, 2],
+        method="association_control",
+    )
+    molsys.interactions = {"control": analysis}
+
+    msm.set(molsys, structure_indices=[1], structure_chemical_state_index=assignment)
+
+    path = tmp_path / "association.h5msm"
+    msm.h5msm.write(molsys, path)
+    for system in (molsys, msm.h5msm.read(path)):
+        pd.testing.assert_extension_array_equal(
+            pd.array(msm.get(system, structure_chemical_state_index=True), dtype="Int64"),
+            pd.array([0, selected_state, 0], dtype="Int64"),
+        )
+        assert msm.get(
+            system, n_bonds=True, chemical_state="structure", structure_indices=[2, 0]
+        ) == 1
+        assert system.interactions["control"].evaluated_structure_indices.tolist() == [
+            0, 2
+        ]
+    assert analysis.evaluated_structure_indices.tolist() == [0, 1, 2]
+
+
+def test_empty_assignment_leaves_the_single_state_implicit():
+    molsys = MolSys(n_atoms=1)
+    molsys.structures.coordinates = msm.pyunitwizard.quantity(np.zeros((2, 1, 3)), "nm")
+    msm.set(molsys, structure_indices=[], structure_chemical_state_index=0)
+    assert molsys._structure_chemical_state_indices is None
+
+
 def test_legacy_structures_association_migrates_to_molsys_authority():
     legacy = _multistate_molsys()
     legacy.structures._chemical_state_indices = pd.array([0, -1, pd.NA], dtype="Int64")

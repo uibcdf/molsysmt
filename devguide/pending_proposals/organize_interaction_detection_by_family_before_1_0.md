@@ -19,6 +19,19 @@ MolSysSuite consumers.
 **Status:** Namespace, detector migration and persistent result routes implemented
 and accepted in the published consumer pair; exact-1.0 recertification remains open.
 
+## Current compatibility contract — 2026-12-22
+
+The canonical `interactions.hbonds` namespace retains the established
+`molsysmt.hbonds` entry points and tuple results. The canonical disulfide
+detector reports per-structure geometric candidates. The build entry point
+keeps its single-structure list, while recorded bonds remain in
+`ChemicalStates`. The [interaction API](../interactions_api.md) specifies
+coverage, queries, data ownership and current evidence by family.
+
+Use the [release status](../release_1_0_status.md) for source and installed
+development receipts. The exact 1.0 pair and its applicable release gates
+remain the closure condition.
+
 ## Published acceptance reconciliation — 2026-10-07
 
 The [updated consumer packet](../interactions_molsysviewer_review.md#published-consumer-acceptance--2026-10-07)

@@ -443,7 +443,8 @@ aromaticity through `msm.set(molsys, ...)` invalidates every covered structure
 in every named analysis. Replacing `molsys.chemical_states` does the same.
 The library does not infer which methods depend on the edited assignment.
 Changing `structure_chemical_state_index` instead invalidates only the selected
-structures. Bond identifiers and empty selections preserve analyses.
+structures. Other structures keep their resolved states, including an implicit
+single state. Bond identifiers and empty selections preserve analyses.
 
 The records in this recipe remain synthetic; this charge edit illustrates
 invalidation without assigning a scientific interpretation to those records:

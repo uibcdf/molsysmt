@@ -3554,8 +3554,9 @@ def set_structure_chemical_state_index_to_system(
 
     Notes
     -----
-    Assigning or clearing the association invalidates named analyses only in
-    the selected frames. Invalid values are rejected before publishing edits.
+    Assigning or clearing the association invalidates named analyses only for
+    the selected structures. Unselected structures keep their resolved
+    associations. Invalid values are rejected before publishing edits.
 
     .. versionadded:: 1.0.0
     """

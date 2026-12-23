@@ -98,6 +98,12 @@ resolves declared associations for selected structure indices; missing or mixed
 associations fail rather than choosing state zero. A standalone list of states and
 coordinates does not recover associations from weak owner links.
 
+Editing `structure_chemical_state_index` for selected structures preserves the
+resolved states of all other structures, including their implicit state when
+the collection contains exactly one. A selected missing value explicitly marks
+that structure unassociated. The edit invalidates named interaction coverage
+only for the requested structures.
+
 A component index belongs to one state. A component ID is a label, not a persistent
 cross-state identity. Do not align states or components solely by their row numbers.
 Current independent union supports one-state inputs; unsupported multi-state merge
@@ -132,12 +138,12 @@ stable inventory only. MolSysDict retains independently optional domains, explic
 associations and named analyses through typed transports. Legacy 0.1 interpretation
 is separate; use complete MolSys decoding to retain chemistry actually written there.
 
-The public H5MSM writer remains version 0.5, with independent layers and topology
-layer version 3. Existing topology-layer versions remain readable. The legacy
-H5MSMFileHandler supports 0.3/0.4, not 0.5: receive a current file as MolSys or use
-the documented layer-reading tools. MolecularMechanics persistence remains outside
-0.5. Do not claim a new public file-backed interaction/coordinate query API from
-private codec benchmarks.
+Public H5MSM writes default to version 1.0 with independent layers. Read
+supported earlier versions through `h5msm.read`, `h5msm.read_layers` or the
+public `convert` routes for each format. Use these entries for modular
+files; the legacy `H5MSMFileHandler` serves versions 0.3 and 0.4. See the
+[H5MSM format contract](h5msm_format.md) for mechanical-layer support and the
+separate private selective interaction reader.
 
 Old mixed-Topology pickles are refused by the new Topology restoration boundary.
 Use the writing version to export a complete supported H5MSM representation, then
