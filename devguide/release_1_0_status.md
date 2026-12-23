@@ -852,6 +852,26 @@ review. Complete applicable PR validation and the separate exact staged-pair
 Jupyter checks remain open under [#694](https://git.uibcdf.org/MolI/molsysmt/issues/694)
 and [#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
 
+The combined check with the Build facade on MolSysMT `a3c189c46` and
+the same PR head passed 199 focused cases with zero failures, errors or
+skips. MolSysViewer confirmed `ef571c21` as the source for this preflight.
+The [combined receipt](shared_development_data.md#available-inputs) records
+the merge tree and frozen provider revisions. The complete source suite
+requires the Ixtlilton operator's time window. The private
+`molsysmt-pre1-receiver.Q43ZI2f9` scratch directory holds the prepared source
+and launcher under Diego's account until that run or a change of inputs.
+
+[MolSysViewer #33](https://git.uibcdf.org/MolI/molsysviewer/issues/33)
+retains the exact-pair core browser run, complete Movie
+workflow, eight moving captures, 30 recoveries in one kernel and the
+scientific session with both popups. The agreed human System, results,
+Geometry and Jupyter observations still require their own disposition.
+Visible Qt follows the separate experimental-host profile. The Blender work
+and the expert API inventory proceed separately from this integration.
+The startup optimization in [PR #765](https://git.uibcdf.org/MolI/molsysmt/pulls/765)
+is outside this pair preflight. Admission would require evidence that the
+supported startup workflow needs it to meet the existing deadline.
+
 #### Portable selection before 1.0
 
 [Forgejo #768](https://git.uibcdf.org/MolI/molsysmt/issues/768) records the
