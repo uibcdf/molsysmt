@@ -133,6 +133,8 @@ with numeric atom and structure selections. The bounded structural audit
 inspects stored datasets without reading trajectory rows. It reports
 omitted velocities, temperature and energies, and time synthesized from
 source positions when no measured time is stored.
+The [Tier 1 baseline](../devtools/data/tier1_conversion_fidelity_baseline.json)
+records the direct reader-to-trajectory edge with this bounded preflight scope.
 
 ### Checking GROMACS topology routes
 

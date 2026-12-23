@@ -29,7 +29,7 @@
     "mdtraj.AmberRestartFile": "0x22004000000",
     "mdtraj.DCDTrajectoryFile": "0x22008000000",
     "mdtraj.GroTrajectoryFile": "0x22010000000",
-    "mdtraj.HDF5TrajectoryFile": "0x80000a20a0000000",
+    "mdtraj.HDF5TrajectoryFile": "0x80000a21a0000000",
     "mdtraj.PDBTrajectoryFile": "0x220c0000000",
     "mdtraj.Topology": "0x638000082180200000",
     "mdtraj.Trajectory": "0x6684010a2180820000",
@@ -220,6 +220,22 @@
       ],
       "scope": [
         "chemical_state"
+      ]
+    },
+    "mdtraj_hdf5_trajectory_projection_29": {
+      "guards": [
+        "tests/conversion_truth/test_declared_mdtraj_hdf5_edges.py"
+      ],
+      "issue": "https://git.uibcdf.org/MolI/molsysmt/issues/29",
+      "reason": "The resident MDTraj trajectory preserves selected coordinates, stored time and cell data. The instance-aware structural preflight reports stored fields it cannot convey and inferred time. This evidence covers a structural projection with explicit limits.",
+      "routes": [
+        [
+          "mdtraj.HDF5TrajectoryFile",
+          "mdtraj.Trajectory"
+        ]
+      ],
+      "scope": [
+        "structures"
       ]
     }
   },
