@@ -4,6 +4,7 @@ Invoke with the qualified Python 3.14 interpreter, --viewer-root pointing to
 the received host source and --output pointing to a new private artifact folder.
 --provider-root optionally selects the recorded public PyUnitWizard overlay.
 JupyterLab, ipykernel, anywidget and the host's Playwright must already exist.
+Use --installed-pair-receipt for installed continuous/prolonged receiving.
 This local receiving script is separate from human-visible Qt qualification.
 """
 
@@ -275,6 +276,18 @@ def _notebook(cells):
     }
 
 
+def _continuous_session_cells(prefix, output, *, after_recovery=""):
+    return [
+        prefix
+        + f"from tests.molsysviewer_molsysmt.continuous_session_fixture import ContinuousSession\nsession=ContinuousSession({str(output)!r})\nview=session.start()\nview\n",
+        "session.after_remove()\nprint('CONTINUOUS_REMOVAL_OK')\n",
+        "ensemble=session.after_preparation()\nensemble\n",
+        "session.interactions()\nprint('CONTINUOUS_INTERACTIONS_OK')\n",
+        "recovered=await session.recover()\n" + after_recovery + "recovered\n",
+        "session.continue_after_recovery()\nprint('CONTINUOUS_RECOVERY_OK')\n",
+    ]
+
+
 def _periodic_setup(*, general):
     cells = (
         [
@@ -361,6 +374,11 @@ def main():
     parser.add_argument("--viewer-root", type=Path, required=True)
     parser.add_argument("--provider-root", type=Path)
     parser.add_argument(
+        "--installed-pair-receipt",
+        type=Path,
+        help="Exact Conda or Linux wheel pair receipt for installed receiving.",
+    )
+    parser.add_argument(
         "--initial-canvas-only",
         action="store_true",
         help="Run the plain control and the first Analysis canvas observation.",
@@ -434,6 +452,31 @@ def main():
         default=os.environ.get("PW_CHROMIUM_BIN", "/usr/bin/google-chrome"),
     )
     args = parser.parse_args()
+    installed_pair = None
+    if args.installed_pair_receipt is not None:
+        if __package__:
+            from .installed_jupyter_inputs import (
+                read_pair_receipt,
+                verify_installed_recovery,
+            )
+        else:
+            from installed_jupyter_inputs import (
+                read_pair_receipt,
+                verify_installed_recovery,
+            )
+
+        if args.scenario not in {"continuous-session", "prolonged-session"}:
+            parser.error(
+                "--installed-pair-receipt requires continuous-session or prolonged-session."
+            )
+        if args.provider_root is not None:
+            parser.error(
+                "--installed-pair-receipt cannot be used with --provider-root."
+            )
+        try:
+            installed_pair = read_pair_receipt(args.installed_pair_receipt)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
     if args.initial_canvas_only and args.scenario != "analysis":
         parser.error("--initial-canvas-only requires --scenario analysis.")
     if not 1 <= args.cycles <= 30:
@@ -493,6 +536,11 @@ def main():
         "MPLCONFIGDIR": str(output / "matplotlib"),
         "MOLSYSVIEWER_JUPYTER_SETTINGS": str(output / "settings.json"),
     }
+    python_command = [sys.executable]
+    if installed_pair is not None:
+        python_command.append("-I")
+        for name in ("PYTHONPATH", "PYTHONHOME", "PYTHONUSERBASE"):
+            env.pop(name, None)
     if args.scenario == "prolonged-session":
         env["MSV_LONG_CYCLES"] = str(args.cycles)
         env["MSV_LONG_ACTIVE_SECONDS"] = str(args.active_seconds)
@@ -509,6 +557,8 @@ def main():
         "host_memory_groups": args.host_groups,
         "scenario": args.scenario,
     }
+    if installed_pair is not None:
+        settings["installed_pair"] = True
     if args.initial_canvas_only:
         settings.update(
             python=sys.executable,
@@ -519,7 +569,7 @@ def main():
         json.dumps(
             {
                 "argv": [
-                    sys.executable,
+                    *python_command,
                     "-m",
                     "ipykernel_launcher",
                     "-f",
@@ -527,7 +577,9 @@ def main():
                 ],
                 "display_name": "Isolated molecular tools receiving",
                 "language": "python",
-                "env": {"PYTHONPATH": env["PYTHONPATH"]},
+                "env": {}
+                if installed_pair is not None
+                else {"PYTHONPATH": env["PYTHONPATH"]},
             }
         )
     )
@@ -549,6 +601,20 @@ def main():
         f"_ = _record_molecular_imports(Path({str(output / 'kernel-molecular-imports.json')!r}))\n"
         "view = msv.demo['1TCD']\nassert view.molsys.get_n_atoms() == 3983\nview\n"
     )
+    if installed_pair is not None:
+        helper = Path(__file__).with_name("installed_jupyter_inputs.py").resolve()
+        initial = (
+            "from pathlib import Path\nimport runpy as _receiving_runpy\n"
+            f"_installed_tools = _receiving_runpy.run_path({str(helper)!r})\n"
+            f"_installed_pair = {installed_pair!r}\n"
+            f"_installed_output = Path({str(output)!r})\n"
+            "_record_installed_pair = _installed_tools['InstalledPair'](_installed_pair).record\n"
+            "_installed_baseline = _record_installed_pair(\n"
+            "    _installed_output / 'kernel-installed-inputs.json')\n"
+            "_installed_tools['expose_test_fixtures']()\n"
+            "import molsysviewer as msv\nimport molsysmt as msm\n"
+            "view = msv.demo['1TCD']\nassert view.molsys.get_n_atoms() == 3983\nview\n"
+        )
     if args.provider_root:
         provider_check = (
             "import pyunitwizard as puw\n"
@@ -1112,21 +1178,45 @@ def main():
         )
     if args.scenario == "refinement":
         cells = [initial, "refinement_source_unchanged()\n", final]
-    if args.scenario == "continuous-session":
-        from continuous_session_fixture import notebook_cells
+    if args.scenario in {"continuous-session", "prolonged-session"}:
+        prolonged = args.scenario == "prolonged-session"
+        if prolonged:
+            from prolonged_session_fixture import notebook_cells
+        else:
+            notebook_cells = _continuous_session_cells
 
-        cells = notebook_cells(initial[: initial.index("view = msv.demo")], output)
-    if args.scenario == "prolonged-session":
-        from prolonged_session_fixture import notebook_cells
-
-        cells = notebook_cells(initial[: initial.index("view = msv.demo")], output)
-        closing_marker = "print(f'LONG_CLOSED_{_long_cycle}')"
-        cells[6] = cells[6].replace(
-            closing_marker,
-            "_ = _record_molecular_imports(\n"
-            "    _long_output / f'kernel-molecular-imports-after-cycle-{_long_cycle}.json')\n"
-            + closing_marker,
+        recovery_receipts = (
+            [
+                f"kernel-installed-inputs-recovered-{cycle}.json"
+                for cycle in range(1, args.cycles + 1)
+            ]
+            if prolonged
+            else ["kernel-installed-inputs-recovered.json"]
         )
+        after_recovery = ""
+        if installed_pair is not None:
+            receipt_name = (
+                "f'kernel-installed-inputs-recovered-{_long_cycle}.json'"
+                if prolonged
+                else repr(recovery_receipts[0])
+            )
+            after_recovery = (
+                f"_record_installed_pair(_installed_output / {receipt_name}, "
+                "baseline=_installed_baseline)\n"
+            )
+        cells = notebook_cells(
+            initial[: initial.index("view = msv.demo")],
+            output,
+            after_recovery=after_recovery,
+        )
+        if prolonged and installed_pair is None:
+            closing_marker = "print(f'LONG_CLOSED_{_long_cycle}')"
+            cells[6] = cells[6].replace(
+                closing_marker,
+                "_ = _record_molecular_imports(\n"
+                "    _long_output / f'kernel-molecular-imports-after-cycle-{_long_cycle}.json')\n"
+                + closing_marker,
+            )
     if args.scenario == "construction":
         from construction_fixture import notebook_cells
 
@@ -1310,11 +1400,11 @@ def main():
         "budget_seconds": args.server_ready_timeout,
     }
     startup_path = output / "server-startup.json"
-    server_command = [sys.executable, "-m", "jupyterlab", "--no-browser"]
+    server_command = [*python_command, "-m", "jupyterlab", "--no-browser"]
     if os.environ.get("MOLSYSVIEWER_TRACE_JUPYTER_STARTUP") == "1":
         # Diagnostic only: preserve the readiness deadline and server behavior.
         server_command = [
-            sys.executable,
+            *python_command,
             "-c",
             "import faulthandler, runpy, sys; "
             "faulthandler.enable(); "
@@ -1472,6 +1562,22 @@ def main():
                     else 240,
                 )
                 browser_completed = True
+                if installed_pair is not None:
+                    expected = json.loads(
+                        (output / "kernel-installed-inputs.json").read_text()
+                    )
+                    if expected["pair"] != installed_pair:
+                        raise RuntimeError(
+                            "Initial kernel evidence has the wrong artifact pair."
+                        )
+                    for filename in recovery_receipts:
+                        observed = json.loads((output / filename).read_text())
+                        try:
+                            verify_installed_recovery(expected, observed)
+                        except RuntimeError as error:
+                            raise RuntimeError(
+                                f"Installed kernel evidence changed in {filename}."
+                            ) from error
         finally:
             if server is not None:
                 _record_session_snapshot(

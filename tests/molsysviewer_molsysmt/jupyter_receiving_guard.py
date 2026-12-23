@@ -4,7 +4,8 @@ Select this node with pytest in the qualified GUI environment. Set
 MOLSYSVIEWER_ROOT and, for the recorded overlay, MOLSYSVIEWER_PROVIDER_ROOT.
 Node is selected by --node in the launcher, MOLSYSVIEWER_NODE for these
 wrappers, or node on PATH. Missing browser/Jupyter prerequisites fail; they
-are not silently skipped.
+are not silently skipped. The continuous and prolonged nodes accept
+MOLSYSVIEWER_INSTALLED_PAIR_RECEIPT to use an exact installed package pair.
 """
 
 import json
@@ -243,7 +244,9 @@ def test_molecular_import_snapshot_uses_actual_imported_files(tmp_path):
         assert row["module_version"] == vars(module).get("__version__")
 
 
-def _assert_prolonged_memory_result(output, *, cycles, active_seconds, source, viewer):
+def _assert_prolonged_memory_result(
+    output, *, cycles, active_seconds, source, viewer, installed=False
+):
     """Check the known workload and independent positive/negative lifetime controls."""
     result = json.loads((output / "full-result.json").read_text())
     assert result["cycles"] == len(result["records"]) == len(result["native"]) == cycles
@@ -285,22 +288,34 @@ def _assert_prolonged_memory_result(output, *, cycles, active_seconds, source, v
             assert row["buffers"] == [
                 {"bytes": 47796 if witness else 3720000, "alive": witness}
             ]
-        imports = json.loads(
-            (output / f"kernel-molecular-imports-after-cycle-{cycle}.json").read_text()
+        if not installed:
+            imports = json.loads(
+                (
+                    output / f"kernel-molecular-imports-after-cycle-{cycle}.json"
+                ).read_text()
+            )
+            assert imports["modules"]["molsysmt._rust"]["loaded"] is True
+            assert imports["modules"]["molsysviewer_molsysmt"]["loaded"] is True
+    if not installed:
+        imports = json.loads((output / "kernel-molecular-imports.json").read_text())
+        assert (
+            Path(imports["modules"]["molsysmt"]["origin"])
+            == source / "molsysmt/__init__.py"
         )
-        assert imports["modules"]["molsysmt._rust"]["loaded"] is True
-        assert imports["modules"]["molsysviewer_molsysmt"]["loaded"] is True
-    imports = json.loads((output / "kernel-molecular-imports.json").read_text())
-    assert (
-        Path(imports["modules"]["molsysmt"]["origin"])
-        == source / "molsysmt/__init__.py"
-    )
-    assert (
-        Path(imports["modules"]["molsysviewer"]["origin"])
-        == viewer / "molsysviewer/__init__.py"
-    )
+        assert (
+            Path(imports["modules"]["molsysviewer"]["origin"])
+            == viewer / "molsysviewer/__init__.py"
+        )
     assert not (output / "settings.json").exists()
     assert not (output / "config/jupyter_server_config.py").exists()
+
+
+def _configure_session_inputs(command):
+    if receipt := os.environ.get("MOLSYSVIEWER_INSTALLED_PAIR_RECEIPT"):
+        command.extend(["--installed-pair-receipt", receipt])
+    if provider := os.environ.get("MOLSYSVIEWER_PROVIDER_ROOT"):
+        command.extend(["--provider-root", provider])
+    return bool(receipt)
 
 
 def _receive_prolonged_memory(tmp_path, *, cycles):
@@ -320,8 +335,7 @@ def _receive_prolonged_memory(tmp_path, *, cycles):
         "--output",
         str(output),
     ]
-    if provider := os.environ.get("MOLSYSVIEWER_PROVIDER_ROOT"):
-        command.extend(["--provider-root", provider])
+    installed = _configure_session_inputs(command)
     # Preserve the 2,400-second browser deadline and its original step deadlines.
     # The controller's extra minute covers server teardown, not more browser work.
     subprocess.run(command, check=True, timeout=360 if cycles == 1 else 2460)
@@ -331,6 +345,7 @@ def _receive_prolonged_memory(tmp_path, *, cycles):
         active_seconds=10,
         source=Path(__file__).resolve().parents[2],
         viewer=viewer,
+        installed=installed,
     )
 
 
@@ -976,8 +991,7 @@ def test_actual_continuous_scientific_session_and_recovery(tmp_path):
         "--output",
         str(output),
     ]
-    if provider := os.environ.get("MOLSYSVIEWER_PROVIDER_ROOT"):
-        command.extend(["--provider-root", provider])
+    _configure_session_inputs(command)
     subprocess.run(command, check=True, timeout=420)
     result = json.loads((output / "full-result.json").read_text())
     assert len(result["checks"]) == 7
