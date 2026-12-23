@@ -827,6 +827,31 @@ code cells, respectively. Use
 [shared data area](shared_development_data.md#available-inputs) for the
 commands, environment and receipts.
 
+#### Experimental Build facade and installed receiver — 2026-12-22
+
+[MolSysMT #695](https://git.uibcdf.org/MolI/molsysmt/issues/695) covers six
+expert add-on routes. The remaining three now follow their native experimental
+signatures. `add_missing_residues` returns a separate system and forwards the
+attribute policy, correspondence report and optional Recorda record. Template
+transfer returns the native alignment and coordinate proposal. Loop modeling
+uses the requested optional engine and retains the native candidates and
+attempts. The [expert guide](../docs/content/user/tools/molsysviewer_tools.md#reconstructing-peptide-gaps)
+describes the source-preserving workflow. Linux and Python 3.14.10 passed
+160 focused tests, including the three hosted add-on preflights, and three
+doctests on the facade methods. The controls exercised a supplied peptide
+insertion, a donor transfer, a PDBFixer attempt and the reopened Recorda record.
+
+[PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696) at `8f4fab983`
+merged cleanly in an isolated source rehearsal on `9f2434b47`. Its receiver
+tests, import and runtime checks, and session diagnostics passed 130 cases
+with zero failures, errors or skips. The [shared data manifest](shared_development_data.md#available-inputs)
+pins the JUnit, pytest-receptor events and command. Forgejo still shows a draft
+with failed CI statuses and no Actions tasks available for inspection. The
+focused rehearsal and earlier installed-wheel checks support the receiver
+review. Complete applicable PR validation and the separate exact staged-pair
+Jupyter checks remain open under [#694](https://git.uibcdf.org/MolI/molsysmt/issues/694)
+and [#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
+
 #### Portable selection before 1.0
 
 [Forgejo #768](https://git.uibcdf.org/MolI/molsysmt/issues/768) records the
