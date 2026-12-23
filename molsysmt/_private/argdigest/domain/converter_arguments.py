@@ -1218,6 +1218,7 @@ CONVERTER_ARGUMENTS = {
         "typing_scheme",
     ),
     "string:smiles": (
+        "atom_indices",
         "compression",
         "compression_opts",
         "float_precision",
