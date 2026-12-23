@@ -117,3 +117,69 @@ def test_openff_extract_preserves_selected_conformers_and_partial_charges():
     np.testing.assert_allclose(
         output.partial_charges.m_as("elementary_charge"), charges[reverse]
     )
+
+
+def test_openff_conformer_copy_preserves_provider_metadata(monkeypatch, tmp_path):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    molecule, first, second = _molecule_with_two_conformers()
+    molecule.properties["provenance_example"] = {
+        "method": "synthetic",
+        "values": [3, 7],
+    }
+    molecule.atom(0).metadata["local_annotation"] = "from fixture"
+
+    def unexpected_bridge(*args, **kwargs):
+        pytest.fail(
+            "Conformer-only projection must preserve the OpenFF graph directly."
+        )
+
+    monkeypatch.setattr(openff_topology.Molecule, "to_rdkit", unexpected_bridge)
+    assert (
+        msm.convert(molecule, to_form="openff.Molecule", copy_if_all=False) is molecule
+    )
+    (subset, report), view = msm.convert(
+        molecule,
+        to_form="openff.Molecule",
+        structure_indices=[1, 0, 1],
+        return_report=True,
+        return_recorda=True,
+        strict=True,
+    )
+    assert subset is not molecule and not report.issues
+    assert subset.properties == molecule.properties
+    assert subset.atom(0).metadata == molecule.atom(0).metadata
+    for conformer, expected in zip(
+        subset.conformers, (second, first, second), strict=True
+    ):
+        np.testing.assert_array_equal(conformer.m_as("angstrom"), expected)
+    subset.properties["provenance_example"]["values"].append(12)
+    assert molecule.properties["provenance_example"]["values"] == [3, 7]
+    (leg,) = view.operations[0]["outputs"]["conversion_path"]
+    assert leg["openff_copy"] == {"ownership": "independent", "n_conformers": 3}
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+
+
+def test_openff_graph_projection_reports_structured_metadata_loss():
+    molecule, _, second = _molecule_with_two_conformers()
+    molecule.properties["provenance_example"] = {"values": [3, 7]}
+    molecule.atom(0).metadata["local_annotation"] = "from fixture"
+    indices = list(reversed(range(molecule.n_atoms)))
+    output, report = msm.convert(
+        molecule,
+        to_form="openff.Molecule",
+        selection=indices,
+        structure_indices=[1],
+        return_report=True,
+    )
+    assert {issue.attribute for issue in report.issues} == {
+        "molecule_properties",
+        "atom_metadata",
+    }
+    assert "source_metadata" in report.audited_scopes and not report.is_exhaustive
+    np.testing.assert_array_equal(
+        output.conformers[0].m_as("angstrom"), second[indices]
+    )
+    assert molecule.atom(0).metadata["local_annotation"] == "from fixture"
+    with pytest.raises(msm.NotCompatibleConversionError, match="atom_metadata"):
+        msm.convert(molecule, to_form="openff.Molecule", selection=indices, strict=True)

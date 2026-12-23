@@ -1664,20 +1664,26 @@ def _audit_parmed_projection(item, first, target, selection, structure_indices, 
     return issues, scopes
 
 
-def _audit_imported_atoms(item, source, first, target, selection, syntax):
+def _audit_imported_atoms(
+    item, source, first, target, selection, structure_indices, syntax
+):
     """Check atom labels during import and charge assignments on export."""
     native_inventory = first in {"molsysmt.MolSys", "molsysmt.Topology"}
-    drops_charges = target in _WITHOUT_PARTIAL_CHARGES or (
-        source == "openff.Molecule" and target == "string:smiles"
-    )
+    writes_smiles = source in {"openff.Molecule", "rdkit.Mol"} and target in {
+        "string:smiles",
+        "file:smi",
+    }
+    drops_charges = target in _WITHOUT_PARTIAL_CHARGES or writes_smiles
     if not (native_inventory or drops_charges):
         return (), ()
 
-    retained = _retained_atoms(item, selection, syntax)
+    retained = _retained_atoms(
+        item, selection, syntax, structure_indices=structure_indices
+    )
     scopes = ["source_metadata"]
     if source == "rdkit.Mol":
         fields = set()
-        if any(
+        if native_inventory and any(
             atom.GetAtomMapNum() and (retained is None or atom.GetIdx() in retained)
             for atom in item.GetAtoms()
         ):
@@ -1698,11 +1704,44 @@ def _audit_imported_atoms(item, source, first, target, selection, syntax):
             ):
                 fields.add("partial_charge")
             scopes.append("molecular_mechanics")
+        if writes_smiles:
+            if any(
+                atom.HasProp("_Name")
+                or atom.HasProp("_MolSysMTAtomName")
+                or atom.GetPDBResidueInfo() is not None
+                for atom in item.GetAtoms()
+                if retained is None or atom.GetIdx() in retained
+            ):
+                fields.add("atom_name")
+            if any(
+                bond.HasProp("fractional_bond_order")
+                and (
+                    retained is None
+                    or {bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()} <= retained
+                )
+                for bond in item.GetBonds()
+            ):
+                fields.add("fractional_bond_order")
     else:
         from molsysmt.form.openff_Molecule._atom_data import selected_assignments
 
         fields = selected_assignments(item, retained)
         scopes.append("molecular_mechanics")
+        if writes_smiles:
+            if any(
+                atom.name
+                for i, atom in enumerate(item.atoms)
+                if retained is None or i in retained
+            ):
+                fields.add("atom_name")
+            if any(
+                bond.fractional_bond_order is not None
+                and (
+                    retained is None or {bond.atom1_index, bond.atom2_index} <= retained
+                )
+                for bond in item.bonds
+            ):
+                fields.add("fractional_bond_order")
 
     issues = []
     if first == "molsysmt.MolSys" and target == "rdkit.Mol":
@@ -1745,6 +1784,21 @@ def _audit_imported_atoms(item, source, first, target, selection, syntax):
                 reason=f"The export to {target} omits the selected {source} partial charges.",
             )
         )
+    if writes_smiles:
+        for field in (
+            "atom_name",
+            "group",
+            "chain_id",
+            "residue_name",
+            "residue_number",
+            "insertion_code",
+        ):
+            if field in fields:
+                issues.append(
+                    _schema_limitation(field, target, scope="source_metadata")
+                )
+        if "fractional_bond_order" in fields:
+            issues.append(_schema_limitation("fractional_bond_order", target))
     return issues, tuple(scopes)
 
 
@@ -1768,7 +1822,8 @@ def _audit_imported_geometry(item, source, first, target, structure_indices, opt
         "molsysmt.Topology",
         "openmm.Topology",
     }
-    if not (static or reads_positions):
+    writes_smiles = target in {"string:smiles", "file:smi"}
+    if not (static or reads_positions or writes_smiles):
         return None
     if structure_indices is None or (
         not is_all(structure_indices) and not len(structure_indices)
@@ -1805,7 +1860,7 @@ def _audit_imported_geometry(item, source, first, target, structure_indices, opt
         has_positions = item.GetNumConformers()
     else:
         has_positions = item.n_conformers
-    if static and has_positions:
+    if (static or writes_smiles) and has_positions:
         reason = f"{target} has no coordinate field."
     if reason:
         issues.append(
@@ -1814,6 +1869,102 @@ def _audit_imported_geometry(item, source, first, target, structure_indices, opt
                 scope="structures",
                 kind="adapter_limitation",
                 reason=reason,
+            )
+        )
+    return issues
+
+
+def _audit_rdkit_to_openff(item, selection, structure_indices, syntax):
+    """Audit the selected isotope, hydrogen and conformer axes of the direct bridge."""
+    from molsysmt._private.variables import is_all
+    from molsysmt.form.rdkit_Mol._annotations import selected_isotopes
+
+    retained = _retained_atoms(
+        item, selection, syntax, structure_indices=structure_indices
+    )
+    if isotopes := selected_isotopes(item, "all" if retained is None else retained):
+        return [
+            ConversionIssue(
+                attribute="isotope",
+                kind="unsupported",
+                scope="chemical_state",
+                reason=f"OpenFF cannot represent explicit isotopes at {len(isotopes)} selected atom positions.",
+            )
+        ], True
+
+    atoms = [
+        atom
+        for atom in item.GetAtoms()
+        if retained is None or atom.GetIdx() in retained
+    ]
+    issues = []
+    n_hydrogens = sum(
+        atom.GetNumExplicitHs() + atom.GetNumImplicitHs() for atom in atoms
+    )
+    if n_hydrogens:
+        issues.append(
+            ConversionIssue(
+                attribute="n_atoms",
+                kind="target_inference",
+                scope="topology",
+                reason=f"The selected RDKit atoms encode {n_hydrogens} hydrogens as counts. OpenFF expands those counts into atoms.",
+            )
+        )
+    if any(atom.GetNumRadicalElectrons() for atom in atoms):
+        issues.append(_schema_limitation("n_unpaired_electrons", "openff.Molecule"))
+    ids = [conformer.GetId() for conformer in item.GetConformers()]
+    if not is_all(structure_indices):
+        ids = [] if structure_indices is None else [ids[i] for i in structure_indices]
+    if ids != list(range(len(ids))):
+        issues.append(
+            ConversionIssue(
+                attribute="structure_id",
+                kind="schema_limitation",
+                scope="structures",
+                reason="OpenFF retains the selected conformer order and has no independent conformer ID field.",
+            )
+        )
+    return issues, False
+
+
+def _audit_openff_molecule_subset(item, selection, structure_indices, syntax):
+    """Check metadata lost when a same-form graph subset passes through RDKit."""
+    from molsysmt._private.variables import is_all
+    from molsysmt.basic import select
+    from molsysmt.form.openff_Molecule._projection import has_full_atom_axis
+
+    if is_all(selection):
+        return None
+    atoms = select(
+        item,
+        selection=selection,
+        structure_indices=structure_indices,
+        syntax=syntax,
+        skip_digestion=True,
+    )
+    if has_full_atom_axis(atoms, item.n_atoms):
+        return None
+    issues = []
+    if any(
+        name != "atom_map" and type(value) not in (str, int, float, bool)
+        for name, value in item.properties.items()
+    ):
+        issues.append(
+            ConversionIssue(
+                attribute="molecule_properties",
+                scope="source_metadata",
+                reason="The OpenFF graph projection through RDKit serializes structured molecule properties as text.",
+                kind="adapter_limitation",
+            )
+        )
+    parent_fields = {"residue_name", "residue_number", "insertion_code", "chain_id"}
+    if any(set(item.atom(index).metadata) - parent_fields for index in atoms):
+        issues.append(
+            ConversionIssue(
+                attribute="atom_metadata",
+                scope="source_metadata",
+                reason="The OpenFF graph projection through RDKit omits additional atom metadata on the selected atoms.",
+                kind="adapter_limitation",
             )
         )
     return issues
@@ -1949,6 +2100,36 @@ def build_conversion_report(
     )
     analysis_issues = audit_analysis_projection(molecular_system, target_form)
     issues = [*naming_issues, *analysis_issues]
+    rdkit_openff = (
+        source_item is not None
+        and source_form == "rdkit.Mol"
+        and target_form == "openff.Molecule"
+        and conversion_targets(source_form, target_form) == (target_form,)
+    )
+    if rdkit_openff:
+        bridge_issues, rejected = _audit_rdkit_to_openff(
+            source_item, atom_selection, structure_indices, syntax
+        )
+        issues.extend(bridge_issues)
+        if rejected:
+            return ConversionReport(
+                from_form=source_form,
+                to_form=target_form,
+                outcome="rejected",
+                audited_scopes=("chemical_state",),
+                issues=tuple(issues),
+            )
+    stored_molecule_to_smiles = source_item is not None and (
+        (source_form == "rdkit.Mol" and target_form in {"string:smiles", "file:smi"})
+        or (source_form == "openff.Molecule" and target_form == "string:smiles")
+    )
+    openff_subset = None
+    if source_item is not None and source_form == target_form == "openff.Molecule":
+        openff_subset = _audit_openff_molecule_subset(
+            source_item, atom_selection, structure_indices, syntax
+        )
+        if openff_subset is not None:
+            issues.extend(openff_subset)
     hdf5_trajectory = (
         source_item is not None
         and source_form in {"file:h5", "mdtraj.HDF5TrajectoryFile"}
@@ -2209,7 +2390,7 @@ def build_conversion_report(
             from molsysmt.form.file_mol2._projection import audit_export
 
             issues.extend(audit_export(source_item, target_form, selection, syntax))
-        elif not registered_profile:
+        elif not registered_profile and not (rdkit_openff or stored_molecule_to_smiles):
             # A native single-topology export places its chemical fields on
             # the embedded topology, independently of the container getters.
             chemical_target = target_form
@@ -2349,6 +2530,10 @@ def build_conversion_report(
                 )
     same_form = source_form == target_form
     audited_scopes = get_conversion_audit_scopes(source_form, target_form)
+    if rdkit_openff:
+        audited_scopes = (*audited_scopes, "topology", "structures")
+    if openff_subset is not None:
+        audited_scopes = (*audited_scopes, "source_metadata")
     if (
         hdf5_trajectory
         or box_projection
@@ -2499,6 +2684,7 @@ def build_conversion_report(
                     route[0],
                     target_form,
                     atom_selection,
+                    structure_indices,
                     syntax,
                 )
                 issues.extend(atom_issues)
@@ -2555,7 +2741,12 @@ def build_conversion_report(
     # converter preserves its complete representation. At runtime, an actual
     # single-form identity instance supplies stronger evidence: the conversion
     # stays within the same representation and can be classified exhaustively.
-    if source_item is not None and same_form and not mdanalysis_subset:
+    if (
+        source_item is not None
+        and same_form
+        and not mdanalysis_subset
+        and openff_subset is None
+    ):
         audited_scopes = ("all",)
         is_exhaustive = True
         if source_form == "file:sdf" and (
@@ -2601,7 +2792,10 @@ def build_conversion_report(
         if issues
         else (
             "exact"
-            if same_form and not interpreted_identity and not mdanalysis_subset
+            if same_form
+            and not interpreted_identity
+            and not mdanalysis_subset
+            and openff_subset is None
             else "equivalent"
         )
     )

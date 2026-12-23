@@ -36,7 +36,8 @@ def to_openff_Molecule(
     Raises
     ------
     NotCompatibleConversionError
-        If an E/Z assignment cannot be verified or an explicit partial
+        If a selected atom has an explicit isotope, an E/Z assignment cannot
+        be verified or an explicit partial
         charge series is incomplete or would omit new hydrogen atoms.
 
 
@@ -49,9 +50,13 @@ def to_openff_Molecule(
 
     from molsysmt._private.smonitor import NotCompatibleConversionError
     from molsysmt._private.variables import is_all
-    from molsysmt._recorda import captures_outputs, record_conversion_result
+    from molsysmt._recorda import (
+        _recorded_indices,
+        captures_outputs,
+        record_conversion_result,
+    )
 
-    from ._annotations import explicit_fractional_order
+    from ._annotations import explicit_fractional_order, selected_isotopes
     from .extract import extract
     from .get_mechanical_attributes import _partial_charge_series
 
@@ -64,6 +69,14 @@ def to_openff_Molecule(
         copy_if_all=False,
         skip_digestion=True,
     )
+    if isotopes := selected_isotopes(selected):
+        raise NotCompatibleConversionError(
+            "rdkit.Mol",
+            "openff.Molecule",
+            {"isotope"},
+            caller=to_openff_Molecule,
+            message=f"OpenFF cannot preserve explicit isotopes at {len(isotopes)} selected atom positions.",
+        )
     # Select the native column before projection. Otherwise a subset with
     # only gaps could silently switch to an unrelated external model.
     if any(atom.HasProp("_MolSysMTPartialCharge") for atom in source.GetAtoms()):
@@ -112,6 +125,9 @@ def to_openff_Molecule(
             engine="openff.Molecule.from_rdkit",
             n_atoms=result.n_atoms,
             n_conformers=result.n_conformers,
+            source_conformer_ids=_recorded_indices(
+                [conformer.GetId() for conformer in selected.GetConformers()]
+            ),
             n_added_hydrogens=result.n_atoms - selected.GetNumAtoms(),
             n_mapped_atoms=len(result.properties.get("atom_map", {})),
             n_fractional_bond_orders=sum(

@@ -308,8 +308,12 @@ For OpenFF Molecule or MolSys to RDKit, `rdkit_molecule` counts atoms,
 conformers, assigned charges, mapped atoms and explicit fractional bond
 properties on the output. On the return leg, `openff_molecule` records
 the charge property, mapped atoms, explicit fractional orders, source
-stereo reassignments and hydrogen expansion count. The [round-trip checks](../tests/form/rdkit_Mol/test_openff_bridge.py)
-reopen the operation and compare the selected conformer count.
+stereo reassignments, selected RDKit conformer IDs and hydrogen expansion
+count. `openff_copy` distinguishes a borrowed Molecule from an independent
+whole-inventory copy. `smiles_projection` identifies the actual writer,
+emitted atom and map counts and source conformer count. The
+[round-trip checks](../tests/form/rdkit_Mol/test_openff_bridge.py) reopen
+the operation and compare these observations with the delivered graph.
 
 ### Reading PDB and MOL2 projections
 

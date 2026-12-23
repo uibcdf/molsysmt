@@ -57,6 +57,11 @@ The report checks the selected atoms against the route available for
 that source. A later adapter cannot recover a missing label from the
 atom index. See the {ref}`paired exports <Cookbook_OpenFF_routes>`.
 
+The report for RDKit to OpenFF rejects selected atoms with explicit isotopes.
+It also identifies implied hydrogen expansion and nonpositional conformer
+IDs that OpenFF cannot store. On direct SMILES exports, inspect the omitted
+conformers and assigned charges under the same atom selection.
+
 When exporting to MolSysBuilder, also check for partial charges. A
 charge of zero is an assignment. An atom with no assigned value has
 no charge to lose. To see which adapters ran, request

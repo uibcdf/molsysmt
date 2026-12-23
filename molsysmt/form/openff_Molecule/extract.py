@@ -1,10 +1,7 @@
-from depdigest import dep_digest
-
 from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="openff.Molecule")
-@dep_digest("rdkit")
 def extract(
     item,
     atom_indices="all",
@@ -34,9 +31,29 @@ def extract(
     openff.Molecule
         Resulting object in openff.Molecule form.
 
+    Notes
+    -----
+    Whole-inventory copies and conformer selections use the native OpenFF
+    molecule and preserve its atom metadata and properties. With all axes
+    unchanged, ``copy_if_all=False`` returns the source. Changing the atom
+    inventory uses the RDKit graph-subset adapter.
 
     .. versionadded:: 1.0.0
     """
+
+    from ._projection import has_full_atom_axis, select_conformers
+
+    if has_full_atom_axis(atom_indices, item.n_atoms):
+        from molsysmt._recorda import captures_outputs, record_conversion_result
+
+        result = select_conformers(item, structure_indices, copy_if_all=copy_if_all)
+        if captures_outputs():
+            record_conversion_result(
+                "openff_copy",
+                ownership="same_object" if result is item else "independent",
+                n_conformers=result.n_conformers,
+            )
+        return result
 
     from openff.toolkit import Molecule
 

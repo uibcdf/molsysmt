@@ -1269,7 +1269,19 @@ chemical contracts:
   conformers. Relative double-bond tags require verified E/Z labels on a
   private copy. Use explicit hydrogen atoms with per-atom charge arrays.
   OpenFF expands implicit hydrogens and a charge series cannot cover
-  additional atoms.
+  additional atoms. The report identifies implied hydrogen expansion and
+  omitted nonpositional RDKit conformer IDs. Explicit isotope labels on
+  selected atoms are refused because OpenFF cannot represent them.
+  Whole-inventory OpenFF Molecule copies and conformer selections retain
+  typed properties and per-atom metadata without converting the graph.
+  When the atom selection changes that inventory, the RDKit projection
+  reports structured molecule properties converted to text and omitted
+  atom metadata on retained atoms.
+- Direct RDKit SMILES text and `.smi` writers serialize the selected graph
+  from a private copy and keep its atom map numbers. The OpenFF SMILES
+  writer produces unmapped text and uses RDKit only for a changed atom
+  inventory. Reports identify conformers, assigned partial charges, atom
+  labels and independent fractional bond orders omitted by SMILES.
 - ParmEd Structure preserves coordinate frames, unit cells, B factors, source
   atom types, chemical bond fields, formal charge, and mechanical partial
   charge. Per-atom mechanics follow atom extraction.

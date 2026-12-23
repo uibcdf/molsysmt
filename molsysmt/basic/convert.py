@@ -1201,6 +1201,10 @@ def convert(
       selected source structures. They flag dropped forces, incomplete series
       and positional times assigned by the destination. Materializing an
       independent MDAnalysis inventory requires unique parent atom positions.
+    - Whole-inventory OpenFF Molecule copies and conformer selections retain
+      the provider's metadata. RDKit to OpenFF refuses selected explicit
+      isotopes that the destination cannot represent. SMILES exports serialize
+      the selected graph and report omitted conformers and assigned charges.
     - MDTraj HDF5 paths and readers can project selected positions directly
       to an MDTraj Trajectory, including files without an embedded topology.
       The report identifies stored velocities, temperature and energies that

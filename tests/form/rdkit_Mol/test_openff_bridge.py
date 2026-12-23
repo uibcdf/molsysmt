@@ -107,6 +107,110 @@ def test_charged_implicit_hydrogens_are_not_filled_with_zero():
     assert rd.GetNumAtoms() == 2
 
 
+def test_direct_openff_bridge_rejects_only_selected_isotopes():
+    isotope = Chem.AddHs(Chem.MolFromSmiles("[13CH4]"))
+    water = Chem.AddHs(Chem.MolFromSmiles("O"))
+    rd = Chem.CombineMols(isotope, water)
+    before = rd.ToBinary(Chem.PropertyPickleOptions.AllProps)
+    report = msm.get_conversion_report(rd, to_form="openff.Molecule")
+    assert report.outcome == "rejected"
+    assert [issue.attribute for issue in report.issues] == ["isotope"]
+    with pytest.raises(msm.NotCompatibleConversionError, match="explicit isotopes"):
+        msm.convert(rd, to_form="openff.Molecule")
+    selected = [7, 5, 6]
+    output, report = msm.convert(
+        rd,
+        to_form="openff.Molecule",
+        selection=selected,
+        return_report=True,
+        strict=True,
+    )
+    assert not report.issues and not report.is_exhaustive
+    assert [atom.atomic_number for atom in output.atoms] == [1, 8, 1]
+    assert rd.GetAtomWithIdx(0).GetIsotope() == 13
+    assert rd.ToBinary(Chem.PropertyPickleOptions.AllProps) == before
+
+
+def test_openff_bridge_reports_hydrogen_expansion_and_nonpositional_conformer_ids(
+    tmp_path, monkeypatch
+):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    rd = Chem.MolFromSmiles("CO")
+    conformer = Chem.Conformer(rd.GetNumAtoms())
+    conformer.SetId(52)
+    rd.AddConformer(conformer, assignId=False)
+    (output, report), view = msm.convert(
+        rd,
+        to_form="openff.Molecule",
+        structure_indices=[0, 0],
+        return_report=True,
+        return_recorda=True,
+    )
+    assert {issue.attribute for issue in report.issues} == {"n_atoms", "structure_id"}
+    assert output.n_atoms == 6 and output.n_conformers == 2
+    (leg,) = view.operations[0]["outputs"]["conversion_path"]
+    assert leg["openff_molecule"]["source_conformer_ids"] == [52, 52]
+    assert leg["openff_molecule"]["n_added_hydrogens"] == 4
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+
+
+@pytest.mark.parametrize("source_form", ["openff.Molecule", "rdkit.Mol"])
+def test_smiles_projection_selects_graph_and_reports_lost_observations(
+    source_form, tmp_path, monkeypatch
+):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    source = _source("[CH2:7]=[O:12]")
+    source.bonds[0].fractional_bond_order = 1.82
+    if source_form == "rdkit.Mol":
+        source = msm.convert(source, to_form=source_form)
+        before = source.ToBinary(Chem.PropertyPickleOptions.AllProps)
+
+    selection = [3, 2]
+    (text, report), view = msm.convert(
+        source,
+        to_form="string:smiles",
+        selection=selection,
+        return_report=True,
+        return_recorda=True,
+    )
+    assert text == "smiles:[H].[H]"
+    assert {issue.attribute for issue in report.issues} == {
+        "partial_charge",
+        "atom_name",
+        "coordinates",
+    }
+    assert "structures" in report.audited_scopes
+    (leg,) = view.operations[0]["outputs"]["conversion_path"]
+    assert leg["smiles_projection"]["n_atoms"] == 2
+    assert leg["smiles_projection"]["n_source_conformers"] == 3
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+
+    full, report = msm.convert(source, to_form="string:smiles", return_report=True)
+    assert "fractional_bond_order" in {issue.attribute for issue in report.issues}
+    assert (":7" in full and ":12" in full) == (source_form == "rdkit.Mol")
+    assert ("atom_map" in {issue.attribute for issue in report.issues}) == (
+        source_form == "openff.Molecule"
+    )
+    _, graph_report = msm.convert(
+        source,
+        to_form="string:smiles",
+        selection=selection,
+        structure_indices=[],
+        return_report=True,
+    )
+    assert "coordinates" not in {issue.attribute for issue in graph_report.issues}
+    if source_form == "rdkit.Mol":
+        filename = tmp_path / "subset.smi"
+        with pytest.raises(msm.NotCompatibleConversionError, match="partial_charge"):
+            msm.convert(source, to_form=filename, selection=selection, strict=True)
+        assert not filename.exists()
+        msm.convert(source, to_form=filename, selection=selection)
+        assert filename.read_text().split()[0] == "[H].[H]"
+        assert source.ToBinary(Chem.PropertyPickleOptions.AllProps) == before
+
+
 def test_legacy_positional_skip_preserves_full_molecule():
     from molsysmt.form.rdkit_Mol.to_openff_Molecule import to_openff_Molecule
 

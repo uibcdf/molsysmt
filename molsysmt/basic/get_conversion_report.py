@@ -77,6 +77,10 @@ def get_conversion_report(
     the same selection that you intend to convert.
     A report without detected losses is a preservation guarantee only within
     its audited scopes. Check is_exhaustive before drawing broader conclusions.
+    On the direct RDKit-to-OpenFF route, selected explicit isotopes cause
+    rejection. Reports identify source hydrogen counts that OpenFF expands
+    and conformer labels that the destination drops. SMILES reports cover
+    selected graph properties, partial charges and omitted conformers.
     A subset of a parameterized MolSys can lose ``particle_parameters`` or
     ``parameter_sets`` even when the destination is another MolSys. Inspect
     the same selection and complementary domains that you plan to convert.

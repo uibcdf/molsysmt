@@ -1899,6 +1899,17 @@ assert all(atom.GetAtomMapNum() == 0 for atom in rd.GetAtoms())
 The first step already omits the labels. If your analysis needs them,
 retain the original molecule and use its direct export.
 
+Use `structure_indices=[2, 0, 2]` when choosing those positions from an
+OpenFF Molecule with at least three conformers. Conversion back to
+`openff.Molecule` with the full inventory retains the original properties
+and atom metadata. The result contains independent conformer arrays.
+
+Use `selection` when you want SMILES for a fragment. The report identifies
+omitted conformers and charges. RDKit writes the selected atom map numbers;
+the OpenFF SMILES route emits unmapped text. Keep the RDKit molecule or the
+native system for isotope-labelled atoms, since OpenFF cannot represent
+their explicit isotope labels.
+
 ## Matching atoms to their groups
 
 Use an explicit atom selection to keep the correspondence between positions,

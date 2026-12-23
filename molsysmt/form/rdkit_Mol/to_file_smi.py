@@ -6,7 +6,9 @@ from molsysmt._private.smonitor import ArgumentError
 
 @arg_digest(form="rdkit.Mol")
 @dep_digest("rdkit")
-def to_file_smi(item, output_filename=None, skip_digestion=False):
+def to_file_smi(
+    item, output_filename=None, skip_digestion=False, *, atom_indices="all"
+):
     """
     Converting from rdkit.Mol to file:smi.
 
@@ -19,6 +21,8 @@ def to_file_smi(item, output_filename=None, skip_digestion=False):
         Output file path for serialization.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    atom_indices : int, list, tuple, or numpy.ndarray, default='all'
+        Unique positions of the atoms to serialize as a graph.
 
     Returns
     -------
@@ -38,10 +42,15 @@ def to_file_smi(item, output_filename=None, skip_digestion=False):
 
     from rdkit import Chem
 
-    writer = Chem.SmilesWriter(output_filename, includeHeader=False)
+    from .to_string_smiles import _graph_for_smiles, _record_smiles_projection
+
     mols = item if isinstance(item, list) else [item]
-    for mol in mols:
-        writer.write(mol)
-    writer.close()
+    graphs = [_graph_for_smiles(mol, atom_indices) for mol in mols]
+    with Chem.SmilesWriter(str(output_filename), includeHeader=False) as writer:
+        for mol, graph in zip(mols, graphs, strict=True):
+            writer.write(graph)
+            _record_smiles_projection(
+                graph, mol.GetNumConformers(), "rdkit.Chem.SmilesWriter"
+            )
 
     return output_filename

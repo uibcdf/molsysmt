@@ -3,6 +3,7 @@
 from math import isfinite
 
 from molsysmt._private.smonitor import StructuralInconsistencyError
+from molsysmt._private.variables import is_all
 
 
 def explicit_fractional_order(bond):
@@ -20,6 +21,16 @@ def explicit_fractional_order(bond):
             reason="The RDKit fractional_bond_order property must be finite"
         )
     return value
+
+
+def selected_isotopes(molecule, indices="all"):
+    """Return positions of selected atoms with an explicit isotope."""
+    retained = None if is_all(indices) else set(indices)
+    return [
+        atom.GetIdx()
+        for atom in molecule.GetAtoms()
+        if atom.GetIsotope() and (retained is None or atom.GetIdx() in retained)
+    ]
 
 
 def record_molecule(molecule, engine, charge_property):
