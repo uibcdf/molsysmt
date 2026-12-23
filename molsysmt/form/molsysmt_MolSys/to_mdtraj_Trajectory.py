@@ -79,4 +79,16 @@ def to_mdtraj_Trajectory(
         # Export the cell before the reporting getters round angles in radians.
         tmp_item.unitcell_vectors = puw.get_value(box, to_unit="nm")
 
+    from molsysmt._recorda import captures_outputs, record_conversion_result
+
+    if captures_outputs():
+        record_conversion_result(
+            "mdtraj_native_projection",
+            velocities_omitted=item.structures.velocities is not None
+            and tmp_item.n_frames > 0,
+            time_source="native_time"
+            if tmp_time is not None
+            else "output_structure_index",
+        )
+
     return tmp_item

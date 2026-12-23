@@ -17,6 +17,7 @@ _convert_to = {
 
 # Form metadata and export initialization retain their established import order.
 # isort: off
+from ._query import query_source_axis as _get_on_source_axis  # noqa: E402, F401
 from .is_form import is_form  # noqa: E402
 from .attributes import attributes  # noqa: E402
 from .get_topological_attributes import *  # noqa: E402, F403

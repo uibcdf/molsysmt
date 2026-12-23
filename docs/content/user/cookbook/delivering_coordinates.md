@@ -29,6 +29,12 @@ The first result pairs the coordinates with IDs 2 and 0. The final result
 contains ID 2 again. Keep the reader open until you finish and release
 each block when you have processed it.
 
+When converting the same selection, request `return_report=True` to see
+incomplete series and fields the destination cannot store. Native
+Structures can keep the original positions as structure IDs and retain an
+irregular time array. An independent MDAnalysis inventory requires unique
+parent atoms. Use `msm.get(..., coordinates=True)` to gather repeated atoms.
+
 ## Reading two structures from MDTraj HDF5
 
 A numeric query can combine atom labels with the position, time and

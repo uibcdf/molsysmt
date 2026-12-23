@@ -38,8 +38,8 @@ def extract(
     Raises
     ------
     NotCompatibleConversionError
-        If selected times are irregular or structure indices are supplied for
-        a group whose Universe has no trajectory.
+        If a materialized selection repeats parent atoms, is empty, has irregular
+        times or supplies structure indices for a group without a trajectory.
 
     Notes
     -----
@@ -47,9 +47,9 @@ def extract(
     guessed flags without bond perception. Atom labels and formal charges are
     retained independently. Represented coordinates, velocities, forces, cells
     and uniform time axes preserve their provider units. The original group,
-    parent Universe, arrays and current structure remain unchanged. Explicit
-    empty atom or structure selections remain unsupported by the in-memory
-    subset adapter. Use ``copy`` to retain unselected parent atoms as context.
+    parent Universe, arrays and current structure remain unchanged. Use
+    ``copy`` to retain unselected parent atoms as context and a coordinate
+    query to retain repeated atom positions.
 
 
     .. versionadded:: 1.0.0

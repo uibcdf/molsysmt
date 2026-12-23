@@ -7,6 +7,7 @@ from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
 
 form = "MDAnalysis.Universe"
+_OPTIONAL_FIELDS = ("velocities", "forces", "time", "box")
 
 
 def _source_frame(item):
@@ -22,7 +23,19 @@ def _timestep_has_time(timestep):
     return any(key in data for key in ("time", "dt", "time_offset"))
 
 
-def _read_fields(item, indices, frames, fields):
+def _usable_dimensions(timestep):
+    cell = timestep.dimensions
+    return None if cell is None or np.allclose(cell[:3], 0.0) else cell
+
+
+def _count_fields(timestep, coverage):
+    coverage["velocities"] += bool(timestep.has_velocities)
+    coverage["forces"] += bool(timestep.has_forces)
+    coverage["time"] += _timestep_has_time(timestep)
+    coverage["box"] += _usable_dimensions(timestep) is not None
+
+
+def _read_fields(item, indices, frames, fields, *, coverage=None):
     """Snapshot requested fields from each visit before the reader reuses its buffers."""
     from molsysmt.pbc import get_box_from_lengths_and_angles
 
@@ -37,6 +50,8 @@ def _read_fields(item, indices, frames, fields):
     try:
         for row, frame_index in enumerate(frames):
             ts = item.trajectory[frame_index]
+            if coverage is not None:
+                _count_fields(ts, coverage)
             if coordinates is not None:
                 coordinates[row] = ts.positions[atoms, :]
             if want_velocities:
@@ -54,13 +69,14 @@ def _read_fields(item, indices, frames, fields):
                 else:
                     times[row] = time
             if dimensions is not None:
-                cell = ts.dimensions
-                if cell is None or np.allclose(cell[:3], 0.0):
+                cell = _usable_dimensions(ts)
+                if cell is None:
                     dimensions = None
                 else:
                     dimensions[row] = cell
             if (
-                coordinates is None
+                coverage is None
+                and coordinates is None
                 and not want_velocities
                 and times is None
                 and dimensions is None
@@ -300,7 +316,11 @@ def get_structure_id_from_system(item, structure_indices="all", skip_digestion=F
 
 
 def _get_frame_indices(item, structure_indices):
-    if not hasattr(item, "trajectory") or item.trajectory is None:
+    if (
+        structure_indices is None
+        or not hasattr(item, "trajectory")
+        or item.trajectory is None
+    ):
         return []
     n_frames = len(item.trajectory)
     if is_all(structure_indices):
@@ -308,6 +328,19 @@ def _get_frame_indices(item, structure_indices):
     if isinstance(structure_indices, (int, np.integer)):
         return [int(structure_indices)]
     return [int(ii) for ii in structure_indices]
+
+
+def _selected_field_coverage(item, structure_indices):
+    """Inspect distinct selected structures without fetching their vector arrays."""
+    frames = _get_frame_indices(item, structure_indices)
+    coverage = dict.fromkeys(_OPTIONAL_FIELDS, 0)
+    if not frames:
+        return frames, 0, coverage
+    n_frames = len(item.trajectory)
+    frames = [index + n_frames if -n_frames <= index < 0 else index for index in frames]
+    distinct = list(dict.fromkeys(frames))
+    _read_fields(item, [], distinct, (), coverage=coverage)
+    return frames, len(distinct), coverage
 
 
 __all__ = [

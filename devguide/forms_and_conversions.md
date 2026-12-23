@@ -982,22 +982,32 @@ Tier 1 interoperability forms within an explicit, target-aware scope:
   frame. The [attribute iterator](SCALABILITY.md#mdanalysis-universe-attribute-iteration)
   reads only the requested chunk and restores the reader after each read.
 - `MDAnalysis.AtomGroup` is treated as a real subset. Converting or extracting
-  it must not silently reintroduce atoms from its parent Universe, and further
-  atom selections are relative to the AtomGroup.
+  it uses only its retained parent atoms. Atom-level queries address local
+  positions, including reordered and repeated references. Labels, group
+  membership and structural vectors use the same local order.
 - Native `atom_id`, `group_id`, and `chain_id` values retain source identity as
   strings; duplicate source IDs are not renumbered merely to make them unique.
 - MDAnalysis residues and segments map to MolSysMT groups and chains. Components,
   molecules, and entities are rebuilt from the information available after
   import; they are not claimed to be native MDAnalysis hierarchy levels.
 - Available covalent bonds and formal charges enter the native chemical-state
-  seam. Opaque MDAnalysis bond-type objects are reported as an adapter
-  limitation rather than guessed into a canonical chemical type.
+  seam. Reports identify opaque MDAnalysis bond labels only when both bond
+  endpoints are retained. AtomGroup reports resolve local positions to the
+  parent Universe before checking bonds.
 
 Self-conversion to a Universe or AtomGroup materializes the requested atom and
-frame subset in memory. MDAnalysis's `MemoryReader` represents a uniform time
-axis; a selected irregular time axis is therefore rejected with an actionable
-error instead of being silently regularized. Conversion to `molsysmt.MolSys`
-retains irregular time arrays.
+frame subset in memory. Independent inventories require unique parent atoms
+so that retained connectivity can be assigned unambiguously. Coordinate
+queries can gather repeated atoms. `MemoryReader` requires a uniform time
+axis. Use `molsysmt.MolSys` to retain irregular time arrays.
+
+Conversion preflight inspects optional metadata on distinct selected source
+structures without requesting their vector arrays. For native structures it
+reports forces and incomplete series with observed values. MDTraj also omits
+velocities. The resident targets report when numbering changes or when a
+missing time series becomes positional time. The reader returns to its
+active structure after both preflight and conversion. Recorda captures
+the source indices and the observed field counts in the executed projection.
 
 This contract does not promise preservation of arbitrary user-added MDAnalysis
 topology attributes, transformations, auxiliary readers, analysis caches, or

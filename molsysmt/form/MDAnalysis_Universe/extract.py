@@ -40,8 +40,8 @@ def extract(
     Raises
     ------
     NotCompatibleConversionError
-        If selected times are irregular or structure indices are supplied for
-        a Universe without a trajectory.
+        If a materialized selection repeats atoms, is empty, has irregular
+        times or supplies structure indices for a Universe without a trajectory.
 
     Notes
     -----
@@ -50,10 +50,9 @@ def extract(
     and uniform time axes retain the provider's units. The source arrays and
     current structure are unchanged. A new in-memory reader cannot represent an
     irregular selected time axis; convert to molsysmt.MolSys to retain it.
-    Explicit empty atom or structure selections remain unsupported by this
-    in-memory subset adapter. Copying a complete topology-only Universe does not
-    create structures. Arbitrary application attributes attached to a Universe
-    are outside the provider's copy contract.
+    Use a coordinate query to retain repeated atom positions. Copying a complete
+    topology-only Universe preserves just its topology. Arbitrary application
+    attributes are outside the provider's copy contract.
 
 
     .. versionadded:: 1.0.0

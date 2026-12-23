@@ -16,6 +16,48 @@ def test_atomgroup_to_universe_does_not_reintroduce_parent_atoms(rich_universe):
     assert len(output.trajectory) == 3
 
 
+def test_atomgroup_get_pairs_labels_and_vectors_in_local_order(rich_universe):
+    reader = rich_universe.trajectory
+    reader[1]
+    source = rich_universe.atoms[[3, 1, 3, 2]]
+    frames, local = [2, 0, 2], [3, 0, 3]
+    parent = [2, 3, 2]
+    fields = msm.get(
+        source,
+        element="atom",
+        selection=local,
+        structure_indices=frames,
+        atom_name=True,
+        atom_id=True,
+        atom_index=True,
+        group_name=True,
+        coordinates=True,
+        velocities=True,
+        output_type="dictionary",
+    )
+    assert fields["atom_name"] == ["A2", "A3", "A2"]
+    assert fields["atom_id"] == ["12", "13", "12"]
+    assert fields["atom_index"] == local
+    assert fields["group_name"] == ["L2"] * 3
+    np.testing.assert_allclose(
+        puw.get_value(fields["coordinates"], to_unit="angstrom"),
+        reader.coordinate_array[frames][:, parent],
+    )
+    np.testing.assert_allclose(
+        puw.get_value(fields["velocities"], to_unit="angstrom/ps"),
+        reader.velocity_array[frames][:, parent],
+    )
+    all_atoms, n_atoms = msm.get(
+        source, coordinates=True, n_atoms=True, structure_indices=[2]
+    )
+    assert n_atoms == 4
+    np.testing.assert_allclose(
+        puw.get_value(all_atoms, to_unit="angstrom"),
+        reader.coordinate_array[2:3, source.indices],
+    )
+    assert reader.frame == 1
+
+
 def test_atomgroup_molsys_subset_keeps_topology_and_coordinates_aligned(
     rich_universe,
 ):

@@ -117,4 +117,16 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     if not is_all(atom_indices):
         native = native.extract(atom_indices=atom_indices, skip_digestion=True)
 
+    from molsysmt._recorda import captures_outputs, record_conversion_result
+
+    if captures_outputs():
+        from ._chemical_state import count_opaque_bond_types
+
+        retained = None if is_all(atom_indices) else set(atom_indices)
+        count = count_opaque_bond_types(item, retained)
+        if count:
+            record_conversion_result(
+                "mdanalysis_chemistry", n_omitted_bond_source_types=count
+            )
+
     return native

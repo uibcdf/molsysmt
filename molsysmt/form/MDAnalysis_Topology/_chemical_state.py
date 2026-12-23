@@ -13,33 +13,17 @@ _ORDER_LABELS = {
 _RECOGNIZED_TYPE_LABELS = set(_ORDER_LABELS) | {"aromatic", "covalent", "dative"}
 
 
-def has_opaque_bond_types(topology):
-    """
-    Performing has opaque bond types on form MDAnalysis.Topology.
-
-
-    Parameters
-    ----------
-    topology : object
-        Argument topology.
-
-    Returns
-    -------
-    object
-        Resulting object in object form.
-
-
-    .. versionadded:: 1.0.0
-    """
-
+def count_opaque_bond_types(topology, atoms=None):
+    """Count retained bonds whose stored labels have no canonical mapping."""
     if not hasattr(topology, "bonds"):
-        return False
-    for value in getattr(topology.bonds, "types", ()):
-        if value is None or not isinstance(value, str):
-            continue
-        if value.strip().lower() not in _RECOGNIZED_TYPE_LABELS:
-            return True
-    return False
+        return 0
+    bonds = topology.bonds
+    return sum(
+        isinstance(value, str)
+        and value.strip().lower() not in _RECOGNIZED_TYPE_LABELS
+        and (atoms is None or all(atom in atoms for atom in pair))
+        for pair, value in zip(bonds.values, bonds.types, strict=True)
+    )
 
 
 def _apply_value(row, value):

@@ -551,6 +551,20 @@ def _get(
     # Preserve selected source rows before a full topology conversion.
     if _native is None and len(molecular_system) == 1:
         adapter = _dict_modules[form[0]]
+        source_query = getattr(adapter, "_get_on_source_axis", None)
+        if source_query is not None:
+            fields = source_query(
+                molecular_system[0],
+                element,
+                indices,
+                structure_indices,
+                chemical_state,
+                in_attributes,
+            )
+            if fields is not None:
+                return _format_query(
+                    [fields[key] for key in in_attributes], in_attributes, output_type
+                )
         project = getattr(adapter, "_get_projected_fields", None) or getattr(
             adapter, "_get_bond_fields", None
         )

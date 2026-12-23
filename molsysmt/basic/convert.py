@@ -1197,6 +1197,10 @@ def convert(
       captured forces or energies. XYZ also omits time, box and velocities.
       Imports of OpenMM inventories into native Topology or MolSys report
       insertion codes on the selected groups that the native inventory omits.
+    - Reports for MDAnalysis trajectories check optional fields on the
+      selected source structures. They flag dropped forces, incomplete series
+      and positional times assigned by the destination. Materializing an
+      independent MDAnalysis inventory requires unique parent atom positions.
     - MDTraj HDF5 paths and readers can project selected positions directly
       to an MDTraj Trajectory, including files without an embedded topology.
       The report identifies stored velocities, temperature and energies that

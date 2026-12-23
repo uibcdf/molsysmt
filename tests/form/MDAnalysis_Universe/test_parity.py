@@ -97,3 +97,21 @@ def test_pdb_universe_does_not_invent_time(universe):
     with warnings.catch_warnings():
         warnings.simplefilter("error", UserWarning)
         assert msm.get(universe, element="system", time=True) is None
+
+
+def test_mdtraj_positional_time_is_reported_when_source_time_is_absent(universe):
+    pytest.importorskip("mdtraj")
+    trajectory, report = msm.convert(
+        universe,
+        to_form="mdtraj.Trajectory",
+        selection=[0, 1],
+        structure_indices=[2, 0, 2],
+        return_report=True,
+    )
+    assert trajectory.time.tolist() == [0, 1, 2]
+    (issue,) = (issue for issue in report.issues if issue.attribute == "time")
+    assert "0 of 2 selected source structures" in issue.reason
+    _, native_report = msm.convert(
+        universe, to_form="molsysmt.MolSys", selection=[0, 1], return_report=True
+    )
+    assert "time" not in {issue.attribute for issue in native_report.issues}

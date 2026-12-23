@@ -729,6 +729,103 @@ def _audit_openmm_native_inventory(item, source_form, target, selection, syntax)
     return []
 
 
+def _audit_mdanalysis(
+    item, source_form, target, selection, structure_indices, syntax, *, subset
+):
+    """Check selected trajectory coverage and retained source bond labels."""
+    from molsysmt.form.MDAnalysis_Topology._chemical_state import (
+        count_opaque_bond_types,
+    )
+    from molsysmt.form.MDAnalysis_Universe.get_structural_attributes import (
+        _selected_field_coverage,
+    )
+
+    inventory = target in {
+        "molsysmt.MolSys",
+        "molsysmt.Topology",
+        "mdtraj.Trajectory",
+        "file:h5msm",
+    }
+    structural = subset or target in {
+        "molsysmt.MolSys",
+        "molsysmt.Structures",
+        "mdtraj.Trajectory",
+        "file:h5msm",
+    }
+    from_group = source_form == "MDAnalysis.AtomGroup"
+    universe = item.universe if from_group else item
+    atoms = _retained_atoms(item, selection, syntax)
+    if from_group:
+        atoms = (
+            set(item.indices)
+            if atoms is None
+            else {item.indices[index] for index in atoms}
+        )
+    issues = []
+    if inventory:
+        topology = item if source_form == "MDAnalysis.Topology" else universe._topology
+        if count := count_opaque_bond_types(topology, atoms):
+            issues.append(
+                ConversionIssue(
+                    attribute="bond_source_type",
+                    reason=f"MDAnalysis supplies {count} retained bonds with opaque labels that have no documented canonical chemical mapping.",
+                    kind="adapter_limitation",
+                )
+            )
+    if not structural or source_form == "MDAnalysis.Topology":
+        return issues
+
+    frames, n_distinct, coverage = _selected_field_coverage(universe, structure_indices)
+    if not n_distinct:
+        return issues
+    if atoms is not None and not atoms:
+        coverage["velocities"] = coverage["forces"] = 0
+    for field, count in coverage.items():
+        if (
+            field == "time"
+            and count < n_distinct
+            and (subset or target == "mdtraj.Trajectory")
+        ):
+            issues.append(
+                ConversionIssue(
+                    attribute="time",
+                    reason=(
+                        f"Time metadata are present for {count} of {n_distinct} selected source "
+                        f"structures. {target} assigns positional times when the series is unavailable."
+                    ),
+                    kind="target_projection",
+                    scope="structures",
+                )
+            )
+        elif count and (
+            (field == "forces" and not subset)
+            or (field == "velocities" and target == "mdtraj.Trajectory")
+        ):
+            issues.append(_schema_limitation(field, target, scope="structures"))
+        elif 0 < count < n_distinct:
+            issues.append(
+                ConversionIssue(
+                    attribute=field,
+                    reason=(
+                        f"{field} is present for {count} of {n_distinct} selected source "
+                        f"structures. {target} omits the incomplete series."
+                    ),
+                    kind="target_projection",
+                    scope="structures",
+                )
+            )
+    if (subset or target == "mdtraj.Trajectory") and frames != list(range(len(frames))):
+        issues.append(
+            ConversionIssue(
+                attribute="structure_id",
+                reason=f"{target} numbers the selected structures from zero and omits their original MDAnalysis positions.",
+                kind="target_projection",
+                scope="structures",
+            )
+        )
+    return issues
+
+
 def _audit_native_molsys_to_builder(item):
     """Return MolSys semantics that an editable builder cannot preserve."""
 
@@ -1788,6 +1885,7 @@ def build_conversion_report(
         conversion_targets,
         missing_psf_assignments,
     )
+    from molsysmt._private.variables import is_all
     from molsysmt.form import _dict_modules
 
     target_form = canonical_target_form(to_form)
@@ -1901,6 +1999,48 @@ def build_conversion_report(
                 source_item, source_form, target_form, atom_selection, syntax
             )
         )
+    mdanalysis_subset = (
+        source_form in {"MDAnalysis.Universe", "MDAnalysis.AtomGroup"}
+        and target_form in {"MDAnalysis.Universe", "MDAnalysis.AtomGroup"}
+        and (
+            not is_all(atom_selection)
+            or not is_all(structure_indices)
+            or (
+                source_form == "MDAnalysis.AtomGroup"
+                and (
+                    source_form != target_form
+                    or (converter_options or {}).get("copy_if_all", True)
+                )
+            )
+        )
+    )
+    mdanalysis_projection = source_item is not None and (
+        mdanalysis_subset
+        or (
+            source_form
+            in {"MDAnalysis.Universe", "MDAnalysis.AtomGroup", "MDAnalysis.Topology"}
+            and target_form
+            in {
+                "molsysmt.MolSys",
+                "molsysmt.Topology",
+                "molsysmt.Structures",
+                "mdtraj.Trajectory",
+                "file:h5msm",
+            }
+        )
+    )
+    if mdanalysis_projection:
+        issues.extend(
+            _audit_mdanalysis(
+                source_item,
+                source_form,
+                target_form,
+                atom_selection,
+                structure_indices,
+                syntax,
+                subset=mdanalysis_subset,
+            )
+        )
     mol2_export = source_form == "file:mol2" and target_form in {
         "mdtraj.Topology",
         "mdtraj.Trajectory",
@@ -1911,7 +2051,6 @@ def build_conversion_report(
     pdbqt_identity = False
 
     if source_item is not None and source_form == target_form == "file:sdf":
-        from molsysmt._private.variables import is_all
 
         if (
             is_all(selection)
@@ -1934,7 +2073,6 @@ def build_conversion_report(
 
     if source_item is not None:
         from molsysmt._private.conversion_pdbqt import PDBQT_FORMS, audit_pdbqt
-        from molsysmt._private.variables import is_all
 
         if source_form in PDBQT_FORMS or target_form in PDBQT_FORMS:
             issues.extend(
@@ -2137,7 +2275,6 @@ def build_conversion_report(
                 states.n_chemical_states == 1
                 or states.reference_chemical_state_index is not None
             ):
-                from molsysmt._private.variables import is_all
 
                 source_bonds = states._get_chemical_state_bonds()
                 if not is_all(selection):
@@ -2186,31 +2323,6 @@ def build_conversion_report(
                         )
                     )
 
-        if source_form in {
-            "MDAnalysis.Topology",
-            "MDAnalysis.Universe",
-        } and target_form in {"molsysmt.Topology", "molsysmt.MolSys"}:
-            from molsysmt.form.MDAnalysis_Topology._chemical_state import (
-                has_opaque_bond_types,
-            )
-
-            mda_topology = (
-                source_item._topology
-                if source_form == "MDAnalysis.Universe"
-                else source_item
-            )
-            if has_opaque_bond_types(mda_topology):
-                issues.append(
-                    ConversionIssue(
-                        attribute="bond_source_type",
-                        reason=(
-                            "MDAnalysis supplies an opaque scalar bond type that has no "
-                            "documented canonical chemical mapping."
-                        ),
-                        kind="adapter_limitation",
-                    )
-                )
-
         if source_form == "mmcif.PdbxContainers.DataContainer" and target_form in {
             "molsysmt.Topology",
             "molsysmt.MolSys",
@@ -2233,7 +2345,15 @@ def build_conversion_report(
     same_form = source_form == target_form
     audited_scopes = get_conversion_audit_scopes(source_form, target_form)
     if (
-        hdf5_trajectory or box_projection or openmm_snapshot or native_xyz
+        hdf5_trajectory
+        or box_projection
+        or openmm_snapshot
+        or native_xyz
+        or (
+            mdanalysis_projection
+            and source_form != "MDAnalysis.Topology"
+            and target_form != "molsysmt.Topology"
+        )
     ) and audited_scopes != ("all",):
         audited_scopes = (*audited_scopes, "structures")
     if openmm_inventory:
@@ -2242,7 +2362,6 @@ def build_conversion_report(
         "openff.Molecule",
         "openff.Topology",
     }:
-        from molsysmt._private.variables import is_all
         from molsysmt.basic import select
         from molsysmt.form.openff_Molecule._projection import (
             COMPLETE_ATOM_INVENTORY,
@@ -2431,7 +2550,7 @@ def build_conversion_report(
     # converter preserves its complete representation. At runtime, an actual
     # single-form identity instance supplies stronger evidence: the conversion
     # stays within the same representation and can be classified exhaustively.
-    if source_item is not None and same_form:
+    if source_item is not None and same_form and not mdanalysis_subset:
         audited_scopes = ("all",)
         is_exhaustive = True
         if source_form == "file:sdf" and (
@@ -2475,7 +2594,11 @@ def build_conversion_report(
     outcome = (
         "lossy"
         if issues
-        else ("exact" if same_form and not interpreted_identity else "equivalent")
+        else (
+            "exact"
+            if same_form and not interpreted_identity and not mdanalysis_subset
+            else "equivalent"
+        )
     )
     return ConversionReport(
         from_form=source_form,

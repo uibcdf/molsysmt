@@ -32,17 +32,19 @@ def get_coordinates_from_atom(
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_MolSys.get_structural_attributes import (
+    from molsysmt._private.variables import is_all
+    from molsysmt.form.MDAnalysis_Universe.get_structural_attributes import (
         get_coordinates_from_atom as aux_get,
     )
 
-    from .to_molsysmt_MolSys import to_molsysmt_MolSys
-
-    tmp_item = to_molsysmt_MolSys(
-        item, structure_indices=structure_indices, skip_digestion=True
-    )
+    if getattr(item.universe, "trajectory", None) is None or structure_indices is None:
+        return None
+    indices = item.indices if is_all(indices) else item.indices[indices]
     return aux_get(
-        tmp_item, indices=indices, structure_indices="all", skip_digestion=True
+        item.universe,
+        indices=indices,
+        structure_indices=structure_indices,
+        skip_digestion=True,
     )
 
 

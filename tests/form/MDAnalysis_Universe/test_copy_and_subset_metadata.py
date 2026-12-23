@@ -244,6 +244,106 @@ def test_structure_selection_preserves_stored_forces(
 
 
 @pytest.mark.parametrize("source_kind", ["universe", "atomgroup"])
+def test_native_projection_reports_forces_and_only_retained_opaque_bonds(
+    stored_universe, source_kind, tmp_path, monkeypatch
+):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    source, _ = _source(stored_universe, source_kind)
+    select_opaque = [2, 1, 2] if source_kind == "universe" else [3, 1, 3]
+    select_aromatic = [1, 0] if source_kind == "universe" else [1, 4]
+    frames = [2, 0, 2]
+    before = _stamp(stored_universe)
+    (output, report), view = msm.convert(
+        source,
+        to_form="molsysmt.MolSys",
+        selection=select_opaque,
+        structure_indices=frames,
+        return_report=True,
+        return_recorda=True,
+    )
+    assert {issue.attribute for issue in report.issues} == {
+        "forces",
+        "bond_source_type",
+    }
+    assert output.topology.atoms.atom_id.tolist() == ["11", "12"]
+    np.testing.assert_array_equal(output.structures.structure_id, frames)
+    assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    (leg,) = view.operations[0]["outputs"]["conversion_path"]
+    assert leg["mdanalysis_chemistry"]["n_omitted_bond_source_types"] == 1
+    facts = leg["mdanalysis_structures"]
+    assert facts["observed_structure_counts"]["forces"] == 3
+    assert facts["source_atom_indices"] == [1, 2]
+    assert facts["source_structure_indices"] == frames
+    assert facts["restored_frame"] == 1
+    _, report = msm.convert(
+        source, selection=select_aromatic, structure_indices=frames, return_report=True
+    )
+    assert {issue.attribute for issue in report.issues} == {"forces"}
+    assert _stamp(stored_universe) == before
+
+
+def test_atomgroup_to_mdtraj_matches_explicit_native_route(
+    stored_universe, tmp_path, monkeypatch
+):
+    pytest.importorskip("mdtraj")
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    source, _ = _source(stored_universe, "atomgroup")
+    selection = [3, 1, 3]
+    frames = [2, 0, 2]
+    before = _stamp(stored_universe)
+    (direct, report), view = msm.convert(
+        source,
+        to_form="mdtraj.Trajectory",
+        selection=selection,
+        structure_indices=frames,
+        return_report=True,
+        return_recorda=True,
+    )
+    native = msm.convert(
+        source, to_form="molsysmt.MolSys", selection=selection, structure_indices=frames
+    )
+    staged = msm.convert(native, to_form="mdtraj.Trajectory")
+    np.testing.assert_array_equal(direct.xyz, staged.xyz)
+    np.testing.assert_allclose(
+        direct.xyz, stored_universe.trajectory.coordinate_array[frames][:, [1, 2]] / 10
+    )
+    np.testing.assert_array_equal(direct.unitcell_vectors, staged.unitcell_vectors)
+    np.testing.assert_array_equal(direct.time, [9, 5, 9])
+    assert [str(atom.serial) for atom in direct.topology.atoms] == ["11", "12"]
+    assert {"velocities", "forces", "structure_id", "bond_source_type"} <= {
+        issue.attribute for issue in report.issues
+    }
+    final_leg = view.operations[0]["outputs"]["conversion_path"][-1]
+    assert final_leg["mdtraj_native_projection"] == {
+        "velocities_omitted": True,
+        "time_source": "native_time",
+    }
+    assert _stamp(stored_universe) == before
+
+
+@pytest.mark.parametrize("source_kind", ["universe", "atomgroup"])
+def test_materialized_inventory_refuses_duplicate_atoms_without_reading_trajectory(
+    stored_universe, source_kind, monkeypatch
+):
+    source, _ = _source(stored_universe, source_kind)
+
+    def unexpected_visit(index):
+        pytest.fail(
+            f"Duplicate atoms must be rejected before reading structure {index}."
+        )
+
+    monkeypatch.setattr(stored_universe.trajectory, "_read_frame", unexpected_visit)
+    repeated = [2, 1, 2]
+    with pytest.raises(msm.NotCompatibleConversionError, match="unique atoms"):
+        msm.convert(source, to_form="MDAnalysis.Universe", selection=repeated)
+    with pytest.raises(msm.NotCompatibleConversionError, match="unique atoms"):
+        msm.extract(source, selection=repeated)
+    assert stored_universe.trajectory.frame == 1
+
+
+@pytest.mark.parametrize("source_kind", ["universe", "atomgroup"])
 @pytest.mark.parametrize("operation", ["extract", "same_form"])
 def test_unrestricted_no_copy_returns_the_original(
     stored_universe, source_kind, operation

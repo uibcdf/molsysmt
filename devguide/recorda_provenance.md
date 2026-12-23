@@ -242,10 +242,13 @@ edge count before selection. For an MDTraj HDF5 projection to a resident
 Trajectory, `hdf5_trajectory` identifies the provider, retained atom
 positions, source intervals, omitted fields and origin of time.
 
-For a Universe, `mdanalysis_structures` records the series read together,
-unavailable series and the restored frame. These facts describe the read.
-Check the final destination separately. For example, MDTraj Trajectory
-cannot hold the velocities read into the intermediate MolSys.
+For a Universe, `mdanalysis_structures` records parent atom positions, source
+structure positions, optional-field counts per visit, unavailable series and
+the restored frame. `mdanalysis_subset` records the same axes for an
+independent provider inventory and the source of its time series.
+`mdanalysis_chemistry` counts omitted opaque labels on retained bonds.
+On the final leg to MDTraj, `mdtraj_native_projection` identifies omitted
+velocities and the source of the output time axis.
 The [journal tests](../tests/basic/test_recorda_call_provenance.py) reopen
 the records and compare them with the delivered data.
 

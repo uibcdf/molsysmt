@@ -206,6 +206,68 @@ def test_incomplete_cell_does_not_discard_other_fields(rich_universe):
     )
 
 
+@pytest.mark.parametrize(
+    "target", ["molsysmt.Structures", "molsysmt.MolSys", "mdtraj.Trajectory"]
+)
+def test_mixed_cells_are_reported_for_the_selected_source_structures(
+    rich_universe, target
+):
+    if target == "mdtraj.Trajectory":
+        pytest.importorskip("mdtraj")
+    reader = rich_universe.trajectory
+    reader.dimensions_array[0] = 0
+    reader[1]
+    frames = [2, 0, 2]
+    output, report = msm.convert(
+        rich_universe, to_form=target, structure_indices=frames, return_report=True
+    )
+    (box_issue,) = (issue for issue in report.issues if issue.attribute == "box")
+    assert "1 of 2 selected source structures" in box_issue.reason
+    assert "structures" in report.audited_scopes and report.outcome == "lossy"
+    if target == "mdtraj.Trajectory":
+        assert output.unitcell_vectors is None
+        assert {"structure_id", "velocities"} <= {
+            issue.attribute for issue in report.issues
+        }
+        np.testing.assert_array_equal(output.time, [9, 5, 9])
+    else:
+        series = output.structures if target == "molsysmt.MolSys" else output
+        assert series.box is None
+        np.testing.assert_array_equal(series.structure_id, frames)
+    with pytest.raises(msm.NotCompatibleConversionError, match="box"):
+        msm.convert(
+            rich_universe, to_form=target, structure_indices=frames, strict=True
+        )
+    for index in (0, 2):
+        _, homogeneous_report = msm.convert(
+            rich_universe, to_form=target, structure_indices=[index], return_report=True
+        )
+        assert "box" not in {issue.attribute for issue in homogeneous_report.issues}
+    assert reader.frame == 1
+
+
+def test_materialized_subset_reports_partial_box_and_renumbered_structures(
+    rich_universe,
+):
+    reader = rich_universe.trajectory
+    reader.dimensions_array[0] = 0
+    reader[1]
+    output, report = msm.convert(
+        rich_universe,
+        to_form="MDAnalysis.Universe",
+        structure_indices=[2, 0],
+        return_report=True,
+    )
+    assert not report.is_exhaustive and report.outcome == "lossy"
+    assert {"box", "structure_id"} <= {issue.attribute for issue in report.issues}
+    assert output.trajectory[0].dimensions is None
+    np.testing.assert_array_equal(
+        output.trajectory.timeseries(order="fac"), reader.coordinate_array[[2, 0]]
+    )
+    np.testing.assert_array_equal([step.time for step in output.trajectory], [9, 5])
+    assert reader.frame == 1
+
+
 def test_dcd_selection_reads_only_requested_visits_and_restore(monkeypatch):
     """Exercise a file-backed reader with no velocities and repeated atom requests."""
     from pathlib import Path

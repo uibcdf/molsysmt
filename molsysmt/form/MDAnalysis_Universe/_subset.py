@@ -5,6 +5,7 @@ from copy import deepcopy
 import numpy as np
 from depdigest import dep_digest
 
+from molsysmt._private.smonitor import NotCompatibleConversionError
 from molsysmt._private.variables import is_all
 
 
@@ -13,7 +14,8 @@ def _indices(values, size):
 
     if is_all(values):
         return np.arange(size, dtype=np.int64)
-    return np.atleast_1d(np.asarray(values, dtype=np.int64))
+    indices = np.atleast_1d(np.asarray(values, dtype=np.int64))
+    return np.where((indices >= -size) & (indices < 0), indices + size, indices)
 
 
 @dep_digest("MDAnalysis")
@@ -63,18 +65,41 @@ def subset_universe(universe, atom_indices="all", structure_indices="all"):
     if all_atoms and is_all(structure_indices):
         return copy_universe(universe)
 
+    caller = "molsysmt.form.MDAnalysis_Universe.extract"
     atom_indices = _indices(atom_indices, universe.atoms.n_atoms)
+    if not all_atoms and len(set(atom_indices)) != len(atom_indices):
+        raise NotCompatibleConversionError(
+            "MDAnalysis.Universe",
+            "MDAnalysis.Universe",
+            {"atom_indices"},
+            caller=caller,
+            message="An independent MDAnalysis inventory requires unique atoms to retain connectivity. Select coordinates separately to retain repeated rows.",
+        )
+    if not all_atoms and len(atom_indices) == 0:
+        raise NotCompatibleConversionError(
+            "MDAnalysis.Universe",
+            "MDAnalysis.Universe",
+            {"atom_indices"},
+            caller=caller,
+            message="An independent MDAnalysis inventory requires at least one atom.",
+        )
     has_trajectory = hasattr(universe, "trajectory") and universe.trajectory is not None
     if has_trajectory:
         structure_indices = _indices(structure_indices, len(universe.trajectory))
+        if len(structure_indices) == 0:
+            raise NotCompatibleConversionError(
+                "MDAnalysis.Universe",
+                "MDAnalysis.Universe",
+                {"structure_indices"},
+                caller=caller,
+                message="An in-memory MDAnalysis trajectory requires at least one structure.",
+            )
     elif not is_all(structure_indices):
-        from molsysmt._private.smonitor import NotCompatibleConversionError
-
         raise NotCompatibleConversionError(
             "MDAnalysis.Universe",
             "MDAnalysis.Universe",
             {"structure_indices"},
-            caller="molsysmt.form.MDAnalysis_Universe.extract",
+            caller=caller,
             message="A Universe without a trajectory cannot apply structure indices.",
         )
 
@@ -96,11 +121,25 @@ def subset_universe(universe, atom_indices="all", structure_indices="all"):
     forces_are_available = True
     dimensions_are_available = True
     time_is_available = True
-    from .get_structural_attributes import _timestep_has_time
+    from molsysmt._recorda import (
+        _recorded_indices,
+        captures_outputs,
+        record_conversion_result,
+    )
 
+    from .get_structural_attributes import (
+        _OPTIONAL_FIELDS,
+        _count_fields,
+        _timestep_has_time,
+        _usable_dimensions,
+    )
+
+    coverage = dict.fromkeys(_OPTIONAL_FIELDS, 0) if captures_outputs() else None
     try:
         for frame_index in structure_indices:
             timestep = universe.trajectory[int(frame_index)]
+            if coverage is not None:
+                _count_fields(timestep, coverage)
             coordinates.append(
                 np.asarray(universe.atoms.positions[atom_indices], dtype=np.float32)
             )
@@ -122,7 +161,7 @@ def subset_universe(universe, atom_indices="all", structure_indices="all"):
                 )
             else:
                 forces_are_available = False
-            frame_dimensions = getattr(timestep, "dimensions", None)
+            frame_dimensions = _usable_dimensions(timestep)
             if frame_dimensions is None:
                 dimensions_are_available = False
             else:
@@ -136,13 +175,11 @@ def subset_universe(universe, atom_indices="all", structure_indices="all"):
     if time_is_available and len(times) > 1:
         time_steps = np.diff(times)
         if not np.allclose(time_steps, time_steps[0], rtol=1.0e-10, atol=1.0e-12):
-            from molsysmt._private.smonitor import NotCompatibleConversionError
-
             raise NotCompatibleConversionError(
                 "MDAnalysis.Universe",
                 "MDAnalysis.Universe",
                 {"irregular_time"},
-                caller="molsysmt.form.MDAnalysis_Universe.extract",
+                caller=caller,
                 message=(
                     "MDAnalysis MemoryReader cannot preserve a non-uniform selected "
                     "time axis. Convert to molsysmt.MolSys to retain irregular time."
@@ -176,4 +213,15 @@ def subset_universe(universe, atom_indices="all", structure_indices="all"):
         dt=time_step,
         time_offset=time_offset,
     )
+    if coverage is not None:
+        record_conversion_result(
+            "mdanalysis_subset",
+            source_atom_indices=_recorded_indices(atom_indices),
+            source_structure_indices=_recorded_indices(structure_indices),
+            observed_structure_counts=coverage,
+            time_source="selected_structures"
+            if time_is_available
+            else "memory_reader_default",
+            restored_frame=int(universe.trajectory.frame),
+        )
     return output
