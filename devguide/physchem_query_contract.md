@@ -69,6 +69,8 @@ ALA's 62.9 table value is 62.9 angstrom squared, or 0.629 nm squared under the
 factory policy. This is the adopted compatibility convention, not primary-paper
 verification. Preserve that explicit qualification until the original formula,
 table unit and normalization are checked under uibcdf/molsysmt#473. Related
-ECI electric-charge units and aggregation require their own primary-reference
-review in uibcdf/molsysmt#475. Existing wrappers and source parity are not
-scientific validation of those interpretations.
+ECI uses a historical charge-quantity wrapper. Published descriptions explain
+the score as the sum of magnitudes of side-chain atomic charges, so the
+legacy arithmetic sums are aggregate polarity scores. The original table,
+unit and normalization remain under
+[Forgejo #62](https://git.uibcdf.org/MolI/molsysmt/issues/62).

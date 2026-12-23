@@ -1,0 +1,43 @@
+{
+  "eci": {
+    "exact_matches": 18,
+    "matches_within_reported_decimal_precision": 18,
+    "differences_beyond_printed_precision": {
+      "ASN": {
+        "molsysmt": 1.36,
+        "secondary": 1.31
+      },
+      "GLN": {
+        "molsysmt": 1.31,
+        "secondary": 1.36
+      }
+    }
+  },
+  "isa": {
+    "exact_matches": 8,
+    "matches_within_reported_decimal_precision": 17,
+    "differences_beyond_printed_precision": {
+      "GLY": {
+        "molsysmt": 19.93,
+        "secondary": 19.13
+      },
+      "ASN": {
+        "molsysmt": 19.53,
+        "secondary": 17.87
+      },
+      "GLN": {
+        "molsysmt": 17.87,
+        "secondary": 19.53
+      }
+    }
+  },
+  "issues": ["MolI/molsysmt#62", "MolI/molsysmt#61"],
+  "lookup_reference": "f80fedd88da30c52fad8a4abf0470be85d6df0f1",
+  "source": "https://nopr.niscpr.res.in/handle/123456789/29459",
+  "supplement": "https://nopr.niscpr.res.in/bitstream/123456789/29459/1/IJCA%2053A%2810%29%201324-1331_Suppl%20Data.pdf",
+  "supplement_sha256": "2e4a90dc427fcdc19c4adc33f3c2522b6cab7e202a4d5d8fd90d59d8f002d751",
+  "source_location": "Table S1, PDF page 2",
+  "extraction": "pypdf 7.4.2 layout extraction. Each row was joined to the public results by its amino-acid label.",
+  "residues": 20,
+  "precision_rule": "Absolute difference at most half the unit of the last printed decimal. This only adjusts for formatting."
+}

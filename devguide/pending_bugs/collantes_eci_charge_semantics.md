@@ -165,3 +165,32 @@ and any normalization still require inspection before changing public
 results. [Li et al., Table 1, p. 489](https://www.sciengine.com/doi/pdf/fcca90b2e4f847b7a7f1cd638a0ad4ea#page=3) ·
 [Original article](https://doi.org/10.1021/jm00014a022) ·
 [Forgejo issue #62](https://git.uibcdf.org/MolI/molsysmt/issues/62)
+
+## Descriptor interpretation and a third published table — 2026-12-22
+
+Later publications describe ECI as a sum of the absolute values of side-chain
+atomic charges. Li et al. distinguish this polarity proxy from their signed
+net charge index. Sahoo et al. give the absolute-value formula and name
+CNDO/2 for the atomic charge contributions. Adding the magnitudes discards
+the signs required for net charge. For example, contributions of +0.3 and
+−0.3 cancel in a signed sum and contribute 0.6 to an absolute sum. Across
+groups, the public legacy calculation sums tabulated descriptor scores
+and preserves its existing quantity wrapper. [Li et al., p. 489](https://www.sciengine.com/doi/pdf/fcca90b2e4f847b7a7f1cd638a0ad4ea#page=3) ·
+[Sahoo et al., Equation 4](https://nopr.niscpr.res.in/bitstream/123456789/29459/2/IJCA%2053A%2810%29%201324-1331.pdf#page=4)
+
+Table S1 in the Sahoo supplement matches 18 of the 20 ECI values returned
+by the public group lookup. It reports ASN 1.31 and GLN 1.36
+and agrees with Li et al. on LEU 0.10. The ASN/GLN discrepancy is therefore
+visible in three later publications. Their sources may share a transcription
+lineage. The supplement also differs for ASN, GLN and GLY on ISA beyond
+the precision printed in the table. [Sahoo et al., supplementary Table S1](https://nopr.niscpr.res.in/handle/123456789/29459) ·
+[Comparison receipt](../../devtools/data/collantes_secondary_table_62_20261222.json)
+
+The ACS record still requires access to the full original article and OpenAlex
+lists it as closed. The 1995 table and the exact unit or normalization
+of its atomic contributions remain unverified. Treat the elementary-charge
+wrapper as a compatibility convention. A sum of atomic-charge magnitudes
+would inherit the unit of the inputs, while a score normalized by the
+elementary charge would be dimensionless. The later tables alone leave
+the convention unresolved. [ACS article record](https://doi.org/10.1021/jm00014a022) ·
+[OpenAlex record](https://openalex.org/W1980497258)

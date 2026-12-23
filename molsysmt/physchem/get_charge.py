@@ -26,9 +26,9 @@ def get_charge(
     * ``'physical_pH7'`` — fixed amino-acid group reference charges at neutral
       pH, summed across the groups within the requested element. These are
       reference values, not a new formal-charge or protonation assignment.
-    * ``'collantes'`` — retained electronic charge index (ECI) QSAR scores.
-      Their legacy electric-charge wrapper and higher-level sums remain for
-      compatibility; physical dimension and justified additivity are unverified.
+    * ``'collantes'`` — retained electronic charge index (ECI) scores for
+      side-chain polarity in QSAR. The legacy electric-charge wrapper and
+      higher-level arithmetic sums reproduce the historical interface.
     * ``'OpenMM'`` — reads partial charges from an ``openmm.System`` or
       ``openmm.Simulation`` object's ``NonbondedForce``.  If a different form
       is provided, the system is first converted to ``openmm.System`` using
@@ -58,8 +58,9 @@ def get_charge(
     -------
     quantity
         Selected values as a PyUnitWizard quantity, standardized to the active
-        policy. Physical_pH7/OpenMM use electric-charge units; Collantes retains
-        its legacy elementary-charge wrapper without physical certification.
+        policy. Physical_pH7 and OpenMM deliver charge values. For Collantes,
+        read the magnitude in elementary charge to recover the historical
+        score from the compatibility wrapper.
         Shape is ``(n_elements,)`` for atom/group/component/
         molecule/chain/entity elements, or a scalar for ``element='system'``.
 
@@ -79,14 +80,14 @@ def get_charge(
     supported element. Tabulated amino-acid group charges are fixed reference
     scores, distinct from stored formal charges or a calculated partial-charge
     assignment. This function does not validate chemistry or change a state.
-    The original Collantes work names its descriptor electronic charge index
-    (ECI). Its physical dimension and additive electric-charge interpretation
-    require primary-reference verification in uibcdf/molsysmt#475. The legacy
-    quantity wrapper and sums are retained; they do not certify ECI as a net
-    charge or force-field parameter. This qualification does not affect the
-    physical_pH7 or OpenMM definitions. Scientific evidence for those bounded
-    reference/parameter-preservation cases does not validate Collantes ECI;
-    the combined API is classified as partial in the scientific evidence matrix.
+    The original Collantes abstract identifies ECI as a side-chain descriptor.
+    Later studies describe it as a sum of absolute atomic charge contributions,
+    which discards the signs used to compute a net charge. Treat higher-level
+    sums as aggregate descriptor scores. The original table and its unit or
+    normalization still require verification in MolI/molsysmt#62. Independent
+    evidence for the physical_pH7 and OpenMM definitions covers those
+    charge definitions. The scientific evidence matrix classifies the
+    combined API as partial.
 
     Published application tables assign the ASN and GLN ECI values in the
     reverse order to this lookup. Their LEU entries also differ. See

@@ -154,10 +154,11 @@ the resulting PDBQT does not recover the full chemical state or assignment repor
 - {ref}`cookbook-native-pdbqt`
 :::
 
-Do not replace the named assignment with
-`get_charge(..., definition='collantes')`: that legacy route returns electronic
-charge index (ECI) scores. Its elementary-charge wrapper and aggregation require
-[primary-definition review #475](https://github.com/uibcdf/molsysmt/issues/475).
-The wrapper alone does not establish physical net charges or force-field parameters.
-Published ECI assignments for ASN, GLN and LEU also vary between tables.
+Use the named per-atom assignment for a force-field workflow.
+`get_charge(..., definition='collantes')` returns electronic charge index
+(ECI) scores for side-chain polarity, using an elementary-charge wrapper for
+compatibility. An aggregate of these magnitudes is a descriptor score. Use
+signed atomic charges for a net molecular charge. The original definition and
+conflicting entries for ASN, GLN and LEU remain under
+[review #62](https://git.uibcdf.org/MolI/molsysmt/issues/62).
 See the {ref}`group-level comparison <collantes-reference-tables>`.

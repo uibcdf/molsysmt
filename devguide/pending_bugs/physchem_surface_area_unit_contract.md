@@ -268,3 +268,15 @@ the already implemented provisional angstrom-squared PyUnitWizard quantity and
 standardization, without claiming primary-paper verification. The existing
 quantity guard is re-executed in the 102-case receiving cohort. Runtime ISA
 values/units and the pending primary-reference status are unchanged.
+
+## Additional secondary table comparison — 2026-12-22
+
+Sahoo et al.'s supplementary Table S1 agrees with 17 public ISA entries
+within half the unit of each value's last printed decimal. It lists ASN
+17.87 and GLN 19.53, reversing MolSysMT's assignments and agreeing with the
+Marrero-Ponce table for those groups. It also gives 19.13 for GLY, where
+MolSysMT returns a table value of 19.93. The comparison is by residue
+label on the historical table scale. The supplement supplies no explicit
+ISA unit or normalization in the column heading. Keep the provisional
+convention and the table under primary-reference review. [Supplementary Table S1](https://nopr.niscpr.res.in/handle/123456789/29459) ·
+[Comparison receipt](../../devtools/data/collantes_secondary_table_62_20261222.json)

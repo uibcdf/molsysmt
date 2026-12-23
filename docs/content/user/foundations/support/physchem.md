@@ -102,12 +102,14 @@ original reference and the distinct coordinate-based SASA route.
 
 (collantes-reference-tables)=
 For ASN and GLN, MolSysMT returns ECI values of 1.36 and 1.31, and
-ISA values of 19.53 and 17.87 on the historical table scale. A published
-application lists the values in the opposite order for both descriptors.
-Published LEU ECI entries include both 0.01 and 0.10.
+ISA values of 19.53 and 17.87 on the historical table scale. The two
+application tables and Sahoo et al.'s Table S1 list the opposite ASN and GLN
+assignments for ECI. The Marrero-Ponce and Sahoo tables also give the opposite
+assignment for ISA. Published LEU ECI entries include 0.01 and 0.10.
 For calculations using these groups, identify the table and its
 residue assignments. [Application table, p. 35](https://nru.uncst.go.ug/server/api/core/bitstreams/259a5ab2-84d5-4741-9759-949926a3e99c/content#page=35) ·
-[Li et al., Table 1](https://www.sciengine.com/doi/pdf/fcca90b2e4f847b7a7f1cd638a0ad4ea#page=3)
+[Li et al., Table 1](https://www.sciengine.com/doi/pdf/fcca90b2e4f847b7a7f1cd638a0ad4ea#page=3) ·
+[Sahoo et al., supplementary Table S1](https://nopr.niscpr.res.in/handle/123456789/29459)
 
 Coordinate-based SASA uses Shrake–Rupley sphere sampling, followed by output
 selection or aggregation. All atoms in the input remain occluders. Its quantity

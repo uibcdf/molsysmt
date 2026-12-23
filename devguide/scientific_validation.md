@@ -290,9 +290,11 @@ The pre-1.0 experimental convention for both Collantes tables is bounded:
   and PyUnitWizard standardization. It is a group-reference lookup, not geometric
   SASA or an interface measurement; no higher-level aggregation is offered.
 - ECI retains its historical numeric values, electric-charge wrapper and arithmetic
-  sums for compatibility. Neither that wrapper nor a sum certifies physical charge,
-  force-field parameters or justified additive meaning. Public introductions,
-  return documentation and tutorials must carry this distinction as well as Notes.
+  sums for compatibility. Published descriptions define a sum of atomic-charge
+  magnitudes as a side-chain polarity descriptor. The historical sum across
+  groups aggregates those scores. A net charge requires signed atomic values
+  and a suitable charge assignment. Public introductions, return documentation
+  and tutorials carry this distinction.
 - #473 and #475 remain open for original-table/formula/unit verification. Third-party
   parity and passing compatibility controls do not close either scientific question.
   A later dimensional or aggregation correction requires an explicit compatibility
