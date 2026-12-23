@@ -516,7 +516,7 @@ owns final review.
 | Work | Evidence required to close | 22 December checkpoint |
 | --- | --- | --- |
 | Consumer mutation migration ([#632](https://git.uibcdf.org/MolI/molsysmt/issues/632)) | The published BindingMT, MolSysViewer, ElastNetMT and TopoMT sources request mutation at the affected call sites. Their targeted controls must exercise the known mutation or return behavior. | BindingMT and MolSysViewer have integrated their changes. ElastNetMT `fe78fcf9` contains the three edits from [PR #11](https://git.uibcdf.org/MolI/elastnetmt/pulls/11) and passed 34 checks. TopoMT's original base failed both unit-policy cases by producing one structure where two were expected. [TopoMT PR #200](https://git.uibcdf.org/MolI/topomt/pulls/200) added the remaining five explicit calls. TopoMT integrated it as `cc7e4a3a` and confirmed 198 passing tests and 57 optional-provider or fixture skips with MolSysMT `823f6f4a` and the `in_place=False` default. The wider failures reproduced on the unpatched base. All four consumers have now received the migration. [TopoMT #153](https://git.uibcdf.org/MolI/topomt/issues/153). |
-| Supported conversion and getter profiles ([#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)) | For each profile below retain an executed public route and assertion-bearing fidelity evidence for the fields that the route promises. Compare the source and output axes, report losses and verify a refusal for incompatible input where applicable. Record the scope and owner of remaining catalogue debt. | The [native H5MSM checkpoint](#native-h5msm-fidelity-checkpoint--2026-12-22) passed 350 checks, the [deposited structure checkpoint](#deposited-structure-fidelity-checkpoint--2026-12-22) passed 1,408 and the [coordinate trajectory checkpoint](#coordinate-trajectory-fidelity-checkpoint--2026-12-22) passed 319. The [OpenMM and ParmEd checkpoint](#openmm-and-parmed-interoperation-checkpoint--2026-12-22) passed 718 with 48 optional LEaP skips. The [MDAnalysis checkpoint](#mdanalysis-interoperation-checkpoint--2026-12-22) passed 379 with one optional PyTraj skip. RDKit and OpenFF follow. |
+| Supported conversion and getter profiles ([#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)) | For each profile below retain an executed public route and assertion-bearing fidelity evidence for the fields that the route promises. Compare the source and output axes, report losses and verify a refusal for incompatible input where applicable. Record the scope and owner of remaining catalogue debt. | The [native H5MSM checkpoint](#native-h5msm-fidelity-checkpoint--2026-12-22) passed 350 checks, the [deposited structure checkpoint](#deposited-structure-fidelity-checkpoint--2026-12-22) passed 1,408 and the [coordinate trajectory checkpoint](#coordinate-trajectory-fidelity-checkpoint--2026-12-22) passed 319. The [OpenMM and ParmEd checkpoint](#openmm-and-parmed-interoperation-checkpoint--2026-12-22) passed 718 with 48 optional LEaP skips. The [MDAnalysis checkpoint](#mdanalysis-interoperation-checkpoint--2026-12-22) passed 379 with one optional PyTraj skip. The [RDKit and OpenFF checkpoint](#rdkit-and-openff-interoperation-checkpoint--2026-12-22) passed 422 with five skips. The profile review is complete. #29 retains the catalogue follow-up. |
 | Chemical states and interaction boundaries ([#43](https://git.uibcdf.org/MolI/molsysmt/issues/43), [#42](https://git.uibcdf.org/MolI/molsysmt/issues/42)) | Check canonical ownership, state resolution, selected bonds, sparse observations with explicit coverage, and H5MSM persistence on supported axes. Verify the current [chemistry migration](chemical_states_migration.md) and [interaction contracts](interactions_api.md) against executed controls and owning consumer returns. | Passed 75 targeted tests for ownership, selected state, interaction invalidation and saved parameter sets. Reconcile the remaining compatibility decisions under the owning issues. |
 | Historical charges and scientific meaning ([#764](https://git.uibcdf.org/MolI/molsysmt/issues/764), [#62](https://git.uibcdf.org/MolI/molsysmt/issues/62)) | Identify which historical datasets are usable, recoverable from original unit-bearing assignments and atom maps, or unverified. Settle the user-visible ECI interpretation and mark what evidence supports it. | The current charge writer and identified BindingMT reference panel are verified. Additional historical material and the ECI interpretation retain their owning issues. |
 | Exact pair, Jupyter and documentation ([#694](https://git.uibcdf.org/MolI/molsysmt/issues/694), [PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696), [#631](https://git.uibcdf.org/MolI/molsysmt/issues/631)) | Agree both producer identities and run the required source and installed gates. Retain exact package digests, initial-draw and session-recovery receipts, rendered examples and regenerated scenes with their matching runtime. | The [MolSysViewer development-pair receipts](#molsysviewer-development-pair-receipt--2026-12-22) cover 66 local browser suites, seven installed Jupyter profiles and 30 same-kernel recoveries. Candidate selection and execution await authorization. |
@@ -723,9 +723,37 @@ The commands, input digests, comparison and pytest artifacts are in
 `qualification/mdanalysis-29-20261222-d8af4990e` in the
 [shared data area](shared_development_data.md#available-inputs). The package
 keeps the earlier failure caused by a stale tutorial source anchor and the
-successful rerun on the corrected revision. RDKit and OpenFF are the
-remaining provider profiles in the current [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
-review.
+successful rerun on the corrected revision. See the following
+[RDKit and OpenFF checkpoint](#rdkit-and-openff-interoperation-checkpoint--2026-12-22)
+for the final provider profile.
+
+#### RDKit and OpenFF interoperation checkpoint — 2026-12-22
+
+MolSysMT `2a1fd06d6` passed 422 checks on Linux x86-64 with Python 3.14.10,
+RDKit 2026.09.2 and OpenFF Toolkit 0.19.1. Pytest-receptor and JUnit recorded
+zero failures or errors, four optional PyTraj skips and one control that
+requires an environment without RDKit. The source reused the verified Rust
+extension from `3cf36e507` with matching Rust sources and build configuration.
+
+| Control | Verified behavior |
+| --- | --- |
+| [Direct and native export](../tests/form/rdkit_Mol/test_openff_bridge.py) | Direct OpenFF to RDKit and an explicit MolSys intermediate preserve selected conformers, partial charges, E/Z and tetrahedral stereo, and explicit fractional bond orders. Keep the direct route for atom map numbers. Construction of the native inventory omits those labels and reports the loss. |
+| [OpenFF copy and selection](../tests/form/openff_Molecule/test_structures_and_subset.py) | Copying the whole inventory or selecting conformers retains typed molecule properties and per-atom metadata. The graph projection through RDKit reports structured properties converted to text and omitted atom metadata. The direct RDKit bridge into OpenFF rejects selected explicit isotopes and reports hydrogen expansion and omitted nonpositional conformer IDs. Recorda retains the original conformer IDs. |
+| [Selected SMILES](../tests/form/rdkit_Mol/test_openff_bridge.py) | RDKit text and `.smi` files contain the selected graph and preserve retained map numbers. The OpenFF route emits unmapped text for both complete and selected graphs. Reports identify known omitted conformers, partial charges, labels and independent fractional orders. The RDKit writer leaves the source molecule unchanged. |
+
+The direct OpenFF and native routes agreed on the isomeric graph and the
+ordered and repeated conformers in the synthetic timing witness. Its five
+warmed serial medians were 3.28 ms direct and 134 ms through MolSys.
+The exact commands, provider versions, comparisons and pytest artifacts are in
+`qualification/rdkit-openff-29-20261222-2a1fd06d6` in the
+[shared data area](shared_development_data.md#available-inputs).
+
+The audited routes complete the current provider profile under
+[#29](https://git.uibcdf.org/MolI/molsysmt/issues/29). Keep that issue open for
+the 215 unexecuted directions recorded in the baseline catalogue. The next item
+in the 1.0 closure plan is the compatibility decision for ChemicalStates and interactions under
+[#43](https://git.uibcdf.org/MolI/molsysmt/issues/43) and
+[#42](https://git.uibcdf.org/MolI/molsysmt/issues/42).
 
 #### Portable selection before 1.0
 
