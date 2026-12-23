@@ -1671,6 +1671,8 @@ class _BasicTools:
         skip_digestion=False,
         *,
         from_naming_scheme=None,
+        cif_block_index=None,
+        cif_split_models=False,
         return_recorda=False,
         **kwargs,
     ):
@@ -1685,6 +1687,8 @@ class _BasicTools:
                 "return_report": return_report,
                 "skip_digestion": skip_digestion,
                 "from_naming_scheme": from_naming_scheme,
+                "cif_block_index": cif_block_index,
+                "cif_split_models": cif_split_models,
                 "return_recorda": return_recorda,
             },
             kwargs,

@@ -32,11 +32,10 @@ def test_provisional_isa_and_eci_preserve_explicit_limits_units_and_read_ownersh
         charge_help = inspect.getdoc(tools.physchem.get_charge).lower()
         assert "provisional" in area_help and "473" in area_help
         assert "not a conformational sasa measurement" in area_help
-        assert "electronic charge index" in charge_help and "475" in charge_help
-        assert (
-            "unverified" in charge_help
-            and "without physical certification" in charge_help
-        )
+        assert "electronic charge index" in charge_help
+        assert "side-chain polarity" in charge_help
+        assert "aggregate descriptor scores" in charge_help
+        assert "still require verification" in charge_help
         with puw.context(standard_units=policy):
             kwargs = {"element": "group", "selection": "group_name=='ALA'"}
             area = tools.physchem.get_surface_area(**kwargs, definition="collantes")

@@ -77,6 +77,22 @@ def test_native_signature_documentation_and_alias(view, name):
     assert "update_view" not in expected.parameters
 
 
+@pytest.mark.parametrize(
+    "option,value", [("cif_block_index", 0), ("cif_split_models", True)]
+)
+def test_cif_file_options_keep_native_rejection_on_a_bound_system(view, option, value):
+    parameters = {"to_form": "molsysmt.Structures", option: value}
+    target = view.molsys
+    status = view.addons.molsysmt.get_sync_status()
+    with pytest.raises(msm.ArgumentError) as native:
+        msm.convert(target, **parameters)
+    with pytest.raises(type(native.value)) as bound:
+        view.addons.molsysmt.convert(**parameters)
+    assert bound.value.extra["argument"] == native.value.extra["argument"] == option
+    assert view.molsys is target
+    assert view.addons.molsysmt.get_sync_status() == status
+
+
 @pytest.mark.parametrize("name", ["copy", "convert"])
 def test_native_default_copy_is_independent_and_does_not_adopt(view, name):
     target = view.molsys

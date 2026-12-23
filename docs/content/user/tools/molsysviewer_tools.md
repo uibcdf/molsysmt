@@ -941,6 +941,10 @@ rejects losses detected by the provider's preflight. It adds no rollback or atom
 publication guarantee across multiple files. Optional converters retain their
 own dependencies and scientific limitations.
 
+Use {func}`molsysmt.basic.convert` with the original CIF file to select a
+data block or split models. A bound conversion takes the loaded molecular
+system as its source and applies the native CIF-input requirement.
+
 Both bound operations expose the native keyword-only `from_naming_scheme`.
 It declares the input vocabulary; it does not rename groups, prepare chemistry
 or change the view's stored declarations. Preflight reports naming metadata
