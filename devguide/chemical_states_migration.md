@@ -140,8 +140,8 @@ is separate; use complete MolSys decoding to retain chemistry actually written t
 
 Public H5MSM writes default to version 1.0 with independent layers. Read
 supported earlier versions through `h5msm.read`, `h5msm.read_layers` or the
-public `convert` routes for each format. Use these entries for modular
-files; the legacy `H5MSMFileHandler` serves versions 0.3 and 0.4. See the
+public `convert` routes for each format. Use these entries for modular files.
+The legacy `H5MSMFileHandler` serves versions 0.3 and 0.4. See the
 [H5MSM format contract](h5msm_format.md) for mechanical-layer support and the
 separate private selective interaction reader.
 

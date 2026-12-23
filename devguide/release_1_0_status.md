@@ -517,7 +517,7 @@ owns final review.
 | --- | --- | --- |
 | Consumer mutation migration ([#632](https://git.uibcdf.org/MolI/molsysmt/issues/632)) | The published BindingMT, MolSysViewer, ElastNetMT and TopoMT sources request mutation at the affected call sites. Their targeted controls must exercise the known mutation or return behavior. | BindingMT and MolSysViewer have integrated their changes. ElastNetMT `fe78fcf9` contains the three edits from [PR #11](https://git.uibcdf.org/MolI/elastnetmt/pulls/11) and passed 34 checks. TopoMT's original base failed both unit-policy cases by producing one structure where two were expected. [TopoMT PR #200](https://git.uibcdf.org/MolI/topomt/pulls/200) added the remaining five explicit calls. TopoMT integrated it as `cc7e4a3a` and confirmed 198 passing tests and 57 optional-provider or fixture skips with MolSysMT `823f6f4a` and the `in_place=False` default. The wider failures reproduced on the unpatched base. All four consumers have now received the migration. [TopoMT #153](https://git.uibcdf.org/MolI/topomt/issues/153). |
 | Supported conversion and getter profiles ([#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)) | For each profile below retain an executed public route and assertion-bearing fidelity evidence for the fields that the route promises. Compare the source and output axes, report losses and verify a refusal for incompatible input where applicable. Record the scope and owner of remaining catalogue debt. | The [native H5MSM checkpoint](#native-h5msm-fidelity-checkpoint--2026-12-22) passed 350 checks, the [deposited structure checkpoint](#deposited-structure-fidelity-checkpoint--2026-12-22) passed 1,408 and the [coordinate trajectory checkpoint](#coordinate-trajectory-fidelity-checkpoint--2026-12-22) passed 319. The [OpenMM and ParmEd checkpoint](#openmm-and-parmed-interoperation-checkpoint--2026-12-22) passed 718 with 48 optional LEaP skips. The [MDAnalysis checkpoint](#mdanalysis-interoperation-checkpoint--2026-12-22) passed 379 with one optional PyTraj skip. The [RDKit and OpenFF checkpoint](#rdkit-and-openff-interoperation-checkpoint--2026-12-22) passed 422 with five skips. The profile review is complete. #29 retains the catalogue follow-up. |
-| Chemical states and interaction boundaries ([#43](https://git.uibcdf.org/MolI/molsysmt/issues/43), [#42](https://git.uibcdf.org/MolI/molsysmt/issues/42)) | Check canonical ownership, state resolution, selected bonds, sparse observations with explicit coverage, and H5MSM persistence on supported axes. Verify the current [chemistry migration](chemical_states_migration.md) and [interaction contracts](interactions_api.md) against executed controls and owning consumer returns. | Passed 75 targeted tests for ownership, selected state, interaction invalidation and saved parameter sets. Reconcile the remaining compatibility decisions under the owning issues. |
+| Chemical states and interaction boundaries ([#43](https://git.uibcdf.org/MolI/molsysmt/issues/43), [#42](https://git.uibcdf.org/MolI/molsysmt/issues/42)) | Check canonical ownership, state resolution, selected bonds, sparse observations with explicit coverage, and H5MSM persistence on supported axes. Verify the current [chemistry migration](chemical_states_migration.md) and [interaction contracts](interactions_api.md) against executed controls and owning consumer returns. | The [installed compatibility checkpoint](#chemical-states-and-interaction-compatibility-checkpoint--2026-12-22) passed 2,406 tests with two optional-unit-provider skips. The development wheel is with MolSysViewer. Both issues retain final-candidate recertification. |
 | Historical charges and scientific meaning ([#764](https://git.uibcdf.org/MolI/molsysmt/issues/764), [#62](https://git.uibcdf.org/MolI/molsysmt/issues/62)) | Identify which historical datasets are usable, recoverable from original unit-bearing assignments and atom maps, or unverified. Settle the user-visible ECI interpretation and mark what evidence supports it. | The current charge writer and identified BindingMT reference panel are verified. Additional historical material and the ECI interpretation retain their owning issues. |
 | Exact pair, Jupyter and documentation ([#694](https://git.uibcdf.org/MolI/molsysmt/issues/694), [PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696), [#631](https://git.uibcdf.org/MolI/molsysmt/issues/631)) | Agree both producer identities and run the required source and installed gates. Retain exact package digests, initial-draw and session-recovery receipts, rendered examples and regenerated scenes with their matching runtime. | The [MolSysViewer development-pair receipts](#molsysviewer-development-pair-receipt--2026-12-22) cover 66 local browser suites, seven installed Jupyter profiles and 30 same-kernel recoveries. Candidate selection and execution await authorization. |
 
@@ -754,6 +754,41 @@ the 215 unexecuted directions recorded in the baseline catalogue. The next item
 in the 1.0 closure plan is the compatibility decision for ChemicalStates and interactions under
 [#43](https://git.uibcdf.org/MolI/molsysmt/issues/43) and
 [#42](https://git.uibcdf.org/MolI/molsysmt/issues/42).
+
+#### Chemical states and interaction compatibility checkpoint — 2026-12-22
+
+MolSysMT `6b3d4bc76` is the Python source for the Linux ABI3 development wheel.
+The wheel uses the verified Rust binary from `3cf36e507` with identical
+Rust sources and build configuration. MolSysViewer received that artifact for a
+new installed development-pair run under its #27 and #356.
+
+The installed Linux/Python 3.14.10 run passed 2,406 tests with zero failures
+or errors. The two skips require optional unit providers `unyt` and `astropy`.
+Eight supplemental H5MSM fidelity and Recorda checks passed. The Common Core
+notebook ran all nine code cells with the installed wheel. The wheel, its
+producer identities, commands, original failure receipts, JUnit and
+pytest-receptor events are in
+`qualification/chemical-interactions-42-43-20261222-6b3d4bc76` in the
+[shared data area](shared_development_data.md#available-inputs).
+
+| Contract | Executed control |
+| --- | --- |
+| [Chemical authority](chemical_states_migration.md) | Pure and attached Topology expose stable inventory. ChemicalStates owns bonds, components and state-local assignments. Tests exercise partial domains, explicit state resolution, selected bond queries, copy and coordinated edits. Ambiguous or missing structure state evidence is rejected where a unique state is required. |
+| [Partial association edits](../tests/native/test_molsys_chemical_state_association.py) | Setting or clearing one association preserves the other resolved states and invalidates only the edited structure's interaction coverage. An empty selection leaves the association implicit. The default H5MSM writer preserves the resulting associations and evaluated-empty coverage. |
+| [Bond column readback](../tests/form/file_h5msm/test_chemical_states_v05_probe.py) | The original 25 caffeine bond rows, ordered columns, nullable values and dtypes survive modular H5MSM writes and reads. A separately recreated group without link creation order is readable through the schema order. |
+| [Family compatibility](interactions_api.md) | Legacy hydrogen-bond aliases return the established tuple outputs. The build disulfide guard checks the same expected `5XJH` pair against the bundled PDB, and the detector tests distinguish geometric candidates from stored covalent bonds. Sparse persistence tests check evaluation coverage, source maps, observation roles, units, and producer provenance. |
+
+The initial source invocation exposed two test-environment limitations. Its
+Rust bootstrap preloaded MolSysMT in the Ackredit clean-reader subprocess, and
+the disulfide unit test used network resolution for a structure already bundled
+with the repository. The installed replay uses the natural package import and
+keeps the same disulfide assertion on the local structure.
+
+The final-candidate gates and exact MolSysViewer pair remain open under
+[#49](https://git.uibcdf.org/MolI/molsysmt/issues/49). The next independent
+review covers historical charge inputs and the Collantes electronic charge
+index under [#764](https://git.uibcdf.org/MolI/molsysmt/issues/764) and
+[#62](https://git.uibcdf.org/MolI/molsysmt/issues/62).
 
 #### Portable selection before 1.0
 
