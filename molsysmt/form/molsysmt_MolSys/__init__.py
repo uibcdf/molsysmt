@@ -52,7 +52,7 @@ _convert_to = {
     "molsysmt.MolSysBuilder": "to_molsysmt_MolSysBuilder",
     "molsysmt.MolSysDict": "to_molsysmt_MolSysDict",
     "networkx.Graph": "to_networkx_Graph",
-    "molsysviewer.MolSysView": "to_molsysviewer_MolSysView",
+    "molsysviewer.View": "to_molsysviewer_View",
     "openmm.Context": "to_openmm_Context",
     "openmm.Topology": "to_openmm_Topology",
     "openmm.Modeller": "to_openmm_Modeller",

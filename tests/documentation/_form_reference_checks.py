@@ -301,7 +301,7 @@ _REMAINING_CLASS_OPERATIONS = {
     "pdbfixer_PDBFixer": _FILE_HOOKS,
     "pytraj_Topology": _FILE_HOOKS,
     "pytraj_Trajectory": _FILE_HOOKS,
-    "molsysviewer_MolSysView": {
+    "molsysviewer_View": {
         "__init__",
         "is_form",
         "has_attribute",
@@ -320,7 +320,7 @@ _EXTERNAL_CLASS_FOLDERS = {
     "mmcif_PdbxContainers_DataContainer": "others",
     "networkx_Graph": "others",
     "pdbfixer_PDBFixer": "others",
-    "molsysviewer_MolSysView": "viewers",
+    "molsysviewer_View": "viewers",
 }
 # Reviewed alias declarations link to module headers, not invented definitions.
 _SHARED_OPERATION_MODULES = {

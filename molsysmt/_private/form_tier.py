@@ -61,7 +61,7 @@ _TIER_1_FORMS = (
     "molsysmt.Topology",
     "molsysmt.TopologyDict",
     "molsysmt.ViewerJSON",
-    "molsysviewer.MolSysView",
+    "molsysviewer.View",
     "networkx.Graph",
     "openff.Molecule",
     "openff.Topology",

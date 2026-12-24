@@ -136,7 +136,7 @@ def test_every_form_extract_accepts_the_dispatch_contract():
     `molsysmt/basic/extract.py` dispatches with `atom_indices`, `structure_indices`,
     `copy_if_all` and `skip_digestion`. A form whose `extract` declares anything else
     raises `TypeError` for every call, including the default one -- which is what
-    `molsysviewer.MolSysView` did with the public signature instead of the form-level
+    `molsysviewer.View` did with the public signature instead of the form-level
     one, and `molsysmt.StructuresDict` did without `skip_digestion`.
     See uibcdf/molsysmt#204.
     """

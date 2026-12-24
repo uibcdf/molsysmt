@@ -336,7 +336,7 @@ def test_cached_center_rebinds_and_respects_view_lifetime(view):
     view.close()
     with pytest.raises(RuntimeError, match="closed"):
         method(in_place=True)
-    with msv.MolSysView() as empty:
+    with msv.View() as empty:
         with pytest.raises(ValueError, match="Load a molecular system"):
             empty.addons.molsysmt.structure.center()
 
@@ -353,7 +353,7 @@ class InterruptedCenterWidget(MolSysViewerWidget):
 
 def test_scene_retry_does_not_repeat_native_center_publication():
     with msv.demo["pentalanine"] as source:
-        with msv.MolSysView(transport=InterruptedCenterWidget()) as view:
+        with msv.View(transport=InterruptedCenterWidget()) as view:
             view.load(source.molsys, structure_indices=[0, 8, 3])
             view.shapes.add_sphere(atom_indices=[0], tag="anchor")
             before = xyz(view.molsys).copy()

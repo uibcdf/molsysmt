@@ -16,7 +16,7 @@ def view(
     """
     Visualizing a molecular system.
 
-    Create a viewer widget, optionally loading a molecular system. None creates
+    Create a view, optionally loading a molecular system. None creates
     an empty workspace with MolSysViewer, without a molecular payload.
 
 
@@ -42,7 +42,8 @@ def view(
     Returns
     -------
     object
-        A `molsysviewer.MolSysView` visualization widget.
+        A `molsysviewer.View` instance. Static HTML documentation mode
+        returns an embedded iframe.
 
 
     Raises
@@ -85,7 +86,7 @@ def view(
     >>> molsys = msm.systems['alanine dipeptide']['alanine_dipeptide.h5msm']
     >>> widget = msm.view(molsys)
     >>> msm.get_form(widget)
-    'molsysviewer.MolSysView'
+    'molsysviewer.View'
     >>> widget.close()
 
 

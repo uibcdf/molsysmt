@@ -603,7 +603,7 @@ def test_managed_protonation_sync_retry_does_not_repeat_assessment_or_removal(
         return original(*args, **kwargs)
 
     monkeypatch.setattr(msm.build, "assess_protonation", observed)
-    with msv.MolSysView(transport=InterruptedMinimizationWidget()) as owner:
+    with msv.View(transport=InterruptedMinimizationWidget()) as owner:
         owner.load(source)
         owner.shapes.add_sphere(atom_indices=[1], tag="anchor")
         owner._ready = True

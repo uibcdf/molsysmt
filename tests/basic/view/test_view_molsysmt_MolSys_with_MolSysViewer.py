@@ -10,7 +10,7 @@ import molsysmt as msm
 def test_view_molsysmt_MolSys_with_MolSysViewer_form(alanine_molsys):
 
     view = msm.view(alanine_molsys)
-    assert msm.get_form(view) == "molsysviewer.MolSysView"
+    assert msm.get_form(view) == "molsysviewer.View"
 
 
 def test_view_molsysmt_MolSys_with_MolSysViewer_compare(alanine_molsys):

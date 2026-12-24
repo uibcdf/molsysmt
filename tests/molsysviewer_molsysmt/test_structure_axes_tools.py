@@ -318,7 +318,7 @@ def test_cached_callable_rebinds_to_current_system_and_respects_lifetime(view):
     view.close()
     with pytest.raises(RuntimeError, match="closed"):
         method()
-    with msv.MolSysView() as empty:
+    with msv.View() as empty:
         with pytest.raises(ValueError, match="Load a molecular system"):
             empty.addons.molsysmt.structure.align_principal_axes()
 
@@ -335,7 +335,7 @@ class InterruptedAxesWidget(MolSysViewerWidget):
 
 def test_scene_retry_does_not_repeat_native_alignment():
     with msv.demo["pentalanine"] as source:
-        with msv.MolSysView(transport=InterruptedAxesWidget()) as view:
+        with msv.View(transport=InterruptedAxesWidget()) as view:
             view.load(source.molsys, structure_indices=[0, 8, 3])
             view.shapes.add_sphere(atom_indices=[0], tag="anchor")
             view._ready = True

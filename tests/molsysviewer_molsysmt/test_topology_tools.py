@@ -247,6 +247,6 @@ def test_cached_topology_follows_current_view_and_rejects_empty_or_closed_owners
     ]:
         with pytest.raises(RuntimeError, match="closed view"):
             getattr(topology, name)(**args, skip_digestion=True)
-    with msv.MolSysView() as empty:
+    with msv.View() as empty:
         with pytest.raises(ValueError, match="Load a molecular system"):
             empty.addons.molsysmt.chemical_states.get_bondgraph()

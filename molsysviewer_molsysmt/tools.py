@@ -24,14 +24,14 @@ def get_addon(*, skip_digestion=False):
     RuntimeError
         If the host lacks the view-lifetime boundary required by the facade.
     """
-    from molsysviewer import AddonPanelSpec, AddonSpec, AddonWorkspaceSpec, MolSysView
+    from molsysviewer import AddonPanelSpec, AddonSpec, AddonWorkspaceSpec, View
 
     from molsysmt import __version__
 
     from ._api import _MolSysMTTools
     from ._module_panels import MODULE_PANELS
 
-    if not isinstance(getattr(MolSysView, "closed", None), property):
+    if not isinstance(getattr(View, "closed", None), property):
         raise RuntimeError(
             "MolSysMT tools require a Viewer host with the closed-view lifecycle "
             "boundary. Update MolSysViewer to a qualified compatible version."

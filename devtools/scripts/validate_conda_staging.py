@@ -196,7 +196,7 @@ def _require_pdb_text_viewer_load(molsysmt, molsysviewer) -> None:
                 f"PDB-text conversion returned {item.topology.n_atoms} atoms, expected 4"
             )
 
-        view = molsysviewer.MolSysView(debug_js=True)
+        view = molsysviewer.View(debug_js=True)
         try:
             view.load(_PDB_TEXT)
             loaded = getattr(view, "_molsys", None)

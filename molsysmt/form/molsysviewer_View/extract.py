@@ -1,7 +1,7 @@
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
 
-form = "molsysviewer.MolSysView"
+form = "molsysviewer.View"
 
 
 @arg_digest(form=form)
@@ -13,7 +13,7 @@ def extract(
     skip_digestion=False,
 ):
     """
-    Extracting a subset of elements or structures from form molsysviewer.MolSysView.
+    Extracting a subset of elements or structures from form molsysviewer.View.
 
 
     Parameters
@@ -32,8 +32,8 @@ def extract(
 
     Returns
     -------
-    molsysviewer.MolSysView
-        Resulting object in molsysviewer.MolSysView form.
+    molsysviewer.View
+        Resulting object in molsysviewer.View form.
 
 
     .. versionadded:: 1.0.0
@@ -41,13 +41,13 @@ def extract(
 
     if is_all(atom_indices) and is_all(structure_indices):
         if copy_if_all:
-            from .copy import copy as copy_molsysviewer_MolSysView
+            from .copy import copy as copy_molsysviewer_View
 
-            return copy_molsysviewer_MolSysView(item, skip_digestion=True)
+            return copy_molsysviewer_View(item, skip_digestion=True)
 
         return item
 
-    from ..molsysmt_MolSys.to_molsysviewer_MolSysView import to_molsysviewer_MolSysView
+    from ..molsysmt_MolSys.to_molsysviewer_View import to_molsysviewer_View
     from .to_molsysmt_MolSys import to_molsysmt_MolSys
 
     tmp_item = to_molsysmt_MolSys(
@@ -59,4 +59,4 @@ def extract(
     if tmp_item is None:
         return None
 
-    return to_molsysviewer_MolSysView(tmp_item, skip_digestion=True)
+    return to_molsysviewer_View(tmp_item, skip_digestion=True)

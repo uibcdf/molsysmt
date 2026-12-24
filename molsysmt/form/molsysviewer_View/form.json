@@ -1,14 +1,14 @@
 {
-    "form_name": "molsysviewer.MolSysView",
+    "form_name": "molsysviewer.View",
     "form_type": "class",
     "item_class_key": [
         "molsysviewer",
-        "MolSysView"
+        "View"
     ],
     "item_class_keys": [
         [
             "molsysviewer",
-            "MolSysView"
+            "View"
         ],
         [
             "molsysviewer",

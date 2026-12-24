@@ -145,7 +145,7 @@ def test_form_lists_nested_metadata_filters_and_conversion_axes():
         filtered = tools.conversions(
             from_form_type="file", to_viewer="MolSysViewer", output_type="dataframe"
         )
-        assert filtered.columns.tolist() == ["molsysviewer.MolSysView"]
+        assert filtered.columns.tolist() == ["molsysviewer.View"]
         assert set(filtered.index) == set(tools.forms("file", output_type="list"))
         self_route = tools.conversions(
             "molsysmt.MolSys", "molsysmt.MolSys", output_type="dataframe"

@@ -208,9 +208,30 @@ def test_native_molsys_skips_detectors_for_unavailable_soft_dependencies(monkeyp
     assert msm.get(molsys, n_atoms=True) > 0
 
 
-def test_molsysviewer_MolSysView():
+def test_molsysviewer_View():
+    from molsysviewer import View
+
     molsys = systems["chicken villin HP35"]["chicken_villin_HP35.h5msm"]
     molsys = msm.convert(molsys, to_form="molsysmt.MolSys")
-    view = msm.view(molsys)
-    output = msm.get_form(view)
-    assert output == "molsysviewer.MolSysView"
+    with msm.view(molsys) as view:
+        assert type(view) is View
+        assert msm.get_form(view) == "molsysviewer.View"
+
+
+def test_molsysviewer_form_distinguishes_a_view_from_its_collection():
+    from molsysviewer import Viewer
+    from molsysviewer.tools.embed import IframeMarkup
+    from molsysviewer.viewer import View
+
+    from molsysmt._private.smonitor import NotSupportedFormError
+    from molsysmt.form.molsysviewer_View import is_form
+
+    iframe = IframeMarkup("<iframe></iframe>")
+    assert is_form(iframe)
+    assert msm.get_form(iframe) == "molsysviewer.View"
+    with View() as view, Viewer(view) as collection:
+        assert is_form(view)
+        assert msm.get_form(view) == "molsysviewer.View"
+        assert not is_form(collection)
+        with pytest.raises(NotSupportedFormError):
+            msm.get_form(collection)

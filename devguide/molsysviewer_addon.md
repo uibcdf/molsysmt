@@ -50,7 +50,7 @@ remain owned by their providers and MolSysViewer's independent extension API.
 ## Supported paths
 
 - Use `msm.view(molecular_system)` for the supported form-agnostic visualization
-  route. The `molsysviewer.MolSysView` form adapters remain available.
+  route. The `molsysviewer.View` form adapters remain available.
 - Use MolSysViewer's native loading, selections and `view.interactions` APIs
   for its supported Studio workflows. MolSysMT calculates scientific results;
   MolSysViewer validates, attaches named analyses and controls their presentation.

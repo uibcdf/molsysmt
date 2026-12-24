@@ -1,6 +1,6 @@
 def is_form(item):
     """
-    Checking whether an item is an instance of form molsysviewer.MolSysView.
+    Checking whether an item is an instance of form molsysviewer.View.
 
 
     Parameters
@@ -20,6 +20,6 @@ def is_form(item):
     item_fullname = item.__class__.__module__ + "." + item.__class__.__name__
 
     return item_fullname in (
-        "molsysviewer.viewer.MolSysView",
+        "molsysviewer.viewer.View",
         "molsysviewer.tools.embed.IframeMarkup",
     )

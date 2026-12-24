@@ -73,7 +73,7 @@ def test_view_keeps_requested_atoms_repeated_structure_order_and_parent(
         syntax=syntax,
         skip_digestion=skip,
     ) as result:
-        assert isinstance(result, msv.MolSysView)
+        assert isinstance(result, msv.View)
         assert result is not view and result.molsys is not view.molsys
         assert result.molsys.get_n_atoms() == 3
         np.testing.assert_array_equal(

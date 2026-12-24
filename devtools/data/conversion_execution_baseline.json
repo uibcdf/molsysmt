@@ -289,7 +289,7 @@
         "biopython.SeqRecord",
         "file:molsys_yaml",
         "molsysmt.ViewerJSON",
-        "molsysviewer.MolSysView",
+        "molsysviewer.View",
         "networkx.Graph",
         "openmm.Context",
         "openmm.Simulation",
@@ -347,11 +347,11 @@
         "molsysmt.ViewerJSON"
       ]
     },
-    "molsysviewer.MolSysView": {
+    "molsysviewer.View": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "molsysmt.MolSys",
-        "molsysviewer.MolSysView"
+        "molsysviewer.View"
       ]
     },
     "networkx.Graph": {

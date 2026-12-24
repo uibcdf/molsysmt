@@ -34,7 +34,7 @@ def test_default_or_explicit_none_creates_empty_workspace(
         kwargs["molecular_system"] = None
     result = msm.view(**kwargs)
     try:
-        assert msm.get_form(result) == "molsysviewer.MolSysView"
+        assert msm.get_form(result) == "molsysviewer.View"
         assert result.molsys is None
     finally:
         result.close()

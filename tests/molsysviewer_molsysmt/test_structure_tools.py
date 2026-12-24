@@ -324,7 +324,7 @@ def test_readers_do_not_modify_coordinates_box_scene_or_analysis(view, name):
 @pytest.mark.parametrize("name", NAMES)
 def test_empty_closed_and_primary_override_are_rejected(name):
     args = dict(triplets=[[0, 1, 2]]) if name == "get_angles" else {}
-    with msv.MolSysView() as empty:
+    with msv.View() as empty:
         bound = getattr(empty.addons.molsysmt.structure, name)
         with pytest.raises(ValueError, match="Load a molecular system"):
             bound(**args)

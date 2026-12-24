@@ -1,6 +1,6 @@
 from molsysmt._private.argdigest import arg_digest
 
-form = "molsysviewer.MolSysView"
+form = "molsysviewer.View"
 
 
 @arg_digest(form=form)
@@ -8,7 +8,7 @@ def has_attribute(
     molecular_system, attribute, include_none=False, skip_digestion=False
 ):
     """
-    Checking if form molsysviewer.MolSysView supports a specific attribute.
+    Checking if form molsysviewer.View supports a specific attribute.
 
 
     Parameters

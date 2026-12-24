@@ -331,7 +331,7 @@ def test_pdb_text_viewer_load_is_required():
 
     class ViewerPackage:
         @staticmethod
-        def MolSysView(**kwargs):
+        def View(**kwargs):
             view = _PDBView(**kwargs)
             views.append(view)
             return view
@@ -350,7 +350,7 @@ def test_pdb_text_viewer_load_rejects_missing_molecule():
             assert value.startswith("ATOM")
 
     class BrokenViewerPackage:
-        MolSysView = BrokenView
+        View = BrokenView
 
     with pytest.raises(RuntimeError, match="PDB-text Viewer integration failed"):
         validate_conda_staging._require_pdb_text_viewer_load(

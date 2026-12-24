@@ -422,7 +422,7 @@ class InterruptedWidget(MolSysViewerWidget):
 
 def test_scene_retry_does_not_replay_completed_periodic_edit():
     with msv.demo["pentalanine"] as source:
-        with msv.MolSysView(transport=InterruptedWidget()) as view:
+        with msv.View(transport=InterruptedWidget()) as view:
             view.load(source.molsys, structure_indices=[0, 8, 3])
             msm.set(view.molsys, box=puw.quantity(np.tile(cell(), (3, 1, 1)), "nm"))
             view.shapes.add_sphere(atom_indices=[0], tag="anchor")

@@ -97,7 +97,7 @@ ROUTES = {
     "molsysmt.Topology": ("convert", "molsys"),
     "molsysmt.TopologyDict": ("convert", "topology"),
     "molsysmt.ViewerJSON": ("convert", "molsys"),
-    "molsysviewer.MolSysView": ("convert", "molsys"),
+    "molsysviewer.View": ("convert", "molsys"),
     "networkx.Graph": ("convert", "molsys"),
     "openmm.AmberInpcrdFile": ("convert_file", "pentalanine", "pentalanine.inpcrd"),
     "openmm.AmberPrmtopFile": ("convert_file", "pentalanine", "pentalanine.prmtop"),

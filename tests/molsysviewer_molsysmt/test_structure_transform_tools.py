@@ -304,7 +304,7 @@ def test_cached_transform_lifetime_and_replacement_are_view_local(view):
     view.close()
     with pytest.raises(RuntimeError, match="closed"):
         method(translation="[0, 0, 1] nm", in_place=True)
-    with msv.MolSysView() as empty:
+    with msv.View() as empty:
         with pytest.raises(ValueError, match="Load a molecular system"):
             empty.addons.molsysmt.structure.translate(translation="[0, 0, 1] nm")
 
@@ -321,7 +321,7 @@ class InterruptedWidget(MolSysViewerWidget):
 
 def test_scene_retry_does_not_repeat_completed_translation():
     with msv.demo["pentalanine"] as source:
-        with msv.MolSysView(transport=InterruptedWidget()) as view:
+        with msv.View(transport=InterruptedWidget()) as view:
             view.load(source.molsys, structure_indices=[0, 8, 3])
             view.shapes.add_sphere(atom_indices=[0], tag="anchor")
             before = values(view).copy()
@@ -734,7 +734,7 @@ def test_cached_rotation_handles_follow_replacement_and_view_lifetime(
     view.close()
     with pytest.raises(RuntimeError, match="closed"):
         method(**arguments, in_place=True)
-    with msv.MolSysView() as empty:
+    with msv.View() as empty:
         with pytest.raises(ValueError, match="Load a molecular system"):
             getattr(empty.addons.molsysmt.structure, name)(**arguments)
 
@@ -748,7 +748,7 @@ def test_cached_rotation_handles_follow_replacement_and_view_lifetime(
 )
 def test_scene_retry_never_repeats_completed_rotation_or_reflection(name, arguments):
     with msv.demo["pentalanine"] as source:
-        with msv.MolSysView(transport=InterruptedWidget()) as result:
+        with msv.View(transport=InterruptedWidget()) as result:
             result.load(source.molsys, structure_indices=[0, 8, 3])
             result.shapes.add_sphere(atom_indices=[0], tag="anchor")
             before = values(result).copy()

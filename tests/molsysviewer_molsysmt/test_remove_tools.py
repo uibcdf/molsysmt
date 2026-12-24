@@ -184,7 +184,7 @@ class _InterruptedWidget(MolSysViewerWidget):
 
 def test_reconciliation_failure_retries_scene_once_without_double_remapping_or_science():
     with msv.demo["pentalanine"] as source:
-        with msv.MolSysView(transport=_InterruptedWidget()) as view:
+        with msv.View(transport=_InterruptedWidget()) as view:
             view.load(source.molsys, structure_indices=[0, 8, 3])
             tools = view.addons.molsysmt
             target = view.molsys

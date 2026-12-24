@@ -349,7 +349,7 @@ def test_readers_preserve_coordinates_box_analysis_and_scene(view, name):
 
 @pytest.mark.parametrize("name", NAMES)
 def test_empty_closed_primary_override_and_skip_boundary(name):
-    with msv.MolSysView() as empty:
+    with msv.View() as empty:
         bound = getattr(empty.addons.molsysmt.structure, name)
         with pytest.raises(ValueError, match="Load a molecular system"):
             bound()
