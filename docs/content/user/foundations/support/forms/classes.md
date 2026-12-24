@@ -68,7 +68,7 @@ MolSysMT seamlessly digests and converts object instances from major ecosystem p
 | **`rdkit.Chem.Mol`** | RDKit | Small molecule topology and 3D conformers representation. |
 | **`cupy.ndarray`** | CuPy | GPU-accelerated array coordinates. |
 | **`mmcif.PdbxContainers.DataContainer`** | mmCIF | Raw mmCIF DataContainer representation. |
-| **`molsysviewer.MolSysView`** | MolSysViewer | Native 3D WebGL viewer widget object. |
+| **`molsysviewer.View`** | MolSysViewer | Native 3D WebGL viewer widget object. |
 | **`XYZ`** | PyUnitWizard / NumPy | Raw 3D coordinate Quantity array (`puw.Quantity`) with length units (`nm`). |
 
 Biopython sequence inputs use the public form names `biopython.Seq` and

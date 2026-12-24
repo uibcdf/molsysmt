@@ -955,9 +955,9 @@ sections:
             agents_file: docs/content/user/tools/form/class/pytraj/pytraj_Trajectory.ipynb.AGENTS.md
             description: Reviewed external-form declarations and immutable implementation/alias links, source ownership, units, supported molecular copying/selection and explicit unavailable/GPU/renderer limits.
             status: pending_review
-          - name: reviewed_molsysviewer_MolSysView_references
-            file: docs/content/user/tools/form/class/viewers/molsysviewer_MolSysView.ipynb
-            agents_file: docs/content/user/tools/form/class/viewers/molsysviewer_MolSysView.ipynb.AGENTS.md
+          - name: reviewed_molsysviewer_View_references
+            file: docs/content/user/tools/form/class/viewers/molsysviewer_View.ipynb
+            agents_file: docs/content/user/tools/form/class/viewers/molsysviewer_View.ipynb.AGENTS.md
             description: Reviewed external-form declarations and immutable implementation/alias links, source ownership, units, supported molecular copying/selection and explicit unavailable/GPU/renderer limits.
             status: pending_review
           - name: pdb_reader_context

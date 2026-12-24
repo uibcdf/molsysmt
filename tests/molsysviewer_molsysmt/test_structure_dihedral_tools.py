@@ -465,7 +465,7 @@ def test_cached_editor_rebinds_target_and_obeys_lifetime(view, name):
     view.close()
     with pytest.raises(RuntimeError, match="closed"):
         method()
-    with msv.MolSysView() as empty:
+    with msv.View() as empty:
         with pytest.raises(ValueError, match="Load a molecular system"):
             getattr(empty.addons.molsysmt.structure, name)()
 
@@ -483,7 +483,7 @@ class InterruptedTorsionWidget(MolSysViewerWidget):
 @pytest.mark.parametrize("name", TOOLS)
 def test_sync_retry_does_not_repeat_native_torsion_edit(name):
     with msv.demo["pentalanine"] as source:
-        with msv.MolSysView(transport=InterruptedTorsionWidget()) as view:
+        with msv.View(transport=InterruptedTorsionWidget()) as view:
             view.load(source.molsys, structure_indices=[0, 8, 3])
             q = quartets(view.molsys)[0]
             view.shapes.add_sphere(atom_indices=[14], tag="anchor")

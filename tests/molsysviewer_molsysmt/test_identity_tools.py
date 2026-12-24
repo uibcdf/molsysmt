@@ -124,7 +124,7 @@ def test_explicit_collection_is_not_prefixed_combined_or_reinterpreted(view, kin
 
 
 def test_explicit_collection_works_before_loading_and_does_not_load(view):
-    with msv.MolSysView() as empty:
+    with msv.View() as empty:
         inputs = [view.molsys]
         status = empty.addons.molsysmt.get_sync_status()
         assert empty.addons.molsysmt.are_multiple_molecular_systems(inputs) is True

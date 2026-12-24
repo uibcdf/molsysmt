@@ -400,7 +400,7 @@ class InterruptedMinimizationWidget(MolSysViewerWidget):
 
 def test_sync_retry_keeps_completed_native_minimum_and_coordinate_storage(engine):
     with msv.demo["pentalanine"] as source:
-        with msv.MolSysView(transport=InterruptedMinimizationWidget()) as view:
+        with msv.View(transport=InterruptedMinimizationWidget()) as view:
             view.load(source.molsys, structure_indices=[0])
             view.shapes.add_sphere(atom_indices=[0], tag="anchor")
             view._ready = True

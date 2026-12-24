@@ -42,7 +42,7 @@ def test_supported_1():
             ("molsysmt.StructuresDict", "class"),
             ("molsysmt.Topology", "class"),
             ("molsysmt.ViewerJSON", "class"),
-            ("molsysviewer.MolSysView", "class"),
+            ("molsysviewer.View", "class"),
             ("networkx.Graph", "class"),
             ("openmm.AmberInpcrdFile", "class"),
             ("openmm.AmberPrmtopFile", "class"),
@@ -178,7 +178,7 @@ def test_supported_2():
         "molsysmt.StructuresDict",
         "molsysmt.Topology",
         "molsysmt.ViewerJSON",
-        "molsysviewer.MolSysView",
+        "molsysviewer.View",
         "networkx.Graph",
         "openmm.AmberInpcrdFile",
         "openmm.AmberPrmtopFile",
@@ -288,7 +288,7 @@ def test_supported_3():
         "molsysmt.StructuresDict",
         "molsysmt.Topology",
         "molsysmt.ViewerJSON",
-        "molsysviewer.MolSysView",
+        "molsysviewer.View",
         "networkx.Graph",
         "openmm.AmberInpcrdFile",
         "openmm.AmberPrmtopFile",
@@ -334,7 +334,7 @@ def test_supported_3():
     ]
 
     assert set(df.index) == set(good_aux_list)
-    assert list(df.columns) == ["molsysviewer.MolSysView"]
+    assert list(df.columns) == ["molsysviewer.View"]
 
 
 def test_cif_files_use_real_adapters_without_a_phantom_native_handler(hp35_cif_file):

@@ -249,7 +249,7 @@ def test_cached_tools_follow_load_and_close_without_changing_reference(view):
 
 @pytest.mark.parametrize("name", ["contains", "is_composed_of", "compare"])
 def test_empty_view_rejects_bound_queries(view, name):
-    with msv.MolSysView() as empty:
+    with msv.View() as empty:
         extra = (view.molsys,) if name == "compare" else ()
         with pytest.raises(ValueError, match="Load a molecular system"):
             getattr(empty.addons.molsysmt, name)(*extra)

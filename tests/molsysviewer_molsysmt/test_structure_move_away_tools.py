@@ -265,7 +265,7 @@ def test_cached_callable_rebinds_target_and_respects_lifetime(view):
     view.close()
     with pytest.raises(RuntimeError, match="closed"):
         method(direction=[1, 0, 0])
-    with msv.MolSysView() as empty:
+    with msv.View() as empty:
         with pytest.raises(ValueError, match="Load a molecular system"):
             empty.addons.molsysmt.structure.move_away(direction=[1, 0, 0])
 
@@ -282,7 +282,7 @@ class InterruptedMoveWidget(MolSysViewerWidget):
 
 def test_sync_failure_retries_projection_without_repeating_displacement():
     with msv.demo["pentalanine"] as source:
-        with msv.MolSysView(transport=InterruptedMoveWidget()) as view:
+        with msv.View(transport=InterruptedMoveWidget()) as view:
             view.load(source.molsys, structure_indices=[0, 8, 3])
             view.shapes.add_sphere(atom_indices=[0], tag="anchor")
             before = xyz(view.molsys).copy()

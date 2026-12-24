@@ -230,7 +230,7 @@ class InterruptedBondWidget(MolSysViewerWidget):
 
 
 def test_scene_retry_does_not_repeat_bond_publication():
-    with msv.MolSysView(transport=InterruptedBondWidget()) as view:
+    with msv.View(transport=InterruptedBondWidget()) as view:
         view.load(source())
         view.shapes.add_sphere(atom_indices=[8], tag="anchor")
         view._ready = True

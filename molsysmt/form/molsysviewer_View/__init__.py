@@ -2,10 +2,10 @@
 # isort: off
 from molsysmt._private.argdigest import arg_digest
 
-form_name = "molsysviewer.MolSysView"
+form_name = "molsysviewer.View"
 form_type = "class"
 item_class_keys = [
-    ["molsysviewer", "MolSysView"],
+    ["molsysviewer", "View"],
     ["molsysviewer", "IframeMarkup"],
 ]
 form_info = ["MolSysViewer visualization native object."]
@@ -17,7 +17,7 @@ bonds_are_explicit = True
 bonds_can_be_computed = True
 
 _convert_to = {
-    "molsysviewer.MolSysView": "to_molsysviewer_MolSysView",
+    "molsysviewer.View": "to_molsysviewer_View",
     "molsysmt.MolSys": "to_molsysmt_MolSys",
 }
 

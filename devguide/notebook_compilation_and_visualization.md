@@ -317,7 +317,7 @@ For this header-only migration, generate a template with the public exporter,
 then run the bounded migration from the repository root:
 
 ```bash
-python -c "import molsysviewer as msv; msv.MolSysView().export.html('/tmp/molsysmt-transparent-template.html', shared_runtime='docs/_static', background='transparent')"
+python -c "import molsysviewer as msv; msv.View().export.html('/tmp/molsysmt-transparent-template.html', shared_runtime='docs/_static', background='transparent')"
 python docs/generate_static_views/refresh_transparent_headers.py /tmp/molsysmt-transparent-template.html --evidence /tmp/molsysmt-transparent-header-evidence.json
 ```
 

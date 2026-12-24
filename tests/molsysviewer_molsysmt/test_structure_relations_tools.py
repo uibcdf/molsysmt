@@ -384,7 +384,7 @@ def test_lifetime_primary_override_and_input_preservation(view, name):
     view.close()
     with pytest.raises(RuntimeError, match="closed view"):
         bound(**args, skip_digestion=True)
-    with msv.MolSysView() as empty:
+    with msv.View() as empty:
         with pytest.raises(ValueError, match="Load a molecular system"):
             empty_args = {"n_neighbors": 1} if name == "get_neighbors" else {}
             getattr(empty.addons.molsysmt.structure, name)(**empty_args)

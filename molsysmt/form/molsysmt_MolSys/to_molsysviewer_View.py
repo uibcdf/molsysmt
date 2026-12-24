@@ -2,16 +2,12 @@ from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
 
 
-@arg_digest(form="molsysviewer.MolSysView")
-def to_molsysmt_MolSys(
-    item,
-    atom_indices="all",
-    structure_indices="all",
-    get_missing_bonds=True,
-    skip_digestion=False,
+@arg_digest(form="molsysmt.MolSys")
+def to_molsysviewer_View(
+    item, atom_indices="all", structure_indices="all", skip_digestion=False
 ):
     """
-    Converting from molsysviewer.MolSysView to molsysmt.MolSys.
+    Converting from molsysmt.MolSys to molsysviewer.View.
 
 
     Parameters
@@ -22,32 +18,33 @@ def to_molsysmt_MolSys(
         Atom indices (0-based) to include.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
-    get_missing_bonds : object, default=True
-        Argument get_missing_bonds.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    molsysmt.MolSys
-        Resulting object in molsysmt.MolSys form.
+    molsysviewer.View
+        Resulting object in molsysviewer.View form.
 
 
     .. versionadded:: 1.0.0
     """
 
+    from molsysviewer import View
+
     from molsysmt.basic import extract
 
-    molsys = getattr(item, "_molsys", None)
-    if molsys is None:
-        return None
-
     if not (is_all(atom_indices) and is_all(structure_indices)):
-        molsys = extract(
-            molsys,
+        tmp_item = extract(
+            item,
             selection=atom_indices,
             structure_indices=structure_indices,
             skip_digestion=True,
         )
+    else:
+        tmp_item = item
 
-    return molsys
+    view = View()
+    view.load(tmp_item, selection="all", structure_indices="all", syntax="MolSysMT")
+
+    return view

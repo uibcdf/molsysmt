@@ -281,7 +281,7 @@ def test_projection_retry_cannot_repeat_the_consumed_assessed_science(
         InterruptedMinimizationWidget,
     )
 
-    with msv.MolSysView(transport=InterruptedMinimizationWidget()) as view:
+    with msv.View(transport=InterruptedMinimizationWidget()) as view:
         view.load(source.copy())
         view.shapes.add_sphere(atom_indices=[1], tag="projection-control")
         sent = transport(view)

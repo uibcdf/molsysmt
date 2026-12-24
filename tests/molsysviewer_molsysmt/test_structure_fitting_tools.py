@@ -455,7 +455,7 @@ def test_cached_fit_uses_replacement_and_rejects_closed_or_empty_views(
     view.close()
     with pytest.raises(RuntimeError, match="closed"):
         method(reference_molecular_system=reference, in_place=True, use_gpu=False)
-    with msv.MolSysView() as empty:
+    with msv.View() as empty:
         with pytest.raises(ValueError, match="Load a molecular system"):
             getattr(empty.addons.molsysmt.structure, name)(
                 reference_molecular_system=reference, use_gpu=False
@@ -475,7 +475,7 @@ class InterruptedFitWidget(MolSysViewerWidget):
 @pytest.mark.parametrize("name", TOOLS)
 def test_completed_fit_scene_retry_has_no_second_scientific_write(fitted_scene, name):
     source, reference, base = fitted_scene
-    with msv.MolSysView(transport=InterruptedFitWidget()) as view:
+    with msv.View(transport=InterruptedFitWidget()) as view:
         view.load(source.molsys)
         view.shapes.add_sphere(atom_indices=[0], tag="anchor")
         view._ready = True

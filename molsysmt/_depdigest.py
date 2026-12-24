@@ -108,7 +108,7 @@ MAPPING = {
     "MDAnalysis_Topology": "MDAnalysis",
     "MDAnalysis_AtomGroup": "MDAnalysis",
     "MDAnalysis_topology_PDBParser": "MDAnalysis",
-    "molsysviewer_MolSysView": "molsysviewer",
+    "molsysviewer_View": "molsysviewer",
     "rdkit_Mol": "rdkit",
     "string_smiles": "rdkit",
     "file_smi": "rdkit",

@@ -2,12 +2,12 @@ from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
 
 
-@arg_digest(form="molsysviewer.MolSysView")
-def to_molsysviewer_MolSysView(
+@arg_digest(form="molsysviewer.View")
+def to_molsysviewer_View(
     item, atom_indices="all", structure_indices="all", skip_digestion=False
 ):
     """
-    Converting from molsysviewer.MolSysView to molsysviewer.MolSysView.
+    Converting from molsysviewer.View to molsysviewer.View.
 
 
     Parameters
@@ -23,14 +23,14 @@ def to_molsysviewer_MolSysView(
 
     Returns
     -------
-    molsysviewer.MolSysView
-        Resulting object in molsysviewer.MolSysView form.
+    molsysviewer.View
+        Resulting object in molsysviewer.View form.
 
 
     .. versionadded:: 1.0.0
     """
 
-    from molsysviewer import MolSysView
+    from molsysviewer import View
 
     from molsysmt.basic import extract
     from molsysmt.form.molsysmt_MolSys.to_molsysmt_MolSys import to_molsysmt_MolSys
@@ -49,7 +49,7 @@ def to_molsysviewer_MolSysView(
         skip_digestion=True,
     )
 
-    view = MolSysView()
+    view = View()
     view.load(tmp_item, selection="all", structure_indices="all", syntax="MolSysMT")
 
     return view

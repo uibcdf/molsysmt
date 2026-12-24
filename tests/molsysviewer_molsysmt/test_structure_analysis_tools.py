@@ -356,7 +356,7 @@ def test_controls_lifetime_and_primary_binding(peptide, name):
     peptide.close()
     with pytest.raises(RuntimeError, match="closed view"):
         method(skip_digestion=True)
-    with msv.MolSysView() as empty:
+    with msv.View() as empty:
         with pytest.raises(ValueError, match="Load a molecular system"):
             getattr(empty.addons.molsysmt.structure, name)()
 

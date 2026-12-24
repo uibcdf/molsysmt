@@ -26,7 +26,7 @@ def main():
 
     messages = []
     with msv.demo["1TCD"] as source:
-        with msv.MolSysView(transport=ReceivingWidget()) as view:
+        with msv.View(transport=ReceivingWidget()) as view:
             view.load(source.molsys)
             payload = next(
                 m

@@ -16,7 +16,7 @@ import molsysmt as msm
 
 ROOT = Path(__file__).resolve().parents[2]
 pytestmark = pytest.mark.skipif(
-    not isinstance(getattr(msv.MolSysView, "closed", None), property),
+    not isinstance(getattr(msv.View, "closed", None), property),
     reason="This host predates the redesigned tools lifecycle; backend support is independent.",
 )
 
@@ -160,7 +160,7 @@ def test_cached_method_follows_replacement_disable_and_close(view):
 
 
 def test_two_views_and_empty_target(view):
-    with msv.MolSysView() as empty:
+    with msv.View() as empty:
         empty_tools = empty.addons.molsysmt
         assert empty_tools is not view.addons.molsysmt
         with pytest.raises(ValueError, match="Load a molecular system"):

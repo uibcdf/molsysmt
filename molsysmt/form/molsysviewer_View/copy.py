@@ -1,12 +1,12 @@
 from molsysmt._private.argdigest import arg_digest
 
-form = "molsysviewer.MolSysView"
+form = "molsysviewer.View"
 
 
 @arg_digest(form=form)
 def copy(item, skip_digestion=False):
     """
-    Creating a copy of an item of form molsysviewer.MolSysView.
+    Creating a copy of an item of form molsysviewer.View.
 
 
     Parameters
@@ -18,8 +18,8 @@ def copy(item, skip_digestion=False):
 
     Returns
     -------
-    molsysviewer.MolSysView
-        Resulting object in molsysviewer.MolSysView form.
+    molsysviewer.View
+        Resulting object in molsysviewer.View form.
 
 
     .. versionadded:: 1.0.0
@@ -34,4 +34,4 @@ def copy(item, skip_digestion=False):
         return None
 
     tmp_item = molsys_copy(tmp_item, skip_digestion=True)
-    return convert(tmp_item, to_form="molsysviewer.MolSysView", skip_digestion=True)
+    return convert(tmp_item, to_form="molsysviewer.View", skip_digestion=True)

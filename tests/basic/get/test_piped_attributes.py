@@ -73,7 +73,7 @@ def test_piped_form_metadata_for_known_bulk_extraction_forms():
     expected_pipes = {
         "file:gro": ("molsysmt.MolSys", "molsysmt.Structures", "molsysmt.MolSys"),
         "file:xtc": (None, "molsysmt.Structures", None),
-        "molsysviewer.MolSysView": (
+        "molsysviewer.View": (
             "molsysmt.MolSys",
             "molsysmt.MolSys",
             "molsysmt.MolSys",

@@ -312,7 +312,7 @@ def test_projection_retry_preserves_geometry_storage_and_unedited_coverage():
             return super().send(content, buffers=buffers)
 
     with msv.demo["pentalanine"] as source:
-        with msv.MolSysView(transport=InterruptedWidget()) as view:
+        with msv.View(transport=InterruptedWidget()) as view:
             view.load(source.molsys, structure_indices=[0, 8, 3])
             analysis = msm.interactions.hbonds.get_buch_hbonds(
                 view.molsys,

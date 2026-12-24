@@ -66,12 +66,12 @@ class ContinuousSession:
             msm.systems["caffeine"]["caffeine.sdf"], to_form="molsysmt.MolSys"
         )
         self.peptide = msm.extract(self.seed_molsys, structure_indices=[0])
-        self.view = self.own(msv.MolSysView())
+        self.view = self.own(msv.View())
         self.view.load(
             [self.protein, self.caffeine], multiple=True, labels=["TcTIM", "Caffeine"]
         )
         self.view.load(self.peptide, label="Peptide")
-        progressive = self.own(msv.MolSysView())
+        progressive = self.own(msv.View())
         for system, label in [
             (self.protein, "TcTIM"),
             (self.caffeine, "Caffeine"),
@@ -112,7 +112,7 @@ class ContinuousSession:
         compare_molecular(self.peptide, complementary.molsys)
         paired_source = msm.extract(self.seed_molsys, structure_indices=[0, 8, 3])
         msm.set(paired_source, time=None)
-        paired = self.own(msv.MolSysView())
+        paired = self.own(msv.View())
         paired.load(
             [paired_source, paired_source],
             multiple=True,

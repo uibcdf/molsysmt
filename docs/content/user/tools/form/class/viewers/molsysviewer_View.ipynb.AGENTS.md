@@ -1,13 +1,13 @@
-# Micro-Governance: molsysviewer_MolSysView.ipynb
+# Micro-Governance: molsysviewer_View.ipynb
 
 ## Purpose
-Governance rules and frozen contracts for `docs/content/user/tools/form/class/viewers/molsysviewer_MolSysView.ipynb` (`molsysviewer.MolSysView`).
+Governance rules and frozen contracts for `docs/content/user/tools/form/class/viewers/molsysviewer_View.ipynb` (`molsysviewer.View`).
 
 ## Cell Sequence & Inviolable Order
 1. **Cell 1 (Code, metadata `{"tags": ["remove-input"]}`)**: Warning suppression.
-2. **Cell 2 (Markdown - Header & Overview)**: Target anchor `(Tutorial_Form_molsysviewer_MolSysView)=`, clean title `# MolSysView`, technical metadata, versionadded, collapsible API documentation dropdown, and Overview.
+2. **Cell 2 (Markdown - Header & Overview)**: Target anchor `(Tutorial_Form_molsysviewer_View)=`, clean title `# View`, technical metadata, versionadded, collapsible API documentation dropdown, and Overview.
 3. **Cell 3 (Markdown - Supported Attributes)**: Single unified Markdown table listing all 73 declared attributes. No code cells.
-4. **Cell 4 (Markdown - Implemented Operations)**: Table with columns `Function / Module` and `Description` for all public functions/modules in `{mod}`molsysmt.form.molsysviewer_MolSysView`` plus collapsible `{note}` dropdown.
+4. **Cell 4 (Markdown - Implemented Operations)**: Table with columns `Function / Module` and `Description` for all public functions/modules in `{mod}`molsysmt.form.molsysviewer_View`` plus collapsible `{note}` dropdown.
 5. **Cell 5 (Markdown - Supported Conversions)**: Table with columns `Target Form`, `Form Type`, and `API Documentation` covering all 2 registered direct conversion routes.
 6. **Cell 6 (Markdown - Related Tools & References)**: Collapsible `{seealso}` dropdown linking to Foundations and Form tools.
 

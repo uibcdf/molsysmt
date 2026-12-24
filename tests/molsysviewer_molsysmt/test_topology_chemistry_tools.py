@@ -317,7 +317,7 @@ def test_insufficient_native_chemistry_is_never_prepared_implicitly(peptide):
 
 @pytest.mark.parametrize("name", NEW_NAMES)
 def test_boundary_controls_empty_closed_and_primary_override_are_enforced(name):
-    with msv.MolSysView() as empty:
+    with msv.View() as empty:
         bound = getattr(_namespace(empty.addons.molsysmt, name), name)
         args = {"patterns": "[#8]"} if name == "get_substructure_matches" else {}
         with pytest.raises(ValueError, match="Load a molecular system"):

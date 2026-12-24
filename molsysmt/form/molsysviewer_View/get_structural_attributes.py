@@ -4,7 +4,7 @@ import inspect
 from molsysmt._private.argdigest import arg_digest
 from molsysmt.form.molsysmt_MolSys import get_structural_attributes as _molsys_get
 
-form = "molsysviewer.MolSysView"
+form = "molsysviewer.View"
 
 
 def _wrap_getter(func):
@@ -15,12 +15,12 @@ def _wrap_getter(func):
     @functools.wraps(func)
     def wrapper(item, *args, **kwargs):
         """
-        Performing wrapper on form molsysviewer.MolSysView.
+        Performing wrapper on form molsysviewer.View.
 
         Parameters
         ----------
-        item : molsysviewer.MolSysView
-            Source item in molsysviewer.MolSysView form.
+        item : molsysviewer.View
+            Source item in molsysviewer.View form.
 
         Returns
         -------

@@ -247,7 +247,7 @@ class InterruptedAlternateWidget(MolSysViewerWidget):
 
 
 def test_projection_retry_never_repeats_native_alternate_resolution():
-    with msv.MolSysView(transport=InterruptedAlternateWidget()) as view:
+    with msv.View(transport=InterruptedAlternateWidget()) as view:
         view.load(source())
         view.shapes.add_sphere(atom_indices=[0], tag="anchor")
         view._ready = True

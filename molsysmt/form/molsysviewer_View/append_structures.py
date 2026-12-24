@@ -1,6 +1,6 @@
 from molsysmt._private.argdigest import arg_digest
 
-form = "molsysviewer.MolSysView"
+form = "molsysviewer.View"
 
 
 @arg_digest(form=form)
@@ -19,7 +19,7 @@ def append_structures(
     skip_digestion=False,
 ):
     """
-    Appending coordinate structures to an item of form molsysviewer.MolSysView.
+    Appending coordinate structures to an item of form molsysviewer.View.
 
 
     Parameters
@@ -51,8 +51,8 @@ def append_structures(
 
     Returns
     -------
-    molsysviewer.MolSysView
-        Resulting object in molsysviewer.MolSysView form.
+    molsysviewer.View
+        Resulting object in molsysviewer.View form.
 
 
     .. versionadded:: 1.0.0

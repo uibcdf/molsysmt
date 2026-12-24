@@ -829,7 +829,7 @@ CONVERTER_ARGUMENTS = {
         "skip_digestion",
         "structure_indices",
     ),
-    "molsysviewer.MolSysView": (
+    "molsysviewer.View": (
         "atom_indices",
         "compression",
         "compression_opts",

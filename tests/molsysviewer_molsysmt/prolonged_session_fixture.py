@@ -164,8 +164,8 @@ _analysis_measurements=None
 _expected_scene=None
 _before=None
 gc.collect()
-_open=sum(1 for value in gc.get_objects() if isinstance(value,msv.MolSysView) and not value.closed)
-_total=sum(1 for value in gc.get_objects() if isinstance(value,msv.MolSysView))
+_open=sum(1 for value in gc.get_objects() if isinstance(value,msv.View) and not value.closed)
+_total=sum(1 for value in gc.get_objects() if isinstance(value,msv.View))
 assert _open==1, (_open,_total)
 _long_ledger.append({'cycle':_long_cycle,'cgroup_before':_long_cgroup_before,'cgroup_after':long_cgroup(),'kernel_identity':_long_identity,'kernel_pid':_long_pid,'kernel_birth':_long_birth,'seconds':time.perf_counter()-_long_started,'native_rss_mib':psutil.Process().memory_info().rss/2**20,'open_views':_open,'all_view_instances':_total,'interaction_occurrences':_count,'session_sha256':_session_sha,'session_bytes':_session_path.stat().st_size})
 _long_ledger[-1]['retained_views']=long_retained_views()
