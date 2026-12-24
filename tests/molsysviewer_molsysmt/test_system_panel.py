@@ -71,8 +71,10 @@ class _CapturedMessages(list):
 
 
 def transport(view):
+    # Accessing the widget initializes the primary route on lazy hosts.
+    widget = view.widget
     sent = _CapturedMessages(view)
-    view.widget.send = lambda content, buffers=None: sent.append(content)
+    widget.send = lambda content, buffers=None: sent.append(content)
     view._ready = True
     return sent
 

@@ -116,6 +116,7 @@ ESM = ESM.replace("__SELECTION_EDITOR__", SELECTION_MARKUP).replace(
 )
 
 CSS = """
+.msm-system [data-result] button[data-preferred]{background:#d0dcec;color:#1d2633;font-weight:600}
 .msm-system{display:flex;flex-direction:column;gap:12px;padding:10px;color:#eef1f5;font:13px/1.5 system-ui,sans-serif}
 .msm-system h2,.msm-system h3{margin:0;font-size:16px;font-weight:600}.msm-system h3{font-size:14px}
 .msm-system p{margin:0}.msm-system [data-editor]{display:flex;flex-direction:column;gap:12px}.msm-system label{display:flex;flex-direction:column;gap:5px}.msm-system input,.msm-system select{box-sizing:border-box;width:100%;min-width:0;padding:8px;border:1px solid #596473;border-radius:6px;background:rgba(255,255,255,.04);color:inherit;font:inherit}.msm-system option{background:#252c35;color:#eef1f5}

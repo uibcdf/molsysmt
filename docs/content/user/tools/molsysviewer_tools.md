@@ -5652,8 +5652,10 @@ are materialized in memory; large trajectories can be expensive. The source is
 unchanged. These tasks create molecular results with a new default scene;
 they do not transfer the source's regions, annotations or other decorations.
 
-After calculation, choose **Show in notebook** or **Open in new window** in
-Jupyter. Qt offers a new native window. The destination is explicit, including
+After calculation, choose a destination from the current output. The first
+button highlights its preferred option. In Jupyter, the available choices
+can include **Show in tab**, **Show in notebook** and **Open in new window**.
+Qt offers a new native window. The destination is explicit, including
 from canvas/Studio popups. If the browser blocks the window, allow it and retry;
 the scientific operation is not repeated. Reopening the same destination
 returns to the existing View. Changing destination moves that same View,
@@ -6768,7 +6770,7 @@ the molecular result rather than a generic scene analysis store. All operations
 materialize molecular data; bounded display does not promise bounded process
 RAM. Native warnings and unsupported prerequisites remain visible.
 
-Use **Show in notebook** or **Open in new window** to inspect a result. **Use in
+Choose an available destination to inspect a result. **Use in
 this view…** first reviews replacement; **Back** changes no molecular data.
 Replacement loads another copy and resets the scene; it is refused after a
 managed source/result revision change. It can deliberately load the first
