@@ -810,7 +810,7 @@ with msv.demo["pentalanine"] as view:
     resident_form = tools.basic.get_form()
     valid_single = tools.basic.is_a_molecular_system()
     molsys, owning_form = tools.basic.where_is_attribute("coordinates")
-    with msv.MolSysView() as empty:
+    with msv.View() as empty:
         valid_container = empty.addons.molsysmt.basic.are_multiple_molecular_systems(
             [molsys],
         )

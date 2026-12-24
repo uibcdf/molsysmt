@@ -4,12 +4,12 @@ Form adapters for Viewers in-memory classes and objects.
 
 | Class | Description |
 | :--- | :--- |
-| [MolSysView](molsysviewer_MolSysView.ipynb) | Form adapter for `MolSysView` |
+| [View](molsysviewer_View.ipynb) | Form adapter for `View` |
 
 ```{eval-rst}
 .. toctree::
    :maxdepth: 1
    :hidden:
 
-   MolSysView <molsysviewer_MolSysView.ipynb>
+   View <molsysviewer_View.ipynb>
 ```
