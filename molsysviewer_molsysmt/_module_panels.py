@@ -74,6 +74,7 @@ export function render({ model, el }) {
           payload: { ...message.payload, activation },
         });
       },
+      presentation_destinations: () => model.presentation_destinations?.(),
       present_view: (...args) => model.present_view(...args),
     };
     cleanup = renderers[group]({
