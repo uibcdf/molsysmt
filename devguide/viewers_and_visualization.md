@@ -12,15 +12,35 @@ names are retired. `molsysviewer.Viewer` manages a collection of views.
 For molecular operations, pass an individual view. Static documentation
 can still return `IframeMarkup` under the same form key.
 
-For source review, pair this change with MolSysViewer
-`9e122d84ddce7163a13e4767506ffb4690dcbbab` on Forgejo. Run
-`tests/integration/test_molsysmt_view_contract.py` from that revision
-in both import orders and check the MolSysMT
-[form tests](../tests/form/molsysviewer_View/test_extract.py) and
-[add-on tests](../tests/molsysviewer_molsysmt/test_read_tools.py).
-Before integration, update the routine CI source pin to a compatible
-commit available on GitHub. Establish the first compatible package versions
-with the installed pair and align the runtime requirements on both sides.
+## Checking a coordinated source change
+
+Exchange the two full commit SHAs and run the
+[pair check](../devtools/scripts/check_viewer_pair.py) once from MolSysMT
+in the development environment. The following example uses the two
+integrated revisions for [PR #772](https://git.uibcdf.org/MolI/molsysmt/pulls/772).
+
+```bash
+python devtools/scripts/check_viewer_pair.py \
+  80f95425ad47db168479063a34a450aea33d84ef \
+  90eca46799ae115c74dd46228911ac63d292993c
+```
+
+The script reads both committed trees from local clones and removes its
+working copies. Use `--viewer-root` for a checkout outside the sibling
+directory. The default Linux wheel comes from the [shared data area](shared_development_data.md).
+When native inputs change, pass `--wheel` with its adjacent `SHA256SUMS`
+and `source-head.txt`. The script checks the wheel and producer checksums
+and compares the Rust build inputs. It runs the MolSysViewer 181L contract
+in both import orders, the panel controls and the three add-on preflights.
+
+Share the printed receipt directory or use `--receipt` to select a new
+directory. The JSON summary, pytest-receptor events and JUnit record the
+source check. Add focused tests for the changed behavior. Coordinate the
+two updates and compare the published trees with the receipt. Repeat the
+check if either tree changes. Track CI pins and installed compatibility
+under [#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
+
+## Form operations
 
 MolSysMT registers `molsysviewer.View` as a Tier 1 form. Its adapter
 exposes conversion, `get`, `extract`, `copy`, `append_structures`, and attribute
