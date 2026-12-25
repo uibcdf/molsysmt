@@ -1133,7 +1133,10 @@ def parse_format33(file):
             else:
                 model.serial = len(pdb.coordinate.model)
 
-            while record in ["ATOM  ", "HETATM", "ANISOU", "TER   "]:
+            # A bare TER ends a chain segment within the current model.
+            while record in ("ATOM  ", "HETATM", "ANISOU") or (
+                record is not None and record.rstrip() == "TER"
+            ):
                 if record == "ATOM  ":
                     record_element = AtomRecord()
                     model.record.append(record_element)

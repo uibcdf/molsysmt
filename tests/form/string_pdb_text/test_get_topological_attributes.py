@@ -12,7 +12,32 @@ All 342 getter functions are exercised in one of three parametrized test groups:
 
 import pytest
 
+import molsysmt as msm
 from molsysmt.form.string_pdb_text import get_topological_attributes as aux
+
+
+def test_written_181l_ter_records_preserve_the_whole_structure():
+    source = msm.systems["T4 lysozyme L99A"]["181l.bcif.gz"]
+    molsys = msm.convert(source, to_form="molsysmt.MolSys")
+    text = msm.convert(molsys, to_form="string:pdb_text")
+    assert "\nTER\n" in text
+    for pdb in (text, text.replace("\nTER\n", "\nTER   \n")):
+        handler = msm.convert(pdb, to_form="molsysmt.PDBFileHandler")
+        for item in (pdb, handler):
+            assert msm.get(item, n_atoms=True) == 1441
+            assert msm.get(item, n_structures=True) == 1
+            assert msm.get(item, n_groups=True) == 302
+
+
+def test_short_ter_does_not_join_explicit_models():
+    atoms = (
+        "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00  0.00           C\n"
+        "TER\n"
+        "HETATM    2  O   HOH B   2       3.000   0.000   0.000  1.00  0.00           O\n"
+    )
+    text = "".join(f"MODEL     {i:4d}\n{atoms}ENDMDL\n" for i in (1, 2)) + "END\n"
+    assert msm.get(text, n_structures=True) == 2
+    assert msm.get(text, n_atoms=True) == 2
 
 
 @pytest.fixture()
