@@ -34,4 +34,8 @@ attributes["structure_index"] = True
 attributes["structure_id"] = True
 attributes["n_structures"] = True
 
+attributes["n_atoms"] = True
+attributes["n_groups"] = True
+attributes["n_chains"] = True
+
 del _all_attributes

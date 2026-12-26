@@ -187,7 +187,26 @@ def get_n_groups_from_system(item, skip_digestion=False):
     return item.getTopology().getNumResidues()
 
 
-# ... add more if needed, or use a generic delegation loop if we want full parity ...
+@arg_digest(form=form)
+def get_n_chains_from_system(item, skip_digestion=False):
+    """Counting the chains in an OpenMM PDBFile topology.
+
+    Parameters
+    ----------
+    item : openmm.PDBFile
+        Source of the chain inventory shared by the coordinate models.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    int
+        Number of chains in the supplied topology.
+
+    .. versionadded:: 1.0.0
+    """
+    return item.getTopology().getNumChains()
+
 
 # List of functions to be imported
 __all__ = [

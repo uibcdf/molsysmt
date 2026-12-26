@@ -43,3 +43,14 @@ _conversion_opt_kwargs = {"mdtraj.Topology": ["syntax"]}
 
 bonds_are_explicit = False
 bonds_can_be_computed = False
+
+
+def _can_get_without_conversion(item, element, requested_attributes, indices="all"):
+    """Read system counts directly even when multiple fields are requested."""
+    return element == "system" and frozenset(requested_attributes) <= {
+        "n_atoms",
+        "n_groups",
+        "n_chains",
+        "n_structures",
+        "structure_index",
+    }

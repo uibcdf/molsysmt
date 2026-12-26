@@ -240,3 +240,34 @@ def test_deposited_pose_reads_formal_charges_from_loaded_topology(openmm_pdb_ens
     assert msm.get(
         item, element="atom", selection=selected, formal_charge=True, atom_name=True
     ) == [[None, 0, 1, 0], [atoms[i].name for i in selected]]
+
+
+def test_inventory_counts_use_the_openmm_owner_without_rebuilding(
+    openmm_pdb_ensemble, monkeypatch
+):
+    from molsysmt.form.openmm_Topology import _read_native
+
+    item = openmm_pdb_ensemble
+    top = item.getTopology()
+
+    def fail(*args, **kwargs):
+        pytest.fail("Counts must not require a native topology or the coordinates")
+
+    monkeypatch.setattr(_read_native, "read_native", fail)
+    monkeypatch.setattr(item, "getPositions", fail)
+    queries = {
+        "n_atoms": top.getNumAtoms(),
+        "n_groups": top.getNumResidues(),
+        "n_chains": top.getNumChains(),
+    }
+    for name, count in queries.items():
+        assert msm.has_attribute(item, name)
+        assert name in msm.get_attributes(item)
+        assert msm.get(item, **{name: True}) == count
+    assert msm.get(
+        item,
+        structure_indices=[2, 0, 2, 1],
+        n_structures=True,
+        output_type="dictionary",
+        **dict.fromkeys(queries, True),
+    ) == dict(queries, n_structures=4)
