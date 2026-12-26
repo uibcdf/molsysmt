@@ -30,6 +30,24 @@ DUAL_SCOPE_ATTRIBUTE = {
 }
 
 
+def test_adapter_discovery_only_ignores_retired_bytecode(tmp_path):
+    for name in ("retired", "live", "incomplete", "unexpected"):
+        cache = tmp_path / name / "__pycache__"
+        cache.mkdir(parents=True)
+        (cache / "__init__.cpython-314.pyc").touch()
+    (tmp_path / "live" / "__init__.py").touch()
+    (tmp_path / "incomplete" / "attributes.py").touch()
+    (tmp_path / "unexpected" / "__pycache__" / "source.py").touch()
+    (tmp_path / "empty").mkdir()
+    (tmp_path / "__pycache__").mkdir()
+    assert validator._adapter_directories(tmp_path) == [
+        "empty",
+        "incomplete",
+        "live",
+        "unexpected",
+    ]
+
+
 def test_attribute_delivery_accepts_a_catalog_compatible_direct_getter():
     modules = {
         "source": _module(getters=("get_atom_name_from_atom",)),

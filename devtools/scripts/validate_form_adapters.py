@@ -12,6 +12,7 @@ import inspect
 import json
 import os
 import sys
+from pathlib import Path
 
 # Add repository root to python path to import molsysmt correctly
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -185,6 +186,28 @@ def _tier_1_delivery_violations(violations, form_tiers):
     }
 
 
+def _adapter_directories(form_dir):
+    """Ignore only bytecode left by a removed adapter in an editable checkout."""
+    names = []
+    for path in Path(form_dir).iterdir():
+        if not path.is_dir() or path.name == "__pycache__":
+            continue
+        cache = path / "__pycache__"
+        if (
+            not path.is_symlink()
+            and cache.is_dir()
+            and not cache.is_symlink()
+            and list(path.iterdir()) == [cache]
+            and all(
+                f.is_file() and not f.is_symlink() and f.suffix == ".pyc"
+                for f in cache.iterdir()
+            )
+        ):
+            continue
+        names.append(path.name)
+    return sorted(names)
+
+
 def main():
     print("=" * 80)
     print("MOLSYSMT FORM ADAPTERS STRUCTURAL CONFORMANCE AUDIT")
@@ -197,14 +220,7 @@ def main():
         )
         sys.exit(1)
 
-    # Get all form adapter subdirectories
-    adapters = sorted(
-        [
-            d
-            for d in os.listdir(form_dir)
-            if os.path.isdir(os.path.join(form_dir, d)) and d != "__pycache__"
-        ]
-    )
+    adapters = _adapter_directories(form_dir)
 
     print(f"Found {len(adapters)} form adapters to audit.\n")
 

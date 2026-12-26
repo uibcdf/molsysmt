@@ -17,8 +17,9 @@ dependencies:
   - h5py >=3.11.0
   - networkx >=3.3
   - tqdm >=4.65.0
-  # Autodoc imports the installed package. The controlled portable Viewer source
-  # is supplied by the workflow; declare its additional runtime requirements here.
+  # Autodoc imports the installed package. The workflow installs the controlled
+  # MolSysViewer source with --no-deps, so supply its runtime requirements here.
+  - aiohttp >=3.10
   - anywidget >=0.9.15
   - traitlets >=5
   - packaging >=23

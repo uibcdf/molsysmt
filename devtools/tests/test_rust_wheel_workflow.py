@@ -148,6 +148,7 @@ def test_workflow_runs_installed_public_smoke_with_pinned_siblings():
     assert "validate_installed_molsysmt.py" in text
     assert "from argdigest import Domain, UnknownArgumentError" in text
     assert "python -m pip install --no-deps" in text
+    assert '"aiohttp>=3.10"' in text
     assert '"anywidget>=0.9.15"' in text
 
 

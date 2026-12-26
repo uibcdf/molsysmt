@@ -356,7 +356,7 @@ jobs:
         run: |
           [[ "$MOLSYSVIEWER_SHA" =~ ^[0-9a-f]{40}$ ]]
           python -m pip install \
-            numpy pint "anywidget>=0.9.15" "packaging>=23" "traitlets>=5" \
+            numpy pint "aiohttp>=3.10" "anywidget>=0.9.15" "packaging>=23" "traitlets>=5" \
             h5py pandas networkx tqdm matplotlib
           python -m pip install --no-deps \
             -r devtools/controlled_sources.txt \

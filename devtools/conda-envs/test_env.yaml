@@ -28,7 +28,9 @@ dependencies:
 - biopython>=1.80
 - ipywidgets
 - py-mmcif >=1.1.1
-- anywidget
+# Controlled MolSysViewer source installs use --no-deps.
+- aiohttp >=3.10
+- anywidget >=0.9.15
 - beartype
 - packaging >=23
 - pint

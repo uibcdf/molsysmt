@@ -26,6 +26,20 @@ from devtools.scripts.viewer_tools_contract import (
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def test_public_conversion_returns_the_registered_molsysviewer_view():
+    from molsysviewer import View
+
+    import molsysmt as msm
+
+    molsys = msm.convert(msm.systems["caffeine"]["caffeine.sdf"])
+    view = msm.convert(molsys, to_form="molsysviewer.View")
+    try:
+        assert isinstance(view, View)
+        assert msm.get_form(view) == "molsysviewer.View"
+    finally:
+        view.close()
+
+
 def test_current_source_distribution_does_not_advertise_or_include_legacy_addon():
     config = tomllib.loads((ROOT / "pyproject.toml").read_text())
     assert (
