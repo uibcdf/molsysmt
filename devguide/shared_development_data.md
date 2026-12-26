@@ -24,6 +24,10 @@ SHA-256 of each dataset manifest.
 | `benchmarks/steric-radius-746-20261214` | The two prepared TcTIM P52270 fine controls (732 and 1732) for the [steric radius comparison](development_plan_0_24_0.md#steric-radius-sensitivity). The dataset README identifies the TIMs archive, original members and checksums. Restricted to the private `moli-users` group. [MolSysMT #746](https://git.uibcdf.org/MolI/molsysmt/issues/746) |
 | `providers/boltz2-patchr-6c161b15` | The Boltz-2 confidence checkpoint and molecular dictionary archive used by the PATCHR benchmark. Both files match the distributor's SHA-256 values. The directory retains the MIT license. [Boltz-2 model distribution](https://huggingface.co/boltz-community/boltz-2) |
 | `qualification/0.24/installed-pair-600e76ad4` | The exact MolSysMT Linux ABI3 wheel used for the installed Jupyter checks and its provenance. The receipt identifies the matching wheel in the MolSysViewer shared directory and the receiver commit. [MolSysMT #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696) |
+| `qualification/0.25.0-source-attempt-4854d9297dbdce3ea1213eb7045d6860e039c076` | First source run on the earlier 0.25.0 candidate. Retains the original test and resource diagnostics. |
+| `qualification/0.25.0-source-candidate-4854d9297dbdce3ea1213eb7045d6860e039c076` | Preliminary source checks, collection and build hashes before the final 0.25.0 revision. |
+| `qualification/0.25.0-source-qualification-a1643f633df698094d1283d4069e87c6deb0a9e7` | Source tag 0.25.0 on Linux and Python 3.14. Includes the native extension, scientific checks and full test receipts. |
+| `qualification/1.0-first-closure-20261221-162e14ade` | Initial conversion audit, consumer and chemical checks for [the first closure checkpoint](release_1_0_status.md#first-closure-checkpoint-under-forgejo-49). |
 | `qualification/chemical-interactions-42-43-20261222-6b3d4bc76` | Development wheel, 2,406 installed passes with two optional skips, H5MSM bond column and state association regressions, Recorda checks and replay commands. [MolSysMT #43](https://git.uibcdf.org/MolI/molsysmt/issues/43) and [MolSysMT #42](https://git.uibcdf.org/MolI/molsysmt/issues/42). |
 | `qualification/cif-block-771-20261221-0a5e2aef6` | The exact Linux ABI3 wheel exposing CIF block selection, with installed Python 3.14 receipts for the internal and public reader checks. [MolSysMT #771](https://git.uibcdf.org/MolI/molsysmt/issues/771) |
 | `qualification/cif-collection-771-20261222-3cf36e507` | The exact Linux ABI3 wheel for the public CIF block and model collection modes, with 32 installed Python 3.14 checks, wheel and import provenance, and the reproducible launcher. [MolSysMT #771](https://git.uibcdf.org/MolI/molsysmt/issues/771) |
@@ -34,12 +38,20 @@ SHA-256 of each dataset manifest.
 | `qualification/jupyter-696-20261222-8f4fab983` | Focused source integration of the installed receiver against `9f2434b47`. Includes the command, JUnit and pytest-receptor receipt for 130 tests. [MolSysMT PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696). |
 | `qualification/jupyter-696-full-20261222-43587813c` | Full Linux/Python 3.14 source suite for PR #696, strict HTML and nine rendered form-reference checks. Includes frozen inputs, the tested merge tree, JUnit, pytest-receptor events and the preceding attempt receipts. [MolSysMT PR #696](https://git.uibcdf.org/MolI/molsysmt/pulls/696). |
 | `qualification/mdanalysis-29-20261222-d8af4990e` | MDAnalysis Universe and AtomGroup interoperability, 379 passing checks with one optional PyTraj skip, input and runtime hashes, and the direct versus native route comparison. [MolSysMT #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) |
+| `qualification/mmcif-reader-pilot-771-20261221` | Reader timing profiles, hardware description and input hashes for [#771](https://git.uibcdf.org/MolI/molsysmt/issues/771). |
+| `qualification/mmcif-writer-pilot-771-20261221` | Writer profiles and reference to the paired reader evidence for [#771](https://git.uibcdf.org/MolI/molsysmt/issues/771). |
+| `qualification/openff-interoperation-769-20261221-74e4aef40` | OpenFF interoperability baseline and corrected run, provider sources and selection replay for [#769](https://git.uibcdf.org/MolI/molsysmt/issues/769). |
 | `qualification/openmm-parmed-29-20261222-54cd56c04` | Selected direct and native routes, 718 passing tests with 48 LEaP skips, exact runtime and input digests, and replay commands for OpenMM and ParmEd interoperation. [MolSysMT #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) |
 | `qualification/rdkit-openff-29-20261222-2a1fd06d6` | 422 passing tests with five skips, the direct and native route comparison, the original defect probe, and the replay for OpenFF metadata, selected SMILES, isotope refusal and Recorda. [MolSysMT #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) |
+| `qualification/readiness-49-20261225-bde4e73bb` | [Development audit](release_1_0_status.md#development-audit-on-25-december-2026) with the scientific certificate, selected JUnit results, Convert replay, shared pair check and isolated reproductions of [#775](https://git.uibcdf.org/MolI/molsysmt/issues/775) and [#776](https://git.uibcdf.org/MolI/molsysmt/issues/776). |
+| `qualification/rust-editable-767-preflight-e496305053fc2d3cbc035ecb9c5b560fe5dc3107` | Historical editable extension and release profile comparison for [#767](https://git.uibcdf.org/MolI/molsysmt/issues/767). |
+| `qualification/rust-editable-767-qualified-e496305053fc2d3cbc035ecb9c5b560fe5dc3107` | Independent build inputs, debug and release logs, and editable profile checks for [#767](https://git.uibcdf.org/MolI/molsysmt/issues/767). |
 | `qualification/selection-dispatch-768-20261222` | Qualification of both `select` modes with 638 checks, Recorda coverage and the VMD replay whose inputs and results match the preceding expression receipt. [MolSysMT #768](https://git.uibcdf.org/MolI/molsysmt/issues/768) |
 | `qualification/selection-expressions-768-20261222` | Expression translation checks on two atom orderings, the 617-test receipt and independent VMD readback of 28 translated and eight original expressions. [MolSysMT #768](https://git.uibcdf.org/MolI/molsysmt/issues/768) |
 | `qualification/selection-indices-768-20261222` | The Python 3.14 selection suite and 18 independent VMD round trips, with the replay script, provider artifact pin, and source hashes. [MolSysMT #768](https://git.uibcdf.org/MolI/molsysmt/issues/768) |
+| `qualification/source-tag-preflight-20261221-f2e0d98862944354d9647717126a9103f9887df1` | Preparatory checks for the 0.25.0 source tag. The final source receipt is under a1643f633. |
 | `qualification/trajectory-29-20261222-68b8fe04b` | The 319-test trajectory fidelity receipt for XTC, DCD, GRO and MDTraj HDF5. Includes source and native runtime hashes, the replay command and the independent GROMACS readback of the extended GRO control. [MolSysMT #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) |
+| `qualification/view-772-773-20261224-80f95425a` | Presentation destinations and View migration checks, including the shared 44-case run on [the integrated revisions](viewers_and_visualization.md#checking-a-coordinated-source-change). |
 
 ## Checking the complete inventory
 
@@ -87,14 +99,14 @@ print(len(manifests), "datasets,", len(seen) - len(manifests), "payload files")
 PY
 ```
 
-**Observed on 16 December 2026.** All seven pinned dataset manifests
-and 126 payload files matched, with no additional files or symlinks.
-Two upstream `SHA256SUMS` files inside the AMBER controls count as
-payload. The local tree occupied about 4 GiB. All 34 directories used
-mode `2770` and the 133 files used `0640` or `0660`, all under
-`moli-users`. The site and component parent directories allowed group
-traversal. These checks establish the group permissions on Ixtlilton.
-The replay ran under the original developer account.
+**Observed on 25 December 2026.** Eleven earlier qualification datasets
+had local manifests without entries in the tracked inventory. Each file
+matched its local digest. After adding those entries and the development
+audit, all 35 pinned manifests and 609 payload files passed the check
+above with no additional files or symlinks. The files totalled 4.22 GiB.
+The 84 directories including the root used mode `2770` and the 644 files
+used `0640` or `0660`, all under `moli-users`. The replay ran under the
+original developer account. Access by a second account remains untested.
 
 ### Inputs owned by other components
 

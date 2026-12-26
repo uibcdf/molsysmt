@@ -2,10 +2,87 @@
 
 ## Resume from here
 
-For current development use the [20 December checkpoint](development_plan_0_24_0.md#resume-on-20-december-2026).
-The [21 December readiness assessment](#readiness-assessment-after-the-0250-source-tag--2026-12-21)
-summarizes the remaining 1.0 decisions. The isolated mechanics
-replay covers a specific development revision and has no release authority.
+### Development audit on 25 December 2026
+
+Keep the [1.0 scope](release_1_0_scope.md) fixed. Diego deferred the final
+producer agreement under [#49](https://git.uibcdf.org/MolI/molsysmt/issues/49)
+until both documentation reviews, starting with MolSysMT. The earlier
+handoff checklist still describes the evidence required for sign-off.
+The next work concerns two reproducible defects in existing contracts.
+
+1. **Repair selected structure counts** in
+   [#775](https://git.uibcdf.org/MolI/molsysmt/issues/775) before signing
+   off on Basic. With two pentalanine structures and indices `[1, 0, 1]`,
+   MolSys and MolSysDict return two alongside three coordinate rows.
+   On PDB text a count-only request raises `UnboundLocalError`. A
+   ten-form diagnostic matrix had 19 failures in 108 cases. Forwarding
+   the selected rows and assigning the PDB text count in an isolated copy
+   yielded 108 passes. The source still needs the fix and regression tests.
+2. **Align the development CI and documentation inputs** in
+   [#776](https://git.uibcdf.org/MolI/molsysmt/issues/776).
+   The five workflow defaults and the dependency audit agree on MolSysViewer
+   `5164f13b`, which cannot supply `View`. The public caffeine conversion
+   succeeded with `90eca467` under the controlled support sources. The
+   [shared source check](viewers_and_visualization.md#checking-a-coordinated-source-change)
+   also passed 44 cases with that revision under development dependencies.
+   Keep final producer selection and reciprocal minimum versions pending.
+3. **Check the documentation environment before interpreting failures.**
+   The local editable extension lacked `_parse_cif_columns` and failed
+   both selected-block CIF cases. Verify the loaded binary and package
+   metadata against the source. The local environment also lacked
+   `sphinx-togglebutton`, declared in the [docs environment](../devtools/conda-envs/docs_env.yaml).
+   Use a matching environment for strict HTML. In the controlled source
+   probe, the installed PharmacophoreMT add-on warned that the selected
+   ArgDigest rejected `contract_owner`. The caffeine check only establishes
+   the MolSysMT conversion. Verify add-ons with their own dependency sets.
+
+Start the content review at [Tools → Basic → Convert](../docs/content/user/tools/basic/convert.ipynb),
+under **Basic usage**. All 25 Python cells ran in sequence with MolSysViewer
+`a35d909f`. The 181L example retained 1,441 atoms, 302 groups and one
+structure in MolSys, PDB text and MDTraj. The later pentalanine example
+returned a `molsysviewer.View` for structure 3500. Limit the opening claim
+to supported routes. For example, converting a caffeine MolSys directly
+to `MDAnalysis.Universe` raised `NotImplementedConversionError`. Browser
+rendering and regeneration of the scenes with the matching runtime remain
+under [#631](https://git.uibcdf.org/MolI/molsysmt/issues/631).
+
+Keep the [conversion work](https://git.uibcdf.org/MolI/molsysmt/issues/29)
+bounded to the supported profiles. The execution inventory lists 385 of
+600 declared routes for smoke testing. The fidelity audit has exhaustive
+preflight coverage for 44 of 469 direct Tier 1 routes, with no new debt.
+All 3,728 declared attributes across 99 forms have a delivery route.
+These static checks cannot prove selection order, units or value fidelity.
+Use the tested examples to describe what each transfer preserves.
+
+The [shared audit receipts](shared_development_data.md#available-inputs)
+cover MolSysMT `bde4e73bb815dc70d7a1ef562ee9b2fd79409fbe` on Linux x86-64
+and Python 3.14.10. The fast checks passed 15/15 after removing obsolete
+bytecode from the retired form. An isolated checkout used the verified
+Rust extension from `3cf36e507` with unchanged build inputs. It passed
+121 scientific cases without skips, 618 focused regression cases, 269
+release-tool checks and 600 documentation and provider checks. The
+[scientific matrix](scientific_evidence_matrix.md) retains partial coverage
+for the Collantes ECI interpretation in `get_charge`. The stability registry
+passed against 0.25.0. Review the separate signature comparison against
+that tag, which flags nine added optional keyword-only arguments in six
+conversion adapters. It reported zero changes since `61c30c92c`.
+
+The [last full source run](#experimental-build-facade-and-installed-receiver--2026-12-22)
+covered the tree of `61c30c92c` before the View migration and short TER fix.
+It recorded 38,810 passes, 80 skips and three modules skipped at collection.
+Run the full suite on the resulting source at the end of the plan. On
+explicit resumption of #49, follow the [release gate](release_gate.md) for
+the exact sources and installed artifacts. Include the final chemistry
+and interaction checks under [#43](https://git.uibcdf.org/MolI/molsysmt/issues/43)
+and [#42](https://git.uibcdf.org/MolI/molsysmt/issues/42), and the installed
+Jupyter workflow under [#694](https://git.uibcdf.org/MolI/molsysmt/issues/694).
+
+### Earlier development checkpoints
+
+See the [20 December checkpoint](development_plan_0_24_0.md#resume-on-20-december-2026)
+and the [21 December readiness assessment](#readiness-assessment-after-the-0250-source-tag--2026-12-21)
+for the earlier work order. The isolated mechanics replay covers a specific
+development revision and has no release authority.
 
 The post-handoff [mechanics integrity review](development_plan_0_24_0.md#mechanics-integrity-and-next-checks)
 identified charge-unit loss on direct writes and undisclosed inventory loss
