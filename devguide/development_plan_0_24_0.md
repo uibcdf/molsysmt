@@ -75,6 +75,9 @@ commit from the beginning before publishing the source tag.
 
 ## After the 0.25.0 source tag
 
+For current priorities follow the [1.0 execution ledger](release_1_0_status.md#resume-from-here).
+The earlier resume sections below record the plans at their respective dates.
+
 The Forgejo source tag points to `a1643f633`. The Linux/Python 3.14
 qualification passed 38,488 tests with 80 skips and all 121 registered
 scientific checks. The subsequent [Rust editable check](rust_kernel_optimization_guide.md#0-the-rule-that-produced-everything-below)
@@ -116,11 +119,9 @@ extends that check on the same implementation.
    qualifies a single connected molecule and feeds the same GROMACS compiler.
    The [21 December trajectory checkpoint](#gromacs-trajectory-qualification-checkpoint)
    gives the current GROMACS I/O work order and the 187L producer evidence.
-2. **Consumer replay and data integrity.** Reopen the [#759 control](#bounded-solvent-relaxation)
-   with BindingMT and check that the solute is fixed and the wet particle
-   map, box and provenance survive. The provider-side check has passed
-   and the public call and commit are recorded in #759 for BindingMT.
-   Independent consumer replay is pending. The [historical charge audit](#auditing-historical-charge-assignments)
+2. **Consumer replay and data integrity.** BindingMT received the
+   [#759 control](#bounded-solvent-relaxation) on 26 December.
+   The [historical charge audit](#auditing-historical-charge-assignments)
    identifies the source-level regression and checks the mapped 2PK4
    receptor and the [BindingMT 0.4.0 panel](#verifying-the-bindingmt-panel-carriers).
    The [saved-set replay](#bounding-the-saved-parameter-set-exposure)
@@ -1054,8 +1055,7 @@ composition, periodic AMBER and local course controls. Its 275 warnings
 included discarded fields, unassessed chemistry and 26 OpenMM OBC2
 diagnostics. The two selections overlap. Neither certifies the full course
 systems or a complete engine round trip. The next numerical control is in
-[work to resume](#work-to-resume). Keep independent BindingMT replay and
-the platform matrix pending.
+[work to resume](#work-to-resume). The platform matrix remains pending.
 
 #### Development order after the integrity fixes
 
@@ -1077,9 +1077,9 @@ as the common reference for [#762](https://git.uibcdf.org/MolI/molsysmt/issues/7
 3. Use the experimental whole-inventory charge check when a model has
    a known charge convention and reference. Verify the actual map, individual
    parameters and unknown term coverage separately on each new adapter.
-4. Obtain independent BindingMT replay of the [fixed-solute control](#bounded-solvent-relaxation)
-   for [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759). The provider
-   has checked both complexes, both atom maps and the original Systems.
+4. Retain the independent BindingMT [fixed-solute control](#bounded-solvent-relaxation)
+   for [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759) when changing
+   the solvent mapping or constraint policy.
 5. Qualify bounded effective-parameter profiles in order, starting with
    OpenMM, then ParmEd and OpenFF. Compare energies and Cartesian forces
    at multiple poses against independent references. Test exclusions,
@@ -1164,8 +1164,8 @@ validation or the deferred platform matrix.
    used explicit charges and no constraints. For
    [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759), BindingMT
    verified the [initial boxes](#verifying-the-periodic-amber-model).
-   The [one-iteration provider controls](#bounded-solvent-relaxation)
-   now pass on both. Keep consumer protocol decisions with BindingMT.
+   The [one-iteration provider and consumer controls](#bounded-solvent-relaxation)
+   passed on both. Keep consumer protocol decisions with BindingMT.
    Use the [mapped AMBER bridge](#mapped-amber-operations-in-openmm) for
    new code. The [single-state transfer](#keeping-the-original-water-atoms)
    now covers six original atoms and eight or ten particles. The
@@ -2820,8 +2820,8 @@ No installed-build or release qualification ran.
 **Scope and next check.** The evidence describes the selected terms.
 It cannot certify arbitrary custom forces, virtual sites or changes
 in mass. The [subsequent file comparison](#reopening-parmed-files)
-checks direct PDB, MOL2 and PSF delivery. Continue [BindingMT replay](#bounded-solvent-relaxation)
-and [getter review](#getter-and-attribute-review-by-form) separately.
+checks direct PDB, MOL2 and PSF delivery. The [BindingMT replay](#bounded-solvent-relaxation)
+and [getter review](#getter-and-attribute-review-by-form) have separate evidence.
 
 ### Checking intermediate conversion losses
 
@@ -4828,6 +4828,15 @@ builder still rejects constrained inputs.
 
 ### Bounded solvent relaxation
 
+**Independent reception on 26 December 2026.** BindingMT reproduced
+[MolSysMT #759](https://git.uibcdf.org/MolI/molsysmt/issues/759#issuecomment-16572)
+on `3685b7072`. The [consumer record](https://git.uibcdf.org/MolI/bindingmt/src/commit/dca11bff9a6b4452d77019822ef36ea26c731f27/devguide/validation/data/free_energy_solvent_2026-12-26/README.md)
+checks both directions of the two maps, original Systems, unchanged
+protein, ligand and box, and both Recorda journals. All 35,715 mobile
+particles in 181L and 35,625 in 187L moved. Both runs stopped at
+`iteration_budget` with `converged=False`. BindingMT #67 owns the
+convergence study. The [provider handoff is closed](https://git.uibcdf.org/MolI/molsysmt/issues/759#issuecomment-16607).
+
 **Provider check on 16 December 2026.** Continue inside the
 [periodic reproduction loop](#verifying-the-periodic-amber-model) with
 the original `periodic`, dry `molsys` and dry import `dry`. The 49 input
@@ -4879,7 +4888,7 @@ Physical force RMS on the mobile coordinates after projection was about
 35,403 and 36,450 kJ/(mol nm), respectively. The constrained optimizer
 measures a different quantity, the objective gradient including penalties.
 Neither control converged. BindingMT owns ligand checks, protocol choices
-and the downstream comparison. Independent consumer replay remains open.
+and the downstream comparison.
 
 The [permuted control](../tests/molecular_mechanics/potential_energy_minimization/test_solvated_amber.py)
 compares all force XML, water constraints, masses and the box on the working

@@ -2,9 +2,49 @@
 
 ## Resume from here
 
+### Documentation preflight on 26 December 2026
+
+**Maintainer decision.** Pause the content review and the final pair review
+during the renewed engineering audit. Resume the editorial walkthrough at
+[Tools → Basic → Convert](../docs/content/user/tools/basic/convert.ipynb),
+**Basic usage**, when requested. Keep [#49](https://git.uibcdf.org/MolI/molsysmt/issues/49)
+on hold for explicit resumption. Reserve the complete suite for the end
+of the plan. No producer, minimum, release or publication has been approved.
+
+**Reproduction.** The [shared receipt](shared_development_data.md#available-inputs)
+for [`f631d21af`](https://git.uibcdf.org/MolI/molsysmt/commit/f631d21af471941c52dd35a66ad498c83a84c88d)
+records the working tree tested on Linux and Python 3.14.10. Syntax trees
+in all 66 edited MolSysMT modules were unchanged after removing docstrings.
+
+- [Public examples](devtools_and_ci.md) passed for all 223 distinct
+  stable and experimental functions. This includes refusal examples.
+  The validator checks 301 signatures. Pytest-receptor also recorded
+  76 module doctests, 192 documentation and dependency checks and 107
+  OpenFF tests passing. Selections overlap. A temporary Interchange 0.5.5
+  overlay supplied the missing provider. The four metadata discrepancies
+  in the shared environment remain with [MolI #103](https://git.uibcdf.org/MolI/MolI/issues/103).
+- The [offline export](notebook_compilation_and_visualization.md#rehearsing-the-export-offline)
+  used MolSysViewer `697c2ae1`. Strict Sphinx served 49 relative embeds
+  on 31 pages. All 50 asset hashes matched their generated files.
+  Nine embedded views rendered and responded to camera movement under
+  a site prefix in Chrome. Seven notebooks ran in isolation. The 1BRS
+  reconstruction contains 3,159 atoms. Pentalanine uses the same 100
+  structures for plots and scene. The Monte Carlo example uses the molar
+  gas constant and plots degrees. Keep the tracked historical exports
+  until [#631](https://git.uibcdf.org/MolI/molsysmt/issues/631) repeats the
+  export and browser checks with the agreed pair.
+- A [reciprocal floor check](dependency_contract_audit.md#checking-the-agreed-molsysmt-and-molsysviewer-minimums)
+  correctly rejected a hypothetical 1.0.0 on both sides. At the tested
+  revisions MolSysMT required MolSysViewer without a lower bound, and
+  MolSysViewer required MolSysMT 0.23.0 or newer. Recheck both Python
+  packages and all maintained recipes once the minimums are agreed.
+- BindingMT [received #759](development_plan_0_24_0.md#bounded-solvent-relaxation)
+  for both 181L and 187L. Both one-iteration controls stopped at the
+  budget. Convergence remains a BindingMT protocol question.
+
 ### Phase A on 26 December 2026
 
-**Next step.** Review [Tools → Basic → Convert](../docs/content/user/tools/basic/convert.ipynb)
+**Earlier handoff.** Review [Tools → Basic → Convert](../docs/content/user/tools/basic/convert.ipynb)
 with Diego, starting at **Basic usage**. Check what each route preserves
 and how the 181L and pentalanine examples render. Keep the browser work
 in [#631](https://git.uibcdf.org/MolI/molsysmt/issues/631). The final producer
@@ -365,7 +405,7 @@ passed on both full complexes, including [independent reception](https://git.uib
 The [one-iteration controls](development_plan_0_24_0.md#bounded-solvent-relaxation)
 for [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759) preserved both
 solutes exactly with rigid water and PME. Both stopped at the budget
-without convergence. Independent BindingMT replay remains open.
+without convergence. [BindingMT subsequently reproduced both controls](development_plan_0_24_0.md#bounded-solvent-relaxation).
 Recheck older ligand imports by PDB readers that replace neighbor lists
 on each CONECT line. The [native export controls](../tests/form/molsysmt_MolSys/test_pdb_connectivity_export.py)
 check all neighbors and the serials used across multiple models.
@@ -638,9 +678,8 @@ each needs. General mechanics expansion in
 [#762](https://git.uibcdf.org/MolI/molsysmt/issues/762), additional
 GROMACS output profiles and new prediction or loop engines remain
 development work unless a supported 1.0 workflow demonstrably needs
-them. For [#759](https://git.uibcdf.org/MolI/molsysmt/issues/759), the
-provider has the bounded control and the independent BindingMT replay
-remains to be recorded. Candidate preparation awaits a maintainer decision.
+them. The [#759 control](development_plan_0_24_0.md#bounded-solvent-relaxation)
+has independent BindingMT evidence. Candidate preparation awaits a maintainer decision.
 
 #### First closure checkpoint under Forgejo #49
 

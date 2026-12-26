@@ -2,9 +2,13 @@
 
 **Role:** operational completion plan under uibcdf/molsysmt#334.
 **Accepted objective:** maintainer decision of 2026-11-12.
-**State:** target agreed; technical handoff not yet achieved.
+**State on 26 December 2026.** The maintainer paused both the editorial
+review and the coordinated producer review for a further technical audit.
+When resumed, the MolSysMT content review comes first. The original
+checklist below still describes final qualification. Follow the
+[current checkpoint](release_1_0_status.md#resume-from-here) for scheduling.
 
-## Destination and authority
+## Original destination and authority
 
 Reach a technically qualified MolSysMT 1.0.0 / MolSysViewer 1.0.0 pair for
 which the only outstanding substantive review is Diego's editorial and
