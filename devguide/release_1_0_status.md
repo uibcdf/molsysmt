@@ -2,6 +2,49 @@
 
 ## Resume from here
 
+### Sequence and inventory checks on 26 December 2026
+
+The [OpenMM count correction](https://git.uibcdf.org/MolI/molsysmt/commit/fcaedec67f596ed1c0ed7b774d30fdb19f603f60)
+and [sequence changes](https://git.uibcdf.org/MolI/molsysmt/commit/ecf15cd3ca8a1013a49a89a9de947d933549c6d7)
+extend [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29).
+The [execution profile](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#sequence-projections-on-26-december-2026)
+now selects 430 of 598 directions. All 35 additional directions passed
+direct and public execution checks. There are 168 outside this profile.
+Exhaustive preflight covers 52 of 467 direct Tier 1 directions. The
+record metadata checks remain partial. The form inventory has 3,736
+declarations, 251 partial element levels and 131 unadvertised getter
+candidates across 99 forms.
+
+**Route decision.** Retain direct projection of MDTraj and legacy H5MSM
+sequence data. Both now reproduce the 162 amino acids in chain A of 181L
+and skip solvent. The clean revision repeated all 15 measurements with
+the same semantic outcomes. For the one-letter case, the MDTraj direct
+route took 2.37 ms versus 106.80 ms through Topology and 107.40 ms
+through MolSys. The corresponding H5MSM 0.4 times were 7.20, 47.33 and
+55.45 ms. Each value is a local median of three repetitions. The direct
+FASTA route preserves record boundaries. Keep the form dispatcher unchanged.
+
+**Reproduction.** The [shared receipt](shared_development_data.md#available-inputs)
+`qualification/sequence-29-20261226-ecf15cd3c`
+has manifest SHA-256
+`7c8052384f84b4512cb2e01a84afdac04c3978bb3feefa6bf8055fd6cbc31e56`.
+There were 2,096 distinct passing cases after deduplicating the overlapping
+Linux Python 3.14.10 development batches by JUnit class and name. Four
+PyTraj cases were skipped. On the clean code revision, 199 selected cases
+passed without omissions. The comparison against `865997f7a` showed no
+signature drift. The comparison against 0.25.0 used the existing 17
+waivers. All 15 fast gates passed. The receipt identifies the imported
+source and Rust extension independently of the editable metadata.
+
+**Next work.** Review the remaining resident paths from OpenFF and RDKit
+against source chemistry, coordinates, missing conformers and any
+unrepresentable fields. Check the evidence for #74 and #80 and await
+BindingMT reception of #777 as described below. The Forgejo review found
+100 open issues and one open PR, #765. The editorial walkthrough and
+final MolSysViewer pair under #49 remain paused. Full-suite execution,
+scientific validation on the release candidate and installed qualification
+remain separate decisions.
+
 ### Engineering corrections on 26 December 2026
 
 The [audit below](#engineering-audit-on-26-december-2026) supplied the

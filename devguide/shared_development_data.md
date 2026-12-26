@@ -51,6 +51,7 @@ SHA-256 of each dataset manifest.
 | `qualification/selection-dispatch-768-20261222` | Qualification of both `select` modes with 638 checks, Recorda coverage and the VMD replay whose inputs and results match the preceding expression receipt. [MolSysMT #768](https://git.uibcdf.org/MolI/molsysmt/issues/768) |
 | `qualification/selection-expressions-768-20261222` | Expression translation checks on two atom orderings, the 617-test receipt and independent VMD readback of 28 translated and eight original expressions. [MolSysMT #768](https://git.uibcdf.org/MolI/molsysmt/issues/768) |
 | `qualification/selection-indices-768-20261222` | The Python 3.14 selection suite and 18 independent VMD round trips, with the replay script, provider artifact pin, and source hashes. [MolSysMT #768](https://git.uibcdf.org/MolI/molsysmt/issues/768) |
+| `qualification/sequence-29-20261226-ecf15cd3c` | [Sequence projections](release_1_0_status.md#sequence-and-inventory-checks-on-26-december-2026) with direct and native comparisons, read counts, form inventories, pytest-receptor events, exact source and replay commands. |
 | `qualification/source-tag-preflight-20261221-f2e0d98862944354d9647717126a9103f9887df1` | Preparatory checks for the 0.25.0 source tag. The final source receipt is under a1643f633. |
 | `qualification/stabilization-29-49-20261226-95e83a3a9` | [Engineering corrections](release_1_0_status.md#engineering-corrections-on-26-december-2026) with the conversion replay, TOP and TPR comparison, 181L archive audit, L7C correspondence, per-batch pytest-receptor records and reproduction steps. |
 | `qualification/technical-audit-49-20261226-46f6e5ad6` | [Engineering audit](release_1_0_status.md#engineering-audit-on-26-december-2026) with the Forgejo inventory, five focused selections, independent conversion and structure-axis probes, YAML read counts and replay instructions. Includes the failing cases. |
@@ -102,6 +103,12 @@ for entry in root.rglob("*"):
 print(len(manifests), "datasets,", len(seen) - len(manifests), "payload files")
 PY
 ```
+
+**Observed on 26 December 2026.** Including the sequence comparison,
+40 manifests and 801 payload files passed verification across 4.25 GiB.
+All 92 directories used `2770`. Of the 841 files, 504 used `0640` and
+337 used `0660`. All entries belonged to `moli-users`. These checks used
+the original account. A second account has yet to repeat the check.
 
 **Observed on 26 December 2026.** With the Phase A receipts included, the
 check passed for 36 manifests and 632 payload files, totalling 4.22 GiB.
