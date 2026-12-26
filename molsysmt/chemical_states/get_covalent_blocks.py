@@ -103,6 +103,13 @@ def get_covalent_blocks(
     :func:`molsysmt.chemical_states.get_covalent_paths`
         Finding paths of covalently bonded atoms matching an ordered pattern.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> molsys = msm.convert(msm.systems["caffeine"]["caffeine.sdf"])
+    >>> blocks = msm.chemical_states.get_covalent_blocks(molsys)
+    >>> [len(block) for block in blocks]
+    [24]
 
     .. versionadded:: 1.0.0
     """

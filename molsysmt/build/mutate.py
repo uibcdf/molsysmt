@@ -37,11 +37,11 @@ def mutate(
     ----------
     molecular_system : molecular system
         Molecular system in any supported MolSysMT format.
-    mutations : object, default=None
+    mutations : dict, str, list or tuple, default=None
         Target substitutions as a group-keyed dictionary or mutation strings
         such as ``"VAL-1-GLY"`` (source name, group ID and target name).
         Required unless an empty dictionary or list is supplied for a copy.
-    keys : object, default='group_index'
+    keys : str, default='group_index'
         Dictionary key meaning: ``group_index``, ``group_id`` or ``group_name``.
         Group indices are positions; group IDs are literal string labels.
         Use ``keys='group_name'`` explicitly for name-keyed dictionaries.
@@ -51,7 +51,7 @@ def mutate(
         has one entry per source atom. Repeated atoms enable each group once.
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
-    engine : object, default='MolSysMT'
+    engine : str, default='MolSysMT'
         Reconstruction engine: ``MolSysMT`` for bounded native placement or
         ``PDBFixer`` for that optional provider's reconstruction.
     attribute_policy : str or dict, default='intersection'

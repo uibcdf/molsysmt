@@ -67,7 +67,7 @@ def permute_atoms(
     --------
     >>> import molsysmt as msm
     >>> molsys = msm.convert(msm.systems['caffeine']['caffeine.sdf'])
-    >>> result = permute_atoms(molsys, list(range(23, -1, -1)), return_report=True)
+    >>> result = msm.permute_atoms(molsys, list(range(23, -1, -1)), return_report=True)
     >>> result['report']['output_to_source_atom_indices'][:3].tolist()
     [23, 22, 21]
 

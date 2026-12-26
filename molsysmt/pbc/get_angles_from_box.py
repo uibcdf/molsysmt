@@ -21,6 +21,14 @@ def get_angles_from_box(box, skip_digestion=False):
     quantity
         Angles (alpha, beta, gamma) in radians.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> import numpy as np
+    >>> box = msm.pbc.get_box_with_shape(shape="cubic", length="2 nm")
+    >>> angles = msm.pbc.get_angles_from_box(box)
+    >>> np.allclose(msm.pyunitwizard.get_value(angles, to_unit="rad"), np.pi / 2)
+    True
 
     .. versionadded:: 1.0.0
     """

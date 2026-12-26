@@ -106,12 +106,11 @@ def get_charge_centers(
     --------
     >>> import molsysmt as msm
     >>> from molsysmt import pyunitwizard as puw
-    >>> from molsysmt.native import Topology
-    >>> from molsysmt.physchem.get_charge_centers import get_charge_centers
-    >>> molsys = Topology(n_atoms=2)
-    >>> molsys.atoms['atom_type'] = ['Na', 'Cl']
+    >>> from molsysmt.native import MolSys
+    >>> molsys = MolSys(n_atoms=2)
+    >>> molsys.topology.atoms['atom_type'] = ['Na', 'Cl']
     >>> msm.set(molsys, element='atom', formal_charge=[1, -1])
-    >>> centers = get_charge_centers(
+    >>> centers = msm.physchem.get_charge_centers(
     ...     molsys, assume_complete_connectivity=True)
     >>> centers['atom_indices'].tolist()
     [0, 1]

@@ -32,7 +32,7 @@ def get_polarity(
         Selection string or boolean/integer array specifying elements.
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
-    definition : object, default='grantham'
+    definition : str, default='grantham'
         Published scale used for the selected population.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.

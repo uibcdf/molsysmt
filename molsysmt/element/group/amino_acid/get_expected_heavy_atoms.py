@@ -65,6 +65,7 @@ def get_expected_heavy_atoms(
 
     Examples
     --------
+    >>> from molsysmt.element.group.amino_acid import get_expected_heavy_atoms
     >>> sorted(get_expected_heavy_atoms('ALA'))
     ['C', 'CA', 'CB', 'N', 'O', 'OXT']
     >>> sorted(get_expected_heavy_atoms('ALA', ['N', 'CA', 'C', 'O', 'CB']))

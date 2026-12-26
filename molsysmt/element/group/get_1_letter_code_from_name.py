@@ -53,6 +53,7 @@ def get_1_letter_code_from_name(name, naming_scheme=None, skip_digestion=False):
 
     Examples
     --------
+    >>> from molsysmt.element.group import get_1_letter_code_from_name
     >>> get_1_letter_code_from_name('ALA')
     'A'
     >>> get_1_letter_code_from_name('GLH', naming_scheme='amber')

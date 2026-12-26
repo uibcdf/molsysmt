@@ -4,7 +4,7 @@ from molsysmt._private.argdigest import arg_digest
 @arg_digest()
 def has_pbc(molecular_system, skip_digestion=False):
     """
-    Check whether a molecular system has periodic boundary conditions (box).
+    Checking whether the first structure has a periodic box.
 
 
     Parameters
@@ -19,6 +19,12 @@ def has_pbc(molecular_system, skip_digestion=False):
     bool
         `True` if the system has a box defined; otherwise `False`.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> molsys = msm.convert(msm.systems["caffeine"]["caffeine.sdf"])
+    >>> msm.pbc.has_pbc(molsys)
+    False
 
     .. versionadded:: 1.0.0
     """

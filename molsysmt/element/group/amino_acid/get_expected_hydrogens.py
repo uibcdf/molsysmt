@@ -99,6 +99,7 @@ def get_expected_hydrogens(
 
     Examples
     --------
+    >>> from molsysmt.element.group.amino_acid import get_expected_hydrogens
     >>> 'HE2' in get_expected_hydrogens('GLH', naming_scheme='amber', pH=12.0)
     True
     >>> get_expected_hydrogens('MSE') is None

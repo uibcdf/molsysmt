@@ -57,6 +57,15 @@ def get_dihedral_quartets(
     -----
     - Uses `get_covalent_paths` to assemble quartets for each requested dihedral type.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> molsys = msm.build.build_peptide("AlaGlySer")
+    >>> phi = msm.chemical_states.get_dihedral_quartets(molsys, phi=True)
+    >>> len(phi)
+    2
+    >>> msm.get(molsys, selection=phi[0], atom_name=True)
+    ['C', 'N', 'CA', 'C']
 
     .. versionadded:: 1.0.0
     """

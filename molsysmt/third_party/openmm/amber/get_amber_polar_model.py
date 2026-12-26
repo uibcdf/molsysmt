@@ -61,7 +61,7 @@ def get_amber_polar_model(
     --------
     >>> import molsysmt as msm
     >>> try:
-    ...     get_amber_polar_model({})
+    ...     msm.third_party.openmm.amber.get_amber_polar_model({})
     ... except msm.ArgumentError:
     ...     print('Supply a mapped OBC2/ACE model.')
     Supply a mapped OBC2/ACE model.

@@ -105,7 +105,7 @@ def get_sequence_identity(
     --------
     >>> import molsysmt as msm
     >>> molsys = msm.systems['pentalanine']['traj_pentalanine.h5msm']
-    >>> identity, groups, reference_groups = get_sequence_identity(molsys)
+    >>> identity, groups, reference_groups = msm.topology.get_sequence_identity(molsys)
     >>> identity, groups, reference_groups
     (100.0, [1, 2, 3, 4, 5], [1, 2, 3, 4, 5])
 

@@ -48,6 +48,7 @@ def get_standard_name(group_name, naming_scheme=None, skip_digestion=False):
 
     Examples
     --------
+    >>> from molsysmt.element.group.amino_acid import get_standard_name
     >>> get_standard_name('MSE')
     'MET'
     >>> get_standard_name('SEP')

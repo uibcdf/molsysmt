@@ -40,7 +40,7 @@ def add_missing_heavy_atoms(
         Selection string or boolean/integer array specifying elements.
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
-    engine : object, default='MolSysMT'
+    engine : str, default='MolSysMT'
         Placement engine. MolSysMT uses bounded exact residue-template alignment;
         PDBFixer delegates reconstruction to the optional external library.
     skip_digestion : bool, default=False

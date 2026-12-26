@@ -548,6 +548,16 @@ def get_protor_atom_type(
     The rules distinguish protein sites, terminal caps, sulfur connectivity,
     element fallback and ignored explicit hydrogen isotopes.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> molsys = msm.build.build_peptide("AlaGlySer")
+    >>> types, rules = msm.physchem.get_protor_atom_type(
+    ...     molsys, selection='atom_name == "CB"')
+    >>> types.tolist()
+    ['C4H3', 'C4H2']
+    >>> rules.tolist()
+    ['protein_heavy', 'protein_heavy']
 
     .. versionadded:: 1.0.0
     """
@@ -628,9 +638,9 @@ def get_protor_vdw_radius(
     Examples
     --------
     >>> import molsysmt as msm
-    >>> peptide = msm.build.build_peptide("AceAlaNme")
+    >>> molsys = msm.build.build_peptide("AceAlaNme")
     >>> result = msm.physchem.get_protor_vdw_radius(
-    ...     peptide, selection=[8, 14, 8], return_report=True)
+    ...     molsys, selection=[8, 14, 8], return_report=True)
     >>> result["report"]["protor_types"]
     ['C4H1', 'C3H0', 'C4H1']
 

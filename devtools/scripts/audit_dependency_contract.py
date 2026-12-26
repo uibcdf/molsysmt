@@ -17,6 +17,7 @@ from pathlib import Path
 import yaml
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
+from packaging.version import Version
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = Path("devtools/dependency_contract.toml")
@@ -86,7 +87,7 @@ def _requirement(raw: str, aliases: dict[str, str]) -> tuple[str, Requirement]:
     return name, parsed
 
 
-def _recipe_items(path: Path) -> list[str]:
+def _recipe_items(path: Path, *, unconditional: str | None = None) -> list[str]:
     """Read the bounded run block without pretending a Jinja recipe is plain YAML."""
     lines = path.read_text(encoding="utf-8").splitlines()
     try:
@@ -109,6 +110,12 @@ def _recipe_items(path: Path) -> list[str]:
         item = stripped[2:].split("#", 1)[0].strip()
         if not item or "{{" in item or "${{" in item:
             raise ValueError(f"unresolved requirements.run entry: {stripped}")
+        if (
+            unconditional
+            and _name(item) == unconditional
+            and re.search(r"#\s*\[", stripped)
+        ):
+            raise ValueError(f"{path} limits {unconditional} to a build selector")
         items.append(item)
     if not items:
         raise ValueError("requirements.run is empty")
@@ -809,13 +816,77 @@ def audit(root: Path) -> list[Finding]:
     return findings
 
 
+def audit_pair(
+    root: Path,
+    viewer_root: Path,
+    *,
+    molsysmt_minimum: str,
+    molsysviewer_minimum: str,
+) -> list[Finding]:
+    """Check both declared minimums against the versions agreed by the maintainers."""
+    findings = []
+    for repo, owner, dependency, minimum in (
+        (root, "molsysmt", "molsysviewer", Version(molsysviewer_minimum)),
+        (viewer_root, "molsysviewer", "molsysmt", Version(molsysmt_minimum)),
+    ):
+        project = _load_toml(repo / "pyproject.toml")["project"]
+        if canonicalize_name(project["name"]) != owner:
+            raise ValueError(f"Expected {owner} in {repo}")
+        project_path = f"{owner}/pyproject.toml"
+        declared, _ = _observed_requirements(project["dependencies"], {dependency}, {})
+        requirement = declared.get(dependency)
+        if (
+            requirement is None
+            or requirement.marker is not None
+            or requirement.url is not None
+            or minimum not in requirement.specifier
+            or not any(
+                spec.operator == ">=" and Version(spec.version) == minimum
+                for spec in requirement.specifier
+            )
+        ):
+            findings.append(
+                Finding(
+                    project_path,
+                    f"Expected an unconditional {dependency}>={minimum} accepting "
+                    f"the minimum itself, found {requirement or 'no dependency'}",
+                )
+            )
+        recipes = (
+            _load_toml(repo / CONTRACT)["recipes"].values()
+            if owner == "molsysmt"
+            else ["devtools/conda-build/meta.yaml"]
+        )
+        for path in recipes:
+            items = _recipe_items(repo / path, unconditional=dependency)
+            observed, _ = _observed_requirements(items, {dependency}, {})
+            findings.extend(
+                _compare_requirements(f"{owner}/{path}", declared, observed, set())
+            )
+    return findings
+
+
 def main() -> int:
     """Print a bounded, read-only verdict for local development and CI."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--pair", type=Path, metavar="MOLSYSVIEWER_CHECKOUT")
+    parser.add_argument("--molsysmt-minimum", help="Agreed floor required by MolSysViewer")
+    parser.add_argument("--molsysviewer-minimum", help="Agreed floor required by MolSysMT")
     args = parser.parse_args()
+    pair = (args.pair, args.molsysmt_minimum, args.molsysviewer_minimum)
+    if any(value is not None for value in pair) and not all(pair):
+        parser.error("--pair requires both --molsysmt-minimum and --molsysviewer-minimum")
     try:
         findings = audit(args.root)
+        if args.pair:
+            findings.extend(
+                audit_pair(
+                    args.root, args.pair,
+                    molsysmt_minimum=args.molsysmt_minimum,
+                    molsysviewer_minimum=args.molsysviewer_minimum,
+                )
+            )
     except (OSError, KeyError, TypeError, ValueError) as exc:
         print(f"Dependency contract audit: FAIL (invalid inventory: {exc})")
         return 1
@@ -824,6 +895,11 @@ def main() -> int:
             print(f"[DEPENDENCY_CONTRACT] {finding.path}: {finding.message}")
         print(f"Dependency contract audit: FAIL ({len(findings)} mismatches)")
         return 1
+    if args.pair:
+        print(
+            f"Reciprocal requirements agree for MolSysMT >= {args.molsysmt_minimum} "
+            f"and MolSysViewer >= {args.molsysviewer_minimum}"
+        )
     print(
         "Dependency contract audit: PASS (public requirements and declared routes agree)"
     )

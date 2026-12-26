@@ -72,7 +72,7 @@ def get_rmsd(
     num_threads=None,
 ):
     """
-    Compute the RMSD between structures without prior superposition.
+    Computing the RMSD between structures without prior superposition.
 
     The function measures the root-mean-square deviation of atomic positions
     relative to a reference frame.  No rotation or translation is applied; use
@@ -135,6 +135,14 @@ def get_rmsd(
         If the number of atoms resolved by ``selection`` and ``reference_selection``
         differ.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> molsys = msm.convert(msm.systems["caffeine"]["caffeine.sdf"])
+    >>> moved = msm.structure.translate(molsys, translation="[1., 0., 0.] nm")
+    >>> rmsd = msm.structure.get_rmsd(moved, reference_molecular_system=molsys)
+    >>> msm.pyunitwizard.get_value(rmsd, to_unit="nm").round(6).tolist()
+    [1.0]
 
     .. versionadded:: 1.0.0
     """

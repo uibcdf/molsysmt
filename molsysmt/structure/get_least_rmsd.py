@@ -28,7 +28,7 @@ def get_least_rmsd(
     skip_digestion=False,
 ):
     """
-    Compute the least-RMSD (optimal superposition RMSD) between structures.
+    Computing the minimum RMSD after optimal superposition.
 
     Unlike ``get_rmsd``, this function finds the rotation that minimises the
     RMSD before measuring it.  The algorithm operates in nm and returns a
@@ -85,6 +85,14 @@ def get_least_rmsd(
         If the number of atoms resolved by ``selection`` and ``reference_selection``
         differ.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> molsys = msm.convert(msm.systems["caffeine"]["caffeine.sdf"])
+    >>> moved = msm.structure.translate(molsys, translation="[1., 0., 0.] nm")
+    >>> rmsd = msm.structure.get_least_rmsd(moved, reference_molecular_system=molsys)
+    >>> msm.pyunitwizard.get_value(rmsd, to_unit="nm").round(6).tolist()
+    [0.0]
 
     .. versionadded:: 1.0.0
     """

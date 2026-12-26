@@ -30,7 +30,7 @@ def get_electronegativity(
         before resolving selection; no aggregate is inferred.
     selection : str, list, tuple, or numpy.ndarray, default='all'
         Selection string or boolean/integer array specifying elements.
-    definition : object, default='pauling'
+    definition : str, default='pauling'
         Published scale used for the selected population.
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').

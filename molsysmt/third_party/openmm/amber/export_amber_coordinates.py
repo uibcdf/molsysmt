@@ -111,7 +111,7 @@ def export_amber_coordinates(
     >>> import molsysmt as msm
     >>> carrier = msm.convert(msm.systems["alanine dipeptide"]["alanine_dipeptide.h5msm"])
     >>> try:
-    ...     export_amber_coordinates(carrier, {}, "pose.pdb")
+    ...     msm.third_party.openmm.amber.export_amber_coordinates(carrier, {}, "pose.pdb")
     ... except msm.ArgumentError:
     ...     print("An AMBER coordinate destination is required.")
     An AMBER coordinate destination is required.

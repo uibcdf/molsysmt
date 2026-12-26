@@ -43,6 +43,7 @@ def is_amino_acid(name, naming_scheme=None, skip_digestion=False):
 
     Examples
     --------
+    >>> from molsysmt.element.group.amino_acid import is_amino_acid
     >>> is_amino_acid('ALA')
     True
     >>> is_amino_acid('HID', naming_scheme='amber')

@@ -37,6 +37,14 @@ def get_box_with_shape(
     ArgumentError
         If length is not one finite, strictly positive edge length.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> cells = msm.pbc.get_box_with_shape(shape="cubic", length="2 nm", n_structures=3)
+    >>> cells.shape
+    (3, 3, 3)
+    >>> msm.pyunitwizard.get_value(cells[0], to_unit="nm").diagonal().tolist()
+    [2.0, 2.0, 2.0]
 
     .. versionadded:: 1.0.0
     """

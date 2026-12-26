@@ -15,7 +15,7 @@ def get_mass(
     skip_digestion=False,
 ):
     """
-    Total mass of the selected elements.
+    Computing the total mass of the selected elements.
 
     Returns the mass aggregated at the requested hierarchical level.  Two
     definitions are available: a table of standard atomic masses
@@ -59,6 +59,13 @@ def get_mass(
     Results are converted to pint units and standardized through PyUnitWizard
     before being returned.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> molsys = msm.convert(msm.systems["caffeine"]["caffeine.sdf"])
+    >>> mass = msm.physchem.get_mass(molsys)
+    >>> round(float(msm.pyunitwizard.get_value(mass, to_unit="Da")), 3)
+    194.194
 
     .. versionadded:: 1.0.0
     """

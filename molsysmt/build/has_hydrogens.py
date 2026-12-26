@@ -26,6 +26,14 @@ def has_hydrogens(
     bool
         True if any hydrogen atom is present in the selection, False otherwise.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> molsys = msm.build.build_peptide("AlaGlySer")
+    >>> msm.build.has_hydrogens(molsys)
+    True
+    >>> msm.build.has_hydrogens(molsys, selection='atom_type != "H"')
+    False
 
     .. versionadded:: 1.0.0
     """

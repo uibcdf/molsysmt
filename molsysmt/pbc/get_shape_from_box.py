@@ -19,6 +19,12 @@ def get_shape_from_box(box, skip_digestion=False):
     str or None
         Shape label inferred from the box angles, or `None` if no box.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> box = msm.pbc.get_box_with_shape(shape="cubic", length="2 nm")
+    >>> msm.pbc.get_shape_from_box(box)
+    'cubic'
 
     .. versionadded:: 1.0.0
     """

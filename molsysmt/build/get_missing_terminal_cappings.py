@@ -83,6 +83,12 @@ def get_missing_terminal_cappings(
     requires one known chain index per selected group when amino acids are
     present; it does not infer a chain from an unknown legacy sentinel.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> molsys = msm.build.build_peptide("AlaGlySer")
+    >>> msm.build.get_missing_terminal_cappings(molsys)
+    {2: ['OXT']}
 
     .. versionadded:: 1.0.0
     """

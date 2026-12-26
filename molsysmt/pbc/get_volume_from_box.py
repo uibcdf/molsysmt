@@ -20,6 +20,13 @@ def get_volume_from_box(box):
     quantity or None
         Volume in cubic length units, or `None` if no box.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> box = msm.pbc.get_box_with_shape(shape="cubic", length="2 nm")
+    >>> volume = msm.pbc.get_volume_from_box(box)
+    >>> msm.pyunitwizard.get_value(volume, to_unit="nm**3").round(6).tolist()
+    [8.0]
 
     .. versionadded:: 1.0.0
     """

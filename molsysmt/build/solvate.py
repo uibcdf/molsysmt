@@ -361,7 +361,7 @@ def solvate(
 
     Examples
     --------
-    Selecting one structure from an ensemble before solvation:
+    Solvate one structure from an ensemble with water only.
 
     >>> import molsysmt as msm
     >>> ensemble = msm.systems['Trp-Cage']['1l2y.h5msm']
@@ -370,6 +370,11 @@ def solvate(
     ... )
     >>> msm.get(molsys, n_structures=True)
     1
+    >>> hydrated = msm.build.solvate(
+    ...     molsys, engine="MolSysMT", box_shape="cubic", clearance="0.3 nm",
+    ...     n_cations=0, n_anions=0)
+    >>> msm.pbc.has_pbc(hydrated) and int(msm.get(hydrated, n_waters=True)) > 0
+    True
 
     .. admonition:: User guide
 

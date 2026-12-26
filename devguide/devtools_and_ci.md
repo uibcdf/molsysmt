@@ -224,18 +224,32 @@ the property it protects (**intent**) or also by output shaped to match it (**fo
 | `validate_devguide.py` — front matter, vocabularies, links, indexes, `guard` path exists | form |
 | `validate_course.py` — manifests, toctrees, labels, numbering | form, and the contract is structural |
 | `validate_resources.py` — resource-manifest schema | form, and the contract is structural |
-| `validate_docstrings.py` — signature fidelity plus known vacuous stable-API patterns | intent against known empty templates; prose meaning remains review-owned |
+| `validate_docstrings.py` — signature fidelity plus content and example checks on registered functions | Detects known empty templates and missing calls. Reviewers assess the explanation. |
 
 Form is the right class where the contract *is* structural — the course layout and the
 resource manifests are exactly that. It is the wrong class where the record is supposed
 to carry meaning, and the consequence is measured: one generated sweep supplied 8,810
 conforming, empty parameter descriptions and the earlier `validate_docstrings.py` passed
 on all of them. The validator now rejects empty descriptions, name restatements, the
-generated return placeholder, and non-informative `object` parameter types on stable
-functions. This is a deliberately bounded semantic floor, not a claim that automation
-can judge whether arbitrary prose is scientifically useful. See
+generated return placeholder and non-informative `object` parameter types on
+registered stable and experimental functions. It also looks for an unskipped
+call in a doctest. Reviewers still judge scientific usefulness. See
 [`archive/resolved_bugs/validators_that_check_form_instead_of_intent_admit_conforming_emptiness.md`](archive/resolved_bugs/validators_that_check_form_instead_of_intent_admit_conforming_emptiness.md),
 uibcdf/molsysmt#196, uibcdf/molsysmt#197, and the rule in the root `AGENTS.md`.
+
+To check actual calls and results, run the [public example tests](../devtools/tests/public_api_examples.py)
+explicitly in a development environment with the example providers installed,
+including OpenFF Interchange. Each distinct function gets an empty example
+namespace and a temporary working directory. The test observes entry into the
+public callable, so a dead branch or a method with the same name cannot pass
+by itself. A documented rejection can finish in argument validation before
+reaching an engine. Positive engine validation belongs to the scientific
+tests. The examples share the interpreter and its imported modules.
+
+```bash
+python devtools/scripts/validate_docstrings.py
+python -m pytest --receptor=llm devtools/tests/public_api_examples.py
+```
 
 Keep this table current when a gate is added or its assertions change. It is judgement
 applied to a read of each validator's assertion set, not a generated artifact.

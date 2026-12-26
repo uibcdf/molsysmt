@@ -53,8 +53,31 @@ the public dependency list. Every Conda environment in `devtools/conda-envs/`
 must be classified as runtime-bearing or explicitly excluded with a reason.
 The two maintained recipes and all workflows consuming the controlled-source
 manifest are also inventoried. Main-branch smoke, weekly, benchmark, and docs
-workflows share one audited routine Viewer source SHA; exact release-candidate
-gates take the candidate SHA as an input instead.
+workflows share one audited MolSysViewer source SHA. Release checks take the
+candidate SHA as an input.
+
+## Checking the agreed MolSysMT and MolSysViewer minimums
+
+After both maintainers agree on the earliest compatible published versions in
+[#49](https://git.uibcdf.org/MolI/molsysmt/issues/49), check both candidate
+trees. Set `MOLSYSVIEWER_TREE` to the MolSysViewer checkout and supply the two
+agreed versions separately. They can differ.
+
+```bash
+python devtools/scripts/audit_dependency_contract.py \
+  --pair "${MOLSYSVIEWER_TREE:?}" \
+  --molsysmt-minimum "${MOLSYSMT_MINIMUM:?}" \
+  --molsysviewer-minimum "${MOLSYSVIEWER_MINIMUM:?}"
+```
+
+The audit requires each project to declare the other one unconditionally
+with an explicit inclusive minimum. It checks that the minimum itself is
+installable under the declared constraints and that the maintained Conda
+recipes agree. A selector that restricts the dependency to one platform
+fails the audit. The [regressions](../devtools/tests/test_audit_dependency_contract.py)
+include mutually consistent metadata with the wrong floor. A normal
+single-tree development audit does not choose release versions. Test the
+installed pair and its workflows separately.
 
 ## Identifying imported MolSysMT builds
 

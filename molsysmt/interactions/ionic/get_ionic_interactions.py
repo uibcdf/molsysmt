@@ -152,15 +152,13 @@ def get_ionic_interactions(
     >>> import molsysmt as msm
     >>> import numpy as np
     >>> from molsysmt import pyunitwizard as puw
-    >>> from molsysmt.native import MolSys, Topology
-    >>> from molsysmt.interactions.ionic.get_ionic_interactions import get_ionic_interactions
-    >>> molsys = MolSys()
-    >>> molsys.topology = Topology(n_atoms=2)
+    >>> from molsysmt.native import MolSys
+    >>> molsys = MolSys(n_atoms=2)
     >>> molsys.topology.atoms['atom_type'] = ['Na', 'Cl']
     >>> msm.set(molsys, element='atom', formal_charge=[1, -1])
     >>> molsys.structures.append(coordinates=puw.quantity(
     ...     np.array([[[0., 0., 0.], [0.3, 0., 0.]]]), 'nm'))
-    >>> result = get_ionic_interactions(molsys, '0.4 nm', pbc=False,
+    >>> result = msm.interactions.ionic.get_ionic_interactions(molsys, '0.4 nm', pbc=False,
     ...     assume_complete_connectivity=True)
     >>> result.n_interactions
     1

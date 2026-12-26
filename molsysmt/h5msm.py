@@ -54,6 +54,13 @@ def read(filename, skip_digestion=False):
     to structures are not inferred. A present-empty
     interaction layer has no index domains and requires :func:`read_layers`.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> path = msm.systems["alanine dipeptide"]["alanine_dipeptide.h5msm"]
+    >>> msm.h5msm.read(path).get_n_atoms()
+    22
+
     .. versionadded:: 0.23.0
     """
     from molsysmt._private.h5msm_storage.modular import read_molsys_file
@@ -103,6 +110,21 @@ def read_structure_column(
     -----
     The reader inspects structure headers and reads only the requested rows
     of the named column. Coordinates and other domain payloads stay on disk.
+
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> from pathlib import Path
+    >>> from tempfile import TemporaryDirectory
+    >>> from molsysmt.native import Structures
+    >>> data = Structures(structure_id=[11, 24])
+    >>> data.set_column("score", msm.pyunitwizard.quantity([-0.25, -0.50], "kcal/mol"))
+    >>> with TemporaryDirectory() as directory:
+    ...     path = Path(directory) / "example.h5msm"
+    ...     _ = msm.h5msm.write_layers(path, structures=data)
+    ...     result = msm.h5msm.read_structure_column(path, "score", [1, 0, 1])
+    >>> msm.pyunitwizard.get_value(result["values"], to_unit="kcal/mol").tolist()
+    [-0.5, -0.25, -0.5]
 
     .. versionadded:: 0.24.0
     """
@@ -242,6 +264,16 @@ def read_layers(filename, layers=None, analysis_names=None, skip_digestion=False
     -----
     Integral headers are validated without numeric coercion. Selecting a layer
     does not decode or establish compatibility of omitted domain payloads.
+
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> path = msm.systems["alanine dipeptide"]["alanine_dipeptide.h5msm"]
+    >>> layers = msm.h5msm.read_layers(path, layers="structures")
+    >>> list(layers)
+    ['structures']
+    >>> layers["structures"].coordinates.shape[1]
+    22
 
     .. versionadded:: 0.23.0
     """
@@ -458,6 +490,20 @@ def append_structures(
     site records grow with the structural series when both are present.
     Named columns require appending in memory and writing a new file.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> from pathlib import Path
+    >>> from tempfile import TemporaryDirectory
+    >>> from molsysmt.native import Structures
+    >>> row = Structures(coordinates=msm.pyunitwizard.quantity([[[0., 0., 0.]]], "nm"))
+    >>> with TemporaryDirectory() as directory:
+    ...     path = Path(directory) / "example.h5msm"
+    ...     _ = msm.h5msm.write_layers(path, structures=row)
+    ...     _ = msm.h5msm.append_structures(path, row)
+    ...     msm.h5msm.read_axis_sizes(path)["structures", None, "structure"]
+    2
+
     .. versionadded:: 0.23.0
     """
     from molsysmt._private.h5msm_storage.versions import (
@@ -507,6 +553,28 @@ def migrate_04_to_05(filename, output_filename, skip_digestion=False):
         If the source is not 0.4, its empty scaffolding is ambiguous, or a
         source field cannot be encoded by the 0.5 writer.
 
+    Examples
+    --------
+    The legacy writer here creates a small 0.4 input for the example.
+    Reading this input emits the expected legacy format warning.
+
+    >>> import molsysmt as msm
+    >>> from pathlib import Path
+    >>> from tempfile import TemporaryDirectory
+    >>> from molsysmt.native import Structures
+    >>> from molsysmt.native import MolSys
+    >>> from molsysmt.form.molsysmt_MolSys.to_file_h5msm import to_file_h5msm
+    >>> molsys = MolSys(n_atoms=1)
+    >>> xyz = msm.pyunitwizard.quantity([[[0., 0., 0.]]], "nm")
+    >>> molsys.structures = Structures(coordinates=xyz)
+    >>> with TemporaryDirectory() as directory:
+    ...     old = str(Path(directory) / "legacy.h5msm")
+    ...     new = str(Path(directory) / "copy.h5msm")
+    ...     _ = to_file_h5msm(molsys, output_filename=old)
+    ...     _ = msm.h5msm.migrate_04_to_05(old, new)
+    ...     msm.h5msm.read(new).get_n_atoms()
+    1
+
     .. versionadded:: 0.23.0
     """
     from molsysmt.form._h5msm05_modular import migrate_04_to_05 as migrate
@@ -537,6 +605,28 @@ def migrate_to_05(filename, output_filename, skip_digestion=False):
     ValueError
         If the source version is unsupported, its empty scaffolding is
         ambiguous, or a source field cannot be encoded by the 0.5 writer.
+
+    Examples
+    --------
+    The legacy writer here creates a small 0.4 input for the example.
+    Reading this input emits the expected legacy format warning.
+
+    >>> import molsysmt as msm
+    >>> from pathlib import Path
+    >>> from tempfile import TemporaryDirectory
+    >>> from molsysmt.native import Structures
+    >>> from molsysmt.native import MolSys
+    >>> from molsysmt.form.molsysmt_MolSys.to_file_h5msm import to_file_h5msm
+    >>> molsys = MolSys(n_atoms=1)
+    >>> xyz = msm.pyunitwizard.quantity([[[0., 0., 0.]]], "nm")
+    >>> molsys.structures = Structures(coordinates=xyz)
+    >>> with TemporaryDirectory() as directory:
+    ...     old = str(Path(directory) / "legacy.h5msm")
+    ...     new = str(Path(directory) / "copy.h5msm")
+    ...     _ = to_file_h5msm(molsys, output_filename=old)
+    ...     _ = msm.h5msm.migrate_to_05(old, new)
+    ...     msm.h5msm.read(new).get_n_atoms()
+    1
 
     .. versionadded:: 0.23.0
     """

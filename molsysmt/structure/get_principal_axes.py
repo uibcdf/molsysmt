@@ -83,6 +83,7 @@ def get_principal_axes(
 
     Examples
     --------
+    >>> import numpy as np
     >>> import molsysmt as msm
     >>> molsys = msm.systems['alanine dipeptide']['alanine_dipeptide.h5msm']
     >>> axes, moments = msm.structure.get_principal_axes(

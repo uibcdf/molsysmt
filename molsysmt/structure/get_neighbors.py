@@ -287,7 +287,7 @@ def get_neighbors(
     --------
     >>> import molsysmt as msm
     >>> source = msm.systems['particles 4']['traj_particles_4.xyznpy']
-    >>> indices, distances = get_neighbors(source, selection=[0],
+    >>> indices, distances = msm.structure.get_neighbors(source, selection=[0],
     ...     selection_2=[1, 2], n_neighbors=1, pbc=False)
     >>> indices.shape
     (3, 1, 1)

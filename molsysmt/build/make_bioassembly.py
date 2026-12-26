@@ -53,7 +53,7 @@ def make_bioassembly(
         repetitions. Each assembly operation is applied to every selected
         structure. Use 'all' for the full structure axis; the default selects
         structure 0. These are indices, not structure IDs.
-    to_form : object, default=None
+    to_form : str or None, default=None
         Output molecular-system form. None retains the resident input form;
         file inputs are loaded as molsysmt.MolSys before assembly construction.
     skip_digestion : bool, default=False
@@ -114,11 +114,11 @@ def make_bioassembly(
     >>> import molsysmt as msm
     >>> path = msm.systems['Barnase-Barstar']['1brs.bcif.gz']
     >>> molsys = msm.convert(path)
-    >>> assembled_molsys = make_bioassembly(molsys, bioassembly='1')
+    >>> assembled_molsys = msm.build.make_bioassembly(molsys, bioassembly='1')
     >>> chain_ids = msm.get(assembled_molsys, element='chain', chain_id=True)
     >>> len(chain_ids) == len(set(chain_ids))
     True
-    >>> result = make_bioassembly(molsys, bioassembly='1', return_report=True)
+    >>> result = msm.build.make_bioassembly(molsys, bioassembly='1', return_report=True)
     >>> result['report']['chain_copies'][0]['source_chain_id'] == chain_ids[0]
     True
 

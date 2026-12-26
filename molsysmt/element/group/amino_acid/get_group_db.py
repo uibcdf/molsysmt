@@ -35,6 +35,13 @@ def get_group_db(group_name):
     bounded reference inventories. Do not choose the first raw variant for repair
     or infer chemical-template equivalence from a reported sequence parent.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> glycine = msm.element.group.amino_acid.get_group_db("GLY")
+    >>> glycine["name"]
+    'GLYCINE'
+
     .. versionadded:: 1.0.0
     """
 

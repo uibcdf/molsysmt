@@ -1,8 +1,12 @@
+import inspect
+import re
+
 import pytest
 
 import molsysmt as msm
 from devtools.scripts.validate_docstrings import (
     find_vacuous_docstring_content,
+    has_example_call,
     normalize_default_repr,
     parse_docstring_parameters,
     parse_docstring_params_and_defaults,
@@ -138,6 +142,42 @@ def test_normalize_default_repr():
 def test_validate_docstrings_passes_on_codebase():
     """Verify that all public functions pass bidirectional and default validation."""
     assert validate() == 0
+
+
+@pytest.mark.parametrize(
+    "example",
+    [
+        "An example with no code.",
+        ">>> import molsysmt as msm",
+        ">>> print('msm.build.solvate(molsys)')",
+        ">>> msm.build.solvate",
+        ">>> msm.build.solvate(molsys)  # doctest: +SKIP",
+    ],
+)
+def test_example_requires_a_runnable_call(example):
+    assert not has_example_call(example, "solvate")
+
+
+def test_experimental_parameter_filler_fails_validation(monkeypatch, capsys):
+    function = msm.build.get_missing_heavy_atoms
+    doc, changes = re.subn(
+        r"(?m)^(engine : [^\n]+\n)(?:    [^\n]+\n)+",
+        r"\1    Argument engine.\n",
+        inspect.getdoc(function),
+    )
+    assert changes == 1
+    monkeypatch.setattr(function, "__doc__", doc)
+    assert validate() == 1
+    assert "Parameter 'engine' only restates its name" in capsys.readouterr().out
+
+
+def test_missing_example_outside_legacy_module_scan_fails(monkeypatch, capsys):
+    function = msm.h5msm.read_structure_column
+    doc, heading, _ = inspect.getdoc(function).partition("\nExamples\n")
+    assert heading
+    monkeypatch.setattr(function, "__doc__", doc)
+    assert validate() == 1
+    assert "molsysmt.h5msm.read_structure_column: No runnable example" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(

@@ -20,7 +20,7 @@ def get_disulfide_bonds(
 
     This build-oriented compatibility function returns S–S pairs inferred from
     group identity and distance in one structure. A candidate is not proof of a
-    covalent bond in the topology.
+    covalent bond in the stored chemical state.
 
 
     Parameters
@@ -29,18 +29,18 @@ def get_disulfide_bonds(
         Molecular system in any supported MolSysMT format.
     selection : str, list, tuple, or numpy.ndarray, default='all'
         Selection string or boolean/integer array specifying elements.
-    structure_index : object, default=0
-        Argument structure_index.
-    max_bond_length : object, default=None
-        Argument max_bond_length.
-    group_names : object, default=None
-        Argument group_names.
+    structure_index : int, default=0
+        Zero-based index of the structure used for distance measurements.
+    max_bond_length : quantity or None, default=None
+        Inclusive upper limit on S–S separation. The default is 0.205 nm.
+    group_names : list of str or None, default=None
+        Group names eligible for pairing. The default selects only CYS.
     pbc : bool, default=True
         Whether to take periodic boundary conditions into account.
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
-    engine : object, default='MolSysMT'
-        Argument engine.
+    engine : str, default='MolSysMT'
+        Detector for sulfur pairs. Only 'MolSysMT' is supported.
     sorted : bool, default=True
         Whether to sort the returned bonded atom pairs.
     skip_digestion : bool, default=False
@@ -66,14 +66,12 @@ def get_disulfide_bonds(
     - Sulfur atoms are identified based on element type and filtered by group name (e.g., `'CYS'`).
     - The default group name is ``CYS``. Other eligible names may be supplied.
     - Distance units are internally standardized to nanometers.
-    - The per-structure detector and its measured distances are available from
-      :func:`molsysmt.interactions.disulfides.get_disulfide_candidates`.
 
 
     See Also
     --------
-    :meth:`molsysmt.Topology.add_bonds`
-        Add identified bonds directly to a native topology.
+    :func:`molsysmt.interactions.disulfides.get_disulfide_candidates`
+        Report candidate pairs and distances across multiple structures.
 
     :func:`molsysmt.structure.get_neighbors`
         Find neighboring atoms within a distance or bond limit.
@@ -81,16 +79,17 @@ def get_disulfide_bonds(
     :func:`molsysmt.build.get_missing_bonds`
         Automatically infer missing covalent bonds.
 
-
     Examples
     --------
     >>> import molsysmt as msm
-    >>> from molsysmt.build.get_disulfide_bonds import get_disulfide_bonds
-    >>> molsys = msm.convert('5XJH')
-    >>> s_s_pairs = get_disulfide_bonds(molsys, max_bond_length='2.15 angstroms')
-    >>> len(s_s_pairs)
-    2
-
+    >>> molsys = msm.build.build_peptide("CysGlyCys")
+    >>> sulfur = msm.select(molsys, selection='atom_name == "SG"')
+    >>> xyz = msm.pyunitwizard.quantity([[[0., 0., 0.], [0.20, 0., 0.]]], "nm")
+    >>> msm.set(molsys, selection=sulfur, coordinates=xyz)
+    >>> msm.build.get_disulfide_bonds(molsys, max_bond_length="0.21 nm")
+    [[7, 25]]
+    >>> msm.build.get_disulfide_bonds(molsys, max_bond_length="0.19 nm")
+    []
 
     .. admonition:: User guide
 

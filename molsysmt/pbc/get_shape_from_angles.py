@@ -22,6 +22,13 @@ def get_shape_from_angles(box_angles, skip_digestion=False):
     str
         Box shape label inferred from the angles.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> box = msm.pbc.get_box_with_shape(shape="cubic", length="2 nm")
+    >>> angles = msm.pbc.get_angles_from_box(box)
+    >>> msm.pbc.get_shape_from_angles(angles)
+    'cubic'
 
     .. versionadded:: 1.0.0
     """

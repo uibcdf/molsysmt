@@ -2,6 +2,7 @@
 """Validate public docstring structure, fidelity, and minimum useful content."""
 
 import ast
+import doctest
 import inspect
 import json
 import re
@@ -177,20 +178,31 @@ def _resolve_public_symbol(symbol: str):
     return obj
 
 
-def stable_function_ids() -> set[int]:
-    """Return object identities for functions classified as stable in the API registry."""
+def registered_functions():
+    """Include aliases once, including public namespaces outside the legacy scan."""
     registry = json.loads(API_STABILITY_REGISTRY.read_text())
-    identities = set()
+    functions = {}
     for symbol, record in registry["symbols"].items():
-        if record["stability"] != "stable":
+        if record["stability"] not in {"stable", "experimental"}:
             continue
-        try:
-            obj = _resolve_public_symbol(symbol)
-        except (AttributeError, ImportError):
-            continue
+        obj = _resolve_public_symbol(symbol)
         if inspect.isfunction(obj):
-            identities.add(id(obj))
-    return identities
+            functions.setdefault(obj, symbol)
+    return functions
+
+
+def has_example_call(doc, name):
+    """Check for a call in runnable doctest input. Pytest checks the results."""
+    for example in doctest.DocTestParser().get_examples(doc):
+        if example.options.get(doctest.SKIP):
+            continue
+        for node in ast.walk(ast.parse(example.source)):
+            if isinstance(node, ast.Call) and (
+                isinstance(node.func, ast.Name) and node.func.id == name
+                or isinstance(node.func, ast.Attribute) and node.func.attr == name
+            ):
+                return True
+    return False
 
 
 def validate() -> int:
@@ -239,7 +251,7 @@ def validate() -> int:
     errors = []
     total_checked = 0
     visited = set()
-    stable_ids = stable_function_ids()
+    registered = registered_functions()
 
     def check_fn(obj, full_name):
         nonlocal total_checked
@@ -318,9 +330,14 @@ def validate() -> int:
         ):
             errors.append(f"{full_name}: Missing 'Returns' section.")
 
-        if id(obj) in stable_ids:
+        if obj in registered:
             for error in find_vacuous_docstring_content(doc):
                 errors.append(f"{full_name}: {error}")
+            try:
+                if not has_example_call(doc, obj.__name__):
+                    errors.append(f"{full_name}: No runnable example calls this function.")
+            except (SyntaxError, ValueError) as exc:
+                errors.append(f"{full_name}: Invalid doctest input ({exc}).")
 
     for mod_name, mod in public_modules.items():
         for attr in dir(mod):
@@ -333,6 +350,9 @@ def validate() -> int:
             if inspect.isfunction(obj):
                 check_fn(obj, f"{mod_name}.{attr}")
 
+    for obj, name in registered.items():
+        check_fn(obj, name)
+
     if errors:
         print(
             f"\nFAILED: Found {len(errors)} docstring issues across {total_checked} public functions:"
@@ -343,7 +363,8 @@ def validate() -> int:
     else:
         print(
             f"PASSED: All {total_checked} public functions have structurally consistent "
-            "NumPy docstrings, exact default fidelity, and no known vacuous stable-API content!"
+            f"NumPy docstrings and exact defaults. {len(registered)} registered functions "
+            "also pass content and example-call checks."
         )
         return 0
 

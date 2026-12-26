@@ -136,7 +136,7 @@ def derive_amber_partner_models(
     --------
     >>> import molsysmt as msm
     >>> try:
-    ...     derive_amber_partner_models(msm.systems['pentalanine']['pentalanine.prmtop'],
+    ...     msm.third_party.openmm.amber.derive_amber_partner_models(msm.systems['pentalanine']['pentalanine.prmtop'],
     ...                                 {}, [0], [1], output_directory='partners')
     ... except msm.ArgumentError:
     ...     print('Import the mapped complex first.')

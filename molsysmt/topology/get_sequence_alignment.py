@@ -129,6 +129,7 @@ def get_sequence_alignment(
 
     Examples
     --------
+    >>> from molsysmt.topology import get_sequence_alignment
     >>> get_sequence_alignment('AG', reference_molecular_system='AG')
     ('AG', 'AG')
     >>> report = get_sequence_alignment('ACD', reference_molecular_system='MACDE',

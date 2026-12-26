@@ -76,6 +76,7 @@ def get_dihedral_angles(
 
     Examples
     --------
+    >>> import numpy as np
     >>> import molsysmt as msm
     >>> from molsysmt import pyunitwizard as puw
     >>> molsys = msm.convert(msm.systems['Met-enkephalin']['met_enkephalin.h5msm'])

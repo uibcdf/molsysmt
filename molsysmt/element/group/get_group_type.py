@@ -47,6 +47,13 @@ def get_group_type(
     names/types, chemical states or stable molecule membership. Explicit type
     reconstruction belongs to Topology.rebuild_groups.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> molsys = msm.build.build_peptide("AlaGlySer")
+    >>> msm.element.group.get_group_type(molsys)
+    ['amino acid', 'amino acid', 'amino acid']
+
     .. admonition:: User guide
 
        See :ref:`user-foundations-group-naming-schemes` and
@@ -154,6 +161,7 @@ def get_group_type_from_group_name(
 
     Examples
     --------
+    >>> from molsysmt.element.group import get_group_type_from_group_name
     >>> get_group_type_from_group_name('ALA')
     'amino acid'
     >>> get_group_type_from_group_name('HID', naming_scheme='ccd')

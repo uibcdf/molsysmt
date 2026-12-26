@@ -230,7 +230,7 @@ def solve_atoms_with_alternate_location(
     >>> molsys = msm.convert(
     ...     filename, to_form='molsysmt.MolSys', get_missing_bonds=False
     ... )
-    >>> solve_atoms_with_alternate_location(
+    >>> msm.build.solve_atoms_with_alternate_location(
     ...     molsys, selection=[480], location_id='A'
     ... )
     >>> molsys.structures.coordinates.shape[0]

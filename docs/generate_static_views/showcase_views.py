@@ -1,88 +1,58 @@
-from pathlib import Path
+from scene_export import export_scene, run_lesson
 
 import molsysmt as msm
 
-views_dir = Path("docs/_static/views")
-views_dir.mkdir(parents=True, exist_ok=True)
-
-print("=== Generating Showcase MolSysViewer Static HTML Views ===")
-
 # --- Quickstart Views ---
-print("1/10: Generating quickstart_1.html...")
-molsys_181l = msm.convert("181L", selection='molecule_type=="protein"')
+molsys_181l = msm.convert(
+    msm.systems["T4 lysozyme L99A"]["181l.bcif.gz"],
+    selection='molecule_type=="protein"',
+)
 v = msm.view(molsys_181l)
-v.export.html(str(views_dir / "quickstart_1.html"), background="transparent")
-print(" -> Saved quickstart_1.html")
+export_scene(v, "quickstart_1.html")
 
-print("2/10: Generating quickstart_2.html...")
 pep = msm.build.build_peptide("AceAlaAlaAlaNme")
 pep_solv = msm.build.solvate(
     pep, box_shape="truncated octahedral", clearance="14.0 angstroms"
 )
 pep_mic = msm.pbc.wrap_to_mic(pep_solv, center_of_selection='molecule_type=="peptide"')
 v = msm.view(pep_mic)
-v.export.html(
-    str(views_dir / "quickstart_2.html"),
-    shared_runtime=str(views_dir.parent),
-    background="transparent",
-)
-print(" -> Saved quickstart_2.html")
+export_scene(v, "quickstart_2.html")
 
-print("3/10: Generating quickstart_3.html...")
 v = msm.view(molsys_181l)
-v.export.html(str(views_dir / "quickstart_3.html"), background="transparent")
-print(" -> Saved quickstart_3.html")
+export_scene(v, "quickstart_3.html")
 
-# --- Barnase-Barstar Views ---
-print("4/10: Generating barnase_barstar_1.html...")
-molsys_1brs = msm.convert("1BRS")
-v = msm.view(molsys_1brs)
-v.export.html(str(views_dir / "barnase_barstar_1.html"), background="transparent")
-print(" -> Saved barnase_barstar_1.html")
-
-print("5/10: Generating barnase_barstar_2.html...")
-barnase = msm.extract(molsys_1brs, selection='chain_name=="A"')
-v = msm.view(barnase)
-v.export.html(str(views_dir / "barnase_barstar_2.html"), background="transparent")
-print(" -> Saved barnase_barstar_2.html")
-
-print("6/10: Generating barnase_barstar_3.html...")
-barstar = msm.extract(molsys_1brs, selection='chain_name=="D"')
-v = msm.view(barstar)
-v.export.html(str(views_dir / "barnase_barstar_3.html"), background="transparent")
-print(" -> Saved barnase_barstar_3.html")
-
-print("7/10: Generating barnase_barstar_4.html...")
-dimer = msm.merge([barnase, barstar])
-v = msm.view(dimer)
-v.export.html(str(views_dir / "barnase_barstar_4.html"), background="transparent")
-print(" -> Saved barnase_barstar_4.html")
+# Use the exact chains and transform shown by the 1BRS notebook.
+example = run_lesson(
+    "showcase/barnase_barstar.ipynb",
+    "96a0a88e-777b-4134-bb1b-2c96ac62d61b",  # Imports
+    "0beea7d1-6e73-4b82-9e18-b5644df644fb",  # 1BRS
+    "402451e7-cba7-4bea-b204-936c625d131f",  # Protein selection
+    "0fe6ad16-5306-4a00-b813-a93434a2ea45",  # Chains B, E and F
+    "3f6ff7b5-6743-405f-b38a-df2b26b37220",  # F aligned onto E
+    "5e215d45-fc61-4e47-964d-39b21725ace2",  # B and aligned F
+)
+export_scene(msm.view(example["molecular_system"]), "barnase_barstar_1.html")
+for number, donor in [(2, "barstar_F"), (3, "barstar_F_over_E")]:
+    partners = [example["barnase"], example["barstar_E"], example[donor]]
+    export_scene(msm.view(partners), f"barnase_barstar_{number}.html")
+export_scene(msm.view(example["barnase_barstar"]), "barnase_barstar_4.html")
 
 # --- Dialanine Monte Carlo View ---
-print("8/10: Generating dialanine_monte_carlo_1.html...")
 dialanine = msm.build.build_peptide("AceAlaNme")
 v = msm.view(dialanine)
-v.export.html(
-    str(views_dir / "dialanine_monte_carlo_1.html"),
-    shared_runtime=str(views_dir.parent),
-    background="transparent",
+export_scene(v, "dialanine_monte_carlo_1.html")
+
+# Use the same selected structures and fit as the plots.
+analysis = run_lesson("showcase/md_trajectory.ipynb", "e7d82414", "f75a35b9")
+export_scene(msm.view(analysis["molsys"]), "showcase_md_trajectory.html")
+
+# Display the simulated coordinates after the example's 500 steps.
+simulation = run_lesson(
+    "showcase/openmm.ipynb",
+    "c2195aae",
+    "0c08260c",
+    "9cd4c2b6",
+    "8aa06628",
+    "6a457971",
 )
-print(" -> Saved dialanine_monte_carlo_1.html")
-
-# --- MD Trajectory View ---
-print("9/10: Generating showcase_md_trajectory.html...")
-traj = msm.convert(msm.systems["pentalanine"]["traj_pentalanine.h5msm"])
-traj = msm.structure.least_rmsd_fit(
-    traj, selection_fit="atom_name=='CA'", reference_structure_index=0
-)
-v = msm.view(traj)
-v.export.html(str(views_dir / "showcase_md_trajectory.html"), background="transparent")
-print(" -> Saved showcase_md_trajectory.html")
-
-# --- OpenMM View ---
-print("10/10: Generating showcase_openmm.html...")
-v = msm.view(dialanine)
-v.export.html(str(views_dir / "showcase_openmm.html"), background="transparent")
-print(" -> Saved showcase_openmm.html")
-
-print("=== Showcase Views Generated Successfully! ===")
+export_scene(msm.view(simulation["molsys"]), "showcase_openmm.html")

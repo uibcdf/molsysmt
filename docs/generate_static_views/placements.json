@@ -1,0 +1,113 @@
+{
+  "content/course/Path_Alzheimer/24_Peptide_Synthesis.html": [
+    "course_alzheimer_peptide_helix.html"
+  ],
+  "content/showcase/barnase_barstar.html": [
+    "barnase_barstar_1.html",
+    "barnase_barstar_2.html",
+    "barnase_barstar_3.html",
+    "barnase_barstar_4.html"
+  ],
+  "content/showcase/dialanine_montecarlo.html": [
+    "dialanine_monte_carlo_1.html"
+  ],
+  "content/showcase/md_trajectory.html": [
+    "showcase_md_trajectory.html"
+  ],
+  "content/showcase/openmm.html": [
+    "showcase_openmm.html"
+  ],
+  "content/showcase/quickstart.html": [
+    "quickstart_1.html",
+    "quickstart_2.html",
+    "quickstart_3.html"
+  ],
+  "content/user/cookbook/binding_pocket_isolation.html": [
+    "cookbook_binding_pocket.html"
+  ],
+  "content/user/cookbook/building_complex_dimers.html": [
+    "cookbook_dimers_initial.html",
+    "cookbook_dimers_aligned.html",
+    "cookbook_dimers_final.html"
+  ],
+  "content/user/cookbook/from_pdb_to_solvated_box.html": [
+    "cookbook_solvated_box.html"
+  ],
+  "content/user/cookbook/simulation_workflow.html": [
+    "cookbook_simulation_solvated.html"
+  ],
+  "content/user/cookbook/structural_surgery_mutagenesis.html": [
+    "cookbook_mutagenesis_mutant.html"
+  ],
+  "content/user/tools/basic/add.html": [
+    "tools_basic_add.html"
+  ],
+  "content/user/tools/basic/append_structures.html": [
+    "tools_basic_append_structures.html"
+  ],
+  "content/user/tools/basic/concatenate_structures.html": [
+    "tools_basic_concatenate_structures.html"
+  ],
+  "content/user/tools/basic/convert.html": [
+    "tools_basic_convert.html"
+  ],
+  "content/user/tools/basic/merge.html": [
+    "tools_basic_merge.html"
+  ],
+  "content/user/tools/basic/view.html": [
+    "tools_basic_view_1.html",
+    "tools_basic_view_2.html",
+    "tools_basic_view_3.html"
+  ],
+  "content/user/tools/build/build_peptide.html": [
+    "tools_build_build_peptide_1.html",
+    "tools_build_build_peptide_2.html"
+  ],
+  "content/user/tools/build/make_bioassembly.html": [
+    "tools_build_make_bioassembly_1.html",
+    "tools_build_make_bioassembly_2.html",
+    "tools_build_make_bioassembly_3.html",
+    "tools_build_make_bioassembly_4.html"
+  ],
+  "content/user/tools/build/solvate.html": [
+    "tools_build_solvate_1.html",
+    "tools_build_solvate_2.html"
+  ],
+  "content/user/tools/chemical_states/get_dihedral_quartets.html": [
+    "tools_topology_get_dihedral_quartets_1.html"
+  ],
+  "content/user/tools/molecular_mechanics/get_forces.html": [
+    "tools_mm_get_forces_1.html"
+  ],
+  "content/user/tools/molecular_mechanics/get_non_bonded_potential_energy.html": [
+    "tools_mm_get_non_bonded_potential_energy_1.html"
+  ],
+  "content/user/tools/pbc/wrap_to_mic.html": [
+    "tools_pbc_wrap_to_mic_1.html"
+  ],
+  "content/user/tools/pbc/wrap_to_pbc.html": [
+    "tools_pbc_wrap_to_pbc_1.html"
+  ],
+  "content/user/tools/structure/align_principal_axes.html": [
+    "tools_structure_align_principal_axes_1.html"
+  ],
+  "content/user/tools/structure/flip.html": [
+    "tools_structure_flip_1.html",
+    "tools_structure_flip_2.html"
+  ],
+  "content/user/tools/structure/rotate.html": [
+    "tools_structure_rotate_1.html",
+    "tools_structure_rotate_2.html"
+  ],
+  "content/user/tools/structure/set_dihedral_angles.html": [
+    "tools_structure_set_dihedral_angles_1.html",
+    "tools_structure_set_dihedral_angles_2.html"
+  ],
+  "content/user/tools/structure/shift_dihedral_angles.html": [
+    "tools_structure_shift_dihedral_angles_1.html",
+    "tools_structure_shift_dihedral_angles_2.html"
+  ],
+  "index.html": [
+    "1BRS_molecule_index_zero.html"
+  ]
+}

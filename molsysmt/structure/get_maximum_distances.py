@@ -99,7 +99,7 @@ def get_maximum_distances(
     --------
     >>> import molsysmt as msm
     >>> source = msm.systems['particles 4']['traj_particles_4.xyznpy']
-    >>> indices, values = get_maximum_distances(source,
+    >>> indices, values = msm.structure.get_maximum_distances(source,
     ...     selection=[0, 1], selection_2=[2, 3], center_of_atoms=True,
     ...     center_of_atoms_2=True, weights=[1., 1.], weights_2=[1., 3.], pbc=False)
     >>> msm.pyunitwizard.get_value(values, to_unit='nm').round(6).tolist()

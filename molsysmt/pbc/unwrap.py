@@ -67,6 +67,16 @@ def unwrap(
     when selected structures undersample motion across several cells.
     General row-vector cells use the same MIC primitive as periodic distances.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> from molsysmt.native import Structures
+    >>> xyz = msm.pyunitwizard.quantity([[[0.9, 0., 0.]], [[0.1, 0., 0.]]], "nm")
+    >>> box = msm.pbc.get_box_with_shape(length="1 nm", n_structures=2)
+    >>> continuous = msm.pbc.unwrap(Structures(coordinates=xyz, box=box))
+    >>> x = msm.pyunitwizard.get_value(continuous.coordinates, to_unit="nm")[:, 0, 0]
+    >>> x.round(3).tolist()
+    [0.9, 1.1]
 
     .. versionadded:: 1.0.0
     """

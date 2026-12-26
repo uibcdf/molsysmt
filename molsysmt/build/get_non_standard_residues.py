@@ -23,8 +23,9 @@ def get_non_standard_residues(
         Selection string or boolean/integer array specifying elements.
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
-    engine : object, default='MolSysMT'
-        Argument engine.
+    engine : str, default='MolSysMT'
+        Choose the MolSysMT sequence-parent references or PDBFixer's substitution
+        catalogue with 'PDBFixer'.
 
     Returns
     -------
@@ -53,6 +54,12 @@ def get_non_standard_residues(
     Unassessed default names and unknown parents are omitted. The PDBFixer
     backend retains its own catalogue and may report different substitutions.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> molsys = msm.build.build_peptide("AlaGlySer")
+    >>> msm.build.get_non_standard_residues(molsys)
+    {}
 
     .. admonition:: User guide
 

@@ -148,7 +148,7 @@ def get_contacts(
     --------
     >>> import molsysmt as msm
     >>> source = msm.systems['particles 4']['traj_particles_4.xyznpy']
-    >>> contacts = get_contacts(source, selection=[0], selection_2=[1, 2],
+    >>> contacts = msm.structure.get_contacts(source, selection=[0], selection_2=[1, 2],
     ...     threshold='2 nm', pbc=False, cell_list=False, use_gpu=False)
     >>> contacts.shape, str(contacts.dtype)
     ((3, 1, 2), 'bool')

@@ -89,12 +89,12 @@ def align_principal_axes(
 
     Examples
     --------
+    >>> import numpy as np
     >>> import molsysmt as msm
-    >>> from molsysmt.structure.align_principal_axes import align_principal_axes
     >>> molsys = msm.convert(
     ...     msm.systems['alanine dipeptide']['alanine_dipeptide.h5msm']
     ... )
-    >>> aligned = align_principal_axes(
+    >>> aligned = msm.structure.align_principal_axes(
     ...     molsys, structure_indices=0, weights='masses', center=True
     ... )
     >>> axes, _ = msm.structure.get_principal_axes(

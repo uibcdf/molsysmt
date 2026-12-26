@@ -144,6 +144,11 @@ def get_particle_parameters(
 
     Examples
     --------
+    These examples use the OpenFF Toolkit with RDKit, OpenFF Units,
+    Interchange 0.5.5 or later and the indicated OFFXML force fields.
+    A Toolkit Base installation alone can read molecules but cannot create
+    the parameterized models used here.
+
     >>> import molsysmt as msm
     >>> import numpy as np
     >>> from openff.toolkit import ForceField, Molecule

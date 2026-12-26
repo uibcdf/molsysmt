@@ -78,7 +78,7 @@ def compare_amber_parameter_inheritance(
     --------
     >>> import molsysmt as msm
     >>> try:
-    ...     compare_amber_parameter_inheritance({}, {})
+    ...     msm.third_party.openmm.amber.compare_amber_parameter_inheritance({}, {})
     ... except msm.ArgumentError:
     ...     print('Mapped AMBER imports are required.')
     Mapped AMBER imports are required.

@@ -19,6 +19,14 @@ def editable(molecular_system=None, skip_digestion=False):
     molsysmt.MolSysBuilder
         Editable builder initialized either from scratch or from the input
         molecular system.
+
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> molsys = msm.convert(msm.systems["caffeine"]["caffeine.sdf"])
+    >>> builder = msm.build.editable(molsys)
+    >>> builder.build().get_n_atoms()
+    24
     """
 
     from molsysmt import MolSysBuilder

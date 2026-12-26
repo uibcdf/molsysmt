@@ -16,8 +16,9 @@ def get_atom_type_from_atom_name(atom_name):
 
     Parameters
     ----------
-    atom_name : object
-        Argument atom_name.
+    atom_name : str
+        Atom label in the biomolecular naming table. For example, CA denotes
+        the alpha carbon of an amino acid.
 
     Returns
     -------
@@ -33,6 +34,11 @@ def get_atom_type_from_atom_name(atom_name):
     biomolecular force fields. Unrecognised names emit
     :class:`molsysmt.UnknownAtomNameWarning` rather than raising an exception.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> msm.element.atom.get_atom_type_from_atom_name("CA")
+    'C'
 
     .. versionadded:: 1.0.0
     """

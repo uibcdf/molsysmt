@@ -167,6 +167,7 @@ def assess_sequence_alignment_region(
 
     Examples
     --------
+    >>> from molsysmt.topology import assess_sequence_alignment_region
     >>> report = assess_sequence_alignment_region("ACDEAAA", [1, 2], "MACDEAAT")
     >>> report["status"], report["reference_indices"]
     ('agreed', (2, 3))

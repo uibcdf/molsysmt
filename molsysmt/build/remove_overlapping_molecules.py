@@ -17,8 +17,9 @@ def remove_overlapping_molecules(
     """
     Removing molecules that overlap a reference selection within a distance threshold.
 
-    Given a reference selection (and optionally a second selection), this function finds
-    contacts closer than `threshold` and removes the molecules containing the overlapping atoms.
+    A contact with the reference removes the entire molecule containing the
+    selected atom. The calculation uses one structure to choose which molecules
+    to remove from the system.
 
 
     Parameters
@@ -26,11 +27,11 @@ def remove_overlapping_molecules(
     molecular_system : molecular system
         Molecular system in any supported MolSysMT format.
     selection : str, list, tuple, or numpy.ndarray
-        Selection string or boolean/integer array specifying elements.
+        Atoms whose parent molecules may be removed.
     selection_2 : str, list, tuple, or numpy.ndarray, default=None
-        Second selection string or boolean/integer array.
-    structure_index : object, default=0
-        Argument structure_index.
+        Reference atoms. By default, use the complement of ``selection``.
+    structure_index : int, default=0
+        Zero-based index of the structure used for distance measurements.
     threshold : float or quantity, default='3 angstroms'
         Distance cutoff threshold quantity.
     pbc : bool, default=True
@@ -41,7 +42,18 @@ def remove_overlapping_molecules(
     Returns
     -------
     molecular system
-        The pruned molecular system with overlapping molecules removed.
+        System with overlapping molecules removed. With no overlaps the
+        original object is returned.
+
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> molsys = msm.convert(msm.systems["caffeine"]["caffeine.sdf"])
+    >>> duplicates = msm.merge([molsys, molsys])
+    >>> result = msm.build.remove_overlapping_molecules(
+    ...     duplicates, selection="molecule_index == 1", pbc=False)
+    >>> msm.get(result, n_molecules=True)
+    1
     """
 
     from molsysmt import get, remove, select

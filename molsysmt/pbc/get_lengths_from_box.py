@@ -23,6 +23,13 @@ def get_lengths_from_box(box, skip_digestion=False):
     quantity
         Edge lengths (a, b, c) in the same units as the input.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> box = msm.pbc.get_box_with_shape(shape="cubic", length="2 nm")
+    >>> lengths = msm.pbc.get_lengths_from_box(box)
+    >>> msm.pyunitwizard.get_value(lengths, to_unit="nm").tolist()
+    [[2.0, 2.0, 2.0]]
 
     .. versionadded:: 1.0.0
     """

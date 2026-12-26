@@ -1,4 +1,4 @@
-from pathlib import Path
+from scene_export import export_scene
 
 import molsysmt as msm
 
@@ -15,11 +15,4 @@ molsys = (
 )
 
 view = msm.view(molsys)
-output_path = (
-    Path(__file__).resolve().parent.parent
-    / "_static"
-    / "views"
-    / "tools_basic_get_form.html"
-)
-view.export.html(str(output_path), background="transparent")
-print(f"Generated MolSysViewer static view at: {output_path}")
+export_scene(view, "tools_basic_get_form.html")

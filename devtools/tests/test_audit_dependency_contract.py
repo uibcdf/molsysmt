@@ -10,7 +10,11 @@ from pathlib import Path
 import pytest
 import yaml
 
-from devtools.scripts.audit_dependency_contract import _registry_findings, audit
+from devtools.scripts.audit_dependency_contract import (
+    _registry_findings,
+    audit,
+    audit_pair,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -52,6 +56,57 @@ def _replace_provider_table(root: Path, replacement: str) -> None:
 
 def test_current_dependency_routes_are_coherent():
     assert audit(ROOT) == []
+
+
+@pytest.fixture
+def pair(tmp_path):
+    """Use different fictional floors to expose a reversal of the two roles."""
+    mt = tmp_path / "molsysmt"
+    viewer = tmp_path / "molsysviewer"
+    for repo, requirement in ((mt, "molsysviewer>=3.2"), (viewer, "molsysmt>=2.1")):
+        recipe = repo / "devtools/conda-build/meta.yaml"
+        recipe.parent.mkdir(parents=True)
+        recipe.write_text(f"requirements:\n  run:\n    - {requirement}\n")
+        (repo / "pyproject.toml").write_text(
+            f'[project]\nname = "{repo.name}"\ndependencies = ["{requirement}"]\n'
+        )
+    (mt / "devtools/dependency_contract.toml").write_text(
+        '[recipes]\nconda_build = "devtools/conda-build/meta.yaml"\n'
+    )
+    return mt, viewer
+
+
+def _check_pair(pair):
+    return audit_pair(*pair, molsysmt_minimum="2.1", molsysviewer_minimum="3.2")
+
+
+def test_pair_checks_both_python_and_conda_requirements(pair):
+    assert _check_pair(pair) == []
+    for repo in pair:
+        recipe = repo / "devtools/conda-build/meta.yaml"
+        _replace(recipe, ">=", ">")
+    assert {f.path for f in _check_pair(pair)} == {
+        "molsysmt/devtools/conda-build/meta.yaml",
+        "molsysviewer/devtools/conda-build/meta.yaml",
+    }
+
+
+@pytest.mark.parametrize(
+    "spec",
+    ["", ">=0.23", ">2.1", ">=2.1,!=2.1", ">=2.1; python_version >= '3.14'"],
+)
+def test_agreement_between_routes_cannot_approve_an_incorrect_floor(pair, spec):
+    _, viewer = pair
+    _replace(viewer / "pyproject.toml", ">=2.1", spec)
+    _replace(viewer / "devtools/conda-build/meta.yaml", ">=2.1", spec)
+    assert any(f.path == "molsysviewer/pyproject.toml" for f in _check_pair(pair))
+
+
+def test_pair_rejects_conditional_build_dependency(pair):
+    mt, _ = pair
+    _replace(mt / "devtools/conda-build/meta.yaml", ">=3.2", ">=3.2  # [linux]")
+    with pytest.raises(ValueError, match="build selector"):
+        _check_pair(pair)
 
 
 def test_optional_conda_only_route_does_not_require_a_pypi_alias(contract_tree):

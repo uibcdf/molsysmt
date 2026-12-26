@@ -115,6 +115,7 @@ def check_particle_charge(
 
     Examples
     --------
+    >>> from molsysmt.molecular_mechanics import check_particle_charge
     >>> from molsysmt.native import MolecularMechanics
     >>> check_particle_charge(MolecularMechanics(), charge_convention="formal")["reason"]
     'missing_particle_parameters'

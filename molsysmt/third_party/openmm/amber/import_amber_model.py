@@ -125,7 +125,7 @@ def import_amber_model(
     >>> import molsysmt as msm
     >>> coordinates = msm.systems['alanine dipeptide']['alanine_dipeptide.h5msm']
     >>> try:
-    ...     import_amber_model(coordinates, coordinates, {})
+    ...     msm.third_party.openmm.amber.import_amber_model(coordinates, coordinates, {})
     ... except msm.ArgumentError:
     ...     print('An AMBER topology file is required.')
     An AMBER topology file is required.

@@ -6,7 +6,7 @@ def get_missing_heavy_atoms(
     molecular_system, selection="all", syntax="MolSysMT", engine="MolSysMT"
 ):
     """
-    Identify heavy (non-hydrogen) atoms that are missing from residues in a molecular system.
+    Identifying missing heavy atoms in amino-acid groups.
 
     This function compares the heavy atoms present in each residue against standard
     residue templates and returns a mapping of residue (group) indices to the names
@@ -21,8 +21,9 @@ def get_missing_heavy_atoms(
         Selection string or boolean/integer array specifying elements.
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
-    engine : object, default='MolSysMT'
-        Argument engine.
+    engine : str, default='MolSysMT'
+        Use native group templates with 'MolSysMT' or delegate missing-atom
+        detection to 'PDBFixer'.
 
     Returns
     -------
@@ -59,6 +60,13 @@ def get_missing_heavy_atoms(
     template remain unassessed rather than being treated as their nearest
     standard sequence equivalents. Water, ions, and ligands are also skipped.
 
+    Examples
+    --------
+    >>> import molsysmt as msm
+    >>> molsys = msm.build.build_peptide("AlaGlySer")
+    >>> partial = msm.remove(molsys, selection='atom_name == "CB"')
+    >>> msm.build.get_missing_heavy_atoms(partial)
+    {0: ['CB'], 2: ['CB']}
 
     .. admonition:: User guide
 

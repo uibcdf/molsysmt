@@ -260,7 +260,7 @@ def get_distances(
     --------
     >>> import molsysmt as msm
     >>> molsys = msm.systems["pentalanine"]["traj_pentalanine.h5msm"]
-    >>> result = get_distances(molsys, selection=[0, 2, 4], selection_2=[1, 3],
+    >>> result = msm.structure.get_distances(molsys, selection=[0, 2, 4], selection_2=[1, 3],
     ...                        structure_indices=[0], pbc=False, heavy_mode="force")
     >>> result.shape
     (1, 3, 2)

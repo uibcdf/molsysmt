@@ -171,6 +171,7 @@ def get_invariant_sequence_pairs(
 
     Examples
     --------
+    >>> from molsysmt.topology import get_invariant_sequence_pairs
     >>> report = get_invariant_sequence_pairs("ACDEAAK", "ACDEAAAK")
     >>> report["identical_group_pairs"]
     [[0, 0], [1, 1], [2, 2], [3, 3], [6, 7]]

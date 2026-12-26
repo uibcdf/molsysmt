@@ -46,7 +46,7 @@ def get_luzard_chandler_hbonds(
         subset. None uses automatic donor recognition.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
-    molecular_system_2 : object, default=None
+    molecular_system_2 : None, default=None
         A second molecular system is not supported by this method.
     selection_2 : str, list, tuple, or numpy.ndarray, default=None
         Second selection string or boolean/integer array.

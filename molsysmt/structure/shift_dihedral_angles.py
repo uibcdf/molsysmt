@@ -103,7 +103,7 @@ def shift_dihedral_angles(
     >>> molsys = msm.convert(msm.systems['Met-enkephalin']['met_enkephalin.h5msm'])
     >>> quartet = msm.chemical_states.get_dihedral_quartets(molsys, phi=True)[2]
     >>> before = msm.structure.get_dihedral_angles(molsys, dihedral_quartets=quartet)
-    >>> changed = shift_dihedral_angles(molsys, dihedral_quartets=quartet,
+    >>> changed = msm.structure.shift_dihedral_angles(molsys, dihedral_quartets=quartet,
     ...                                shifts='.2 radians', pbc=False)
     >>> after = msm.structure.get_dihedral_angles(changed, dihedral_quartets=quartet)
     >>> delta = msm.pyunitwizard.get_value(after - before, to_unit='radians')
