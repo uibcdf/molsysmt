@@ -37,9 +37,8 @@ placeholder public API, new detector or format.
 ## Why
 
 The immediate related consumer is MolSysViewer's #421 explicit angular tasks;
-Python clients also benefit from general native tools. Current eager behavior
-is documented and retained. This extension belongs in reusable native geometry
-and its general execution machinery, rather than a special viewer pipeline.
+Python clients also benefit from general native tools. The native geometry
+operations retain the eager path and can also process coordinate blocks.
 
 ## Acceptance criteria
 
@@ -50,3 +49,15 @@ numeric work, output/RSS and cleanup under enforced conservative resource
 limits. Keep caller/object overhead and installed/platform claims separate.
 Large-scale performance claims require their own evidence. There is no
 commitment to a new dependency, schema or pre-1.0 scope expansion.
+
+## Evidence reviewed on 26 December 2026
+
+[Implementation 603a50171](https://git.uibcdf.org/MolI/molsysmt/commit/603a50171)
+and the [geometry tests](../../tests/heavy/test_angular_geometry.py) cover
+explicit triplets and quartets on MolSys and H5MSM. With eight structures
+per block, the [measurements](../../devtools/data/angular_geometry_memory_20261202.json)
+show fixed coordinate blocks for 64 and 512 structures. The full result
+still grows with the output axis. The [engineering audit](../release_1_0_status.md#engineering-audit-on-26-december-2026)
+includes a fresh focused run in `angles.xml`. Compare the remaining criteria
+above with that evidence when reviewing [Forgejo #74](https://git.uibcdf.org/MolI/molsysmt/issues/74)
+for closure. These measurements cover the specific workloads recorded.

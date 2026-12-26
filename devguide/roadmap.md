@@ -1,9 +1,10 @@
 # Developer Roadmap
 
-The [MolSysMT 0.24.0 development plan](development_plan_0_24_0.md) sets the
-work order from 2 December 2026. It identifies the defects to fix first, the
-scientific claims to test and the evidence needed from an installed build.
-The dated decisions below explain how the project reached this milestone.
+Follow the [current engineering priorities](release_1_0_status.md#resume-from-here)
+and [1.0 scope](release_1_0_scope.md) for work after the 0.25.0 source tag.
+The [0.24.0 development plan](development_plan_0_24_0.md) preserves the
+implementation history and measured results. The dated decisions below
+explain the earlier milestones.
 
 ## Chemical-domain source integration — 2026-11-02
 

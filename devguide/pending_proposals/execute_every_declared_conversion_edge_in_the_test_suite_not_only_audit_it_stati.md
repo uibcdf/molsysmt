@@ -1500,3 +1500,104 @@ coordinate error was 0.000043211 nm. Neither file retained bond orders.
 PDBFixer export to MDTraj shares the OpenMM identifier restoration from
 `2db436128`. The [downstream controls](../../tests/form/pdbfixer_PDBFixer/test_mdtraj_conversion.py)
 now require both serials 57 and 83 in their source order.
+
+## Deferred routes tested on 26 December 2026
+
+On [46f6e5ad6](https://git.uibcdf.org/MolI/molsysmt/commit/46f6e5ad63bc5a92c98761da3205262d00468c45),
+the [execution plan](../../devtools/scripts/audit_conversion_execution.py)
+assigned 385 of 600 declared edges to smoke tests and deferred 215.
+The [shared receipt](../shared_development_data.md#available-inputs)
+`qualification/technical-audit-49-20261226-46f6e5ad6` includes replay
+instructions, the five exploratory scripts and their results. Keep the
+maintained test plan separate from this one-off investigation.
+
+The offline probe exercised 155 deferred routes. The 60 outside the run
+involved remote identifiers, PyTraj, CuPy or MolSysViewer. Of 146 basic
+completions, two needed retries. The mmCIF container to MDTraj trajectory
+route required `output_filename=None` and the OpenMM CharmmCrdFile identity
+route used `copy_if_all=False`. Two other OpenMM destinations received
+coordinates explicitly. The probe checked delivery and, where applicable,
+form detection and nonempty files. It did not establish field fidelity.
+See `observations.jsonl` for individual results and `checks.ndjson` for the
+alternative paths and exceptions.
+
+### Nine failures to resolve before promoting these routes
+
+| Source | Destination | Observed failure and proposed regression |
+| --- | --- | --- |
+| `string:pdb_text` | `openmm.System`, `openmm.Simulation` | The System path imports the removed `molsysmt.tools`. The Simulation path requests `topology` on a string. Compare both with the working OpenMM Modeller path, including chemistry, force settings, positions where applicable and the effective reader policy. |
+| `openmm.Topology` | `string:amino_acids_1` | The adapter forwards `atom_indices` to a group-based adapter. Project selected atoms to groups once, check the full and partial sequences and compare with the three-letter route. |
+| `mdtraj.Topology` | `file:top`, `parmed.GromacsTopologyFile` | The adapters assume the input exposes `write` or `angles`. Require the necessary model information and refuse unsupported exports with a MolSysMT diagnostic before touching the destination. Never infer missing force-field terms from membership alone. |
+| `string:smiles` | `file:smi` | The dispatcher interprets optional metadata as required. Supplying a scalar name fails argument validation. Test both unnamed and named molecules and read the result back. |
+| `biopython.Seq` | `biopython.SeqRecord`, `file:fasta`, `file:pir` | The same metadata problem affects three routes. Verify sequence content and identifiers after reopening. Preserve array validation where `name` refers to an element axis. |
+
+Six failures connect two Tier 1 forms. On five of these six,
+`get_conversion_report` reported `equivalent` with `is_exhaustive=False`.
+The PDB text to System report said `lossy`. The report describes anticipated
+losses. Its classification alone cannot establish executability. Keep checks
+for required inputs, supported providers and tested execution independent
+of the fidelity classification. Also exercise OpenMM Topology to PDBFile
+without coordinates, which exposed an internal shape lookup on `None`.
+
+### Positive controls and scientific boundaries
+
+The following controls use the bundled Trp-Cage input. The working Modeller
+route produced 304 particles and five forces for both destinations. The
+native topology route produced the expected one-letter sequence.
+
+```python
+import molsysmt as msm
+
+path = msm.systems["Trp-Cage"]["1l2y.pdb"]
+text = msm.convert(path, to_form="string:pdb_text", structure_indices=[0])
+model = msm.convert(text, to_form="openmm.Modeller")
+system = msm.convert(model, to_form="openmm.System")
+simulation = msm.convert(model, to_form="openmm.Simulation")
+for result in (system, simulation.system):
+    assert (result.getNumParticles(), result.getNumForces()) == (304, 5)
+
+topology = msm.convert(model.topology, to_form="molsysmt.Topology")
+assert msm.convert(topology, to_form="string:amino_acids_1") == "NLYIQWLKDGGPSSGRPPPS"
+```
+
+- **Bond inference.** For the first structure of 1L2Y, conversion to MolSys
+  from `path` produced 310 bonds. Reading `path.read_text()` or `text` produced
+  zero. The two adapters document different defaults. All three inputs
+  returned zero with `get_missing_bonds=False`. With `get_missing_bonds=True`
+  and `bond_inference_engine="OpenMM"`, all three matched the same 310 atom
+  pairs and allowed construction of a 304-particle System. Preserve explicit
+  choices and expose the effective inference policy, evidence and counts
+  in Recorda before changing any default or substituting a native route.
+- **GROMACS.** The small `two_copies.top` control worked. For
+  `msm.systems["187L GROMACS"]["187l.top"]`, ParmEd 4.3.1 reported missing
+  pair parameters even for structural destinations. With `parametrize=False`
+  ParmEd read 38,280 atoms, matching the bundled TPR count. Counts alone
+  cannot validate a model. Evaluate an explicit structure-only mode against
+  TPR atom order, groups, bonds and exclusions. Disclose unsupported terms
+  and never fall back silently when the caller requested parameters.
+- **Routing.** The [native route inventory](../../devtools/scripts/audit_native_conversion_routes.py)
+  found a two-step native path on 163 of 230 external nonidentity edges.
+  Candidate hubs overlap. MolSys participates in 160 paths, Topology in 92
+  and Structures in 12. Prefer the smallest sufficient native domain after
+  measuring equivalent selections, IDs, units, precision, chemical evidence,
+  copy semantics, running time and peak memory. Keep specialized direct
+  paths where materializing a native object loses information or streaming.
+
+### Cross-form queries
+
+The common probe checked reordered and repeated structures, empty
+selections, bounds and coordinates across 24 forms. Of these, 23 met its
+uniform expectation. XTC does not advertise `structure_index` and returned
+`None`. TRR supplied the requested indices. On 187L both returned stored
+step IDs `["20", "0", "20"]` for `[2, 0, 2]` and the expected coordinates.
+Consider supporting positional indices on XTC without decoding coordinates.
+Keep stored step IDs distinct from positions.
+
+For 12 atoms and three structures, a single `get` of count, indices and
+coordinates decoded structures YAML 28 times and MolSys YAML 17 times.
+Count alone required 19 and 12 decodes. Converting once to a native object
+before querying reduced the corresponding mixed-query counts to five and
+three, including conversion. Investigate decoding once per public operation
+and test file replacement between calls. The counters in `test_reads.py`
+observe Python file access and `yaml.safe_load` only. They cannot measure
+native HDF5 reads.

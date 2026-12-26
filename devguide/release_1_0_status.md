@@ -2,6 +2,101 @@
 
 ## Resume from here
 
+### Engineering audit on 26 December 2026
+
+**Recommendation for discussion.** Resolve the reproducible conversion
+failures below before resuming the editorial walkthrough. Keep the
+documentation review and producer agreement paused at the maintainer's
+request. The [preflight](#documentation-preflight-on-26-december-2026)
+remains the starting point for the later review. No scope change, new
+dependency, issue closure or release decision follows from this audit.
+
+**Evidence.** The [shared receipt](shared_development_data.md#available-inputs)
+`qualification/technical-audit-49-20261226-46f6e5ad6` records
+[46f6e5ad6](https://git.uibcdf.org/MolI/molsysmt/commit/46f6e5ad63bc5a92c98761da3205262d00468c45)
+on Linux x86-64 and Python 3.14.10. The editable package metadata still
+names `39b27d1fe`. The import paths point into the audited checkout and the
+Rust build inputs match. These are focused development results. The complete
+suite and installed-candidate qualification remain due at the end of the plan.
+
+| Repository selection | Passed | Skipped |
+| --- | ---: | ---: |
+| Conversion fidelity | 721 | 4 optional PyTraj |
+| Selections, permutations, setters and native domains | 1,567 | 0 |
+| Persistence, chemical states, interactions and Recorda | 390 | 0 |
+| OpenFF Topology, physical properties and secondary structure | 127 | 0 |
+| Angular geometry, XTC and TRR | 53 | 0 |
+| **Distinct test cases** | **2,858** | **4** |
+
+#### Recommended order of work
+
+1. **Repair or explicitly refuse the nine broken conversions.** A separate
+   [probe of 155 deferred routes](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#deferred-routes-tested-on-26-december-2026)
+   found nine failures across five source forms, including six between Tier 1
+   forms. Add regression cases to the maintained execution plan before
+   changing dispatch. Start with PDB text to OpenMM and topology to sequence.
+   Protect the integrity of GROMACS exports when force-field terms are
+   missing. Scope the metadata fix to scalar names and check reopened files.
+   Keep the broader catalogue in [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29).
+2. **Separate route requirements from data loss.** The static inventory
+   found delivery paths for 3,728 declared attributes on 99 forms. Of these,
+   1,352 rely solely on a bridge. The inventory flags 247 partial level
+   declarations and 133 unadvertised getters for review. Only 44 of 469
+   direct Tier 1 edges have exhaustive fidelity preflight. First cover
+   required input data, effective bond inference and rejection reasons in
+   the existing APIs and Recorda. Use direct versus native controls before
+   consolidating converters. A graph path alone cannot certify equivalence.
+3. **Strengthen scientific evidence.** The [API registry](api_stability_registry.md)
+   lists 124 stable symbols, 219 experimental and 13 outside contract.
+   The [scientific matrix](scientific_evidence_matrix.md) covers a narrower
+   scope. Of 43 stable operations, 42 are validated and `physchem.get_charge`
+   is partial. Of 13 overlapping claimed operations, five are validated,
+   seven partial and `structure.get_secondary_structure` lacks an independent
+   reference. Add a small versioned reference with fixed inputs, assignments,
+   group mapping, matching method and explicit treatment of undefined values.
+   Keep the surface-area units [#61](https://git.uibcdf.org/MolI/molsysmt/issues/61),
+   the Collantes polarity index [#62](https://git.uibcdf.org/MolI/molsysmt/issues/62)
+   and historical physical charges [#764](https://git.uibcdf.org/MolI/molsysmt/issues/764)
+   distinct. Avoid silently changing legacy values or assigning charge units
+   to a polarity index. Recover historical assignments from unit-bearing
+   sources and atom maps.
+4. **Consider two bounded improvements.** Offer positional structure indices
+   for XTC, preserving the stored GROMACS step IDs. Reuse YAML decoding
+   within a single public query, checking invalidation between calls. The
+   [measurements](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#cross-form-queries)
+   show 28 decodes for one mixed query on structures YAML and 17 on MolSys
+   YAML. Treat structure-only GROMACS TOP import as a separate feasibility
+   study until the 187L comparison covers more than atom counts.
+
+#### Forgejo decisions still open
+
+The receipt contains the inventory of 99 open issues and one open pull
+request. Three issues carry the 1.0.0 milestone, 50 carry Post-1.0 and 46
+have no milestone. Prioritize applicable evidence over milestone counts.
+
+- Review [interaction families #42](https://git.uibcdf.org/MolI/molsysmt/issues/42)
+  and [ChemicalStates #43](https://git.uibcdf.org/MolI/molsysmt/issues/43)
+  against the existing source receipts and eventual installed artifacts.
+  Keep [#49](https://git.uibcdf.org/MolI/molsysmt/issues/49) paused.
+  [#59](https://git.uibcdf.org/MolI/molsysmt/issues/59),
+  [#631](https://git.uibcdf.org/MolI/molsysmt/issues/631) and
+  [#694](https://git.uibcdf.org/MolI/molsysmt/issues/694) track the add-on,
+  regenerated scenes and installed Jupyter reception with the agreed pair.
+- Review the acceptance checklists for [angular execution #74](pending_proposals/chunked_triplet_and_quartet_angular_analysis.md#evidence-reviewed-on-26-december-2026)
+  and [OpenFF Topology #80](pending_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md#local-implementation-and-receiving-on-14-december-2026)
+  before commissioning further implementation. Keep [ProtOr #77](https://git.uibcdf.org/MolI/molsysmt/issues/77)
+  and [terminal modeling #723](https://git.uibcdf.org/MolI/molsysmt/issues/723)
+  separate until the published consumer revisions demonstrate adoption.
+- Defer [PR #765](https://git.uibcdf.org/MolI/molsysmt/pulls/765) at
+  `1788fbcf7` unless startup without using tools is an explicit target.
+  Its measured startup savings of 565–585 ms move to the first use of the
+  tools, with no end-to-end gain in the measured workflows. Recheck the
+  current `molsysviewer.View` contract on an updated base if pursued.
+- Leave the broader [Rust CIF study](https://git.uibcdf.org/MolI/molsysmt/issues/771),
+  engine expansion and wholesale routing changes outside this correction
+  pass. Coordinate [prediction #755](https://git.uibcdf.org/MolI/molsysmt/issues/755)
+  with ModelMT. MolSysMT owns the molecular representation and conversions.
+
 ### Documentation preflight on 26 December 2026
 
 **Maintainer decision.** Pause the content review and the final pair review

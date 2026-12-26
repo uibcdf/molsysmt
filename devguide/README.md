@@ -35,9 +35,9 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-Start with the [20 December checkpoint](development_plan_0_24_0.md#resume-on-20-december-2026).
-It links the tested Forgejo revision, the focused regression, the solvated
-comparison and the remaining decisions.
+Start with the [current engineering priorities](release_1_0_status.md#resume-from-here).
+The [20 December checkpoint](development_plan_0_24_0.md#resume-on-20-december-2026)
+retains the earlier regression results and solvated comparison.
 
 For implementation details see [native partition energies](development_plan_0_24_0.md#counting-particle-pairs-in-native-partitions),
 [nonbonded selections and virtual sites](development_plan_0_24_0.md#assigning-virtual-sites-to-nonbonded-selections),
@@ -77,7 +77,7 @@ Use the isolated replay for the historical baseline and the
 to check the revised code. For the current engine boundary and consumer
 checks, see [mapped AMBER operations in OpenMM](development_plan_0_24_0.md#mapped-amber-operations-in-openmm).
 The published
-**MolSysMT 0.24.0** source tag predates the current development work.
+**MolSysMT 0.25.0** source tag predates the current development work.
 Check the [shared inventory](shared_development_data.md#checking-the-complete-inventory)
 before repeating a data-dependent campaign.
 
