@@ -80,6 +80,11 @@ defined empty sequence returns empty lists. An undefined or partially defined
 sequence retains its positions but returns `None` for names; a record without
 a sequence returns `None` for both attributes. These remain Tier 2 forms.
 
+Use `msm.get(molsys, n_groups=True)` for the sequence length. An empty sequence
+has length zero. A partially defined sequence still has a known length.
+A record with no sequence returns `None`. These inputs have no coordinate
+structures.
+
 For these sequence forms, `msm.copy(molsys)` and full conversion to the same
 form produce independent objects. `SeqRecord` copies also detach nested
 annotations and features. Full extraction or identity conversion can explicitly
@@ -88,12 +93,18 @@ with a group-position selection preserves selection order and repetitions.
 Selecting `SeqRecord` positions is unsupported because its annotations and
 features would require an explicit remapping policy.
 
+An OpenMM PDBFile supplies `n_atoms`, `n_groups` and `n_chains` directly from
+its topology. You can request all three counts together with `n_structures`.
+
 Local indices in an external topology identify positions rather than source
 labels. Extracting a `mdtraj.Topology` atom subset produces dense atom, group
 and chain indices while preserving retained parent labels, atom serials, formal
 charges and bond types and orders. Empty parents are omitted, unknown formal
 charges stay unknown, and the source is unchanged. This MDTraj form has no
-coordinate structures. See {ref}`Tutorial_Form_mdtraj_Topology`.
+coordinate structures. To extract a protein sequence from an MDTraj topology,
+select atoms in the groups of interest. Each selected group contributes once
+in source order. Water and ions contribute no letters. See
+{ref}`Tutorial_Form_mdtraj_Topology`.
 
 MDTraj–ParmEd trajectory conversion preserves the selected coordinate structures
 and available periodic cells. Atom subsets retain source order; explicit structure

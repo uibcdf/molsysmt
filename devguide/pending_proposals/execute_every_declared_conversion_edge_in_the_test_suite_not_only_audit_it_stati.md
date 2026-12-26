@@ -1664,3 +1664,77 @@ projection as a fallback for this system. Parameter resolution failures
 now retain the original ParmEd cause and point to the compiled TPR.
 A generic TOP reader still needs its own contract for includes, molecule
 expansion, labels, constraints, rigid waters, pair parameters and exclusions.
+
+## Sequence projections on 26 December 2026
+
+The [v37 regression set](../../tests/conversion_truth/test_declared_sequence_edges.py)
+adds 35 previously deferred directions. The profile now contains 430 of 598
+directions and leaves 168 outside. Each new direction has separate direct
+and public calls. Read back files and compare record order, identifiers,
+letters and applicable fields. Two records deliberately share an ID.
+The static graph check only verifies the partition. The execution results
+come from pytest.
+
+### Comparing direct and native sequence routes
+
+Run the comparison from the repository root with Biopython and MDTraj in
+the active environment.
+
+```bash
+python devtools/scripts/audit_native_conversion_routes.py --sequence-bridges --repetitions 3
+```
+
+The 162 chain A alpha carbon labels in the bundled 181L PDB supply the
+expected three-letter codes. Biopython supplies the independent one-letter
+projection. The MDTraj and legacy H5MSM 0.4 inputs both contain additional
+groups. Before the repair, each direct three-letter conversion produced
+904 characters, including water names, and one-letter conversion raised
+an error. After the repair all three routes give 486 characters in the
+three-letter representation and 162 letters in the one-letter representation.
+Both outputs match the reference at every position.
+
+These medians in ms cover one warmed source per case on Linux and Python
+3.14.10. They include both legs when a native intermediate is requested.
+The JSON records Python allocation peaks separately from timing. Native
+allocations and total process memory are outside that measurement.
+
+| Source | Destination | Direct | Via Topology | Via MolSys |
+| --- | --- | ---: | ---: | ---: |
+| MDTraj Topology | One letter | 2.790 | 126.180 | 126.395 |
+| MDTraj Topology | Three letters | 2.168 | 129.228 | 124.551 |
+| H5MSM 0.4 | One letter | 8.941 | 53.726 | 65.943 |
+| H5MSM 0.4 | Three letters | 8.098 | 53.286 | 66.379 |
+| Two FASTA records | One letter | 0.645 | 13.613 | 13.984 |
+
+Keep the direct routes. Reading a narrow group inventory avoids building
+a complete graph. Also, the FASTA result is `["AGW", "LD"]` directly
+and `"AGWLD"` through either native inventory. The inventory retains
+separate chains. Its scalar sequence projection joins them. Record boundaries
+must be tested independently of the concatenated letters. A sequence-only
+MolSys now also supplies all group positions to a SeqRecord export, which
+previously returned an empty sequence.
+
+### Inspecting fidelity and getters
+
+Preflight covers the two sequence text alphabets projected onto either
+alphabet, Topology or MolSys. These eight directions raise exhaustive
+coverage from 44 to 52 of the 467 direct Tier 1 directions. Whole-record
+metadata checks have narrower scope. See the
+[conversion contract](../forms_and_conversions.md#reading-sequence-positions-and-records)
+and [Recorda controls](../recorda_provenance.md#checking-sequence-projections).
+
+The [getter probes](../../tests/form/test_sequence_query_scope.py) count
+Biopython parses. A mixed chain query dropped from five parses to one.
+A mixed system query dropped from four parses to one. Replacing the file
+after a failed query changes the next result. The independent
+[OpenMM PDBFile test](../../tests/form/openmm_PDBFile/test_ensemble_axes.py)
+prevents a topology or coordinate reconstruction for system counts.
+
+The inventory from `audit_form_attributes.py --json` now reports 3,736
+declarations on 99 forms, with 2,255 direct, 129 derived, 1,352 bridge-only
+and zero unreachable. Unadvertised getter candidates fell from 133 to 131.
+Four new system-level sequence counts increase partial-level declarations
+from 247 to 251 because the generic count attribute also has levels such as
+atom, component and molecule. These cannot be assumed for a sequence. A
+partial declaration calls for an element-level review. It is insufficient
+evidence for adding a getter or advertising a capability.

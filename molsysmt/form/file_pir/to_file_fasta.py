@@ -38,7 +38,9 @@ def to_file_fasta(item, output_filename=None, skip_digestion=False):
 
     from Bio import SeqIO
 
-    records = list(SeqIO.parse(item, "pir"))
+    from molsysmt._private.sequence_reader import sequence_records
+
+    records = sequence_records(item, "pir")
 
     with open(output_filename, "w") as fff:
         SeqIO.write(records, fff, "fasta")

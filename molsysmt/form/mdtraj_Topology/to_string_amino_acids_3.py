@@ -1,7 +1,4 @@
-import numpy as np
-
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.variables import is_all
 
 
 @arg_digest(form="mdtraj.Topology")
@@ -13,9 +10,9 @@ def to_string_amino_acids_3(item, atom_indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Source topology. Water and other non-protein groups are omitted.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Selected atoms contribute groups once in source order.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -28,21 +25,9 @@ def to_string_amino_acids_3(item, atom_indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
-    from . import get_group_index_from_atom
+    from molsysmt._private.name_resolution import three_letter_sequence
 
-    group_indices = get_group_index_from_atom(
-        item, indices=atom_indices, skip_digestion=True
-    )
-    group_indices = np.unique(group_indices)
+    from ._sequence import selected_groups
 
-    if is_all(group_indices):
-        tmp_item = "".join([r.name.title() for r in item.residues])
-
-    else:
-        tmp_item = ""
-
-        for group_index in group_indices:
-            r = item.residue(group_index)
-            tmp_item += r.name.title()
-
-    return tmp_item
+    names, kinds, _ = selected_groups(item, atom_indices)
+    return three_letter_sequence(names, kinds)

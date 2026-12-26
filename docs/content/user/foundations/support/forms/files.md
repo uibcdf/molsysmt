@@ -43,8 +43,8 @@ MolSysMT supports the following external file forms. Reading, writing and stream
 | **`file:psf`** | `.psf` | CHARMM topology file | `openmm_CharmmPsfFile` | Full Topology Parsing |
 | **`file:crd`** | `.crd` | CHARMM coordinate file | `openmm_CharmmCrdFile` | Full Coordinate Parsing |
 | **`file:smi`** | `.smi` | SMILES chemical sequence file | Third-Party Adapter | In-Memory Parsing |
-| **`file:fasta`** | `.fasta` / `.fa` | FASTA sequence alignment file | Internal Sequence Parser | Sequence Parsing |
-| **`file:pir`** | `.pir` | PIR sequence alignment file | Internal Sequence Parser | Sequence Parsing |
+| **`file:fasta`** | `.fasta` / `.fa` | FASTA sequence records | Biopython | Sequence queries and conversion |
+| **`file:pir`** | `.pir` | PIR sequence records | Biopython | Sequence queries and conversion |
 | **`file:xyz`** | `.xyz` | Cartesian XYZ coordinate file | Third-Party Adapter | Coordinate Parsing |
 | **`file:xyznpy`** | `.xyz.npy` | NumPy array XYZ trajectory file | Internal Parser | Array Parsing |
 | **`file:sdf`** | `.sdf` | Single-record V2000/V3000, experimental subset | Native CTAB Parser, no RDKit required | One Record |
@@ -125,7 +125,15 @@ FASTA and PIR record axes use zero-based chain and entity indices. Source record
 IDs are string labels, independent of their positions. Index queries preserve
 selection order and repetitions; an empty file or selection has an empty axis.
 The existing optional Biopython reader supplies sequence record counts without
-constructing atom-level chemistry. See {ref}`Tutorial_Form_file_fasta` and
+constructing atom-level chemistry. A single query shares the parsed records
+across attributes. A later call reads the file again.
+
+Convert the complete file directly to `biopython.SeqRecord` to keep record
+headers. Multiple records produce an ordered list even when two IDs coincide.
+The same list convention applies to plain sequences, which drop the headers.
+A FASTA converted first to a native topology retains separate chains, but
+asking that inventory for a single sequence joins the contributing groups.
+See {ref}`Tutorial_Form_file_fasta` and
 {ref}`Tutorial_Form_file_pir`.
 
 CHARMM CRD supplies positional atom/group metadata through its native topology

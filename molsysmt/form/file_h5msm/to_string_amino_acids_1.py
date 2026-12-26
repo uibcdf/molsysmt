@@ -10,9 +10,9 @@ def to_string_amino_acids_1(item, group_indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Legacy H5MSM source. The projection reads group names and types.
     group_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Argument group_indices.
+        Original group positions in requested order, including repeats.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -25,13 +25,14 @@ def to_string_amino_acids_1(item, group_indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.string_amino_acids_3.to_string_amino_acids_1 import (
-        to_string_amino_acids_1 as string_amino_acids_3_to_string_amino_acids_1,
+    from itertools import repeat
+
+    from molsysmt._private.name_resolution import project_sequence
+
+    from ._sequence import selected_groups
+
+    names, kinds, positions = selected_groups(item, group_indices)
+    letters, _ = project_sequence(
+        names, kinds, positions, repeat(None, len(names)), caller=__name__
     )
-
-    from .to_string_amino_acids_3 import to_string_amino_acids_3
-
-    tmp_item = to_string_amino_acids_3(item, group_indices=group_indices)
-    tmp_item = string_amino_acids_3_to_string_amino_acids_1(tmp_item)
-
-    return tmp_item
+    return letters or "amino_acids_1:"

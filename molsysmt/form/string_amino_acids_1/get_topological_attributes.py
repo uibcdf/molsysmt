@@ -6,9 +6,25 @@ from molsysmt._private.variables import is_all
 form = "string:amino_acids_1"
 
 
-def _group_names(item):
-    sequence = item.removeprefix("amino_acids_1:")
-    return list(sequence.upper())
+@arg_digest(form="string:amino_acids_1")
+def get_n_groups_from_system(item, skip_digestion=False):
+    """Counting group positions in a sequence.
+
+    Parameters
+    ----------
+    item : string:amino_acids_1
+        Source sequence on its original positional axis.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    int
+        One position per symbol, excluding the optional form prefix.
+
+    .. versionadded:: 1.0.0
+    """
+    return len(item.removeprefix("amino_acids_1:"))
 
 
 @arg_digest(form=form)
@@ -34,10 +50,10 @@ def get_group_index_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = list(range(len(_group_names(item))))
-    if not is_all(indices):
-        output = [output[ii] for ii in indices]
-    return output
+    output = range(get_n_groups_from_system(item, skip_digestion=True))
+    if indices is None:
+        return None
+    return list(output) if is_all(indices) else [output[ii] for ii in indices]
 
 
 @arg_digest(form=form)
@@ -63,10 +79,14 @@ def get_group_name_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = _group_names(item)
-    if not is_all(indices):
-        output = [output[ii] for ii in indices]
-    return output
+    if indices is None:
+        return None
+    sequence = item.removeprefix("amino_acids_1:")
+    return (
+        list(sequence.upper())
+        if is_all(indices)
+        else [sequence[i].upper() for i in indices]
+    )
 
 
 __all__ = [

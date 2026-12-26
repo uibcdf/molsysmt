@@ -1,6 +1,31 @@
 from molsysmt._private.argdigest import arg_digest
 
-__all__ = ["get_group_index_from_group", "get_group_name_from_group"]
+__all__ = [
+    "get_n_groups_from_system",
+    "get_group_index_from_group",
+    "get_group_name_from_group",
+]
+
+
+@arg_digest(form="biopython.SeqRecord")
+def get_n_groups_from_system(item, skip_digestion=False):
+    """Counting group positions in a sequence.
+
+    Parameters
+    ----------
+    item : biopython.SeqRecord
+        Source sequence on its original positional axis.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    int or none
+        Length including undefined positions. A record without a sequence returns None.
+
+    .. versionadded:: 1.0.0
+    """
+    return None if item.seq is None else len(item.seq)
 
 
 @arg_digest(form="biopython.SeqRecord")

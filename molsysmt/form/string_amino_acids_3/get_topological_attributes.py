@@ -6,9 +6,34 @@ from molsysmt._private.variables import is_all
 form = "string:amino_acids_3"
 
 
-def _group_names(item):
-    sequence = item.removeprefix("amino_acids_3:")
-    return [sequence[ii : ii + 3].upper() for ii in range(0, len(sequence), 3)]
+@arg_digest(form="string:amino_acids_3")
+def get_n_groups_from_system(item, skip_digestion=False):
+    """Counting group positions in a sequence.
+
+    Parameters
+    ----------
+    item : string:amino_acids_3
+        Source sequence on its original positional axis.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    int
+        Number of complete three-letter groups, including terminal caps.
+
+    .. versionadded:: 1.0.0
+    """
+    from molsysmt._private.smonitor import ArgumentError
+
+    count, remainder = divmod(len(item.removeprefix("amino_acids_3:")), 3)
+    if remainder:
+        raise ArgumentError(
+            "item",
+            caller=__name__,
+            message="Sequence text must contain complete group codes.",
+        )
+    return count
 
 
 @arg_digest(form=form)
@@ -34,10 +59,10 @@ def get_group_index_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = list(range(len(_group_names(item))))
-    if not is_all(indices):
-        output = [output[ii] for ii in indices]
-    return output
+    output = range(get_n_groups_from_system(item, skip_digestion=True))
+    if indices is None:
+        return None
+    return list(output) if is_all(indices) else [output[ii] for ii in indices]
 
 
 @arg_digest(form=form)
@@ -63,10 +88,11 @@ def get_group_name_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = _group_names(item)
-    if not is_all(indices):
-        output = [output[ii] for ii in indices]
-    return output
+    if indices is None:
+        return None
+    sequence = item.removeprefix("amino_acids_3:")
+    positions = get_group_index_from_group(item, indices=indices, skip_digestion=True)
+    return [sequence[i * 3 : (i + 1) * 3].upper() for i in positions]
 
 
 __all__ = [

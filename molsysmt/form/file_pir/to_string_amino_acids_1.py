@@ -13,24 +13,20 @@ def to_string_amino_acids_1(item, skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Source PIR path. Record order and repeated identifiers are retained.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     string:amino_acids_1
-        Resulting object in string:amino_acids_1 form.
+        One sequence for a single record or an ordered list otherwise.
+        Record headers are omitted.
 
 
     .. versionadded:: 1.0.0
     """
 
-    from .to_biopython_SeqRecord import to_biopython_SeqRecord
+    from molsysmt._private.sequence_reader import sequence_values
 
-    tmp_item = to_biopython_SeqRecord(item, skip_digestion=True)
-
-    if isinstance(tmp_item, list):
-        return [str(record.seq) for record in tmp_item]
-
-    return str(tmp_item.seq)
+    return sequence_values(item, "pir", as_text=True)

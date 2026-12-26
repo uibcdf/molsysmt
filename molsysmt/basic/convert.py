@@ -11,13 +11,20 @@ from molsysmt._private.conversion_route import (
 )
 from molsysmt._private.mechanical_model import rejected_controls
 from molsysmt._private.pdb_reader import with_pdb_readers
+from molsysmt._private.query_readers import with_query_readers
+from molsysmt._private.sequence_conversion import (
+    SEQUENCES,
+    reject_axis,
+    unsupported_axis,
+)
 from molsysmt._private.smonitor import (
     NotCompatibleConversionError,
     NotImplementedConversionError,
+    NotImplementedMethodError,
+    NotWithThisFormError,
     warn,
 )
 from molsysmt._private.variables import is_all
-from molsysmt._private.yaml_reader import with_yaml_readers
 from molsysmt._recorda import record_conversion, record_execution, recorded_call
 from molsysmt.configure import default_attribute
 
@@ -35,6 +42,8 @@ def _uses_openmm_pdb_reader(source, target):
 def _conversion_rejection(error):
     """Expose the failed leg and missing inputs without logging a path or file contents."""
     if isinstance(error, NotCompatibleConversionError):
+        if rejection := error.extra.get("sequence_loss"):
+            return rejection
         source = error.extra.get("from_form")
         target = error.extra.get("to_form")
         fields = error.extra.get("missing_arguments")
@@ -69,6 +78,9 @@ def _conversion_rejection(error):
                     scope=missing[0],
                     fields=list(missing[1]),
                 )
+    if isinstance(error, (NotWithThisFormError, NotImplementedMethodError)):
+        if rejection := error.extra.get("sequence_axis"):
+            return rejection
     return rejected_controls(error)
 
 
@@ -1073,7 +1085,7 @@ from smonitor import signal  # noqa: E402
     "molsysmt.convert", "molecular_conversion", rejection=_conversion_rejection
 )
 @with_pdb_readers
-@with_yaml_readers
+@with_query_readers
 @arg_digest()
 def convert(
     molecular_system,
@@ -1330,6 +1342,12 @@ def convert(
       that projection and new group construction from sequence text. Existing
       group-only inventories retain the unique-index extraction contract. These
       indices cannot compete with a non-all selection; no atomic axis is invented.
+    - Sequence text selections use original group positions. One-letter
+      projection omits terminal caps after selection. FASTA, PIR and SeqRecord
+      conversions require complete records. Sequence inputs have no coordinate
+      structures. A file with multiple records produces one result per record
+      for one-letter text, Seq and SeqRecord destinations. Projecting a native
+      inventory to a single sequence concatenates its contributing groups.
     - Reports classify semantics only within their ``audited_scopes``. Inspect
       ``is_exhaustive`` before treating an ``equivalent`` outcome as a claim
       about the complete represented source state. Strict lossy conversions
@@ -1766,6 +1784,10 @@ def convert(
             from_form = "molsysmt.MolSys"
             selection = structure_indices = "all"
 
+    if isinstance(from_form, str) and from_form in SEQUENCES:
+        if problem := unsupported_axis(from_form, selection, structure_indices, kwargs):
+            reject_axis(from_form, canonical_target_form(to_form), problem)
+
     report = None
     if strict or return_report:
         from molsysmt._private.conversion_report import build_conversion_report
@@ -1784,8 +1806,18 @@ def convert(
             from dataclasses import replace
 
             report = replace(report, from_form=cif_source_form or composite_forms)
+        sequence_audit = isinstance(from_form, str) and from_form in SEQUENCES
+        if sequence_audit:
+            facts = dict(
+                source=report.from_form,
+                target=report.to_form,
+                outcome=report.outcome,
+                fields=sorted({issue.attribute for issue in report.issues}),
+                scopes=list(report.audited_scopes),
+            )
+            record_execution("sequence_preflight", **facts)
         if strict and report.is_lossy:
-            raise NotCompatibleConversionError(
+            error = NotCompatibleConversionError(
                 report.from_form,
                 report.to_form,
                 {issue.attribute for issue in report.issues},
@@ -1795,6 +1827,9 @@ def convert(
                     f"cannot preserve: {[issue.attribute for issue in report.issues]}"
                 ),
             )
+            if sequence_audit:
+                error.extra["sequence_loss"] = dict(reason="strict_loss", **facts)
+            raise error
 
     if from_naming_scheme is not None:
         from molsysmt._private.naming_conversion import (

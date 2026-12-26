@@ -25,6 +25,7 @@ from tests.conversion_truth.test_declared_native_edges import (
     H5MSM_FORMS,
     MDTRAJ_HDF5_FORMS,
     PDB_FORMS,
+    SELECTED_ADAPTER_EDGES,
     TRAJECTORY_FORMS,
     _execute_direct,
 )
@@ -33,6 +34,7 @@ EDGES = sorted(
     (s, t)
     for s, t in planned_edges(declared_edges(), read_plan())
     if {s, t} & H5MSM_FORMS
+    and (s, t) not in SELECTED_ADAPTER_EDGES
     and s not in CIF_FORMS | MDTRAJ_HDF5_FORMS
     and not ({s, t} & (PDB_FORMS | DOCKING_FORMS | TRAJECTORY_FORMS))
 )

@@ -1,9 +1,11 @@
 """Inspecting conversion losses without performing the requested conversion."""
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.query_readers import with_query_readers
 from molsysmt._private.smonitor import ArgumentError
 
 
+@with_query_readers
 @arg_digest()
 def get_conversion_report(
     molecular_system,
@@ -25,7 +27,8 @@ def get_conversion_report(
         Target form name or output filename. Default is 'molsysmt.MolSys'.
         A list returns one report per target, in the requested order.
     selection : str, list, tuple or numpy.ndarray, default='all'
-        Selection of atoms to be converted. Default is 'all'.
+        Atom selection or source group positions for sequence text.
+        Default is 'all'.
     structure_indices : int, list, tuple or numpy.ndarray, default='all'
         Structure indices (0-based) to be converted. Default is 'all'.
     syntax : str, default='MolSysMT'
@@ -54,6 +57,11 @@ def get_conversion_report(
     Notes
     -----
     Uses the same preflight as convert(strict=True) and convert(return_report=True).
+    Sequence text is checked against its target alphabet and selected group
+    positions. The report identifies omitted caps and substitutions by parent
+    or unknown codes. FASTA and PIR projections to plain sequences can drop
+    record headers. Selecting part of an annotated record or requesting
+    coordinate structures on a sequence produces a rejected report.
     A bare native or OpenMM topology reports a rejected PSF route
     because working charges and force-field types are unavailable.
     A PSF import into MolSys reports omitted source particle masses.

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v36",
+  "profile": "resident-files-v37",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -111,20 +111,6 @@
         "molsysmt.Topology"
       ]
     },
-    "biopython.Seq": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "biopython.Seq"
-      ]
-    },
-    "biopython.SeqRecord": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "biopython.SeqRecord",
-        "file:fasta",
-        "file:pir"
-      ]
-    },
     "cupy_ndarray": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -140,23 +126,6 @@
         "molsysmt.Structures",
         "molsysmt.Topology",
         "openmm.CharmmCrdFile"
-      ]
-    },
-    "file:fasta": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "biopython.Seq",
-        "biopython.SeqRecord",
-        "file:fasta",
-        "molsysmt.Topology",
-        "string:amino_acids_1"
-      ]
-    },
-    "file:h5msm": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "string:amino_acids_1",
-        "string:amino_acids_3"
       ]
     },
     "file:mdcrd": {
@@ -178,16 +147,6 @@
       "targets": [
         "pytraj.Topology",
         "pytraj.Trajectory"
-      ]
-    },
-    "file:pir": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "biopython.Seq",
-        "biopython.SeqRecord",
-        "file:fasta",
-        "file:pir",
-        "string:amino_acids_1"
       ]
     },
     "file:smi": {
@@ -244,13 +203,6 @@
         "file:xyznpy"
       ]
     },
-    "mdtraj.Topology": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "string:amino_acids_1",
-        "string:amino_acids_3"
-      ]
-    },
     "mdtraj.Trajectory": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -268,8 +220,6 @@
         "molsysmt.Structures",
         "molsysmt.Topology",
         "openmm.Topology",
-        "string:amino_acids_1",
-        "string:amino_acids_3",
         "string:pdb_id",
         "string:pdb_text"
       ]
@@ -279,8 +229,6 @@
       "targets": [
         "XYZ",
         "biopython.PDBStructure",
-        "biopython.Seq",
-        "biopython.SeqRecord",
         "file:molsys_yaml",
         "molsysmt.ViewerJSON",
         "molsysviewer.View",
@@ -291,9 +239,7 @@
         "pdbfixer.PDBFixer",
         "pytraj.Topology",
         "pytraj.Trajectory",
-        "rdkit.Mol",
-        "string:amino_acids_1",
-        "string:amino_acids_3"
+        "rdkit.Mol"
       ]
     },
     "molsysmt.MolSysDict": {
@@ -323,9 +269,7 @@
         "file:topology_yaml",
         "molsysmt.ViewerJSON",
         "networkx.Graph",
-        "pytraj.Topology",
-        "string:amino_acids_1",
-        "string:amino_acids_3"
+        "pytraj.Topology"
       ]
     },
     "molsysmt.TopologyDict": {
@@ -397,8 +341,7 @@
         "networkx.Graph",
         "openmm.Context",
         "openmm.Simulation",
-        "openmm.System",
-        "string:amino_acids_3"
+        "openmm.System"
       ]
     },
     "parmed.GromacsTopologyFile": {
@@ -466,24 +409,6 @@
         "string:alphafold_id",
         "string:amino_acids_1",
         "string:pdb_text"
-      ]
-    },
-    "string:amino_acids_1": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "biopython.Seq",
-        "biopython.SeqRecord",
-        "string:amino_acids_1",
-        "string:amino_acids_3"
-      ]
-    },
-    "string:amino_acids_3": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "biopython.Seq",
-        "biopython.SeqRecord",
-        "string:amino_acids_1",
-        "string:amino_acids_3"
       ]
     },
     "string:pdb_id": {
@@ -1143,6 +1068,146 @@
     [
       "string:smiles",
       "file:smi"
+    ],
+    [
+      "biopython.Seq",
+      "biopython.Seq"
+    ],
+    [
+      "biopython.SeqRecord",
+      "biopython.SeqRecord"
+    ],
+    [
+      "biopython.SeqRecord",
+      "file:fasta"
+    ],
+    [
+      "biopython.SeqRecord",
+      "file:pir"
+    ],
+    [
+      "file:fasta",
+      "biopython.Seq"
+    ],
+    [
+      "file:fasta",
+      "biopython.SeqRecord"
+    ],
+    [
+      "file:fasta",
+      "file:fasta"
+    ],
+    [
+      "file:fasta",
+      "molsysmt.Topology"
+    ],
+    [
+      "file:fasta",
+      "string:amino_acids_1"
+    ],
+    [
+      "file:h5msm",
+      "string:amino_acids_1"
+    ],
+    [
+      "file:h5msm",
+      "string:amino_acids_3"
+    ],
+    [
+      "file:pir",
+      "biopython.Seq"
+    ],
+    [
+      "file:pir",
+      "biopython.SeqRecord"
+    ],
+    [
+      "file:pir",
+      "file:fasta"
+    ],
+    [
+      "file:pir",
+      "file:pir"
+    ],
+    [
+      "file:pir",
+      "string:amino_acids_1"
+    ],
+    [
+      "mdtraj.Topology",
+      "string:amino_acids_1"
+    ],
+    [
+      "mdtraj.Topology",
+      "string:amino_acids_3"
+    ],
+    [
+      "mmcif.PdbxContainers.DataContainer",
+      "string:amino_acids_1"
+    ],
+    [
+      "mmcif.PdbxContainers.DataContainer",
+      "string:amino_acids_3"
+    ],
+    [
+      "molsysmt.MolSys",
+      "biopython.Seq"
+    ],
+    [
+      "molsysmt.MolSys",
+      "biopython.SeqRecord"
+    ],
+    [
+      "molsysmt.MolSys",
+      "string:amino_acids_1"
+    ],
+    [
+      "molsysmt.MolSys",
+      "string:amino_acids_3"
+    ],
+    [
+      "molsysmt.Topology",
+      "string:amino_acids_1"
+    ],
+    [
+      "molsysmt.Topology",
+      "string:amino_acids_3"
+    ],
+    [
+      "openmm.Topology",
+      "string:amino_acids_3"
+    ],
+    [
+      "string:amino_acids_1",
+      "biopython.Seq"
+    ],
+    [
+      "string:amino_acids_1",
+      "biopython.SeqRecord"
+    ],
+    [
+      "string:amino_acids_1",
+      "string:amino_acids_1"
+    ],
+    [
+      "string:amino_acids_1",
+      "string:amino_acids_3"
+    ],
+    [
+      "string:amino_acids_3",
+      "biopython.Seq"
+    ],
+    [
+      "string:amino_acids_3",
+      "biopython.SeqRecord"
+    ],
+    [
+      "string:amino_acids_3",
+      "string:amino_acids_1"
+    ],
+    [
+      "string:amino_acids_3",
+      "string:amino_acids_3"
     ]
   ]
 }

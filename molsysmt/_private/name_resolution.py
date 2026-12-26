@@ -280,6 +280,15 @@ def check_source_scheme(topology, positions, from_naming_scheme, *, caller):
     return codes
 
 
+def three_letter_sequence(names, kinds):
+    """Project amino acids and terminal caps using the supplied group types."""
+    return "".join(
+        name.title()
+        for name, kind in zip(names, kinds, strict=True)
+        if kind in {"amino acid", "terminal capping"}
+    )
+
+
 def native_sequence(topology, group_indices, *, caller, from_naming_scheme=None):
     """Project native group positions and credit reached profiles once per query."""
     from molsysmt.native._group_naming import NAMES

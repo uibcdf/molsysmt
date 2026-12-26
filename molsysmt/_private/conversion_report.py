@@ -2,6 +2,14 @@
 
 from molsysmt.basic.conversion_report import ConversionIssue, ConversionReport
 
+from .sequence_conversion import (
+    TEXT,
+    TEXT_PROJECTIONS,
+    audit_record,
+    audit_text,
+    unsupported_axis,
+)
+
 _CHEMICAL_ATTRIBUTES = (
     "isotope",
     "formal_charge",
@@ -362,7 +370,7 @@ for _coordinate_pair in (
 
 del _coordinate_pair
 
-_EXHAUSTIVE_AUDIT_PAIRS = frozenset(_CONVERSION_AUDIT_PROFILES)
+_EXHAUSTIVE_AUDIT_PAIRS = frozenset(_CONVERSION_AUDIT_PROFILES) | TEXT_PROJECTIONS
 
 
 def get_conversion_audit_scopes(source_form, target_form):
@@ -2047,6 +2055,25 @@ def build_conversion_report(
 
     target_form = canonical_target_form(to_form)
     source_item, source_form = _single_source(molecular_system, from_form)
+
+    if problem := unsupported_axis(
+        source_form, selection, structure_indices, converter_options or {}
+    ):
+        field, scope, reason = problem
+        return ConversionReport(
+            from_form=source_form,
+            to_form=target_form,
+            outcome="rejected",
+            audited_scopes=(scope,),
+            issues=(
+                ConversionIssue(
+                    attribute=field,
+                    scope=scope,
+                    kind="unsupported_selection",
+                    reason=reason,
+                ),
+            ),
+        )
     atom_selection = (converter_options or {}).get("atom_indices", selection)
     if required := missing_conversion_inputs(
         source_form, target_form, converter_options or {}
@@ -2547,6 +2574,47 @@ def build_conversion_report(
                 )
     same_form = source_form == target_form
     audited_scopes = get_conversion_audit_scopes(source_form, target_form)
+    if source_form in TEXT and (
+        (source_form, target_form) in TEXT_PROJECTIONS
+        or target_form in {"biopython.Seq", "biopython.SeqRecord"}
+    ):
+        from .smonitor import ArgumentError
+
+        try:
+            issues.extend(
+                audit_text(
+                    source_item,
+                    source_form,
+                    target_form,
+                    selection,
+                    syntax,
+                    converter_options or {},
+                    from_naming_scheme,
+                )
+            )
+        except ArgumentError as error:
+            if error.extra.get("argument") not in {"item", "name", "naming_scheme"}:
+                raise
+            return ConversionReport(
+                from_form=source_form,
+                to_form=target_form,
+                outcome="rejected",
+                audited_scopes=("topology",),
+                issues=(
+                    ConversionIssue(
+                        attribute="group_name",
+                        scope="topology",
+                        kind="invalid_input",
+                        reason="The selected conversion requires complete, interpretable sequence codes.",
+                    ),
+                ),
+            )
+        if audited_scopes != ("all",):
+            audited_scopes = (*audited_scopes, "topology")
+    record_issues = audit_record(source_item, source_form, target_form)
+    if record_issues is not None:
+        issues.extend(record_issues)
+        audited_scopes = (*audited_scopes, "source_metadata")
     if rdkit_openff:
         audited_scopes = (*audited_scopes, "topology", "structures")
     if openff_subset is not None:

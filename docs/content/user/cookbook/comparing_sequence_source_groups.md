@@ -37,6 +37,12 @@ historical table remains an explicit `legacy` profile; it is not a default.
 For a complete system, use sequence conversion so each selected group retains
 its stored context. See {ref}`Tutorial_Group_Name_Code` for both paths.
 
+Before projecting a capped sequence, compare the source count with the
+letters you expect. `msm.get("amino_acids_3:AceAlaGlyNme", n_groups=True)`
+returns four. Only two of these groups contribute letters. The
+{ref}`conversion report <Tutorial_Get_Conversion_Report>` identifies the
+caps, so you can select the two amino acids explicitly for strict conversion.
+
 For the optional Biopython object conversion, the source
 `amino_acids_3:AceAlaGlyNme` converts to `Seq("AG")`. Selecting original groups
 `[2, 1, 2, 0]` first produces `Seq("GAG")`: the selected cap contributes no

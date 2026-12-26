@@ -28,7 +28,9 @@ def to_biopython_SeqRecord(item, skip_digestion=False):
 
     from Bio import SeqIO
 
-    records = list(SeqIO.parse(item, "pir"))
+    # Each mutable record belongs to one result, including repeated targets.
+    with open(item, encoding="utf-8") as stream:
+        records = list(SeqIO.parse(stream, "pir"))
 
     if len(records) == 1:
         return records[0]

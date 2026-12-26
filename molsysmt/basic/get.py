@@ -3,12 +3,12 @@ from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.chemical_state import resolve_chemical_state
+from molsysmt._private.query_readers import with_query_readers
 from molsysmt._private.variables import is_all, is_iterable
-from molsysmt._private.yaml_reader import with_yaml_readers
 
 
 @signal(tags=["api", "get"])
-@with_yaml_readers
+@with_query_readers
 @arg_digest()
 @resolve_chemical_state(bounded_file_queries=True)
 def get(
@@ -91,6 +91,13 @@ def get(
 
     Notes
     -----
+    ``n_groups=True`` counts positions in one- or three-letter sequence text
+    and in Biopython sequences. Terminal caps count as source groups. A record
+    without a sequence returns None. A known length remains available when
+    the sequence letters are undefined. FASTA and PIR queries share one read
+    within the call and preserve repeated record positions.
+    An OpenMM PDBFile supplies atom, group and chain counts from its topology.
+
     ``particle_parameters=True`` reads a complete detached mechanical table
     in particle order. It includes ``atom_to_particle`` and ``particle_to_atom``
     (-1 for an extra particle), mass in Da, charge in elementary charge,

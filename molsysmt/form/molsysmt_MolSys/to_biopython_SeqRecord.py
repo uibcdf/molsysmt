@@ -16,7 +16,8 @@ def to_biopython_SeqRecord(item, atom_indices="all", skip_digestion=False):
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Selected atoms contribute their groups once in native order. With
+        'all', the complete group table is used even for a sequence-only system.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -29,22 +30,18 @@ def to_biopython_SeqRecord(item, atom_indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.string_amino_acids_1.to_biopython_SeqRecord import (
-        to_biopython_SeqRecord as string_amino_acids_1_to_biopython_SeqRecord,
+    from molsysmt._private.variables import is_all
+    from molsysmt.form.biopython_Seq.to_biopython_SeqRecord import (
+        to_biopython_SeqRecord as as_record,
     )
 
     from . import get_group_index_from_atom
-    from .to_string_amino_acids_1 import to_string_amino_acids_1
+    from .to_biopython_Seq import to_biopython_Seq
 
-    group_indices = get_group_index_from_atom(
-        item, indices=atom_indices, skip_digestion=True
-    )
-    group_indices = np.unique(group_indices)
-    tmp_item = to_string_amino_acids_1(
-        item, group_indices=group_indices, skip_digestion=True
-    )
-    tmp_item = string_amino_acids_1_to_biopython_SeqRecord(
-        tmp_item, skip_digestion=True
-    )
-
-    return tmp_item
+    groups = "all"
+    if not is_all(atom_indices):
+        groups = np.unique(
+            get_group_index_from_atom(item, indices=atom_indices, skip_digestion=True)
+        )
+    sequence = to_biopython_Seq(item, group_indices=groups, skip_digestion=True)
+    return as_record(sequence, skip_digestion=True)

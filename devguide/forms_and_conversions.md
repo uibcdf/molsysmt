@@ -1566,6 +1566,25 @@ captured iterator supplies independent live-runtime copying; #592 retains that
 separate contract. Source topology/chemistry transport still follows the native
 domain rules above, without preparation, minimization or force-field inference.
 
+### Reading sequence positions and records
+
+Use the source group axis when projecting sequence text. Count caps in
+three-letter text and apply selections before omitting caps in a one-letter
+projection. Check complete three-letter tokens before slicing. Native
+construction checks the complete alphabet even for an empty selection.
+Report incompatible input separately from the replacement of a selected
+name by its parent or unknown code. A known Biopython sequence length
+remains meaningful when the letters are undefined. A record with no
+sequence has no length. Sequence inputs have no coordinate structures.
+
+Read FASTA and PIR records in occurrence order. Share decoded records
+only during one public read or conversion. Each mutable SeqRecord output
+must be independent. Whole-record conversion must reject subsets until the
+adapter supports remapping features and boundaries. A scalar projection
+of an entire native inventory concatenates the contributing groups.
+The [route comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#comparing-direct-and-native-sequence-routes)
+also checks file record boundaries and the mixed 181L group inventory.
+
 ### Querying live and resident forms
 
 The [getter inventory](development_plan_0_24_0.md#getter-and-attribute-review-by-form)

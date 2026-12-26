@@ -10,9 +10,9 @@ def to_string_amino_acids_1(item, atom_indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Source topology. Water and other non-protein groups are omitted.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Selected atoms contribute groups once in source order.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -25,17 +25,14 @@ def to_string_amino_acids_1(item, atom_indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.string_amino_acids_3.to_string_amino_acids_1 import (
-        to_string_amino_acids_1 as string_amino_acids_3_to_string_amino_acids_1,
-    )
+    from itertools import repeat
 
-    from .to_string_amino_acids_3 import to_string_amino_acids_3
+    from molsysmt._private.name_resolution import project_sequence
 
-    tmp_item = to_string_amino_acids_3(
-        item, atom_indices=atom_indices, skip_digestion=True
-    )
-    tmp_item = string_amino_acids_3_to_string_amino_acids_1(
-        tmp_item, skip_digestion=True
-    )
+    from ._sequence import selected_groups
 
-    return tmp_item
+    names, kinds, positions = selected_groups(item, atom_indices)
+    letters, _ = project_sequence(
+        names, kinds, positions, repeat(None, len(names)), caller=__name__
+    )
+    return letters or "amino_acids_1:"

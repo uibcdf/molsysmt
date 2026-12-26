@@ -24,9 +24,12 @@ Bio.SeqRecord, and for alignment algorithms that use it. These output conversion
 do not make Biopython the default string parser.
 
 Sequence indices address original groups, including terminal caps in a
-three-letter source. Select groups first; caps contribute no amino-acid letter
+three-letter source. Use `msm.get(molsys, n_groups=True)` to count those
+positions. Select groups first. Caps contribute no amino-acid letter
 when converting to one-letter text or Biopython. Order and repeated positions
-remain meaningful. Explicit format prefixes are removed before constructing a
+remain meaningful. A conversion report identifies selected caps that will
+disappear and names that will become parent or unknown codes. With
+`strict=True`, either loss stops conversion. Explicit format prefixes are removed before constructing a
 Biopython sequence; empty string outputs retain their alphabet prefix. Empty
 Biopython objects are valid, while empty selections for sequence alignment or
 identity remain invalid. See {ref}`Cookbook_Sequence_source_groups`.

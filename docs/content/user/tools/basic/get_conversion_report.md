@@ -49,6 +49,25 @@ remain arguments of `convert`; the report query does not interpret them. For
 example, you can inspect SD property loss without first authorizing its discard,
 but a later SDF conversion still requires explicit authorization.
 
+## Checking a sequence projection
+
+For `molsys = "amino_acids_3:AceAlaGlyNme"`,
+`msm.get_conversion_report(molsys, to_form="string:amino_acids_1")`
+reports a `terminal_capping` loss. With `selection=[1, 2]`, the selected
+groups already fit the one-letter alphabet. The report becomes
+`equivalent` and strict conversion yields `"AG"`. An incomplete three-letter
+code prevents native construction and yields `rejected`.
+
+FASTA and PIR files and Biopython records require whole-record conversion.
+A structure selection on a sequence also yields `rejected`. When you request
+plain sequences from a file, check for `record_header` loss. Check the
+`source_metadata` scope before exporting an annotated record to FASTA or PIR.
+For example, spaces in a FASTA identifier can shorten the ID on readback.
+PIR can store the protein class, but exporting a protein fragment as a
+generic protein changes its type code from `F1` to `P1`.
+These checks cover selected metadata fields. Inspect `is_exhaustive` before
+relying on a report for other fields.
+
 ## Checking intermediate losses
 
 An OpenFF Molecule can pass atom map labels directly to RDKit. An OpenFF

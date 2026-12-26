@@ -980,6 +980,75 @@ def runtime_bridges(repetitions):
     )
 
 
+def sequence_bridges(repetitions):
+    """Check protein labels and record boundaries separately on the same inputs."""
+    from tempfile import TemporaryDirectory
+
+    import mdtraj
+    from Bio.SeqUtils import seq1
+
+    import molsysmt as msm
+    from molsysmt.form.molsysmt_MolSys.to_file_h5msm import to_file_h5msm
+
+    files = msm.systems["T4 lysozyme L99A"]
+    labels = [
+        line[17:20].title()
+        for line in files["181l.pdb"].read_text().splitlines()
+        if line.startswith("ATOM  ") and line[12:16].strip() == "CA" and line[21] == "A"
+    ]
+    if len(labels) != 162:
+        raise ValueError("Expected 162 protein positions in the original 181L chain A.")
+    three = "".join(labels)
+    one = seq1(three)
+    native = msm.convert(files["181l.h5msm"])
+    rows = []
+
+    def compare(item, target, expected):
+        for hub in (None, "molsysmt.Topology", "molsysmt.MolSys"):
+
+            def project(hub=hub):
+                source = msm.convert(item, to_form=hub) if hub else item
+                return msm.convert(source, to_form=target)
+
+            value, cost = _measure(project, repetitions)
+            records = value if isinstance(value, list) else [value]
+            same_letters = "".join(records) == "".join(expected)
+            if not same_letters or (
+                records != expected and (hub is None or len(expected) == 1)
+            ):
+                raise ValueError(
+                    f"Incorrect sequence for {msm.get_form(item)} through {hub}."
+                )
+            rows.append(
+                dict(
+                    source=msm.get_form(item),
+                    target=target,
+                    hub=hub,
+                    lengths=list(map(len, records)),
+                    same_letters=same_letters,
+                    same_records=records == expected,
+                    **cost,
+                )
+            )
+
+    with TemporaryDirectory() as directory:
+        legacy = str(Path(directory, "legacy.h5msm"))
+        to_file_h5msm(native, output_filename=legacy)
+        for item in (msm.convert(native, to_form="mdtraj.Topology"), legacy):
+            compare(item, "string:amino_acids_1", [one])
+            compare(item, "string:amino_acids_3", [three])
+        fasta = Path(directory, "records.fasta")
+        fasta.write_text(">same first\nAGW\n>same second\nLD\n", encoding="utf-8")
+        compare(str(fasta), "string:amino_acids_1", ["AGW", "LD"])
+    return dict(
+        repetitions=repetitions,
+        mdtraj=mdtraj.__version__,
+        h5msm_version="0.4",
+        reference="181l.pdb chain A alpha carbons",
+        rows=rows,
+    )
+
+
 def main():
     if __package__ in (None, ""):
         sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -1026,6 +1095,11 @@ def main():
         action="store_true",
         help="Compare selected ParmEd GROMACS exports through MolSys.",
     )
+    parser.add_argument(
+        "--sequence-bridges",
+        action="store_true",
+        help="Compare 181L protein sequences and FASTA record boundaries through native hubs.",
+    )
     parser.add_argument("--repetitions", type=int, default=3)
     args = parser.parse_args()
     if args.repetitions < 1:
@@ -1045,6 +1119,8 @@ def main():
         result["chemical_bridges"] = chemical_bridges(args.repetitions)
     if args.gromacs_bridges:
         result["gromacs_bridges"] = gromacs_bridges(args.repetitions)
+    if args.sequence_bridges:
+        result["sequence_bridges"] = sequence_bridges(args.repetitions)
     if args.trajectory_metadata:
         result["trajectory_metadata"] = trajectory_metadata_pilot(args.repetitions)
     print(json.dumps(result, indent=2, allow_nan=False))

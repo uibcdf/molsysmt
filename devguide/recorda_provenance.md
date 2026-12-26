@@ -115,6 +115,17 @@ operation. It records either the resolved-index export or the final selection
 axis. Evaluations used as inputs to other operations still contribute facts to
 the owning operation unless the caller requests a separate receipt.
 
+### Checking sequence projections
+
+When `msm.convert` builds a report for a sequence input, its optional
+`molecular_conversion` output includes `sequence_preflight`. Inspect
+`source`, `target`, `outcome`, the affected `fields` and the audited `scopes`.
+A strict loss records these facts under `rejection` with reason `strict_loss`.
+An unsupported axis records `unsupported_selection` and the requested field.
+These summaries omit letters, paths and annotation contents. Capture policy
+still controls output recording. The [journal tests](../tests/conversion_truth/test_declared_sequence_edges.py)
+reopen successful and failed operations and check disabled output capture.
+
 ### Reading resident conversion decisions
 
 When native extraction discards an inventory, the operation that executes

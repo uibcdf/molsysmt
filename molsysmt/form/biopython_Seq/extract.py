@@ -25,7 +25,7 @@ def extract(
         Sequence-position indices to include, retaining the legacy adapter
         parameter name. These are group positions, not an atomic topology.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Unused for this sequence-only form, which has no structures.
+        Only 'all' is accepted because the sequence has no structures.
     copy_if_all : bool, default=True
         Whether an all-position extraction creates an independent copy.
         If False, return the source object for that extraction.
@@ -41,6 +41,9 @@ def extract(
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt.form._sequence_topology import require_no_structures
+
+    require_no_structures(structure_indices, caller=__name__, form="biopython.Seq")
     if is_all(atom_indices):
         if copy_if_all:
             from .copy import copy
