@@ -2,13 +2,74 @@
 
 ## Resume from here
 
+### Phase A on 26 December 2026
+
+**Next step.** Review [Tools → Basic → Convert](../docs/content/user/tools/basic/convert.ipynb)
+with Diego, starting at **Basic usage**. Check what each route preserves
+and how the 181L and pentalanine examples render. Keep the browser work
+in [#631](https://git.uibcdf.org/MolI/molsysmt/issues/631). The final producer
+agreement in [#49](https://git.uibcdf.org/MolI/molsysmt/issues/49) awaits an
+explicit decision after the documentation reviews. Run the full suite at
+the end of the plan and follow the [release gate](release_gate.md) on the
+agreed revisions and installed artifacts.
+
+**Contract checks.** The [development receipts](shared_development_data.md#available-inputs)
+cover MolSysMT [`8597cc76c`](https://git.uibcdf.org/MolI/molsysmt/commit/8597cc76cd5079e2dac24475e328f6020f980a96)
+on Linux x86-64 and Python 3.14.10. All 15 fast checks and 1,143 focused
+tests passed. Some of the checks below overlap with that selection.
+
+- [#775](https://git.uibcdf.org/MolI/molsysmt/issues/775) aligns
+  `n_structures`, structure indices and coordinates, including empty and
+  repeated selections. [Regression tests](../tests/basic/get/test_selection_structure_scope.py)
+  also cover missing domains, suppressed values, source bounds, builder
+  fields and occupancy. The ten-form comparison passed all 108 cases.
+- [#776](https://git.uibcdf.org/MolI/molsysmt/issues/776) sets the
+  [development default](../devtools/dependency_contract.toml) to MolSysViewer
+  `90eca467`. The controlled installs passed 163 checks including conversion
+  of caffeine to `molsysviewer.View`. The separate
+  [shared source check](viewers_and_visualization.md#checking-a-coordinated-source-change)
+  passed 45 cases. These checks leave reciprocal release minimums open.
+- The [API registry](../devtools/data/public_api_stability.json) comparison
+  with 0.25.0 passed for 356 symbols. Six conversion adapters gained nine
+  optional keyword-only arguments. The signature guard accepts the reviewed
+  names, order and defaults. MDTraj HDF5 uses the reference chemical state
+  by default. The OpenFF and SMILES routes retain full selections by default.
+  For a single-molecule OpenFF topology, the full projection now copies the
+  molecule unless `copy_if_all=False` permits reuse. See
+  [#769](https://git.uibcdf.org/MolI/molsysmt/issues/769) and
+  [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29).
+
+**Environment.** The rebuilt release extension matched the verified
+`3cf36e507` wheel byte for byte. All 31 CIF checks passed, including both
+selected-block cases. Installing `sphinx-togglebutton` 0.3.2 resolved
+[MolI #80](https://git.uibcdf.org/MolI/MolI/issues/80) locally. Strict HTML
+passed in the development environment and with the controlled sources.
+Use the full checkout for the H5MSM downloads and code includes.
+The OpenFF Toolkit Base and RDKit profile passed 125 checks. Python
+metadata still lists four unsatisfied requirements in `pip check`.
+Keep the full toolkit outside this result under
+[MolI #103](https://git.uibcdf.org/MolI/MolI/issues/103).
+
+**Scientific limits.** The clean-source certificate records 121 passes
+for 77 registered nodes with zero skips. The [evidence matrix](scientific_evidence_matrix.md)
+retains 42 validated stable operations and one partial operation. The
+183 focused charge and descriptor checks preserve legacy conventions.
+Treat Collantes ECI as a polarity descriptor. Its sum does not establish
+net charge. The surface-area unit convention remains provisional. Keep
+[#61](https://git.uibcdf.org/MolI/molsysmt/issues/61) and
+[#62](https://git.uibcdf.org/MolI/molsysmt/issues/62) open for source
+verification and [#764](https://git.uibcdf.org/MolI/molsysmt/issues/764)
+for additional historical archives. Independent reference assignments for
+experimental secondary structure remain a gap.
+
 ### Development audit on 25 December 2026
 
 Keep the [1.0 scope](release_1_0_scope.md) fixed. Diego deferred the final
 producer agreement under [#49](https://git.uibcdf.org/MolI/molsysmt/issues/49)
 until both documentation reviews, starting with MolSysMT. The earlier
 handoff checklist still describes the evidence required for sign-off.
-The next work concerns two reproducible defects in existing contracts.
+The audit identified two defects in existing contracts. The
+[Phase A checkpoint](#phase-a-on-26-december-2026) records their resolution.
 
 1. **Repair selected structure counts** in
    [#775](https://git.uibcdf.org/MolI/molsysmt/issues/775) before signing
@@ -17,7 +78,7 @@ The next work concerns two reproducible defects in existing contracts.
    On PDB text a count-only request raises `UnboundLocalError`. A
    ten-form diagnostic matrix had 19 failures in 108 cases. Forwarding
    the selected rows and assigning the PDB text count in an isolated copy
-   yielded 108 passes. The source still needs the fix and regression tests.
+   yielded 108 passes before the permanent corrections.
 2. **Align the development CI and documentation inputs** in
    [#776](https://git.uibcdf.org/MolI/molsysmt/issues/776).
    The five workflow defaults and the dependency audit agree on MolSysViewer
@@ -63,8 +124,8 @@ Rust extension from `3cf36e507` with unchanged build inputs. It passed
 release-tool checks and 600 documentation and provider checks. The
 [scientific matrix](scientific_evidence_matrix.md) retains partial coverage
 for the Collantes ECI interpretation in `get_charge`. The stability registry
-passed against 0.25.0. Review the separate signature comparison against
-that tag, which flags nine added optional keyword-only arguments in six
+passed against 0.25.0. The separate signature comparison against
+that tag flagged nine added optional keyword-only arguments in six
 conversion adapters. It reported zero changes since `61c30c92c`.
 
 The [last full source run](#experimental-build-facade-and-installed-receiver--2026-12-22)

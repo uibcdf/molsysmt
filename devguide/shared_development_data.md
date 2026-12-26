@@ -42,6 +42,7 @@ SHA-256 of each dataset manifest.
 | `qualification/mmcif-writer-pilot-771-20261221` | Writer profiles and reference to the paired reader evidence for [#771](https://git.uibcdf.org/MolI/molsysmt/issues/771). |
 | `qualification/openff-interoperation-769-20261221-74e4aef40` | OpenFF interoperability baseline and corrected run, provider sources and selection replay for [#769](https://git.uibcdf.org/MolI/molsysmt/issues/769). |
 | `qualification/openmm-parmed-29-20261222-54cd56c04` | Selected direct and native routes, 718 passing tests with 48 LEaP skips, exact runtime and input digests, and replay commands for OpenMM and ParmEd interoperation. [MolSysMT #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) |
+| `qualification/phase-a-49-20261226-8597cc76c` | [Phase A](release_1_0_status.md#phase-a-on-26-december-2026) regression tests for selected structures, controlled MolSysViewer conversion, editable Rust and CIF checks, signature review, scientific certificate and two strict HTML builds. |
 | `qualification/rdkit-openff-29-20261222-2a1fd06d6` | 422 passing tests with five skips, the direct and native route comparison, the original defect probe, and the replay for OpenFF metadata, selected SMILES, isotope refusal and Recorda. [MolSysMT #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) |
 | `qualification/readiness-49-20261225-bde4e73bb` | [Development audit](release_1_0_status.md#development-audit-on-25-december-2026) with the scientific certificate, selected JUnit results, Convert replay, shared pair check and isolated reproductions of [#775](https://git.uibcdf.org/MolI/molsysmt/issues/775) and [#776](https://git.uibcdf.org/MolI/molsysmt/issues/776). |
 | `qualification/rust-editable-767-preflight-e496305053fc2d3cbc035ecb9c5b560fe5dc3107` | Historical editable extension and release profile comparison for [#767](https://git.uibcdf.org/MolI/molsysmt/issues/767). |
@@ -98,6 +99,12 @@ for entry in root.rglob("*"):
 print(len(manifests), "datasets,", len(seen) - len(manifests), "payload files")
 PY
 ```
+
+**Observed on 26 December 2026.** With the Phase A receipts included, the
+check passed for 36 manifests and 632 payload files, totalling 4.22 GiB.
+All 86 directories used `2770`. The 668 files used `0640` or `0660`.
+Every entry belonged to `moli-users`. The developer verified the inventory
+from the original account. A second account has yet to repeat the check.
 
 **Observed on 25 December 2026.** Eleven earlier qualification datasets
 had local manifests without entries in the tracked inventory. Each file
