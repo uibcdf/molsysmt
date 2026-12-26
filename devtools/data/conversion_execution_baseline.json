@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v35",
+  "profile": "resident-files-v36",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -114,10 +114,7 @@
     "biopython.Seq": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "biopython.Seq",
-        "biopython.SeqRecord",
-        "file:fasta",
-        "file:pir"
+        "biopython.Seq"
       ]
     },
     "biopython.SeqRecord": {
@@ -250,8 +247,6 @@
     "mdtraj.Topology": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "file:top",
-        "parmed.GromacsTopologyFile",
         "string:amino_acids_1",
         "string:amino_acids_3"
       ]
@@ -267,7 +262,6 @@
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "file:pdb",
-        "mdtraj.Trajectory",
         "mmcif.PdbxContainers.DataContainer",
         "molsysmt.MolSys",
         "molsysmt.MolecularMechanics",
@@ -382,12 +376,6 @@
         "openmm.Topology"
       ]
     },
-    "openmm.CharmmCrdFile": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "openmm.CharmmCrdFile"
-      ]
-    },
     "openmm.GromacsTopFile": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -408,10 +396,8 @@
       "targets": [
         "networkx.Graph",
         "openmm.Context",
-        "openmm.PDBFile",
         "openmm.Simulation",
         "openmm.System",
-        "string:amino_acids_1",
         "string:amino_acids_3"
       ]
     },
@@ -528,15 +514,12 @@
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "openmm.PDBFile",
-        "openmm.Simulation",
-        "openmm.System",
         "pdbfixer.PDBFixer"
       ]
     },
     "string:smiles": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "file:smi",
         "molsysmt.Topology",
         "openff.Molecule",
         "rdkit.Mol",
@@ -1120,6 +1103,46 @@
     [
       "string:smiles",
       "molsysmt.MolSys"
+    ],
+    [
+      "biopython.Seq",
+      "biopython.SeqRecord"
+    ],
+    [
+      "biopython.Seq",
+      "file:fasta"
+    ],
+    [
+      "biopython.Seq",
+      "file:pir"
+    ],
+    [
+      "mmcif.PdbxContainers.DataContainer",
+      "mdtraj.Trajectory"
+    ],
+    [
+      "openmm.CharmmCrdFile",
+      "openmm.CharmmCrdFile"
+    ],
+    [
+      "openmm.Topology",
+      "openmm.PDBFile"
+    ],
+    [
+      "openmm.Topology",
+      "string:amino_acids_1"
+    ],
+    [
+      "string:pdb_text",
+      "openmm.Simulation"
+    ],
+    [
+      "string:pdb_text",
+      "openmm.System"
+    ],
+    [
+      "string:smiles",
+      "file:smi"
     ]
   ]
 }

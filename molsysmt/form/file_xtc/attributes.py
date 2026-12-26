@@ -7,6 +7,7 @@ attributes["n_structures"] = True
 attributes["coordinates"] = True
 attributes["box"] = True
 attributes["time"] = True
+attributes["structure_index"] = True
 attributes["structure_id"] = True
 
 del _all_attributes

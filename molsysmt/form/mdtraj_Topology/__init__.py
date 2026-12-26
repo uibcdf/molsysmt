@@ -29,12 +29,10 @@ from .iterators import TopologyIterator  # noqa: E402
 _convert_to = {
     "molsysmt.MolSys": "to_molsysmt_MolSys",
     "mdtraj.Topology": "to_mdtraj_Topology",
-    "file:top": "to_file_top",
     "string:amino_acids_1": "to_string_amino_acids_1",
     "string:amino_acids_3": "to_string_amino_acids_3",
     "mdtraj.Trajectory": "to_mdtraj_Trajectory",
     "parmed.Structure": "to_parmed_Structure",
-    "parmed.GromacsTopologyFile": "to_parmed_GromacsTopologyFile",
     "molsysmt.Topology": "to_molsysmt_Topology",
     "openmm.Topology": "to_openmm_Topology",
 }

@@ -40,6 +40,20 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
 
 
 @arg_digest(form=form)
+def get_structure_index_from_system(
+    item, structure_indices="all", skip_digestion=False
+):
+    """Getting positional XTC structure indices from the header index alone."""
+    with XtcFileHandler(item) as reader:
+        indices, count = selected_structures(
+            structure_indices, len(reader), get_structure_index_from_system
+        )
+        if isinstance(indices, slice):
+            return list(range(count))
+        return indices.tolist()
+
+
+@arg_digest(form=form)
 def get_coordinates_from_atom(
     item, indices="all", structure_indices="all", skip_digestion=False
 ):

@@ -61,3 +61,17 @@ still grows with the output axis. The [engineering audit](../release_1_0_status.
 includes a fresh focused run in `angles.xml`. Compare the remaining criteria
 above with that evidence when reviewing [Forgejo #74](https://git.uibcdf.org/MolI/molsysmt/issues/74)
 for closure. These measurements cover the specific workloads recorded.
+
+## Interruption and trusted calls on 26 December 2026
+
+The [angular controls](../../tests/heavy/test_angular_geometry.py) now
+interrupt the second Rust triplet and quartet block while retaining the
+exception traceback. The HDF5 open file count returns to the starting
+value before releasing the traceback. Reopening the same source with
+validated indices and trusted delegation reproduces the ordinary result,
+including repeated tuples and structures. These checks cover both resident
+and H5MSM inputs. Together with the analytic periodic and nonperiodic
+cases and [measured memory](../../devtools/data/angular_geometry_memory_20261202.json),
+the bounded CPU scope of [#74](https://git.uibcdf.org/MolI/molsysmt/issues/74)
+is ready for owner review. This evidence leaves GPU and other providers
+outside the measured scope.

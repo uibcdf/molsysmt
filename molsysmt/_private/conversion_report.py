@@ -2039,6 +2039,7 @@ def build_conversion_report(
     from molsysmt._private.conversion_route import (
         canonical_target_form,
         conversion_targets,
+        missing_conversion_inputs,
         missing_psf_assignments,
     )
     from molsysmt._private.variables import is_all
@@ -2047,6 +2048,22 @@ def build_conversion_report(
     target_form = canonical_target_form(to_form)
     source_item, source_form = _single_source(molecular_system, from_form)
     atom_selection = (converter_options or {}).get("atom_indices", selection)
+    if required := missing_conversion_inputs(
+        source_form, target_form, converter_options or {}
+    ):
+        scope, fields, reason = required
+        return ConversionReport(
+            from_form=source_form,
+            to_form=target_form,
+            outcome="rejected",
+            audited_scopes=(scope,),
+            issues=tuple(
+                ConversionIssue(
+                    attribute=field, scope=scope, kind="missing_input", reason=reason
+                )
+                for field in fields
+            ),
+        )
     if missing := missing_psf_assignments(source_form, target_form):
         return ConversionReport(
             from_form=source_form,

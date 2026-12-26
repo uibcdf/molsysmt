@@ -42,7 +42,9 @@ def extract(
 
     if is_all(atom_indices) and is_all(structure_indices):
         if copy_if_all:
-            raise NotImplementedMethodError()
+            from .copy import copy
+
+            return copy(item, skip_digestion=True)
         else:
             tmp_item = item
     else:

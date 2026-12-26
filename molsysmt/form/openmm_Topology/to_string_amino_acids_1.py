@@ -29,11 +29,11 @@ def to_string_amino_acids_1(item, atom_indices="all", skip_digestion=False):
         to_string_amino_acids_1 as molsysmt_Topology_to_string_amino_acids_1,
     )
 
+    from ._selection import retained_atoms
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
-    tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
-    tmp_item = molsysmt_Topology_to_string_amino_acids_1(
-        tmp_item, atom_indices=atom_indices, skip_digestion=True
+    retained = retained_atoms(item, atom_indices, to_string_amino_acids_1)
+    topology = to_molsysmt_Topology(
+        item, atom_indices=retained, get_missing_bonds=False, skip_digestion=True
     )
-
-    return tmp_item
+    return molsysmt_Topology_to_string_amino_acids_1(topology, skip_digestion=True)

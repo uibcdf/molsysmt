@@ -4,9 +4,11 @@ from smonitor import signal
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.chemical_state import resolve_chemical_state
 from molsysmt._private.variables import is_all, is_iterable
+from molsysmt._private.yaml_reader import with_yaml_readers
 
 
 @signal(tags=["api", "get"])
+@with_yaml_readers
 @arg_digest()
 @resolve_chemical_state(bounded_file_queries=True)
 def get(

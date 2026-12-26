@@ -13,6 +13,8 @@ def to_file_pir(
     name="sequence",
     description="",
     skip_digestion=False,
+    *,
+    group_indices="all",
 ):
     """
     Converting from biopython.Seq to file:pir.
@@ -25,13 +27,16 @@ def to_file_pir(
     output_filename : str or pathlib.Path, default=None
         Output file path for serialization.
     id : object, default='sequence'
-        Argument id.
+        Sequence identifier for the output record.
     name : object, default='sequence'
-        Argument name.
+        Single-line name of the sequence record.
     description : object, default=''
-        Argument description.
+        Single-line description written to the sequence header.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    group_indices : int, list, tuple or numpy.ndarray, default='all'
+        Zero-based sequence positions in the requested order, including repeats.
 
     Returns
     -------
@@ -50,9 +55,17 @@ def to_file_pir(
         )
 
     from Bio import SeqIO
-    from Bio.SeqRecord import SeqRecord
 
-    record = SeqRecord(item, id=id, name=name, description=description)
+    from .to_biopython_SeqRecord import to_biopython_SeqRecord
+
+    record = to_biopython_SeqRecord(
+        item,
+        group_indices=group_indices,
+        id=id,
+        name=name,
+        description=description,
+        skip_digestion=True,
+    )
 
     with open(output_filename, "w") as fff:
         SeqIO.write(record, fff, "pir")

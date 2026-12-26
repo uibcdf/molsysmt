@@ -148,3 +148,41 @@ def test_xtc_report_distinguishes_velocity_loss_and_actual_writer(
         proof["differential_structures"],
     ) == (1, 0, 0)
     assert proof["output_size_bytes"] == path.stat().st_size
+
+
+def test_xtc_positional_indices_without_coordinate_reads(monkeypatch):
+    from molsysmt.native.xtc_file_handler import XtcFileHandler
+
+    def reject_decode(*args, **kwargs):
+        pytest.fail("Getting positional indices should require only the XTC index")
+
+    monkeypatch.setattr(XtcFileHandler, "read", reject_decode)
+    path = msm.systems["187L GROMACS"]["187l.xtc"]
+    assert msm.has_attribute(path, "structure_index")
+    assert msm.get(path, structure_index=True) == list(
+        range(msm.get(path, n_structures=True))
+    )
+    for rows in ([], [2, 0, 2]):
+        result = msm.get(
+            path,
+            structure_indices=rows,
+            structure_index=True,
+            n_structures=True,
+            output_type="dictionary",
+        )
+        assert result == {"structure_index": rows, "n_structures": len(rows)}
+
+
+def test_xtc_indices_are_distinct_from_stored_steps():
+    path = msm.systems["187L GROMACS"]["187l.xtc"]
+    values = msm.get(
+        path,
+        structure_indices=[2, 0, 2],
+        structure_index=True,
+        structure_id=True,
+        coordinates=True,
+        output_type="dictionary",
+    )
+    assert values["structure_index"] == [2, 0, 2]
+    assert list(values["structure_id"]) == ["20", "0", "20"]
+    assert values["coordinates"].shape == (3, 38280, 3)

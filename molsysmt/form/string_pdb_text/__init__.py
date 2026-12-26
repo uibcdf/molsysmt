@@ -32,6 +32,14 @@ from .iterators import StructuresIterator, TopologyIterator  # noqa: E402
 
 
 _conversion_opt_kwargs = {
+    "openmm.System": [
+        "non_bonded_cutoff",
+        "rigid_water",
+        "remove_cm_motion",
+        "hydrogen_mass",
+        "flexible_constraints",
+    ],
+    "openmm.Simulation": ["collisions_rate", "integration_timestep"],
     "molsysmt.MolSys": ["bond_inference_engine"],
     "molsysmt.Topology": ["bond_inference_engine"],
 }

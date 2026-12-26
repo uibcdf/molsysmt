@@ -15,7 +15,7 @@ def to_file_smi(item, output_filename=None, name=None, skip_digestion=False):
     output_filename : str or pathlib.Path, default=None
         Output file path for serialization.
     name : object, default=None
-        Argument name.
+        Optional single-line label to write after the SMILES string.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 

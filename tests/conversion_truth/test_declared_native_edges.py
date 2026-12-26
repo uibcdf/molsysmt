@@ -14,6 +14,9 @@ from devtools.scripts.audit_conversion_execution import (
     planned_edges,
     read_plan,
 )
+from tests.conversion_truth.test_deferred_route_requirements import (
+    EDGES as deferred_route_edges,
+)
 from tests.conversion_truth.test_resident_sequence_and_pose_exports import (
     EDGES as resident_pose_edges,
 )
@@ -68,6 +71,7 @@ NATIVE_GROMACS_FORMAT_EDGES = (
 )
 SELECTED_ADAPTER_EDGES = (
     selected_adapter_edges
+    | deferred_route_edges
     | resident_pose_edges
     | amber_reader_edges
     | openmm_pdb_edges

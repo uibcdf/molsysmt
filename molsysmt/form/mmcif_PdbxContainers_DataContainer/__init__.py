@@ -42,3 +42,5 @@ from .get_structural_attributes import *  # noqa: E402, F403
 from .set import *  # noqa: E402, F403
 from .iterators import StructuresIterator, TopologyIterator  # noqa: E402
 # isort: on
+
+_conversion_opt_kwargs = {"mdtraj.Trajectory": ["output_filename"]}

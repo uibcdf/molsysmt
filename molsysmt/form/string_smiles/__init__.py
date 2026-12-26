@@ -38,3 +38,5 @@ _convert_to = {
     "file:smi": "to_file_smi",
     "openff.Molecule": "to_openff_Molecule",
 }
+
+_conversion_opt_kwargs = {"file:smi": ["name"]}

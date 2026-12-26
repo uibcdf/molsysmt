@@ -7,6 +7,7 @@ from molsysmt._private.conversion_route import (
     canonical_target_form,
     conversion_targets,
     h5msm_input_form,
+    missing_conversion_inputs,
 )
 from molsysmt._private.mechanical_model import rejected_controls
 from molsysmt._private.pdb_reader import with_pdb_readers
@@ -16,8 +17,59 @@ from molsysmt._private.smonitor import (
     warn,
 )
 from molsysmt._private.variables import is_all
+from molsysmt._private.yaml_reader import with_yaml_readers
 from molsysmt._recorda import record_conversion, record_execution, recorded_call
 from molsysmt.configure import default_attribute
+
+
+def _uses_openmm_pdb_reader(source, target):
+    return source in ("file:pdb", "string:pdb_text") and target in (
+        "openmm.PDBFile",
+        "openmm.Topology",
+        "openmm.Modeller",
+        "openmm.System",
+        "openmm.Simulation",
+    )
+
+
+def _conversion_rejection(error):
+    """Expose the failed leg and missing inputs without logging a path or file contents."""
+    if isinstance(error, NotCompatibleConversionError):
+        source = error.extra.get("from_form")
+        target = error.extra.get("to_form")
+        fields = error.extra.get("missing_arguments")
+        if _uses_openmm_pdb_reader(source, target) and fields == {
+            "connectivity_policy"
+        }:
+            return dict(
+                reason="incompatible_connectivity_policy",
+                source=source,
+                target=target,
+                scope="chemical_states",
+                reader="openmm.PDBFile",
+            )
+        if (source, target) == (
+            "file:top",
+            "parmed.GromacsTopologyFile",
+        ) and fields == {"force_field_parameters"}:
+            return dict(
+                reason="unresolved_parameters",
+                source=source,
+                target=target,
+                scope="molecular_mechanics",
+                fields=["force_field_parameters"],
+            )
+        if isinstance(source, str) and isinstance(target, str):
+            missing = missing_conversion_inputs(source, target, {})
+            if missing and fields == set(missing[1]):
+                return dict(
+                    reason="missing_conversion_inputs",
+                    source=source,
+                    target=target,
+                    scope=missing[0],
+                    fields=list(missing[1]),
+                )
+    return rejected_controls(error)
 
 
 def _convert_one_to_one(
@@ -41,6 +93,28 @@ def _convert_one_to_one(
 
     output = None
     destination = canonical_target_form(to_form)
+    if (
+        _uses_openmm_pdb_reader(from_form, destination)
+        and options.get("get_missing_bonds") is False
+    ):
+        raise NotCompatibleConversionError(
+            from_form,
+            destination,
+            {"connectivity_policy"},
+            caller="molsysmt.convert",
+            message="The direct OpenMM PDB reader assigns standard bonds. "
+            "For a different connectivity policy, read a native MolSys with "
+            "the requested settings first, then export it to OpenMM.",
+        )
+    if missing := missing_conversion_inputs(from_form, destination, options):
+        _, fields, reason = missing
+        raise NotCompatibleConversionError(
+            from_form,
+            destination,
+            set(fields),
+            caller="molsysmt.convert",
+            message=reason,
+        )
     for target in conversion_targets(from_form, destination):
         module = _dict_modules[from_form]
         function = load_converter(module, module._convert_to[target])
@@ -995,8 +1069,11 @@ from smonitor import signal  # noqa: E402
 
 
 @signal(tags=["api", "conversion"])
-@recorded_call("molsysmt.convert", "molecular_conversion", rejection=rejected_controls)
+@recorded_call(
+    "molsysmt.convert", "molecular_conversion", rejection=_conversion_rejection
+)
 @with_pdb_readers
+@with_yaml_readers
 @arg_digest()
 def convert(
     molecular_system,
@@ -1115,11 +1192,16 @@ def convert(
       constructor, Recorda output capture identifies the populated sources
       of each supported setting in 'control_providers'. Explicit arguments
       take precedence over the last populated source.
-    - For a PDB path, OpenMM PDBFile preserves model order and repetitions.
+    - For a PDB path or PDB text, OpenMM PDBFile preserves model order and repetitions.
       Modeller and Simulation use the first selected model. PDBFixer reads
       model zero by default or a single explicit position. The direct readers
       require ordered atom records across models. A native MolSys can instead
       match reordered records by site when the site identities are consistent.
+      Direct OpenMM readers assign standard bonds. For declared bonds alone,
+      read a MolSys with get_missing_bonds=False before exporting to OpenMM.
+      Supply coordinates when exporting an OpenMM Topology to a coordinate
+      carrier. A bare MDTraj Topology lacks the force-field parameters needed
+      for a GROMACS topology export.
     - PDB and OpenMM Modeller inputs to OpenMM System accept the configured
       solvent model and nonbonded options. Only these two System adapters
       expose rigid_water, flexible_constraints and hydrogen_mass together.

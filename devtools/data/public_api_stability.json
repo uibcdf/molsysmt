@@ -116,6 +116,54 @@
     }
   },
   "signature_waivers": {
+    "molsysmt/form/biopython_Seq/to_file_fasta.py:to_file_fasta": {
+      "reason": "MolI/molsysmt#29 exports a selected sequence in the requested order. The complete sequence remains the default.",
+      "added_keyword_only": {
+        "group_indices": "all"
+      }
+    },
+    "molsysmt/form/biopython_Seq/to_file_pir.py:to_file_pir": {
+      "reason": "MolI/molsysmt#29 exports a selected sequence in the requested order. The complete sequence remains the default.",
+      "added_keyword_only": {
+        "group_indices": "all"
+      }
+    },
+    "molsysmt/form/string_pdb_text/to_openmm_System.py:to_openmm_System": {
+      "reason": "MolI/molsysmt#29 exposes the same model controls and defaults as the PDB file reader for in-memory text.",
+      "added_keyword_only": {
+        "forcefield": null,
+        "non_bonded_method": "no_cutoff",
+        "non_bonded_cutoff": "1.0 nm",
+        "constraints": null,
+        "rigid_water": true,
+        "remove_cm_motion": true,
+        "hydrogen_mass": null,
+        "switch_distance": null,
+        "flexible_constraints": false,
+        "water_model": null,
+        "implicit_solvent": null,
+        "dispersion_correction": null,
+        "ewald_error_tolerance": null
+      }
+    },
+    "molsysmt/form/string_pdb_text/to_openmm_Simulation.py:to_openmm_Simulation": {
+      "reason": "MolI/molsysmt#29 forwards the same mechanical, integrator and platform controls as the PDB file reader.",
+      "added_keyword_only": {
+        "forcefield": "AMBER14",
+        "water_model": null,
+        "implicit_solvent": null,
+        "non_bonded_method": "no cutoff",
+        "constraints": "hbonds",
+        "switch_distance": null,
+        "dispersion_correction": false,
+        "ewald_error_tolerance": 0.0005,
+        "integrator": "Langevin",
+        "temperature": "300.0 K",
+        "collisions_rate": "1.0 1/ps",
+        "integration_timestep": "2.0 fs",
+        "platform": "CPU"
+      }
+    },
     "molsysmt/form/mdtraj_HDF5TrajectoryFile/to_mdtraj_Trajectory.py:to_mdtraj_Trajectory": {
       "reason": "MolI/molsysmt#29 preserves the default reference topology and checks explicit state requests on the HDF5 reader.",
       "added_keyword_only": {"chemical_state": "reference"}

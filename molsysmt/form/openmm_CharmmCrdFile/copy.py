@@ -1,5 +1,4 @@
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import NotImplementedMethodError
 
 
 @arg_digest(form="openmm.CharmmCrdFile")
@@ -24,4 +23,6 @@ def copy(item, skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
-    raise NotImplementedMethodError()
+    from copy import deepcopy
+
+    return deepcopy(item)

@@ -38,10 +38,9 @@ def to_molsysmt_StructuresDict(item, skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
-    import yaml
+    from molsysmt._private.yaml_reader import read_document
 
-    with open(item, "r", encoding="utf-8") as file_handle:
-        data = yaml.safe_load(file_handle)
+    data = read_document(item)
 
     from molsysmt.form._structures_yaml import decode_structures
 

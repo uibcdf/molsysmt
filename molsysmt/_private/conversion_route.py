@@ -40,6 +40,38 @@ def missing_psf_assignments(source, target):
     return ()
 
 
+def missing_conversion_inputs(source, target, options):
+    """Identify unmet requirements shared by preflight and single-source execution."""
+    if source == "mdtraj.Topology" and target in {
+        "file:top",
+        "parmed.GromacsTopologyFile",
+    }:
+        return (
+            "molecular_mechanics",
+            ("atom_ff_type", "partial_charge", "force_field_parameters"),
+            "MDTraj Topology has no force-field parameters. Supply a parameterized "
+            "ParmEd Structure or GROMACS topology.",
+        )
+    if (
+        source == "openmm.Topology"
+        and target
+        in {
+            "openmm.PDBFile",
+            "file:pdb",
+            "string:pdb_text",
+            "openmm.Modeller",
+            "openmm.Simulation",
+        }
+        and options.get("coordinates") is None
+    ):
+        return (
+            "structures",
+            ("coordinates",),
+            f"Supply coordinates alongside the OpenMM topology to construct {target}.",
+        )
+    return None
+
+
 def conversion_targets(source, target):
     """Return the ordered destinations for a single source, without running a leg."""
     from molsysmt.form import _dict_modules

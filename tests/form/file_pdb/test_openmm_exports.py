@@ -18,6 +18,7 @@ FIXER = "pdbfixer.PDBFixer"
 SYSTEM = "openmm.System"
 SIMULATION = "openmm.Simulation"
 EDGES = {("file:pdb", target) for target in (READER, FIXER, SYSTEM, SIMULATION)}
+EDGES.update(("string:pdb_text", target) for target in (SYSTEM, SIMULATION))
 ATOMS = [5, 3, 4, 5]
 CELL = np.diag([2.0, 3.0, 4.0])
 # Positions of atoms 20, 21 and 22 from the second water, in nm.
@@ -106,7 +107,7 @@ def _particles(system):
 @pytest.mark.parametrize("public", [False, True])
 @pytest.mark.parametrize(
     "target",
-    sorted(target for _, target in EDGES) + ["openmm.Topology", "openmm.Modeller"],
+    sorted({target for _, target in EDGES}) + ["openmm.Topology", "openmm.Modeller"],
 )
 def test_openmm_exports(ensemble, target, public):
     from openmm import unit
@@ -393,3 +394,59 @@ def test_nonstandard_bond_survives_projection_and_model_selection(tmp_path, targ
     result = _export(path, target, True, rows=[1], atoms=[2, 0, 2])
     assert [a.id for a in result.topology.atoms()] == ["1", "3"]
     assert [(a.index, b.index) for a, b in result.topology.bonds()] == [(0, 1)]
+
+
+@pytest.mark.parametrize("target", [SYSTEM, SIMULATION])
+def test_text_uses_selected_openmm_pose_and_records_the_reader(
+    ensemble, target, tmp_path, monkeypatch
+):
+    recorda = pytest.importorskip("recorda")
+    from openmm import unit
+
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path / "journal"))
+    kwargs = dict(platform="Reference") if target == SIMULATION else {}
+    result, view = msm.convert(
+        ensemble.read_text(),
+        to_form=target,
+        selection=ATOMS,
+        structure_indices=[2, 0, 2],
+        water_model="TIP3P",
+        return_recorda=True,
+        **kwargs,
+    )
+    _particles(result if target == SYSTEM else result.system)
+    if target == SIMULATION:
+        _inventory(result.topology)
+        pose = result.context.getState(getPositions=True).getPositions(asNumpy=True)
+        np.testing.assert_allclose(pose.value_in_unit(unit.nanometer), LAST, atol=1e-8)
+    operation = recorda.inspect_operation(
+        view.journal_path, view.operation_id
+    ).operations[0]
+    leg = operation["outputs"]["conversion_path"][-1]
+    assert leg["pdb_projection"]["source_structure_indices"] == [2]
+    assert leg["pdb_projection"]["source_bond_count"] == 4
+    assert leg["openmm_inventory"]["source_atom_indices"] == [3, 4, 5]
+    assert leg["openmm_parameterization"]["n_particles"] == 3
+
+
+@pytest.mark.parametrize("as_text", [False, True])
+@pytest.mark.parametrize(
+    "target", [READER, "openmm.Topology", "openmm.Modeller", SYSTEM, SIMULATION]
+)
+def test_direct_reader_refuses_conflicting_connectivity_options(
+    ensemble, as_text, target
+):
+    from molsysmt._private.smonitor import NotCompatibleConversionError
+
+    source = ensemble.read_text() if as_text else ensemble
+    with pytest.raises(NotCompatibleConversionError, match="standard bonds"):
+        msm.convert(source, to_form=target, get_missing_bonds=False)
+    with pytest.raises(UnknownArgumentError, match="bond_inference_engine"):
+        msm.convert(source, to_form=target, bond_inference_engine="MolSysMT")
+    if target == "openmm.Topology":
+        native = msm.convert(source, get_missing_bonds=False, structure_indices=[0])
+        assert msm.convert(native, to_form=target).getNumBonds() == 0
+        assert (
+            msm.convert(source, to_form=target, get_missing_bonds=True).getNumBonds()
+            == 4
+        )

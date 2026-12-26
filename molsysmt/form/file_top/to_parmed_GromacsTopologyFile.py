@@ -1,6 +1,7 @@
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.smonitor import NotCompatibleConversionError
 
 
 @arg_digest(form="file:top")
@@ -32,6 +33,9 @@ def to_parmed_GromacsTopologyFile(
     ------
     NotImplementedMethodError
         If the request changes the atom inventory or selects structures.
+    NotCompatibleConversionError
+        If ParmEd cannot resolve all parameters. A matching compiled TPR can
+        supply the structural inventory through the native TPR reader.
 
     .. versionadded:: 1.0.0
     """
@@ -47,7 +51,17 @@ def to_parmed_GromacsTopologyFile(
 
     method = "file:top to parmed.GromacsTopologyFile"
     require_topology_only(structure_indices, method=method)
-    topology = parmed.load_file(str_filename(item))
+    try:
+        topology = parmed.load_file(str_filename(item))
+    except parmed.exceptions.ParameterError as error:
+        raise NotCompatibleConversionError(
+            "file:top",
+            "parmed.GromacsTopologyFile",
+            {"force_field_parameters"},
+            caller=method,
+            message=f"ParmEd could not resolve the TOP parameters ({error}). "
+            "For structural import, supply a matching compiled TPR.",
+        ) from error
     require_complete_inventory(topology, atom_indices, method=method)
     record_inventory(topology, "parmed.GromacsTopologyFile")
     return topology

@@ -104,3 +104,13 @@ ensembles, source preservation and Recorda replay. The molecular graph
 reader now merges inventory and chemical states without merging coordinates.
 The advertised fields use the native delivery routes. This does not certify
 the oldest supported provider pair or other interpreters.
+
+## Acceptance review on 26 December 2026
+
+The focused replay of [geometry and selection](../../tests/form/openff_Topology/test_geometry.py)
+covers the original six-atom case, explicit multi-molecule placement,
+missing positions, independent conformers, cell-only input and projections.
+The source, reordered axes and reported losses are checked. The bounded
+request in [#80](https://git.uibcdf.org/MolI/molsysmt/issues/80) is ready
+for owner review. Keep oldest-provider qualification and the wider
+conversion inventory in their existing workstreams.

@@ -1601,3 +1601,66 @@ three, including conversion. Investigate decoding once per public operation
 and test file replacement between calls. The counters in `test_reads.py`
 observe Python file access and `yaml.safe_load` only. They cannot measure
 native HDF5 reads.
+
+## Corrections and independent replay on 26 December 2026
+
+Seven of the nine failing directions now deliver an object or file. The
+other two advertised a parameterized GROMACS output from an MDTraj topology.
+That source lacks atom force-field types, partial charges and force-field
+terms. Both directions have been removed from the advertised graph.
+`get_conversion_report` lists the missing inputs and `convert` refuses
+before writing. A supplied OpenMM topology also needs coordinates for
+coordinate-bearing destinations. The
+[regressions](../../tests/conversion_truth/test_deferred_route_requirements.py)
+include ordered sequence subsets, metadata, reopened files, copy isolation
+and failed Recorda operations.
+
+[Reader controls](../../tests/form/file_pdb/test_openmm_exports.py) now
+compare PDB text and path exports to OpenMM. Both direct adapters use
+OpenMM's bond policy and reject a request for declared bonds alone.
+For native conversion the historical defaults still differ. On 1L2Y
+the default native path gives 310 bonds, while the same PDB text gives
+zero. With `get_missing_bonds=False` both give zero. Setting
+`get_missing_bonds=True, bond_inference_engine="OpenMM"` on both native
+imports recovers the same 310 pairs and 304 particles as the direct reader.
+
+The v36 plan has 598 declared directions, 395 in the automated profile
+and 203 outside it. The independent replay used the previous v35 inventory
+to preserve the denominator. It returned 153 successful smoke results
+without retries and two tested refusals. These probes check the destination
+and file delivery. They do not establish chemical equivalence or expand
+the exhaustive fidelity audit, which covers 44 of 467 direct Tier 1
+directions. Keep the direct and native routes under comparison before
+retiring more adapters.
+
+The [XTC index guard](../../tests/form/file_xtc/test_native_codec.py)
+checks header-only positions, including repeated and empty selections.
+All 24 structure-axis probes passed. For the same 12-atom inputs as the
+earlier audit, both YAML formats required one decode each for the mixed
+query and one for the count-only query. The
+[read scope tests](../../tests/basic/get/test_yaml_read_scope.py) also
+replace the file and check the next call on all three native YAML domains.
+
+### Structural TOP feasibility on 187L
+
+The bundled TOP and TPR give the same 38,280 atom names, element types,
+group names, group indices and molecule membership under the exploratory
+unparameterized ParmEd import. Their labels differ. All TOP atom IDs
+appear as `-1` in this projection. The group IDs also disagree.
+
+| Check | Against the native TPR |
+| --- | --- |
+| Bond inventory | 36,950 projected pairs versus 26,419 in the TPR |
+| Additional pairs | 11,872 H–H distances in rigid waters |
+| Missing pairs | 1,341 bonds represented by function 1 constraints |
+| Explicit exclusions expanded directly from TOP | 50,056 pairs, identical to the TPR exception axis |
+
+The receipt expands the four molecule templates of this particular TOP.
+Its 1,334 bond rows, 1,341 constraint pairs and 23,744 O–H pairs reproduce
+the TPR bond set exactly. The 6,939 explicit pair rows belong to the
+exclusion set. The comparison does not certify the pair parameters.
+ParmEd warns about the functional form. Never treat its unparameterized
+projection as a fallback for this system. Parameter resolution failures
+now retain the original ParmEd cause and point to the compiled TPR.
+A generic TOP reader still needs its own contract for includes, molecule
+expansion, labels, constraints, rigid waters, pair parameters and exclusions.

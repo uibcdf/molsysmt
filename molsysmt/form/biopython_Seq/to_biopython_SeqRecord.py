@@ -21,11 +21,11 @@ def to_biopython_SeqRecord(
     group_indices : int, list, tuple, or numpy.ndarray, default='all'
         Argument group_indices.
     id : object, default=None
-        Argument id.
+        Sequence identifier for the output record.
     name : object, default=None
-        Argument name.
+        Single-line name of the sequence record.
     description : object, default=None
-        Argument description.
+        Single-line description written to the sequence header.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 

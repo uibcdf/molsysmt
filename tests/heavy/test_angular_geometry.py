@@ -103,3 +103,53 @@ def test_empty_structure_selection_and_invalid_atom_position(source):
     ).shape == (0, 1)
     with pytest.raises(ArgumentError):
         msm.structure.get_dihedral_angles(source, dihedral_quartets=[[0, 1, 2, 4]])
+
+
+@pytest.mark.parametrize("width", [3, 4])
+def test_trusted_projection_closes_input_even_on_interrupted_blocks(
+    source, width, monkeypatch
+):
+    import h5py
+
+    if width == 3:
+        call = msm.structure.get_angles
+        options = dict(triplets=np.array([[2, 1, 0], [2, 1, 0]], dtype=np.int64))
+        kernel = "get_angles"
+    else:
+        call = msm.structure.get_dihedral_angles
+        options = dict(
+            dihedral_quartets=np.array([[0, 1, 2, 3], [0, 1, 2, 3]], dtype=np.int64)
+        )
+        kernel = "get_dihedral_angles"
+    options.update(
+        structure_indices=np.array([2, 0, 2], dtype=np.int64), pbc=False, use_gpu=False
+    )
+    expected = call(source, **options)
+    original = getattr(rust_backend, kernel)
+    calls = []
+
+    def abort(coordinates, *args):
+        calls.append(len(coordinates))
+        if len(calls) == 2:
+            raise RuntimeError("interrupted angular block")
+        return original(coordinates, *args)
+
+    def open_handles():
+        return h5py.h5f.get_obj_count(types=h5py.h5f.OBJ_FILE)
+
+    with msm.configure.context(heavy_mode="force", chunk_size=2):
+        before = open_handles()
+        with monkeypatch.context() as patch:
+            patch.setattr(rust_backend, kernel, abort)
+            with pytest.raises(
+                RuntimeError, match="interrupted angular block"
+            ) as failure:
+                call(source, skip_digestion=True, **options)
+            # Keep the traceback alive to expose reliance on garbage collection.
+            assert failure.traceback and calls == [2, 1] and open_handles() == before
+        reopened = call(source, skip_digestion=True, **options)
+        assert open_handles() == before
+        np.testing.assert_allclose(
+            puw.get_value(reopened, to_unit="rad"),
+            puw.get_value(expected, to_unit="rad"),
+        )
