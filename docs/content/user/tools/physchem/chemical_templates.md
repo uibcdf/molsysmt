@@ -60,6 +60,14 @@ conflicting CCD stereo flags remain
 explicit disagreements. Unknown potential stereocenters stay unknown. It does
 not copy every `N` flag into an achiral assignment.
 
+After a complete canonical assessment, the template retains every assigned
+CIP label. Other atoms carry `unspecified`, an explicit declaration that the
+descriptor assigns no configuration. An unresolved potential site prevents
+this completion. Check the descriptor's `n_unresolved_stereo_sites` and the
+overall report status. The `ccd_tables` method still preserves unknowns.
+Pass `return_recorda=True` to retain the source hashes, policy, graph consensus
+and stereo counts in a Recorda view.
+
 With `hydrogen_policy='stored_counts'`, ordinary indexed CCD H atoms become
 heavy-atom H counts. Isotopic, charged, unknown-charge, isolated or multiply linked
 H cannot be collapsed without loss and cause an error; request `explicit_atoms`

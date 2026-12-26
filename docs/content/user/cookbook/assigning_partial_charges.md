@@ -78,6 +78,13 @@ indices retain their order and repetitions, including an empty array for an
 empty selection of a partly populated column. Reading does not replace missing
 charges, edit the stored nullable dtype, or certify assignment completeness.
 
+To read base particle charges from an existing OpenMM System, use
+`msm.physchem.get_charge(molsys, element="atom", definition="OpenMM")`.
+The model must provide one complete `NonbondedForce`. A missing force
+cannot establish a neutral total. Base values exclude context-dependent
+offsets. For a total, request `element="system"` so rounding to four
+decimal places in elementary charge happens after summation.
+
 Keep `skip_digestion=False` for user input. The provider validates attribute
 flags and output selectors; `molsys.get` is not an unchecked access to tables.
 

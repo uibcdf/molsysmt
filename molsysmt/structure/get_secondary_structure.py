@@ -10,6 +10,12 @@ from molsysmt._private.smonitor import (
     MemoryBudgetExceededError,
     NotImplementedMethodError,
 )
+from molsysmt._recorda import (
+    captures_outputs,
+    record_execution,
+    record_selection,
+    recorded_call,
+)
 
 
 class _SecondaryStructureReducer(Reducer):
@@ -44,6 +50,7 @@ class _SecondaryStructureReducer(Reducer):
 
 
 @signal(tags=["api", "structure"])
+@recorded_call("molsysmt.structure.get_secondary_structure", "structure")
 @arg_digest()
 @dep_digest("mdtraj", when={"engine": "MDTraj"})
 def get_secondary_structure(
@@ -56,6 +63,7 @@ def get_secondary_structure(
     skip_digestion=False,
     *,
     heavy_mode="auto",
+    return_recorda=False,
 ):
     """Assigning observed secondary structure to selected molecular groups.
 
@@ -88,10 +96,12 @@ def get_secondary_structure(
         estimated working arrays exceed the numerical allowance; force
         requires a source form with registered coordinate iteration. Off
         admits only an eager calculation within that allowance.
+    return_recorda : bool, default=False
+        Return the assignments together with their Recorda operation view.
 
     Returns
     -------
-    numpy.ndarray
+    numpy.ndarray or tuple
         Detached dimensionless Unicode array, dtype U2, with shape
         (n_selected_structures, n_selected_groups). Empty axes have defined
         shapes. A blank full-code assignment is an actual DSSP loop code;
@@ -130,8 +140,9 @@ def get_secondary_structure(
 
     Successful nonempty calculations optionally credit the DSSP criterion and
     actual MDTraj version through Ackredit. Empty axes do not run or credit
-    DSSP. Backend parity and vocabulary guards are not independent validation
-    of DSSP accuracy; that scientific-evidence gap remains explicit.
+    DSSP. Independent GROMACS DSSP controls cover complete backbones in
+    1L2Y, 1TCD chain B and 181L chain A. Modified groups and incomplete
+    backbones fall outside that reference set.
 
     See Also
     --------
@@ -182,7 +193,17 @@ def get_secondary_structure(
         else frames
     )
     shape = (len(frames), len(groups))
+    if captures_outputs():
+        record_selection("dssp_axis", structure_indices=frames, group_indices=groups)
     if not all(shape):
+        record_execution(
+            "dssp",
+            status="empty",
+            executed=False,
+            simplified=bool(simplified),
+            n_structures=shape[0],
+            n_groups=shape[1],
+        )
         return np.empty(shape, dtype="U2")
 
     output_bytes = shape[0] * shape[1] * np.dtype("U2").itemsize
@@ -252,4 +273,18 @@ def get_secondary_structure(
         ).execute()
 
     credit_secondary_structure(str(md.__version__), caller, simplified=simplified)
+    if captures_outputs():
+        record_execution(
+            "dssp",
+            status="evaluated",
+            executed=True,
+            engine="MDTraj",
+            engine_version=str(md.__version__),
+            simplified=bool(simplified),
+            execution="chunked" if mode == "force" else "eager",
+            context_atoms=int(n_atoms),
+            n_structures=shape[0],
+            n_groups=shape[1],
+            n_unassigned=sum(int(np.count_nonzero(row == "NA")) for row in output),
+        )
     return output

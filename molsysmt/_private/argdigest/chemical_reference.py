@@ -7,6 +7,7 @@ import numpy as np
 
 from molsysmt._private.smonitor import ArgumentChoiceError, ArgumentError
 
+from .argument.return_recorda import digest_return_recorda
 from .argument.skip_digestion import digest_skip_digestion
 
 DIGEST_OPTIONS = {
@@ -72,4 +73,5 @@ ARGUMENT_DIGESTERS = dict(
     descriptor_program=_descriptor_program,
     max_matches=_max_matches,
     skip_digestion=digest_skip_digestion,
+    return_recorda=digest_return_recorda,
 )

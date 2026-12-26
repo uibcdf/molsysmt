@@ -3,12 +3,23 @@
 from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._recorda import (
+    captures_outputs,
+    record_execution,
+    record_selection,
+    recorded_call,
+)
 
 
 @signal(tags=["api", "physchem", "preparation"])
+@recorded_call("molsysmt.physchem.normalize_aromatic_bond_orders", "physchem")
 @arg_digest()
 def normalize_aromatic_bond_orders(
-    molecular_system, chemical_state="reference", skip_digestion=False
+    molecular_system,
+    chemical_state="reference",
+    skip_digestion=False,
+    *,
+    return_recorda=False,
 ):
     """Normalizing declared aromatic bonds to fractional order 1.5 on a copy.
 
@@ -22,10 +33,12 @@ def normalize_aromatic_bond_orders(
         'structure' is unavailable in this coordinate-independent operation.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    return_recorda : bool, default=False
+        Return the result together with a Recorda operation view.
 
     Returns
     -------
-    dict
+    dict or tuple
         New native molecular_system and detached aromatic_bond_normalization@1
         report. Source bond indices/pairs and original integer/fractional orders
         align with the normalized aromatic bonds. Missing original orders are
@@ -101,8 +114,27 @@ def normalize_aromatic_bond_orders(
         )
     from molsysmt._private.aromatic_bond_normalization import normalize
 
-    return normalize(
+    result = normalize(
         molecular_system,
         chemical_state,
         "molsysmt.physchem.normalize_aromatic_bond_orders",
     )
+    if captures_outputs():
+        report = result["report"]
+        record_selection(
+            "aromatic_axis",
+            changed_bond_indices=report["changed_bond_indices"],
+            unassessed_bond_indices=report["unassessed_bond_indices"],
+        )
+        record_execution(
+            "aromatic_normalization",
+            method=report["method"],
+            status=report["status"],
+            chemical_state_index=report["chemical_state_index"],
+            n_aromatic=len(report["bond_indices"]),
+            n_changed=len(report["changed_bond_indices"]),
+            n_unassessed=len(report["unassessed_bond_indices"]),
+            n_invalidated_analyses=len(report["invalidated_analysis_names"]),
+            fractional_bond_order=1.5,
+        )
+    return result

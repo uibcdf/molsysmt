@@ -1,9 +1,11 @@
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import ArgumentChoiceError, NotImplementedMethodError
-from molsysmt.physchem.groups._lookup import group_table_value
+from molsysmt._recorda import recorded_call
+from molsysmt.physchem.groups._lookup import group_table_value, reference_population
 
 
+@recorded_call("molsysmt.physchem.get_surface_area", "physchem")
 @arg_digest()
 def get_surface_area(
     molecular_system,
@@ -12,6 +14,8 @@ def get_surface_area(
     syntax="MolSysMT",
     definition="collantes",
     skip_digestion=False,
+    *,
+    return_recorda=False,
 ):
     """
     Getting tabulated Collantes isotropic surface-area descriptors.
@@ -32,10 +36,12 @@ def get_surface_area(
         Identifier of the published reference table to query.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    return_recorda : bool, default=False
+        Return the quantity together with a Recorda operation view.
 
     Returns
     -------
-    quantity
+    quantity or tuple
         Collantes ISA values with shape (n_groups,), standardized through
         PyUnitWizard (nm² under the default length policy). The table is
         provisionally interpreted as angstrom² by maintainer decision; original
@@ -101,8 +107,6 @@ def get_surface_area(
     .. versionadded:: 0.8.2
     """
 
-    from molsysmt.basic import get
-
     if element != "group":
         raise ArgumentChoiceError(
             argument="element",
@@ -117,12 +121,14 @@ def get_surface_area(
     else:
         raise NotImplementedMethodError
 
-    group_types = get(
+    group_types = reference_population(
         molecular_system,
-        element="group",
-        selection=selection,
-        syntax=syntax,
-        group_name=True,
+        element,
+        selection,
+        syntax,
+        definition=definition,
+        interpretation="collantes_isa",
+        units=units,
     )
 
     output = []

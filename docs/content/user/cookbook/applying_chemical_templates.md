@@ -81,6 +81,18 @@ Conflicting source charges, different graphs or incomplete reference declaration
 must not be overwritten to make the assessment pass. The default
 `require_same_graph` remains active; graph completion is a separate explicit choice.
 
+For strict correspondence, start with a constructed canonical descriptor.
+On an earlier sparse copy, repeat the assessment and apply the compatible
+template by the verified atom map. This fills missing stereo declarations
+while preserving the pose. If the CCD encodes declared aromatic bonds as
+alternating integer orders, call
+`msm.physchem.normalize_aromatic_bond_orders(molsys, return_recorda=True)`
+on each partner. Unpack the result and Recorda view, inspect the changed
+bond indices and pass the returned `result["molecular_system"]` to
+`msm.chemical_states.get_atom_correspondences`. This copy uses fractional
+order 1.5. The source retains its integer orders. A genuinely unassigned
+potential stereocenter still prevents strict correspondence.
+
 Offline regression controls apply the generic factory to deposited 1HSG/MK1 and
 1STP/BTN, including selected full-system indices, atom reordering, three retained
 structures, non-default units, refusals and H5MSM round trips. The fixtures contain

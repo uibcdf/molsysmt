@@ -268,7 +268,23 @@ def interpret(block, atoms, bonds, program, max_matches, *, table_conflicts=Fals
                 )
             )
     potential = list(Chem.FindPotentialStereo(reference))
-    if any(item.specified != Chem.StereoSpecified.Specified for item in potential):
+    report["n_potential_stereo_sites"] = len(potential)
+    unresolved = sum(
+        site.specified != Chem.StereoSpecified.Specified
+        or not (
+            (
+                site.type == Chem.StereoType.Atom_Tetrahedral
+                and labels[site.centeredOn] is not None
+            )
+            or (
+                site.type == Chem.StereoType.Bond_Double
+                and bond_labels[site.centeredOn][0] is not None
+            )
+        )
+        for site in potential
+    )
+    report["n_unresolved_stereo_sites"] = unresolved
+    if unresolved:
         _issue(report["issues"], "unassigned_descriptor_stereochemistry")
     return dict(
         atoms=dict(

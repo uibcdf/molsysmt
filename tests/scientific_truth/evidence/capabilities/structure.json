@@ -479,15 +479,22 @@
   },
   "molsysmt.structure.get_secondary_structure": {
     "domain": "structure",
-    "status": "gap",
-    "claim": "Secondary-structure assignment for protein groups through the supported backend.",
+    "status": "validated",
+    "claim": "Full DSSP and H/E/C assignments for complete protein backbones in the 38-model 1L2Y ensemble, isolated 1TCD B and 181L A, with projection onto requested groups and structures.",
     "units": [
       "dimensionless"
     ],
     "periodic_behavior": "Nonperiodic fixtures only; no periodic scientific claim.",
     "contract_test_area": "tests/structure/get_secondary_structure",
-    "scientific_evidence": [],
-    "gap": "No governed independent assignment oracle is registered. Existing backend/shape/vocabulary tests do not establish independent DSSP accuracy; obtain a versioned assignment reference or independent implementation with declared conventions."
+    "scientific_evidence": [
+      {
+        "class": "external",
+        "test": "tests/scientific_truth/structure/test_dssp_reference.py::test_gromacs_dssp_assignments",
+        "oracle": "Independent GROMACS DSSP 05a553da8, energy criterion and DSSP hydrogen placement, on three pinned nonperiodic protein inputs. Exact labels after mapping the coil character. Missing backbones and interchain contacts are outside this reference.",
+        "comparison": "exact"
+      }
+    ],
+    "gap": null
   },
   "molsysmt.structure.get_rotation_matrix_from_axis_angle": {
     "domain": "structure",

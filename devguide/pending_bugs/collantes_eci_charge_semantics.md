@@ -194,3 +194,15 @@ would inherit the unit of the inputs, while a score normalized by the
 elementary charge would be dimensionless. The later tables alone leave
 the convention unresolved. [ACS article record](https://doi.org/10.1021/jm00014a022) ·
 [OpenAlex record](https://openalex.org/W1980497258)
+
+## Provenance on 26 December 2026
+
+[Regression cases](../../tests/physchem/test_reference_provenance.py)
+separate the ECI compatibility wrapper, physical pH 7 reference and
+OpenMM base charges in Recorda. The ECI receipt identifies aggregation,
+selection and the disputed names present. The original values and wrapper
+remain unchanged pending primary evidence in [#62](https://git.uibcdf.org/MolI/molsysmt/issues/62).
+A supplied OpenMM system must expose one complete nonbonded force with
+finite base charges on the requested particles. A missing or duplicate
+force cannot establish a neutral total. Mechanical assignments and their
+historical unit audit stay separate from this table.

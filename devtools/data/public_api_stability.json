@@ -164,6 +164,36 @@
         "platform": "CPU"
       }
     },
+    "molsysmt/physchem/get_charge.py:get_charge": {
+      "reason": "MolI/molsysmt#62 allows optional Recorda capture of the charge definition, source units and aggregation while preserving the ordinary result.",
+      "added_keyword_only": {
+        "return_recorda": false
+      }
+    },
+    "molsysmt/physchem/get_surface_area.py:get_surface_area": {
+      "reason": "MolI/molsysmt#61 allows optional Recorda capture of the provisional ISA unit and selected table discrepancies while preserving the ordinary result.",
+      "added_keyword_only": {
+        "return_recorda": false
+      }
+    },
+    "molsysmt/physchem/get_chemical_template.py:get_chemical_template": {
+      "reason": "MolI/molsysmt#777 allows optional Recorda capture of the source hashes and descriptor consensus while preserving the ordinary result.",
+      "added_keyword_only": {
+        "return_recorda": false
+      }
+    },
+    "molsysmt/physchem/normalize_aromatic_bond_orders.py:normalize_aromatic_bond_orders": {
+      "reason": "MolI/molsysmt#777 allows optional Recorda capture of the explicitly normalized bonds and unassessed flags while preserving the ordinary result.",
+      "added_keyword_only": {
+        "return_recorda": false
+      }
+    },
+    "molsysmt/structure/get_secondary_structure.py:get_secondary_structure": {
+      "reason": "MolI/molsysmt#49 allows optional Recorda capture of the execution mode, projected groups and unassigned DSSP count while preserving the ordinary result.",
+      "added_keyword_only": {
+        "return_recorda": false
+      }
+    },
     "molsysmt/form/mdtraj_HDF5TrajectoryFile/to_mdtraj_Trajectory.py:to_mdtraj_Trajectory": {
       "reason": "MolI/molsysmt#29 preserves the default reference topology and checks explicit state requests on the HDF5 reader.",
       "added_keyword_only": {"chemical_state": "reference"}

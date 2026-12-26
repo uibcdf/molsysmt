@@ -1,12 +1,16 @@
 import numpy as np
+from depdigest import dep_digest
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import ArgumentChoiceError, NotImplementedMethodError
-from molsysmt.physchem.groups._lookup import group_table_value
+from molsysmt._recorda import recorded_call
+from molsysmt.physchem.groups._lookup import group_table_value, reference_population
 
 
+@recorded_call("molsysmt.physchem.get_charge", "physchem")
 @arg_digest()
+@dep_digest("openmm", when={"definition": "OpenMM"})
 def get_charge(
     molecular_system,
     element="group",
@@ -16,6 +20,8 @@ def get_charge(
     water_model=None,
     syntax="MolSysMT",
     skip_digestion=False,
+    *,
+    return_recorda=False,
 ):
     """
     Getting reference charge scales or mechanical partial charges.
@@ -53,10 +59,12 @@ def get_charge(
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    return_recorda : bool, default=False
+        Return the quantity together with a Recorda operation view.
 
     Returns
     -------
-    quantity
+    quantity or tuple
         Selected values as a PyUnitWizard quantity, standardized to the active
         policy. Physical_pH7 and OpenMM deliver charge values. For Collantes,
         read the magnitude in elementary charge to recover the historical
@@ -67,6 +75,9 @@ def get_charge(
 
     Raises
     ------
+    StructuralInconsistencyError
+        If the OpenMM model lacks a unique complete NonbondedForce, or a
+        requested particle has a nonfinite base charge.
     NotImplementedMethodError
         If an unsupported ``definition`` is requested.
     ArgumentChoiceError
@@ -94,8 +105,12 @@ def get_charge(
     :ref:`Collantes table assignments <collantes-reference-tables>` for the
     affected values and sources.
 
-    Values are rounded to 4 decimal places for the ``'OpenMM'`` definition
-    to avoid floating-point noise from unit conversions.
+    OpenMM values are base particle charges, before parameter offsets or
+    live context changes. Sums use the original values and results are rounded
+    to four decimal places in elementary charge. A supplied System or
+    Simulation keeps its own parameters. The force field and water model
+    apply when constructing a System. A system total uses the entire source
+    regardless of selection.
 
 
     Examples
@@ -113,8 +128,6 @@ def get_charge(
 
     .. versionadded:: 0.8.2
     """
-
-    from molsysmt.basic import get
 
     if element not in {
         "atom",
@@ -140,17 +153,8 @@ def get_charge(
             caller="molsysmt.physchem.get_charge",
         )
 
-    if definition in ["physical_pH7", "collantes"]:
-        if definition == "physical_pH7":
-            from molsysmt.physchem.groups.charge import physical_pH7 as values
-            from molsysmt.physchem.groups.charge import units
-        elif definition == "collantes":
-            from molsysmt.physchem.groups.charge import collantes as values
-            from molsysmt.physchem.groups.charge import units
-        else:
-            raise NotImplementedMethodError()
-
-        output = []
+    if definition in ("physical_pH7", "collantes"):
+        from molsysmt.physchem.groups.charge import collantes, physical_pH7, units
 
         if element == "atom":
             raise ArgumentChoiceError(
@@ -160,248 +164,120 @@ def get_charge(
                 caller="molsysmt.physchem.get_charge",
                 message='Only elements bigger than, or equal to, groups are allowed when definition is "physical_pH7" or "collantes"',
             )
+        legacy = definition == "collantes"
+        table = collantes if legacy else physical_pH7
+        names = reference_population(
+            molecular_system,
+            element,
+            selection,
+            syntax,
+            definition=definition,
+            interpretation="collantes_eci" if legacy else "reference_charge",
+            units=units,
+        )
 
-        elif element == "group":
-            group_names = get(
-                molecular_system,
-                element=element,
-                selection=selection,
-                group_name=True,
-                syntax=syntax,
-            )
-            for ii in group_names:
-                output.append(
-                    group_table_value(
-                        values,
-                        ii,
-                        table="charge",
-                        caller="molsysmt.physchem.get_charge",
-                    )
+        def scores(groups):
+            return [
+                group_table_value(
+                    table, name, table="charge", caller="molsysmt.physchem.get_charge"
                 )
-            output = puw.quantity(np.array(output), units)
+                for name in groups
+            ]
 
-        elif element in ["component", "molecule", "chain", "entity"]:
-            group_names = get(
-                molecular_system,
-                element=element,
-                selection=selection,
-                group_name=True,
-                syntax=syntax,
-            )
-            for aux in group_names:
-                output.append(
-                    np.sum(
-                        [
-                            group_table_value(
-                                values,
-                                ii,
-                                table="charge",
-                                caller="molsysmt.physchem.get_charge",
-                            )
-                            for ii in aux
-                        ]
-                    )
-                )
-            output = puw.quantity(np.array(output), units)
-
+        if element == "group":
+            values = np.asarray(scores(names))
         elif element == "system":
-            group_names = get(
-                molecular_system,
-                element="group",
-                selection="all",
-                group_names=True,
-                syntax=syntax,
-            )
-            output = puw.quantity(
-                np.sum(
-                    [
-                        group_table_value(
-                            values,
-                            ii,
-                            table="charge",
-                            caller="molsysmt.physchem.get_charge",
-                        )
-                        for ii in group_names
-                    ]
-                ),
-                units,
-            )
-
-    elif definition == "OpenMM":
-        from openmm import NonbondedForce
-
-        from molsysmt.basic import convert, get_form
-
-        form_in = get_form(molecular_system)
-
-        if form_in == "openmm.System":
-            if element == "atom":
-                atom_indices = get(
-                    molecular_system,
-                    element=element,
-                    selection=selection,
-                    atom_index=True,
-                    syntax=syntax,
-                )
-
-                output = []
-
-                for force_index in range(molecular_system.getNumForces()):
-                    force = molecular_system.getForce(force_index)
-                    if isinstance(force, NonbondedForce):
-                        for index in atom_indices:
-                            output.append(
-                                force.getParticleParameters(int(index))[0]._value
-                            )
-
-                output = np.array(output, dtype=float).round(4) * puw.unit("e")
-
-            elif element in ["group", "component", "chain", "molecule", "entity"]:
-                raise ArgumentChoiceError(
-                    argument="element",
-                    value=element,
-                    choices=["atom", "system"],
-                    caller="molsysmt.physchem.get_charge",
-                    message='openmm.System only allows element in ["atom", "system"]',
-                )
-
-            elif element == "system":
-                var_aux = 0.0
-                for force_index in range(molecular_system.getNumForces()):
-                    force = molecular_system.getForce(force_index)
-                    if isinstance(force, NonbondedForce):
-                        for index in range(molecular_system.getNumParticles()):
-                            var_aux += force.getParticleParameters(int(index))[0]._value
-
-                output = np.round(var_aux, 4) * puw.unit("e")
-
-        elif form_in == "openmm.Simulation":
-            if element == "atom":
-                atom_indices = get(
-                    molecular_system,
-                    element=element,
-                    selection=selection,
-                    atom_index=True,
-                    syntax=syntax,
-                )
-
-                output = []
-
-                for force_index in range(molecular_system.system.getNumForces()):
-                    force = molecular_system.system.getForce(force_index)
-                    if isinstance(force, NonbondedForce):
-                        for index in atom_indices:
-                            output.append(
-                                force.getParticleParameters(int(index))[0]._value
-                            )
-
-                output = np.array(output, dtype=float).round(4) * puw.unit("e")
-
-            elif element in ["group", "component", "chain", "molecule", "entity"]:
-                atom_indices = get(
-                    molecular_system,
-                    element=element,
-                    selection=selection,
-                    atom_index=True,
-                    syntax=syntax,
-                )
-
-                output = []
-
-                for force_index in range(molecular_system.system.getNumForces()):
-                    force = molecular_system.system.getForce(force_index)
-                    if isinstance(force, NonbondedForce):
-                        for atom_list in atom_indices:
-                            var_aux = 0.0
-                            for index in atom_list:
-                                var_aux += force.getParticleParameters(int(index))[
-                                    0
-                                ]._value
-                            output.append(var_aux)
-
-                output = np.array(output, dtype=float).round(4) * puw.unit("e")
-
-            elif element == "system":
-                atom_indices = get(
-                    molecular_system,
-                    element="atom",
-                    selection="all",
-                    index=True,
-                    syntax=syntax,
-                )
-
-                var_aux = 0.0
-                for force_index in range(molecular_system.system.getNumForces()):
-                    force = molecular_system.system.getForce(force_index)
-                    if isinstance(force, NonbondedForce):
-                        for index in atom_indices:
-                            var_aux += force.getParticleParameters(int(index))[0]._value
-
-                output = np.round(var_aux, 4) * puw.unit("e")
-
+            values = np.sum(scores(names))
         else:
-            openmm_system = convert(
-                molecular_system, to_form="openmm.System", forcefield=forcefield
-            )
-
-            if element == "atom":
-                atom_indices = get(
-                    molecular_system,
-                    element=element,
-                    selection=selection,
-                    atom_index=True,
-                    syntax=syntax,
-                )
-
-                output = []
-
-                for force_index in range(openmm_system.getNumForces()):
-                    force = openmm_system.getForce(force_index)
-                    if isinstance(force, NonbondedForce):
-                        for index in atom_indices:
-                            output.append(
-                                force.getParticleParameters(int(index))[0]._value
-                            )
-
-                output = np.array(output, dtype=float).round(4) * puw.unit("e")
-
-            elif element in ["group", "component", "chain", "molecule", "entity"]:
-                atom_indices = get(
-                    molecular_system,
-                    element=element,
-                    selection=selection,
-                    atom_index=True,
-                    syntax=syntax,
-                )
-
-                output = []
-
-                for force_index in range(openmm_system.getNumForces()):
-                    force = openmm_system.getForce(force_index)
-                    if isinstance(force, NonbondedForce):
-                        for atom_list in atom_indices:
-                            var_aux = 0.0
-                            for index in atom_list:
-                                var_aux += force.getParticleParameters(int(index))[
-                                    0
-                                ]._value
-                            output.append(var_aux)
-
-                output = np.array(output, dtype=float).round(4) * puw.unit("e")
-
-            elif element == "system":
-                var_aux = 0.0
-                for force_index in range(openmm_system.getNumForces()):
-                    force = openmm_system.getForce(force_index)
-                    if isinstance(force, NonbondedForce):
-                        for index in range(openmm_system.getNumParticles()):
-                            var_aux += force.getParticleParameters(int(index))[0]._value
-
-                output = np.round(var_aux, 4) * puw.unit("e")
-
+            values = np.asarray([np.sum(scores(group_names)) for group_names in names])
+        output = puw.quantity(values, units)
+    elif definition == "OpenMM":
+        output = _openmm_charges(
+            molecular_system, element, selection, syntax, forcefield, water_model
+        )
     else:
-        raise NotImplementedMethodError
+        raise NotImplementedMethodError()
 
-    output = puw.standardize(output)
+    return puw.standardize(output)
 
-    return output
+
+def _openmm_charges(
+    molecular_system, element, selection, syntax, forcefield, water_model
+):
+    import openmm
+
+    from molsysmt._private.partial_charges import openmm_base_charges
+    from molsysmt._recorda import captures_outputs, record_execution, record_selection
+    from molsysmt.basic import convert, get, get_form
+
+    caller = "molsysmt.physchem.get_charge"
+    form = get_form(molecular_system)
+    if form == "openmm.System":
+        if element not in ("atom", "system"):
+            raise ArgumentChoiceError(
+                argument="element",
+                value=element,
+                choices=["atom", "system"],
+                caller=caller,
+                message='openmm.System only allows element in ["atom", "system"]',
+            )
+        system = molecular_system
+    elif form == "openmm.Simulation":
+        system = molecular_system.system
+    else:
+        system = convert(
+            molecular_system,
+            to_form="openmm.System",
+            forcefield=forcefield,
+            water_model=water_model,
+        )
+
+    if element == "system":
+        indices = range(system.getNumParticles())
+        values = np.sum(openmm_base_charges(system, caller=caller))
+    else:
+        projection = (
+            {f"{element}_index": True}
+            if element != "atom" and captures_outputs()
+            else {}
+        )
+        lookup = get(
+            molecular_system,
+            element=element,
+            selection=selection,
+            syntax=syntax,
+            atom_index=True,
+            output_type="dictionary",
+            **projection,
+        )
+        atoms = lookup["atom_index"]
+        if element == "atom":
+            values = openmm_base_charges(system, caller=caller, indices=atoms)
+        else:
+            charges = openmm_base_charges(system, caller=caller)
+            values = np.asarray(
+                [np.sum(charges[np.asarray(row, dtype=int)]) for row in atoms]
+            )
+        if captures_outputs():
+            indices = lookup[f"{element}_index"]
+
+    if captures_outputs():
+        axis = "atom" if element == "system" else element
+        record_selection("property_axis", **{f"{axis}_indices": indices})
+        built = form not in ("openmm.System", "openmm.Simulation")
+        record_execution(
+            "reference_property",
+            definition="OpenMM",
+            element=element,
+            interpretation="openmm_base_particle_charge",
+            unit_status="physical",
+            source_unit="e",
+            source_form=form,
+            openmm_version=str(openmm.__version__),
+            n_particles=system.getNumParticles(),
+            decimal_places=4,
+            aggregation="lookup" if element == "atom" else "sum",
+            forcefield=forcefield if built else None,
+            water_model=water_model if built else None,
+        )
+    return np.round(values, 4) * puw.unit("e")

@@ -501,3 +501,77 @@ def test_optional_attribution_failure_does_not_erase_completed_reference_chemist
     assert result["report"]["attribution"]["items"]
     history = result["template"].chemical_states.get_preparation_history()
     assert history[-1]["report"]["source"] == result["report"]["source"]
+
+
+@pytest.mark.parametrize("policy", ["stored_counts", "explicit_atoms"])
+def test_complete_descriptor_retains_labels_on_every_output_atom(policy):
+    result = _construct(_reference("C[C@@H](F)Cl"), hydrogen_policy=policy)
+    template = result["template"]
+    labels = msm.get(template, element="atom", atom_stereochemistry=True)
+    assert labels[1] in {"R", "S"}
+    assert labels.count("unspecified") == len(labels) - 1
+    descriptor = result["report"]["descriptor"]
+    assert descriptor["n_unresolved_stereo_sites"] == 0
+    assert descriptor["n_unspecified_output_atoms"] == len(labels) - 1
+    assert descriptor["n_potential_stereo_sites"] == 1
+    correspondence = msm.chemical_states.get_atom_correspondences(
+        template, max_matches=256
+    )
+    assert correspondence["search_complete"]
+    identity = np.stack([np.arange(len(labels))] * 2, axis=-1)
+    assert any(
+        np.array_equal(pairs, identity)
+        for pairs in correspondence["atom_correspondences"]
+    )
+
+
+@pytest.mark.parametrize("smiles", ["FC(Cl)(Br)I", "FC=CF"])
+def test_incomplete_assignment_cannot_certify_a_graph_correspondence(smiles):
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+
+    result = _construct(_reference(smiles))
+    descriptor = result["report"]["descriptor"]
+    assert result["report"]["status"] == "unassessed"
+    assert descriptor["n_unresolved_stereo_sites"] == 1
+    assert "n_unspecified_output_atoms" not in descriptor
+    with pytest.raises(StructuralInconsistencyError, match="stereochemistry"):
+        msm.chemical_states.get_atom_correspondences(result["template"])
+
+
+def test_strict_aromatic_correspondence_uses_a_declared_copy_and_bounded_receipts(
+    tmp_path, monkeypatch
+):
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    block = _reference("c1ccccc1[C@H](F)Cl")
+    result, view = _construct(block, return_recorda=True)
+    source = result["template"]
+    before = source.chemical_states.get_bonds().copy()
+    params = recorda.inspect_operation(view.journal_path, view.operation_id).operations[
+        0
+    ]["outputs"]["chemical_template"]
+    assert params["resource_sha256"] == result["report"]["source"]["resource_sha256"]
+    assert params["n_potential_stereo_sites"] == 1
+    assert params["n_unspecified_output_atoms"] == 8
+    assert "c1ccccc1" not in Path(view.journal_path).read_text()
+    with pytest.raises(StructuralInconsistencyError, match="orders or aromaticity"):
+        msm.chemical_states.get_atom_correspondences(source)
+    normalized, view = msm.physchem.normalize_aromatic_bond_orders(
+        source, return_recorda=True
+    )
+    out = recorda.inspect_operation(view.journal_path, view.operation_id).operations[0][
+        "outputs"
+    ]
+    assert out["aromatic_normalization"]["n_changed"] == 6
+    assert (
+        out["aromatic_axis"]["changed_bond_indices"]
+        == normalized["report"]["changed_bond_indices"].tolist()
+    )
+    checked = msm.chemical_states.get_atom_correspondences(
+        normalized["molecular_system"], max_matches=256
+    )
+    assert checked["search_complete"]
+    assert checked["atom_correspondences"].shape == (2, 9, 2)
+    assert source.chemical_states.get_bonds().equals(before)

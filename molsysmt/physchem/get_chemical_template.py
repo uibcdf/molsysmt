@@ -5,9 +5,11 @@ from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.argdigest.chemical_reference import DIGEST_OPTIONS
+from molsysmt._recorda import captures_outputs, record_execution, recorded_call
 
 
 @signal(tags=["api", "physchem", "preparation"])
+@recorded_call("molsysmt.physchem.get_chemical_template", "physchem")
 @arg_digest(**DIGEST_OPTIONS)
 @dep_digest("rdkit", when={"method": "ccd_canonical_descriptor"})
 def get_chemical_template(
@@ -18,6 +20,8 @@ def get_chemical_template(
     descriptor_program="CACTVS",
     max_matches=4096,
     skip_digestion=False,
+    *,
+    return_recorda=False,
 ):
     """Constructing a coordinate-free chemical template from one CCD reference.
 
@@ -48,10 +52,13 @@ def get_chemical_template(
         bound raises rather than certifying a truncated assignment consensus.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion and validation.
+    return_recorda : bool, default=False
+        Return the result together with a Recorda operation view of the source
+        digests, interpretation policy and outcome.
 
     Returns
     -------
-    dict
+    dict or tuple
         Coordinate-free native MolSys under template, independent JSON-compatible
         template_provenance and a molsysmt.chemical_reference_template@1 report.
         It retains source bytes/digests, original atom/bond names and row axes,
@@ -88,9 +95,11 @@ def get_chemical_template(
 
     Canonical interpretation explicitly chooses the named descriptor over CCD
     stereo flags and retains disagreements. Symmetric graph mappings must agree
-    on transferred assignments. Unknown stereogenic configurations stay unknown;
-    no blanket achirality, neutral charge or radical count is fabricated.
-    An unassessed result remains useful evidence, not a complete-state certificate.
+    on transferred assignments. After successful canonical assessment, atoms
+    without a CIP label carry the explicit value ``unspecified``. This records
+    the descriptor's assignment without claiming achirality. Missing or
+    unresolved potential configurations remain unassessed. Strict graph
+    correspondence independently verifies the complete chemical context.
 
     Local catalogue scanning retains selected component bytes; the full resource
     hash and selected definition hash describe different byte universes. Input
@@ -138,6 +147,37 @@ def get_chemical_template(
     """
     from molsysmt._private.chemical_reference_template import construct
 
-    return construct(
+    result = construct(
         component_id, source, method, hydrogen_policy, descriptor_program, max_matches
     )
+    if captures_outputs():
+        report = result["report"]
+        reference = report["source"]
+        descriptor = report["descriptor"] or {}
+        record_execution(
+            "chemical_template",
+            status=report["status"],
+            method=method,
+            component_id=reference["component_id"],
+            resource_sha256=reference["resource_sha256"],
+            definition_sha256=reference["definition_sha256"],
+            version=reference["version"],
+            n_atoms=report["n_atoms"],
+            n_source_atoms=report["n_source_atoms"],
+            hydrogen_policy=hydrogen_policy,
+            descriptor_program=descriptor.get("program"),
+            software=report["software"],
+            reasons=sorted({issue["reason"] for issue in report["issues"]}),
+            n_stereo_disagreements=len(descriptor.get("stereo_disagreements", [])),
+            **{
+                key: descriptor.get(key)
+                for key in (
+                    "assignment_consensus_complete",
+                    "n_compatible_matches",
+                    "n_potential_stereo_sites",
+                    "n_unresolved_stereo_sites",
+                    "n_unspecified_output_atoms",
+                )
+            },
+        )
+    return result

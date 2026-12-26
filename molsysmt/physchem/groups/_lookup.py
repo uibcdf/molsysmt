@@ -70,3 +70,44 @@ def group_table_value(
         raise UnknownGroupInTableError(
             group_name=group_name, table=table, caller=caller
         ) from None
+
+
+def reference_population(
+    molecular_system, element, selection, syntax, *, definition, interpretation, units
+):
+    """Resolve the population once for reference tables and optional Recorda evidence."""
+    from molsysmt._recorda import captures_outputs, record_execution, record_selection
+    from molsysmt.basic import get
+
+    axis = "group" if element == "system" else element
+    selection = "all" if element == "system" else selection
+    options = dict(element=axis, selection=selection, syntax=syntax, group_name=True)
+    if not captures_outputs():
+        return get(molecular_system, **options)
+
+    key = f"{axis}_index"
+    result = get(molecular_system, **options, **{key: True}, output_type="dictionary")
+    names = result["group_name"]
+    record_selection("property_axis", **{f"{axis}_indices": result[key]})
+    facts = dict(
+        definition=definition,
+        element=element,
+        interpretation=interpretation,
+        aggregation="lookup" if element == "group" else "sum",
+        source_unit=units,
+        unit_status="physical",
+    )
+    if definition == "collantes":
+        # Report known discrepancies separately from the unresolved primary source.
+        species = names if axis == "group" else (name for row in names for name in row)
+        present = {str(name).upper() for name in species}
+        eci = interpretation == "collantes_eci"
+        disputed = {"ASN", "GLN", "LEU" if eci else "GLY"}
+        facts.update(
+            unit_status="compatibility_wrapper" if eci else "provisional",
+            source_review="pending_primary_table",
+            source_doi="10.1021/jm00014a022",
+            disputed_group_names=sorted(disputed & present),
+        )
+    record_execution("reference_property", **facts)
+    return names

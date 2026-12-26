@@ -332,8 +332,6 @@ def construct(
     )
     if interpreted is not None:
         columns.update(interpreted["atoms"])
-    for field, values in columns.items():
-        state.set_atom_attribute(field, [values[i] for i in retained])
     rows, source_bonds = [], {}
     for index, bond in enumerate(bonds):
         first, second = (int(old_to_new[i]) for i in bond["pair"])
@@ -369,6 +367,18 @@ def construct(
                     )
         rows.append(row)
         source_bonds[(first, second)] = index
+    # An assessed descriptor can declare the absence of an atom CIP label.
+    # A missing table field or an inconclusive search cannot supply that evidence.
+    if interpreted is not None and not issues:
+        labels = columns["stereochemistry"]
+        columns["stereochemistry"] = [
+            "unspecified" if label is None else label for label in labels
+        ]
+        descriptor_report["n_unspecified_output_atoms"] = sum(
+            labels[i] is None for i in retained
+        )
+    for field, values in columns.items():
+        state.set_atom_attribute(field, [values[i] for i in retained])
     table = (
         pd.DataFrame(rows)
         if rows

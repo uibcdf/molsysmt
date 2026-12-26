@@ -190,9 +190,41 @@ def _gasteiger(view):
 
 
 @dep_digest("openmm")
+def openmm_base_charges(system, *, caller, indices=None):
+    """Read exactly one base charge per requested particle, in elementary charge."""
+    from openmm import NonbondedForce, unit
+
+    forces = [
+        force for force in system.getForces() if isinstance(force, NonbondedForce)
+    ]
+    count = system.getNumParticles()
+    if len(forces) != 1 or forces[0].getNumParticles() != count:
+        raise StructuralInconsistencyError(
+            reason="Charge lookup requires one NonbondedForce with one entry per particle.",
+            caller=caller,
+        )
+    force = forces[0]
+    axis = range(count) if indices is None else indices
+    values = np.fromiter(
+        (
+            force.getParticleParameters(int(i))[0].value_in_unit(unit.elementary_charge)
+            for i in axis
+        ),
+        dtype=float,
+        count=len(axis),
+    )
+    if not np.all(np.isfinite(values)):
+        raise StructuralInconsistencyError(
+            reason="NonbondedForce contains a nonfinite base charge on the requested axis.",
+            caller=caller,
+        )
+    return values
+
+
+@dep_digest("openmm")
 def _forcefield(view, forcefield, water_model):
     import openmm
-    from openmm import app, unit
+    from openmm import app
 
     from molsysmt.basic import convert
     from molsysmt.molecular_mechanics import get_engine_forcefield
@@ -214,28 +246,13 @@ def _forcefield(view, forcefield, water_model):
             topology, nonbondedMethod=app.NoCutoff, constraints=None
         )
         n_atoms = view.get_n_atoms()
-        forces = [
-            force
-            for force in system.getForces()
-            if isinstance(force, openmm.NonbondedForce)
-        ]
-        if (
-            system.getNumParticles() != n_atoms
-            or len(forces) != 1
-            or any(system.isVirtualSite(i) for i in range(n_atoms))
+        if system.getNumParticles() != n_atoms or any(
+            system.isVirtualSite(i) for i in range(n_atoms)
         ):
             _fail(
-                "Force-field charges require exactly the source particles and one NonbondedForce; extra particles or virtual sites are unsupported."
+                "Force-field charges require exactly the source particles. Extra particles or virtual sites are unsupported."
             )
-        values = np.asarray(
-            [
-                forces[0]
-                .getParticleParameters(i)[0]
-                .value_in_unit(unit.elementary_charge)
-                for i in range(n_atoms)
-            ],
-            dtype=float,
-        )
+        values = openmm_base_charges(system, caller=_CALLER)
     except StructuralInconsistencyError:
         raise
     except Exception as error:

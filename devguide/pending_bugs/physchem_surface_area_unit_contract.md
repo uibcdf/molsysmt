@@ -280,3 +280,11 @@ label on the historical table scale. The supplement supplies no explicit
 ISA unit or normalization in the column heading. Keep the provisional
 convention and the table under primary-reference review. [Supplementary Table S1](https://nopr.niscpr.res.in/handle/123456789/29459) ·
 [Comparison receipt](../../devtools/data/collantes_secondary_table_62_20261222.json)
+
+## Provenance on 26 December 2026
+
+The [Recorda checks](../../tests/physchem/test_reference_provenance.py)
+reopen the selected group indices, provisional source unit and names
+affected by the comparison of published ISA tables. This preserves the
+adopted Å² convention and returned unit policy. The primary-source
+question in [#61](https://git.uibcdf.org/MolI/molsysmt/issues/61) remains.

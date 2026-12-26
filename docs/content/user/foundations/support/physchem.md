@@ -64,6 +64,13 @@ specified syntax; MDTraj syntax requires that optional provider. Unknown
 non-placeholder group names retain explicit table errors. These queries do not
 assign ChemicalStates or certify molecular preparation.
 
+For `get_charge` and `get_surface_area`, `return_recorda=True` returns the
+quantity and an operation view. Check `reference_property` for the selected
+definition, unit convention and aggregation. The OpenMM definition reads
+base particle charges from a single complete nonbonded force. A system total
+uses every particle. The Collantes lookups identify selected group names
+whose published values disagree.
+
 
 Properties defining residue-level hydrophobicity, polarity, and structural classification:
 
@@ -85,7 +92,7 @@ Observables describing spatial extent, solvent exposure, and molecular volume:
 | Attribute / Property | Target Scope | Description | Canonical Unit |
 | :--- | :--- | :--- | :--- |
 | **`sasa`** | Supported geometric population | Coordinate-based solvent-accessible surface area. | `nanometer ** 2` (`nm²`) |
-| **`surface_area`** | Group | Tabulated Collantes ISA with a provisional Å² convention; original-paper review remains open in #473. | standardized area (nm² by default) |
+| **`surface_area`** | Group | Tabulated Collantes ISA with a provisional Å² convention under [review #61](https://git.uibcdf.org/MolI/molsysmt/issues/61). | standardized area (nm² by default) |
 | **`volume`** | Group / System | Molecular or atomic volume via Voronoi tessellation or solvent envelope. | `nanometer ** 3` (`nm³`) |
 | **`area_buried`** | Group | Tabulated Rose reference buried-area descriptor, independent of coordinates. | raw reference array in `angstrom ** 2` (`Å²`) |
 | **`buried_fraction`** | Group | Tabulated Janin reference buried-fraction descriptor, independent of coordinates. | dimensionless |

@@ -210,3 +210,53 @@ def test_optional_attribution_absence_preserves_labels(source, monkeypatch):
     np.testing.assert_array_equal(
         msm.structure.get_secondary_structure(source), expected
     )
+
+
+@pytest.mark.parametrize(
+    "mode,selection", [("force", [3, 1, 3]), ("off", [3, 1, 3]), ("auto", [])]
+)
+def test_recorda_distinguishes_assignment_context_projection_and_empty_axes(
+    source, mode, selection, monkeypatch, tmp_path
+):
+    recorda = pytest.importorskip("recorda")
+    md = pytest.importorskip("mdtraj")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    result, view = msm.structure.get_secondary_structure(
+        source,
+        structure_indices=[2, 0],
+        selection=selection,
+        heavy_mode=mode,
+        simplified=False,
+        return_recorda=True,
+    )
+    journal = recorda.inspect_operation(view.journal_path, view.operation_id)
+    out = journal.operations[0]["outputs"]
+    assert out["dssp_axis"] == {"structure_indices": [2, 0], "group_indices": selection}
+    info = out["dssp"]
+    assert result.shape == (2, len(selection))
+    assert info["simplified"] is False
+    if not selection:
+        assert info["status"] == "empty" and not info["executed"]
+        assert "engine_version" not in info
+        return
+    assert info["engine"] == "MDTraj"
+    assert info["engine_version"] == str(md.__version__)
+    assert info["context_atoms"] == msm.get(source, n_atoms=True)
+    assert info["execution"] == ("chunked" if mode == "force" else "eager")
+    assert info["n_unassigned"] == int(np.count_nonzero(result == "NA"))
+
+
+@pytest.mark.parametrize("simplified", [True, False])
+def test_nonprotein_is_unassigned_while_the_terminal_protein_group_has_a_loop_code(
+    simplified,
+):
+    pytest.importorskip("mdtraj")
+    molsys = msm.convert(msm.systems["TcTIM"]["1tcd.h5msm"], structure_indices=[0])
+    last = msm.get(molsys, n_groups=True) - 1
+    assert msm.get(molsys, element="group", selection=[last], group_type=True) == [
+        "water"
+    ]
+    labels = msm.structure.get_secondary_structure(
+        molsys, selection=[last, 0, last], simplified=simplified
+    )
+    np.testing.assert_array_equal(labels, [["NA", "C" if simplified else " ", "NA"]])
