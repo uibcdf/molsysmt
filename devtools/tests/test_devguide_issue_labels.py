@@ -149,6 +149,8 @@ def test_sync_leaves_closed_issues_alone(devguide_issue, monkeypatch, capsys):
     )
 
     class FakeReport:
+        is_forgejo = False
+
         def __init__(self, number):
             self.issue_number = number
             self.relative = f"report-{number}.md"
@@ -166,3 +168,42 @@ def test_sync_leaves_closed_issues_alone(devguide_issue, monkeypatch, capsys):
     checked = {report.issue_number for report in seen}
     assert 1 not in checked, "the closed issue was still checked for drift"
     assert 2 in checked, "the open issue must still be checked"
+
+
+def test_github_sync_never_updates_a_forgejo_report_with_the_same_number(
+    devguide_issue, monkeypatch, capsys
+):
+    from types import SimpleNamespace
+
+    report = devguide_issue.Report(
+        path=Path("local.md"),
+        queue="pending_bugs",
+        front_matter={"issue": "MolI/molsysmt#777"},
+    )
+    monkeypatch.setattr(devguide_issue, "load_all", lambda **kw: ([report], []))
+    monkeypatch.setattr(
+        devguide_issue, "_remote_state", lambda: {777: {"state": "OPEN", "labels": []}}
+    )
+    monkeypatch.setattr(
+        devguide_issue,
+        "_drift",
+        lambda *args: pytest.fail("queried the unrelated GitHub issue"),
+    )
+    monkeypatch.setattr(
+        devguide_issue, "_gh", lambda *args: pytest.fail("unexpected GitHub operation")
+    )
+    assert devguide_issue.command_sync(SimpleNamespace(check=False)) == 0
+    assert "MolI/molsysmt#777" in capsys.readouterr().out
+
+
+def test_github_close_refuses_an_internal_report(devguide_issue, monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(devguide_issue, "DEVGUIDE_ROOT", tmp_path)
+    monkeypatch.setattr(
+        devguide_issue, "_gh", lambda *args: pytest.fail("unexpected GitHub operation")
+    )
+    doc = tmp_path / "bug.md"
+    doc.write_text("---\nissue: MolI/molsysmt#777\nstatus: resolved\n---\n")
+    with pytest.raises(SystemExit, match="Use Forgejo"):
+        devguide_issue.command_close(SimpleNamespace(document=doc))

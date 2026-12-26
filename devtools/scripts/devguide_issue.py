@@ -250,6 +250,9 @@ def command_sync(arguments: argparse.Namespace) -> int:
         number = report.issue_number
         if number is None:
             continue
+        if report.is_forgejo:
+            print(f"{report.issue} belongs to Forgejo and is outside GitHub sync.")
+            continue
         issue = remote.get(number)
 
         # A closed issue is history. Its report is archived, nobody will revisit either,
@@ -306,7 +309,7 @@ def command_sync(arguments: argparse.Namespace) -> int:
         print(
             f"\n{drifted} entr(ies) drifted."
             if drifted
-            else "\nBoard agrees with the queues."
+            else "\nGitHub board agrees with the GitHub entries in the queues."
         )
         return 1 if (drifted or errors or unknown_labels) else 0
 
@@ -325,6 +328,11 @@ def command_close(arguments: argparse.Namespace) -> int:
         raise SystemExit(f"{arguments.document} has no front matter")
 
     report = Report(path=document, queue=queue, front_matter=parse_front_matter(block))
+
+    if report.is_forgejo:
+        raise SystemExit(
+            f"Use Forgejo to close {report.issue}. This command targets GitHub."
+        )
 
     problems = validate(report)
     if problems:

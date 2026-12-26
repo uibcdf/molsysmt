@@ -39,12 +39,16 @@ document, or split into two themes. Both movements are reported on the issue.
 
 ## Identity
 
-The issue number is the stable identity of a theme. Filenames are local names and may
-change; issue numbers may not.
+The tracker, repository and issue number identify a theme. Filenames can change.
+Follow the [board mapping](ISSUE_TRACKING.md) for internal Forgejo work.
+Keep existing GitHub references intact. The index links `MolI/` owners to
+Forgejo. The GitHub synchronization and closure commands cannot act on those
+entries. Review their state directly in Forgejo.
 
 Consequences:
 
-- Cross-repository references use `uibcdf/<repo>#<number>`, never a path into another
+- Cross-repository references use `MolI/<repo>#<number>` on Forgejo and
+  `uibcdf/<repo>#<number>` on GitHub. Avoid a path into another
   repository's `devguide/`. A path breaks silently when the other side renames or, as in
   repositories that delete rather than archive, removes the file. An issue number does
   not break; it closes.

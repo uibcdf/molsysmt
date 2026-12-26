@@ -58,6 +58,7 @@ HEADINGS = {
 }
 
 ISSUE_URL = "https://github.com/{owner_and_repository}/issues/{number}"
+FORGEJO_ISSUE_URL = "https://git.uibcdf.org/{owner_and_repository}/issues/{number}"
 
 
 def _issue_link(report: Report) -> str:
@@ -66,7 +67,8 @@ def _issue_link(report: Report) -> str:
     if number is None:
         return "`no issue`"
     owner_and_repository = reference.rsplit("#", maxsplit=1)[0]
-    url = ISSUE_URL.format(owner_and_repository=owner_and_repository, number=number)
+    template = FORGEJO_ISSUE_URL if report.is_forgejo else ISSUE_URL
+    url = template.format(owner_and_repository=owner_and_repository, number=number)
     return f"[#{number}]({url})"
 
 

@@ -157,6 +157,11 @@ class Report:
         return str(self.get("issue", ""))
 
     @property
+    def is_forgejo(self) -> bool:
+        """Keep the internal MolI board separate from historical GitHub numbers."""
+        return self.issue.casefold().startswith("moli/")
+
+    @property
     def issue_number(self) -> int | None:
         reference = self.issue
         if not ISSUE_REFERENCE.match(reference):

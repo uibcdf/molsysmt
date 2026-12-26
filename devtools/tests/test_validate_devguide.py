@@ -313,6 +313,18 @@ def test_a_blocked_entry_shows_what_blocks_it():
     assert "Blocked by uibcdf/smonitor#4." in body
 
 
+def test_same_number_on_distinct_boards_keeps_its_owner():
+    body = devguide_index.render(
+        [
+            _report(name="first.md", issue="MolI/molsysmt#137"),
+            _report(name="second.md"),
+        ],
+        archived=False,
+    )
+    assert "https://git.uibcdf.org/MolI/molsysmt/issues/137" in body
+    assert "https://github.com/uibcdf/molsysmt/issues/137" in body
+
+
 def test_entries_are_ordered_worst_first_not_alphabetically():
     body = devguide_index.render(
         [
