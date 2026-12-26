@@ -2,6 +2,66 @@
 
 ## Resume from here
 
+### Engineering corrections on 26 December 2026
+
+The [audit below](#engineering-audit-on-26-december-2026) supplied the
+reproducers for [these corrections](https://git.uibcdf.org/MolI/molsysmt/commit/95e83a3a98ce3a858d89de9eba68b28bde08aaed).
+Keep the editorial walkthrough and the final MolSysViewer agreement
+[under #49](https://git.uibcdf.org/MolI/molsysmt/issues/49) paused until
+the maintainer resumes them. The last Forgejo inventory before the push
+had 100 open issues, including the new #777, and one open PR, #765.
+The [earlier dispositions](#forgejo-decisions-still-open) still apply.
+
+**Verification.** The [shared receipt](shared_development_data.md#available-inputs)
+`qualification/stabilization-29-49-20261226-95e83a3a9`
+has manifest SHA-256
+`241880fae8b7b53678208ac0bd0171d6fd2a85ff3b96a28629266f619cd6e75d`.
+Across development batches on Linux and Python 3.14.10, 3,421 repository
+cases and 183 additional probes passed after deduplication by JUnit class
+and case name. Four cases required PyTraj and one required an environment
+without RDKit. On the clean code revision, 140 selected cases passed with
+zero skips, both signature checks passed against 0.25.0 and the starting
+commit `a78fefbfb`, and all 15 fast gates passed. The editable distribution
+metadata names `39b27d1fe`. The receipt records the loaded source and Rust
+extension. The complete suite, scientific execution certificate and
+installed pair qualification remain due on the eventual candidates.
+
+**Conversions and readers.** The [#29 replay](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#corrections-and-independent-replay-on-26-december-2026)
+repaired seven directions and removed two unsupported GROMACS exports
+from a bare MDTraj topology. Tests check their rejection before writing.
+All 153 remaining probes delivered the requested output without a retry.
+For native PDB imports, set bond inference explicitly when comparing
+path and text. All 24 structure-axis checks passed. XTC positions are
+independent of stored step IDs. Each mixed YAML query now decodes once.
+The [187L comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#structural-top-feasibility-on-187l)
+identified incorrect labels and different bond inventories under
+unparameterized TOP import. Keep parameter failures explicit. Compare
+direct and native fidelity before consolidating adapters. The execution
+plan leaves 203 of 598 directions outside the automated smoke profile.
+Exhaustive preflight covers 44 of 467 direct Tier 1 directions.
+
+**Scientific scope.** The [independent DSSP reference](../tests/scientific_truth/structure/dssp/README.md)
+agrees on 1,171 group assignments across 1L2Y, 1TCD B and 181L A.
+It covers complete backbones in the recorded projections. The
+[matrix](scientific_evidence_matrix.md) has 48 validated and eight
+partial declarations across its overlapping scopes. Recorda now records
+the charge source, selected scope and provisional table conventions.
+Missing or ambiguous OpenMM charge data fail explicitly. Replaying the
+six [181L archive controls](https://git.uibcdf.org/MolI/molsysmt/issues/764)
+reproduced all fields except the source revision, including four
+Recorda reopenings. Other historical sources need independent review.
+Keep the legacy tables unchanged while the primary evidence for
+[ISA](pending_bugs/physchem_surface_area_unit_contract.md) and
+[ECI](pending_bugs/collantes_eci_charge_semantics.md) remains unresolved.
+
+**Next decisions.** Confirm the [L7C correction for #777](pending_bugs/ccd_descriptor_stereo_correspondence.md)
+with BindingMT. The assessed template, mapped ligand and H5MSM readback
+each admitted only the identity after explicit aromatic normalization.
+Review [angular execution #74](pending_proposals/chunked_triplet_and_quartet_angular_analysis.md#interruption-and-trusted-calls-on-26-december-2026)
+and [OpenFF geometry #80](pending_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md#acceptance-review-on-26-december-2026)
+for closure within their tested scopes. Preserve the broader qualification
+work separately.
+
 ### Engineering audit on 26 December 2026
 
 **Recommendation for discussion.** Resolve the reproducible conversion
