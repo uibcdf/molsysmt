@@ -1,12 +1,48 @@
+import ast
+
+import pytest
+
 from devtools.scripts.validate_public_api_stability import (
     compare_signatures,
+    extract_function_signatures,
+    is_waiver_matched,
 )
+
+
+@pytest.mark.parametrize(
+    "parameters, accepted",
+    [
+        ("item, skip=False, *, indices='all'", True),
+        ("item, skip=False, *, indices", False),
+        ("item, skip=False, *, indices=None", False),
+        ("item, skip=False, *, indices='all', extra=False", False),
+        ("item, skip=False, indices='all'", False),
+        ("item, skip=True, *, indices='all'", False),
+        ("skip=False, *, indices='all'", False),
+        (None, False),
+    ],
+)
+def test_review_only_accepts_the_named_keyword_addition(parameters, accepted):
+    def signature(args):
+        tree = ast.parse(f"def convert({args}): pass")
+        return extract_function_signatures(tree)["convert"]
+
+    review = {
+        "reason": "Check the requested rows.",
+        "added_keyword_only": {"indices": "all"},
+    }
+    matched, _ = is_waiver_matched(
+        "adapter.py",
+        "convert",
+        {"adapter.py:convert": review},
+        old_sig=signature("item, skip=False"),
+        new_sig=signature(parameters) if parameters is not None else None,
+    )
+    assert matched is accepted
 
 
 def test_failure_count_excludes_information_about_waived_changes(monkeypatch, capsys):
     import sys
-
-    import pytest
 
     from devtools.scripts import validate_public_api_stability as guard
 

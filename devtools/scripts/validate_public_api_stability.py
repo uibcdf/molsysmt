@@ -217,7 +217,7 @@ def compare_signatures(old_sig: dict, new_sig: dict, func_name: str) -> list[str
     return violations
 
 
-def load_signature_waivers(repo_root: Path) -> dict[str, str]:
+def load_signature_waivers(repo_root: Path) -> dict[str, str | dict]:
     """Load declared intentional signature change waivers from public_api_stability.json."""
     json_path = repo_root / "devtools" / "data" / "public_api_stability.json"
     if json_path.exists():
@@ -231,17 +231,41 @@ def load_signature_waivers(repo_root: Path) -> dict[str, str]:
 
 
 def is_waiver_matched(
-    rel_path: str, func_name: str, waivers: dict[str, str]
+    rel_path: str, func_name: str, waivers: dict[str, str | dict], *, old_sig, new_sig
 ) -> tuple[bool, str]:
-    """Check if a file/function change has an explicit registered waiver."""
+    """Match an exact keyword extension or a historical text waiver."""
     candidates = [
         f"{rel_path}:{func_name}",
         rel_path,
         func_name,
     ]
-    for c in candidates:
-        if c in waivers:
-            return True, waivers[c]
+    for key in candidates:
+        entry = waivers.get(key)
+        if isinstance(entry, str) and entry.strip():
+            return True, entry
+        if isinstance(entry, dict):
+            defaults = entry.get("added_keyword_only")
+            reason = entry.get("reason")
+            if (
+                key != candidates[0]
+                or new_sig is None
+                or not isinstance(reason, str)
+                or not reason.strip()
+                or not isinstance(defaults, dict)
+                or not defaults
+                or defaults.keys() & (old_sig["pos_args"] + old_sig["kwonly_args"])
+            ):
+                return False, ""
+            expected = {
+                **old_sig,
+                "lineno": new_sig["lineno"],
+                "kwonly_args": [*old_sig["kwonly_args"], *defaults],
+                "kwonly_defaults": {
+                    **old_sig["kwonly_defaults"],
+                    **{name: repr(value) for name, value in defaults.items()},
+                },
+            }
+            return (True, reason) if expected == new_sig else (False, "")
     return False, ""
 
 
@@ -286,7 +310,13 @@ def validate_api_stability(
         new_sigs = extract_function_signatures(new_tree)
 
         for func_name, old_sig in old_sigs.items():
-            waived, reason = is_waiver_matched(rel_path, func_name, waivers)
+            waived, reason = is_waiver_matched(
+                rel_path,
+                func_name,
+                waivers,
+                old_sig=old_sig,
+                new_sig=new_sigs.get(func_name),
+            )
 
             if func_name not in new_sigs:
                 if waived:
