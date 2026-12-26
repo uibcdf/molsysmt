@@ -4,6 +4,7 @@ import types
 import numpy as np
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.variables import is_all
 
 from ._delegated_getter import make_delegated_getter
 
@@ -37,27 +38,27 @@ def get_n_atoms_from_system(item, skip_digestion=False):
 @arg_digest(form=form)
 def get_n_structures_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting n structures from system in form molsysmt.MolSysBuilder.
-
+    Counting the selected structures of a molecular system builder.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+    item : molsysmt.MolSysBuilder
+        Builder supplying the structure axis.
+    structure_indices : int, list, tuple, numpy.ndarray or None, default='all'
+        Zero-based rows to include in order. None suppresses the query.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int or None
+        Number of selected rows including repetitions, or None if suppressed.
 
     .. versionadded:: 1.0.0
     """
-    if structure_indices == "all":
+    if structure_indices is None:
+        return None
+    if is_all(structure_indices):
         return item.n_structures
     return len(structure_indices)
 
@@ -65,31 +66,31 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
 @arg_digest(form=form)
 def get_structure_id_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting structure id from system in form molsysmt.MolSysBuilder.
-
+    Getting the structure labels from the builder in selection order.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+    item : molsysmt.MolSysBuilder
+        Builder supplying the structure axis.
+    structure_indices : int, list, tuple, numpy.ndarray or None, default='all'
+        Zero-based rows to include in order. None suppresses the query.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list or None
+        Selected labels, an empty list if unavailable, or None if suppressed.
 
     .. versionadded:: 1.0.0
     """
     values = item.structures.structure_id
+    if structure_indices is None:
+        return None
     if values is None:
         return []
     values = np.asarray(values)
-    if structure_indices == "all":
+    if is_all(structure_indices):
         return values.tolist()
     return values[structure_indices].tolist()
 
@@ -97,30 +98,28 @@ def get_structure_id_from_system(item, structure_indices="all", skip_digestion=F
 @arg_digest(form=form)
 def get_time_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting time from system in form molsysmt.MolSysBuilder.
-
+    Getting the times of the selected structures in the builder.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+    item : molsysmt.MolSysBuilder
+        Builder supplying the structure axis.
+    structure_indices : int, list, tuple, numpy.ndarray or None, default='all'
+        Zero-based rows to include in order. None suppresses the query.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    quantity or None
+        Times in picoseconds in selection order, or None if unavailable.
 
     .. versionadded:: 1.0.0
     """
     values = item.structures.time
-    if values is None:
+    if values is None or structure_indices is None:
         return None
-    if structure_indices == "all":
+    if is_all(structure_indices):
         return values
     return values[structure_indices]
 
@@ -128,30 +127,28 @@ def get_time_from_system(item, structure_indices="all", skip_digestion=False):
 @arg_digest(form=form)
 def get_box_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting box from system in form molsysmt.MolSysBuilder.
-
+    Getting the periodic boxes of the selected structures in the builder.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+    item : molsysmt.MolSysBuilder
+        Builder supplying the structure axis.
+    structure_indices : int, list, tuple, numpy.ndarray or None, default='all'
+        Zero-based rows to include in order. None suppresses the query.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    quantity or None
+        Box matrices in nanometers in selection order, or None if unavailable.
 
     .. versionadded:: 1.0.0
     """
     values = item.structures.box
-    if values is None:
+    if values is None or structure_indices is None:
         return None
-    if structure_indices == "all":
+    if is_all(structure_indices):
         return values
     return values[structure_indices]
 
@@ -159,30 +156,29 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
 @arg_digest(form=form)
 def get_coordinates_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting coordinates from system in form molsysmt.MolSysBuilder.
-
+    Getting the coordinates of the selected structures in the builder.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+    item : molsysmt.MolSysBuilder
+        Builder supplying the structure axis.
+    structure_indices : int, list, tuple, numpy.ndarray or None, default='all'
+        Zero-based rows to include in order. None suppresses the query.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    quantity or None
+        Coordinates in nanometers with shape (n_selected, n_atoms, 3),
+        or None if unavailable.
 
     .. versionadded:: 1.0.0
     """
     values = item.structures.coordinates
-    if values is None:
+    if values is None or structure_indices is None:
         return None
-    if structure_indices == "all":
+    if is_all(structure_indices):
         return values
     return values[structure_indices]
 

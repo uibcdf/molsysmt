@@ -268,30 +268,29 @@ def get_n_atoms_from_system(item, skip_digestion=False):
 @arg_digest(form=form)
 def get_n_structures_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting n structures from system in form molsysmt.Structures.
-
+    Counting rows selected from a structure axis.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
+    item : molsysmt.Structures
+        Structural data supplying the source axis.
+    structure_indices : int, list, tuple, numpy.ndarray or None, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int or None
+        Row count including repeats, or None when the query is suppressed.
 
     .. versionadded:: 1.0.0
     """
+    if structure_indices is None:
+        return None
     if is_all(structure_indices):
         return int(item.n_structures)
-    else:
-        return len(structure_indices)
+    return len(structure_indices)
 
 
 @arg_digest(form=form)

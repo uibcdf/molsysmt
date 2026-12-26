@@ -33,7 +33,10 @@ def get(
     A numerical selection of positions, velocities, time and box fields from
     one OpenMM Context or Simulation reads those fields from one State.
     A structure index gives a position on the source axis. A structure ID
-    is a separate label and may be absent.
+    is a separate label and may be absent. For native systems and PDB text,
+    an explicit list of structure indices counts each requested row.
+    For example, ``structure_indices=[1, 0, 1]`` gives ``n_structures=3``
+    and returns the second structure twice.
 
 
     Parameters

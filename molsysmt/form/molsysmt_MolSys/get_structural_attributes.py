@@ -1,6 +1,7 @@
 import types
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.variables import is_all
 
 form = "molsysmt.MolSys"
 
@@ -671,46 +672,40 @@ def get_structure_chemical_state_index_from_system(
 @arg_digest(form=form)
 def get_n_structures_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting n structures from system in form molsysmt.MolSys.
-
+    Counting selected structures in a native molecular system.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+    item : molsysmt.MolSys
+        Molecular system with an optional structure axis.
+    structure_indices : int, list, tuple, numpy.ndarray or None, default='all'
+        Zero-based source positions. Each repetition contributes one row.
+        With None the system retains its full count as metadata.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int or None
+        Number of requested rows, or None when the system has no structure axis.
 
     .. versionadded:: 1.0.0
     """
-    if item.structures is None:
-        return item._get_n_structures()
-
-    from molsysmt.form.molsysmt_Structures import (
-        get_n_structures_from_system as aux_get,
-    )
-
-    return aux_get(item.structures, structure_indices="all", skip_digestion=True)
+    total = item._get_n_structures()
+    if total is None or structure_indices is None or is_all(structure_indices):
+        return total
+    return len(structure_indices)
 
 
 @arg_digest(form=form)
 def get_occupancy_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting occupancy from system in form molsysmt.MolSys.
-
+    Getting atom occupancies for the requested structures.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : molsysmt.MolSys
+        Molecular system supplying per-atom occupancies.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -718,15 +713,16 @@ def get_occupancy_from_system(item, structure_indices="all", skip_digestion=Fals
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    numpy.ndarray or None
+        Occupancies in requested structure order, or None when unavailable.
 
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.molsysmt_Structures import get_occupancy_from_system as aux_get
 
-    return aux_get(item.structures, structure_indices="all", skip_digestion=True)
+    return aux_get(
+        item.structures, structure_indices=structure_indices, skip_digestion=True
+    )
 
 
 @arg_digest(form=form)

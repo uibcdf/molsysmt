@@ -34,6 +34,15 @@ records. Unsupported/absent attributes follow the basic query contract; no
 additional hierarchy or chemical assignment is invented. A partial MolSys
 does not require topology for a system summary.
 
+With explicit `structure_indices`, the count must agree with the selected
+coordinate rows in both single and joint queries. An empty list selects zero
+rows and repeated indices contribute once per occurrence. Keep a missing
+structure axis distinct from an empty one. A MolSys retains its source count
+as metadata when `structure_indices=None` suppresses structural values.
+Use `"all"` for the total across forms. See the
+[selection regressions](../tests/basic/get/test_selection_structure_scope.py)
+for [#775](https://git.uibcdf.org/MolI/molsysmt/issues/775).
+
 ## Incident and internal bonds
 
 Read parent membership from the native owner and pairs from the selected

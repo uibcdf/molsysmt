@@ -58,41 +58,36 @@ def get_coordinates_from_atom(
 @arg_digest(form=form)
 def get_n_structures_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting n structures from system in form string:pdb_text.
-
+    Counting selected structures in PDB text.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+    item : str
+        PDB text with one or more models.
+    structure_indices : int, list, tuple, numpy.ndarray or None, default='all'
+        Zero-based model positions, including any repeated positions.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    int or None
+        Number of selected rows, or None if the structure query is suppressed.
 
     .. versionadded:: 1.0.0
     """
-    if is_all(structure_indices):
-        from molsysmt.form.molsysmt_PDBFileHandler.get_structural_attributes import (
-            get_n_structures_from_system as aux_get,
-        )
-        from molsysmt.form.molsysmt_PDBFileHandler.to_molsysmt_PDBFileHandler import (
-            to_molsysmt_PDBFileHandler,
-        )
+    if structure_indices is None:
+        return None
+    if not is_all(structure_indices):
+        return len(structure_indices)
 
-        tmp_item = to_molsysmt_PDBFileHandler(item, skip_digestion=True)
-        output = aux_get(tmp_item, skip_digestion=True)
+    from molsysmt._private.pdb_reader import pdb_reader
+    from molsysmt.form.molsysmt_PDBFileHandler.get_structural_attributes import (
+        get_n_structures_from_system as aux_get,
+    )
 
-    else:
-        len(structure_indices)
-
-    return output
+    with pdb_reader(item) as reader:
+        return aux_get(reader, skip_digestion=True)
 
 
 @arg_digest(form=form)
