@@ -34,6 +34,7 @@ from tests.conversion_truth.test_selected_external_adapters import (
 from tests.form.file_crd.test_card_access import EDGES as card_edges
 from tests.form.file_h5md.test_h5md import EDGES as h5md_edges
 from tests.form.file_inpcrd.test_getters import EDGES as amber_coordinate_edges
+from tests.form.file_mdcrd.test_layout import EDGES as mdcrd_edges
 from tests.form.file_mol2.test_external_exports import EDGES as mol2_external_edges
 from tests.form.file_mol2.test_mol2_conversion import EDGES as mol2_edges
 from tests.form.file_pdb.test_openmm_exports import EDGES as pdb_path_edges
@@ -41,6 +42,7 @@ from tests.form.file_prmtop.test_openmm_reader_selection import (
     EDGES as amber_reader_edges,
 )
 from tests.form.file_psf.test_contract import EDGES as psf_edges
+from tests.form.file_top.test_inventory import EDGES as top_edges
 from tests.form.file_tpr.test_header import EDGES as tpr_copy_edges
 from tests.form.file_tpr.test_structure import EDGES as tpr_projection_edges
 from tests.form.file_trr.test_native_codec import EDGES as trr_edges
@@ -95,6 +97,8 @@ SELECTED_ADAPTER_EDGES = (
     | psf_edges
     | graph_edges
     | card_edges
+    | top_edges
+    | mdcrd_edges
     | h5md_edges
     | pdb_path_edges
     | openmm_runtime_edges

@@ -7,7 +7,7 @@ from os import PathLike, fspath
 
 _ACTIVE = ContextVar("molsysmt_query_inputs", default=None)
 _TRAJECTORIES = (".xyz", ".xyznpy", ".crd")
-_SUFFIXES = _TRAJECTORIES + (".yaml", ".yml", ".fasta", ".fa", ".pir", ".smi")
+_SUFFIXES = _TRAJECTORIES + (".top", ".yaml", ".yml", ".fasta", ".fa", ".pir", ".smi")
 
 
 def with_query_readers(function):

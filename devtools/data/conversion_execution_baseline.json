@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v42",
+  "profile": "resident-files-v43",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -106,25 +106,11 @@
         "molsysmt.Structures"
       ]
     },
-    "file:mdcrd": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:mdcrd"
-      ]
-    },
     "file:pdb": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "pytraj.Topology",
         "pytraj.Trajectory"
-      ]
-    },
-    "file:top": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:top",
-        "molsysmt.MolSys",
-        "molsysmt.Topology"
       ]
     },
     "mdtraj.Trajectory": {
@@ -1313,6 +1299,22 @@
     [
       "openmm.CharmmCrdFile",
       "molsysmt.MolSys"
+    ],
+    [
+      "file:top",
+      "file:top"
+    ],
+    [
+      "file:top",
+      "molsysmt.MolSys"
+    ],
+    [
+      "file:top",
+      "molsysmt.Topology"
+    ],
+    [
+      "file:mdcrd",
+      "file:mdcrd"
     ]
   ]
 }

@@ -5,42 +5,39 @@ from molsysmt._private.argdigest import arg_digest
 def to_molsysmt_MolSys(
     item, atom_indices="all", structure_indices="all", skip_digestion=False
 ):
-    """
-    Converting from file:top to molsysmt.MolSys.
-
+    """Reading a GROMACS TOP into a native MolSys.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : file:top
+        Text topology with molecule definitions and an ordered molecule list.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Particle positions retained once in source order.
+    structure_indices : str or empty sequence, default='all'
+        The source has no structures. An empty request selects metadata only.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip validation for previously checked arguments.
 
     Returns
     -------
     molsysmt.MolSys
-        Resulting object in molsysmt.MolSys form.
+        Stable occurrence inventory with local atom and group labels.
+        The system also carries partial connectivity, force-field type
+        labels and available state A charges in elementary charge units.
 
+    Notes
+    -----
+    ParmEd preprocesses includes and macros with FLEXIBLE defined. Keep the
+    source for force-field terms and a compiled TPR for runtime choices.
+    Repeated copies can share the same local ID. Select by position.
 
     .. versionadded:: 1.0.0
     """
+    from molsysmt.basic._index_validation import validate_structure_indices
 
-    from molsysmt.form.parmed_GromacsTopologyFile.to_molsysmt_MolSys import (
-        to_molsysmt_MolSys as parmed_GromacsTopologyFile_to_molsysmt_MolSys,
+    from ._inventory import project
+
+    validate_structure_indices(
+        item, structure_indices, to_molsysmt_MolSys, count_getter=lambda _: 0
     )
-
-    from .to_parmed_GromacsTopologyFile import to_parmed_GromacsTopologyFile
-
-    tmp_item = to_parmed_GromacsTopologyFile(item, skip_digestion=True)
-    tmp_item = parmed_GromacsTopologyFile_to_molsysmt_MolSys(
-        tmp_item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
-    )
-
-    return tmp_item
+    return project(item, atom_indices, topology_only=False)

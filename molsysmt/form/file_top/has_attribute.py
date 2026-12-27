@@ -31,9 +31,22 @@ def has_attribute(
 
     from . import attributes
 
-    output = attributes[attribute]
+    if not attributes.get(attribute, False):
+        return False
+    if include_none or attribute not in {"partial_charge", "atom_type", "bond_type"}:
+        return True
+    from ._inventory import read_inventory
 
-    if not include_none:
-        pass
+    data = read_inventory(molecular_system)
+    if attribute == "partial_charge":
+        return any(value is not None for value in data["charges"])
+    if attribute == "atom_type":
+        from molsysmt._private.atom_types import ATOMIC_NUMBER_TO_SYMBOL
 
-    return output
+        return bool(
+            (
+                (data["atomic_numbers"] > 0)
+                & (data["atomic_numbers"] < len(ATOMIC_NUMBER_TO_SYMBOL))
+            ).any()
+        )
+    return bool(len(data["bonds"]))

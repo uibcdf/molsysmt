@@ -99,7 +99,6 @@ ROUTES = [
     ("molsysmt.form.file_psf.iterators", "TopologyIterator", "__next__", "file:psf"),
     ("molsysmt.form.file_smi.iterators", "StructuresIterator", "__next__", "file:smi"),
     ("molsysmt.form.file_smi.iterators", "TopologyIterator", "__next__", "file:smi"),
-    ("molsysmt.form.file_top.iterators", "TopologyIterator", "__next__", "file:top"),
     (
         "molsysmt.form.iterators",
         "StructuresIterator",

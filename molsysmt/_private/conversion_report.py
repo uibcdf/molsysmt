@@ -2799,6 +2799,17 @@ def build_conversion_report(
             )
         )
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, "molecular_mechanics")))
+    if source_form == "file:top" and target_form in {"molsysmt.MolSys","molsysmt.Topology"}:
+        issues.append(ConversionIssue(
+            attribute="force_field_parameters",scope="molecular_mechanics",
+            reason="Native TOP import reads the occurrence inventory without resolving the force field. Keep the TOP and its includes to reproduce the parameters.",
+        ))
+        audited_scopes=tuple(dict.fromkeys((*audited_scopes,"molecular_mechanics")))
+        if target_form=="molsysmt.Topology":
+            issues.append(ConversionIssue(
+                attribute="bonded_atom_pairs",
+                reason="A stable inventory cannot carry the explicit TOP graph. Convert to molsysmt.MolSys for connectivity and assignments.",
+            ))
     if (
         source_form
         in {

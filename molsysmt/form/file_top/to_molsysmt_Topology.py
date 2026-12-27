@@ -5,39 +5,35 @@ from molsysmt._private.argdigest import arg_digest
 def to_molsysmt_Topology(
     item, atom_indices="all", structure_indices="all", skip_digestion=False
 ):
-    """
-    Converting from file:top to molsysmt.Topology.
-
+    """Reading a GROMACS TOP into a native Topology.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : file:top
+        Text topology with molecule definitions and an ordered molecule list.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Particle positions retained once in source order.
+    structure_indices : str, default='all'
+        A TOP has no structure axis. Only 'all' is accepted.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip validation for previously checked arguments.
 
     Returns
     -------
     molsysmt.Topology
-        Resulting object in molsysmt.Topology form.
+        Stable occurrence inventory with local atom and group labels.
 
+    Notes
+    -----
+    ParmEd preprocesses includes and macros with FLEXIBLE defined. Keep the
+    source for force-field terms and a compiled TPR for runtime choices.
+    Repeated copies can share the same local ID. Select by position.
 
     .. versionadded:: 1.0.0
     """
+    from molsysmt.form._whole_reader import require_topology_only
 
-    from molsysmt.form.parmed_GromacsTopologyFile.to_molsysmt_Topology import (
-        to_molsysmt_Topology as parmed_GromacsTopologyFile_to_molsysmt_Topology,
-    )
+    from ._inventory import project
 
-    from .to_parmed_GromacsTopologyFile import to_parmed_GromacsTopologyFile
-
-    tmp_item = to_parmed_GromacsTopologyFile(item, skip_digestion=True)
-    tmp_item = parmed_GromacsTopologyFile_to_molsysmt_Topology(
-        tmp_item, atom_indices=atom_indices, skip_digestion=True
-    )
-
-    return tmp_item
+    require_topology_only(structure_indices, method="file:top to molsysmt.Topology")
+    return project(item, atom_indices, topology_only=True)
