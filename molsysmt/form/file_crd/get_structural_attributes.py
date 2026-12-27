@@ -115,6 +115,75 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
     )
 
 
+@arg_digest(form=form)
+def get_box_from_system(item, structure_indices="all", skip_digestion=False):
+    """Returning the legacy missing periodic box result for a CHARMM card.
+
+    Parameters
+    ----------
+    item : molecular system
+        Path to a CHARMM coordinate card.
+    structure_indices : int, list, tuple or numpy.ndarray, default='all'
+        Retained for compatibility with direct adapter calls.
+    skip_digestion : bool, default=False
+        Skip validation for previously checked arguments.
+
+    Returns
+    -------
+    None
+        An optional box can come from a paired PSF reader.
+
+    .. versionadded:: 1.0.0
+    """
+    return None
+
+
+@arg_digest(form=form)
+def get_time_from_system(item, structure_indices="all", skip_digestion=False):
+    """Returning the legacy missing time result for a CHARMM card.
+
+    Parameters
+    ----------
+    item : molecular system
+        Path to a CHARMM coordinate card.
+    structure_indices : int, list, tuple or numpy.ndarray, default='all'
+        Retained for compatibility with direct adapter calls.
+    skip_digestion : bool, default=False
+        Skip validation for previously checked arguments.
+
+    Returns
+    -------
+    None
+        A single card supplies no simulation time.
+
+    .. versionadded:: 1.0.0
+    """
+    return None
+
+
+@arg_digest(form=form)
+def get_structure_id_from_system(item, structure_indices="all", skip_digestion=False):
+    """Returning the legacy missing structure identifier result for a CHARMM card.
+
+    Parameters
+    ----------
+    item : molecular system
+        Path to a CHARMM coordinate card.
+    structure_indices : int, list, tuple or numpy.ndarray, default='all'
+        Retained for compatibility with direct adapter calls.
+    skip_digestion : bool, default=False
+        Skip validation for previously checked arguments.
+
+    Returns
+    -------
+    None
+        Position zero is a structure index only.
+
+    .. versionadded:: 1.0.0
+    """
+    return None
+
+
 __all__ = [
     name
     for name, obj in globals().items()

@@ -111,6 +111,16 @@ def test_separate_segment_and_structure_axes(source):
     )
 
 
+@pytest.mark.parametrize("attribute", ["box", "time", "structure_id"])
+def test_legacy_direct_reads_do_not_advertise_missing_metadata(card, attribute):
+    from molsysmt.form import file_crd
+
+    getter = getattr(file_crd, f"get_{attribute}_from_system")
+    assert getter(card, structure_indices=[0]) is None
+    assert not msm.has_attribute(card, attribute)
+    assert attribute not in msm.get_attributes(card)
+
+
 def test_read_only_cards_and_independent_inventory_and_coordinate_blocks(source, card):
     with pytest.raises(NotWithThisFormError):
         msm.set(source, atom_name=["x", "y", "z"])
