@@ -3,6 +3,21 @@
 This operational guide accompanies uibcdf/molsysmt#181. Reachability evidence,
 conversion fidelity and scientific accuracy are distinct claims.
 
+## Resident MDTraj execution on 26 December 2026
+
+The [execution receipt](release_1_0_status.md#openmm-forces-and-resident-mdtraj-on-26-december-2026)
+contains the selected tests, versions and `resident-routes.json`. This
+selection exercises all 23 currently supported targets from the two
+resident forms, including the two sequence strings from Topology, the
+five sequence and PDBFixer targets from Trajectory, PDB and XTC output.
+Both PyTraj targets remain outside the profile. Rerun from the checkout
+with the optional providers listed in the receipt.
+
+```bash
+python -m pytest --receptor=llm tests/conversion_truth/test_declared_{native,pdb,sequence,trajectory}_edges.py tests/conversion_truth/test_resident_sequence_and_pose_exports.py -k 'mdtraj or reversed_pentamer or native_hub_preserves or single_pose'
+python -m pytest --receptor=llm tests/form/mdtraj_Topology/test_inventory_values.py tests/form/mdtraj_Trajectory/test_resident_access.py tests/_private/test_indices.py
+```
+
 ## Coordinate execution on 26 December 2026
 
 Profile `resident-files-v40` selects 484 directions from 595 registrations,

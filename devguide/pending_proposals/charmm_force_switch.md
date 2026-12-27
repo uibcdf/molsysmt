@@ -1,13 +1,13 @@
 ---
 summary: Offer an explicit CHARMM force switch for mapped Lennard-Jones terms.
 issue: MolI/molsysmt#781
-status: open
+status: partial
 opened: 2026-12-26
 closed:
 verification: measured
 area: [openmm, molecular_mechanics]
-guard:
-normative:
+guard: tests/third_party/openmm/test_charmm_force_switch.py::test_regular_pairs_and_exclusions
+normative: devguide/recorda_provenance.md
 blocked_by: []
 supersedes: []
 ---
@@ -60,8 +60,29 @@ scripts copied to writable scratch, `RUN` exported and the MembraneMT
 sources available alongside. Compare source digests before interpreting
 the result. No historical script or parameter file is redistributed.
 
-The implementation still needs independent energy and force checks on
-both sides of each boundary and exactly at each boundary. Include an
-ordinary pair, an NBFIX override, an exclusion, a special pair and a
-charged control. Confirm unmodified electrostatics and the unrequested
-default. The inventory alone does not establish force agreement.
+## Provider checks on 26 December 2026
+
+[Change d7ed597c2](https://git.uibcdf.org/MolI/molsysmt/commit/d7ed597c2af5e29eb0e55bfc8c271b277791f8b4)
+adds `lennard_jones_switch="charmm_force"` and `switch_distance="1 nm"`
+to the mapped builder. Use CHARMM36, TIP3P, PME and `cutoff_distance="1.2 nm"`
+for the initial control. The stock mapped XML layout is required.
+[See the example](../../docs/content/user/cookbook/permuting_export_order.md#checking-charmm-force-switching).
+
+The [Reference tests](../../tests/third_party/openmm/test_charmm_force_switch.py)
+compare energy and the radial force with independent integration and the
+force law at both endpoints and across the three regions. They cover
+ordinary and NBFIX coefficients, exclusions and special pairs. The
+implementation keeps the charge terms and PME settings. It leaves the
+OpenMM potential-switch flags off and changes the expressions on the
+two existing Lennard-Jones forces. The standard dispersion correction
+and the custom long-range correction stay off. The recipe and serialized
+System identify the effective interval. The verifier catches edits.
+
+The [joint receipt](../release_1_0_status.md#openmm-forces-and-resident-mdtraj-on-26-december-2026)
+includes `test_popc.py` and `popc.json`. On the aligned 9 + 9 patch
+the baseline and requested profile gave 13,565.486123 and 13,839.238248
+kJ/mol on identical coordinates. Energies and forces were finite.
+The 14,868 exclusions and 6,408 special pairs were retained. Only the
+recipe and System digests changed. Reopen the Recorda report and check
+both force expressions. This test ran without dynamics. Await MembraneMT
+reception. Its protocol and interpretation of observables remain separate.

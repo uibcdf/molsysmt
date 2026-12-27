@@ -1852,3 +1852,30 @@ together for MDTraj setters and iterators, then revisit the graph forms.
 The execution profile still excludes 111 directions. A different
 denominator applies to preflight, with exhaustive loss accounting on
 58 of 467 direct Tier 1 directions.
+
+## Resident MDTraj on 26 December 2026
+
+[The resident changes](https://git.uibcdf.org/MolI/molsysmt/commit/80aa49c31c2e34dcd72a50dd6c2657a2276a310f)
+were checked against provider arrays and independently specified water
+inventories. The [52 inventory values](../../tests/form/mdtraj_Topology/test_inventory_values.py)
+cover both forms. Individually and jointly requested chain types agree.
+Component names follow the reconstructed chemistry in MDTraj and OpenMM.
+Chain IDs remain available. A chain name is absent from both resident
+forms and both MDTraj HDF5 access routes. A structure position does
+not supply a stored structure ID.
+
+[Assignment and iteration controls](../../tests/form/mdtraj_Trajectory/test_resident_access.py)
+cover shared topology serials, reordered writes on both axes, unit conversion,
+fractional clocks, cells, invalid edits, partial last blocks, independent
+trajectory objects and Recorda. Inventory traversal snapshots the selected
+values. [Lazy index blocks](https://git.uibcdf.org/MolI/molsysmt/commit/dbaef611c5291cd8812008c8789b2f293b897c6e)
+avoid preallocating the full implicit axis. One test observes memory after
+taking the first three positions of a strided 150,000-position axis.
+
+Both the direct and public calls ran for 8/8 topology and 15/17 trajectory
+destinations. PyTraj remains deferred. The [evidence](../release_1_0_status.md#openmm-forces-and-resident-mdtraj-on-26-december-2026)
+maps each outgoing direction to its node IDs. The static audit now has
+3,746 declarations, 525 setter candidates on declared fields, 19 inventory
+and 31 structure iterator candidates. No change to the 595 directions.
+Continue with the graph forms and the remaining file adapters under
+[the four checks](../forms_and_conversions.md#four-checks-per-form).

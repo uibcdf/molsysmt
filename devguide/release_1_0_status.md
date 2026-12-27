@@ -2,10 +2,51 @@
 
 ## Resume from here
 
+### OpenMM forces and resident MDTraj on 26 December 2026
+
+**Resume #29 with graph forms.** Check the routes, returned values,
+permitted edits and iterators for `networkx.Graph` and `rdkit.Mol`,
+then continue the remaining reader checks. Use the
+[four checks per form](forms_and_conversions.md#four-checks-per-form).
+Keep PyTraj deferred. Run the full suite at the end of the plan.
+The editorial review and the final pairing with MolSysViewer remain
+on hold. The board review found 105 open issues and one PR, #765.
+
+* [#781](pending_proposals/charmm_force_switch.md) and
+  [#782](pending_proposals/wrapped_harmonic_restraints.md) have opt-in
+  implementations at [d7ed597c2](https://git.uibcdf.org/MolI/molsysmt/commit/d7ed597c2af5e29eb0e55bfc8c271b277791f8b4)
+  and [07a38e6f9](https://git.uibcdf.org/MolI/molsysmt/commit/07a38e6f99cbc8f53f561be6cf054978e8f71960).
+  Both await MembraneMT reception. The builder and restraint defaults
+  remain unchanged. The POPC comparison was static. The outstanding
+  handoffs for #777–780 are recorded below.
+* [Resident MDTraj](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-mdtraj-on-26-december-2026)
+  now has verified inventory and structural access at
+  [80aa49c31](https://git.uibcdf.org/MolI/molsysmt/commit/80aa49c31c2e34dcd72a50dd6c2657a2276a310f).
+  Direct and public checks exercised 23 of 25 outgoing routes. The other
+  two require PyTraj. Across all forms 111 of 595 conversion directions
+  remain outside the execution plan. The separate fidelity check covers
+  58 of 467 Tier 1 directions exhaustively.
+
+Linux Python 3.14.10, pytest-receptor, 1,728 distinct passes. These
+include 160 OpenMM and cookbook checks, 1,288 resident and neighboring
+adapter checks, 77 selected conversion checks and 203 reference, parent
+bond and validator checks. The conversion selector deselected 288 tests.
+The four selected sets had no skips. All 15 fast gates passed at
+[c86e15790](https://git.uibcdf.org/MolI/molsysmt/commit/c86e1579078e6aad59fa68a96a32d04152da0475).
+The API comparisons against 0.25.0 and ebd67f4fb found no unregistered
+signature drift.
+
+The [shared inventory](shared_development_data.md) lists
+`qualification/openmm-781-782-mdtraj-29-20261226-c86e15790`.
+The digest of `SHA256SUMS` is
+`e351d534aa5c08fd885bc4fde1d441fe10c9b35e3f9e0cc7f77fd2ee62134e62`.
+Check `results.json` for the command and revision of each run and
+`resident-routes.json` for the individual node IDs.
+
 ### Coordinate forms and structure series on 26 December 2026
 
-**Resume #29 with MDTraj.** Check advertised getters and mutable setters
-against the native values. Exercise iterator factories for positions,
+**At that checkpoint.** The next task was to check advertised MDTraj getters and mutable setters
+against the native values and exercise iterator factories for positions,
 selected attributes and output objects. Keep read-only data and unsupported
 fields explicit. Follow the [four checks](forms_and_conversions.md#four-checks-per-form)
 for the graph forms next. The planned conversion profile covers 484 of 595
@@ -27,12 +68,10 @@ includes 98 forms. It describes candidates for tests.
   and [#779](pending_bugs/ion_replacement_identifiers.md). Both are ready
   for closure review. Keep [#777](pending_bugs/ccd_descriptor_stereo_correspondence.md)
   pending BindingMT confirmation.
-* The board check found 105 open issues and one open PR, #765. Review
+* The board check found 105 open issues and one open PR, #765. At this point
   [#781](pending_proposals/charmm_force_switch.md) and
-  [#782](pending_proposals/wrapped_harmonic_restraints.md) as opt-in methods.
-  Both baselines were reproduced. No force or protocol changed. The full
-  suite remains at the end of the plan. Editorial review and the final
-  MolSysViewer pairing remain deferred.
+  [#782](pending_proposals/wrapped_harmonic_restraints.md) were proposals.
+  Both baselines were reproduced before the provider changes above.
 
 **Evidence.** [The executable revision](https://git.uibcdf.org/MolI/molsysmt/commit/534a67d132181a599ed7b1af3d2ad6217f844533)
 passed all 15 fast gates and the two API comparisons. Linux Python 3.14.10

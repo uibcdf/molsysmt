@@ -1,13 +1,13 @@
 ---
 summary: Support detached wrapped harmonic torsions with per-quartet flat widths.
 issue: MolI/molsysmt#782
-status: open
+status: partial
 opened: 2026-12-26
 closed:
 verification: measured
 area: [openmm, forces]
-guard:
-normative:
+guard: tests/third_party/openmm/forces/test_build_dihedral_restraint.py::test_wrapped_mapping_periodic_edges_release_and_replay
+normative: devguide/recorda_provenance.md
 blocked_by: []
 supersedes: []
 ---
@@ -18,7 +18,7 @@ supersedes: []
 
 [MembraneMT](https://git.uibcdf.org/MolI/molsysmt/issues/782) requests
 a second angular potential. Keep the [existing cosine force](../../molsysmt/third_party/openmm/forces/build_dihedral_restraint.py)
-and its default amplitude unchanged. Reuse its detached force boundary,
+and the amplitude of each existing call unchanged. Reuse its detached force boundary,
 ordered quartets, atom-to-particle map and force-group validation.
 MembraneMT selects the quartets and stage coefficients.
 
@@ -45,8 +45,21 @@ atom 0 z force −34.904813 kJ/(mol nm) at 1° with a cosine amplitude of
 2,000 kJ/mol. A flat interval of half-width 2.5° must give zero for both.
 The result verifies the existing cosine behavior only.
 
-Before adoption, check analytic energies and forces for zero width,
-both boundaries, inside and outside each edge, and a target crossing
-±179°. Check periodic geometry separately. Exercise the permutation,
-reject repeated and reversed duplicates, and compare a clean context
-after removal with the original unrestricted potential.
+## Provider checks on 26 December 2026
+
+[Change 07a38e6f9](https://git.uibcdf.org/MolI/molsysmt/commit/07a38e6f99cbc8f53f561be6cf054978e8f71960)
+extends the same detached force constructor. Select
+`potential="wrapped_harmonic"`, supply a positive `stiffness` with energy
+per mole per squared angle units and optionally pass `half_widths`.
+The default half-width is zero. The default potential remains `cosine`
+and requires its original amplitude. The two parameter sets are exclusive.
+
+[Reference checks](../../tests/third_party/openmm/forces/test_build_dihedral_restraint.py)
+cover both flat interval edges, zero width, analytic derivatives, a target
+across ±179°, the branch at −π, particle permutation and spatial PBC.
+The signed interval is [−π, π). Removing the force recovers the original
+energy on the same coordinates. The report keeps every term, while
+Recorda retains a bounded sample and a digest covering all terms.
+See the [working example](../../docs/content/user/cookbook/delivering_coordinates.md#testing-a-mapped-torsion)
+and [joint receipt](../release_1_0_status.md#openmm-forces-and-resident-mdtraj-on-26-december-2026).
+Await MembraneMT reception. Selection of targets and widths belongs to the caller.
