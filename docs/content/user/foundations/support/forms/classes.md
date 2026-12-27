@@ -99,6 +99,14 @@ with a group-position selection preserves selection order and repetitions.
 Selecting `SeqRecord` positions is unsupported because its annotations and
 features would require an explicit remapping policy.
 
+An `openmm.Topology` has an inventory and an optional periodic box.
+Iterate over its selected inventory with {class}`molsysmt.basic.Iterator`.
+The topology has no coordinate series. MolSysMT checks group size,
+element and isolation when recognizing the CHARMM labels `POT` and `CLA`.
+Charge assignment is independent of this classification. See
+{ref}`Tutorial_Form_openmm_Topology` and {ref}`Tutorial_Add_ions` for the
+distinction between counting existing ions and adding new ones.
+
 An OpenMM PDBFile supplies `n_atoms`, `n_groups` and `n_chains` directly from
 its topology. You can request all three counts together with `n_structures`.
 

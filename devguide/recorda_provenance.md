@@ -71,6 +71,7 @@ capture policy for inputs, outputs and profiles.
 | `topology.assess_sequence_alignment_region` | `sequence_axes`, `sequence_alignment_region` | Selected and requested axes, status, provider, budgets, counts and stop reason. Non-default scoring is retained. At most two witnesses are included for regions of up to 128 positions. Larger regions record the witness count and omission flag. |
 | `build.mutate` | `mutation_targets`, `mutation` | Source group indices, engine, policy, up to 32 effective targets, hydrogen completion and map availability. Mapped native edits also report counts, measurement coverage, reconstruction index and SHA-256 of the output-to-source vector encoded as little-endian int64. The native preparation history keeps the complete map. |
 | `build.build_peptide` | `molecular_preparation` | [Construction evidence](#checking-peptide-construction) covers the ordered sequence, engine, inventory, placement methods and initial coordinate digest. |
+| `build.add_ions` | `molecular_preparation` | [Ion placement](#counting-and-adding-ions) records the populations, charge evidence, random placement, ID policy and atom counts. |
 | `build.solvate` | `molecular_preparation` | `solvation` records the water argument, effective model and template, external providers, force-field files used by the OpenMM route, box request, ion engine and charge source. For native ion placement it also carries realized counts and seed. |
 | `build.make_bioassembly` | `molecular_preparation` | The assembly identifier, selected structures and chains, bounded transforms and source/output chain copies. The native report carries full atom maps. |
 | `build.add_missing_residues` | `molecular_preparation` | Source insertion sites, template references, atom counts, junction summary and measurement coverage. The native report carries maps and geometry. |
@@ -501,6 +502,22 @@ particle quartets and target radians, in that order, as C-order little-endian
 int64, int64 and float64 arrays. Keep the complete `return_report=True` result
 under `report` for replay. Construction does not establish that a caller
 attached the force or used it during minimization.
+
+### Counting and adding ions
+
+The OpenMM inventory leg can include
+`openmm_native_inventory.isolated_charmm_ions`, a count by recognized
+source label among retained groups. Other ions are outside that field.
+Count all ions with `get(n_ions=True)`. A selected PSF import records
+only retained ions even when the full topology is read first.
+
+`build.add_ions(..., return_report=True, return_recorda=True)` returns
+the ordinary dictionary alongside its operation. Read `ion_replacement`
+in the operation outputs for the effective method, requested counts,
+added populations, charge source, random seed and trials, clearances,
+label policy and native atom counts. The native report holds the maps and
+the removed water positions. Preserve output suppression under the active
+capture policy. See [the journal replay](../tests/build/test_add_ions.py).
 
 ### Inspecting OpenMM conversions
 

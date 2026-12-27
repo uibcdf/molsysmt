@@ -1522,6 +1522,27 @@ not an additional required dependency or a claim of full compatibility.
 
 ## OpenMM coordinate projections and runtime snapshots
 
+### Traversing an OpenMM inventory
+
+Use the provider's own selected getters to build a resident inventory
+cursor. `openmm.Topology` and native topology share the row traversal in
+[`_inventory_iterator.py`](../molsysmt/form/_inventory_iterator.py).
+Keep validation and selection in each provider. Apply the iteration
+window to the returned rows. Only the selected values need to be kept.
+Preserve repeated positions, ragged membership and independent output
+dictionaries. A topology with a periodic box still has no trajectory.
+Exercise the box setter and the [inventory tests](../tests/form/openmm_Topology/test_inventory_ions.py)
+together.
+
+The OpenMM group getter and native reader check CHARMM `POT` and `CLA`
+on the full source. Require a single atom of the matching element (K or Cl)
+without any incident bond. A subset cannot turn part of a larger group
+into an ion. Keep the generic name catalog independent of these contextual
+labels. Preserve the source names, elements and any supplied formal charges.
+PSF partial charges and force-field types stay on the mechanical atom axis.
+When the PSF reader selects only after attaching assignments, pass the
+final positions to the inventory evidence collector.
+
 ### Explicit periodic basis reduction
 
 Native `MolSys` exports to OpenMM Topology, Modeller, System, Context and
