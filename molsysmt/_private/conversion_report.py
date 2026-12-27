@@ -2145,6 +2145,21 @@ def build_conversion_report(
             ),
         )
     atom_selection = (converter_options or {}).get("atom_indices", selection)
+    if source_form in {"openmm.GromacsTopFile", "parmed.GromacsTopologyFile"}:
+        from molsysmt.form._gromacs_inventory import unsupported_projection
+
+        problem = unsupported_projection(
+            source_item, source_form, target_form, atom_selection, structure_indices, syntax
+        )
+        if problem:
+            field, scope, reason = problem
+            return ConversionReport(
+                from_form=source_form, to_form=target_form, outcome="rejected",
+                audited_scopes=(scope,),
+                issues=(ConversionIssue(
+                    attribute=field, scope=scope, kind="unsupported_selection", reason=reason
+                ),),
+            )
     if target_form == "molsysmt.MDCRDFileHandler" and source_form in {
         "file:mdcrd", "molsysmt.MDCRDFileHandler",
     } and not (is_all(atom_selection) and is_all(structure_indices)):
@@ -2320,7 +2335,7 @@ def build_conversion_report(
         )
     openmm_inventory = (
         source_item is not None
-        and source_form in {"openmm.Topology", "openmm.Modeller", "openmm.Simulation"}
+        and source_form in {"openmm.Topology", "openmm.Modeller", "openmm.Simulation", "openmm.GromacsTopFile"}
         and target_form in {"molsysmt.MolSys", "molsysmt.Topology"}
     )
     if openmm_inventory:
@@ -2844,6 +2859,25 @@ def build_conversion_report(
             structure_indices=structure_indices, syntax=syntax,
         ))
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, "source_metadata")))
+    if (
+        source_form == "openmm.GromacsTopFile" and target_form != source_form
+        and conversion_targets(source_form, target_form)
+    ):
+        issues.append(ConversionIssue(
+            attribute="force_field_parameters", scope="molecular_mechanics",
+            reason="This projection reads the OpenMM topology. Keep the GromacsTopFile to construct a parameterized System.",
+        ))
+        audited_scopes = tuple(dict.fromkeys((*audited_scopes, "molecular_mechanics")))
+        if target_form == "molsysmt.Topology" and source_item is not None:
+            retained = _retained_atoms(source_item, atom_selection, syntax)
+            if any(
+                retained is None or (a.index in retained and b.index in retained)
+                for a, b in source_item.topology.bonds()
+            ):
+                issues.append(ConversionIssue(
+                    attribute="bonded_atom_pairs", scope="chemical_state",
+                    reason="A stable inventory cannot carry the OpenMM graph. Convert to molsysmt.MolSys for connectivity.",
+                ))
     if source_form == "file:top" and target_form in {"molsysmt.MolSys", "molsysmt.Topology"}:
         issues.append(ConversionIssue(
             attribute="force_field_parameters", scope="molecular_mechanics",

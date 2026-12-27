@@ -40,13 +40,11 @@ def to_molsysmt_MolSys(
     .. versionadded:: 1.0.0
     """
 
-    import numpy as np
 
     from molsysmt._private.resident_inventory import retained_atoms
     from molsysmt._private.variables import is_all
-    from molsysmt.native import MolecularMechanics
 
-    from ._mechanical import assigned_partial_charges
+    from ._mechanical import atom_assignments
     from ._projection import record_projection
     from ._read_native import read_native
     from .to_molsysmt_Structures import _read_structures
@@ -56,16 +54,7 @@ def to_molsysmt_MolSys(
     )
     tmp_item = read_native(item, skip_digestion=True)
     tmp_item.structures = _read_structures(item, "all", "all")
-    partial_charge = assigned_partial_charges(item)
-    ff_types = [
-        None if atom.type in {None, ""} else str(atom.type) for atom in item.atoms
-    ]
-    tmp_item.molecular_mechanics = MolecularMechanics(
-        partial_charge=None
-        if all(value is None for value in partial_charge)
-        else np.asarray(partial_charge, dtype=object),
-        atom_ff_type=None if all(value is None for value in ff_types) else ff_types,
-    )
+    tmp_item.molecular_mechanics = atom_assignments(item)
 
     if not is_all(atom_indices) or not is_all(structure_indices):
         from molsysmt.form.molsysmt_MolSys.extract import extract

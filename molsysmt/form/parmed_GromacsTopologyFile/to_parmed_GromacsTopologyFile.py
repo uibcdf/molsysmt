@@ -19,20 +19,20 @@ def to_parmed_GromacsTopologyFile(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Parsed parmed.GromacsTopologyFile with its template and parameter information.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Complete atom inventory in source order, or 'all'.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
-    copy_if_all : object, default=True
-        Argument copy_if_all.
+        Only 'all' retains the complete source.
+    copy_if_all : bool, default=True
+        Return an independent copy by default. False permits reuse.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     parmed.GromacsTopologyFile
-        Resulting object in parmed.GromacsTopologyFile form.
+        Complete inventory with its force-field information.
 
 
     .. versionadded:: 1.0.0

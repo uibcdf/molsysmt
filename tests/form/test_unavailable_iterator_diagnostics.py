@@ -250,12 +250,6 @@ ROUTES = [
         "openmm.GromacsGroFile",
     ),
     (
-        "molsysmt.form.openmm_GromacsTopFile.iterators",
-        "TopologyIterator",
-        "__next__",
-        "openmm.GromacsTopFile",
-    ),
-    (
         "molsysmt.form.openmm_Modeller.iterators",
         "StructuresIterator",
         "__next__",
@@ -308,18 +302,6 @@ ROUTES = [
         "TopologyIterator",
         "__next__",
         "openmm.System",
-    ),
-    (
-        "molsysmt.form.parmed_GromacsTopologyFile.iterators",
-        "StructuresIterator",
-        "__next__",
-        "parmed.GromacsTopologyFile",
-    ),
-    (
-        "molsysmt.form.parmed_GromacsTopologyFile.iterators",
-        "TopologyIterator",
-        "__next__",
-        "parmed.GromacsTopologyFile",
     ),
     (
         "molsysmt.form.parmed_Structure.iterators",

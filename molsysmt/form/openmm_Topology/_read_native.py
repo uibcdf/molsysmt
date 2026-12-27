@@ -41,6 +41,7 @@ def read_native(
     skip_digestion=False,
     *,
     retained_for_report=None,
+    assign_hierarchy=None,
 ):
     """
     Reading OpenMM inventory and declared or template-inferred chemistry.
@@ -59,6 +60,9 @@ def read_native(
     retained_for_report : array-like or str, optional
         Final source positions when a caller must attach assignments before
         selecting the inventory. Defaults to the positions selected here.
+    assign_hierarchy : callable, optional
+        Assign molecule and entity membership on the full topology when a
+        reader retains more information than the OpenMM topology alone.
 
     Returns
     -------
@@ -167,8 +171,11 @@ def read_native(
 
     # Rebuild remaining hierarchy
     native.rebuild_components()
-    native.rebuild_molecules()
-    tmp_item.rebuild_entities()
+    if assign_hierarchy is None:
+        native.rebuild_molecules()
+        tmp_item.rebuild_entities()
+    else:
+        assign_hierarchy(tmp_item)
     tmp_item.rebuild_chains(
         redefine_indices=False,
         redefine_ids=False,

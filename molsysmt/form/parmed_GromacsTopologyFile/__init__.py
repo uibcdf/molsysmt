@@ -1,6 +1,6 @@
 form_name = "parmed.GromacsTopologyFile"
 form_type = "class"
-form_info = ["", ""]
+form_info = ["GROMACS topology parsed by ParmEd", ""]
 
 piped_topological_attribute = "molsysmt.MolSys"
 piped_structural_attribute = None
@@ -20,6 +20,7 @@ from .merge import merge  # noqa: E402
 from .append_structures import append_structures  # noqa: E402
 from .get_topological_attributes import *  # noqa: E402, F403
 from .get_structural_attributes import *  # noqa: E402, F403
+from .get_mechanical_attributes import *  # noqa: E402, F403
 from .set import *  # noqa: E402, F403
 from .iterators import StructuresIterator, TopologyIterator  # noqa: E402
 # isort: on
@@ -36,8 +37,5 @@ _convert_to = {
 }
 
 
-piped_topological_attribute = "molsysmt.MolSys"
-piped_structural_attribute = None
-piped_any_attribute = None
 bonds_are_explicit = True
 bonds_can_be_computed = False

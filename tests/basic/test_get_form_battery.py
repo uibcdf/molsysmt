@@ -88,6 +88,8 @@ ROUTES = {
     "molsysmt.MDCRDFileHandler": ("mdcrd", "mdcrd_file"),
     "file:mdcrd": ("path", "mdcrd_file"),
     "file:top": ("path", "top_file"),
+    "parmed.GromacsTopologyFile": ("gromacs", "parmed.gromacs"),
+    "openmm.GromacsTopFile": ("gromacs", "openmm.app"),
     "molsysmt.MolSys": ("convert", "molsys"),
     "molsysmt.MolSysBuilder": ("convert", "molsys"),
     "molsysmt.MolSysDict": ("convert", "molsys"),
@@ -156,9 +158,7 @@ for _form in (
     "mmcif.PdbxContainers.DataContainer",
     "molsysmt.MolecularMechanicsDict",
     "openmm.Context",
-    "openmm.GromacsTopFile",
     "openmm.State",
-    "parmed.GromacsTopologyFile",
 ):
     UNREACHED.setdefault(_form, _NO_ROUTE)
 
@@ -210,6 +210,9 @@ def _build(form, origins):
     route = ROUTES[form]
     if route[0] == "path":
         return str(origins[route[1]])
+    if route[0] == "gromacs":
+        reader = getattr(pytest.importorskip(route[1]), form.split(".")[-1])
+        return reader(str(origins["top_file"]))
     if route[0] == "mdcrd":
         return msm.convert(origins[route[1]], to_form=form, n_atoms=1, box_shape="none")
     if route[0] == "parmed":

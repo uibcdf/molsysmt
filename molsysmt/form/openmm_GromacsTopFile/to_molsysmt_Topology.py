@@ -2,7 +2,9 @@ from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="openmm.GromacsTopFile")
-def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
+def to_molsysmt_Topology(
+    item, atom_indices="all", skip_digestion=False, *, structure_indices="all"
+):
     """
     Converting from openmm.GromacsTopFile to molsysmt.Topology.
 
@@ -10,11 +12,13 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Parsed GROMACS topology with its provider inventory.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Particle positions retained once in source order.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    structure_indices : str, default='all'
+        Only the complete structure axis applies to a topology.
 
     Returns
     -------
@@ -24,14 +28,12 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
+    from molsysmt.form._whole_reader import require_topology_only
 
-    from molsysmt.form.openmm_Topology.to_molsysmt_Topology import (
-        to_molsysmt_Topology as openmm_Topology_to_molsysmt_Topology,
+    require_topology_only(
+        structure_indices, method="openmm_GromacsTopFile.to_molsysmt_Topology"
     )
 
-    tmp_item = item.topology
-    tmp_item = openmm_Topology_to_molsysmt_Topology(
-        tmp_item, atom_indices=atom_indices, skip_digestion=True
-    )
+    from ._inventory import read_native
 
-    return tmp_item
+    return read_native(item, atom_indices, structure_indices, topology_only=True)

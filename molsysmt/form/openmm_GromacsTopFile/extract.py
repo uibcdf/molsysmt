@@ -1,8 +1,6 @@
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import NotImplementedMethodError
-from molsysmt._private.variables import is_all
 
 
 @arg_digest(form="openmm.GromacsTopFile")
@@ -15,39 +13,37 @@ def extract(
     skip_digestion=False,
 ):
     """
-    Extracting a subset of elements or structures from form openmm.GromacsTopFile.
+    Retaining the complete parameterized inventory of openmm.GromacsTopFile.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Parsed openmm.GromacsTopFile with its template and parameter information.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Complete atom inventory in source order, or 'all'.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
-    copy_if_all : object, default=True
-        Argument copy_if_all.
+        Only 'all' retains the complete source.
+    copy_if_all : bool, default=True
+        Return an independent copy by default. False permits reuse.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     openmm.GromacsTopFile
-        Resulting object in openmm.GromacsTopFile form.
+        Complete inventory with its force-field information.
 
 
     .. versionadded:: 1.0.0
     """
 
-    if is_all(atom_indices) and is_all(structure_indices):
-        if copy_if_all:
-            from copy import deepcopy
+    from molsysmt.form._gromacs_inventory import require_complete_inventory
+    from molsysmt.form._whole_reader import require_topology_only
 
-            tmp_item = deepcopy(item)
-        else:
-            tmp_item = item
-    else:
-        raise NotImplementedMethodError()
+    from .copy import copy
 
-    return tmp_item
+    method = "openmm.GromacsTopFile.extract"
+    require_topology_only(structure_indices, method=method)
+    require_complete_inventory(item, atom_indices, method=method)
+    return copy(item, skip_digestion=True) if copy_if_all else item

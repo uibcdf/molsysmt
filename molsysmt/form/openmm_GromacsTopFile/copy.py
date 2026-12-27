@@ -10,14 +10,14 @@ def copy(item, skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Parsed openmm.GromacsTopFile with its template and parameter information.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     openmm.GromacsTopFile
-        Resulting object in openmm.GromacsTopFile form.
+        Complete inventory with its force-field information.
 
 
     .. versionadded:: 1.0.0

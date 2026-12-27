@@ -45,8 +45,18 @@ def read_native(item, atom_indices="all", skip_digestion=False):
 
     # Rebuild remaining hierarchy
     native.rebuild_components()
-    native.rebuild_molecules()
-    native.topology.rebuild_entities()
+    from molsysmt.form.parmed_GromacsTopologyFile.is_form import is_form as is_gromacs
+
+    if is_gromacs(item):
+        from molsysmt.form._gromacs_inventory import assign_occurrences
+        from molsysmt.form.parmed_GromacsTopologyFile._occurrences import (
+            match_occurrences,
+        )
+
+        assign_occurrences(native.topology, match_occurrences(item), source="parmed_template_match")
+    else:
+        native.rebuild_molecules()
+        native.topology.rebuild_entities()
 
     if not is_all(atom_indices):
         native = native.extract(atom_indices=atom_indices, skip_digestion=True)

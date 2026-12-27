@@ -41,3 +41,21 @@ def assigned_partial_charge(atom):
     if value is None:
         value = getattr(getattr(atom, "atom_type", None), "charge", None)
     return None if value is None else float(atom.charge)
+
+
+def atom_assignments(item):
+    """Read the same nullable charge and force-field type columns for queries and conversion."""
+    import numpy as np
+
+    from molsysmt.native import MolecularMechanics
+
+    partial_charge = assigned_partial_charges(item)
+    ff_types = [
+        None if atom.type in {None, ""} else str(atom.type) for atom in item.atoms
+    ]
+    return MolecularMechanics(
+        partial_charge=None
+        if all(value is None for value in partial_charge)
+        else np.asarray(partial_charge, dtype=object),
+        atom_ff_type=None if all(value is None for value in ff_types) else ff_types,
+    )

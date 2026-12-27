@@ -2,7 +2,9 @@ from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="openmm.GromacsTopFile")
-def to_molsysmt_MolSys(item, atom_indices="all", skip_digestion=False):
+def to_molsysmt_MolSys(
+    item, atom_indices="all", skip_digestion=False, *, structure_indices="all"
+):
     """Converting declared inventory and chemistry to independent native domains.
 
     Parameters
@@ -14,6 +16,9 @@ def to_molsysmt_MolSys(item, atom_indices="all", skip_digestion=False):
     skip_digestion : bool, default=False
         Skip digestion only for already validated arguments.
 
+    structure_indices : int, list, tuple, or numpy.ndarray, or str, default='all'
+        Select positions on the optional box axis. No coordinates are synthesized.
+
     Returns
     -------
     molsysmt.MolSys
@@ -21,6 +26,7 @@ def to_molsysmt_MolSys(item, atom_indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.openmm_Topology._read_native import read_native
 
-    return read_native(item.topology, atom_indices=atom_indices, skip_digestion=True)
+    from ._inventory import read_native
+
+    return read_native(item, atom_indices, structure_indices, topology_only=False)

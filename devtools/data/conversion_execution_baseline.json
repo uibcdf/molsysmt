@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v44",
+  "profile": "resident-files-v45",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -177,14 +177,6 @@
         "molsysviewer.View"
       ]
     },
-    "openmm.GromacsTopFile": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "molsysmt.Topology",
-        "openmm.GromacsTopFile",
-        "openmm.Topology"
-      ]
-    },
     "openmm.System": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -198,16 +190,6 @@
         "openmm.Context",
         "openmm.Simulation",
         "openmm.System"
-      ]
-    },
-    "parmed.GromacsTopologyFile": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "mdtraj.Topology",
-        "molsysmt.MolSys",
-        "molsysmt.Topology",
-        "openmm.Topology",
-        "parmed.GromacsTopologyFile"
       ]
     },
     "parmed.Structure": {
@@ -1331,6 +1313,38 @@
     [
       "molsysmt.MDCRDFileHandler",
       "molsysmt.Structures"
+    ],
+    [
+      "openmm.GromacsTopFile",
+      "molsysmt.Topology"
+    ],
+    [
+      "openmm.GromacsTopFile",
+      "openmm.GromacsTopFile"
+    ],
+    [
+      "openmm.GromacsTopFile",
+      "openmm.Topology"
+    ],
+    [
+      "parmed.GromacsTopologyFile",
+      "mdtraj.Topology"
+    ],
+    [
+      "parmed.GromacsTopologyFile",
+      "molsysmt.MolSys"
+    ],
+    [
+      "parmed.GromacsTopologyFile",
+      "molsysmt.Topology"
+    ],
+    [
+      "parmed.GromacsTopologyFile",
+      "openmm.Topology"
+    ],
+    [
+      "parmed.GromacsTopologyFile",
+      "parmed.GromacsTopologyFile"
     ]
   ]
 }

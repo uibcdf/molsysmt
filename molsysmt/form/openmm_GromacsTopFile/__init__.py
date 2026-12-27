@@ -1,6 +1,6 @@
 form_name = "openmm.GromacsTopFile"
 form_type = "class"
-form_info = ["", ""]
+form_info = ["GROMACS topology parsed by OpenMM", ""]
 
 piped_topological_attribute = "molsysmt.MolSys"
 piped_structural_attribute = None
@@ -21,7 +21,7 @@ from .append_structures import append_structures  # noqa: E402
 from .get_topological_attributes import *  # noqa: E402, F403
 from .get_structural_attributes import *  # noqa: E402, F403
 from .set import *  # noqa: E402, F403
-from .iterators import TopologyIterator  # noqa: E402
+from .iterators import StructuresIterator, TopologyIterator  # noqa: E402
 # isort: on
 
 
@@ -33,8 +33,12 @@ _convert_to = {
 }
 
 
-piped_topological_attribute = "molsysmt.MolSys"
-piped_structural_attribute = None
-piped_any_attribute = None
-bonds_are_explicit = False
+bonds_are_explicit = True
 bonds_can_be_computed = False
+
+
+def _can_get_without_conversion(item, element, requested_attributes, indices="all"):
+    """Keep the labels on the original OpenMM bond axis for combined queries."""
+    return element == "bond" and all(
+        f"get_{name}_from_bond" in globals() for name in requested_attributes
+    )

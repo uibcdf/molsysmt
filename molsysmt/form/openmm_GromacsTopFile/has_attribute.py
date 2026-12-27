@@ -13,10 +13,10 @@ def has_attribute(
     ----------
     molecular_system : molecular system
         Molecular system in any supported MolSysMT format.
-    attribute : object
-        Argument attribute.
-    include_none : object, default=False
-        Argument include_none.
+    attribute : str
+        Canonical field name.
+    include_none : bool, default=False
+        Include supported fields even if the instance has no assigned values.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -29,11 +29,16 @@ def has_attribute(
     .. versionadded:: 1.0.0
     """
 
-    from . import attributes
+    from .attributes import attributes
 
-    output = attributes[attribute]
+    if include_none or not attributes.get(attribute, False):
+        return attributes.get(attribute, False)
+    from molsysmt.form.openmm_Topology.has_attribute import has_attribute as supported
 
-    if not include_none:
-        pass
-
-    return output
+    if attribute in {"n_structures", "structure_index"}:
+        return molecular_system.topology.getPeriodicBoxVectors() is not None
+    if attribute == "connectivity_completeness":
+        return True
+    if attribute == "chain_name":
+        return any(chain.id for chain in molecular_system.topology.chains())
+    return supported(molecular_system.topology, attribute, skip_digestion=True)
