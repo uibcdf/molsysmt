@@ -67,6 +67,43 @@ Structures can keep the original positions as structure IDs and retain an
 irregular time array. An independent MDAnalysis inventory requires unique
 parent atoms. Use `msm.get(..., coordinates=True)` to gather repeated atoms.
 
+(cookbook-resident-mdtraj)=
+## Editing and iterating a resident MDTraj trajectory
+
+Use the first three structures of the bundled pentalanine trajectory.
+Set a time on the third structure. Visit that structure twice, once
+in a full block and once in the final partial block.
+
+```python
+import molsysmt as msm
+
+path = msm.systems["pentalanine"]["traj_pentalanine.h5"]
+traj = msm.convert(path, to_form="mdtraj.Trajectory", structure_indices=[0, 1, 2])
+msm.set(traj, structure_indices=[2], time="1250 fs")
+scope = dict(selection=[3, 1, 3], structure_indices=[2, 0, 2], chunk=2)
+first, last = msm.Iterator(traj, **scope, coordinates=True, time=True,
+                           structure_index=True, output_type="dictionary")
+assert first["structure_index"] == [2, 0]
+assert last["structure_index"] == [2]
+assert first["coordinates"].shape == (2, 3, 3)
+assert last["coordinates"].shape == (1, 3, 3)
+assert msm.pyunitwizard.get_value(last["time"], to_unit="ps")[0] == 1.25
+
+a, b = msm.Iterator(traj, **scope, output_form="mdtraj.Trajectory")
+assert a.xyz.shape == (2, 2, 3) and b.xyz.shape == (1, 2, 3)
+assert (a.xyz[0] == traj.xyz[2, [1, 3]]).all()
+msm.set(b, time="0 ps")
+assert a.time[0] == traj.time[2] == 1.25
+```
+
+Coordinate blocks retain all three requested columns. Each trajectory
+has two distinct atoms in source order. For writes, specify each
+destination once. A coordinate assignment uses every combination of
+selected structures and atoms. A cell assignment must survive conversion
+to MDTraj lengths and angles with its orientation intact. Use lower-triangular
+vectors with positive diagonal entries. Create or clear the box on the
+complete structure axis.
+
 ## Reading two structures from MDTraj HDF5
 
 A numeric query can combine atom labels with the position, time and

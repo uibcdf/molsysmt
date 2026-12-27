@@ -17,7 +17,7 @@ Comprehensive matrix of third-party packages bridged by MolSysMT, their target o
 
 | Library | Primary Data Objects | Bridge Capabilities | Dependency Tier |
 | :--- | :--- | :--- | :--- |
-| **MDTraj** | `mdtraj.Trajectory`, `mdtraj.Topology` | Coordinate array extraction, trajectory slicing, selection query translation, file format parsers (`dcd`, `xtc`, `h5`). | Soft Dependency |
+| **MDTraj** | `mdtraj.Trajectory`, `mdtraj.Topology` | Inventory and coordinate iteration, serial edits, trajectory slicing, coordinate, time and cell edits, selection translation and file readers. See {ref}`the resident example <cookbook-resident-mdtraj>`. | Soft Dependency |
 | **OpenMM** | `openmm.Topology`, `openmm.System`, `openmm.Modeller` | Force field system creation, OpenMM state extraction, solvation modeling, simulation context bridge. | Soft Dependency |
 | **MDAnalysis** | `MDAnalysis.Universe`, `MDAnalysis.AtomGroup` | Trajectory ensemble digestion, selection expression parsing, Universe extraction. | Soft Dependency |
 | **ParmEd** | `parmed.Structure`, `parmed.gromacs.GromacsTopology` | Force field parameter editing, format conversion (`mol2`, `top`), molecular topology graph. | Soft Dependency |

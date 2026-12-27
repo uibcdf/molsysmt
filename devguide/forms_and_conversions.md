@@ -99,6 +99,25 @@ constructor requires a full input axis, so composition projects its topology
 to the already gathered population before construction. Coordinate-only
 queries retain their own order and multiplicity contracts.
 
+For resident MDTraj, [inventory tests](../tests/form/mdtraj_Topology/test_inventory_values.py)
+check actual labels, assignments, connectivity and counts. A chain ID
+can be present without a chain name. Reconstructing chain types during
+import preserves chain membership and IDs. The same convention applies
+to queries combining several fields. MDTraj has no independent structure
+ID. A requested structure position always refers to the original axis.
+
+[Edit and iterator tests](../tests/form/mdtraj_Trajectory/test_resident_access.py)
+distinguish serial edits on the shared topology from trajectory edits.
+Select distinct destinations for writes. Convert units before assigning
+float32 positions or times in ps. Preserve the clock's fractional part.
+Check the round trip through lengths and angles before assigning a cell.
+Creating or removing cells requires the entire structure axis. Inventory
+iteration snapshots its selected fields. Coordinate blocks read from the
+live trajectory, so keep the input stable until traversal ends. All
+implicit structure indices are generated one block at a time. The
+`mdtraj.Trajectory` output route converts a fresh object for each block,
+including the final partial block.
+
 MDTraj HDF5 paths and readers use the same two contracts. For resident
 conversions, read each distinct contiguous run of structures once per
 projection, then restore the requested structure order. Query-only

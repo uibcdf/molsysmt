@@ -132,6 +132,14 @@ records the emitted kind and version. Use the conversion report to
 inspect schema losses. A cursor's native snapshot is an implementation
 detail. Traversing chunks adds no separate scientific decisions.
 
+For resident MDTraj writes, use the existing `molsysmt.set` operation.
+[Reopen its receipt](../tests/form/mdtraj_Trajectory/test_resident_access.py)
+and compare `selected_elements`, `structures` and `assignments.fields`
+against the requested axes and actual owner. Serial edits on a trajectory
+affect its attached topology. The recorded selection identifies the edit
+scope. Independent verification requires the edited object or saved file.
+Inventory and coordinate traversal alone make no new scientific decision.
+
 ### Checking sequence projections
 
 When `msm.convert` builds a report for a sequence input, its optional
