@@ -116,6 +116,48 @@
     }
   },
   "signature_waivers": {
+    "molsysmt/form/openmm_GromacsTopFile/to_molsysmt_MolSys.py:to_molsysmt_MolSys": {
+      "reason": "MolI/molsysmt#29 preserves the optional static cell on its selected structure axis. The full axis remains the default.",
+      "added_keyword_only": {
+        "structure_indices": "all"
+      }
+    },
+    "molsysmt/form/openmm_GromacsTopFile/to_molsysmt_Topology.py:to_molsysmt_Topology": {
+      "reason": "MolI/molsysmt#29 rejects structure selection on this topology projection instead of silently discarding the request. The default keeps the complete axis.",
+      "added_keyword_only": {
+        "structure_indices": "all"
+      }
+    },
+    "molsysmt/form/openmm_GromacsTopFile/to_openmm_Topology.py:to_openmm_Topology": {
+      "reason": "MolI/molsysmt#29 rejects structure selection on this topology projection instead of silently discarding the request. The default keeps the complete axis.",
+      "added_keyword_only": {
+        "structure_indices": "all"
+      }
+    },
+    "molsysmt/form/parmed_GromacsTopologyFile/to_mdtraj_Topology.py:to_mdtraj_Topology": {
+      "reason": "MolI/molsysmt#29 rejects structure selection on this topology projection instead of silently discarding the request. The default keeps the complete axis.",
+      "added_keyword_only": {
+        "structure_indices": "all"
+      }
+    },
+    "molsysmt/form/parmed_GromacsTopologyFile/to_molsysmt_Topology.py:to_molsysmt_Topology": {
+      "reason": "MolI/molsysmt#29 rejects structure selection on this topology projection instead of silently discarding the request. The default keeps the complete axis.",
+      "added_keyword_only": {
+        "structure_indices": "all"
+      }
+    },
+    "molsysmt/form/parmed_GromacsTopologyFile/to_openmm_Topology.py:to_openmm_Topology": {
+      "reason": "MolI/molsysmt#29 rejects structure selection on this topology projection instead of silently discarding the request. The default keeps the complete axis.",
+      "added_keyword_only": {
+        "structure_indices": "all"
+      }
+    },
+    "molsysmt/form/parmed_Structure/to_parmed_GromacsTopologyFile.py:to_parmed_GromacsTopologyFile": {
+      "reason": "MolI/molsysmt#29 retains all attached ParmEd structures by default and aligns positions and cells on explicit structure requests.",
+      "added_keyword_only": {
+        "structure_indices": "all"
+      }
+    },
     "molsysmt/build/add_ions.py:add_ions": "MolI/molsysmt#779 adds optional keyword-only return_recorda=False for native ion placement and identifier policy. Existing positional parameters, defaults and ordinary return shapes are unchanged. Guard: tests/build/test_add_ions.py::test_recorda_ion_replacement_has_bounded_evidence.",
     "molsysmt/form/biopython_Seq/to_file_fasta.py:to_file_fasta": {
       "reason": "MolI/molsysmt#29 exports a selected sequence in the requested order. The complete sequence remains the default.",
