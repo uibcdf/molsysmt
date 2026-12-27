@@ -42,6 +42,7 @@ _EXTERNAL_CLASS_OPERATIONS = {
     },
     "biopython_PDBStructure": {
         "__init__",
+        "get_topological_attributes",
         "get_structural_attributes",
         "has_attribute",
         "is_form",

@@ -78,6 +78,14 @@ MolSysMT seamlessly digests and converts object instances from major ecosystem p
 | **`molsysviewer.View`** | MolSysViewer | Native 3D WebGL viewer widget object. |
 | **`XYZ`** | PyUnitWizard / NumPy | Raw 3D coordinate Quantity array (`puw.Quantity`) with length units (`nm`). |
 
+For a parsed {ref}`Bio.PDB structure <Tutorial_Form_biopython_PDBStructure>`
+or {ref}`mmCIF block <Tutorial_Form_mmcif_PdbxContainers_DataContainer>`,
+use `msm.get` for observations and `msm.Iterator` for chunks of resident
+data. Select structures by position and read `structure_id` for the original
+model labels. Bio.PDB models are matched to the first model by site identity.
+An mmCIF block can yield separate systems if the models have different atom
+inventories. Convert to `molsysmt.MolSys` before editing with `msm.set`.
+
 Biopython sequence inputs use the public form names `biopython.Seq` and
 `biopython.SeqRecord`. With `msm.get(molsys, element="group", ...)`,
 `group_index` identifies positions in the source sequence and `group_name`
