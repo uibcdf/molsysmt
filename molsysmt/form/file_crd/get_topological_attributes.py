@@ -31,19 +31,9 @@ def get_n_atoms_from_system(item, skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt._private.files_and_directories import str_filename
+    from ._card import count_atoms
 
-    filename = str_filename(item)
-    with open(filename, encoding="utf-8") as file:
-        for line in file:
-            stripped = line.strip()
-            if not stripped or stripped.startswith("*"):
-                continue
-            return int(stripped.split()[0])
-
-    from molsysmt._private.smonitor import FormatError
-
-    raise FormatError("The CHARMM CRD header does not contain an atom count.")
+    return count_atoms(item)
 
 
 @arg_digest(form=form)

@@ -27,6 +27,7 @@ from .iterators import StructuresIterator, TopologyIterator  # noqa: E402
 
 _convert_to = {
     "openmm.CharmmCrdFile": "to_openmm_CharmmCrdFile",
+    "molsysmt.MolSys": "to_molsysmt_MolSys",
 }
 
 

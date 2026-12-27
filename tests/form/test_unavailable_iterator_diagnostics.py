@@ -40,10 +40,6 @@ ROUTES = [
         "__next__",
         "biopython.SeqRecord",
     ),
-    ("molsysmt.form.file_crd.iterators", "StructuresIterator", "__init__", "file:crd"),
-    ("molsysmt.form.file_crd.iterators", "StructuresIterator", "__next__", "file:crd"),
-    ("molsysmt.form.file_crd.iterators", "TopologyIterator", "__init__", "file:crd"),
-    ("molsysmt.form.file_crd.iterators", "TopologyIterator", "__next__", "file:crd"),
     (
         "molsysmt.form.file_fasta.iterators",
         "StructuresIterator",
@@ -211,30 +207,6 @@ ROUTES = [
         "TopologyIterator",
         "__next__",
         "openmm.AmberPrmtopFile",
-    ),
-    (
-        "molsysmt.form.openmm_CharmmCrdFile.iterators",
-        "StructuresIterator",
-        "__init__",
-        "openmm.CharmmCrdFile",
-    ),
-    (
-        "molsysmt.form.openmm_CharmmCrdFile.iterators",
-        "StructuresIterator",
-        "__next__",
-        "openmm.CharmmCrdFile",
-    ),
-    (
-        "molsysmt.form.openmm_CharmmCrdFile.iterators",
-        "TopologyIterator",
-        "__init__",
-        "openmm.CharmmCrdFile",
-    ),
-    (
-        "molsysmt.form.openmm_CharmmCrdFile.iterators",
-        "TopologyIterator",
-        "__next__",
-        "openmm.CharmmCrdFile",
     ),
     (
         "molsysmt.form.openmm_CharmmPsfFile.iterators",

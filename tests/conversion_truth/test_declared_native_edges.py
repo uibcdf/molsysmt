@@ -31,6 +31,7 @@ from tests.conversion_truth.test_resident_sequence_and_pose_exports import (
 from tests.conversion_truth.test_selected_external_adapters import (
     EDGES as selected_adapter_edges,
 )
+from tests.form.file_crd.test_card_access import EDGES as card_edges
 from tests.form.file_h5md.test_h5md import EDGES as h5md_edges
 from tests.form.file_inpcrd.test_getters import EDGES as amber_coordinate_edges
 from tests.form.file_mol2.test_external_exports import EDGES as mol2_external_edges
@@ -93,6 +94,7 @@ SELECTED_ADAPTER_EDGES = (
     | mol2_external_edges
     | psf_edges
     | graph_edges
+    | card_edges
     | h5md_edges
     | pdb_path_edges
     | openmm_runtime_edges

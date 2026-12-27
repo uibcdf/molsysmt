@@ -82,106 +82,37 @@ def get_coordinates_from_system(item, structure_indices="all", skip_digestion=Fa
 
 @arg_digest(form=form)
 def get_n_structures_from_system(item, structure_indices="all", skip_digestion=False):
-    """
-    Getting n structures from system in form file:crd.
-
+    """Counting selected positions on the single CHARMM card structure.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        CHARMM coordinate card with one structure.
+    structure_indices : int, list, tuple or numpy.ndarray, default='all'
+        Positions to count. Each occurrence of position zero counts once.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip validation for previously checked arguments.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
-
-    .. versionadded:: 1.0.0
-    """
-    return 1
-
-
-@arg_digest(form=form)
-def get_box_from_system(item, structure_indices="all", skip_digestion=False):
-    """
-    Getting box from system in form file:crd.
-
-
-    Parameters
-    ----------
-    item : molecular system
-        Argument item.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
-    skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
-
-    Returns
-    -------
-    object
-        Resulting object in object form.
-
+    int
+        Selected count, including zero for an empty selection.
 
     .. versionadded:: 1.0.0
     """
-    return None
+    from molsysmt._private.variables import is_all
+    from molsysmt.basic._index_validation import validate_structure_indices
 
-
-@arg_digest(form=form)
-def get_time_from_system(item, structure_indices="all", skip_digestion=False):
-    """
-    Getting time from system in form file:crd.
-
-
-    Parameters
-    ----------
-    item : molecular system
-        Argument item.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
-    skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
-
-    Returns
-    -------
-    object
-        Resulting object in object form.
-
-
-    .. versionadded:: 1.0.0
-    """
-    return None
-
-
-@arg_digest(form=form)
-def get_structure_id_from_system(item, structure_indices="all", skip_digestion=False):
-    """
-    Getting structure id from system in form file:crd.
-
-
-    Parameters
-    ----------
-    item : molecular system
-        Argument item.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
-    skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
-
-    Returns
-    -------
-    object
-        Resulting object in object form.
-
-
-    .. versionadded:: 1.0.0
-    """
-    return None
+    if structure_indices is None or is_all(structure_indices):
+        return 1
+    return len(
+        validate_structure_indices(
+            item,
+            structure_indices,
+            get_n_structures_from_system,
+            count_getter=lambda _: 1,
+        )
+    )
 
 
 __all__ = [

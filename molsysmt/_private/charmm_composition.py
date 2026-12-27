@@ -77,17 +77,18 @@ def compose_psf_crd(items, forms):
 
         psf = to_openmm_CharmmPsfFile(psf, skip_digestion=True)
     if forms[1 - index] == "file:crd":
-        from molsysmt.form.file_crd.to_openmm_CharmmCrdFile import (
-            to_openmm_CharmmCrdFile,
-        )
+        from molsysmt.form.file_crd._card import read_card
 
-        crd = to_openmm_CharmmCrdFile(crd, skip_digestion=True)
+        crd = read_card(crd)
 
     _check_axis(psf, crd)
-    box = get_box_from_system(psf, skip_digestion=True)
-    result = read_native(
-        psf, coordinates=get_coordinates_from_atom(crd, skip_digestion=True), box=box
+    coordinates = (
+        crd.coordinates()
+        if forms[1 - index] == "file:crd"
+        else get_coordinates_from_atom(crd, skip_digestion=True)
     )
+    box = get_box_from_system(psf, skip_digestion=True)
+    result = read_native(psf, coordinates=coordinates, box=box)
     record_conversion_result(
         "psf_crd",
         inventory_source=forms[index],

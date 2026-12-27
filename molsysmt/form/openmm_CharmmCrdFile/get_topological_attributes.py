@@ -370,6 +370,48 @@ def get_group_type_from_group(item, indices="all", skip_digestion=False):
     return _select(values, indices)
 
 
+@arg_digest(form=form)
+def get_n_atoms_from_system(item, skip_digestion=False):
+    """Counting stored atoms on a CHARMM coordinate card.
+
+    Parameters
+    ----------
+    item : openmm.CharmmCrdFile
+        Parsed coordinate file with ordered atom records.
+    skip_digestion : bool, default=False
+        Skip validation for previously checked arguments.
+
+    Returns
+    -------
+    int
+        Number of atoms in the complete inventory.
+
+    .. versionadded:: 1.0.0
+    """
+    return item.natom
+
+
+@arg_digest(form=form)
+def get_n_groups_from_system(item, skip_digestion=False):
+    """Counting contiguous segment and group number combinations on a CHARMM coordinate card.
+
+    Parameters
+    ----------
+    item : openmm.CharmmCrdFile
+        Parsed coordinate file with ordered atom records.
+    skip_digestion : bool, default=False
+        Skip validation for previously checked arguments.
+
+    Returns
+    -------
+    int
+        Number of groups in the complete inventory.
+
+    .. versionadded:: 1.0.0
+    """
+    return len(_group_records(item))
+
+
 # List of functions to be imported
 __all__ = [
     name

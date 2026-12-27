@@ -264,6 +264,7 @@ _H5MSM_TO_STRUCTURES_PROFILE = {
 }
 
 _CONVERSION_AUDIT_PROFILES = {
+    ("openmm.CharmmCrdFile", "molsysmt.MolSys"): {"mode": "charmm_crd_reader"},
     ("molsysmt.MolSys", "molsysmt.StructuresDict"): _DECLARED_CAPABILITY_PROJECTION_PROFILE,
     # Each writer uses the same selected payload as its dictionary adapter.
     ("molsysmt.Structures", "file:structures_yaml"): _STRUCTURES_TO_STRUCTURES_DICT_PROFILE,
@@ -1419,6 +1420,13 @@ def _audit_registered_profile(
 
     pair = (source_form, target_form)
     profile = _CONVERSION_AUDIT_PROFILES.get(pair)
+    if profile is not None and profile.get("mode") == "charmm_crd_reader":
+        from molsysmt.form.openmm_CharmmCrdFile._projection import omitted_fields
+
+        return [
+            ConversionIssue(attribute=field, scope="metadata", reason=reason)
+            for field, reason in omitted_fields(item)
+        ]
     if profile is _STRUCTURES_TO_STRUCTURES_DICT_PROFILE:
         return _audit_native_structures_to_dict(item, target_form)
     if profile is _TOPOLOGY_TO_TOPOLOGY_DICT_PROFILE:

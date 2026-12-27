@@ -1,8 +1,11 @@
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import NotImplementedIteratorError
+from molsysmt.form._coordinate_iterator import CoordinateIterator
+from molsysmt.form._inventory_iterator import _INVENTORY_DIGEST, _InventoryRows
 
 
-class StructuresIterator:
+class StructuresIterator(CoordinateIterator):
+    """Reading ordered selections of the single coordinate structure."""
+
     @arg_digest(form="openmm.CharmmCrdFile")
     def __init__(
         self,
@@ -15,19 +18,28 @@ class StructuresIterator:
         structure_indices=None,
         output_type="values",
         skip_digestion=False,
+        **kwargs,
     ):
 
-        raise NotImplementedIteratorError(form="openmm.CharmmCrdFile")
+        self._prepare(
+            "openmm.CharmmCrdFile",
+            molecular_system,
+            atom_indices,
+            start,
+            stop,
+            1,
+            step,
+            chunk,
+            structure_indices,
+            output_type,
+            kwargs,
+        )
 
-    def __iter__(self):
-        return self
 
-    def __next__(self):
-        raise NotImplementedIteratorError(form="openmm.CharmmCrdFile")
+class TopologyIterator(_InventoryRows):
+    """Iterating selected CHARMM atom and group fields in inventory order."""
 
-
-class TopologyIterator:
-    @arg_digest(form="openmm.CharmmCrdFile")
+    @arg_digest(form="openmm.CharmmCrdFile", **_INVENTORY_DIGEST)
     def __init__(
         self,
         molecular_system,
@@ -39,12 +51,23 @@ class TopologyIterator:
         chunk=1,
         output_type="values",
         skip_digestion=False,
+        **kwargs,
     ):
 
-        raise NotImplementedIteratorError(form="openmm.CharmmCrdFile")
+        from functools import partial
 
-    def __iter__(self):
-        return self
+        from molsysmt.basic import get
 
-    def __next__(self):
-        raise NotImplementedIteratorError(form="openmm.CharmmCrdFile")
+        self._prepare(
+            "openmm.CharmmCrdFile",
+            partial(get, molecular_system),
+            molecular_system,
+            element,
+            indices,
+            start,
+            stop,
+            step,
+            chunk,
+            output_type,
+            kwargs or {f"{element}_index": True},
+        )

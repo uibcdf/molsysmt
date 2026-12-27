@@ -14,9 +14,8 @@ form = "openmm.CharmmCrdFile"
 
 
 def _coordinates(item):
-    values = np.asarray(puw.get_value(item.positions))
-    unit = puw.get_unit(item.positions)
-    return puw.standardize(values[np.newaxis, :, :] * unit)
+    values = np.asarray(puw.get_value(item.positions, to_unit="angstroms"))
+    return puw.quantity(values.reshape(1, item.natom, 3), "angstroms", standardized=True)
 
 
 @arg_digest(form=form)
@@ -83,6 +82,41 @@ def get_coordinates_from_system(item, structure_indices="all", skip_digestion=Fa
         item,
         structure_indices=structure_indices,
         skip_digestion=True,
+    )
+
+
+@arg_digest(form=form)
+def get_n_structures_from_system(item, structure_indices="all", skip_digestion=False):
+    """Counting selected positions on the single CHARMM card structure.
+
+    Parameters
+    ----------
+    item : molecular system
+        CHARMM coordinate card with one structure.
+    structure_indices : int, list, tuple or numpy.ndarray, default='all'
+        Positions to count. Each occurrence of position zero counts once.
+    skip_digestion : bool, default=False
+        Skip validation for previously checked arguments.
+
+    Returns
+    -------
+    int
+        Selected count, including zero for an empty selection.
+
+    .. versionadded:: 1.0.0
+    """
+    from molsysmt._private.variables import is_all
+    from molsysmt.basic._index_validation import validate_structure_indices
+
+    if structure_indices is None or is_all(structure_indices):
+        return 1
+    return len(
+        validate_structure_indices(
+            item,
+            structure_indices,
+            get_n_structures_from_system,
+            count_getter=lambda _: 1,
+        )
     )
 
 

@@ -6,7 +6,7 @@ from functools import wraps
 from os import PathLike, fspath
 
 _ACTIVE = ContextVar("molsysmt_query_inputs", default=None)
-_TRAJECTORIES = (".xyz", ".xyznpy")
+_TRAJECTORIES = (".xyz", ".xyznpy", ".crd")
 _SUFFIXES = _TRAJECTORIES + (".yaml", ".yml", ".fasta", ".fa", ".pir", ".smi")
 
 

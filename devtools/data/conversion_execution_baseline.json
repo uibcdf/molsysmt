@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v41",
+  "profile": "resident-files-v42",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -104,16 +104,6 @@
       "targets": [
         "XYZ",
         "molsysmt.Structures"
-      ]
-    },
-    "file:crd": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:crd",
-        "molsysmt.MolSys",
-        "molsysmt.Structures",
-        "molsysmt.Topology",
-        "openmm.CharmmCrdFile"
       ]
     },
     "file:mdcrd": {
@@ -1299,6 +1289,30 @@
     [
       "openmm.Topology",
       "networkx.Graph"
+    ],
+    [
+      "file:crd",
+      "file:crd"
+    ],
+    [
+      "file:crd",
+      "molsysmt.MolSys"
+    ],
+    [
+      "file:crd",
+      "molsysmt.Structures"
+    ],
+    [
+      "file:crd",
+      "molsysmt.Topology"
+    ],
+    [
+      "file:crd",
+      "openmm.CharmmCrdFile"
+    ],
+    [
+      "openmm.CharmmCrdFile",
+      "molsysmt.MolSys"
     ]
   ]
 }
