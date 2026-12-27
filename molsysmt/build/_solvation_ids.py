@@ -1,4 +1,4 @@
-"""Preserve source labels by positional correspondence during OpenMM solvation."""
+"""Preserve source labels and allocate new ones during solvent and ion addition."""
 
 import numpy as np
 import pandas as pd
@@ -51,20 +51,26 @@ def capture(source, modeller):
     )
 
 
+def fresh_ids(original, count):
+    """Allocate decimal strings on one axis without parsing existing labels."""
+    reserved = set(original.dropna())
+    labels = []
+    next_id = 1
+    while len(labels) < count:
+        label = str(next_id)
+        if label not in reserved:
+            labels.append(label)
+        next_id += 1
+    return pd.array(labels, dtype="string")
+
+
 def _labels(original, source_to_output, n_output):
     output = pd.array([pd.NA] * n_output, dtype="string")
     retained = source_to_output >= 0
     output[source_to_output[retained]] = pd.array(original, dtype="string")[retained]
-    reserved = set(output.dropna())
     new = np.ones(n_output, dtype=bool)
     new[source_to_output[retained]] = False
-    next_id = 1
-    for index in np.flatnonzero(new):
-        while str(next_id) in reserved:
-            next_id += 1
-        output[index] = str(next_id)
-        reserved.add(str(next_id))
-        next_id += 1
+    output[new] = fresh_ids(output, np.count_nonzero(new))
     return output
 
 

@@ -116,6 +116,7 @@
     }
   },
   "signature_waivers": {
+    "molsysmt/build/add_ions.py:add_ions": "MolI/molsysmt#779 adds optional keyword-only return_recorda=False for native ion placement and identifier policy. Existing positional parameters, defaults and ordinary return shapes are unchanged. Guard: tests/build/test_add_ions.py::test_recorda_ion_replacement_has_bounded_evidence.",
     "molsysmt/form/biopython_Seq/to_file_fasta.py:to_file_fasta": {
       "reason": "MolI/molsysmt#29 exports a selected sequence in the requested order. The complete sequence remains the default.",
       "added_keyword_only": {

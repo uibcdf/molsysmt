@@ -7,8 +7,10 @@ from smonitor import signal
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._recorda import captures_outputs, record_execution, recorded_call
 
 
+@recorded_call("molsysmt.build.add_ions", "molecular_preparation")
 @signal(tags=["build", "solvation"])
 @arg_digest()
 def add_ions(
@@ -27,6 +29,8 @@ def add_ions(
     to_form="molsysmt.MolSys",
     return_report=False,
     skip_digestion=False,
+    *,
+    return_recorda=False,
 ):
     """Adding monovalent ions by reproducible periodic water replacement.
 
@@ -74,16 +78,20 @@ def add_ions(
         Return a dictionary with molecular_system and a detached report.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    return_recorda : bool, default=False
+        Pair the ordinary result with the Recorda operation for this placement.
+        Output capture follows the active session policy.
 
     Returns
     -------
-    molecular system or dict
+    molecular system, dict or tuple
         Independent system, optionally with an operation-scoped report containing
         counts, seed, distances in nm, charge evidence and both atom maps. A
         removed input atom maps to -1; an added output atom maps to -1 in the
         reverse map. Ion atoms replace complete water molecules, including extra
         sites, and receive known formal charges, without partial charges or
         force-field parameters. Original coordinate values and box are retained.
+        With ``return_recorda=True``, the second item is the operation record.
 
     Raises
     ------
@@ -101,6 +109,11 @@ def add_ions(
     solution. All source counts refer to added populations; existing ions remain.
     For mixed explicit/'neutralize' requests the automatic species must cancel
     the source plus the explicitly added charge, or the request fails.
+
+    Retained atoms, groups and molecules keep their labels. Each new ion gets
+    the first unused positive decimal string on each axis, reserving all
+    original labels including those of removed waters. Pre-existing duplicates
+    and missing labels remain unchanged. Use the atom maps for correspondence.
 
     Native output stores a detached preparation report in ChemicalStates. Atom
     edits remap analyses and invalidate their evaluated coverage conservatively;
@@ -133,7 +146,7 @@ def add_ions(
     from molsysmt import __version__
     from molsysmt._private.pbc_validation import validate_box_array
     from molsysmt._private.preparation_history import append_report
-    from molsysmt.basic import convert, remove
+    from molsysmt.basic import convert, get_form, remove
 
     from . import _ion_replacement as core
 
@@ -190,6 +203,8 @@ def add_ions(
     removed_molecules = np.empty(0, dtype=np.int64)
     attempts = 0
     if count:
+        from ._solvation_ids import fresh_ids
+
         chosen, attempts = core.place(
             source,
             oxygens,
@@ -203,17 +218,25 @@ def add_ions(
         removed_molecules = membership[oxygens[chosen]]
         removed = np.flatnonzero(np.isin(membership, removed_molecules))
         positions = xyz[0, oxygens[chosen]].copy()
+        # Reserve both species together before the water labels disappear.
+        labels = {
+            axis: fresh_ids(getattr(source.topology, axis + "s")[axis + "_id"], count)
+            for axis in ("atom", "group", "molecule")
+        }
         source = remove(source, selection=removed, to_form="molsysmt.MolSys")
         source.interactions = {
             name: analysis.invalidate_structures(np.arange(analysis.n_structures))
             for name, analysis in source.interactions.items()
         }
-        for species, points in (
-            (cation, positions[:positive]),
-            (anion, positions[positive:]),
+        for species, block in (
+            (cation, slice(0, positive)),
+            (anion, slice(positive, count)),
         ):
+            points = positions[block]
             if len(points):
                 ions = core.build_ions(species, points)
+                for axis, values in labels.items():
+                    getattr(ions.topology, axis + "s")[axis + "_id"] = values[block]
                 ions.structures.box = source.structures.box
                 source.add(ions)
     retained = np.setdiff1d(np.arange(n_atoms, dtype=np.int64), removed)
@@ -247,6 +270,7 @@ def add_ions(
             max_attempts=max_attempts,
         ),
         parameters=dict(
+            new_id_policy="positive_decimal_excluding_source_per_axis",
             min_solute_distance_nm=solute_cutoff,
             min_ion_distance_nm=ion_cutoff,
             pbc=True,
@@ -263,6 +287,24 @@ def add_ions(
     output = (
         source if to_form == "molsysmt.MolSys" else convert(source, to_form=to_form)
     )
+    if captures_outputs():
+        record_execution(
+            "ion_replacement",
+            to_form=get_form(output),
+            **{
+                k: report[k]
+                for k in (
+                    "method",
+                    "requested",
+                    "added",
+                    "charge",
+                    "random",
+                    "parameters",
+                    "n_source_atoms",
+                    "n_output_atoms",
+                )
+            },
+        )
     return (
         dict(molecular_system=output, report=deepcopy(report))
         if return_report

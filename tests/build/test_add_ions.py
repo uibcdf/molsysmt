@@ -429,3 +429,114 @@ def test_counts_are_additional_and_respect_existing_ions(water):
     positions = puw.get_value(second.structures.coordinates)[0, -2:]
     shifts = np.array(list(product([-1, 0, 1], repeat=3))) @ (2 * np.eye(3))
     assert np.linalg.norm(positions[1] - positions[0] + shifts, axis=1).min() > 0.5
+
+
+@pytest.mark.parametrize("custom", [False, True])
+def test_fresh_ion_ids_preserve_source_maps_and_labels(water, tmp_path, custom):
+    axes = ("atom", "group", "molecule")
+
+    def labels(item, axis):
+        return list(msm.get(item, element=axis, **{f"{axis}_id": True}))
+
+    if custom:
+        for axis in axes:
+            source_ids = labels(water, axis)
+            source_ids[:4] = [f"{axis}-A", "0001", "γ", "100000"]
+            msm.set(water, element=axis, **{f"{axis}_id": source_ids})
+
+    originals = {axis: labels(water, axis) for axis in axes}
+
+    def place(source):
+        return msm.build.add_ions(
+            source,
+            cation="K+",
+            anion="Cl-",
+            n_cations=1,
+            n_anions=1,
+            random_seed=17,
+            return_report=True,
+        )
+
+    first = place(water)
+    model, report = first["molecular_system"], first["report"]
+    second = place(water)["molecular_system"]
+    path = str(tmp_path / "ion-labels.h5msm")
+    msm.convert(model, to_form=path)
+    reopened = msm.convert(path, to_form="molsysmt.MolSys")
+    reverse = report["output_to_source_atom_indices"]
+    assert list(reverse[-2:]) == [-1, -1]
+    for axis in axes:
+        assert labels(water, axis) == originals[axis]
+        result = labels(model, axis)
+        assert len(set(result)) == len(result)
+        assert all(isinstance(v, str) for v in result)
+        assert set(result[-2:]).isdisjoint(originals[axis])
+        assert result == labels(second, axis) == labels(reopened, axis)
+        key = f"{axis}_id"
+        before = msm.get(water, element="atom", **{key: True})
+        after = msm.get(model, element="atom", **{key: True})
+        assert after[:-2] == [before[i] for i in reverse[:-2]]
+    third = place(model)["molecular_system"]
+    for axis in axes:
+        assert set(labels(third, axis)[-2:]).isdisjoint(labels(model, axis))
+
+
+def test_preserve_duplicate_and_missing_labels_when_adding_ions(water):
+    for table, key in (
+        (water.topology.atoms, "atom_id"),
+        (water.topology.groups, "group_id"),
+        (water.topology.molecules, "molecule_id"),
+    ):
+        table.loc[0:2, key] = ["X", "X", None]
+    result = msm.build.add_ions(
+        water, n_cations=2, n_anions=2, random_seed=17, return_report=True
+    )
+    assert min(result["report"]["removed_atom_indices"]) > 8
+    model = result["molecular_system"]
+    for axis in ("atom", "group", "molecule"):
+        key = f"{axis}_id"
+        values = msm.get(model, element=axis, **{key: True})
+        assert values[:2] == ["X", "X"]
+        assert getattr(model.topology, axis + "s")[key].isna().iloc[2]
+        assert len(set(values[-4:])) == 4
+        assert set(values[-4:]).isdisjoint(values[:-4])
+
+
+def test_recorda_ion_replacement_has_bounded_evidence(water, tmp_path, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    result, view = msm.build.add_ions(
+        water,
+        n_cations=1,
+        n_anions=1,
+        random_seed=17,
+        return_report=True,
+        return_recorda=True,
+    )
+    journal = recorda.inspect_operation(view.journal_path, view.operation_id)
+    op = next(op for op in journal.operations if op["id"] == view.operation_id)
+    facts = op["outputs"]["ion_replacement"]
+    for key in (
+        "method",
+        "requested",
+        "added",
+        "charge",
+        "random",
+        "parameters",
+        "n_source_atoms",
+        "n_output_atoms",
+    ):
+        assert facts[key] == result["report"][key]
+    assert (
+        facts["parameters"]["new_id_policy"]
+        == "positive_decimal_excluding_source_per_axis"
+    )
+    assert "output_to_source_atom_indices" not in facts
+    assert result["report"]["output_to_source_atom_indices"].shape == (800,)
+    policy = recorda.CapturePolicy(profiles=["molecular_preparation"], outputs=False)
+    with recorda.session("ions", path=tmp_path / "ions.jsonl", capture_policy=policy):
+        unmodified, receipt = msm.build.add_ions(
+            water, random_seed=17, return_recorda=True
+        )
+    assert receipt.operations[0]["outputs"] == {}
+    assert msm.get(unmodified, n_atoms=True) == 804
