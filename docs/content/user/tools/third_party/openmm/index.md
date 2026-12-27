@@ -200,6 +200,30 @@ dynamics protocol separately. The
 {ref}`worked example <Cookbook_OpenMM_particle_transfer>` covers explicit
 persistence, atom ordering and Recorda readback.
 
+(Tutorial_CHARMM_Force_Switch)=
+### Switching CHARMM Lennard-Jones forces
+
+The optional `lennard_jones_switch="charmm_force"` profile uses
+`CHARMM36`, `TIP3P` and `PME` with the bundled XML files. Choose both
+lengths explicitly, with `0 < switch_distance < cutoff_distance`.
+Omitting both switch arguments keeps the force-field defaults. Extra
+parameter files and implicit solvent are outside this profile.
+
+For each contribution $C/r^{2n}$, with $n=6$ or $3$ and the sign in $C$,
+let $a$ and $b$ be the onset and cutoff. Below $a$, the energy is
+$C(r^{-2n}-(ab)^{-n})$. From $a$ to $b$ it is
+$C(r^{-n}-b^{-n})^2/(1-(a/b)^n)$. Energy and force vanish at and beyond
+$b$. Inside $a$ the energy shift preserves the original force.
+
+The model keeps the pair tables, including NBFIX, and the special 1–4
+parameters. Each force retains its own spatial periodicity. Dispersion
+and long-range corrections stay off. The standard OpenMM potential switch
+also stays off. Read `model["report"]["lennard_jones_switch"]` for the
+custom force prescription, lengths in nm, exclusions and special pairs.
+Verify the recipe and System together with
+{func}`~molsysmt.third_party.openmm.verify_parameterized_system`.
+See {ref}`Cookbook_Permuting_Export_Order` for a small example.
+
 ### Setting the reaction field
 
 For a mapped system with one standard OpenMM `NonbondedForce`, use

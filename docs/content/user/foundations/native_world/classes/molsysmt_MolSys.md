@@ -769,6 +769,11 @@ prepared MolSys unchanged and gives OpenMM contiguous groups. Use its
 particle map to move data between the two axes. See
 {ref}`Cookbook_Permuting_Export_Order` for the two index directions.
 
+A mapped CHARMM36 model can apply a
+{ref}`force switch <Tutorial_CHARMM_Force_Switch>`. The custom forces and their
+effective settings belong to that OpenMM model. The input MolSys retains
+its original parameters and assignments.
+
 {ref}`Projecting hydrogen positions <Tutorial_Apply_Hydrogen_Addition>`
 preserves original coordinates and chemical assignments. The returned
 `atom_map` starts at the native source. The `addition_atom_map` starts at

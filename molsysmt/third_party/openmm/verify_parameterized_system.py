@@ -56,6 +56,8 @@ def verify_parameterized_system(
     source and particle order. Comparison
     is exact after unit conversion. The complete immediate map, exported topology,
     selected scope, recipe and serialized System have separate digests.
+    For a CHARMM force switch, editing the recorded interval changes the
+    recipe digest. Editing either force expression changes the System digest.
     The optional upstream source_atom_map lies outside this verification.
     get_particle_parameters checks its correspondence separately when
     supplied with a reference_molecular_system.

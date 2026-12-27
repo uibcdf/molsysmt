@@ -561,6 +561,14 @@ provider choice unchanged. A null effective value means this control does
 not apply to the recipe, even if the raw force has a stored dielectric.
 See the [mapped reaction-field controls](../tests/third_party/openmm/test_reaction_field_dielectric.py).
 
+A requested CHARMM force switch adds `lennard_jones_switch` to the
+builder report and `openmm_parameterization`. It identifies the custom
+forces, onset and cutoff in nm, special pair and exclusion counts, tables
+and correction policy. The recipe digest covers the added field when
+present. The System digest covers the expressions and pair data. The
+[force checks](../tests/third_party/openmm/test_charmm_force_switch.py)
+verify both identities, including unchanged electrostatic settings.
+
 The builder lists `unused_stored_parameters` and records
 `stored_parameters_sha256` separately from construction identity version 2.
 The digest covers working atom columns and the canonical particle table.

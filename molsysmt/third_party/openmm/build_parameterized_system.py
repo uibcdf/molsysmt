@@ -35,6 +35,8 @@ def build_parameterized_system(
     rigid_water=None,
     remove_cm_motion=True,
     reaction_field_dielectric=None,
+    lennard_jones_switch=None,
+    switch_distance=None,
     return_recorda=False,
 ):
     """Building an OpenMM model with declared group templates and particle mapping.
@@ -85,6 +87,14 @@ def build_parameterized_system(
         cutoff. An explicit value requires a single standard NonbondedForce,
         CutoffNonPeriodic or CutoffPeriodic, and no implicit solvent.
         None leaves the value set by the force field unchanged.
+    lennard_jones_switch : {'charmm_force', None}, default=None
+        Apply CHARMM force switching to regular and special 1-4 Lennard-Jones
+        pairs. Requires CHARMM36, TIP3P, PME, explicit onset and cutoff, and
+        no extra parameter files or implicit solvent. None keeps the original
+        force field settings.
+    switch_distance : quantity or str or None, default=None
+        Positive scalar length below cutoff_distance where the CHARMM force
+        starts to taper. Supply only with lennard_jones_switch='charmm_force'.
     return_recorda : bool, default=False
         Return the operation's Recorda view alongside the result.
 
@@ -103,17 +113,25 @@ def build_parameterized_system(
         inapplicable setting has no effective value. The Recorda view accompanies
         the dictionary when requested. The identity entry holds construction
         digests for later checks with verify_parameterized_system.
+        The optional lennard_jones_switch entry identifies the effective
+        lengths in nm, pair treatment and long-range correction policy.
 
     Raises
     ------
     ArgumentError
-        If the dielectric is invalid or the constructed model cannot apply it.
+        If the dielectric or switch settings are invalid or incompatible.
     StructuralInconsistencyError
         If the prepared inventory, chain membership, selected coordinates
         or mapped covalent graph cannot be represented faithfully.
 
     Notes
     -----
+    CHARMM force switching preserves the inner force and shifts its energy.
+    Between onset and cutoff each inverse power tapers continuously to zero
+    energy and force. Both dispersion and long-range corrections stay off.
+    The tabulated NBFIX parameters, special pair overrides, PME electrostatics
+    and spatial periodicity of each term are preserved.
+
     The selected state's covalent graph supplies OpenMM's template matching.
     The declared force-field recipes supply mechanical parameters. The builder
     warns about stored partial charges, force-field atom types or particle
@@ -169,7 +187,19 @@ def build_parameterized_system(
     from molsysmt.form.openmm_Topology.to_openmm_System import _parameterize_topology
     from molsysmt.molecular_mechanics import get_engine_forcefield
 
+    from ._charmm_switch import apply_force_switch, switch_interval
+
     caller = CALLER
+    interval = switch_interval(
+        lennard_jones_switch,
+        switch_distance,
+        cutoff_distance,
+        forcefield=forcefield,
+        water_model=water_model,
+        method=non_bonded_method,
+        implicit_solvent=implicit_solvent,
+        parameter_files=parameter_files,
+    )
     if get_form(molecular_system) != "molsysmt.MolSys":
         raise ArgumentError("molecular_system", value=molecular_system, caller=caller)
     indices = np.asarray(structure_indices)
@@ -238,6 +268,9 @@ def build_parameterized_system(
     reaction_field = _reaction_field(
         system, reaction_field_dielectric, implicit_solvent, non_bonded_method
     )
+    switch_evidence = {}
+    if interval is not None:
+        switch_evidence["lennard_jones_switch"] = apply_force_switch(system, interval)
     recipe_files = tuple(
         get_engine_forcefield(
             forcefield,
@@ -282,6 +315,7 @@ def build_parameterized_system(
                 for path, data in zip(parameter_files, documents)
             ),
             software={"molsysmt": __version__, "openmm": version.version},
+            **switch_evidence,
         ),
     )
 
@@ -326,6 +360,7 @@ def build_parameterized_system(
             n_mapped_bonds=n_bonds,
             reaction_field_dielectric=reaction_field,
             n_omitted_atoms=len(omitted),
+            **switch_evidence,
         )
     return result
 

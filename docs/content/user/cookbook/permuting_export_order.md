@@ -241,6 +241,34 @@ A value of 1.0 retains the cutoff and the potential shift. Changing the
 nonbonded method to `NoCutoff` would also change the range of dispersion
 interactions.
 
+## Checking CHARMM force switching
+
+Use a small periodic water box to check a mapped force switch without
+starting dynamics. The same profile retains NBFIX and special pairs
+when the system provides them.
+
+```python
+import numpy as np
+import molsysmt as msm
+
+bridge = msm.third_party.openmm
+box = msm.pyunitwizard.quantity(2.6 * np.eye(3), "nm")
+water = msm.build.make_water_box(box)
+model = bridge.build_parameterized_system(
+    water, {}, forcefield="CHARMM36", water_model="TIP3P",
+    non_bonded_method="PME", rigid_water=True,
+    lennard_jones_switch="charmm_force", switch_distance="1 nm", cutoff_distance="1.2 nm",
+)
+assert bridge.verify_parameterized_system(water, model)["status"] == "verified"
+switch = model["report"]["lennard_jones_switch"]
+assert (switch["switch_distance_nm"], switch["cutoff_distance_nm"]) == (1.0, 1.2)
+assert switch["n_special_pairs"] == 0
+```
+
+With Recorda installed, add `return_recorda=True` and unpack `model, record`.
+Inspect `openmm_parameterization` in the record to recover the same settings.
+For the energy convention see {ref}`Tutorial_CHARMM_Force_Switch`.
+
 :::{admonition} Related Tools & References
 :class: dropdown seealso
 
