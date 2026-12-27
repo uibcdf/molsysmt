@@ -67,6 +67,9 @@ from tests.form.parmed_GromacsTopologyFile.test_parameterized_conversions import
 from tests.form.parmed_GromacsTopologyFile.test_resident_readers import (
     EDGES as gromacs_reader_edges,
 )
+from tests.form.parmed_Structure.test_gromacs_projection import (
+    EDGES as parmed_gromacs_edges,
+)
 from tests.form.pdbfixer_PDBFixer.test_mdtraj_conversion import (
     EDGES as pdbfixer_mdtraj_edges,
 )
@@ -110,6 +113,7 @@ SELECTED_ADAPTER_EDGES = (
     | mdtraj_restart_edges
     | gromacs_parameter_edges
     | gromacs_reader_edges
+    | parmed_gromacs_edges
     | pdbfixer_export_edges
     | pdbfixer_mdtraj_edges
     | pdbfixer_native_edges

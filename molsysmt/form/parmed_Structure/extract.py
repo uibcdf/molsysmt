@@ -48,8 +48,8 @@ def extract(
     if complete and not copy_if_all:
         return item
     tmp_item = copy(item, skip_digestion=True)
-    _select_atoms(tmp_item, atom_indices)
     _select_structures(tmp_item, structure_indices)
+    _select_atoms(tmp_item, atom_indices)
     return tmp_item
 
 
@@ -68,11 +68,40 @@ def _select_atoms(tmp_item, atom_indices):
 
 def _select_structures(tmp_item, structure_indices):
     """Align the coordinates and cells on an already detached structure."""
-    if not is_all(structure_indices) and tmp_item.coordinates is not None:
-        coordinates = tmp_item.get_coordinates("all")
-        boxes = tmp_item.get_box("all")
-        if boxes is not None and len(boxes) == 1:
-            boxes = np.broadcast_to(boxes, (len(coordinates), 6))
-        tmp_item.coordinates = coordinates[structure_indices]
-        if boxes is not None:
-            tmp_item.box = boxes[structure_indices]
+    from molsysmt._private.smonitor import ArgumentError
+    from molsysmt.basic._index_validation import validate_structure_indices
+
+    if structure_indices is None:
+        raise ArgumentError("structure_indices", caller=extract)
+    if not is_all(structure_indices) and len(structure_indices) == 0:
+        tmp_item.coordinates = None
+        tmp_item.box = None
+        return
+    coordinates = tmp_item.get_coordinates("all") if tmp_item.atoms else None
+    boxes = tmp_item.get_box("all")
+    if (
+        coordinates is not None
+        and boxes is not None
+        and len(boxes) not in (1, len(coordinates))
+    ):
+        raise ArgumentError(
+            "structure_indices",
+            caller=extract,
+            message="ParmEd cells must be shared or have one row per coordinate structure.",
+        )
+    if is_all(structure_indices):
+        return
+    n = (
+        len(coordinates)
+        if coordinates is not None
+        else (len(boxes) if boxes is not None else 0)
+    )
+    rows = validate_structure_indices(
+        tmp_item, structure_indices, extract, count_getter=lambda _: n
+    )
+    if coordinates is not None:
+        tmp_item.coordinates = coordinates[rows]
+    if boxes is not None:
+        if len(boxes) == 1:
+            boxes = np.broadcast_to(boxes, (n, 6))
+        tmp_item.box = boxes[rows]

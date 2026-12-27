@@ -2860,6 +2860,15 @@ def build_conversion_report(
         ))
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, "source_metadata")))
     if (
+        source_form == "parmed.GromacsTopologyFile" and target_form == "parmed.Structure"
+        and getattr(source_item, "molecules", None)
+    ):
+        issues.append(ConversionIssue(
+            attribute="molecule_templates", scope="source_metadata",
+            reason="A plain ParmEd Structure keeps the expanded graph but omits GROMACS templates. Reimporting it can change inferred molecule membership.",
+        ))
+        audited_scopes = tuple(dict.fromkeys((*audited_scopes, "source_metadata")))
+    if (
         source_form == "openmm.GromacsTopFile" and target_form != source_form
         and conversion_targets(source_form, target_form)
     ):

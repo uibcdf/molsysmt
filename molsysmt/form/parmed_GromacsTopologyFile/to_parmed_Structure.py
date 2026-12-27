@@ -23,7 +23,7 @@ def to_parmed_Structure(
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Retain unique atoms in source order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include when coordinates are present.
+        Positions on the coordinate or cell axis, in the requested order.
     copy_if_all : bool, default=True
         Compatibility option. Changing the form always produces an independent
         structure, even when this flag is False.
@@ -54,7 +54,7 @@ def to_parmed_Structure(
     )
 
     atoms = retained_atoms(item, atom_indices, to_parmed_Structure, provider="parmed")
-    if not is_all(structure_indices) and item.coordinates is None:
+    if not is_all(structure_indices) and item.coordinates is None and item.box is None:
         require_topology_only(
             structure_indices, method="parmed.GromacsTopologyFile to parmed.Structure"
         )
@@ -62,10 +62,11 @@ def to_parmed_Structure(
     result.nrexcl = item.nrexcl
     result.unknown_functional = item.unknown_functional
     result.symmetry = deepcopy(item.symmetry)
-    _select_atoms(result, atoms)
     _select_structures(result, structure_indices)
+    _select_atoms(result, atoms)
     record_conversion_result(
         "gromacs_structure_projection",
+        molecule_templates_omitted=bool(getattr(item, "molecules", None)),
         n_atoms=len(result.atoms),
         n_explicit_pair_adjustments=len(result.adjusts),
         nrexcl=result.nrexcl,

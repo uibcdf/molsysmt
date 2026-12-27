@@ -13,6 +13,10 @@ def _read_coordinates(item):
     """Use ParmEd's live-pose rule without letting a query discard its cache."""
     # ParmEd invalidates _coordinates by rebinding it when live atom
     # positions differ. Isolate that decision, sharing the read-only inputs.
+    # On an empty inventory ParmEd reshapes an empty list into a
+    # fictitious one-structure trajectory with no positions.
+    if not item.atoms:
+        return None
     reader = type(item)()
     reader.atoms = item.atoms
     reader._coordinates = item._coordinates

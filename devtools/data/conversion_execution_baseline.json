@@ -192,12 +192,6 @@
         "openmm.System"
       ]
     },
-    "parmed.Structure": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "parmed.GromacsTopologyFile"
-      ]
-    },
     "pytraj.Topology": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -1344,6 +1338,10 @@
     ],
     [
       "parmed.GromacsTopologyFile",
+      "parmed.GromacsTopologyFile"
+    ],
+    [
+      "parmed.Structure",
       "parmed.GromacsTopologyFile"
     ]
   ]
