@@ -47,13 +47,68 @@ def test_generated_matrix_never_calls_scoped_coverage_exhaustive():
 
 def test_identity_edges_require_explicit_execution_evidence():
     edges = _load_audit_module().build_audit()["edges"]
+    # Selected coordinate copies below and the token-level checks in
+    # test_declared_sequence_edges exercise these same-form projections.
+    reviewed = {
+        "XYZ",
+        "file:xyz",
+        "file:xyznpy",
+        "string:amino_acids_1",
+        "string:amino_acids_3",
+    }
+    assert {
+        e["source"] for e in edges if e["source"] == e["target"] and e["is_exhaustive"]
+    } == reviewed
 
     for edge in edges:
         if edge["source"] == edge["target"]:
+            assert edge["possible_outcomes"] == ["exact", "rejected"]
+            if edge["source"] in reviewed:
+                assert edge["coverage"] == "exhaustive_preflight"
+                assert edge["audited_scopes"] == ["all"]
+                continue
             assert edge["coverage"] == "scoped_preflight"
             assert edge["audited_scopes"] == ["representation"]
             assert edge["is_exhaustive"] is False
-            assert edge["possible_outcomes"] == ["exact", "rejected"]
+
+
+def test_coordinate_identity_audits_match_selected_values(tmp_path):
+    import numpy as np
+
+    import molsysmt as msm
+
+    values = np.arange(18, dtype=float).reshape(3, 2, 3)
+    xyz = msm.pyunitwizard.quantity(values, "nm")
+    ascii_path = tmp_path / "input.xyz"
+    ascii_path.write_text(
+        "3 2\n" + "\n".join(" ".join(map(str, row)) for row in values.reshape(-1, 3))
+    )
+    binary_path = tmp_path / "input.xyznpy"
+    msm.convert(xyz, to_form=str(binary_path))
+    for source, target in (
+        (xyz, "XYZ"),
+        (ascii_path, "file:xyz"),
+        (binary_path, "file:xyznpy"),
+    ):
+        args = (
+            {}
+            if target == "XYZ"
+            else {"output_filename": tmp_path / ("output" + source.suffix)}
+        )
+        result, report = msm.convert(
+            source,
+            to_form=target,
+            selection=[1],
+            structure_indices=[2, 0],
+            strict=True,
+            return_report=True,
+            **args,
+        )
+        assert report.is_exhaustive and report.outcome == "exact"
+        observed = result if target == "XYZ" else msm.convert(result, to_form="XYZ")
+        np.testing.assert_array_equal(
+            msm.pyunitwizard.get_value(observed, to_unit="nm"), values[[2, 0], 1:]
+        )
 
 
 def test_evidence_backed_native_declarative_routes_are_exhaustive():
@@ -86,8 +141,20 @@ def test_domain_cutover_routes_retain_honestly_scoped_preflight():
     edges = {
         (edge["source"], edge["target"]): edge for edge in module.build_audit()["edges"]
     }
+    projected = {
+        (source, target)
+        for source in ("string:amino_acids_1", "string:amino_acids_3")
+        for target in ("molsysmt.MolSys", "molsysmt.Topology")
+    }
+    assert projected <= set(map(tuple, reviewed["routes"]))
     for pair in reviewed["routes"]:
         edge = edges[tuple(pair)]
+        if tuple(pair) in projected:
+            assert edge["is_exhaustive"] is True
+            assert edge["coverage"] == "exhaustive_preflight"
+            assert edge["audited_scopes"] == ["all"]
+            assert edge["possible_outcomes"] == ["equivalent", "lossy", "rejected"]
+            continue
         assert edge["is_exhaustive"] is False
         assert edge["coverage"] == "scoped_preflight"
         assert edge["audited_scopes"] == ["chemical_state"]
