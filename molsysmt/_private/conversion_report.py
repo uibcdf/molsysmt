@@ -263,6 +263,10 @@ _H5MSM_TO_STRUCTURES_PROFILE = {
 }
 
 _CONVERSION_AUDIT_PROFILES = {
+    # Each writer uses the same selected payload as its dictionary adapter.
+    ("molsysmt.Structures", "file:structures_yaml"): _STRUCTURES_TO_STRUCTURES_DICT_PROFILE,
+    ("molsysmt.Topology", "file:topology_yaml"): _TOPOLOGY_TO_TOPOLOGY_DICT_PROFILE,
+    ("molsysmt.MolSys", "file:molsys_yaml"): _MOLSYS_TO_MOLSYS_DICT_PROFILE,
     ("molsysmt.MolSys", "file:xtc"): _XTC_WRITE_PROFILE,
     ("molsysmt.Structures", "file:xtc"): _XTC_WRITE_PROFILE,
     (
@@ -474,7 +478,7 @@ def _single_source(molecular_system, from_form):
     return molecular_system, from_form
 
 
-def _audit_native_structures_to_dict(item):
+def _audit_native_structures_to_dict(item, target_form="molsysmt.StructuresDict"):
     """Return current Structures payloads omitted by StructuresDict."""
 
     profile = _STRUCTURES_TO_STRUCTURES_DICT_PROFILE
@@ -485,7 +489,7 @@ def _audit_native_structures_to_dict(item):
                 ConversionIssue(
                     attribute=attribute,
                     reason=(
-                        "molsysmt.StructuresDict cannot represent the supplied "
+                        f"{target_form} cannot represent the supplied "
                         f"{attribute} semantics."
                     ),
                     kind="schema_limitation",
@@ -536,12 +540,11 @@ def _audit_native_topology_to_dict(item, target_form="molsysmt.TopologyDict"):
     return []
 
 
-def _audit_native_molsys_to_dict(item):
+def _audit_native_molsys_to_dict(item, target_form="molsysmt.MolSysDict"):
     """Report mechanical data outside the independent schema 0.2 domains."""
     from molsysmt.native._mechanical_parameter_sets import inventory_fields
     from molsysmt.native._mechanics_presence import has_stored_mechanics
 
-    target_form = "molsysmt.MolSysDict"
     mechanics = item.molecular_mechanics
     if not has_stored_mechanics(mechanics):
         return []
@@ -1405,13 +1408,13 @@ def _audit_registered_profile(
     """Return issues from one evidence-backed exhaustive audit profile."""
 
     pair = (source_form, target_form)
-    if pair == ("molsysmt.Structures", "molsysmt.StructuresDict"):
-        return _audit_native_structures_to_dict(item)
-    if pair == ("molsysmt.Topology", "molsysmt.TopologyDict"):
-        return _audit_native_topology_to_dict(item)
-    if pair == ("molsysmt.MolSys", "molsysmt.MolSysDict"):
-        return _audit_native_molsys_to_dict(item)
     profile = _CONVERSION_AUDIT_PROFILES.get(pair)
+    if profile is _STRUCTURES_TO_STRUCTURES_DICT_PROFILE:
+        return _audit_native_structures_to_dict(item, target_form)
+    if profile is _TOPOLOGY_TO_TOPOLOGY_DICT_PROFILE:
+        return _audit_native_topology_to_dict(item, target_form)
+    if profile is _MOLSYS_TO_MOLSYS_DICT_PROFILE:
+        return _audit_native_molsys_to_dict(item, target_form)
     if profile is not None and profile.get("mode") == "declared_capability_projection":
         return _audit_declared_capability_projection(
             item,

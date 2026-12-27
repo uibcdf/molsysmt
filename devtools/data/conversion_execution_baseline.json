@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v38",
+  "profile": "resident-files-v39",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -134,27 +134,11 @@
         "file:mdcrd"
       ]
     },
-    "file:molsys_yaml": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:molsys_yaml",
-        "molsysmt.MolSys",
-        "molsysmt.MolSysDict"
-      ]
-    },
     "file:pdb": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "pytraj.Topology",
         "pytraj.Trajectory"
-      ]
-    },
-    "file:structures_yaml": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:structures_yaml",
-        "molsysmt.Structures",
-        "molsysmt.StructuresDict"
       ]
     },
     "file:top": {
@@ -163,14 +147,6 @@
         "file:top",
         "molsysmt.MolSys",
         "molsysmt.Topology"
-      ]
-    },
-    "file:topology_yaml": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:topology_yaml",
-        "molsysmt.Topology",
-        "molsysmt.TopologyDict"
       ]
     },
     "file:trjpk": {
@@ -220,7 +196,6 @@
       "targets": [
         "XYZ",
         "biopython.PDBStructure",
-        "file:molsys_yaml",
         "molsysmt.ViewerJSON",
         "molsysviewer.View",
         "networkx.Graph",
@@ -232,40 +207,25 @@
         "pytraj.Trajectory"
       ]
     },
-    "molsysmt.MolSysDict": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:molsys_yaml"
-      ]
-    },
     "molsysmt.Structures": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "XYZ",
-        "file:structures_yaml",
         "molsysmt.ViewerJSON"
       ]
     },
     "molsysmt.StructuresDict": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "file:structures_yaml",
         "file:trjpk"
       ]
     },
     "molsysmt.Topology": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "file:topology_yaml",
         "molsysmt.ViewerJSON",
         "networkx.Graph",
         "pytraj.Topology"
-      ]
-    },
-    "molsysmt.TopologyDict": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:topology_yaml"
       ]
     },
     "molsysmt.ViewerJSON": {
@@ -1267,6 +1227,66 @@
     [
       "string:smiles",
       "string:smiles"
+    ],
+    [
+      "file:molsys_yaml",
+      "file:molsys_yaml"
+    ],
+    [
+      "file:molsys_yaml",
+      "molsysmt.MolSys"
+    ],
+    [
+      "file:molsys_yaml",
+      "molsysmt.MolSysDict"
+    ],
+    [
+      "file:structures_yaml",
+      "file:structures_yaml"
+    ],
+    [
+      "file:structures_yaml",
+      "molsysmt.Structures"
+    ],
+    [
+      "file:structures_yaml",
+      "molsysmt.StructuresDict"
+    ],
+    [
+      "file:topology_yaml",
+      "file:topology_yaml"
+    ],
+    [
+      "file:topology_yaml",
+      "molsysmt.Topology"
+    ],
+    [
+      "file:topology_yaml",
+      "molsysmt.TopologyDict"
+    ],
+    [
+      "molsysmt.MolSys",
+      "file:molsys_yaml"
+    ],
+    [
+      "molsysmt.MolSysDict",
+      "file:molsys_yaml"
+    ],
+    [
+      "molsysmt.Structures",
+      "file:structures_yaml"
+    ],
+    [
+      "molsysmt.StructuresDict",
+      "file:structures_yaml"
+    ],
+    [
+      "molsysmt.Topology",
+      "file:topology_yaml"
+    ],
+    [
+      "molsysmt.TopologyDict",
+      "file:topology_yaml"
     ]
   ]
 }

@@ -14,6 +14,9 @@ QUANTITY_FIELDS = {
     "time": "ps",
     "velocities": "nm/ps",
     "b_factor": "nm**2",
+    "temperature": "K",
+    "potential_energy": "kJ/mol",
+    "kinetic_energy": "kJ/mol",
 }
 _SITE_FIELDS = {"location_id", "atom_id", "occupancy", "coordinates", "b_factor"}
 
@@ -156,6 +159,9 @@ def alternate_sites(value, coordinates, *, reading=False, version="0.2"):
 
 def encode_structures(item):
     """Encode the supported structural payload in schema 0.2."""
+    from molsysmt.native import Structures
+
+    Structures._payload_dimensions(item, "molsysmt.convert")
     payload = {}
     for name, unit in QUANTITY_FIELDS.items():
         value = item.get(name)
@@ -213,4 +219,7 @@ def decode_structures(data):
             reading=True,
             version=version,
         )
+    from molsysmt.native import Structures
+
+    Structures._payload_dimensions(output, "molsysmt.convert")
     return output

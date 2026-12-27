@@ -11,9 +11,13 @@ _SUFFIXES = (".yaml", ".yml", ".fasta", ".fa", ".pir", ".smi")
 def with_query_readers(function):
     """Reuse each source document during detection, validation and conversion."""
 
+    position = 1 if function.__name__ == "__init__" else 0
+
     @wraps(function)
     def scoped(*args, **kwargs):
-        source = args[0] if args else kwargs.get("molecular_system")
+        source = (
+            args[position] if len(args) > position else kwargs.get("molecular_system")
+        )
         if not isinstance(source, (str, PathLike, tuple, list)):
             return function(*args, **kwargs)
         items = source if isinstance(source, (tuple, list)) else (source,)

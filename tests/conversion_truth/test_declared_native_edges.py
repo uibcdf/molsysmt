@@ -18,6 +18,7 @@ from tests.conversion_truth.test_declared_sequence_edges import EDGES as sequenc
 from tests.conversion_truth.test_declared_small_molecule_edges import (
     EDGES as small_molecule_edges,
 )
+from tests.conversion_truth.test_declared_yaml_edges import EDGES as yaml_edges
 from tests.conversion_truth.test_deferred_route_requirements import (
     EDGES as deferred_route_edges,
 )
@@ -78,6 +79,7 @@ SELECTED_ADAPTER_EDGES = (
     | deferred_route_edges
     | sequence_edges
     | small_molecule_edges
+    | yaml_edges
     | resident_pose_edges
     | amber_reader_edges
     | openmm_pdb_edges

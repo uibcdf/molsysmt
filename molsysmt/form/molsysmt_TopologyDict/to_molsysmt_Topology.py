@@ -2,7 +2,7 @@ from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="molsysmt.TopologyDict")
-def to_molsysmt_Topology(item, skip_digestion=False):
+def to_molsysmt_Topology(item, skip_digestion=False, *, atom_indices="all"):
     """
     Converting from molsysmt.TopologyDict to molsysmt.Topology.
 
@@ -11,6 +11,8 @@ def to_molsysmt_Topology(item, skip_digestion=False):
     ----------
     item : molecular system
         Argument item.
+    atom_indices : str or array-like of int, default='all'
+        Atom positions to keep in canonical source order.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -25,4 +27,6 @@ def to_molsysmt_Topology(item, skip_digestion=False):
 
     from molsysmt.form._native_dict import decode_topology
 
-    return decode_topology(item.data)
+    return decode_topology(item.data).extract(
+        atom_indices=atom_indices, copy_if_all=False, skip_digestion=True
+    )

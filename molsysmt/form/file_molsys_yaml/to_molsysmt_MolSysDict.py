@@ -6,7 +6,9 @@ from molsysmt.native import MolSysDict
 
 @dep_digest("yaml")
 @arg_digest(form="file:molsys_yaml")
-def to_molsysmt_MolSysDict(item, skip_digestion=False):
+def to_molsysmt_MolSysDict(
+    item, skip_digestion=False, *, atom_indices="all", structure_indices="all"
+):
     """
     Converting from file:molsys_yaml to molsysmt.MolSysDict.
 
@@ -15,6 +17,10 @@ def to_molsysmt_MolSysDict(item, skip_digestion=False):
     ----------
     item : molecular system
         Argument item.
+    atom_indices : str or array-like of int, default='all'
+        Atom positions to keep in canonical source order.
+    structure_indices : str or array-like of int, default='all'
+        Structure positions in request order, including repetitions.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -31,4 +37,13 @@ def to_molsysmt_MolSysDict(item, skip_digestion=False):
 
     data = read_document(item)
 
-    return MolSysDict(data=data)
+    from molsysmt.form.molsysmt_MolSysDict.extract import extract
+
+    source = MolSysDict(data=data)
+    return extract(
+        source,
+        atom_indices=atom_indices,
+        structure_indices=structure_indices,
+        copy_if_all=False,
+        skip_digestion=True,
+    )

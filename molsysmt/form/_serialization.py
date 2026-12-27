@@ -103,10 +103,16 @@ def encode_typed_tree(value, *, quantity_field=None):
             from pyunitwizard.record import QuantityRecord
 
             field, _ = quantity_field(path)
+            record = QuantityRecord.from_quantity(node, field=field)
+            # Missing B factors are valid observations, including partially edited series.
+            binary = (
+                field == "molsysmt.Structures/series/b_factor"
+                and np.isnan(record.values).any()
+            )
             quantities.append(
                 {
                     "path": path,
-                    "record": QuantityRecord.from_quantity(node, field=field).to_dict(),
+                    "record": record.to_dict(encoding="base64" if binary else "json"),
                 }
             )
             return None

@@ -1,5 +1,4 @@
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import NotImplementedMethodError
 from molsysmt._private.variables import is_all
 
 
@@ -12,13 +11,13 @@ def extract(
     skip_digestion=False,
 ):
     """
-    Extracting a subset of elements or structures from form molsysmt.StructuresDict.
+    Extracting selected observations from a structural dictionary.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Structural dictionary with aligned series.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
@@ -38,14 +37,21 @@ def extract(
     .. versionadded:: 1.0.0
     """
 
+    from copy import deepcopy
+
     if is_all(atom_indices) and is_all(structure_indices):
-        if copy_if_all:
-            from copy import deepcopy
+        return deepcopy(item) if copy_if_all else item
 
-            tmp_item = deepcopy(item)
-        else:
-            tmp_item = item
-    else:
-        raise NotImplementedMethodError()
+    from molsysmt.form.molsysmt_Structures.to_molsysmt_StructuresDict import (
+        to_molsysmt_StructuresDict,
+    )
 
-    return tmp_item
+    from .to_molsysmt_Structures import to_molsysmt_Structures
+
+    selected = to_molsysmt_Structures(
+        item,
+        atom_indices=atom_indices,
+        structure_indices=structure_indices,
+        skip_digestion=True,
+    )
+    return to_molsysmt_StructuresDict(selected, skip_digestion=True)

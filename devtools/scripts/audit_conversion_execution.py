@@ -6,7 +6,8 @@ This command checks the plan and accepted unexecuted debt, not execution. Run
 ``test_declared_pdb_edges.py``, ``test_declared_docking_edges.py`` and
 ``test_declared_gro_edges.py``, ``test_declared_trajectory_edges.py``,
 ``test_declared_cif_edges.py``, ``test_declared_sequence_edges.py``,
-``test_declared_small_molecule_edges.py`` and ``test_declared_mdtraj_hdf5_edges.py`` under
+``test_declared_small_molecule_edges.py``, ``test_declared_yaml_edges.py`` and
+``test_declared_mdtraj_hdf5_edges.py`` under
 ``tests/conversion_truth`` for execution evidence.
 """
 
