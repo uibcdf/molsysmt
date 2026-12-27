@@ -2,9 +2,11 @@ from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.chemical_state import resolve_chemical_state
+from molsysmt._private.query_readers import with_query_readers
 
 
 @signal(tags=["api", "get"])
+@with_query_readers
 @arg_digest()
 @resolve_chemical_state(bounded_file_queries=True)
 def has_attribute(

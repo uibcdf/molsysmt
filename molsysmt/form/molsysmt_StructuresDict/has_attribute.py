@@ -31,66 +31,23 @@ def has_attribute(
 
     from . import attributes
 
-    output = attributes[attribute]
+    if not attributes[attribute] or include_none:
+        return attributes[attribute]
+    if attribute == "n_structures":
+        return True
+    if attribute == "structure_index":
+        from .get_structural_attributes import get_n_structures_from_system
 
-    if not include_none:
-        ###
-        ### STRUCTURAL ATTRIBUTES
-        ###
+        return get_n_structures_from_system(molecular_system, skip_digestion=True) > 0
+    if attribute in {"n_atoms", "atom_index"}:
+        from .get_topological_attributes import get_n_atoms_from_system
 
-        if attribute == "n_atoms":
-            if ("coordinates" not in molecular_system) and (
-                "velocities" not in molecular_system
-            ):
-                output = False
-
-        if attribute == "structure_id":
-            if attribute not in molecular_system:
-                output = False
-
-        elif attribute == "coordinates":
-            if attribute not in molecular_system:
-                output = False
-
-        elif attribute == "velocities":
-            if attribute not in molecular_system:
-                output = False
-
-        elif attribute == "time":
-            if attribute not in molecular_system:
-                output = False
-
-        elif attribute in [
-            "box",
-            "box_shape",
-            "box_angles",
-            "box_lengths",
-            "box_volume",
-        ]:
-            if "box" not in molecular_system:
-                output = False
-
-        elif attribute == "occupancy":
-            if attribute not in molecular_system:
-                output = False
-
-        elif attribute == "alternate_location":
-            if attribute not in molecular_system:
-                output = False
-
-        elif attribute == "b_factor":
-            if attribute not in molecular_system:
-                output = False
-
-        elif attribute in ["temperature", "potential_energy", "kinetic_energy"]:
-            if molecular_system.get(attribute) is None:
-                output = False
-
-        elif attribute == "total_energy":
-            if (
-                molecular_system.get("potential_energy") is None
-                or molecular_system.get("kinetic_energy") is None
-            ):
-                output = False
-
-    return output
+        return get_n_atoms_from_system(molecular_system, skip_digestion=True) > 0
+    if attribute == "total_energy":
+        return all(
+            molecular_system.get(key) is not None
+            for key in ("potential_energy", "kinetic_energy")
+        )
+    if attribute in {"box_shape", "box_angles", "box_lengths", "box_volume"}:
+        attribute = "box"
+    return molecular_system.get(attribute) is not None

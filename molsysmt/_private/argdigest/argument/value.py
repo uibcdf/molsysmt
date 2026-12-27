@@ -239,6 +239,11 @@ def digest_value(value, caller=None):
 
             return digest_coordinates(value, caller=caller)
 
+        if caller.endswith("set_velocities_to_atom"):
+            from .velocities import digest_velocities
+
+            return digest_velocities(value, caller=caller)
+
         if caller.endswith("set_occupancy_to_atom"):
             from .occupancy import digest_occupancy
 

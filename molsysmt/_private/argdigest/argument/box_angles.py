@@ -33,7 +33,10 @@ def digest_box_angles(box_angles, caller=None):
     if box_angles is None and caller == _BOX_FACTORY:
         return None
 
-    if caller in {"molsysmt.basic.get.get", "molsysmt.basic.compare.compare"}:
+    if caller in {"molsysmt.basic.get.get", "molsysmt.basic.compare.compare"} or (
+        caller
+        and caller.endswith(("molsysmt.basic.iterator.__init__", ".iterators.__init__"))
+    ):
         if isinstance(box_angles, bool):
             return box_angles
         else:

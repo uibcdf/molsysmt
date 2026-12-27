@@ -32,7 +32,10 @@ def digest_box_lengths(box_lengths, caller=None):
         If box_vectors doesn't have the correct shape.
     """
 
-    if caller in {"molsysmt.basic.get.get", "molsysmt.basic.compare.compare"}:
+    if caller in {"molsysmt.basic.get.get", "molsysmt.basic.compare.compare"} or (
+        caller
+        and caller.endswith(("molsysmt.basic.iterator.__init__", ".iterators.__init__"))
+    ):
         if isinstance(box_lengths, bool):
             return box_lengths
         else:

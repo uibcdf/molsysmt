@@ -215,12 +215,6 @@ ROUTES = [
         "molsysmt.PDBFileHandler",
     ),
     (
-        "molsysmt.form.molsysmt_StructuresDict.iterators",
-        "StructuresIterator",
-        "__next__",
-        "molsysmt.StructuresDict",
-    ),
-    (
         "molsysmt.form.networkx_Graph.iterators",
         "TopologyIterator",
         "__next__",

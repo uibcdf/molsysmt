@@ -878,17 +878,17 @@ def set_bond_evidence_to_bond(item, indices="all", value=None, skip_digestion=Fa
 @arg_digest(form=form)
 def set_atom_index_to_atom(item, indices="all", value=None, skip_digestion=False):
     """
-    Setting atom index to atom on form molsysmt.MolSys.
+    Checking the selected atom positions on molsysmt.MolSys.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Native MolSys containing the selected atom rows.
     indices : object, default='all'
-        Argument indices.
+        Selected atom positions in assignment order.
     value : object, default=None
-        Argument value.
+        Only the current positions in selection order are accepted.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -1717,17 +1717,17 @@ def set_occupancy_to_atom(
 @arg_digest(form=form)
 def set_group_index_to_group(item, indices="all", value=None, skip_digestion=False):
     """
-    Setting group index to group on form molsysmt.MolSys.
+    Checking the selected group positions on molsysmt.MolSys.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Native MolSys containing the selected group rows.
     indices : object, default='all'
-        Argument indices.
+        Selected group positions in assignment order.
     value : object, default=None
-        Argument value.
+        Only the current positions in selection order are accepted.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -1813,23 +1813,29 @@ def set_group_type_to_group(item, indices="all", value=None, skip_digestion=Fals
 @arg_digest(form=form)
 def set_component_index_to_group(item, indices="all", value=None, skip_digestion=False):
     """
-    Setting component index to group on form molsysmt.MolSys.
+    Assigning component membership to the atoms of selected groups.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Native MolSys containing the selected group rows.
     indices : object, default='all'
-        Argument indices.
+        Selected group positions in assignment order.
     value : object, default=None
-        Argument value.
+        One component index per distinct group or a single shared value.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     .. versionadded:: 1.0.0
     """
-    pass
+    from ..molsysmt_Topology.set import _group_atom_assignment
+
+    atoms, values = _group_atom_assignment(item.topology, indices, value)
+    if atoms:
+        set_component_index_to_atom(
+            item, indices=atoms, value=values, skip_digestion=True
+        )
 
 
 @arg_digest(form=form)
@@ -2045,17 +2051,17 @@ def set_molecule_type_to_group(item, indices="all", value=None, skip_digestion=F
 @arg_digest(form=form)
 def set_chain_index_to_group(item, indices="all", value=None, skip_digestion=False):
     """
-    Setting chain index to group on form molsysmt.MolSys.
+    Assigning chain membership to the atoms of selected groups.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Native MolSys containing the selected group rows.
     indices : object, default='all'
-        Argument indices.
+        Selected group positions in assignment order.
     value : object, default=None
-        Argument value.
+        One chain index per distinct group or a single shared value.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -2242,23 +2248,27 @@ def set_component_index_to_component(
     item, indices="all", value=None, skip_digestion=False
 ):
     """
-    Setting component index to component on form molsysmt.MolSys.
+    Checking the selected component positions on molsysmt.MolSys.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Native MolSys containing the selected component rows.
     indices : object, default='all'
-        Argument indices.
+        Selected component positions in assignment order.
     value : object, default=None
-        Argument value.
+        Only the current positions in selection order are accepted.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     .. versionadded:: 1.0.0
     """
-    pass
+    from ..molsysmt_Topology.set import _check_positions
+    from .get_topological_attributes import get_n_components_from_system
+
+    count = get_n_components_from_system(item, skip_digestion=True)
+    _check_positions("component", count or 0, indices, value)
 
 
 @arg_digest(form=form)
@@ -2818,17 +2828,17 @@ def set_molecule_index_to_molecule(
     item, indices="all", value=None, skip_digestion=False
 ):
     """
-    Setting molecule index to molecule on form molsysmt.MolSys.
+    Checking the selected molecule positions on molsysmt.MolSys.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Native MolSys containing the selected molecule rows.
     indices : object, default='all'
-        Argument indices.
+        Selected molecule positions in assignment order.
     value : object, default=None
-        Argument value.
+        Only the current positions in selection order are accepted.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -3209,17 +3219,17 @@ def set_molecule_type_to_chain(item, indices="all", value=None, skip_digestion=F
 @arg_digest(form=form)
 def set_chain_index_to_chain(item, indices="all", value=None, skip_digestion=False):
     """
-    Setting chain index to chain on form molsysmt.MolSys.
+    Checking the selected chain positions on molsysmt.MolSys.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Native MolSys containing the selected chain rows.
     indices : object, default='all'
-        Argument indices.
+        Selected chain positions in assignment order.
     value : object, default=None
-        Argument value.
+        Only the current positions in selection order are accepted.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -3404,17 +3414,17 @@ def set_entity_type_to_chain(item, indices="all", value=None, skip_digestion=Fal
 @arg_digest(form=form)
 def set_entity_index_to_entity(item, indices="all", value=None, skip_digestion=False):
     """
-    Setting entity index to entity on form molsysmt.MolSys.
+    Checking the selected entity positions on molsysmt.MolSys.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Native MolSys containing the selected entity rows.
     indices : object, default='all'
-        Argument indices.
+        Selected entity positions in assignment order.
     value : object, default=None
-        Argument value.
+        Only the current positions in selection order are accepted.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 

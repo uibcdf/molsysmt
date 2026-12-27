@@ -33,7 +33,7 @@ def get_atom_index_from_atom(item, indices="all", skip_digestion=False):
     if indices is None:
         return None
     if is_all(indices):
-        return list(range(item["coordinates"].shape[1]))
+        return list(range(get_n_atoms_from_system(item, skip_digestion=True)))
     return list(indices)
 
 
@@ -58,7 +58,9 @@ def get_n_atoms_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    return item["coordinates"].shape[1]
+    from molsysmt.native import Structures
+
+    return Structures._payload_dimensions(item, "molsysmt.get")[1]
 
 
 @arg_digest(form=form)

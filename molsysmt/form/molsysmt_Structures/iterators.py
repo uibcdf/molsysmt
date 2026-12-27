@@ -1,5 +1,6 @@
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.indices import indices_iterator
+from molsysmt._private.variables import is_all
 
 _ATOM_STRUCTURAL_ATTRIBUTES = {
     "alternate_location",
@@ -46,7 +47,7 @@ class StructuresIterator:
                 self._output_dictionary[key] = None
 
         if self.stop is None:
-            if structure_indices is None:
+            if structure_indices is None or is_all(structure_indices):
                 from .get_structural_attributes import get_n_structures_from_system
 
                 self.stop = get_n_structures_from_system(
@@ -103,7 +104,7 @@ class StructuresIterator:
                 if len(output) == 1:
                     output = output[0]
             elif self._output_type == "dictionary":
-                output = self._output_dictionary
+                output = self._output_dictionary.copy()
 
             return output
 

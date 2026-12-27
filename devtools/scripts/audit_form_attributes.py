@@ -6,9 +6,12 @@ The graph alone cannot confirm any value on an actual object.
 """
 
 import argparse
+import ast
 import csv
+import inspect
 import json
 import sys
+import textwrap
 from pathlib import Path
 
 if __package__ in (None, ""):
@@ -68,6 +71,84 @@ def summarize(detail):
     return result
 
 
+def _implementation(function):
+    """Separate obvious refusal or empty bodies from methods requiring execution."""
+    if not callable(function):
+        return "missing"
+    try:
+        code = textwrap.dedent(inspect.getsource(inspect.unwrap(function)))
+        definition = ast.parse(code).body[0]
+    except (OSError, SyntaxError, TypeError, ValueError):
+        return "opaque"
+    if not isinstance(definition, ast.FunctionDef):
+        return "opaque"
+    body = [
+        stmt
+        for stmt in definition.body
+        if not (
+            isinstance(stmt, (ast.Pass, ast.Import, ast.ImportFrom))
+            or (isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Constant))
+        )
+    ]
+    if not body:
+        return "empty"
+    if isinstance(body[0], ast.Raise):
+        return "refusal"
+    return "candidate"
+
+
+def _iterator_route(factory):
+    if not callable(factory):
+        return "missing"
+    methods = [
+        _implementation(getattr(factory, name, None))
+        for name in ("__init__", "__next__")
+    ]
+    for status in ("refusal", "empty", "missing", "opaque"):
+        if status in methods:
+            return status
+    return "candidate"
+
+
+def describe_access(form, modules, catalog):
+    """Describe separate routes for a single item, without asserting runtime success."""
+    from molsysmt.form._declarative import EDIT_TARGETS, ITERATION_TARGETS
+
+    source = modules[form]
+    edit_form = EDIT_TARGETS.get(form, form)
+    cursor_form = ITERATION_TARGETS.get(form, form)
+    edits = {}
+    for method, function in sorted(vars(modules[edit_form]).items()):
+        if (
+            not method.startswith("set_")
+            or "_to_" not in method
+            or not callable(function)
+        ):
+            continue
+        name, element = method[4:].rsplit("_to_", 1)
+        if name not in catalog:
+            continue
+        edits[method] = {
+            "declared": bool(source.attributes.get(name)),
+            "default_element": element == catalog[name]["set_to"],
+            "implementation": _implementation(function),
+        }
+    cursors = {
+        axis: _iterator_route(getattr(modules[cursor_form], factory, None))
+        for axis, factory in (
+            ("inventory", "TopologyIterator"),
+            ("structures", "StructuresIterator"),
+        )
+    }
+    return {
+        "form": form,
+        "conversion_targets": sorted(source._convert_to),
+        "get": summarize(describe(form, modules, catalog)),
+        "set": {"owner": edit_form, "methods": edits},
+        "iterator": {"owner": cursor_form, **cursors},
+    }
+
+
 def main():
     from molsysmt.attribute import attributes
     from molsysmt.form import _dict_modules
@@ -77,8 +158,22 @@ def main():
     parser.add_argument(
         "--json", action="store_true", help="Show every element and route."
     )
+    parser.add_argument(
+        "--access",
+        action="store_true",
+        help="List conversion targets, read routes, setter candidates and iterator factories. No molecular data are executed.",
+    )
     args = parser.parse_args()
     forms = args.form or sorted(_dict_modules)
+    if args.access:
+        from molsysmt import configure
+
+        with configure.context(show_all_capabilities=True):
+            inventory = [
+                describe_access(form, _dict_modules, attributes) for form in forms
+            ]
+        print(json.dumps({"scope": "static_candidates", "forms": inventory}, indent=2))
+        return
     entries = [describe(form, _dict_modules, attributes) for form in forms]
     if args.json or args.form:
         print(json.dumps(entries, indent=2))

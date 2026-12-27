@@ -1,9 +1,11 @@
 from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.query_readers import with_query_readers
 
 
 @signal(tags=["api", "get"])
+@with_query_readers
 @arg_digest()
 def get_attributes(
     molecular_system,

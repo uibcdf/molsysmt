@@ -215,3 +215,74 @@ def test_route_inventory_preserves_element_and_stops_cycles():
         partial_levels=1,
         unadvertised_getters=1,
     )
+
+
+def test_access_inventory_distinguishes_delegation_and_refusal():
+    from devtools.scripts.audit_form_attributes import describe_access
+    from molsysmt.attribute import attributes
+    from molsysmt.form import _dict_modules
+
+    def inspect_form(form):
+        return describe_access(form, _dict_modules, attributes)
+
+    document = inspect_form("file:molsys_yaml")
+    assert "molsysmt.MolSys" in document["conversion_targets"]
+    assert document["get"]["declared"] and document["get"]["unreachable"] == 0
+    assert not document["set"]["methods"]
+    assert document["iterator"] == {
+        "owner": "molsysmt.MolSys",
+        "inventory": "candidate",
+        "structures": "candidate",
+    }
+    typed = inspect_form("molsysmt.MolSysDict")
+    assert typed["set"]["owner"] == "molsysmt.MolSys"
+    assert (
+        typed["set"]["methods"]["set_formal_charge_to_atom"]["implementation"]
+        == "candidate"
+    )
+    assert not typed["set"]["methods"]["set_partial_charge_to_atom"]["declared"]
+    assert inspect_form("file:topology_yaml")["iterator"]["structures"] == "missing"
+    assert inspect_form("file:h5msm")["iterator"]["inventory"] == "refusal"
+    assert (
+        inspect_form("openmm.State")["set"]["methods"]["set_coordinates_to_atom"][
+            "implementation"
+        ]
+        == "refusal"
+    )
+
+
+def test_access_inventory_flags_empty_methods_and_refusing_iterators():
+    from devtools.scripts.audit_form_attributes import _implementation, _iterator_route
+
+    class NoCursor:
+        def __init__(self, item):
+            self.item = item
+
+        def __next__(self):
+            raise NotImplementedError
+
+    def placeholder(item, value):
+        """Without a write this setter cannot be counted as an implementation."""
+        pass
+
+    assert _implementation(placeholder) == "empty"
+    assert _iterator_route(NoCursor) == "refusal"
+
+
+def test_published_setters_have_no_empty_bodies():
+    """An advertised hook must at least act or issue a diagnostic."""
+    from devtools.scripts.audit_form_attributes import describe_access
+    from molsysmt import configure
+    from molsysmt.attribute import attributes
+    from molsysmt.form import _dict_modules
+
+    with configure.context(show_all_capabilities=True):
+        empty = [
+            (form, name)
+            for form in _dict_modules
+            for name, details in describe_access(form, _dict_modules, attributes)[
+                "set"
+            ]["methods"].items()
+            if details["implementation"] == "empty"
+        ]
+    assert empty == []

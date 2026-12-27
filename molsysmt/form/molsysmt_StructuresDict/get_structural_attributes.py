@@ -77,11 +77,9 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
     if structure_indices is None:
         return None
     if is_all(structure_indices):
-        for name in ("coordinates", "velocities", "box", "time", "structure_id"):
-            value = item.get(name)
-            if value is not None:
-                return len(value)
-        return 0
+        from molsysmt.native import Structures
+
+        return Structures._payload_dimensions(item, "molsysmt.get")[0]
     return len(structure_indices)
 
 
@@ -140,7 +138,7 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     box = item.get("box", None)
-    if box is None:
+    if box is None or structure_indices is None:
         return None
 
     box = copy(box)
@@ -173,12 +171,14 @@ def get_structure_id_from_system(item, structure_indices="all", skip_digestion=F
     .. versionadded:: 1.0.0
     """
     structure_id = item.get("structure_id", None)
-    if structure_id is None:
+    if structure_id is None or structure_indices is None:
         return None
 
-    structure_id = copy(structure_id)
+    # Serialized label arrays may contain a mixture of strings and nulls.
+    if not isinstance(structure_id, np.ndarray):
+        structure_id = np.asarray(structure_id, dtype=object)
     if is_all(structure_indices):
-        return structure_id
+        return structure_id.copy()
     return structure_id[structure_indices]
 
 
@@ -279,7 +279,7 @@ def get_b_factor_from_atom(
     .. versionadded:: 1.0.0
     """
     b_factor = item.get("b_factor", None)
-    if b_factor is None:
+    if b_factor is None or structure_indices is None or indices is None:
         return None
 
     b_factor = copy(b_factor)

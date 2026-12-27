@@ -8,6 +8,58 @@ from molsysmt._private.variables import is_all
 form = "molsysmt.Topology"
 
 
+def _check_positions(element, count, indices, value):
+    """Accept only the positions already held by the selected rows."""
+    positions = range(count) if is_all(indices) else indices
+    proposed = np.asarray(value, dtype=object)
+    if proposed.ndim == 0:
+        proposed = proposed.reshape(1)
+    if (
+        proposed.ndim != 1
+        or len(proposed) != len(positions)
+        or any(
+            isinstance(actual, (bool, np.bool_))
+            or not isinstance(actual, (int, np.integer))
+            or actual != row
+            or not 0 <= row < count
+            for actual, row in zip(proposed, positions)
+        )
+    ):
+        raise ArgumentError(
+            f"{element}_index",
+            caller="molsysmt.set",
+            message=f"The {element} index is a row position. Edit {element}_id to change its label.",
+        )
+
+
+def _group_atom_assignment(topology, indices, value):
+    """Expand one declaration per group on the atoms that actually belong to it."""
+    from .get_topological_attributes import get_atom_index_from_group
+
+    groups = range(topology.n_groups) if is_all(indices) else list(indices)
+    values = [value] if pd.api.types.is_scalar(value) else list(value)
+    if len(values) == 1:
+        values *= len(groups)
+    if len(values) != len(groups) or len(set(groups)) != len(groups):
+        raise ArgumentError(
+            "value",
+            caller="molsysmt.set",
+            message="Assign one membership per distinct selected group.",
+        )
+    members = get_atom_index_from_group(topology, indices=groups, skip_digestion=True)
+    atoms, assignments = [], []
+    for group, rows, label in zip(groups, members, values):
+        if not rows:
+            raise ArgumentError(
+                "selection",
+                caller="molsysmt.set",
+                message=f"Group {group} has no atoms to receive the assignment.",
+            )
+        atoms.extend(rows)
+        assignments.extend([label] * len(rows))
+    return atoms, assignments
+
+
 def _updated_membership(table, column, indices, value):
     from molsysmt.native._table_columns import updated_nullable_integer
 
@@ -1487,45 +1539,45 @@ def _get_molecule_index_for_chain(item):
 @arg_digest(form=form)
 def set_atom_index_to_atom(item, indices="all", value=None, skip_digestion=False):
     """
-    Setting atom index to atom on form molsysmt.Topology.
+    Checking the selected atom positions on molsysmt.Topology.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Native Topology containing the selected atom rows.
     indices : object, default='all'
-        Argument indices.
+        Selected atom positions in assignment order.
     value : object, default=None
-        Argument value.
+        Only the current positions in selection order are accepted.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     .. versionadded:: 1.0.0
     """
-    pass
+    _check_positions("atom", item.n_atoms, indices, value)
 
 
 @arg_digest(form=form)
 def set_group_index_to_group(item, indices="all", value=None, skip_digestion=False):
     """
-    Setting group index to group on form molsysmt.Topology.
+    Checking the selected group positions on molsysmt.Topology.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Native Topology containing the selected group rows.
     indices : object, default='all'
-        Argument indices.
+        Selected group positions in assignment order.
     value : object, default=None
-        Argument value.
+        Only the current positions in selection order are accepted.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     .. versionadded:: 1.0.0
     """
-    pass
+    _check_positions("group", item.n_groups, indices, value)
 
 
 @arg_digest(form=form)
@@ -1533,67 +1585,67 @@ def set_molecule_index_to_molecule(
     item, indices="all", value=None, skip_digestion=False
 ):
     """
-    Setting molecule index to molecule on form molsysmt.Topology.
+    Checking the selected molecule positions on molsysmt.Topology.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Native Topology containing the selected molecule rows.
     indices : object, default='all'
-        Argument indices.
+        Selected molecule positions in assignment order.
     value : object, default=None
-        Argument value.
+        Only the current positions in selection order are accepted.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     .. versionadded:: 1.0.0
     """
-    pass
+    _check_positions("molecule", item.n_molecules, indices, value)
 
 
 @arg_digest(form=form)
 def set_chain_index_to_chain(item, indices="all", value=None, skip_digestion=False):
     """
-    Setting chain index to chain on form molsysmt.Topology.
+    Checking the selected chain positions on molsysmt.Topology.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Native Topology containing the selected chain rows.
     indices : object, default='all'
-        Argument indices.
+        Selected chain positions in assignment order.
     value : object, default=None
-        Argument value.
+        Only the current positions in selection order are accepted.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     .. versionadded:: 1.0.0
     """
-    pass
+    _check_positions("chain", item.n_chains, indices, value)
 
 
 @arg_digest(form=form)
 def set_entity_index_to_entity(item, indices="all", value=None, skip_digestion=False):
     """
-    Setting entity index to entity on form molsysmt.Topology.
+    Checking the selected entity positions on molsysmt.Topology.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Native Topology containing the selected entity rows.
     indices : object, default='all'
-        Argument indices.
+        Selected entity positions in assignment order.
     value : object, default=None
-        Argument value.
+        Only the current positions in selection order are accepted.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     .. versionadded:: 1.0.0
     """
-    pass
+    _check_positions("entity", item.n_entities, indices, value)
 
 
 ## ---------------------------------------------------------------------------
@@ -1633,26 +1685,26 @@ def set_molecule_index_to_group(item, indices="all", value=None, skip_digestion=
 
 @arg_digest(form=form)
 def set_chain_index_to_group(item, indices="all", value=None, skip_digestion=False):
-    # chain_index is an atom-level attribute only; groups do not have this column.
-    # Setting chain_index via groups is architecturally invalid — no-op.
     """
-    Setting chain index to group on form molsysmt.Topology.
+    Assigning chain membership to the atoms of selected groups.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Native Topology containing the selected group rows.
     indices : object, default='all'
-        Argument indices.
+        Selected group positions in assignment order.
     value : object, default=None
-        Argument value.
+        One chain index per distinct group or a single shared value.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     .. versionadded:: 1.0.0
     """
-    pass
+    atoms, values = _group_atom_assignment(item, indices, value)
+    if atoms:
+        _assign_atom_chains(item, atoms, values, whole_inventory=False)
 
 
 @arg_digest(form=form)

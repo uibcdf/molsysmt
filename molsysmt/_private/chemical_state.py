@@ -50,7 +50,11 @@ def _native_molsystems(molecular_system):
 
 
 def resolve_chemical_state(
-    function=None, *, convert_if_missing=False, bounded_file_queries=False
+    function=None,
+    *,
+    convert_if_missing=False,
+    bounded_file_queries=False,
+    writable=False,
 ):
     """Scope native state-dependent access to the public ``chemical_state`` argument."""
 
@@ -59,6 +63,7 @@ def resolve_chemical_state(
             target,
             convert_if_missing=convert_if_missing,
             bounded_file_queries=bounded_file_queries,
+            writable=writable,
         )
 
     function_signature = signature(function)
@@ -75,9 +80,11 @@ def resolve_chemical_state(
         )
         from molsysmt._private.h5msm import has_h5msm_path, maybe_read_modular_h5msm
 
+        # An edit to a materialized file or dictionary would disappear on return.
+        # Only the caller can arrange publication to a writable source.
         native_system = (
             molecular_system
-            if bounded_file_queries
+            if bounded_file_queries or writable
             else maybe_read_modular_h5msm(molecular_system)
         )
         file_queries = []
@@ -87,7 +94,7 @@ def resolve_chemical_state(
             file_queries = current_queries(molecular_system)
         from molsysmt.native import MolSysDict
 
-        if isinstance(native_system, MolSysDict):
+        if not writable and isinstance(native_system, MolSysDict):
             from molsysmt.basic import convert
 
             native_system = convert(native_system, to_form="molsysmt.MolSys")
@@ -100,8 +107,10 @@ def resolve_chemical_state(
             arguments.arguments[argument_name] = native_system
             args, kwargs = arguments.args, arguments.kwargs
             molecular_system = native_system
-        if convert_if_missing and not list(
-            _native_chemical_collections(molecular_system)
+        if (
+            convert_if_missing
+            and not writable
+            and not list(_native_chemical_collections(molecular_system))
         ):
             from molsysmt.basic import convert
 

@@ -194,6 +194,74 @@
         "return_recorda": false
       }
     },
+    "molsysmt/form/file_molsys_yaml/to_file_molsys_yaml.py:to_file_molsys_yaml": {
+      "reason": "MolI/molsysmt#29 honors explicit selections while preserving the full document by default.",
+      "added_keyword_only": {"atom_indices": "all", "structure_indices": "all"}
+    },
+    "molsysmt/form/file_molsys_yaml/to_molsysmt_MolSys.py:to_molsysmt_MolSys": {
+      "reason": "MolI/molsysmt#29 honors explicit selections while preserving the full document by default.",
+      "added_keyword_only": {"structure_indices": "all"}
+    },
+    "molsysmt/form/file_molsys_yaml/to_molsysmt_MolSysDict.py:to_molsysmt_MolSysDict": {
+      "reason": "MolI/molsysmt#29 honors explicit selections while preserving the full document by default.",
+      "added_keyword_only": {"atom_indices": "all", "structure_indices": "all"}
+    },
+    "molsysmt/form/file_structures_yaml/to_file_structures_yaml.py:to_file_structures_yaml": {
+      "reason": "MolI/molsysmt#29 honors explicit selections while preserving the full document by default.",
+      "added_keyword_only": {"atom_indices": "all", "structure_indices": "all"}
+    },
+    "molsysmt/form/file_structures_yaml/to_molsysmt_Structures.py:to_molsysmt_Structures": {
+      "reason": "MolI/molsysmt#29 honors explicit selections while preserving the full document by default.",
+      "added_keyword_only": {"atom_indices": "all", "structure_indices": "all"}
+    },
+    "molsysmt/form/file_structures_yaml/to_molsysmt_StructuresDict.py:to_molsysmt_StructuresDict": {
+      "reason": "MolI/molsysmt#29 honors explicit selections while preserving the full document by default.",
+      "added_keyword_only": {"atom_indices": "all", "structure_indices": "all"}
+    },
+    "molsysmt/form/file_topology_yaml/to_file_topology_yaml.py:to_file_topology_yaml": {
+      "reason": "MolI/molsysmt#29 honors explicit selections while preserving the full document by default.",
+      "added_keyword_only": {"atom_indices": "all"}
+    },
+    "molsysmt/form/file_topology_yaml/to_molsysmt_Topology.py:to_molsysmt_Topology": {
+      "reason": "MolI/molsysmt#29 honors explicit selections while preserving the full document by default.",
+      "added_keyword_only": {"atom_indices": "all"}
+    },
+    "molsysmt/form/file_topology_yaml/to_molsysmt_TopologyDict.py:to_molsysmt_TopologyDict": {
+      "reason": "MolI/molsysmt#29 honors explicit selections while preserving the full document by default.",
+      "added_keyword_only": {"atom_indices": "all"}
+    },
+    "molsysmt/form/molsysmt_MolSysDict/to_file_molsys_yaml.py:to_file_molsys_yaml": {
+      "reason": "MolI/molsysmt#29 honors explicit selections while preserving the full document by default.",
+      "added_keyword_only": {"atom_indices": "all", "structure_indices": "all"}
+    },
+    "molsysmt/form/molsysmt_MolSysDict/to_molsysmt_MolSysDict.py:to_molsysmt_MolSysDict": {
+      "reason": "MolI/molsysmt#29 honors explicit selections while preserving the full document by default.",
+      "added_keyword_only": {"atom_indices": "all", "structure_indices": "all"}
+    },
+    "molsysmt/form/molsysmt_StructuresDict/to_file_structures_yaml.py:to_file_structures_yaml": {
+      "reason": "MolI/molsysmt#29 honors explicit selections while preserving the full document by default.",
+      "added_keyword_only": {"atom_indices": "all", "structure_indices": "all"}
+    },
+    "molsysmt/form/molsysmt_Topology/to_file_topology_yaml.py:to_file_topology_yaml": {
+      "reason": "MolI/molsysmt#29 honors explicit selections while preserving the full document by default.",
+      "added_keyword_only": {"atom_indices": "all"}
+    },
+    "molsysmt/form/molsysmt_TopologyDict/to_file_topology_yaml.py:to_file_topology_yaml": {
+      "reason": "MolI/molsysmt#29 honors explicit selections while preserving the full document by default.",
+      "added_keyword_only": {"atom_indices": "all"}
+    },
+    "molsysmt/form/molsysmt_TopologyDict/to_molsysmt_Topology.py:to_molsysmt_Topology": {
+      "reason": "MolI/molsysmt#29 honors explicit selections while preserving the full document by default.",
+      "added_keyword_only": {"atom_indices": "all"}
+    },
+    "molsysmt/form/molsysmt_TopologyDict/to_molsysmt_TopologyDict.py:to_molsysmt_TopologyDict": {
+      "reason": "MolI/molsysmt#29 honors explicit selections while preserving the full document by default.",
+      "added_keyword_only": {"atom_indices": "all"}
+    },
+    "molsysmt/basic/set.py:set": {
+      "reason": "MolI/molsysmt#29 exposes optional Recorda evidence for assignment scope and dictionary publication.",
+      "added_keyword_only": {"return_recorda": false}
+    },
     "molsysmt/form/mdtraj_HDF5TrajectoryFile/to_mdtraj_Trajectory.py:to_mdtraj_Trajectory": {
       "reason": "MolI/molsysmt#29 preserves the default reference topology and checks explicit state requests on the HDF5 reader.",
       "added_keyword_only": {"chemical_state": "reference"}

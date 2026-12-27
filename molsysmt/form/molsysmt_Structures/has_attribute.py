@@ -39,7 +39,7 @@ def has_attribute(
     if include_none:
         return True
 
-    if attribute == "n_atoms":
+    if attribute in {"atom_index", "n_atoms"}:
         return molecular_system.n_atoms > 0
     if attribute == "n_structures":
         return True

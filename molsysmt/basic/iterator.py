@@ -1,6 +1,7 @@
 from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.query_readers import with_query_readers
 from molsysmt._private.smonitor import NotWithThisFormError
 
 
@@ -38,6 +39,11 @@ class Iterator:
     Notes
     -----
     - Supported molecular-system forms are summarized in :ref:`Introduction_Forms`.
+    - Native YAML files and their dictionaries are decoded into a private
+      in-memory snapshot when the cursor opens. Later source edits apply to
+      the next cursor. The complete YAML document resides in memory even
+      when a chunk contains a single structure.
+      Dictionary results are separate objects for each chunk.
     - When only shared index/count fields are requested from forms without a
       structure axis, iteration follows the existing inventory route.
     - Selection strings must follow one of the syntaxes described in
@@ -87,6 +93,7 @@ class Iterator:
     """
 
     @signal(tags=["api", "iterator"])
+    @with_query_readers
     @arg_digest()
     def __init__(
         self,
@@ -146,10 +153,12 @@ class Iterator:
 
         from molsysmt.attribute import is_structural_attribute
         from molsysmt.form import _dict_modules
+        from molsysmt.form._declarative import iteration_source
 
         from . import convert, get_form, select, where_is_attribute
 
         self.molecular_system = molecular_system
+        molecular_system = self._source = iteration_source(molecular_system)
         self.element = element
         self.indices = select(
             molecular_system, element=element, selection=selection, syntax=syntax
@@ -186,7 +195,7 @@ class Iterator:
             # chunks instead use selected conversion below, including associated domains.
             if self._output_form not in {"molsysmt.MolSys", "molsysmt.Structures"}:
                 self._output_molecular_system = convert(
-                    self.molecular_system,
+                    self._source,
                     selection=selection,
                     structure_indices=[0],
                     to_form=self._output_form,
@@ -197,15 +206,15 @@ class Iterator:
         unavailable_arguments = []
 
         for argument in self.arguments:
-            item, form = where_is_attribute(self.molecular_system, argument)
+            item, form = where_is_attribute(self._source, argument)
             if item is None:
                 # No item of the molecular system carries this attribute.
                 unavailable_arguments.append(argument)
-            elif item in aux_items_forms:
-                aux_items_arguments[item].append(argument)
+            elif id(item) in aux_items_arguments:
+                aux_items_arguments[id(item)].append(argument)
             else:
-                aux_items_forms[item] = form
-                aux_items_arguments[item] = [argument]
+                aux_items_forms[id(item)] = (item, form)
+                aux_items_arguments[id(item)] = [argument]
 
         if unavailable_arguments:
             if explicitly_requested:
@@ -253,7 +262,7 @@ class Iterator:
             if native_stop is None and (
                 self.structure_indices is None or is_all(self.structure_indices)
             ):
-                native_stop = get(self.molecular_system, n_structures=True)
+                native_stop = get(self._source, n_structures=True)
             self._native_output_indices = indices_iterator(
                 indices=self.structure_indices,
                 start=self.start,
@@ -289,7 +298,7 @@ class Iterator:
         # use inventory traversal even when every requested field is shared.
         if runs_in_structures and not any(
             _dict_modules[form].attributes.get("n_structures", False)
-            for form in aux_items_forms.values()
+            for _, form in aux_items_forms.values()
         ):
             runs_in_structures = False
 
@@ -298,11 +307,31 @@ class Iterator:
         # iterator built below covers the same axis and advancing them in lockstep is
         # correct by construction.
 
-        for item in aux_items_forms:
-            tmp_arguments = {ii: True for ii in aux_items_arguments[item]}
+        for key, (item, form) in aux_items_forms.items():
+            tmp_arguments = {ii: True for ii in aux_items_arguments[key]}
+            if self.arguments == ["atom_index"] and self.element == "atom":
+                from molsysmt._private.indices import indices_iterator
+
+                positions = indices_iterator(
+                    indices=self.indices,
+                    start=start,
+                    stop=stop,
+                    step=step,
+                    chunk=max(1, chunk),
+                )
+                self._iterators.append(
+                    ({"atom_index": list(block)} for block in positions)
+                )
+                continue
+            name = "StructuresIterator" if runs_in_structures else "TopologyIterator"
+            factory = getattr(_dict_modules[form], name, None)
+            if factory is None:
+                from molsysmt._private.smonitor import NotImplementedIteratorError
+
+                raise NotImplementedIteratorError(form=form, caller="molsysmt.Iterator")
 
             if runs_in_structures:
-                tmp_iterator = _dict_modules[aux_items_forms[item]].StructuresIterator(
+                tmp_iterator = factory(
                     item,
                     atom_indices=self.indices,
                     start=self.start,
@@ -314,7 +343,7 @@ class Iterator:
                     **tmp_arguments,
                 )
             else:
-                tmp_iterator = _dict_modules[aux_items_forms[item]].TopologyIterator(
+                tmp_iterator = factory(
                     item,
                     element=self.element,
                     indices=self.indices,
@@ -375,7 +404,7 @@ class Iterator:
             # Selected conversion already coordinates geometry, state associations,
             # other observables and named-analysis remapping on the same axes.
             output = convert(
-                self.molecular_system,
+                self._source,
                 selection=self.indices,
                 structure_indices=structure_indices,
                 to_form=self._output_form,
@@ -398,7 +427,7 @@ class Iterator:
                 if len(output) == 1:
                     output = output[0]
             elif self._output_type == "dictionary":
-                output = self._output_dictionary
+                output = self._output_dictionary.copy()
             return output
         else:
             from . import set

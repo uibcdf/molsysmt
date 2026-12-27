@@ -47,6 +47,12 @@ def test_yaml_read_once_per_operation_and_no_stale_snapshots(
         )
     assert len(reads) == 1
     reads.clear()
+    assert msm.has_attribute(path, "atom_index")
+    assert len(reads) == 1
+    reads.clear()
+    assert "atom_index" in msm.get_attributes(path)
+    assert len(reads) == 1
+    reads.clear()
     converted = msm.convert(path, to_form=msm.get_form(obj))
     assert msm.get(converted, n_atoms=True) == 12
     assert len(reads) == 1

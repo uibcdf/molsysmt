@@ -1,8 +1,28 @@
+from functools import wraps
+
 from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.chemical_state import resolve_chemical_state
+from molsysmt._private.query_readers import with_query_readers
 from molsysmt._private.variables import is_all
+from molsysmt._recorda import record_execution, record_selection, recorded_call
+
+
+def _edit_owner(function):
+    """Resolve a writable dictionary before resolving its chemical state."""
+
+    @wraps(function)
+    def wrapped(molecular_system, *args, **kwargs):
+        from molsysmt.native import MolSysDict, TopologyDict
+
+        if isinstance(molecular_system, (MolSysDict, TopologyDict)):
+            from molsysmt.form._declarative import edit_dictionary
+
+            return edit_dictionary(molecular_system, function, args, kwargs)
+        return function(molecular_system, *args, **kwargs)
+
+    return wrapped
 
 
 def _attribute_setter(module, attribute, element, form):
@@ -20,8 +40,11 @@ def _attribute_setter(module, attribute, element, form):
 
 
 @signal(tags=["api", "set"])
+@recorded_call("molsysmt.set", "molecular_edit")
+@with_query_readers
 @arg_digest()
-@resolve_chemical_state
+@_edit_owner
+@resolve_chemical_state(writable=True)
 def set(
     molecular_system,
     element=None,
@@ -30,18 +53,15 @@ def set(
     syntax="MolSysMT",
     chemical_state="reference",
     skip_digestion=False,
+    *,
+    return_recorda=False,
     **kwargs,
 ):
     """
     Setting attribute values in a molecular system.
 
-    This function assigns new values to attributes of a molecular system. The change is applied to
-    the selected elements and, if applicable, to specific structures, as specified by the
-    `selection` and `structure_indices` arguments.
-
-    This function assigns new values to attributes in a molecular system. Values are set
-    on specific elements (atoms, groups, etc.) and optionally for selected structures.
-    The attributes to be modified are passed as keyword arguments.
+    Pass the attributes to modify as keyword arguments. Selection identifies the
+    elements to update and structure indices select the observations.
 
 
     Parameters
@@ -62,6 +82,14 @@ def set(
         Chemical state used to resolve state-dependent attributes.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    return_recorda : bool, default=False
+        Return the optional Recorda operation with the fields and axes edited.
+
+    Returns
+    -------
+    None or tuple
+        Updates the supplied item in place. With `return_recorda=True`, returns
+        `(None, operation)`.
 
     Raises
     ------
@@ -77,13 +105,21 @@ def set(
 
     Notes
     -----
-    A readable attribute is not necessarily editable. If the selected form has
-    no setter for an attribute and element, NotWithThisFormError is raised
-    before calling an editing route. Native bioassembly metadata is currently
-    supplied through the Structures constructor, not through this function;
-    None and empty mappings do not create a missing editing capability. It is
-    system-level metadata, not a per-structure series. Attribute assignments in
-    a multi-attribute call remain sequential rather than one transaction.
+    A readable attribute may lack an editing route. Supply bioassembly
+    metadata through the Structures constructor. To edit a YAML document,
+    convert it to a native object and write the result to a new destination.
+    Direct assignments to a standalone MolSysDict 0.2 or TopologyDict
+    0.2/0.3 use a private native owner. They replace the dictionary payload
+    only after all requested edits and serialization succeed. Legacy
+    dictionaries require explicit conversion before editing. Ordinary
+    native assignments in a multi-attribute call remain sequential.
+
+    A native element's own index is a position. An assignment can only
+    confirm the selected positions in order. To relabel rows, set their IDs.
+    With ``element="group"``, assigning a chain or component index applies
+    to every atom of each selected group. Supply a single membership or one
+    value per distinct group. Empty groups have no atoms to receive a
+    declaration. Chain membership is independent of chemical connectivity.
 
     Direct native parent-column edits retain nullable integer storage:
     group_index/chain_index on atoms, molecule_index on groups and entity_index
@@ -174,8 +210,14 @@ def set(
       stereochemistry and reference atoms, direction, component participation,
       and evidence are independent attributes; setting one does not infer the
       others.
-    - Explicit integer state selection requires native ChemicalStates or
-      MolSys. Convert external forms before editing a non-reference state.
+    - Explicit integer state selection requires a writable ChemicalStates,
+      ChemicalStatesDict, MolSys or typed MolSysDict owner. To edit data
+      from H5MSM, load a native owner and write the changed system explicitly.
+    - A standalone StructuresDict accepts ordered coordinates, velocities,
+      occupancy, B factors, box, time and structure labels. The original
+      units of an existing series are preserved. A first partial occupancy
+      or B-factor assignment leaves unselected sites unknown. Initialize
+      other series in full before editing a subset.
     - ``structure_chemical_state_index`` sets the nullable MolSys association
       aligned to `structure_indices`. A partial assignment keeps the resolved
       states of untouched structures, including an implicit single state.
@@ -315,6 +357,9 @@ def set(
                 )
             )
 
+    record_selection("selected_elements", **element_indices)
+    record_selection("structures", structure_indices=structure_indices)
+    assignments = {}
     for name, value in kwargs.items():
         target = element or attributes[name]["set_to"]
         item, form = where_is_attribute(molecular_system, name, include_none=False)
@@ -351,3 +396,5 @@ def set(
             )
         else:
             setter(item, **scope, value=value)
+        assignments[name] = {"form": form, "element": target}
+    record_execution("assignments", fields=assignments, chemical_state=chemical_state)
