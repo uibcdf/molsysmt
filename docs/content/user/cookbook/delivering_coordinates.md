@@ -67,6 +67,97 @@ Structures can keep the original positions as structure IDs and retain an
 irregular time array. An independent MDAnalysis inventory requires unique
 parent atoms. Use `msm.get(..., coordinates=True)` to gather repeated atoms.
 
+(cookbook-charmm-psf-crd)=
+## Combining a CHARMM PSF and CRD
+
+Use the bundled POPC files with OpenMM installed. The PSF supplies
+atom identity, bonds, partial charges, force-field types and any box
+set on the reader. The CRD supplies coordinates. You can mix paths
+and reader objects or reverse their order.
+
+```python
+import numpy as np
+import molsysmt as msm
+
+paths = msm.systems["POPC"]
+pair = [paths["popc.psf"], paths["popc.crd"]]
+molsys, report = msm.convert(pair, to_form="molsysmt.MolSys", return_report=True)
+reversed_input = msm.convert(pair[::-1], to_form="molsysmt.MolSys")
+assert msm.get(molsys, n_atoms=True, n_bonds=True) == [134, 133]
+assert msm.get(molsys, bonded_atom_pairs=True) == msm.get(
+    reversed_input, bonded_atom_pairs=True
+)
+np.testing.assert_array_equal(
+    msm.get(molsys, coordinates=True).magnitude,
+    msm.get(reversed_input, coordinates=True).magnitude,
+)
+assert "particle_mass" in {issue.attribute for issue in report.issues}
+```
+
+Keep the PSF for custom masses. The reader checks atom counts, atom
+and group names, group boundaries and increasing CRD serials before
+applying selections. The two POPC sources use different segment labels.
+Matching these checks cannot detect a swap of coordinate values alone
+when all the labels and row positions stay unchanged.
+
+(cookbook-graph-labels)=
+## Editing labels on a NetworkX graph
+
+Here the first two keys are 40 and 7. Select by their positions in
+node order. The atom ID is an independent label.
+
+```python
+import networkx as nx
+import molsysmt as msm
+
+molsys = nx.path_graph([40, 7, 12])
+msm.set(molsys, atom_id=["040", "007", "012"], atom_name=["N", "CA", "C"])
+msm.set(molsys, selection=[1], atom_id=["alpha"])
+assert list(molsys.nodes) == [40, 7, 12]
+assert msm.get(molsys, bonded_atom_pairs=True) == [[0, 1], [1, 2]]
+labels = list(msm.Iterator(molsys, selection=[2, 1, 2], atom_id=True, chunk=2))
+assert labels == [["012", "alpha"], ["012"]]
+```
+
+Use an atom inventory cursor for the graph. To export a molecular
+subset, apply the selection to its native source first. A graph copy
+preserves the original keys and shallow copies the attribute dictionaries.
+
+(cookbook-rdkit-conformers)=
+## Updating an RDKit conformer
+
+Use a third conformer with the same ID as the first. Only structure
+position 2 should change. The synthetic coordinates illustrate indexing
+and units. They have no intended physical interpretation.
+
+```python
+import numpy as np
+from rdkit import Chem
+import molsysmt as msm
+
+molsys = Chem.MolFromSmiles("CO")
+for label in [31, 8, 31]:
+    pose = Chem.Conformer(molsys.GetNumAtoms())
+    pose.SetId(label)
+    molsys.AddConformer(pose, assignId=False)
+
+puw = msm.pyunitwizard
+msm.set(molsys, selection=[1], structure_indices=[2],
+        coordinates=puw.quantity([[[0.14, 0.0, 0.0]]], "nm"))
+blocks = list(msm.Iterator(molsys, structure_indices=[2, 0, 1], chunk=2,
+                           structure_id=True, coordinates=True,
+                           output_type="dictionary"))
+assert blocks[0]["structure_id"] == ["31", "31"]
+xyz = puw.get_value(blocks[0]["coordinates"], to_unit="angstrom")
+np.testing.assert_allclose(xyz[:, 1, 0], [1.4, 0.0])
+assert blocks[1]["coordinates"].shape == (1, 2, 3)
+```
+
+Choose distinct destinations for writes. Read positions can repeat.
+Use `output_form="rdkit.Mol"` without field flags for independent graph
+copies carrying the selected conformers. A molecule without conformers
+still supports inventory queries.
+
 (cookbook-resident-mdtraj)=
 ## Editing and iterating a resident MDTraj trajectory
 

@@ -278,6 +278,8 @@ _EXTERNAL_CLASS_OPERATIONS.update(_MDANALYSIS_CLASS_OPERATIONS)
 _CHEMICAL_CLASS_OPERATIONS = {
     "rdkit_Mol": {
         "__init__",
+        "iterators",
+        "set",
         "get_topological_attributes",
         "get_structural_attributes",
         "get_mechanical_attributes",

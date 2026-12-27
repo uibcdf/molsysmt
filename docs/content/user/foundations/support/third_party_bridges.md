@@ -18,16 +18,16 @@ Comprehensive matrix of third-party packages bridged by MolSysMT, their target o
 | Library | Primary Data Objects | Bridge Capabilities | Dependency Tier |
 | :--- | :--- | :--- | :--- |
 | **MDTraj** | `mdtraj.Trajectory`, `mdtraj.Topology` | Inventory and coordinate iteration, serial edits, trajectory slicing, coordinate, time and cell edits, selection translation and file readers. See {ref}`the resident example <cookbook-resident-mdtraj>`. | Soft Dependency |
-| **OpenMM** | `openmm.Topology`, `openmm.System`, `openmm.Modeller` | Force field system creation, OpenMM state extraction, solvation modeling, simulation context bridge. | Soft Dependency |
+| **OpenMM** | `openmm.Topology`, `openmm.System`, `openmm.Modeller` | Force field system creation, OpenMM state extraction, solvation modeling, simulation context bridge and {ref}`complementary PSF/CRD input <cookbook-charmm-psf-crd>`. | Soft Dependency |
 | **MDAnalysis** | `MDAnalysis.Universe`, `MDAnalysis.AtomGroup` | Trajectory ensemble digestion, selection expression parsing, Universe extraction. | Soft Dependency |
 | **ParmEd** | `parmed.Structure`, `parmed.gromacs.GromacsTopology` | Force field parameter editing, format conversion (`mol2`, `top`), molecular topology graph. | Soft Dependency |
 | **PyTraj** | `pytraj.Trajectory`, `pytraj.Topology` | CPPTRAJ analysis acceleration, trajectory coordinate extraction. | Soft Dependency |
 | **BioPython** | `Bio.PDB.Structure`, `Bio.Seq`, `Bio.SeqRecord` | Structural PDB hierarchy parsing, biological sequence alignment, FASTA/PIR parsing. | Soft Dependency |
 | **OpenFF** | `openff.toolkit.topology.Molecule`, `Topology` | Small molecule stereochemistry, SMIRNOFF forcefield assignment. | Soft Dependency |
-| **RDKit** | `rdkit.Chem.Mol` | Small molecule 2D/3D conformer generation, SMILES parsing (`string:smiles`, `file:smi`), graph topology. | Soft Dependency |
+| **RDKit** | `rdkit.Chem.Mol` | Small molecule 2D/3D conformer generation, SMILES parsing (`string:smiles`, `file:smi`), graph topology and {ref}`conformer access <cookbook-rdkit-conformers>`. | Soft Dependency |
 | **PDBFixer** | `pdbfixer.PDBFixer` | Protein structure fixing, missing heavy atom and residue rebuilding, terminal capping. | Soft Dependency |
 | **CuPy** | `cupy.ndarray` | GPU-accelerated 3D coordinate array extraction and spatial transformations. | Soft Dependency |
-| **NetworkX** | `networkx.Graph` | Covalent graph network analysis, component connectivity queries. | Hard Dependency |
+| **NetworkX** | `networkx.Graph` | Graph connectivity and {ref}`atom label edits and iteration <cookbook-graph-labels>` using positions in node order. | Hard Dependency |
 
 An {ref}`OpenMM Modeller <Tutorial_Form_openmm_Modeller>` can supply its
 topology and pose directly to {ref}`PDBFixer <Tutorial_Form_pdbfixer_PDBFixer>`.
