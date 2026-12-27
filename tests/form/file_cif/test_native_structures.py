@@ -150,6 +150,24 @@ def test_direct_structures_keep_variant_sites_and_apply_cell_policy(method, tmp_
     assert result.alternate_location[1][0]["atom_id"].tolist() == ["1", "2"]
 
 
+def test_reordered_repeated_atoms_keep_their_alternates(tmp_path):
+    source = _container([[0.25, 0.75, 1.0]], alternatives=True)
+    path = _write_cif(source, tmp_path / "ordered.cif")
+    selection = [1, 0, 0]
+    for result in (
+        read_structures(path, atom_indices=selection),
+        msm.convert(source, to_form="molsysmt.Structures", selection=selection),
+        msm.convert(path, to_form="molsysmt.Structures", selection=selection),
+    ):
+        np.testing.assert_allclose(result.occupancy, [[1.0, 0.75, 0.75]])
+        sites = result.alternate_location[0]
+        assert set(sites) == {1, 2}
+        for index in (1, 2):
+            assert sites[index]["atom_id"].tolist() == ["1", "2"]
+        sites[1]["occupancy"][0] = 0.9
+        assert sites[2]["occupancy"][0] == 0.25
+
+
 def test_multiple_models_keep_model_labels_and_per_model_alternates(tmp_path):
     source = _container(
         [[0.4, 0.6, 1.0], [0.7, 0.3, 1.0], [0.1, 0.9, "?"]], alternatives=True

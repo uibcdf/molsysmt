@@ -1223,21 +1223,10 @@ class MolSys(NativeQueries):
                 ),
             )
             if not is_all(atom_indices) and tmp_item.structures.bioassembly is not None:
-                selected_chain_indices = (
-                    self.topology.atoms.iloc[atom_indices]["chain_index"]
-                    .dropna()
-                    .astype(int)
-                    .unique()
-                    .tolist()
-                )
-                chain_index_map = {
-                    old_index: new_index
-                    for new_index, old_index in enumerate(selected_chain_indices)
-                }
-                from ._bioassembly import restrict
+                from ._bioassembly import restrict_to_atoms
 
-                tmp_item.structures.bioassembly = restrict(
-                    tmp_item.structures.bioassembly, chain_index_map
+                tmp_item.structures.bioassembly = restrict_to_atoms(
+                    tmp_item.structures.bioassembly, self.topology, atom_indices
                 )
             tmp_item.molecular_mechanics = (
                 None

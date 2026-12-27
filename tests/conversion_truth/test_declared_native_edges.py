@@ -31,6 +31,9 @@ from tests.conversion_truth.test_resident_sequence_and_pose_exports import (
 from tests.conversion_truth.test_selected_external_adapters import (
     EDGES as selected_adapter_edges,
 )
+from tests.form.biopython_PDBStructure.test_model_axes import (
+    EDGES as biopython_model_edges,
+)
 from tests.form.file_crd.test_card_access import EDGES as card_edges
 from tests.form.file_h5md.test_h5md import EDGES as h5md_edges
 from tests.form.file_inpcrd.test_getters import EDGES as amber_coordinate_edges
@@ -52,6 +55,9 @@ from tests.form.MDAnalysis_topology_PDBParser.test_pdbparser_conversion import (
 )
 from tests.form.mdtraj_AmberRestartFile.test_conversion import (
     EDGES as mdtraj_restart_edges,
+)
+from tests.form.mmcif_PdbxContainers_DataContainer.test_resident_routes import (
+    EDGES as container_edges,
 )
 from tests.form.networkx_Graph.test_resident_access import EDGES as graph_edges
 from tests.form.openmm_PDBFile.test_conversion_axes import EDGES as openmm_pdb_edges
@@ -113,6 +119,8 @@ SELECTED_ADAPTER_EDGES = (
     | mdtraj_restart_edges
     | gromacs_parameter_edges
     | gromacs_reader_edges
+    | biopython_model_edges
+    | container_edges
     | parmed_gromacs_edges
     | pdbfixer_export_edges
     | pdbfixer_mdtraj_edges

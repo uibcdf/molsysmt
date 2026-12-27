@@ -5,7 +5,6 @@ import types
 
 import numpy as np
 
-from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
 
@@ -334,48 +333,16 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.pbc import get_box_from_lengths_and_angles
+    from ._structure_metadata import read_cell
 
-    n_structures = get_n_structures_from_system(item, skip_digestion=True)
-
-    check_if_cell = True
-    if item.exists("exptl"):
-        if "NMR" in item.getObj("exptl").getValue("method"):
-            check_if_cell = False
-
-    if item.exists("cell") and check_if_cell:
-        index_att = {
-            jj: ii for ii, jj in enumerate(item.getObj("cell").getAttributeList())
-        }
-        cell_data = item.getObj("cell").data[0]
-
-        cell_lengths = np.empty([n_structures, 3], dtype="float64")
-        cell_angles = np.empty([n_structures, 3], dtype="float64")
-
-        cell_lengths[:, 0] = float(cell_data[index_att["length_a"]])
-        cell_lengths[:, 1] = float(cell_data[index_att["length_b"]])
-        cell_lengths[:, 2] = float(cell_data[index_att["length_c"]])
-
-        cell_angles[:, 0] = float(cell_data[index_att["angle_alpha"]])
-        cell_angles[:, 1] = float(cell_data[index_att["angle_beta"]])
-        cell_angles[:, 2] = float(cell_data[index_att["angle_gamma"]])
-
-        cell_lengths = puw.quantity(cell_lengths, "angstroms")
-        cell_angles = puw.quantity(cell_angles, "degrees")
-
-        box = get_box_from_lengths_and_angles(
-            cell_lengths, cell_angles, skip_digestion=True
-        )
-        box = puw.standardize(box)
-
-    else:
-        box = None
-
+    box = read_cell(item)
+    if box is None:
+        return None
+    count = get_n_structures_from_system(item, skip_digestion=True)
+    indices = np.zeros(count, dtype=int)
     if not is_all(structure_indices):
-        if box is not None:
-            box = box[structure_indices, :, :]
-
-    return box
+        indices = indices[structure_indices]
+    return box[indices]
 
 
 @arg_digest(form=form)

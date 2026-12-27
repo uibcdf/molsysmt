@@ -11,8 +11,8 @@ def to_string_pdb_text(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : mmcif.PdbxContainers.DataContainer
+        Parsed categories for one deposited entry.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
@@ -23,7 +23,7 @@ def to_string_pdb_text(
     Returns
     -------
     string:pdb_text
-        Resulting object in string:pdb_text form.
+        PDB text for the selected models on one atom axis.
 
 
     .. versionadded:: 1.0.0
@@ -33,13 +33,12 @@ def to_string_pdb_text(
         to_string_pdb_text as molsysmt_MolSys_to_string_pdb_text,
     )
 
-    from .to_molsysmt_MolSys import to_molsysmt_MolSys
+    from ._model_axis import project_ensemble
 
-    tmp_item = to_molsysmt_MolSys(
+    tmp_item = project_ensemble(
         item,
         atom_indices=atom_indices,
         structure_indices=structure_indices,
-        skip_digestion=True,
     )
     tmp_item = molsysmt_MolSys_to_string_pdb_text(tmp_item, skip_digestion=True)
 

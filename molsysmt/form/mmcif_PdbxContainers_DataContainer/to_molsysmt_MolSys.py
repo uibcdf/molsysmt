@@ -1044,6 +1044,9 @@ def to_molsysmt_MolSys(
                 group_index=True,
                 group_id=True,
                 group_name=True,
+                chain_index=True,
+                chain_id=True,
+                chain_name=True,
                 component_index=True,
                 # Only request identity-bearing fields. In basic.compare,
                 # False requests inequality; it does not omit an attribute.

@@ -112,17 +112,21 @@ def _box_mismatch_reason(target_box, source_box):
 
 
 def _remap_alternate_atom_indices(value, atom_indices):
-    """Move already-selected sparse keys to the selected local atom domain."""
-    if value is None or is_all(atom_indices):
+    """Copy sparse alternate sites onto every selected atom occurrence."""
+    if value is None:
         return value
-    index_map = {int(old): new for new, old in enumerate(atom_indices)}
+    positions = None
+    if not is_all(atom_indices):
+        positions = {}
+        for new, old in enumerate(atom_indices):
+            positions.setdefault(int(old), []).append(new)
     remapped = [
         {
-            index_map[int(old)]: entry
+            new: deepcopy(entry)
             for old, entry in sites.items()
-            if int(old) in index_map
+            for new in positions.get(int(old), ())
         }
-        if isinstance(sites, dict)
+        if positions is not None and isinstance(sites, dict)
         else deepcopy(sites)
         for sites in value
     ]
@@ -1388,18 +1392,13 @@ class Structures(NativeQueries):
 
         if self.alternate_location is not None:
             if is_all(structure_indices):
-                tmp_item.alternate_location = deepcopy(self.alternate_location)
+                sites = self.alternate_location
             elif isinstance(self.alternate_location, np.ndarray):
-                tmp_item.alternate_location = deepcopy(
-                    self.alternate_location[np.asarray(structure_indices)]
-                )
+                sites = self.alternate_location[np.asarray(structure_indices, dtype=int)]
             else:
-                tmp_item.alternate_location = [
-                    deepcopy(self.alternate_location[index])
-                    for index in structure_indices
-                ]
+                sites = [self.alternate_location[index] for index in structure_indices]
             tmp_item.alternate_location = _remap_alternate_atom_indices(
-                tmp_item.alternate_location, atom_indices
+                sites, atom_indices
             )
 
         if self._occupancy is not None:

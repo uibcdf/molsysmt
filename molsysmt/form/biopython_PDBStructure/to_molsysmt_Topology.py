@@ -9,8 +9,8 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : biopython.PDBStructure
+        Parsed Bio.PDB models with the first model defining the inventory.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     skip_digestion : bool, default=False
@@ -19,7 +19,7 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
     Returns
     -------
     molsysmt.Topology
-        Resulting object in molsysmt.Topology form.
+        Stable atom inventory of the first Bio.PDB model.
 
 
     .. versionadded:: 1.0.0

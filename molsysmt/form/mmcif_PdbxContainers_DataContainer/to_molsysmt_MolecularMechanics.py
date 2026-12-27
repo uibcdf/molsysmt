@@ -11,8 +11,8 @@ def to_molsysmt_MolecularMechanics(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : mmcif.PdbxContainers.DataContainer
+        Parsed categories for one deposited entry.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
@@ -23,19 +23,18 @@ def to_molsysmt_MolecularMechanics(
     Returns
     -------
     molsysmt.MolecularMechanics
-        Resulting object in molsysmt.MolecularMechanics form.
+        Native mechanics domain. Reading a deposit does not parameterize it.
 
 
     .. versionadded:: 1.0.0
     """
 
-    from .to_molsysmt_MolSys import to_molsysmt_MolSys
+    from ._model_axis import project_ensemble
 
-    tmp_item = to_molsysmt_MolSys(
+    tmp_item = project_ensemble(
         item,
         atom_indices=atom_indices,
         structure_indices=structure_indices,
-        skip_digestion=True,
     )
 
     return tmp_item.molecular_mechanics

@@ -11,8 +11,8 @@ def to_molsysmt_Topology(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : mmcif.PdbxContainers.DataContainer
+        Parsed categories for one deposited entry.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     get_missing_bonds : bool, default=True
@@ -24,7 +24,7 @@ def to_molsysmt_Topology(
     Returns
     -------
     molsysmt.Topology
-        Resulting object in molsysmt.Topology form.
+        Stable inventory shared by the deposited models.
 
     Raises
     ------
@@ -34,20 +34,8 @@ def to_molsysmt_Topology(
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt._private.smonitor import StructuralInconsistencyError
+    from ._model_axis import project_ensemble
 
-    from .to_molsysmt_MolSys import to_molsysmt_MolSys
-
-    tmp_item = to_molsysmt_MolSys(
-        item,
-        atom_indices=atom_indices,
-        get_missing_bonds=get_missing_bonds,
-        skip_digestion=True,
-    )
-
-    if isinstance(tmp_item, list):
-        raise StructuralInconsistencyError(
-            reason="CIF models have different atom inventories. Convert the requested model to MolSys before querying a topology.",
-            caller=__name__ + ".to_molsysmt_Topology",
-        )
-    return tmp_item.topology
+    return project_ensemble(
+        item, atom_indices=atom_indices, get_missing_bonds=get_missing_bonds
+    ).topology

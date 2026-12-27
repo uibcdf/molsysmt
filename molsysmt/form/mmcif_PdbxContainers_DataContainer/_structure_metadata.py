@@ -158,7 +158,7 @@ def read_bioassembly(item, chain_ids):
                     ] + [list(aux["chain_indices"]) for _ in aux["rotations"]]
                 previous["rotations"].extend(aux["rotations"])
                 previous["translations"].extend(aux["translations"])
-    return bioassembly
+    return bioassembly or None
 
 
 def _parse_operation_expression(expression):

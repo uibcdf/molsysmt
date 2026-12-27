@@ -51,6 +51,19 @@ def _deferred(source):
     return source.copy(deep=False)
 
 
+@pytest.mark.parametrize("as_array", [False, True])
+def test_repeated_observation_axes_isolate_alternate_locations(structures, as_array):
+    if as_array:
+        structures.alternate_location = np.asarray(structures.alternate_location, dtype=object)
+    selected = structures.extract(atom_indices=[0, 3, 0], structure_indices=[1, 1])
+    locations = selected.alternate_location
+    assert [set(row) for row in locations] == [{0, 2}, {0, 2}]
+    locations[0][0]["occupancy"][0] = 0.8
+    assert locations[0][2]["occupancy"][0] == 0.5
+    assert locations[1][0]["occupancy"][0] == 0.5
+    assert structures.alternate_location[1][0]["occupancy"][0] == 0.5
+
+
 @pytest.mark.parametrize(
     "copier", [copy.copy, copy.deepcopy, _deferred, Structures.copy]
 )

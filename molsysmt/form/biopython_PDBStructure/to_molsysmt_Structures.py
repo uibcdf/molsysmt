@@ -1,5 +1,3 @@
-import numpy as np
-
 from molsysmt._private.argdigest import arg_digest
 
 
@@ -13,8 +11,8 @@ def to_molsysmt_Structures(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : biopython.PDBStructure
+        Parsed Bio.PDB models with the first model defining the inventory.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
@@ -25,40 +23,20 @@ def to_molsysmt_Structures(
     Returns
     -------
     molsysmt.Structures
-        Resulting object in molsysmt.Structures form.
+        Ordered models on the atom axis of the first model, including
+        serial labels, occupancy and B factors when present. Coordinates
+        and B factors use nm and nm² internally.
+
+    Raises
+    ------
+    StructuralInconsistencyError
+        If a selected model cannot be matched by chain, residue identifier
+        (including insertion code), residue name, atom name and element.
 
 
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt import pyunitwizard as puw
-    from molsysmt._private.variables import is_all
-    from molsysmt.native import Structures
+    from ._models import read_models
 
-    models = list(item.get_models())
-    n_models = len(models)
-
-    if is_all(structure_indices):
-        structure_indices = range(n_models)
-
-    tmp_item = Structures()
-
-    coords = []
-    for model_idx in structure_indices:
-        model = models[model_idx]
-        model_coords = []
-        for atom in model.get_atoms():
-            model_coords.append(atom.coord)
-        coords.append(model_coords)
-
-    output = np.array(coords)
-    # BioPython uses Angstroms
-    output = puw.quantity(output, "angstroms")
-    output = puw.standardize(output)
-
-    if not is_all(atom_indices):
-        output = output[:, atom_indices, :]
-
-    tmp_item.append(coordinates=output, skip_digestion=True)
-
-    return tmp_item
+    return read_models(item, atom_indices, structure_indices)

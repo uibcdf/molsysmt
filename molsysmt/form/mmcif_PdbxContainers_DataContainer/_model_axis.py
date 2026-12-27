@@ -45,3 +45,20 @@ def model_axis(item):
             caller=CALLER,
         )
     return numbers, original_labels or ({0: None} if size else {})
+
+
+def project_ensemble(item, **options):
+    """Require one shared atom inventory before projecting a domain or file."""
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+
+    from .to_molsysmt_MolSys import to_molsysmt_MolSys
+
+    native = to_molsysmt_MolSys(item, skip_digestion=True, **options)
+    if isinstance(native, list):
+        if len(native) == 1:
+            return native[0]
+        raise StructuralInconsistencyError(
+            reason="CIF models have different atom inventories. Select one model or convert to separate MolSys objects.",
+            caller=CALLER,
+        )
+    return native

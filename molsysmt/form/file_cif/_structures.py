@@ -284,7 +284,7 @@ def _read_block(
             )
         atoms = "all"
         if selection is not None and not is_all(selection):
-            atoms = np.sort(
+            atoms = np.asarray(
                 validate_element_indices(
                     None,
                     selection,
@@ -292,8 +292,9 @@ def _read_block(
                     "selection",
                     _CALLER,
                     count_getter=lambda _: len(row_indices[0]),
-                )
-            ).astype(int, copy=False)
+                ),
+                dtype=int,
+            )
         model_atoms = np.stack(row_indices)
 
         alternate = None
@@ -326,7 +327,7 @@ def _read_block(
             else None,
             skip_digestion=True,
         )
-        if len(models) > 1 or not is_all(atoms):
+        if bioassembly and (len(models) > 1 or not is_all(atoms)):
             first_rows = row_indices[0] if is_all(atoms) else row_indices[0][atoms]
             kept_chains = dict.fromkeys(chain_ids[first_rows])
             result.bioassembly = restrict(

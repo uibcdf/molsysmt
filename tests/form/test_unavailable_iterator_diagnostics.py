@@ -136,12 +136,6 @@ ROUTES = [
         "mdtraj.Topology",
     ),
     (
-        "molsysmt.form.mmcif_PdbxContainers_DataContainer.iterators",
-        "StructuresIterator",
-        "__next__",
-        "mmcif.PdbxContainers.DataContainer",
-    ),
-    (
         "molsysmt.form.molsysmt_GROFileHandler.iterators",
         "StructuresIterator",
         "__next__",

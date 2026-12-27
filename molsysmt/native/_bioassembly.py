@@ -5,6 +5,14 @@ from copy import deepcopy
 import numpy as np
 
 
+def restrict_to_atoms(catalogue, topology, atom_indices):
+    """Map operations to chains in order of first selected atom occurrence."""
+    chains = (
+        topology.atoms.iloc[atom_indices]["chain_index"].dropna().astype(int).unique()
+    )
+    return restrict(catalogue, {int(old): new for new, old in enumerate(chains)})
+
+
 def restrict(catalogue, chain_index_map):
     """Retain complete operations and remap chains without aliasing the source."""
     retained = {}

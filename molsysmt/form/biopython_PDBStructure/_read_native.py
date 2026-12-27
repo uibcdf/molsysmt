@@ -6,34 +6,13 @@ from molsysmt._private.name_resolution import (
 
 
 def read_native(item, atom_indices="all", skip_digestion=False):
-    """
-    Converting from biopython.PDBStructure to molsysmt.Topology.
-
-
-    Parameters
-    ----------
-    item : molecular system
-        Argument item.
-    atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
-    skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
-
-    Returns
-    -------
-    molsysmt.Topology
-        Resulting object in molsysmt.Topology form.
-
-
-    .. versionadded:: 1.0.0
-    """
-
+    """Read the first Bio.PDB model as the stable inventory."""
     from molsysmt._private.variables import is_all
     from molsysmt.native import MolSys
 
-    # BioPython hierarchy: Structure -> Model -> Chain -> Residue -> Atom
-    # We will use the first model for topology by default
-    model = list(item.get_models())[0]
+    from ._models import first_model
+
+    model = first_model(item)
 
     atoms = list(model.get_atoms())
     residues = list(model.get_residues())
@@ -49,16 +28,15 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     atom_id = []
     atom_name = []
     atom_type = []
-    group_index_of_atoms = []
-
-    res_to_index = {res: i for i, res in enumerate(residues)}
+    # Bio.PDB may expose a selected residue through a DisorderedResidue
+    # wrapper. Its atoms point to the child, not the wrapper.
+    group_index_of_atoms = [i for i, residue in enumerate(residues) for _ in residue]
     chain_to_index = {ch: i for i, ch in enumerate(chains)}
 
     for atom in atoms:
-        atom_id.append(str(atom.serial_number))
+        atom_id.append(None if atom.serial_number is None else str(atom.serial_number))
         atom_name.append(atom.name)
         atom_type.append(atom.element)
-        group_index_of_atoms.append(res_to_index[atom.parent])
 
     tmp_item.atoms["atom_id"] = atom_id
     tmp_item.atoms["atom_name"] = atom_name
@@ -71,7 +49,7 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     chain_index_of_groups = []
 
     for res in residues:
-        group_id.append(str(res.id[1]))  # resid is usually at index 1 of the id tuple
+        group_id.append(f"{res.id[1]}{res.id[2].strip()}")
         group_name.append(res.resname)
         group_type.append(get_group_type_from_group_name(res.resname))
         chain_index_of_groups.append(chain_to_index[res.parent])
@@ -99,8 +77,6 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     tmp_item.rebuild_entities()
 
     if not is_all(atom_indices):
-        from molsysmt.form.molsysmt_MolSys.extract import extract
-
-        native = extract(tmp_item, atom_indices=atom_indices, skip_digestion=True)
+        native = native.extract(atom_indices=atom_indices, skip_digestion=True)
 
     return native

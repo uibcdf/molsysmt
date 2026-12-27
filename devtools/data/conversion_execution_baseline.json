@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v45",
+  "profile": "resident-files-v46",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -91,14 +91,6 @@
     "mdtraj.XTCTrajectoryFile"
   ],
   "accepted_unexecuted_edges": {
-    "biopython.PDBStructure": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "molsysmt.MolSys",
-        "molsysmt.Structures",
-        "molsysmt.Topology"
-      ]
-    },
     "cupy_ndarray": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -120,25 +112,10 @@
         "pytraj.Trajectory"
       ]
     },
-    "mmcif.PdbxContainers.DataContainer": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:pdb",
-        "mmcif.PdbxContainers.DataContainer",
-        "molsysmt.MolSys",
-        "molsysmt.MolecularMechanics",
-        "molsysmt.Structures",
-        "molsysmt.Topology",
-        "openmm.Topology",
-        "string:pdb_id",
-        "string:pdb_text"
-      ]
-    },
     "molsysmt.MolSys": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "XYZ",
-        "biopython.PDBStructure",
         "molsysmt.ViewerJSON",
         "molsysviewer.View",
         "openmm.Context",
@@ -1343,6 +1320,58 @@
     [
       "parmed.Structure",
       "parmed.GromacsTopologyFile"
+    ],
+    [
+      "biopython.PDBStructure",
+      "molsysmt.MolSys"
+    ],
+    [
+      "biopython.PDBStructure",
+      "molsysmt.Structures"
+    ],
+    [
+      "biopython.PDBStructure",
+      "molsysmt.Topology"
+    ],
+    [
+      "mmcif.PdbxContainers.DataContainer",
+      "file:pdb"
+    ],
+    [
+      "mmcif.PdbxContainers.DataContainer",
+      "mmcif.PdbxContainers.DataContainer"
+    ],
+    [
+      "mmcif.PdbxContainers.DataContainer",
+      "molsysmt.MolSys"
+    ],
+    [
+      "mmcif.PdbxContainers.DataContainer",
+      "molsysmt.MolecularMechanics"
+    ],
+    [
+      "mmcif.PdbxContainers.DataContainer",
+      "molsysmt.Structures"
+    ],
+    [
+      "mmcif.PdbxContainers.DataContainer",
+      "molsysmt.Topology"
+    ],
+    [
+      "mmcif.PdbxContainers.DataContainer",
+      "openmm.Topology"
+    ],
+    [
+      "mmcif.PdbxContainers.DataContainer",
+      "string:pdb_id"
+    ],
+    [
+      "mmcif.PdbxContainers.DataContainer",
+      "string:pdb_text"
+    ],
+    [
+      "molsysmt.MolSys",
+      "biopython.PDBStructure"
     ]
   ]
 }

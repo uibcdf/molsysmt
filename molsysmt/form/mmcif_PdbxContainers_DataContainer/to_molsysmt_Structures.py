@@ -11,8 +11,8 @@ def to_molsysmt_Structures(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : mmcif.PdbxContainers.DataContainer
+        Parsed categories for one deposited entry.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
@@ -23,19 +23,24 @@ def to_molsysmt_Structures(
     Returns
     -------
     molsysmt.Structures
-        Resulting object in molsysmt.Structures form.
+        Independent structure series in the requested atom and model order.
+        Both axes allow repetitions.
 
 
     .. versionadded:: 1.0.0
     """
 
-    from .to_molsysmt_MolSys import to_molsysmt_MolSys
+    from molsysmt._private.variables import is_all
+    from molsysmt.native._bioassembly import restrict_to_atoms
 
-    tmp_item = to_molsysmt_MolSys(
-        item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
+    from ._model_axis import project_ensemble
+
+    native = project_ensemble(item, structure_indices=structure_indices)
+    series = native.structures.extract(
+        atom_indices=atom_indices, copy_if_all=False, skip_digestion=True
     )
-
-    return tmp_item.structures
+    if not is_all(atom_indices) and series.bioassembly is not None:
+        series.bioassembly = restrict_to_atoms(
+            series.bioassembly, native.topology, atom_indices
+        )
+    return series

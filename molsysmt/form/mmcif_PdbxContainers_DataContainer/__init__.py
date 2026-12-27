@@ -44,3 +44,24 @@ from .iterators import StructuresIterator, TopologyIterator  # noqa: E402
 # isort: on
 
 _conversion_opt_kwargs = {"mdtraj.Trajectory": ["output_filename"]}
+
+
+def _native_for_get(item, requested, *, get_missing_bonds):
+    """Resolve one aligned ensemble per query, retaining cheap raw metadata reads."""
+    if len(requested) == 1 and requested[0] in {
+        "n_structures",
+        "structure_id",
+        "structure_index",
+        "time",
+        "box",
+        "box_lengths",
+        "box_shape",
+        "box_angles",
+        "box_volume",
+        "n_bioassemblies",
+    }:
+        return None
+
+    from ._model_axis import project_ensemble
+
+    return project_ensemble(item, get_missing_bonds=get_missing_bonds)

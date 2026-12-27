@@ -15,8 +15,8 @@ def to_mdtraj_Trajectory(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : mmcif.PdbxContainers.DataContainer
+        Parsed categories for one deposited entry.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
@@ -29,7 +29,7 @@ def to_mdtraj_Trajectory(
     Returns
     -------
     mdtraj.Trajectory
-        Resulting object in mdtraj.Trajectory form.
+        Selected structures sharing one MDTraj atom inventory.
 
 
     .. versionadded:: 1.0.0
@@ -39,13 +39,12 @@ def to_mdtraj_Trajectory(
         to_mdtraj_Trajectory as molsysmt_MolSys_to_mdtraj_Trajectory,
     )
 
-    from .to_molsysmt_MolSys import to_molsysmt_MolSys
+    from ._model_axis import project_ensemble
 
-    tmp_item = to_molsysmt_MolSys(
+    tmp_item = project_ensemble(
         item,
         atom_indices=atom_indices,
         structure_indices=structure_indices,
-        skip_digestion=True,
     )
     tmp_item = molsysmt_MolSys_to_mdtraj_Trajectory(tmp_item, skip_digestion=True)
 

@@ -1,11 +1,18 @@
+from functools import partial
+
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.indices import indices_iterator
-from molsysmt._private.smonitor import NotImplementedIteratorError
-from molsysmt._private.variables import is_all
+from molsysmt.form._inventory_iterator import _INVENTORY_DIGEST, _InventoryRows
+from molsysmt.form.molsysmt_Structures.iterators import (
+    StructuresIterator as _NativeStructuresIterator,
+)
+
+_FORM = "mmcif.PdbxContainers.DataContainer"
 
 
-class StructuresIterator:
-    @arg_digest(form="mmcif.PdbxContainers.DataContainer")
+class StructuresIterator(_NativeStructuresIterator):
+    """Traverse a single resident snapshot of the aligned mmCIF models."""
+
+    @arg_digest(form=_FORM)
     def __init__(
         self,
         molecular_system,
@@ -20,38 +27,27 @@ class StructuresIterator:
         **kwargs,
     ):
 
-        self.molecular_system = molecular_system
-        self.atom_indices = atom_indices
-        self.start = start
-        self.step = step
-        self.stop = stop
-        self.chunk = chunk
+        from .to_molsysmt_Structures import to_molsysmt_Structures
 
-        self.structure_index = 0
-
-        self.arguments = []
-        self._output_dictionary = {}
-        self._output_type = output_type
-
-        for ii, key in enumerate(kwargs.keys()):
-            if kwargs[key]:
-                self.arguments.append(key)
-                self._output_dictionary[key] = None
-
-        if self.stop is None:
-            from .get_structural_attributes import get_n_structures_from_system
-
-            self.stop = get_n_structures_from_system(molecular_system)
-
-    def __iter__(self):
-        return self
-
-    def __next__(self):
-        raise NotImplementedIteratorError(form="mmcif.PdbxContainers.DataContainer")
+        series = to_molsysmt_Structures(molecular_system, skip_digestion=True)
+        super().__init__(
+            series,
+            atom_indices=atom_indices,
+            start=start,
+            stop=stop,
+            step=step,
+            chunk=chunk,
+            structure_indices=structure_indices,
+            output_type=output_type,
+            skip_digestion=True,
+            **(kwargs or {"coordinates": True}),
+        )
 
 
-class TopologyIterator:
-    @arg_digest(form="mmcif.PdbxContainers.DataContainer")
+class TopologyIterator(_InventoryRows):
+    """Traverse selected mmCIF inventory rows without reusing returned blocks."""
+
+    @arg_digest(form=_FORM, **_INVENTORY_DIGEST)
     def __init__(
         self,
         molecular_system,
@@ -66,70 +62,18 @@ class TopologyIterator:
         **kwargs,
     ):
 
-        self.molecular_system = molecular_system
-        self.element = element
-        self.indices = indices
-        self.start = start
-        self.step = step
-        self.stop = stop
-        self.chunk = chunk
+        from molsysmt.basic import get
 
-        self.index = 0
-
-        self.arguments = []
-        self._output_dictionary = {}
-        self._output_type = output_type
-
-        for ii, key in enumerate(kwargs.keys()):
-            if kwargs[key]:
-                self.arguments.append(key)
-                self._output_dictionary[key] = None
-
-        if self.stop is None:
-            if is_all(indices):
-                from .get_structural_attributes import get_n_atoms_from_system
-
-                self.stop = get_n_atoms_from_system(
-                    molecular_system, skip_digestion=True
-                )
-            else:
-                self.stop = len(indices)
-
-        from molsysmt import get
-
-        self._get_result = get(
-            self.molecular_system,
-            element=self.element,
-            selection=self.indices,
-            output_type="dictionary",
-            skip_digestion=True,
-            **kwargs,
+        self._prepare(
+            _FORM,
+            partial(get, molecular_system),
+            molecular_system,
+            element,
+            indices,
+            start,
+            stop,
+            step,
+            chunk,
+            output_type,
+            kwargs or {f"{element}_index": True},
         )
-
-        self._indices_iterator = indices_iterator(
-            start=self.start, stop=self.stop, step=self.step, chunk=self.chunk
-        )
-
-    def __iter__(self):
-
-        return self
-
-    def __next__(self):
-
-        indices = self._indices_iterator.__next__()
-
-        if indices is not None:
-            for key in self.arguments:
-                self._output_dictionary[key] = self._get_result[key][indices]
-
-            if self._output_type == "values":
-                output = list(self._output_dictionary.values())
-                if len(output) == 1:
-                    output = output[0]
-            elif self._output_type == "dictionary":
-                output = self._output_dictionary
-
-            return output
-
-        else:
-            raise StopIteration

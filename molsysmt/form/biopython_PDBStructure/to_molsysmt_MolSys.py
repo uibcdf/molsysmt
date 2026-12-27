@@ -11,8 +11,8 @@ def to_molsysmt_MolSys(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : biopython.PDBStructure
+        Parsed Bio.PDB models with the first model defining the inventory.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
@@ -23,7 +23,9 @@ def to_molsysmt_MolSys(
     Returns
     -------
     molsysmt.MolSys
-        Resulting object in molsysmt.MolSys form.
+        First-model inventory and selected models aligned by site identity.
+        Insertion codes remain part of group IDs. Occupancy and B factors
+        follow the coordinate axes. Bio.PDB supplies no bond table.
 
 
     .. versionadded:: 1.0.0

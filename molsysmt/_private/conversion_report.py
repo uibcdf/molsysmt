@@ -1591,6 +1591,36 @@ def _instance_has(module, item, attribute, source_form, state_index=None):
     )
 
 
+def _supplied_cif_chemistry(item, source, target, structure_indices, state_index):
+    """Inspect deposited fields once, without invoking optional bond inference."""
+    candidates = [
+        key
+        for key in _CHEMICAL_ATTRIBUTES
+        if source.get(key, False) and not target.get(key, False)
+    ]
+    if not candidates or not item.exists("atom_site"):
+        return set()
+
+    from molsysmt.form import _dict_modules
+    from molsysmt.form.mmcif_PdbxContainers_DataContainer.to_molsysmt_MolSys import (
+        to_molsysmt_MolSys,
+    )
+
+    native = to_molsysmt_MolSys(
+        item,
+        structure_indices=structure_indices,
+        get_missing_bonds=False,
+        skip_digestion=True,
+    )
+    models = native if isinstance(native, list) else (native,)
+    form = "molsysmt.MolSys"
+    return {
+        key
+        for key in candidates
+        if any(_instance_has(_dict_modules[form], model, key, form, state_index) for model in models)
+    }
+
+
 def _retained_atoms(item, selection, syntax, *, structure_indices="all"):
     from molsysmt._private.variables import is_all
     from molsysmt.basic import select
@@ -2559,6 +2589,12 @@ def build_conversion_report(
                     "mdtraj.Trajectory": "mdtraj.Topology",
                 }.get(target_form, target_form)
             target_attributes = _dict_modules[chemical_target].attributes
+            supplied_cif = None
+            if source_form == "mmcif.PdbxContainers.DataContainer":
+                supplied_cif = _supplied_cif_chemistry(
+                    source_item, source_module.attributes, target_attributes,
+                    structure_indices, chemical_state_index,
+                )
             for attribute in _CHEMICAL_ATTRIBUTES:
                 if pdbqt_identity:
                     continue
@@ -2576,13 +2612,18 @@ def build_conversion_report(
                     # before opening the destination. Ordinary capability
                     # reports still describe the dependency-free default.
                     continue
-                if _instance_has(
-                    inspection_module,
-                    inspection_item,
-                    attribute,
-                    inspection_form,
-                    chemical_state_index,
-                ) and not target_attributes.get(attribute, False):
+                present = (
+                    attribute in supplied_cif
+                    if supplied_cif is not None
+                    else _instance_has(
+                        inspection_module,
+                        inspection_item,
+                        attribute,
+                        inspection_form,
+                        chemical_state_index,
+                    )
+                )
+                if present and not target_attributes.get(attribute, False):
                     issues.append(
                         ConversionIssue(
                             attribute=attribute,
