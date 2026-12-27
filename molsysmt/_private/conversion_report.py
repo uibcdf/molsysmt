@@ -263,6 +263,7 @@ _H5MSM_TO_STRUCTURES_PROFILE = {
 }
 
 _CONVERSION_AUDIT_PROFILES = {
+    ("molsysmt.MolSys", "molsysmt.StructuresDict"): _DECLARED_CAPABILITY_PROJECTION_PROFILE,
     # Each writer uses the same selected payload as its dictionary adapter.
     ("molsysmt.Structures", "file:structures_yaml"): _STRUCTURES_TO_STRUCTURES_DICT_PROFILE,
     ("molsysmt.Topology", "file:topology_yaml"): _TOPOLOGY_TO_TOPOLOGY_DICT_PROFILE,
@@ -355,6 +356,14 @@ for _pdb_source_form in (
 del _pdb_source_form, _pdb_target_form
 
 for _coordinate_pair in (
+    ("XYZ", "XYZ"),
+    ("XYZ", "molsysmt.MolecularMechanics"),
+    ("file:xyznpy", "file:xyznpy"),
+    ("file:xyz", "file:xyz"),
+    ("file:xyznpy", "molsysmt.Structures"),
+    ("file:xyznpy", "molsysmt.MolSys"),
+    ("file:xyz", "molsysmt.Structures"),
+    ("file:xyz", "molsysmt.MolSys"),
     ("XYZ", "molsysmt.Structures"),
     ("XYZ", "molsysmt.MolSys"),
     ("XYZ", "molsysmt.Topology"),
@@ -1193,11 +1202,11 @@ def _audit_pdb_read(
 def _audit_coordinate_trajectory(source_form, target_form):
     """Return exhaustive losses for one narrow coordinate-format projection."""
 
-    if target_form == "molsysmt.Topology":
+    if target_form in {"molsysmt.Topology", "molsysmt.MolecularMechanics"}:
         return [
             ConversionIssue(
                 attribute="coordinates",
-                reason="A topology-only target intentionally omits trajectory coordinates.",
+                reason=f"{target_form} omits trajectory coordinates.",
                 kind="target_projection",
                 scope="structures",
             )

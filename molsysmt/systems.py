@@ -212,8 +212,8 @@ systems["POPC membrane"]["popc_membrane.dcd"] = path(
 # -----------------------------------------------------------------------------
 
 systems["two LJ particles"] = {}
-systems["two LJ particles"]["traj_two_lj_particles.trjpk"] = path(
-    "molsysmt.data.trjpk", "traj_two_lj_particles.trjpk"
+systems["two LJ particles"]["traj_two_lj_particles.h5msm"] = path(
+    "molsysmt.data.h5msm", "traj_two_lj_particles.h5msm"
 )
 
 systems["particles 4"] = {}
@@ -487,7 +487,7 @@ systems.info = {
         "category": "Toy & Synthetic Models",
         "summary": "Minimalist 2-particle Lennard-Jones toy system trajectory.",
         "files": {
-            "traj_two_lj_particles.trjpk": "Pickled trajectory file for algorithmic unit testing."
+            "traj_two_lj_particles.h5msm": "20,000 structures with two particles, times in ps and cubic boxes in nm."
         },
     },
     "particles 4": {

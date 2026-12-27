@@ -23,7 +23,7 @@ def to_molsysmt_MolecularMechanics(
     Returns
     -------
     molsysmt.MolecularMechanics
-        Resulting object in molsysmt.MolecularMechanics form.
+        Empty settings. Coordinates do not determine force-field parameters.
 
 
     .. versionadded:: 1.0.0

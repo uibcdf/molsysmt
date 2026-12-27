@@ -227,7 +227,6 @@ _FILE_OPERATIONS = {
     "file_structures_yaml": _YAML_HOOKS,
     "file_top": _FILE_HOOKS,
     "file_topology_yaml": _YAML_HOOKS,
-    "file_trjpk": _YAML_HOOKS | {"to_molsysmt_StructuresDict"},
     "file_xtc": _FILE_HOOKS,
     "file_xyz": _FILE_HOOKS,
     "file_xyznpy": _FILE_HOOKS,

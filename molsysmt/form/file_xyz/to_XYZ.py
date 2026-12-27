@@ -1,6 +1,5 @@
 import numpy as np
 
-from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
 
@@ -14,9 +13,9 @@ def to_XYZ(item, atom_indices="all", structure_indices="all", skip_digestion=Fal
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        ASCII dump with counts followed by one xyz triplet in nm per line.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atom positions in ascending source order, including repetitions.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -25,24 +24,23 @@ def to_XYZ(item, atom_indices="all", structure_indices="all", skip_digestion=Fal
     Returns
     -------
     XYZ
-        Resulting object in XYZ form.
+        Selected coordinates read in nm and converted to the active length unit.
 
 
     .. versionadded:: 1.0.0
     """
 
-    from .get_structural_attributes import _read_xyz
+    from molsysmt.form._coordinate_files import record_document
 
-    tmp_item = _read_xyz(item)
+    from .get_structural_attributes import get_coordinates_from_atom
 
     if not is_all(atom_indices):
         atom_indices = np.sort(np.asarray(atom_indices, dtype=int))
-        tmp_item = tmp_item[:, atom_indices, :]
-
-    if not is_all(structure_indices):
-        tmp_item = tmp_item[structure_indices, :, :]
-
-    tmp_item = tmp_item * puw.unit("nm")
-    tmp_item = puw.standardize(tmp_item)
-
-    return tmp_item
+    coordinates = get_coordinates_from_atom(
+        item,
+        indices=atom_indices,
+        structure_indices=structure_indices,
+        skip_digestion=True,
+    )
+    record_document("read", shape=coordinates.shape, atom_order="source")
+    return coordinates

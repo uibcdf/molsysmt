@@ -1,6 +1,6 @@
 form_name = "file:xyznpy"
 form_type = "file"
-form_info = ["XYZ file format like saved with Numpy", ""]
+form_info = ["NumPy shape record and coordinate array in nm", ""]
 
 piped_topological_attribute = None
 piped_structural_attribute = None
@@ -31,9 +31,6 @@ _convert_to = {
 }
 
 
-piped_topological_attribute = None
-piped_structural_attribute = None
-piped_any_attribute = None
 bonds_are_explicit = False
 bonds_can_be_computed = False
 

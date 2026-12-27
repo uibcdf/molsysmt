@@ -16,9 +16,9 @@ def to_file_xyz(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        ASCII dump with counts followed by one xyz triplet in nm per line.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atom positions in request order, including repetitions.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     output_filename : str or pathlib.Path, default=None
@@ -29,7 +29,7 @@ def to_file_xyz(
     Returns
     -------
     file:xyz
-        Resulting object in file:xyz form.
+        A path to an independent copy or a selected coordinate stream in nm.
 
 
     .. versionadded:: 1.0.0

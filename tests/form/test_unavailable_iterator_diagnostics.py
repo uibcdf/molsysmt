@@ -15,7 +15,6 @@ ROUTES = [
         "__next__",
         "MDAnalysis.topology.PDBParser",
     ),
-    ("molsysmt.form.XYZ.iterators", "StructuresIterator", "__next__", "XYZ"),
     ("molsysmt.form.XYZ.iterators", "TopologyIterator", "__next__", "XYZ"),
     (
         "molsysmt.form.biopython_Seq.iterators",
@@ -105,25 +104,6 @@ ROUTES = [
     ("molsysmt.form.file_smi.iterators", "StructuresIterator", "__next__", "file:smi"),
     ("molsysmt.form.file_smi.iterators", "TopologyIterator", "__next__", "file:smi"),
     ("molsysmt.form.file_top.iterators", "TopologyIterator", "__next__", "file:top"),
-    (
-        "molsysmt.form.file_trjpk.iterators",
-        "StructuresIterator",
-        "__next__",
-        "file:trjpk",
-    ),
-    (
-        "molsysmt.form.file_trjpk.iterators",
-        "TopologyIterator",
-        "__next__",
-        "file:trjpk",
-    ),
-    ("molsysmt.form.file_xyz.iterators", "StructuresIterator", "__next__", "file:xyz"),
-    (
-        "molsysmt.form.file_xyznpy.iterators",
-        "StructuresIterator",
-        "__next__",
-        "file:xyznpy",
-    ),
     (
         "molsysmt.form.iterators",
         "StructuresIterator",

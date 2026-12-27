@@ -18,9 +18,9 @@ def extract(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        ASCII dump with counts followed by one xyz triplet in nm per line.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atom positions in request order, including repetitions.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     output_filename : str or pathlib.Path, default=None
@@ -37,7 +37,7 @@ def extract(
     Returns
     -------
     file:xyz
-        Resulting object in file:xyz form.
+        A path to an independent copy or a selected coordinate stream in nm.
 
 
     Raises
@@ -49,39 +49,25 @@ def extract(
     .. versionadded:: 1.0.0
     """
 
+    import numpy as np
+
+    from molsysmt._private.files_and_directories import copy_file, file_copy_destination
+    from molsysmt.form._coordinate_files import read_text, record_document
+
+    caller = "molsysmt.form.file_xyz.extract"
     if is_all(atom_indices) and is_all(structure_indices):
         if not copy_if_all and (
             output_filename is None or str(output_filename) == str(item)
         ):
+            record_document("reuse")
             return item
-        from molsysmt._private.files_and_directories import copy_file
-
-        return copy_file(item, output_filename, caller="molsysmt.form.file_xyz.extract")
-
-    else:
-        from molsysmt._private.files_and_directories import file_copy_destination
-
-        with file_copy_destination(
-            item, output_filename, caller="molsysmt.form.file_xyz.extract"
-        ) as destination:
-            from .get_structural_attributes import _read_xyz
-
-            coords = _read_xyz(item)
-
-            if not is_all(structure_indices):
-                coords = coords[structure_indices, :, :]
-            if not is_all(atom_indices):
-                coords = coords[:, atom_indices, :]
-
-            n_structures, n_atoms, _ = coords.shape
-
-            with open(destination, "w") as f:
-                f.write(f"{n_structures} {n_atoms}\n")
-                for s in range(n_structures):
-                    for a in range(n_atoms):
-                        x, y, z = coords[s, a]
-                        f.write(f"{x:.8f} {y:.8f} {z:.8f}\n")
-
-            tmp_item = destination
-
-    return tmp_item
+        destination = copy_file(item, output_filename, caller=caller)
+        record_document("byte_copy")
+        return destination
+    with file_copy_destination(item, output_filename, caller=caller) as destination:
+        coords = read_text(item, atom_indices, structure_indices)
+        with open(destination, "w", encoding="ascii") as stream:
+            stream.write(f"{coords.shape[0]} {coords.shape[1]}\n")
+            np.savetxt(stream, coords.reshape(-1, 3), fmt="%.17g")
+        record_document("serialize", shape=coords.shape)
+        return destination

@@ -1388,6 +1388,15 @@ def convert(
       ParmEd structural export reject an explicit working particle table.
       Converting a dictionary to the same form
       retains its representation unless an upgrade is requested.
+    - Convert MolSys or an H5MSM trajectory to ``molsysmt.StructuresDict``
+      through Structures. Only the structural series are projected. The
+      dictionary cannot carry the topology or chemical states. Use
+      ``strict=True`` to reject detected losses.
+    - MolSysMT coordinate dumps (``file:xyz``) and ``file:xyznpy`` reach
+      Structures and MolSys through ``XYZ``. The file reader applies both
+      selections once. ASCII reads into XYZ sort atom positions, while
+      binary reads retain request order. Same-format subsets retain
+      request order on both axes. Stored coordinates use nm.
     - Converting to ``file:h5msm`` writes H5MSM 1.0 by default and preserves
       stored mechanics without recalculating or rebinding assignments.
       Explicit ``format_version="0.5"`` selects the mechanics-free schema;

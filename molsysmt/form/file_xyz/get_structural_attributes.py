@@ -2,37 +2,11 @@ import types
 
 import numpy as np
 
-from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
+from molsysmt.form._coordinate_files import quantity_nm, read_text, text_shape
 
 form = "file:xyz"
-
-
-def _read_xyz(item):
-    """Read the full coordinate array from an xyz file.
-
-    Returns
-    -------
-    coords : np.ndarray, shape (n_structures, n_atoms, 3), dtype float64
-        Coordinates in nm.
-    """
-    with open(item, "r") as f:
-        header = f.readline().strip().split()
-        n_structures, n_atoms = int(header[0]), int(header[1])
-        data = []
-        for _ in range(n_structures * n_atoms):
-            row = f.readline().strip().split()
-            data.append([float(row[0]), float(row[1]), float(row[2])])
-    coords = np.array(data, dtype=np.float64).reshape(n_structures, n_atoms, 3)
-    return coords
-
-
-def _read_header(item):
-    """Read only n_structures and n_atoms from the file header."""
-    with open(item, "r") as f:
-        header = f.readline().strip().split()
-    return int(header[0]), int(header[1])
 
 
 @arg_digest(form=form)
@@ -44,7 +18,7 @@ def get_n_atoms_from_system(item, structure_indices="all", skip_digestion=False)
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        ASCII dump with counts followed by one xyz triplet in nm per line.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -52,13 +26,13 @@ def get_n_atoms_from_system(item, structure_indices="all", skip_digestion=False)
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    int
+        Atom count declared by the coordinate stream.
 
 
     .. versionadded:: 1.0.0
     """
-    _, n_atoms = _read_header(item)
+    _, n_atoms = text_shape(item)
     return n_atoms
 
 
@@ -71,7 +45,7 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        ASCII dump with counts followed by one xyz triplet in nm per line.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -79,13 +53,13 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    int
+        Number of selected structures, counting repetitions.
 
 
     .. versionadded:: 1.0.0
     """
-    n_structures, _ = _read_header(item)
+    n_structures, _ = text_shape(item)
     if not is_all(structure_indices):
         return len(structure_indices)
     return n_structures
@@ -102,7 +76,7 @@ def get_structure_index_from_system(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        ASCII dump with counts followed by one xyz triplet in nm per line.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -110,13 +84,13 @@ def get_structure_index_from_system(
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    list of int
+        Selected zero-based structure positions, retaining repetitions.
 
 
     .. versionadded:: 1.0.0
     """
-    n_structures, _ = _read_header(item)
+    n_structures, _ = text_shape(item)
     output = np.arange(n_structures, dtype=int)
     if not is_all(structure_indices):
         output = output[structure_indices]
@@ -134,9 +108,9 @@ def get_atom_index_from_atom(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        ASCII dump with counts followed by one xyz triplet in nm per line.
     indices : object, default='all'
-        Argument indices.
+        Atom positions in request order, including repetitions.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -144,13 +118,13 @@ def get_atom_index_from_atom(
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    list of int
+        Selected zero-based atom positions, retaining repetitions.
 
 
     .. versionadded:: 1.0.0
     """
-    _, n_atoms = _read_header(item)
+    _, n_atoms = text_shape(item)
     output = np.arange(n_atoms)
     if not is_all(indices):
         output = output[indices]
@@ -168,9 +142,9 @@ def get_coordinates_from_atom(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        ASCII dump with counts followed by one xyz triplet in nm per line.
     indices : object, default='all'
-        Argument indices.
+        Atom positions in request order, including repetitions.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -178,24 +152,15 @@ def get_coordinates_from_atom(
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    quantity
+        Coordinates shaped (n_structures, n_atoms, 3) in the active length unit.
 
 
     .. versionadded:: 1.0.0
     """
-    coords = _read_xyz(item)
-
-    if not is_all(structure_indices):
-        coords = coords[structure_indices, :, :]
-
-    if not is_all(indices):
-        coords = coords[:, indices, :]
-
-    output = coords * puw.unit("nm")
-    output = puw.standardize(output)
-
-    return output
+    if indices is None or structure_indices is None:
+        return None
+    return quantity_nm(read_text(item, indices, structure_indices))
 
 
 @arg_digest(form=form)
@@ -207,7 +172,7 @@ def get_coordinates_from_system(item, structure_indices="all", skip_digestion=Fa
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        ASCII dump with counts followed by one xyz triplet in nm per line.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -215,21 +180,15 @@ def get_coordinates_from_system(item, structure_indices="all", skip_digestion=Fa
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    quantity
+        Coordinates shaped (n_structures, n_atoms, 3) in the active length unit.
 
 
     .. versionadded:: 1.0.0
     """
-    coords = _read_xyz(item)
-
-    if not is_all(structure_indices):
-        coords = coords[structure_indices, :, :]
-
-    output = coords * puw.unit("nm")
-    output = puw.standardize(output)
-
-    return output
+    return get_coordinates_from_atom(
+        item, structure_indices=structure_indices, skip_digestion=True
+    )
 
 
 # List of functions to be imported

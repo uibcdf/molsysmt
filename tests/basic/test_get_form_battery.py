@@ -71,7 +71,6 @@ ROUTES = {
     "file:tpr": ("system", "187L GROMACS", "187l.tpr"),
     "file:trr": ("system", "187L GROMACS", "187l.trr"),
     "file:pdbqt": ("fixture_file", "1iep_ligand.pdbqt"),
-    "file:trjpk": ("system", "two LJ particles", "traj_two_lj_particles.trjpk"),
     "file:xtc": ("system", "rhodopsin", "md_1u19.xtc"),
     "file:xyznpy": ("system", "particles 4", "traj_particles_4.xyznpy"),
     "mdtraj.DCDTrajectoryFile": (

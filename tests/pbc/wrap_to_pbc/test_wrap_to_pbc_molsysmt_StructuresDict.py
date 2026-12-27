@@ -564,15 +564,16 @@ def test_wrap_to_pbc_molsysmt_StructuresDict_34():
     assert coordinates[:, :, 2].max() < ref_max[2]
 
 
-# def test_wrap_to_pbc_molsysmt_StructuresDict_100():
-#    molsys = msm.convert(systems['two LJ particles']['traj_two_lj_particles.trjpk'], to_form='molsysmt.StructuresDict')
-#    distance = msm.structure.get_distances(molsys, selection=0, selection_2=1, pbc=True)
-#    molsys_wrapped = msm.pbc.wrap_to_pbc(molsys)
-#    distance_wrapped = msm.structure.get_distances(molsys_wrapped, selection=0, selection_2=1, pbc=True)
-#    check_distances = np.allclose(distance[:,:,:], distance_wrapped[:,:,:])
-#    box_length = msm.get(molsys_wrapped, element='system', box_lengths=True)[0,0]
-#    check_limits_wrapped = ( box_length >= (np.max(molsys_wrapped['coordinates']) - np.min(molsys_wrapped['coordinates'])))
-#    check_limits = ( box_length <= (np.max(molsys['coordinates']) - np.min(molsys['coordinates'])))
-#    assert check_limits
-#    assert check_distances
-#    assert check_limits_wrapped
+def test_lj_distances_survive_periodic_wrapping():
+    item = msm.systems["two LJ particles"]["traj_two_lj_particles.h5msm"]
+    molsys = msm.convert(item, to_form="molsysmt.StructuresDict")
+    wrapped = msm.pbc.wrap_to_pbc(molsys)
+    distances = [
+        puw.get_value(msm.structure.get_distances(system, selection=0, selection_2=1,
+                                                pbc=True), to_unit="nm")
+        for system in (molsys, wrapped)
+    ]
+    np.testing.assert_allclose(*distances, atol=1e-12)
+    coordinates = puw.get_value(wrapped["coordinates"], to_unit="nm")
+    assert np.ptp(coordinates) <= 3.0
+    assert np.ptp(puw.get_value(molsys["coordinates"], to_unit="nm")) > 3.0

@@ -1,7 +1,11 @@
-from molsysmt._private.smonitor import NotImplementedIteratorError
+from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.query_readers import with_query_readers
+from molsysmt.form._coordinate_iterator import CoordinateIterator
 
 
-class StructuresIterator:
+class StructuresIterator(CoordinateIterator):
+    @with_query_readers
+    @arg_digest(form="file:xyz")
     def __init__(
         self,
         molecular_system,
@@ -12,11 +16,21 @@ class StructuresIterator:
         chunk=1,
         structure_indices=None,
         skip_digestion=False,
+        *,
+        step=1,
+        output_type="values",
+        **kwargs,
     ):
-        pass
-
-    def __iter__(self):
-        return self
-
-    def __next__(self):
-        raise NotImplementedIteratorError(form="file:xyz")
+        self._prepare(
+            "file:xyz",
+            molecular_system,
+            atom_indices,
+            start,
+            stop,
+            interval,
+            step,
+            chunk,
+            structure_indices,
+            output_type,
+            kwargs,
+        )

@@ -34,6 +34,5 @@ _convert_to = {
     "molsysmt.Structures": "to_molsysmt_Structures",
     "molsysmt.Topology": "to_molsysmt_Topology",
     "molsysmt.MolSys": "to_molsysmt_MolSys",
-    "file:trjpk": "to_file_trjpk",
     "file:structures_yaml": "to_file_structures_yaml",
 }

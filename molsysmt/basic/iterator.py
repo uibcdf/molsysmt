@@ -1,7 +1,11 @@
 from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.query_readers import with_query_readers
+from molsysmt._private.query_readers import (
+    reader_scope,
+    trajectory_readers,
+    with_query_readers,
+)
 from molsysmt._private.smonitor import NotWithThisFormError
 
 
@@ -39,6 +43,12 @@ class Iterator:
     Notes
     -----
     - Supported molecular-system forms are summarized in :ref:`Introduction_Forms`.
+    - For XYZ quantities and MolSysMT XYZ or XYZNPY files, request
+      ``coordinates=True`` to retain atom order and repeated positions.
+      Each chunk has shape (n_structures, n_atoms, 3). With native
+      output the conversion order applies. ASCII readers index line
+      offsets and XYZNPY readers map the numeric array. Keep the input
+      unchanged for the lifetime of the cursor.
     - Native YAML files and their dictionaries are decoded into a private
       in-memory snapshot when the cursor opens. Later source edits apply to
       the next cursor. The complete YAML document resides in memory even
@@ -134,7 +144,7 @@ class Iterator:
             Selection syntax used when `selection` is a string. See :ref:`Introduction_Selection`.
         output_type : {'values', 'dictionary'}, default 'values'
             Format of the returned item when attributes are requested:
-            - `'values'`: tuple with atribute values in order (or a single value if only one attribute)
+            - `'values'`: list of attribute values in order (or a single value if only one attribute)
             - `'dictionary'`: mapping `{attribute_names: keys}`
         output_form : str, default 'molsysmt.MolSys'
             Form of the yielded molecular system when no attributes are requested.
@@ -263,6 +273,7 @@ class Iterator:
                 self.structure_indices is None or is_all(self.structure_indices)
             ):
                 native_stop = get(self._source, n_structures=True)
+            self._trajectory_readers = trajectory_readers()
             self._native_output_indices = indices_iterator(
                 indices=self.structure_indices,
                 start=self.start,
@@ -403,12 +414,13 @@ class Iterator:
             structure_indices = next(self._native_output_indices)
             # Selected conversion already coordinates geometry, state associations,
             # other observables and named-analysis remapping on the same axes.
-            output = convert(
-                self._source,
-                selection=self.indices,
-                structure_indices=structure_indices,
-                to_form=self._output_form,
-            )
+            with reader_scope(self._trajectory_readers):
+                output = convert(
+                    self._source,
+                    selection=self.indices,
+                    structure_indices=structure_indices,
+                    to_form=self._output_form,
+                )
             absent = {
                 name: None
                 for name in ("structure_id", "time", "coordinates", "box")

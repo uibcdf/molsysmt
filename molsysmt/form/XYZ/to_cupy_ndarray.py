@@ -1,8 +1,11 @@
+from depdigest import dep_digest
+
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="XYZ")
+@dep_digest("cupy")
 def to_cupy_ndarray(
     item, atom_indices="all", structure_indices="all", skip_digestion=False
 ):

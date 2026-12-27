@@ -34,6 +34,9 @@ def is_form(item):
         return output
 
     if puw.is_quantity(item):
+        # A device-backed length quantity belongs to the CuPy adapter.
+        if type(getattr(item, "magnitude", item)).__module__.split(".")[0] == "cupy":
+            return False
         if puw.are_compatible(item, puw.unit("nm")):
             shape = np.shape(item)
 

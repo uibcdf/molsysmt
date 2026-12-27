@@ -21,7 +21,7 @@ def to_file_xyznpy(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atom positions in ascending source order, including repetitions.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     output_filename : str or pathlib.Path, default=None
@@ -32,38 +32,25 @@ def to_file_xyznpy(
     Returns
     -------
     file:xyznpy
-        Resulting object in file:xyznpy form.
+        A rank-three array in nm preceded by its shape record.
 
 
     .. versionadded:: 1.0.0
     """
 
     from molsysmt._private.variables import is_all
+    from molsysmt.form._coordinate_files import record_document, write_binary
 
-    tmp_item = output_filename
+    from .get_structural_attributes import get_coordinates_from_atom
 
-    if is_all(structure_indices):
-        selected_structure_indices = np.arange(item.shape[0], dtype=int)
-    else:
-        selected_structure_indices = np.asarray(structure_indices, dtype=int)
-    if is_all(atom_indices):
-        selected_atom_indices = np.arange(item.shape[1], dtype=int)
-    else:
-        selected_atom_indices = np.sort(np.asarray(atom_indices, dtype=int))
-    selected = item[
-        np.ix_(
-            selected_structure_indices,
-            selected_atom_indices,
-            [0, 1, 2],
-        )
-    ]
-
-    with open(tmp_item, "wb") as fff:
-        np.save(fff, selected.shape, allow_pickle=True)
-        np.save(
-            fff,
-            puw.get_value(selected, to_unit="nm"),
-            allow_pickle=True,
-        )
-
-    return tmp_item
+    if not is_all(atom_indices):
+        atom_indices = np.sort(np.asarray(atom_indices, dtype=int))
+    selected = get_coordinates_from_atom(
+        item,
+        indices=atom_indices,
+        structure_indices=structure_indices,
+        skip_digestion=True,
+    )
+    write_binary(output_filename, puw.get_value(selected, to_unit="nm"))
+    record_document("serialize", shape=selected.shape, atom_order="source")
+    return output_filename

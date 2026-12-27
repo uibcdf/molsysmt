@@ -4,13 +4,9 @@ import numpy as np
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
+from molsysmt.form._coordinate_files import binary_shape
 
 form = "file:xyznpy"
-
-
-def _read_shape(item):
-    with open(item, "rb") as file:
-        return tuple(int(value) for value in np.load(file))
 
 
 @arg_digest(form=form)
@@ -22,19 +18,19 @@ def get_n_atoms_from_system(item, skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        NumPy shape record followed by a coordinate array in nm.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    int
+        Atom count declared by the coordinate stream.
 
 
     .. versionadded:: 1.0.0
     """
-    return _read_shape(item)[1]
+    return binary_shape(item)[1]
 
 
 @arg_digest(form=form)
@@ -48,9 +44,9 @@ def get_atom_index_from_atom(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        NumPy shape record followed by a coordinate array in nm.
     indices : object, default='all'
-        Argument indices.
+        Atom positions in request order, including repetitions.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -58,13 +54,13 @@ def get_atom_index_from_atom(
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    list of int
+        Selected zero-based atom positions, retaining repetitions.
 
 
     .. versionadded:: 1.0.0
     """
-    output = np.arange(_read_shape(item)[1], dtype=int)
+    output = np.arange(binary_shape(item)[1], dtype=int)
     if not is_all(indices):
         output = output[indices]
     return output.tolist()

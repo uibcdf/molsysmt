@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v39",
+  "profile": "resident-files-v40",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -91,18 +91,6 @@
     "mdtraj.XTCTrajectoryFile"
   ],
   "accepted_unexecuted_edges": {
-    "XYZ": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "XYZ",
-        "cupy_ndarray",
-        "file:xyznpy",
-        "molsysmt.MolSys",
-        "molsysmt.MolecularMechanics",
-        "molsysmt.Structures",
-        "molsysmt.Topology"
-      ]
-    },
     "biopython.PDBStructure": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -149,27 +137,6 @@
         "molsysmt.Topology"
       ]
     },
-    "file:trjpk": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:trjpk",
-        "molsysmt.StructuresDict"
-      ]
-    },
-    "file:xyz": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "XYZ",
-        "file:xyz"
-      ]
-    },
-    "file:xyznpy": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "XYZ",
-        "file:xyznpy"
-      ]
-    },
     "mdtraj.Trajectory": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -212,12 +179,6 @@
       "targets": [
         "XYZ",
         "molsysmt.ViewerJSON"
-      ]
-    },
-    "molsysmt.StructuresDict": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:trjpk"
       ]
     },
     "molsysmt.Topology": {
@@ -1287,6 +1248,50 @@
     [
       "molsysmt.TopologyDict",
       "file:topology_yaml"
+    ],
+    [
+      "XYZ",
+      "XYZ"
+    ],
+    [
+      "XYZ",
+      "cupy_ndarray"
+    ],
+    [
+      "XYZ",
+      "file:xyznpy"
+    ],
+    [
+      "XYZ",
+      "molsysmt.MolSys"
+    ],
+    [
+      "XYZ",
+      "molsysmt.MolecularMechanics"
+    ],
+    [
+      "XYZ",
+      "molsysmt.Structures"
+    ],
+    [
+      "XYZ",
+      "molsysmt.Topology"
+    ],
+    [
+      "file:xyz",
+      "XYZ"
+    ],
+    [
+      "file:xyz",
+      "file:xyz"
+    ],
+    [
+      "file:xyznpy",
+      "XYZ"
+    ],
+    [
+      "file:xyznpy",
+      "file:xyznpy"
     ]
   ]
 }

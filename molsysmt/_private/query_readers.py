@@ -1,11 +1,13 @@
 """Share decoded inputs only for the lifetime of a query."""
 
+from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
 from os import PathLike, fspath
 
 _ACTIVE = ContextVar("molsysmt_query_inputs", default=None)
-_SUFFIXES = (".yaml", ".yml", ".fasta", ".fa", ".pir", ".smi")
+_TRAJECTORIES = (".xyz", ".xyznpy")
+_SUFFIXES = _TRAJECTORIES + (".yaml", ".yml", ".fasta", ".fa", ".pir", ".smi")
 
 
 def with_query_readers(function):
@@ -33,12 +35,8 @@ def with_query_readers(function):
         if active is not None and paths <= active.keys():
             return function(*args, **kwargs)
         documents = {key: {} for key in paths}
-        token = _ACTIVE.set(documents)
-        try:
+        with reader_scope(documents):
             return function(*args, **kwargs)
-        finally:
-            _ACTIVE.reset(token)
-            documents.clear()
 
     return scoped
 
@@ -53,3 +51,19 @@ def read_input(item, decoder, *args):
     if key not in snapshots:
         snapshots[key] = decoder(item, *args)
     return snapshots[key]
+
+
+@contextmanager
+def reader_scope(documents):
+    """Keep an input snapshot local to a call, including nested queries."""
+    token = _ACTIVE.set(documents)
+    try:
+        yield
+    finally:
+        _ACTIVE.reset(token)
+
+
+def trajectory_readers():
+    """Keep coordinate file indexes for one iterator only."""
+    return {key: value for key, value in (_ACTIVE.get() or {}).items()
+            if key.endswith(_TRAJECTORIES)}

@@ -2,23 +2,11 @@ import types
 
 import numpy as np
 
-from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
+from molsysmt.form._coordinate_files import binary_shape, quantity_nm, read_binary
 
 form = "file:xyznpy"
-
-
-def _read_shape(item):
-    with open(item, "rb") as file:
-        return tuple(int(value) for value in np.load(file))
-
-
-def _read_coordinates(item):
-    with open(item, "rb") as file:
-        np.load(file)
-        coordinates = np.load(file)
-    return puw.standardize(coordinates * puw.unit("nm"))
 
 
 @arg_digest(form=form)
@@ -30,7 +18,7 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        NumPy shape record followed by a coordinate array in nm.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -38,14 +26,14 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    int
+        Number of selected structures, counting repetitions.
 
 
     .. versionadded:: 1.0.0
     """
     if is_all(structure_indices):
-        return _read_shape(item)[0]
+        return binary_shape(item)[0]
     return len(structure_indices)
 
 
@@ -60,7 +48,7 @@ def get_structure_index_from_system(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        NumPy shape record followed by a coordinate array in nm.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -68,13 +56,13 @@ def get_structure_index_from_system(
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    list of int
+        Selected zero-based structure positions, retaining repetitions.
 
 
     .. versionadded:: 1.0.0
     """
-    output = np.arange(_read_shape(item)[0], dtype=int)
+    output = np.arange(binary_shape(item)[0], dtype=int)
     if not is_all(structure_indices):
         output = output[structure_indices]
     return output.tolist()
@@ -91,9 +79,9 @@ def get_coordinates_from_atom(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        NumPy shape record followed by a coordinate array in nm.
     indices : object, default='all'
-        Argument indices.
+        Atom positions in request order, including repetitions.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -101,24 +89,15 @@ def get_coordinates_from_atom(
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    quantity
+        Coordinates shaped (n_structures, n_atoms, 3) in the active length unit.
 
 
     .. versionadded:: 1.0.0
     """
     if indices is None or structure_indices is None:
         return None
-
-    output = _read_coordinates(item)
-    if not is_all(structure_indices):
-        if not is_all(indices):
-            output = output[np.ix_(structure_indices, indices)]
-        else:
-            output = output[structure_indices, :, :]
-    elif not is_all(indices):
-        output = output[:, indices, :]
-    return output
+    return quantity_nm(read_binary(item, indices, structure_indices))
 
 
 @arg_digest(form=form)
@@ -130,7 +109,7 @@ def get_coordinates_from_system(item, structure_indices="all", skip_digestion=Fa
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        NumPy shape record followed by a coordinate array in nm.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -138,19 +117,15 @@ def get_coordinates_from_system(item, structure_indices="all", skip_digestion=Fa
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    quantity
+        Coordinates shaped (n_structures, n_atoms, 3) in the active length unit.
 
 
     .. versionadded:: 1.0.0
     """
-    if structure_indices is None:
-        return None
-
-    output = _read_coordinates(item)
-    if not is_all(structure_indices):
-        output = output[structure_indices, :, :]
-    return output
+    return get_coordinates_from_atom(
+        item, structure_indices=structure_indices, skip_digestion=True
+    )
 
 
 __all__ = [

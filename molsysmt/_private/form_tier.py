@@ -110,7 +110,6 @@ _TIER_3_FORMS = (
     "file:sdf",
     "file:tpr",
     "file:trr",
-    "file:trjpk",
     "molsysmt.ChemicalStates",
     "molsysmt.ChemicalStatesDict",
     "molsysmt.Interactions",

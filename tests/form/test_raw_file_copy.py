@@ -23,7 +23,6 @@ RAW_FORMS = [
     "psf",
     "smi",
     "top",
-    "trjpk",
     "xtc",
     "xyz",
     "xyznpy",

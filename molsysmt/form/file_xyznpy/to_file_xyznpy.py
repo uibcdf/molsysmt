@@ -19,25 +19,25 @@ def to_file_xyznpy(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        NumPy shape record followed by a coordinate array in nm.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atom positions in request order, including repetitions.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     output_name : str or pathlib.Path, default=None
-        Legacy destination alias. Prefer output_filename; do not provide both.
+        Legacy alias for output_filename. Supply at most one destination.
     output_filename : str or pathlib.Path, default=None
         Canonical destination forwarded to the registered extraction route,
         with its documented copy, selection and availability limits.
     copy_if_all : object, default=True
-        Argument copy_if_all.
+        Copy all bytes by default. False permits reuse on a full selection.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     file:xyznpy
-        Resulting object in file:xyznpy form.
+        A path to an independent copy or a selected coordinate stream in nm.
 
 
     Raises

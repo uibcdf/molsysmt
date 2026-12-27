@@ -82,6 +82,13 @@ def conversion_targets(source, target):
     routes = _dict_modules[source]._convert_to
     if target in routes:
         return (target,)
+    if target in {_MOLSYS, "molsysmt.Structures"}:
+        # Each reader consumes the source selection once. The resident second
+        # leg receives both full axes, including repeated positions.
+        if source in {"file:xyz", "file:xyznpy"}:
+            return ("XYZ", target)
+    if source == _MOLSYS and target == "molsysmt.StructuresDict":
+        return ("molsysmt.Structures", target)
     if missing_psf_assignments(source, target):
         return ()
     if _MOLSYS in routes and target in _dict_modules[_MOLSYS]._convert_to:

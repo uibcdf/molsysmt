@@ -1,5 +1,9 @@
-import os
-import shutil
+"""Generate a new realization of the two-particle trajectory for H5MSM.
+
+The bundled realization was migrated without rerunning the stochastic simulation.
+The source and per-field digests are in the H5MSM trajectory regression test.
+"""
+
 from pathlib import Path
 
 import numpy as np
@@ -9,17 +13,9 @@ from tqdm import tqdm
 
 import molsysmt as msm
 
-data_dir = Path("../.")
-
-# purge
-print("Removing old files...")
-
-files_to_be_purged = ["trjpk/traj_two_lj_particles.trjpk"]
-
-for filename in files_to_be_purged:
-    filepath = Path(data_dir, filename)
-    if os.path.isfile(filepath):
-        os.remove(filepath)
+destination = Path(__file__).resolve().parents[1] / "h5msm" / "traj_two_lj_particles.h5msm"
+if destination.exists():
+    raise FileExistsError(f"Move the existing trajectory before regenerating {destination}")
 
 # simulation
 
@@ -113,5 +109,5 @@ for ii in tqdm(range(n_saving_periods)):
 
 trajdict = {"time": time, "coordinates": position, "box": box}
 
-msm.convert(trajdict, to_form="traj.trjpk")
-shutil.move("traj.trjpk", Path(data_dir, "trjpk/traj_two_lj_particles.trjpk"))
+structures = msm.convert(trajdict, to_form="molsysmt.Structures")
+msm.convert(structures, to_form=str(destination))

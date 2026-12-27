@@ -14,7 +14,7 @@ def to_molsysmt_Structures(
     item : molecular system
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atom positions in ascending source order, including repetitions.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -45,6 +45,17 @@ def to_molsysmt_Structures(
         structure_indices=structure_indices,
         skip_digestion=True,
     )
+    if is_all(atom_indices) and is_all(structure_indices):
+        coordinates = coordinates.copy()
     tmp_item.append(coordinates=coordinates, skip_digestion=True)
+    from molsysmt._recorda import record_conversion_result
+
+    record_conversion_result(
+        "coordinate_projection",
+        atom_order="source",
+        structure_order="requested",
+        n_atoms=int(coordinates.shape[1]),
+        n_structures=int(coordinates.shape[0]),
+    )
 
     return tmp_item
