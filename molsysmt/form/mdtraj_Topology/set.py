@@ -2,8 +2,8 @@ from numbers import Integral
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import ArgumentError
-from molsysmt.form._mdtraj_resident import destinations as _destinations
 from molsysmt.form._mdtraj_resident import identifier
+from molsysmt.form._resident_edits import destinations as _destinations
 
 form = "mdtraj.Topology"
 __all__ = ["set_atom_id_to_atom"]

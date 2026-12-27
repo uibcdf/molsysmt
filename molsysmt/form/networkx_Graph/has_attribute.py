@@ -40,6 +40,7 @@ def has_attribute(
         "atom_index",
         "bond_index",
         "bonded_atoms",
+        "bonded_atom_pairs",
         "n_atoms",
         "n_bonds",
     }:

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v40",
+  "profile": "resident-files-v41",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -165,7 +165,6 @@
         "biopython.PDBStructure",
         "molsysmt.ViewerJSON",
         "molsysviewer.View",
-        "networkx.Graph",
         "openmm.Context",
         "openmm.Simulation",
         "openmm.System",
@@ -185,7 +184,6 @@
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "molsysmt.ViewerJSON",
-        "networkx.Graph",
         "pytraj.Topology"
       ]
     },
@@ -201,12 +199,6 @@
       "targets": [
         "molsysmt.MolSys",
         "molsysviewer.View"
-      ]
-    },
-    "networkx.Graph": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "networkx.Graph"
       ]
     },
     "openmm.GromacsTopFile": {
@@ -227,7 +219,6 @@
     "openmm.Topology": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "networkx.Graph",
         "openmm.Context",
         "openmm.Simulation",
         "openmm.System"
@@ -1292,6 +1283,22 @@
     [
       "file:xyznpy",
       "file:xyznpy"
+    ],
+    [
+      "molsysmt.MolSys",
+      "networkx.Graph"
+    ],
+    [
+      "molsysmt.Topology",
+      "networkx.Graph"
+    ],
+    [
+      "networkx.Graph",
+      "networkx.Graph"
+    ],
+    [
+      "openmm.Topology",
+      "networkx.Graph"
     ]
   ]
 }

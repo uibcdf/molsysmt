@@ -4,7 +4,7 @@ from depdigest import dep_digest
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import ArgumentError
-from molsysmt.form._mdtraj_resident import destinations as _destinations
+from molsysmt.form._resident_edits import destinations as _destinations
 
 form = "mdtraj.Trajectory"
 __all__ = [

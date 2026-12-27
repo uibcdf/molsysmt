@@ -50,6 +50,7 @@ from tests.form.MDAnalysis_topology_PDBParser.test_pdbparser_conversion import (
 from tests.form.mdtraj_AmberRestartFile.test_conversion import (
     EDGES as mdtraj_restart_edges,
 )
+from tests.form.networkx_Graph.test_resident_access import EDGES as graph_edges
 from tests.form.openmm_PDBFile.test_conversion_axes import EDGES as openmm_pdb_edges
 from tests.form.openmm_Simulation.test_runtime_exports import (
     EDGES as openmm_runtime_edges,
@@ -91,6 +92,7 @@ SELECTED_ADAPTER_EDGES = (
     | mol2_edges
     | mol2_external_edges
     | psf_edges
+    | graph_edges
     | h5md_edges
     | pdb_path_edges
     | openmm_runtime_edges

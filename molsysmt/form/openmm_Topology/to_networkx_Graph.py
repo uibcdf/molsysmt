@@ -1,44 +1,32 @@
-import networkx as nx
-import numpy as np
-
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.variables import is_all
 
 
 @arg_digest(form="openmm.Topology")
 def to_networkx_Graph(item, atom_indices="all", skip_digestion=False):
-    """
-    Converting from openmm.Topology to networkx.Graph.
-
+    """Exporting OpenMM atoms and their declared bonds to a NetworkX graph.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+    item : openmm.Topology
+        Source inventory with explicit connectivity.
+    atom_indices : int, list, tuple or numpy.ndarray, default='all'
+        Atoms to keep in source order, together with their induced bonds.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip validation for previously checked arguments.
 
     Returns
     -------
     networkx.Graph
-        Resulting object in networkx.Graph form.
-
+        Canonical node and edge attributes with contiguous node positions.
+        No missing bonds are inferred.
 
     .. versionadded:: 1.0.0
     """
+    from molsysmt.form.networkx_Graph._from_native import export_native
 
-    g = nx.Graph()
+    from ._read_native import read_native
 
-    if is_all(atom_indices):
-        g.add_nodes_from(range(item.getNumAtoms()))
-
-        output = [[bond.atom1.index, bond.atom2.index] for bond in item.bonds()]
-        g.add_edges_from(np.array(output))
-        del output
-
-    else:
-        raise NotImplementedError
-
-    return g
+    native = read_native(
+        item, atom_indices, get_missing_bonds=False, skip_digestion=True
+    )
+    return export_native(native.topology, chemical_states=native.chemical_states)

@@ -10,6 +10,7 @@ from molsysmt._private.smonitor import (
     ArgumentError,
     NotImplementedMethodError,
     NotSupportedSyntaxError,
+    NotWithThisFormError,
 )
 from molsysmt._private.variables import is_all, is_iterable_of_iterables
 from molsysmt._recorda import record_execution, record_selection, recorded_call
@@ -128,6 +129,8 @@ def select(
     ------
     NotSupportedFormError
         Raised if the molecular system is provided in an unsupported form.
+    NotWithThisFormError
+        Raised when selecting all elements on an unavailable inventory axis.
     ArgumentError
         Raised if a selection cannot be parsed or if an element, mask, or
         structure index is outside the valid range.
@@ -298,6 +301,14 @@ def select(
         aux_item, aux_form = where_is_attribute(
             molecular_system, attribute, skip_digestion=True
         )
+        if aux_form is None:
+            from . import get_form
+
+            raise NotWithThisFormError(
+                form=get_form(molecular_system),
+                requested_attribute=attribute,
+                caller="molsysmt.select",
+            )
         getter = getattr(_dict_modules[aux_form], f"get_{attribute}_from_system", None)
         n_elements = (
             getter(aux_item)

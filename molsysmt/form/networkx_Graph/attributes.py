@@ -19,6 +19,7 @@ attributes["allows_implicit_hydrogens"] = True
 attributes["atom_stereochemistry"] = True
 attributes["bond_index"] = True
 attributes["bonded_atoms"] = True
+attributes["bonded_atom_pairs"] = True
 attributes["bond_id"] = True
 attributes["bond_order"] = True
 attributes["fractional_bond_order"] = True

@@ -121,4 +121,13 @@ def export_native(
             **edge_attributes,
         )
 
+    from molsysmt._recorda import record_conversion_result
+
+    record_conversion_result(
+        "attribute_graph",
+        n_atoms=g.number_of_nodes(),
+        n_bonds=g.number_of_edges(),
+        connectivity_completeness=g.graph["connectivity_completeness"],
+        chemical_state_supplied=state is not None,
+    )
     return g

@@ -1,23 +1,4 @@
-"""Validate destination axes and preserve labels shared by resident MDTraj forms."""
-
-from molsysmt._private.smonitor import ArgumentError
-from molsysmt._private.variables import is_all
-
-
-def destinations(indices, count, argument):
-    if is_all(indices):
-        return range(count)
-    if (
-        indices is None
-        or len(set(indices)) != len(indices)
-        or any(i < 0 or i >= count for i in indices)
-    ):
-        raise ArgumentError(
-            argument,
-            caller="molsysmt.set",
-            message="Select distinct positions on the MDTraj destination axis.",
-        )
-    return indices
+"""Preserve serial labels shared by resident MDTraj forms."""
 
 
 def identifier(label):

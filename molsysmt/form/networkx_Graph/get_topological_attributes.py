@@ -32,7 +32,7 @@ def get_atom_index_from_atom(item, indices="all", skip_digestion=False):
     if indices is None:
         return None
     if is_all(indices):
-        return list(item.nodes)
+        return list(range(item.number_of_nodes()))
     return list(indices)
 
 
@@ -61,17 +61,14 @@ def get_bond_index_from_atom(item, indices="all", skip_digestion=False):
     """
     if indices is None:
         return None
-    selected_atoms = list(item.nodes if is_all(indices) else indices)
-    output = []
-    for atom_index in selected_atoms:
-        output.append(
-            [
-                bond_index
-                for bond_index, edge in enumerate(item.edges)
-                if atom_index in edge
-            ]
-        )
-    return output
+    nodes = list(item.nodes)
+    incident = {node: [] for node in nodes}
+    for index, (a, b) in enumerate(item.edges()):
+        incident[a].append(index)
+        if a != b:
+            incident[b].append(index)
+    selected = nodes if is_all(indices) else (nodes[i] for i in indices)
+    return [incident[node].copy() for node in selected]
 
 
 @arg_digest(form=form)
@@ -99,8 +96,10 @@ def get_bonded_atoms_from_atom(item, indices="all", skip_digestion=False):
     """
     if indices is None:
         return None
-    selected_atoms = item.nodes if is_all(indices) else indices
-    return [list(item.neighbors(atom_index)) for atom_index in selected_atoms]
+    nodes = list(item.nodes)
+    positions = {node: i for i, node in enumerate(nodes)}
+    selected = nodes if is_all(indices) else (nodes[i] for i in indices)
+    return [[positions[other] for other in item.neighbors(node)] for node in selected]
 
 
 @arg_digest(form=form)
@@ -158,7 +157,7 @@ def get_bonded_atoms_from_bond(item, indices="all", skip_digestion=False):
     """
     if indices is None:
         return None
-    edges = list(item.edges)
+    edges = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
     if not is_all(indices):
         edges = [edges[index] for index in indices]
     return sorted({atom_index for edge in edges for atom_index in edge})
@@ -212,9 +211,89 @@ def get_bonded_atoms_from_system(item, skip_digestion=False):
     return get_bonded_atoms_from_bond(item, skip_digestion=True)
 
 
+@arg_digest(form=form)
+def get_bonded_atom_pairs_from_bond(item, indices="all", skip_digestion=False):
+    """Getting edge endpoints as atom positions in node iteration order.
+
+    Parameters
+    ----------
+    item : networkx.Graph
+        Graph whose node keys identify the endpoints internally.
+    indices : int, list, tuple or numpy.ndarray, default='all'
+        Edge positions in request order.
+    skip_digestion : bool, default=False
+        Skip validation for previously checked arguments.
+
+    Returns
+    -------
+    list
+        One pair of zero-based atom positions per selected edge.
+
+    .. versionadded:: 1.0.0
+    """
+    if indices is None:
+        return None
+    positions = {node: i for i, node in enumerate(item.nodes)}
+    pairs = [[positions[a], positions[b]] for a, b in item.edges()]
+    return pairs if is_all(indices) else [pairs[i] for i in indices]
+
+
+@arg_digest(form=form)
+def get_bonded_atom_pairs_from_atom(item, indices="all", skip_digestion=False):
+    """Getting graph edges with at least one selected endpoint.
+
+    Parameters
+    ----------
+    item : networkx.Graph
+        Graph supplying the node and edge order.
+    indices : int, list, tuple or numpy.ndarray, default='all'
+        Positions of atoms incident to the requested edges.
+    skip_digestion : bool, default=False
+        Skip validation for previously checked arguments.
+
+    Returns
+    -------
+    list
+        One pair per incident edge in graph iteration order.
+
+    .. versionadded:: 1.0.0
+    """
+    if indices is None:
+        return None
+    pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
+    if is_all(indices):
+        return pairs
+    selected = set(indices)
+    return [pair for pair in pairs if pair[0] in selected or pair[1] in selected]
+
+
+@arg_digest(form=form)
+def get_bonded_atom_pairs_from_system(item, skip_digestion=False):
+    """Getting all graph edges as pairs of zero-based atom positions.
+
+    Parameters
+    ----------
+    item : networkx.Graph
+        Graph supplying the node and edge order.
+    skip_digestion : bool, default=False
+        Skip validation for previously checked arguments.
+
+    Returns
+    -------
+    list
+        Atom positions of each edge in graph iteration order.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
+
+
 def _node_values(item, indices, attribute):
-    selected = list(item.nodes if is_all(indices) else indices)
+    nodes = list(item.nodes)
+    selected = nodes if is_all(indices) else (nodes[i] for i in indices)
     values = [item.nodes[index].get(attribute) for index in selected]
+    if attribute in {"atom_id", "bond_id"}:
+        values = [None if value is None else str(value) for value in values]
     return None if values and all(value is None for value in values) else values
 
 
@@ -223,6 +302,8 @@ def _edge_values(item, indices, attribute):
     if not is_all(indices):
         edges = [edges[index] for index in indices]
     values = [data.get(attribute) for _, _, data in edges]
+    if attribute in {"atom_id", "bond_id"}:
+        values = [None if value is None else str(value) for value in values]
     return None if values and all(value is None for value in values) else values
 
 
