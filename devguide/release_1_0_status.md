@@ -2,6 +2,43 @@
 
 ## Resume from here
 
+### Ion inventory and replacement on 26 December 2026
+
+[OpenMM inventory](https://git.uibcdf.org/MolI/molsysmt/commit/1c7374cf0d2a857ab248f9121909a9e4d3a46d70)
+now supports selected atom, group, molecule, chain and entity traversal
+with a resident cursor. The inventory factory count in the static
+[#29 census](#conversion-and-access-by-form-on-26-december-2026)
+rose from 16 to 17. The structure count remains 26. Direct getters,
+native import, traversal and the periodic-box setter were exercised.
+This topology provides no coordinate series.
+
+* [#778](pending_bugs/openmm_monatomic_charmm_ions.md) recognizes
+  isolated POT and CLA groups before selection. Two POPC PSFs (78,917
+  and 78,974 atoms) each retained 34 K and 34 Cl sites with their charges.
+* [#779](pending_bugs/ion_replacement_identifiers.md) reserves the
+  source IDs for both replacement populations. The [implementation](https://git.uibcdf.org/MolI/molsysmt/commit/3b093053e0999fdced6d70350560e43112e02437)
+  also exposes keyword-only `return_recorda` on `build.add_ions`.
+  MembraneMT can check both published fixes. The two issues remain open.
+
+**Evidence.** The [reference cut](https://git.uibcdf.org/MolI/molsysmt/commit/b6bf9dd1e1a3c39b69e7e75d58ef857f963b1b7e)
+passed all 15 fast gates. The [shared receipt](shared_development_data.md#available-inputs)
+`qualification/ion-inventory-778-779-20261226-3b093053e` has manifest SHA-256
+`e5c66b109384a6c5b1eae6ea6418378efc71f9ab1e06a2a6b990bf6f50ced5c5`.
+Linux Python 3.14.10 gave 655 targeted passes, 77 documentation passes,
+two doctests, five small reproductions and both POPC controls without
+skips. The earlier 1,632-case run mixed versions of the private PSF
+projection and reader and failed two PSF/DCD iterator checks. Both passed
+in the fresh 655-case run. The receipt excludes the mixed run from totals.
+Finish each regression against one source tree before editing a lazily
+imported provider.
+
+**Resume #29.** Continue the four checks on `XYZ`, `file:xyz`,
+`file:xyznpy` and `file:trjpk` (13 directions including optional CuPy). Then resolve the MDTraj
+setter and iterator gaps and check graph forms. 125 conversion directions
+remain outside the execution profile. Keep the [#777](pending_bugs/ccd_descriptor_stereo_correspondence.md)
+handoff with BindingMT. Keep the editorial review, final MolSysViewer
+agreement and full-suite qualification deferred.
+
 ### Conversion and access by form on 26 December 2026
 
 The [YAML converters](https://git.uibcdf.org/MolI/molsysmt/commit/e46b9d4c14bfc687da460ab0237d0a52364b1a06)
@@ -33,7 +70,7 @@ with [the CCD citation update](https://git.uibcdf.org/MolI/molsysmt/commit/9a094
 Sabueso confirmed one article with both roles using its local author
 correction. Previously recorded H5MSM attributions remain unchanged.
 
-**Work order.** Forgejo listed 102 issues and PR #765 as the only open
+**Work order at that checkpoint.** Forgejo listed 102 issues and PR #765 as the only open
 PR at this checkpoint. Prioritize the two reproduced MembraneMT inputs
 [#778](https://git.uibcdf.org/MolI/molsysmt/issues/778) and
 [#779](https://git.uibcdf.org/MolI/molsysmt/issues/779) for ion recognition
