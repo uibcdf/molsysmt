@@ -53,6 +53,22 @@ for subset in (rows, [r for r in rows if r["form"] not in pending_sources]):
             for axis in ("inventory", "structures")))
 ```
 
+## OpenMM System execution on 27 December 2026
+
+Profile `resident-files-v47` adds both outgoing directions of
+`openmm.System`. The [particle tests](../tests/form/openmm_System/test_system_snapshot.py)
+cover the registered and public routes with independent XML comparisons,
+a nonorthogonal box, a known bond energy and an unbound integrator
+reused after a rejected request. The [access contract](forms_and_conversions.md#static-openmm-particle-models)
+sets the limits of the particle and structure axes.
+
+The profile assigns 526 of 600 directions. Among these 526, 63 have
+exhaustive Tier 1 preflights, 353 have scoped Tier 1 checks and 110 fall
+outside that pair audit. The other 74 comprise 56 scoped pairs and 18
+outside the audit. The 84 sources with all directions assigned account
+for 3,179 declarations, 313 candidate setters and 23 inventory and 35
+structure iterator candidates. The totals across all 99 forms are unchanged.
+
 ## Parsed PDB and mmCIF execution on 27 December 2026
 
 Profile `resident-files-v46` adds three Bio.PDB input directions, the

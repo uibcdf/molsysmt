@@ -551,6 +551,28 @@ conversion, the record identifies the disabled inference policy.
 
 Guard: `tests/form/mmcif_PdbxContainers_DataContainer/test_tpo_connectivity.py`.
 
+### Static OpenMM particle models
+
+`openmm.System` supplies particle indices and stores no coordinates.
+Its `n_atoms` includes virtual sites. Query `atom_index` and the count
+together on the atom axis to include requested repetitions. The
+three unit-bearing default box vectors form one record, even if all
+forces are nonperiodic. Do not infer coordinates or a trajectory from
+that record. `msm.Iterator` supports the public particle index path.
+Box iteration and edits through `msm.set` are unavailable.
+
+For [copying and creating a context](../tests/form/openmm_System/test_system_snapshot.py),
+the complete engine inventory matters. An unrestricted extraction or
+same-form conversion makes an independent copy unless the caller asks
+for reuse with `copy_if_all=False`. A new Context requires the original
+particle order. Supply a single complete structure or set the positions
+after construction. Reject a mismatched axis before consuming the
+integrator. A partial update on a live Context uses the existing pose
+and remains a separate operation. Recorda records ownership for
+same-form conversions and the effective platform, engine version,
+integrator class, particle count, order and position supply for new
+contexts.
+
 ### Querying parsed molecular structures
 
 Both `biopython.PDBStructure` and `mmcif.PdbxContainers.DataContainer`

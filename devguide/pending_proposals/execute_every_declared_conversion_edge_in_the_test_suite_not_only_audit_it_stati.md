@@ -1940,3 +1940,11 @@ traversal. Reuse the native chemical state for OpenMM from a parsed
 block. Keep a standalone structural projection when repeated atom
 positions are significant. Next compare the eight OpenMM construction
 and copy routes against their required input and state domains.
+
+## OpenMM System on 27 December 2026
+
+The [two outgoing directions](../conversion_execution.md#openmm-system-execution-on-27-december-2026)
+now have checks for snapshots and Reference contexts. The [receipt](../release_1_0_status.md#openmm-particle-models-on-27-december-2026)
+includes the reproducer for partial coordinates and the result with
+the complete particle axis. Continue with the six directions from
+native systems and OpenMM topologies.

@@ -5,10 +5,12 @@
 ### Engineering priorities after the audit on 27 December 2026
 
 **Next work.** Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
-with eight OpenMM construction and copy directions. Check
+with the six OpenMM construction directions. Check
 `molsysmt.MolSys` and `openmm.Topology` to `openmm.System`,
-`openmm.Context` and `openmm.Simulation`, then `openmm.System` to itself
-and `openmm.Context`. Confirm particle order and parameter identity,
+`openmm.Context` and `openmm.Simulation`. Reuse the
+[System controls](../tests/form/openmm_System/test_system_snapshot.py) and
+[configured integrator checks](../tests/form/openmm_Topology/test_configured_integrator.py).
+Confirm particle order and parameter identity,
 the source of coordinates and box, state and copy independence, and
 early rejection when required information is missing. Use a small
 local Reference control. Follow with `string:pdb_text` to
@@ -17,11 +19,11 @@ PDBFixer route. Check edits and both iterator axes separately using
 the [four controls](forms_and_conversions.md#four-checks-per-form).
 
 Use the [cross-check of the three inventories](conversion_execution.md#comparing-conversion-and-access-coverage)
-and its [updated counts](conversion_execution.md#parsed-pdb-and-mmcif-execution-on-27-december-2026)
+and its [updated counts](conversion_execution.md#openmm-system-execution-on-27-december-2026)
 to follow two independent work lists.
 
-1. **Conversion and fidelity.** The 76 remaining directions include
-   23 local ones, 38 from PDB, AlphaFold and UniProt identifiers and
+1. **Conversion and fidelity.** The 74 remaining directions include
+   21 local ones, 38 from PDB, AlphaFold and UniProt identifiers and
    15 involving PyTraj. Prioritize local cases with atom maps, chemical
    assignments or engine state at risk. Replay identifier inputs offline
    with fixed provenance. Keep PyTraj deferred. Revisit scoped loss
@@ -76,6 +78,32 @@ remain paused. When the maintainer resumes them, review MolSysMT content
 first, then agree the producers. Reserve the full suite, scientific
 execution certificate and installed qualification for the final
 [release checks](release_gate.md).
+
+### OpenMM particle models on 27 December 2026
+
+The [System changes](https://git.uibcdf.org/MolI/molsysmt/commit/94d798734699f445b6bb7123f114922433853f8e)
+bring the [execution profile](conversion_execution.md#openmm-system-execution-on-27-december-2026)
+to 526 of 600. A request for just one particle of a three-particle
+System used to return a full Context with the two omitted positions
+at the origin. Reject subsets and permutations before binding the
+integrator. Check that the caller can still use it on a valid request.
+
+The [controls](../tests/form/openmm_System/test_system_snapshot.py)
+cover all three declarations, both outgoing directions, an independent
+copy versus explicit reuse, read-only behavior, particle-index traversal,
+typed refusal of box iteration and Recorda reopening. On Reference, the
+positions, default box vectors, XML parameters and harmonic energy agree
+with the independent inputs. The nonperiodic force still has default box
+vectors. Keep that distinction when checking the next six directions.
+
+Linux Python 3.14.10 with pytest-receptor recorded 412 passes and one
+PyTraj skip. A further 46 references and doctests passed. Strict Sphinx and the four rendered
+reference checks passed, as did all 15 fast checks.
+The [shared receipt](shared_development_data.md) is
+`qualification/openmm-system-29-20261227-94d798734`.
+Across this and the parsed structure block, count 2,522 distinct passes
+and five PyTraj skips after removing repeated nodes. These checks run on
+development sources. Installed qualification remains separate.
 
 ### Parsed PDB and mmCIF on 27 December 2026
 
