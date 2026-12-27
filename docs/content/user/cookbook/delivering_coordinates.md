@@ -92,7 +92,22 @@ np.testing.assert_array_equal(
     msm.get(reversed_input, coordinates=True).magnitude,
 )
 assert "particle_mass" in {issue.attribute for issue in report.issues}
+
+card = msm.convert(paths["popc.crd"], to_form="openmm.CharmmCrdFile")
+only_card, omissions = msm.convert(card, return_report=True)
+assert msm.get(only_card, n_atoms=True, n_structures=True) == [134, 1]
+np.testing.assert_array_equal(
+    msm.get(only_card, coordinates=True).magnitude,
+    msm.get(molsys, coordinates=True).magnitude,
+)
+blocks = msm.Iterator(card, structure_indices=[0, 0, 0], chunk=2)
+assert [msm.get(block, n_structures=True) for block in blocks] == [2, 1]
 ```
+
+With the CRD alone, the native model carries labels and coordinates.
+Keep the parsed card for the title and atom weights listed in
+`omissions.issues`. You can also use the file path directly for
+inventory and coordinate iteration. Both sources are read-only.
 
 Keep the PSF for custom masses. The reader checks atom counts, atom
 and group names, group boundaries and increasing CRD serials before
