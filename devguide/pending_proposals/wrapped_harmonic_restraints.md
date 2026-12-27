@@ -62,4 +62,8 @@ energy on the same coordinates. The report keeps every term, while
 Recorda retains a bounded sample and a digest covering all terms.
 See the [working example](../../docs/content/user/cookbook/delivering_coordinates.md#testing-a-mapped-torsion)
 and [joint receipt](../release_1_0_status.md#openmm-forces-and-resident-mdtraj-on-26-december-2026).
-Await MembraneMT reception. Selection of targets and widths belongs to the caller.
+[MembraneMT verified](https://git.uibcdf.org/MolI/molsysmt/issues/782#issuecomment-17173)
+all 36 mapped quartets at six strengths and zero force after release.
+Eight subsequent OpenCL samples also had zero preparation energy.
+That control checks release only. Selection of targets and widths
+belongs to the caller.

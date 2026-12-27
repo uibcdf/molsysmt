@@ -1879,3 +1879,17 @@ maps each outgoing direction to its node IDs. The static audit now has
 and 31 structure iterator candidates. No change to the 595 directions.
 Continue with the graph forms and the remaining file adapters under
 [the four checks](../forms_and_conversions.md#four-checks-per-form).
+
+## Graphs and cards on 27 December 2026
+
+[NetworkX positions](https://git.uibcdf.org/MolI/molsysmt/commit/c658910f12b4910554c8b7d72ea0bb54a8370bdd)
+and [RDKit conformers](https://git.uibcdf.org/MolI/molsysmt/commit/04a6877f3e5ed7c99b3652c17f96f8055821401a)
+now have execution controls for conversions, available attributes,
+validated edits and iteration. The [CHARMM issue](../pending_bugs/charmm_psf_crd_composition.md)
+also exposed differences between path and parsed card access. Both
+now deliver the same 13 fields and reject edits. Check the
+[18 directions and exact reruns](../conversion_execution.md#graph-and-charmm-execution-on-27-december-2026)
+and the [receipt](../release_1_0_status.md#graphs-and-charmm-cards-on-27-december-2026).
+Profile v42 leaves 102 of 596 registered directions outside the plan.
+Next review `file:mdcrd` and `file:top` with all four checks. Treat
+PyTraj as deferred.

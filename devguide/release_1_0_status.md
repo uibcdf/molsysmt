@@ -2,11 +2,53 @@
 
 ## Resume from here
 
+### Graphs and CHARMM cards on 27 December 2026
+
+**Resume [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) with
+`file:mdcrd` and `file:top`.** Check the conversion, getters and
+instance attributes, permitted writes and iterators for each.
+[Execution coverage](conversion_execution.md#graph-and-charmm-execution-on-27-december-2026)
+lists the six outstanding file-source directions. Keep the two PDB
+outputs requiring PyTraj deferred. Run the complete suite at the end
+of the plan. The editorial review and final pairing with MolSysViewer
+remain on hold.
+
+* [NetworkX and RDKit](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#graphs-and-cards-on-27-december-2026)
+  now have tests for all four checks. Inspect `routes.json` and
+  `form-access.tsv` in the receipt. Across 98 forms the static inventory
+  has 3,749 declared fields, 531 setter candidates on declared fields,
+  23 inventory and 34 structure iterator candidates. Instance support
+  still requires runtime checks. The profile selects 494 of 596 directions.
+  Tier 1 preflight covers 59 of 468 direct directions exhaustively.
+* [#783](pending_bugs/charmm_psf_crd_composition.md) has a provider
+  correction for both PSF/CRD orders with paths and OpenMM readers.
+  The bundled POPC control preserves 134 atoms and 133 bonds. The
+  standalone CRD reader also keeps equal group numbers in distinct
+  segments separate. The larger MembraneMT input awaits reception.
+* MembraneMT received [#780](pending_bugs/concatenated_structure_observables.md),
+  [#781](pending_proposals/charmm_force_switch.md) and
+  [#782](pending_proposals/wrapped_harmonic_restraints.md).
+  The switch agreement leaves four bonded torsion discrepancies in the
+  full model. The board check found 106 open issues including those four
+  and one open PR, [#765](https://git.uibcdf.org/MolI/molsysmt/pulls/765).
+
+Linux Python 3.14.10 through [f0ffd7cac](https://git.uibcdf.org/MolI/molsysmt/commit/f0ffd7cac4e60a877372ae085994d9aa5a335688).
+The six focused pytest-receptor sessions passed 1,419 distinct nodes.
+Three PyTraj tests skipped. The 95 compatibility checks overlap the
+514 card and conversion checks. The remaining sessions cover 570 graph
+and selection checks, 197 RDKit and related checks, 124 documentation
+tests and 11 doctests. The two fidelity test failures reproduced on
+`4519a89f4` before the corrections. Both API comparisons against
+`0.25.0` and `4519a89f4` and all 15 fast checks passed.
+[Shared receipt](shared_development_data.md) under
+`qualification/graphs-29-psf-783-20261227-f0ffd7cac`,
+SHA-256 of `SHA256SUMS`
+`ef8bc7bf9f6b86d88cf468863f467b243c9916f707f0d6fe29457d70508821e3`.
+
 ### OpenMM forces and resident MDTraj on 26 December 2026
 
-**Resume #29 with graph forms.** Check the routes, returned values,
-permitted edits and iterators for `networkx.Graph` and `rdkit.Mol`,
-then continue the remaining reader checks. Use the
+This checkpoint identified `networkx.Graph` and `rdkit.Mol` as the next
+forms for #29. Both were reviewed on 27 December. Use the
 [four checks per form](forms_and_conversions.md#four-checks-per-form).
 Keep PyTraj deferred. Run the full suite at the end of the plan.
 The editorial review and the final pairing with MolSysViewer remain
@@ -16,7 +58,7 @@ on hold. The board review found 105 open issues and one PR, #765.
   [#782](pending_proposals/wrapped_harmonic_restraints.md) have opt-in
   implementations at [d7ed597c2](https://git.uibcdf.org/MolI/molsysmt/commit/d7ed597c2af5e29eb0e55bfc8c271b277791f8b4)
   and [07a38e6f9](https://git.uibcdf.org/MolI/molsysmt/commit/07a38e6f99cbc8f53f561be6cf054978e8f71960).
-  Both await MembraneMT reception. The builder and restraint defaults
+  MembraneMT subsequently verified both. The builder and restraint defaults
   remain unchanged. The POPC comparison was static. The outstanding
   handoffs for #777–780 are recorded below.
 * [Resident MDTraj](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-mdtraj-on-26-december-2026)
@@ -63,7 +105,8 @@ includes 98 forms. It describes candidates for tests.
   The retired TRJPK form has no reader, writer or registry entry.
 * [#780](pending_bugs/concatenated_structure_observables.md) has a
   [provider fix](https://git.uibcdf.org/MolI/molsysmt/commit/e1889eded63b83d966a3fe8a600b5a1f4fd52c5c)
-  and two real OpenMM Reference endpoints. Await MembraneMT confirmation.
+  and two real OpenMM Reference endpoints. MembraneMT subsequently
+  verified the 13 selected endpoints.
   MembraneMT has confirmed [#778](pending_bugs/openmm_monatomic_charmm_ions.md)
   and [#779](pending_bugs/ion_replacement_identifiers.md). Both are ready
   for closure review. Keep [#777](pending_bugs/ccd_descriptor_stereo_correspondence.md)

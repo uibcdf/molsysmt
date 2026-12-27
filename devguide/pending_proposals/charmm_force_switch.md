@@ -84,5 +84,9 @@ the baseline and requested profile gave 13,565.486123 and 13,839.238248
 kJ/mol on identical coordinates. Energies and forces were finite.
 The 14,868 exclusions and 6,408 special pairs were retained. Only the
 recipe and System digests changed. Reopen the Recorda report and check
-both force expressions. This test ran without dynamics. Await MembraneMT
-reception. Its protocol and interpretation of observables remain separate.
+both force expressions. This test ran without dynamics. [MembraneMT received the patch](https://git.uibcdf.org/MolI/molsysmt/issues/781#issuecomment-17171)
+and [compared the original POPC input](https://git.uibcdf.org/MolI/molsysmt/issues/781#issuecomment-17242).
+The LJ switch agreed with the archived reference. After matching the
+constraint policy, four distinct bonded torsion quartets still account
+for a difference of 3,104.269864 kJ/mol. Keep switch agreement separate
+from equivalence of the full force field and equilibration.

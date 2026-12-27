@@ -45,5 +45,7 @@ matrices. [OpenMM Reference](../../tests/molecular_dynamics/test_run_steps.py)
 provides two endpoints from the same periodic context. Positions, velocities,
 boxes, times and both energies agree with the individual results. The
 [shared receipt](../release_1_0_status.md#coordinate-forms-and-structure-series-on-26-december-2026)
-contains the failing and passing controls. The original MembraneMT workflow
-still needs downstream confirmation.
+contains the failing and passing controls. [MembraneMT confirmed](https://git.uibcdf.org/MolI/molsysmt/issues/780#issuecomment-17170)
+the two single observations and 13 endpoints from six stages.
+Coordinates, velocities, box, time and both energies matched native
+strict append element by element.

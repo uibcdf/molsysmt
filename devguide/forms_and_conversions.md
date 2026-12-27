@@ -765,6 +765,34 @@ DCD trajectory and states that the multi-structure item dictates the resulting
 structure axis. The plan that produced it is
 [`archive/resolved_proposals/docs/convert_tutorial_multi_form_structure_axis.md`](archive/resolved_proposals/docs/convert_tutorial_multi_form_structure_axis.md).
 
+### Complementary CHARMM cards
+
+For exactly one PSF and one CRD, `msm.convert([psf, crd])` reads
+the same native system in either order. Each input can be a file
+or its OpenMM reader. The PSF supplies the inventory, explicit bonds,
+partial charges, force-field labels and any supplied box. The CRD
+supplies coordinates. Before selection, validate the full atom count,
+ordered names after OpenMM name replacements, group boundaries and
+increasing CRD serials. Segment labels and numbering can differ between
+files. Equal labels cannot prove the origin of coordinate values.
+The PSF mass omission remains visible in the conversion report. Inspect
+`psf_crd` on the Recorda conversion path for both sources, box source,
+checks and number of rows.
+
+A standalone standard or extended card has a single structure at
+position zero. A change of segment or group number starts a new group.
+Inventory queries and coordinate blocks preserve requested order and
+multiplicity. A native MolSys subset uses one ordered inventory for
+labels and coordinates. Neither input form permits edits. The file
+adapter retains three direct legacy calls returning `None` for box,
+time and structure ID. Those attributes are absent from the catalog.
+The OpenMM reader can also deliver a MolSys directly. Its report
+identifies omitted titles, weights and additional reader properties.
+Keep the original for those fields. Use the native file reader for
+adjacent fixed-width coordinates without separating whitespace.
+See the [pair tests](../tests/basic/convert/mult_to_one/test_charmm_psf_crd.py)
+and [card tests](../tests/form/file_crd/test_card_access.py).
+
 ### Separate chemical and structural domains
 
 A pair containing native `ChemicalStates` (or `ChemicalStatesDict`) and native
@@ -2829,6 +2857,25 @@ and [peptide search and storage controls](../tests/build/test_get_peptide_bond_c
 
 
 ## Graph copies and selected PDBFixer reconstruction
+
+Atom positions in `networkx.Graph` follow node iteration order. Node
+keys, labels and positional indices have distinct roles. Neighbor
+lists and bond pairs use positions. Setting atom names and IDs leaves
+keys and connectivity intact. Iterate over an inventory snapshot.
+There is no structure axis. For a subset, select the source inventory
+before conversion to NetworkX. The OpenMM topology route uses its
+explicit bonds. [Graph tests](../tests/form/networkx_Graph/test_resident_access.py)
+cover four incoming directions and nonconsecutive, mixed node keys.
+
+For `rdkit.Mol`, check per-instance availability before interpreting
+optional labels, charges, order or stereo assignments. A conformer ID
+may repeat. Select by position and retain IDs as labels. Inventory
+iteration snapshots the requested atom fields. Structure blocks follow
+the requested positions and retain an independent last partial block.
+Coordinate and atom label edits validate destinations and values before
+writing. Keep unsupported chemistry edits in their owning tools.
+[Conformer tests](../tests/form/rdkit_Mol/test_resident_access.py) include
+nonfinite input, duplicate destinations and a reopened Recorda operation.
 
 For a complete NetworkX molecular graph, unrestricted extraction copies graph
 structure/attribute dictionaries or explicitly reuses the source. Node keys are

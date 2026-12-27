@@ -3,6 +3,29 @@
 This operational guide accompanies uibcdf/molsysmt#181. Reachability evidence,
 conversion fidelity and scientific accuracy are distinct claims.
 
+## Graph and CHARMM execution on 27 December 2026
+
+Profile `resident-files-v42` selects 494 of 596 directions. The 102
+remaining directions include six file-source routes. One is the
+`file:mdcrd` identity, three start at `file:top` and two go from PDB
+to deferred PyTraj targets. The separate Tier 1 fidelity audit marks
+59 of 468 directions exhaustive. The [audit tests](../tests/_private/test_conversion_fidelity_audit.py)
+check the specific promoted coordinate and text projections while
+preserving the narrower scopes of the other reviewed routes.
+
+The [receipt](release_1_0_status.md#graphs-and-charmm-cards-on-27-december-2026)
+maps the 18 directions in this block to actual passing nodes. Four
+NetworkX tests exercise both direct and public calls. The seven RDKit
+outputs, five card file outputs and OpenMM card to MolSys each have
+separate direct and public tests. The parsed card identity has an
+independent copy and reuse control. The PSF/CRD pair is a multi-input
+operation outside the single-source graph.
+
+```bash
+python -m pytest --receptor=llm tests/form/networkx_Graph/test_resident_access.py tests/form/rdkit_Mol/test_resident_access.py tests/conversion_truth/test_declared_small_molecule_edges.py
+python -m pytest --receptor=llm tests/form/file_crd/test_card_access.py tests/basic/convert/mult_to_one/test_charmm_psf_crd.py tests/conversion_truth/test_deferred_route_requirements.py::test_charmm_crd_ownership
+```
+
 ## Resident MDTraj execution on 26 December 2026
 
 The [execution receipt](release_1_0_status.md#openmm-forces-and-resident-mdtraj-on-26-december-2026)
