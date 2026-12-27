@@ -12,6 +12,7 @@ class StructuresIterator:
         chunk=1,
         structure_indices=None,
         skip_digestion=False,
+        **kwargs,
     ):
         pass
 
@@ -23,7 +24,7 @@ class StructuresIterator:
 
 
 class TopologyIterator:
-    def __init__(self, molecular_system):
+    def __init__(self, molecular_system, **kwargs):
         pass
 
     def __iter__(self):

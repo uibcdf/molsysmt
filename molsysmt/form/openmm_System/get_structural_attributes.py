@@ -1,74 +1,51 @@
-#######################################################################################
-########### THE FOLLOWING LINES NEED TO BE CUSTOMIZED FOR EVERY CLASS  ################
-#######################################################################################
-
-import types
+"""Read the default box of a static OpenMM particle model."""
 
 import numpy as np
-import pyunitwizard as puw
 
+from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.variables import is_all
 
-form = "openmm.System"
-
-## From atom
-
-## From group
-
-## From component
-
-## From molecule
-
-## From chain
-
-## From entity
-
-## From system
+__all__ = ["get_box_from_system"]
 
 
-@arg_digest(form=form)
+@arg_digest(form="openmm.System")
 def get_box_from_system(item, structure_indices="all", skip_digestion=False):
-    """
-    Getting box from system in form openmm.System.
-
+    """Reading default periodic box vectors from an OpenMM System.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : openmm.System
+        Engine particle and force model.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Positions in the single default box record. Only zero can be repeated.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip validation for an already normalized request.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    quantity or None
+        Vectors as rows with shape (n_records, 3, 3), in nm by default.
+        These are the defaults for new contexts. They do not indicate
+        whether the system uses a periodic force.
 
     .. versionadded:: 1.0.0
     """
-    box = item.getDefaultPeriodicBoxVectors()
+    from molsysmt.basic._index_validation import validate_structure_indices
 
-    output = None
-
-    if box is not None:
-        unit = puw.get_unit(box)
-        box = np.array(puw.get_value(box))
-        box = box.reshape(1, box.shape[0], box.shape[1])
-        box = box * unit
-        output = puw.standardize(box)
-
-    return output
-
-
-## From bond
-
-# List of functions to be imported
-
-__all__ = [
-    name
-    for name, obj in globals().items()
-    if isinstance(obj, types.FunctionType) and name.startswith("get_")
-]
+    if structure_indices is None:
+        return None
+    rows = validate_structure_indices(
+        item, structure_indices, __name__, count_getter=lambda _: 1
+    )
+    # The System API returns three independently unit-bearing Vec3 rows.
+    vectors = np.asarray(
+        [
+            puw.get_value(vector, to_unit="nm")
+            for vector in item.getDefaultPeriodicBoxVectors()
+        ],
+        dtype=float,
+    )[None, :, :]
+    if not is_all(rows):
+        vectors = vectors[rows]
+    return puw.quantity(vectors, "nm", standardized=True)

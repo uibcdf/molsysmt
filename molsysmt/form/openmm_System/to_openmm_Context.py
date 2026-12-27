@@ -24,22 +24,24 @@ def to_openmm_Context(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : openmm.System
+        Complete parameterized particle and force model.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
-    coordinates : object, default=None
-        Argument coordinates.
+        All particles in their original order. Force terms and constraints
+        refer to these positions in the particle inventory.
+    coordinates : quantity or None, default=None
+        One structure of shape (1, n_particles, 3) with length units.
+        When omitted, assign positions before evaluating the Context.
     integrator : object, default='Langevin'
         A supported integrator name or an unbound OpenMM Integrator instance.
         A supplied instance is bound directly to the new Context and keeps its
         configured settings. The convenience settings apply to named integrators.
     temperature : object, default='300 kelvin'
-        Argument temperature.
+        Bath temperature for the named Langevin integrator.
     friction : object, default='1.0/picoseconds'
-        Argument friction.
+        Friction coefficient for the named Langevin integrator.
     time_step : object, default='2 femtoseconds'
-        Argument time_step.
+        Integration step for the named Langevin integrator.
     platform : str, default='CUDA'
         Exact OpenMM platform name, such as 'Reference', 'CPU', 'CUDA' or
         'OpenCL', or another registered plugin name. An unknown name is
@@ -56,17 +58,53 @@ def to_openmm_Context(
     Returns
     -------
     openmm.Context
-        Resulting object in openmm.Context form.
+        Live context for the complete input System on the requested platform.
+
+    Raises
+    ------
+    NotImplementedMethodError
+        If a selection changes particle membership or order, or more than
+        one structure is supplied.
+    ArgumentError
+        If coordinates do not cover the complete particle axis.
 
 
     .. versionadded:: 1.0.0
     """
 
+    import numpy as np
     import openmm as mm
 
     from molsysmt import pyunitwizard as puw
-    from molsysmt._private.smonitor import ArgumentError
+    from molsysmt._private.smonitor import ArgumentError, NotImplementedMethodError
+    from molsysmt._private.variables import is_all
     from molsysmt.form.openmm_Context import set_coordinates_to_atom
+
+    caller = "molsysmt.form.openmm_System.to_openmm_Context"
+    # A new Context has no prior pose for a partial coordinate update.
+    # Check the full axis before binding a caller-owned integrator.
+    n_particles = item.getNumParticles()
+    if not is_all(atom_indices) and (
+        len(atom_indices) != n_particles
+        or any(position != index for position, index in enumerate(atom_indices))
+    ):
+        raise NotImplementedMethodError(
+            method="subsetting or reordering particles of a parameterized System",
+            caller=caller,
+        )
+    if coordinates is not None:
+        shape = np.shape(puw.get_value(coordinates))
+        if len(shape) == 3 and shape[0] != 1:
+            raise NotImplementedMethodError(
+                method="assigning multiple or absent structures to an openmm.Context",
+                caller=caller,
+            )
+        if shape != (1, n_particles, 3):
+            raise ArgumentError(
+                "coordinates",
+                caller=caller,
+                message=f"Supply coordinates of shape (1, {n_particles}, 3) in particle order.",
+            )
 
     if integrator == "Langevin":
         integrator = mm.LangevinIntegrator(
@@ -77,7 +115,6 @@ def to_openmm_Context(
 
     from molsysmt.third_party.openmm.platforms._resolve import resolve_platform
 
-    caller = "molsysmt.form.openmm_System.to_openmm_Context"
     platform = resolve_platform(platform, caller)
     context_arguments = (item, integrator, platform)
     if platform_properties:
@@ -110,7 +147,19 @@ def to_openmm_Context(
 
     if coordinates is not None:
         set_coordinates_to_atom(
-            context, indices=atom_indices, value=coordinates, skip_digestion=True
+            context, indices="all", value=coordinates, skip_digestion=True
         )
 
+    from molsysmt._recorda import captures_outputs, record_conversion_result
+
+    if captures_outputs():
+        record_conversion_result(
+            "openmm_context",
+            openmm_version=mm.__version__,
+            platform=context.getPlatform().getName(),
+            integrator=type(integrator).__name__,
+            n_particles=n_particles,
+            particle_order="system",
+            positions_supplied=coordinates is not None,
+        )
     return context

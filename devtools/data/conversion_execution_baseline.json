@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v46",
+  "profile": "resident-files-v47",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -152,13 +152,6 @@
       "targets": [
         "molsysmt.MolSys",
         "molsysviewer.View"
-      ]
-    },
-    "openmm.System": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "openmm.Context",
-        "openmm.System"
       ]
     },
     "openmm.Topology": {
@@ -1372,6 +1365,14 @@
     [
       "molsysmt.MolSys",
       "biopython.PDBStructure"
+    ],
+    [
+      "openmm.System",
+      "openmm.Context"
+    ],
+    [
+      "openmm.System",
+      "openmm.System"
     ]
   ]
 }
