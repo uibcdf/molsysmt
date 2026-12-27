@@ -3,6 +3,25 @@
 This operational guide accompanies uibcdf/molsysmt#181. Reachability evidence,
 conversion fidelity and scientific accuracy are distinct claims.
 
+## Parsed GROMACS execution on 27 December 2026
+
+Profile `resident-files-v45` selects **511 of 600** directions.
+The [reader tests](../tests/form/parmed_GromacsTopologyFile/test_resident_readers.py)
+add eight routes with separate direct and public calls. The
+[ParmEd reverse projection](../tests/form/parmed_Structure/test_gromacs_projection.py)
+adds one more. All registered outputs of both parsed readers and
+`parmed.Structure` now have assigned execution checks. Of the 89 remaining
+directions, 15 touch PyTraj. The Tier 1 fidelity audit still reports
+**63 of 472** exhaustive preflights. Exercise and preflight are separate.
+
+```bash
+python -m pytest --receptor=llm tests/form/parmed_GromacsTopologyFile tests/form/parmed_Structure/test_gromacs_projection.py
+```
+
+See [the checkpoint](release_1_0_status.md#parsed-gromacs-topologies-on-27-december-2026)
+for reproducible comparisons. Next take the three `biopython.PDBStructure`
+and nine `mmcif.PdbxContainers.DataContainer` outputs together.
+
 ## TOP and MDCRD execution on 27 December 2026
 
 Profile `resident-files-v44` selects **502 of 600** registered directions.
@@ -11,8 +30,7 @@ have separate adapter and public tests. Four are existing file routes
 and four involve explicit MDCRD layouts. The graph grew by four. Only
 the two PDB to PyTraj directions remain outside the plan among file
 sources. Across all sources, 15 of the 98 remaining directions touch
-PyTraj. Next exercise the five remaining outputs of
-`parmed.GromacsTopologyFile` and the three of `openmm.GromacsTopFile`.
+PyTraj. The parsed-reader follow-up is recorded above.
 
 ```bash
 python -m pytest --receptor=llm tests/form/file_top tests/form/file_mdcrd tests/form/parmed_GromacsTopologyFile

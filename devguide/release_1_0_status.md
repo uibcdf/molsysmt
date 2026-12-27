@@ -2,15 +2,52 @@
 
 ## Resume from here
 
+### Parsed GROMACS topologies on 27 December 2026
+
+**Pause for the maintainer's assessment.** The next proposed block for
+[#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) is the three
+`biopython.PDBStructure` and nine `mmcif.PdbxContainers.DataContainer`
+directions. Use the [four checks per form](forms_and_conversions.md#four-checks-per-form).
+Keep PyTraj deferred, the complete suite at the end of the plan and the
+editorial walkthrough and final MolSysViewer pair on hold.
+
+* [Parsed readers](https://git.uibcdf.org/MolI/molsysmt/commit/ef22ae7b3a6f549e255b7ec7f07ed1639d6d5293)
+  and the [ParmEd reverse route](https://git.uibcdf.org/MolI/molsysmt/commit/077d81de5119bf330cc87a5ce2a45f942c2f4b3a)
+  cover nine more directions. The [execution profile](conversion_execution.md#parsed-gromacs-execution-on-27-december-2026)
+  selects 511 of 600. Exhaustive preflight remains 63 of 472 Tier 1
+  directions. A registered path through MolSys exists for many external
+  pairs. Retain direct projections where the native route drops interaction
+  parameters or changes the interpretation of missing serials.
+* Both readers retain two copies on the small control, including H5MSM
+  reopening. Verify the [121 field declarations](../tests/form/parmed_GromacsTopologyFile/test_reader_fields.py)
+  with the attached cell and optional positions. The static census of 99
+  forms lists 3,835 declarations, 531 potential setters, 26 inventory
+  and 37 structure iterator candidates. These counts do not certify all
+  fields, writes or iterator combinations.
+* The [access contract](forms_and_conversions.md#querying-parsed-gromacs-readers)
+  identifies a separate PBC question. A 2 by 3 by 4 nm orthogonal cell
+  returns the correct lengths and volume but the mean-angle convention
+  calls it `cubic`. Coordinate any decision with the add-on tests.
+  The larger MembraneMT case for [#783](pending_bugs/charmm_psf_crd_composition.md)
+  still awaits reception.
+
+Linux Python 3.14.10 through
+[58d7c2ae3](https://git.uibcdf.org/MolI/molsysmt/commit/58d7c2ae320753960f47bb3c356c84c46bab2dd9).
+Pytest-receptor recorded 1,877 distinct passing cases and four optional
+PyTraj skips across six focused runs. Of 353 reverse-route and regression
+checks, nine added distinct cases. The updated examples and references
+passed 151 checks plus five doctests. Both comparisons with `0.25.0` and
+`fb169fc9a` passed after registering exactly seven optional keyword-only
+`structure_indices="all"` extensions. All 15 fast gates passed.
+The [shared receipt](shared_development_data.md#available-inputs)
+`qualification/gromacs-readers-29-20261227-58d7c2ae3` has manifest SHA-256
+`2d74db14a89f31bd3cb4dbd66e256409b4110f1a8b499a1563f393ea124dd4eb`. Use `results.json` for the exact revisions and `routes.json`
+for direct and public node IDs.
+
 ### GROMACS TOP and AMBER MDCRD on 27 December 2026
 
-**Resume [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) with
-`parmed.GromacsTopologyFile` and `openmm.GromacsTopFile`.** Check the
-eight remaining direct outputs from these two forms, including their
-identity routes. Apply the [four checks](forms_and_conversions.md#four-checks-per-form)
-and compare the direct and native paths on the same input. Keep
-PyTraj deferred. Run the complete suite at the end of the plan.
-The editorial review and final pairing with MolSysViewer remain on hold.
+The two parsed GROMACS readers identified at this checkpoint have since
+been exercised. See the current checkpoint above.
 
 * [TOP](forms_and_conversions.md#checking-gromacs-topology-routes)
   matches the compiled 187L inventory and graph for 38,280 atoms,

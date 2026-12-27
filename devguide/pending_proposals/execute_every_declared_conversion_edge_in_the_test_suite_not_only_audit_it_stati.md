@@ -1918,3 +1918,15 @@ Continue with both resident GROMACS topology providers. Compare direct
 and native routes before consolidating any converter. Preserve the
 distinction between local labels, occurrence indices and force-field
 terms.
+
+## Parsed GROMACS topologies on 27 December 2026
+
+[The nine new directions](../conversion_execution.md#parsed-gromacs-execution-on-27-december-2026)
+bring the plan to 511 of 600. The same control exercises all 121 declared
+fields across the two forms, refused edits, iterator order, reader copies
+and H5MSM reopening. Use [the access contract](../forms_and_conversions.md#querying-parsed-gromacs-readers)
+when comparing assignments, unknown labels and molecule occurrences.
+The reverse ParmEd route now owns its graph and carries the requested
+coordinate and box rows. Preserve direct paths for interaction terms
+and serial number handling. The [receipt](../release_1_0_status.md#parsed-gromacs-topologies-on-27-december-2026)
+identifies the tests and five-repetition comparison.

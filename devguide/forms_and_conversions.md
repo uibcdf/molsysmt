@@ -196,6 +196,39 @@ projections. These checks cover topology and parameter transport.
 Run the comparison with
 `python devtools/scripts/audit_native_conversion_routes.py --gromacs-bridges --repetitions 5`.
 
+### Querying parsed GROMACS readers
+
+For `openmm.GromacsTopFile`, check the ordered molecule list and atom
+count of every copy against the parser's expanded inventory. For
+`parmed.GromacsTopologyFile`, compare names, group boundaries, atom types
+and bond neighbors with the retained templates. Require a unique match at
+each offset. Use native group inference on incomplete or ambiguous evidence.
+Record the source rule, effective membership and molecule count under
+`gromacs_occurrences` before a native selection. Do not infer molecule
+boundaries from a chain label or a connected component alone.
+
+Both adapters support inventory iteration and refuse in-place editing.
+OpenMM exposes the optional static cell. Its raw bond labels can be missing
+even when the native import interprets a declared link as covalent. Keep
+coverage partial and avoid guessing bonds. ParmEd can carry coordinates,
+cells, B factors and working atom assignments. Compare
+[all declared fields](../tests/form/parmed_GromacsTopologyFile/test_reader_fields.py)
+on the two-copy input. Check cell lengths separately from `box_shape`,
+which currently classifies mean angles only. The existing
+[add-on contract](../tests/molsysviewer_molsysmt/test_pbc_tools.py)
+includes this convention. Review the treatment of unequal lengths and
+mixed shapes in PBC and the add-on together before changing the label.
+
+A complete reader copy keeps independent templates where supplied.
+Project to a different form for atom subsets. A plain ParmEd Structure
+retains selected interactions but loses source templates. Report the loss.
+In the [reverse direction](../tests/form/parmed_Structure/test_gromacs_projection.py),
+lend ParmEd a detached graph and attach all requested coordinates and
+cells after construction. Preserve order and repeats on the structure axis.
+An empty structure selection drops both fields. Record original positions
+and effective pair defaults. A rebuilt topology cannot recover original
+include files, molecule declarations or the original parameterization recipe.
+
 ### Reading AMBER MDCRD records
 
 Use `msm.convert(path, to_form="molsysmt.MDCRDFileHandler", n_atoms=n, box_shape="none")`
