@@ -1,11 +1,47 @@
 import pandas as pd
 
-from molsysmt._private.name_resolution import (
-    classify_group_name as get_group_type_from_group_name,
-)
+from molsysmt._private.name_resolution import classify_group_name
+
+_CHARMM_ION_ELEMENTS = {"POT": "K", "CLA": "Cl"}
 
 
-def read_native(item, atom_indices="all", get_missing_bonds=True, skip_digestion=False):
+def _isolated_charmm_ions(topology, groups):
+    """Map unambiguous CHARMM group positions to their sole source atom."""
+    ions = {}
+    for group in groups:
+        symbol = _CHARMM_ION_ELEMENTS.get(group.name)
+        if symbol is None:
+            continue
+        atoms = iter(group.atoms())
+        atom = next(atoms, None)
+        if (
+            atom is not None
+            and atom.element is not None
+            and atom.element.symbol == symbol
+            and next(atoms, None) is None
+        ):
+            ions[group.index] = atom.index
+    if ions:
+        for left, right in topology.bonds():
+            ions.pop(left.residue.index, None)
+            ions.pop(right.residue.index, None)
+            if not ions:
+                break
+    return ions
+
+
+def _group_type(group, ions):
+    return "ion" if group.index in ions else classify_group_name(group.name)
+
+
+def read_native(
+    item,
+    atom_indices="all",
+    get_missing_bonds=True,
+    skip_digestion=False,
+    *,
+    retained_for_report=None,
+):
     """
     Reading OpenMM inventory and declared or template-inferred chemistry.
 
@@ -20,6 +56,9 @@ def read_native(item, atom_indices="all", get_missing_bonds=True, skip_digestion
         Argument get_missing_bonds.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    retained_for_report : array-like or str, optional
+        Final source positions when a caller must attach assignments before
+        selecting the inventory. Defaults to the positions selected here.
 
     Returns
     -------
@@ -66,10 +105,11 @@ def read_native(item, atom_indices="all", get_missing_bonds=True, skip_digestion
         for atom in item.atoms()
     ]
 
+    ions = _isolated_charmm_ions(item, item.residues())
     for residue in item.residues():
         group_id.append(str(residue.id))
         group_name.append(residue.name)
-        group_type.append(get_group_type_from_group_name(residue.name))
+        group_type.append(_group_type(residue, ions))
         chain_index_of_groups.append(residue.chain.index)
 
     tmp_item.atoms["atom_id"] = atom_id
@@ -144,10 +184,23 @@ def read_native(item, atom_indices="all", get_missing_bonds=True, skip_digestion
     if captures_outputs():
         from ._selection import count_insertion_codes
 
-        count = count_insertion_codes(item, atom_indices)
+        facts = {}
+        retained = atom_indices if retained_for_report is None else retained_for_report
+        count = count_insertion_codes(item, retained)
         if count:
-            record_conversion_result(
-                "openmm_native_inventory", n_groups_with_omitted_insertion_codes=count
+            facts["n_groups_with_omitted_insertion_codes"] = count
+        if ions:
+            from collections import Counter
+
+            selected = None if retained is None or is_all(retained) else set(retained)
+            counts = Counter(
+                group_name[group]
+                for group, atom in ions.items()
+                if selected is None or atom in selected
             )
+            if counts:
+                facts["isolated_charmm_ions"] = dict(counts)
+        if facts:
+            record_conversion_result("openmm_native_inventory", **facts)
 
     return native

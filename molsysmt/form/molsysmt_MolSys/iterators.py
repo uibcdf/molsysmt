@@ -1,9 +1,9 @@
 from molsysmt._private.argdigest import arg_digest
 
+from .._inventory_iterator import _INVENTORY_DIGEST
 from ..molsysmt_Structures.iterators import (
     StructuresIterator as StructuresIterator_molsysmt_Structures,
 )
-from ..molsysmt_Topology.iterators import _INVENTORY_DIGEST
 from ..molsysmt_Topology.iterators import (
     TopologyIterator as TopologyIterator_molsysmt_Topology,
 )

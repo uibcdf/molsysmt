@@ -2103,19 +2103,13 @@ def get_group_type_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt._private.name_resolution import (
-        classify_group_name as get_group_type_from_group_name,
-    )
+    from ._read_native import _group_type, _isolated_charmm_ions
 
-    if is_all(indices):
-        n_indices = get_n_groups_from_system(item, skip_digestion=True)
-        indices = range(n_indices)
-
-    group = list(item.residues())
-    output = [get_group_type_from_group_name(group[ii].name) for ii in indices]
-    del group
-
-    return output
+    groups = list(item.residues())
+    if not is_all(indices):
+        groups = [groups[i] for i in indices]
+    ions = _isolated_charmm_ions(item, groups)
+    return [_group_type(group, ions) for group in groups]
 
 
 @arg_digest(form=form)

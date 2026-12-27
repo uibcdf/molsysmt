@@ -383,12 +383,6 @@ ROUTES = [
         "openmm.System",
     ),
     (
-        "molsysmt.form.openmm_Topology.iterators",
-        "TopologyIterator",
-        "__next__",
-        "openmm.Topology",
-    ),
-    (
         "molsysmt.form.parmed_GromacsTopologyFile.iterators",
         "StructuresIterator",
         "__next__",

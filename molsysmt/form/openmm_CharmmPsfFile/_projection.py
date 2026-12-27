@@ -21,7 +21,12 @@ def read_native(psf, atom_indices="all", structure_indices="all", **structures):
     from molsysmt.form.openmm_Topology._read_native import read_native as read_topology
     from molsysmt.native import Structures
 
-    native = read_topology(psf.topology, get_missing_bonds=False, skip_digestion=True)
+    native = read_topology(
+        psf.topology,
+        get_missing_bonds=False,
+        skip_digestion=True,
+        retained_for_report=atom_indices,
+    )
     native.molecular_mechanics = assignments(psf)
     native.structures = Structures()
     if any(value is not None for value in structures.values()):

@@ -47,6 +47,9 @@ def to_molsysmt_MolSys(
     remains partial; unsupported groups do not acquire guessed edges.
     Groups with undeclared contextual naming labels keep their names and source
     edges but do not receive automatically inferred template edges.
+    A CHARMM POT or CLA group counts as an ion only with one unbonded K or Cl
+    atom respectively in the source. Original labels and supplied charges
+    survive. Recognition does not assign a charge.
 
     Examples
     --------

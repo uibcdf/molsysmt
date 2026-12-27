@@ -386,3 +386,42 @@ def test_psf_get_returns_parser_types_while_a_whole_file_copy_keeps_spelling(
         assert msm.get(item, atom_ff_type=True).tolist() == ["C.AR", "7", "HT"]
     copy = msm.convert(psf_file, to_form=tmp_path / "labels.psf")
     assert Path(copy).read_bytes() == Path(psf_file).read_bytes()
+
+
+@pytest.mark.parametrize("provider", ["file", "openmm"])
+def test_psf_selected_ion_inventory_preserves_charge_scope(
+    provider, tmp_path, monkeypatch
+):
+    app = pytest.importorskip("openmm.app")
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    stem, tail = PSF_TEXT.split("         3 !NATOM")
+    _, tail = tail.split("         0 !NTHETA")
+    path = tmp_path / "salt.psf"
+    path.write_text(
+        stem
+        + """         2 !NATOM
+         1 ION      1        POT      POT      POT      1.000000       39.0983
+         2 ION      2        CLA      CLA      CLA     -1.000000       35.4530
+
+         0 !NBOND: bonds
+
+         0 !NTHETA"""
+        + tail
+    )
+    source = app.CharmmPsfFile(str(path)) if provider == "openmm" else str(path)
+    model, receipt = msm.convert(
+        source, to_form="molsysmt.MolSys", selection=[1], return_recorda=True
+    )
+    assert msm.get(model, n_ions=True) == 1
+    assert msm.get(model, element="group", group_name=True) == ["CLA"]
+    assert model.molecular_mechanics.partial_charge.tolist() == [-1.0]
+    assert model.molecular_mechanics.atom_ff_type.tolist() == ["CLA"]
+    assert not msm.has_attribute(model, "formal_charge")
+    path = receipt.operations[0]["outputs"]["conversion_path"]
+    facts = [
+        leg["openmm_native_inventory"]
+        for leg in path
+        if "openmm_native_inventory" in leg
+    ]
+    assert facts == [{"isolated_charmm_ions": {"CLA": 1}}]
