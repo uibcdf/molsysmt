@@ -52,6 +52,7 @@ _TIER_1_FORMS = (
     "mmcif.PdbxContainers.DataContainer",
     "molsysmt.GROFileHandler",
     "molsysmt.H5MSMFileHandler",
+    "molsysmt.MDCRDFileHandler",
     "molsysmt.MolSys",
     "molsysmt.MolSysBuilder",
     "molsysmt.MolSysDict",

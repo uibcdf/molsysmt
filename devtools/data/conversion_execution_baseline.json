@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v43",
+  "profile": "resident-files-v44",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -1315,6 +1315,22 @@
     [
       "file:mdcrd",
       "file:mdcrd"
+    ],
+    [
+      "file:mdcrd",
+      "molsysmt.MDCRDFileHandler"
+    ],
+    [
+      "file:mdcrd",
+      "molsysmt.Structures"
+    ],
+    [
+      "molsysmt.MDCRDFileHandler",
+      "molsysmt.MDCRDFileHandler"
+    ],
+    [
+      "molsysmt.MDCRDFileHandler",
+      "molsysmt.Structures"
     ]
   ]
 }

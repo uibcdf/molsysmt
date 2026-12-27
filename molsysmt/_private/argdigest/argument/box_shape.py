@@ -9,6 +9,11 @@ _box_shape_values = [
 
 def digest_box_shape(box_shape, caller=None):
 
+    if caller == "molsysmt.basic.convert.convert":
+        from molsysmt._private.argdigest.mdcrd import _box
+
+        return _box(box_shape, caller=caller)
+
     if caller == "molsysmt.build.solvate.solvate" and box_shape == "rectangular":
         return box_shape
 

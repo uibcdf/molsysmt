@@ -1409,6 +1409,17 @@ def convert(
       through Structures. Only the structural series are projected. The
       dictionary cannot carry the topology or chemical states. Use
       ``strict=True`` to reject detected losses.
+    - To read AMBER MDCRD, supply the matching topology's ``n_atoms`` and
+      ``box_shape="none"`` or ``"orthorhombic"``. The latter asserts right
+      angles from an independent source. Target ``molsysmt.MDCRDFileHandler``
+      for repeated queries and bounded iteration. Target ``molsysmt.Structures``
+      with positional selections for a resident array. Only the reader or a
+      complete file copy retains the title. Convert the reader to MolSys to
+      obtain a coordinate-only system.
+    - Native GROMACS TOP import expands the molecule list in order. ParmEd
+      preprocesses includes with ``FLEXIBLE`` defined. MolSys keeps a partial
+      explicit graph, force-field type labels and available charges. Topology
+      keeps the stable inventory. Preserve the source files for parameters.
     - MolSysMT coordinate dumps (``file:xyz``) and ``file:xyznpy`` reach
       Structures and MolSys through ``XYZ``. The file reader applies both
       selections once. ASCII reads into XYZ sort atom positions, while
@@ -1846,6 +1857,14 @@ def convert(
             )
             from_form = "molsysmt.MolSys"
             selection = structure_indices = "all"
+
+    if from_form != "file:mdcrd" and ("n_atoms" in kwargs or "box_shape" in kwargs):
+        from molsysmt._private.smonitor import ArgumentError
+
+        raise ArgumentError(
+            "n_atoms" if "n_atoms" in kwargs else "box_shape", caller="molsysmt.convert",
+            message="Supply the MDCRD layout only when opening the original file.",
+        )
 
     if isinstance(from_form, str) and from_form in SEQUENCES:
         if problem := unsupported_axis(from_form, selection, structure_indices, kwargs):

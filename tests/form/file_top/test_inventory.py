@@ -199,3 +199,13 @@ def test_invalid_source_rejected_before_selection(tmp_path, old, new):
     path.write_text(data.replace(old, new))
     with pytest.raises(FormatError):
         msm.convert(path, selection=[0])
+
+
+def test_topology_reports_only_selected_edges():
+    for selection, has_edge in [([0], False), ([0, 1, 2, 3], True)]:
+        rep = msm.get_conversion_report(
+            SOURCE, to_form="molsysmt.Topology", selection=selection
+        )
+        assert (
+            "bonded_atom_pairs" in {issue.attribute for issue in rep.issues}
+        ) is has_edge

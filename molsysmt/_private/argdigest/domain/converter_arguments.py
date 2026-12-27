@@ -430,6 +430,7 @@ CONVERTER_ARGUMENTS = {
         "structure_indices",
     ),
     "file:topology_yaml": (
+        "atom_indices",
         "compression",
         "compression_opts",
         "float_precision",
@@ -669,6 +670,18 @@ CONVERTER_ARGUMENTS = {
         "skip_digestion",
         "structure_indices",
     ),
+    "molsysmt.MDCRDFileHandler": (
+        "atom_indices",
+        "box_shape",
+        "compression",
+        "compression_opts",
+        "float_precision",
+        "get_missing_bonds",
+        "int_precision",
+        "n_atoms",
+        "skip_digestion",
+        "structure_indices",
+    ),
     "molsysmt.MolSys": (
         "atom_indices",
         "bond_inference_engine",
@@ -758,6 +771,7 @@ CONVERTER_ARGUMENTS = {
     ),
     "molsysmt.Structures": (
         "atom_indices",
+        "box_shape",
         "compression",
         "compression_opts",
         "copy_if_all",
@@ -766,6 +780,7 @@ CONVERTER_ARGUMENTS = {
         "float_precision",
         "get_missing_bonds",
         "int_precision",
+        "n_atoms",
         "skip_digestion",
         "stereo_engine",
         "structure_indices",

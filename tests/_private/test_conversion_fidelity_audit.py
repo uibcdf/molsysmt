@@ -50,6 +50,7 @@ def test_identity_edges_require_explicit_execution_evidence():
     # Selected coordinate copies below and the token-level checks in
     # test_declared_sequence_edges exercise these same-form projections.
     reviewed = {
+        "molsysmt.MDCRDFileHandler",
         "XYZ",
         "file:xyz",
         "file:xyznpy",

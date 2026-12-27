@@ -264,6 +264,10 @@ _H5MSM_TO_STRUCTURES_PROFILE = {
 }
 
 _CONVERSION_AUDIT_PROFILES = {
+    ("file:mdcrd", "molsysmt.MDCRDFileHandler"): {"mode": "mdcrd_binding"},
+    ("molsysmt.MDCRDFileHandler", "molsysmt.MDCRDFileHandler"): {"mode": "mdcrd_binding"},
+    ("file:mdcrd", "molsysmt.Structures"): {"mode": "mdcrd_values"},
+    ("molsysmt.MDCRDFileHandler", "molsysmt.Structures"): {"mode": "mdcrd_values"},
     ("openmm.CharmmCrdFile", "molsysmt.MolSys"): {"mode": "charmm_crd_reader"},
     ("molsysmt.MolSys", "molsysmt.StructuresDict"): _DECLARED_CAPABILITY_PROJECTION_PROFILE,
     # Each writer uses the same selected payload as its dictionary adapter.
@@ -1420,6 +1424,23 @@ def _audit_registered_profile(
 
     pair = (source_form, target_form)
     profile = _CONVERSION_AUDIT_PROFILES.get(pair)
+    if profile is not None and profile.get("mode") == "mdcrd_binding":
+        return []
+    if profile is not None and profile.get("mode") == "mdcrd_values":
+        from molsysmt.native.mdcrd_file_handler import _read_title
+
+        if source_form == "file:mdcrd":
+            with open(item, "rb") as stream:
+                title = _read_title(stream)
+        else:
+            title = item.title
+        if title.strip():
+            return [ConversionIssue(
+                attribute="title",
+                scope="source_metadata",
+                reason="Structures omits the MDCRD title. Keep the reader or original file.",
+            )]
+        return []
     if profile is not None and profile.get("mode") == "charmm_crd_reader":
         from molsysmt.form.openmm_CharmmCrdFile._projection import omitted_fields
 
@@ -2124,6 +2145,22 @@ def build_conversion_report(
             ),
         )
     atom_selection = (converter_options or {}).get("atom_indices", selection)
+    if target_form == "molsysmt.MDCRDFileHandler" and source_form in {
+        "file:mdcrd", "molsysmt.MDCRDFileHandler",
+    } and not (is_all(atom_selection) and is_all(structure_indices)):
+        return ConversionReport(
+            from_form=source_form, to_form=target_form, outcome="rejected",
+            audited_scopes=("structures",),
+            issues=tuple(
+                ConversionIssue(
+                    attribute=field, scope="structures", kind="unsupported_selection",
+                    reason="Bind the complete MDCRD. Select atoms or structures when reading it.",
+                )
+                for field, positions in (
+                    ("atom_indices", atom_selection), ("structure_indices", structure_indices)
+                ) if not is_all(positions)
+            ),
+        )
     if required := missing_conversion_inputs(
         source_form, target_form, converter_options or {}
     ):
@@ -2799,17 +2836,36 @@ def build_conversion_report(
             )
         )
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, "molecular_mechanics")))
-    if source_form == "file:top" and target_form in {"molsysmt.MolSys","molsysmt.Topology"}:
+    if source_item is not None and source_form == "molsysmt.MDCRDFileHandler" and target_form in {
+        "molsysmt.MolSys", "file:h5msm",
+    }:
+        issues.extend(_audit_registered_profile(
+            source_item, source_form, "molsysmt.Structures", selection=selection,
+            structure_indices=structure_indices, syntax=syntax,
+        ))
+        audited_scopes = tuple(dict.fromkeys((*audited_scopes, "source_metadata")))
+    if source_form == "file:top" and target_form in {"molsysmt.MolSys", "molsysmt.Topology"}:
         issues.append(ConversionIssue(
-            attribute="force_field_parameters",scope="molecular_mechanics",
+            attribute="force_field_parameters", scope="molecular_mechanics",
             reason="Native TOP import reads the occurrence inventory without resolving the force field. Keep the TOP and its includes to reproduce the parameters.",
         ))
-        audited_scopes=tuple(dict.fromkeys((*audited_scopes,"molecular_mechanics")))
-        if target_form=="molsysmt.Topology":
-            issues.append(ConversionIssue(
-                attribute="bonded_atom_pairs",
-                reason="A stable inventory cannot carry the explicit TOP graph. Convert to molsysmt.MolSys for connectivity and assignments.",
-            ))
+        audited_scopes = tuple(dict.fromkeys((*audited_scopes, "molecular_mechanics")))
+        if target_form == "molsysmt.Topology" and source_item is not None:
+            from molsysmt.form.file_top._inventory import read_inventory
+
+            bonds = read_inventory(source_item)["bonds"]
+            if not is_all(atom_selection):
+                import numpy as np
+
+                from molsysmt.basic import select
+
+                atoms = select(source_item, selection=atom_selection, syntax=syntax)
+                bonds = bonds[np.isin(bonds, atoms).all(axis=1)]
+            if len(bonds):
+                issues.append(ConversionIssue(
+                    attribute="bonded_atom_pairs", scope="chemical_state",
+                    reason="A stable inventory cannot carry the explicit TOP graph. Convert to molsysmt.MolSys for connectivity and assignments.",
+                ))
     if (
         source_form
         in {

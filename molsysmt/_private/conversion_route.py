@@ -42,6 +42,15 @@ def missing_psf_assignments(source, target):
 
 def missing_conversion_inputs(source, target, options):
     """Identify unmet requirements shared by preflight and single-source execution."""
+    if source == "file:mdcrd" and target in {"molsysmt.MDCRDFileHandler", "molsysmt.Structures"}:
+        missing = tuple(name for name in ("n_atoms", "box_shape") if options.get(name) is None)
+        if missing:
+            return (
+                "structures",
+                missing,
+                "An AMBER MDCRD does not declare its layout. Supply n_atoms and "
+                "box_shape='none' or 'orthorhombic' from the simulation input.",
+            )
     if source == "mdtraj.Topology" and target in {
         "file:top",
         "parmed.GromacsTopologyFile",
@@ -87,6 +96,8 @@ def conversion_targets(source, target):
         # leg receives both full axes, including repeated positions.
         if source in {"file:xyz", "file:xyznpy"}:
             return ("XYZ", target)
+    if source == "molsysmt.MDCRDFileHandler" and target == _MOLSYS:
+        return ("molsysmt.Structures", _MOLSYS)
     if source == _MOLSYS and target == "molsysmt.StructuresDict":
         return ("molsysmt.Structures", target)
     if missing_psf_assignments(source, target):

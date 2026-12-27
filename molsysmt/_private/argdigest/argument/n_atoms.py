@@ -8,6 +8,11 @@ functions_with_boolean = (
 
 def digest_n_atoms(n_atoms, caller=None, native_constructor=None):
 
+    if caller == "molsysmt.basic.convert.convert":
+        from molsysmt._private.argdigest.mdcrd import _atom_count
+
+        return _atom_count(n_atoms, caller=caller)
+
     if native_constructor is not None:
         caller = native_constructor
 

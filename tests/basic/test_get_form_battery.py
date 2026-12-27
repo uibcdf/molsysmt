@@ -85,6 +85,9 @@ ROUTES = {
     "mdtraj.Trajectory": ("convert", "molsys"),
     "molsysmt.GROFileHandler": ("convert_file", "rhodopsin", "md_1u19.gro"),
     "molsysmt.H5MSMFileHandler": ("convert", "legacy_h5msm_file"),
+    "molsysmt.MDCRDFileHandler": ("mdcrd", "mdcrd_file"),
+    "file:mdcrd": ("path", "mdcrd_file"),
+    "file:top": ("path", "top_file"),
     "molsysmt.MolSys": ("convert", "molsys"),
     "molsysmt.MolSysBuilder": ("convert", "molsys"),
     "molsysmt.MolSysDict": ("convert", "molsys"),
@@ -142,12 +145,10 @@ for _form in (
     "file:cif",
     "file:cif.gz",
     "file:fasta",
-    "file:mdcrd",
     "file:molsys_yaml",
     "file:pir",
     "file:smi",
     "file:structures_yaml",
-    "file:top",
     "file:topology_yaml",
     "file:xyz",
     "mdtraj.AmberRestartFile",
@@ -169,6 +170,8 @@ def origins(tmp_path_factory):
     pdb_file = systems["chicken villin HP35"]["1vii.pdb"]
     h5msm_file = systems["alanine dipeptide"]["alanine_dipeptide.h5msm"]
     molsys = msm.convert(h5msm_file, to_form="molsysmt.MolSys")
+    mdcrd = tmp_path_factory.mktemp("form-mdcrd") / "one_atom.mdcrd"
+    mdcrd.write_bytes(b"title\n   0.100   0.200   0.300\n")
     h5md_file = tmp_path_factory.mktemp("form-battery") / "one_atom.h5md"
     with h5py.File(h5md_file, "w") as handle:
         metadata = handle.create_group("h5md")
@@ -179,6 +182,9 @@ def origins(tmp_path_factory):
         position["step"] = [0]
         position.create_dataset("time", data=[0.0]).attrs["unit"] = "ps"
     return {
+        "mdcrd_file": mdcrd,
+        "top_file": Path(__file__).parents[1]
+        / "form/parmed_GromacsTopologyFile/data/two_copies.top",
         "pdb_file": pdb_file,
         "h5md_file": h5md_file,
         "pdbqt_file": str(
@@ -202,6 +208,10 @@ def origins(tmp_path_factory):
 
 def _build(form, origins):
     route = ROUTES[form]
+    if route[0] == "path":
+        return str(origins[route[1]])
+    if route[0] == "mdcrd":
+        return msm.convert(origins[route[1]], to_form=form, n_atoms=1, box_shape="none")
     if route[0] == "parmed":
         pmd = pytest.importorskip("parmed")
         item = pmd.Structure()

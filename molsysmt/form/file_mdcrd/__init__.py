@@ -32,4 +32,6 @@ from .iterators import StructuresIterator  # noqa: E402
 
 _convert_to = {
     "file:mdcrd": "to_file_mdcrd",
+    "molsysmt.MDCRDFileHandler": "to_molsysmt_MDCRDFileHandler",
+    "molsysmt.Structures": "to_molsysmt_Structures",
 }

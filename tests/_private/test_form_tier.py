@@ -53,6 +53,7 @@ def test_tier_1_form_is_explicit_and_silent():
         "mdtraj.HDF5TrajectoryFile",
         "mdtraj.XTCTrajectoryFile",
         "molsysmt.GROFileHandler",
+        "molsysmt.MDCRDFileHandler",
     ],
 )
 def test_pre_1_0_trajectory_cohort_is_contractual(form_name):
