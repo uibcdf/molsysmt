@@ -421,6 +421,18 @@ resolved index and number of states. Compare this index with the conversion
 report. A state chosen for export does not establish a missing association in
 the input. See the [recorded controls](../tests/conversion_truth/test_reference_and_state_projection.py).
 
+### Joining structure series
+
+`append_structures` and `concatenate_structures` support per-call and session
+capture. Inspect `structure_join` for the effective attribute policy, number
+of destinations, and forms of up to 32 targets. Resident native targets also
+report the resulting count and names of temperature and energy series. Each
+append contributes its source form, selected atom count, structure indices
+(subject to the axis cap), source observable names and edit mode. Compare
+these names with the result to detect a dropped series. Large structures
+stay outside the journal. The in-place result remains `None` inside the
+optional pair. See [the regressions](../tests/basic/concatenate_structures/test_structure_series.py).
+
 ### Recording an OpenMM trajectory
 
 Use `_, receipt = reporter.close(return_recorda=True)` for an independent

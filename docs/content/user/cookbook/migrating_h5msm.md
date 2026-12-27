@@ -129,6 +129,14 @@ representations. New structures extend named analyses as unevaluated, while
 existing observations and evaluated-empty coverage survive. See
 {ref}`Tutorial_Append_structures`.
 
+To join recovered simulation endpoints `first` and `last`, use
+`msm.concatenate_structures([first, last], attribute_policy="strict")`.
+Check both energies with `msm.get(joined, potential_energy=True, kinetic_energy=True)`
+after assigning the result to `joined`. With Recorda installed, request
+`joined, record = msm.concatenate_structures([first, last], attribute_policy="strict", return_recorda=True)`.
+Inspect `record.operations[0]["outputs"]["structure_join"]` for the retained
+series and structure count.
+
 You can edit a recovered system's declared component IDs with
 `msm.set(molsys, element="component", selection=[0], component_id="001")` when
 component 0 exists. The lexical ID is preserved; integer IDs become strings and

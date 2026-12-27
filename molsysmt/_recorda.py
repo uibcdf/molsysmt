@@ -51,7 +51,13 @@ def _source_reference(recorda, value):
 
 def _declared_inputs(recorda, arguments):
     fields = {}
-    for key in ("molecular_system", "reference_molecular_system", "molecular_systems"):
+    for key in (
+        "molecular_system",
+        "reference_molecular_system",
+        "molecular_systems",
+        "from_molecular_system",
+        "to_molecular_system",
+    ):
         if key not in arguments:
             continue
         item = arguments[key]
@@ -193,6 +199,32 @@ def record_execution(name, **facts):
 
 def captures_outputs():
     return _DETAILS.get() is not None
+
+
+def record_structure_join(items, forms, *, attribute_policy, **facts):
+    """Summarize the resulting series without loading a file or copying any rows."""
+    targets = []
+    keys = ("temperature", "potential_energy", "kinetic_energy")
+    for item, form in zip(items[:32], forms):
+        target = {"form": form}
+        if form in ("molsysmt.MolSys", "molsysmt.Structures"):
+            data = item.structures if form == "molsysmt.MolSys" else item
+            target["n_structures"] = 0 if data is None else int(data.n_structures)
+            target["observables"] = [k for k in keys if getattr(data, k, None) is not None]
+        elif form == "molsysmt.StructuresDict":
+            from molsysmt.form.molsysmt_StructuresDict._axes import dimensions
+
+            target["n_structures"] = int(dimensions(item, "molsysmt.get")[0])
+            target["observables"] = [k for k in keys if item.get(k) is not None]
+        targets.append(target)
+    record_execution(
+        "structure_join",
+        attribute_policy=attribute_policy,
+        n_targets=len(items),
+        targets=targets,
+        targets_truncated=len(items) > len(targets),
+        **facts,
+    )
 
 
 def record_conversion(source, target, adapter, arguments, options=None):

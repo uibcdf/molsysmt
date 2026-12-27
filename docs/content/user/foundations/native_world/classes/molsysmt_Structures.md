@@ -118,6 +118,12 @@ or metadata structure axis. Invalid append units, ranks or lengths leave the
 object unchanged. Existing append policies apply: `intersection` keeps shared
 attributes, while `strict` refuses one-sided attributes.
 
+{func}`~molsysmt.basic.concatenate_structures` and
+{func}`~molsysmt.basic.append_structures` carry these series along with each
+selected structure, even for single-structure inputs. Request
+`return_recorda=True` with Recorda installed to inspect the effective policy
+and names of the resulting native observables under `structure_join`.
+
 These observables survive supported `StructuresDict` and H5MSM 0.5 round trips.
 The current default H5MSM 1.0 writer preserves them as well; see
 {ref}`user-tools-form-h5msm-10`. The example in

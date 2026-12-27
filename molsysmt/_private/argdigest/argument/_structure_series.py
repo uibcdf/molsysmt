@@ -24,7 +24,7 @@ def digest_structure_series(value, argument, dimensionality, caller=None):
             argument,
             value=value,
             caller=caller,
-            message="A structure observable must be a real scalar or a one-dimensional quantity.",
+            message=f"The structure observable {argument} must be a real scalar or a one-dimensional quantity.",
         )
     if values.ndim == 0:
         values = values.reshape(1)

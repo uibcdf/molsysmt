@@ -1,7 +1,7 @@
 from molsysmt._private.argdigest import arg_digest
 
 
-@arg_digest(form="molsysmt.StructuresDict")
+@arg_digest(form="molsysmt.StructuresDict", structure_series=True)
 def append_structures(
     to_item,
     item=None,
@@ -39,12 +39,12 @@ def append_structures(
         Argument velocities.
     box : object, default=None
         Argument box.
-    temperature : object, default=None
-        Argument temperature.
-    potential_energy : object, default=None
-        Argument potential_energy.
-    kinetic_energy : object, default=None
-        Argument kinetic_energy.
+    temperature : quantity, default=None
+        Temperature per structure in temperature units. A scalar covers one structure.
+    potential_energy : quantity, default=None
+        Potential energy per structure in energy per mole units. A scalar covers one structure.
+    kinetic_energy : quantity, default=None
+        Kinetic energy per structure in energy per mole units. A scalar covers one structure.
     b_factor : object, default=None
         Argument b_factor.
     alternate_location : object, default=None

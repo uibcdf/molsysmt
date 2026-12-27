@@ -1,9 +1,11 @@
 from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._recorda import captures_outputs, record_structure_join, recorded_call
 
 
 @signal(tags=["api", "structure"])
+@recorded_call("molsysmt.concatenate_structures", "structure_concatenation")
 @arg_digest()
 def concatenate_structures(
     molecular_systems,
@@ -13,9 +15,11 @@ def concatenate_structures(
     syntax="MolSysMT",
     attribute_policy="intersection",
     skip_digestion=False,
+    *,
+    return_recorda=False,
 ):
     """
-    Concatenate structures from a list of molecular systems into a single molecular system.
+    Concatenating structures from a list of molecular systems into a single molecular system.
 
     This function collects structures from several molecular systems and returns a new
     molecular system whose structural dimension is the concatenation of the selected structures.
@@ -37,9 +41,14 @@ def concatenate_structures(
     syntax : str, default='MolSysMT'
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     attribute_policy : {'intersection', 'strict'}, default='intersection'
-        Policy for attributes available in only one input system.
+        Native targets retain shared fields under 'intersection'. Use 'strict' to
+        reject missing fields. Temperature, potential energy and kinetic energy
+        follow the selected structure order, including repeated indices.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    return_recorda : bool, default=False
+        Request a Recorda operation record with the effective attribute policy
+        and a summary of the resulting native observables.
 
     Returns
     -------
@@ -47,7 +56,7 @@ def concatenate_structures(
         New molecular system containing the concatenated structures. The topology is inherited
         from the first item in `molecular_systems`. The output form is controlled by `to_form`
         (or inherited if `None`).
-
+        With `return_recorda=True`, return the ordinary result and the record as a pair.
 
     Raises
     ------
@@ -135,7 +144,6 @@ def concatenate_structures(
             selection=selections[0],
             structure_indices=structure_indices[0],
         )
-        to_form = get_form(to_molecular_system)
     else:
         to_molecular_system = convert(
             molecular_systems[0],
@@ -158,6 +166,11 @@ def concatenate_structures(
             skip_digestion=True,
         )
 
-    output = to_molecular_system
-
-    return output
+    if captures_outputs():
+        record_structure_join(
+            [to_molecular_system],
+            [get_form(to_molecular_system)],
+            attribute_policy=attribute_policy,
+            n_inputs=n_molecular_systems,
+        )
+    return to_molecular_system

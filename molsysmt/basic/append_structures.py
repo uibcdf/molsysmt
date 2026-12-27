@@ -2,9 +2,16 @@ from smonitor import signal
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
+from molsysmt._recorda import (
+    captures_outputs,
+    record_selection,
+    record_structure_join,
+    recorded_call,
+)
 
 
 @signal(tags=["api", "structure"])
+@recorded_call("molsysmt.append_structures", "structure_append")
 @arg_digest()
 def append_structures(
     to_molecular_system,
@@ -15,6 +22,8 @@ def append_structures(
     in_place=False,
     attribute_policy="intersection",
     skip_digestion=False,
+    *,
+    return_recorda=False,
 ):
     """
     Appending structures from one molecular system into another.
@@ -54,16 +63,21 @@ def append_structures(
         Whether to modify the target. In-place appending requires a single
         writable destination.
     attribute_policy : {'intersection', 'strict'}, default='intersection'
-        Policy for attributes available in only one input system.
+        Native targets retain shared fields under 'intersection'. Use 'strict' to
+        reject missing fields. Temperature, potential energy and kinetic energy
+        follow the selected structure order, including repeated indices.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    return_recorda : bool, default=False
+        Request a Recorda operation record with the effective attribute policy
+        and a summary of the resulting native observables.
 
     Returns
     -------
     molecular system or None
         If `in_place=True`, returns `None` and modifies `to_molecular_system` directly.
         If `in_place=False`, returns a new molecular system (same form as the input) with the appended structures.
-
+        With `return_recorda=True`, return the ordinary result and the record as a pair.
 
     Raises
     ------
@@ -302,7 +316,25 @@ def append_structures(
             )
         _dict_modules[aux_to_form].append_structures(aux_to_item, **kwargs)
 
+    if captures_outputs():
+        record_selection("source_axis", structure_indices=structure_indices)
+        record_structure_join(
+            to_molecular_system,
+            to_forms,
+            attribute_policy=attribute_policy,
+            in_place=in_place,
+            source_form=from_form,
+            n_source_atoms=int(n_source_atoms),
+            source_observables=[
+                name
+                for name, series in (
+                    ("temperature", temperature),
+                    ("potential_energy", potential_energy),
+                    ("kinetic_energy", kinetic_energy),
+                )
+                if series is not None
+            ],
+        )
+
     if not in_place:
         return to_molecular_system if _input_was_sequence else to_molecular_system[0]
-    else:
-        pass

@@ -140,3 +140,38 @@ def test_run_steps_rejects_unpaired_velocity_options_and_preserves_engine_failur
     with pytest.raises(RuntimeError, match="failed after 0 of 1") as failure:
         msm.molecular_dynamics.run_steps(context, 1)
     assert isinstance(failure.value.__cause__, mm.OpenMMException)
+
+
+def test_concatenated_endpoints_keep_their_instantaneous_observables():
+    system = mm.System()
+    spring = mm.HarmonicBondForce()
+    spring.addBond(0, 1, 0.4, 100.0)
+    spring.setUsesPeriodicBoundaryConditions(True)
+    system.addForce(spring)
+    system.addParticle(12.0)
+    system.addParticle(15.0)
+    context = mm.Context(
+        system, mm.VerletIntegrator(0.01), mm.Platform.getPlatformByName("Reference")
+    )
+    context.setPositions([[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]])
+    context.setVelocities([[1, 0, 0], [0, -2, 0]])
+    endpoints = [
+        msm.molecular_dynamics.run_steps(context, n)["structures"] for n in (2, 3)
+    ]
+    result = msm.concatenate_structures(endpoints, attribute_policy="strict")
+    for key, unit in (
+        ("coordinates", "nm"),
+        ("velocities", "nm/ps"),
+        ("box", "nm"),
+        ("time", "ps"),
+        ("potential_energy", "kJ/mol"),
+        ("kinetic_energy", "kJ/mol"),
+    ):
+
+        def read(item, key=key, unit=unit):
+            return puw.get_value(msm.get(item, **{key: True}), to_unit=unit)
+
+        expected = np.concatenate([read(source) for source in endpoints])
+        assert expected.shape[0] == 2
+        np.testing.assert_array_equal(read(result), expected)
+    assert context.getStepCount() == 5
