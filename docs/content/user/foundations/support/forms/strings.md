@@ -11,10 +11,15 @@ String forms in MolSysMT allow users to pass textual representations—ranging f
 | **`string:pdb_id`** | `"1TUP"`, `"4INS"` | Fetches structure dynamically from the RCSB Protein Data Bank. |
 | **`string:uniprot_id`** | `"P04637"` | Fetches protein sequence and metadata from UniProt. |
 | **`string:alphafold_id`** | `"AF-P04637-F1"` | Fetches predicted 3D structure from the AlphaFold DB. |
-| **`string:smiles`** | `"CC(=O)OC1=CC=CC=C1C(=O)O"` | Parsed into small molecule topology and conformers via RDKit/OpenFF. |
+| **`string:smiles`** | `"CC(=O)OC1=CC=CC=C1C(=O)O"` | Chemical graph without coordinates. RDKit retains written atoms. OpenFF expands hydrogen counts. |
 | **`string:amino_acids_1`** | `"ACDEFGHIKLMNPQRSTVWY"` | Native one-letter sequence-group representation. |
 | **`string:amino_acids_3`** | `"AlaCysAspGluPhe"` | Native concatenated three-letter sequence-group representation. |
 
+
+For `smiles:[H]OC`, the written H has atom index 0. For `smiles:CO`, the
+same index refers to carbon. Query `isotope`, `atom_stereochemistry` or
+`bond_stereochemistry` on the written graph. For a comparison between
+these representations, see the {ref}`hydrogen example <Cookbook_SMILES_H>`.
 
 ## Native sequence groups
 

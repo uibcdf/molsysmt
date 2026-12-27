@@ -1848,6 +1848,37 @@ and `np.isfinite(partial).all()` before summing the whole system.
 For a selection, query positions on the global atom axis. The local atom
 IDs of the two molecules both start at `"0"`.
 
+(Cookbook_SMILES_H)=
+## Comparing graphs with written and implicit hydrogen atoms
+
+Consider methanol written two ways. The first graph has three indexed
+atoms, including the H on oxygen. The second has two indexed atoms.
+Use the default read when atom correspondence matters. For a comparison
+of these two representations, ask the RDKit reader to turn ordinary H
+atoms into counts after selecting atoms on the original axis.
+
+```python
+import molsysmt as msm
+
+source = "smiles:[H]OC"
+assert msm.get(source, n_atoms=True) == 3
+graph, report = msm.convert(
+    source, to_form="rdkit.Mol", remove_hs=True, return_report=True
+)
+assert msm.convert(graph, to_form="string:smiles") == "smiles:CO"
+assert [issue.attribute for issue in report.issues] == ["n_atoms"]
+assert msm.get(source, n_atoms=True) == 3
+
+labelled = msm.convert("smiles:[2H]OC", to_form="rdkit.Mol", remove_hs=True)
+assert msm.get(labelled, isotope=True)[0] == 2
+```
+
+The same option applies to a `.smi` input. The reader protects mapped H,
+isotopic H, hydrides, molecular hydrogen and H needed to specify
+double-bond stereo. A normalized graph can have a different atom axis.
+With `strict=True`, a requested removal that changes the inventory fails.
+Keep the original for comparisons tied to per-atom observations.
+
 (Cookbook_OpenFF_routes)=
 ## Comparing OpenFF and native exports to RDKit
 

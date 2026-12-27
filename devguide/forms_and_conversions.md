@@ -1200,6 +1200,13 @@ chemical contracts:
   and conformers. RDKit atom map numbers pass directly between OpenFF
   and RDKit. They are separate from native atom IDs. Native imports report
   map numbers omitted on the selected atoms.
+  A full RDKit permutation preserves the title, public scalar properties
+  and conformer metadata. Selecting conformers by position preserves their
+  IDs even on repeated requests. Sanitize an extracted fragment again.
+  Implicit hydrogen counts can change at cut bonds. Check the projected
+  graph before exporting charges to OpenFF. Refuse partial coverage or
+  a charged graph that would gain uncharged hydrogens on expansion.
+  See the [metadata controls](../tests/form/rdkit_Mol/test_graph_metadata.py).
   The [RDKit reader](../molsysmt/form/rdkit_Mol/_annotations.py) checks the
   OpenFF double property `fractional_bond_order` independently of the graph
   order. Where present it supplies the native fractional value. A native
@@ -1253,6 +1260,13 @@ chemical contracts:
   select unique atoms in source order. Each available position set or box
   supplies row zero. Selecting it twice repeats the row. An empty structure
   selection skips reading positions. No provider structure label is inferred.
+  Count the available structures directly from OpenFF conformer counts
+  and the presence of a box. A count query must avoid reading coordinates.
+  Both preflight and conversion reject an unavailable structure index,
+  even for graph-only input. Passing `structure_indices=None` to conversion
+  explicitly drops positions. Validate the requested row against the
+  effective geometry policy when opting into a shared pose. See the
+  [conformer controls](../tests/form/openff_Molecule/test_conformer_axis.py).
   The OpenMM adapter restores formal charges after OpenFF supplies the
   hierarchy. It retains selected atoms once in source order with global IDs.
   Direct conversions between OpenFF Molecule and Topology keep the complete
@@ -1300,6 +1314,20 @@ chemical contracts:
 - SMILES strings and SMI files are reduced graph forms without partial charges
   or structures. Invalid SMI records fail with their source line, and multiple
   records become disconnected components in one requested `rdkit.Mol` target.
+  Each written atom, including an explicit hydrogen, owns a position in the
+  input graph. Counts such as the three H in `[CH3]` do not add positions.
+  Read isotope, aromaticity, radicals, hydrogen policy and stereo on this
+  axis. Reuse a parse only within one operation and isolate edits on copies.
+  For `rdkit.Mol`, `remove_hs=True` applies RDKit hydrogen removal after
+  selection while protecting mapped or isotopic H, hydrides, H₂, isolated
+  H and double-bond stereo references. Report any reduction as `n_atoms`.
+  Ask `convert` for the report when supplying reader options.
+  `get_conversion_report` describes the default policy.
+  Direct SMI to SMILES projection returns retained records in file order
+  and drops record names. SMI file copying requires complete input.
+  Native import reports omitted atom maps. OpenFF rejects a selected
+  explicit isotope. The [graph controls](../tests/form/string_smiles/test_graph_projection.py)
+  exercise loss reporting, selection, strict refusal and Recorda replay.
 - MOL2 uses ParmEd as an encapsulated parser while MolSysMT validates Tripos
   source tokens. It preserves serials, names, Tripos atom types, groups,
   coordinates, optional box, partial charges, bond IDs, aromatic `ar`, and

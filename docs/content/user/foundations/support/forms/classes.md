@@ -58,14 +58,14 @@ MolSysMT seamlessly digests and converts object instances from major ecosystem p
 | **`parmed.gromacs.GromacsTopologyFile`** | ParmEd | GROMACS topology file object representation. |
 | **`pytraj.Trajectory`** | PyTraj | Trajectory container object representation. |
 | **`pytraj.Topology`** | PyTraj | Topology container object representation. |
-| **`openff.toolkit.topology.Molecule`** | OpenFF | Small molecule graph with stereochemistry and charges. |
-| **`openff.toolkit.topology.Topology`** | OpenFF | OpenFF molecular system topology. |
+| **`openff.toolkit.topology.Molecule`** | OpenFF | Molecular graph with stereochemistry, optional charges and an ordered conformer inventory. |
+| **`openff.toolkit.topology.Topology`** | OpenFF | One shared position set at most. Combining first conformers across molecules requires explicit consent. The box is independent. |
 | **`pdbfixer.PDBFixer`** | PDBFixer | Protein structure fixing and atom rebuilding tool. |
 | **`Bio.PDB.Structure.Structure`** | BioPython | Structural PDB hierarchy object. |
 | **`Bio.Seq.Seq`** | BioPython | Biological sequence object. |
 | **`Bio.SeqRecord.SeqRecord`** | BioPython | Sequence record with metadata annotations. |
 | **`networkx.Graph`** | NetworkX | Covalent graph network topology representation. |
-| **`rdkit.Chem.Mol`** | RDKit | Small molecule topology and 3D conformers representation. |
+| **`rdkit.Chem.Mol`** | RDKit | Molecular graph with isotope and map labels, stereo and optional conformers. Select conformers by position, independently of their IDs. |
 | **`cupy.ndarray`** | CuPy | GPU-accelerated array coordinates. |
 | **`mmcif.PdbxContainers.DataContainer`** | mmCIF | Raw mmCIF DataContainer representation. |
 | **`molsysviewer.View`** | MolSysViewer | Native 3D WebGL viewer widget object. |

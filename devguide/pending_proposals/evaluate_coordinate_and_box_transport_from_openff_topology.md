@@ -114,3 +114,11 @@ The source, reordered axes and reported losses are checked. The bounded
 request in [#80](https://git.uibcdf.org/MolI/molsysmt/issues/80) is ready
 for owner review. Keep oldest-provider qualification and the wider
 conversion inventory in their existing workstreams.
+
+The [conformer axis checks](../../tests/form/openff_Molecule/test_conformer_axis.py)
+on [e52cc8296](https://git.uibcdf.org/MolI/molsysmt/commit/e52cc82963d24e00f2212264890455a0c288e322)
+also prevent counting from calling the position reader. They verify
+that independent conformers do not establish a shared pose by default.
+An explicit opt-in permits repeated selection of the shared structure.
+The test compares both copies against independent coordinate arrays and
+checks that the source still reports its original count after conversion.

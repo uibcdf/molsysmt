@@ -42,7 +42,7 @@ MolSysMT supports the following external file forms. Reading, writing and stream
 | **`file:top`** | `.top` | GROMACS topology file | `openmm_GromacsTopFile` | Full Topology Parsing |
 | **`file:psf`** | `.psf` | CHARMM topology file | `openmm_CharmmPsfFile` | Full Topology Parsing |
 | **`file:crd`** | `.crd` | CHARMM coordinate file | `openmm_CharmmCrdFile` | Full Coordinate Parsing |
-| **`file:smi`** | `.smi` | SMILES chemical sequence file | Third-Party Adapter | In-Memory Parsing |
+| **`file:smi`** | `.smi` | SMILES records with optional names | RDKit for graph operations | Atom indices span records in file order |
 | **`file:fasta`** | `.fasta` / `.fa` | FASTA sequence records | Biopython | Sequence queries and conversion |
 | **`file:pir`** | `.pir` | PIR sequence records | Biopython | Sequence queries and conversion |
 | **`file:xyz`** | `.xyz` | Cartesian XYZ coordinate file | Third-Party Adapter | Coordinate Parsing |
@@ -102,6 +102,14 @@ single-record envelope, including source chemistry outside the native profile.
 Their exact conversion reports certify preservation rather than chemical
 validity. Native projection and subset output still require supported parsing.
 See {ref}`cookbook-native-sdf` for selections, units and conversion reports.
+
+When reading a `.smi` file as `string:smiles`, you get one string for
+a single retained record or a list in file order. A dot inside a record
+keeps its disconnected components together. An atom selection acts on
+the complete file inventory, including written hydrogens. Whole-file
+copies retain the original text. Use a graph or a string destination to
+extract a subset. Check the conversion report for omitted record names
+and atom maps. See {ref}`SMILES comparisons <Cookbook_SMILES_H>`.
 
 ## Prepared docking records
 

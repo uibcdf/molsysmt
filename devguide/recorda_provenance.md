@@ -330,6 +330,17 @@ emitted atom and map counts and source conformer count. The
 [round-trip checks](../tests/form/rdkit_Mol/test_openff_bridge.py) reopen
 the operation and compare these observations with the delivered graph.
 
+On reading SMILES text or an SMI file into RDKit, `smiles_input` identifies
+the parser, hydrogen policy, selected atom count before removal, hydrogens
+removed and the resulting atom, isotope and map counts. Selection precedes
+optional removal. Keep record names and raw text out of this summary.
+For SMILES, RDKit Mol and OpenFF Molecule sources, strict conversion or
+a requested report records `graph_preflight` with source, destination,
+outcome, affected fields and audited scopes. A strict refusal records
+`strict_loss`. An unsupported SMILES axis can fail before preflight.
+The [public tests](../tests/form/string_smiles/test_graph_projection.py)
+reopen both successful observations and refusal details.
+
 ### Reading PDB and MOL2 projections
 
 For a PDB read into MolSys, check `pdb_connectivity_read` on the conversion

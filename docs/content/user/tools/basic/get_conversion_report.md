@@ -76,10 +76,18 @@ The report checks the selected atoms against the route available for
 that source. A later adapter cannot recover a missing label from the
 atom index. See the {ref}`paired exports <Cookbook_OpenFF_routes>`.
 
-The report for RDKit to OpenFF rejects selected atoms with explicit isotopes.
-It also identifies implied hydrogen expansion and nonpositional conformer
-IDs that OpenFF cannot store. On direct SMILES exports, inspect the omitted
-conformers and assigned charges under the same atom selection.
+The SMILES and RDKit routes to OpenFF reject selected atoms with explicit
+isotopes. A charged RDKit graph needs a complete, finite partial charge
+series for the atoms that reach OpenFF. A cut can create implicit hydrogens
+that would lack assigned charges. Check for a rejected `partial_charge`
+before exporting. The report also identifies hydrogen expansion and
+nonpositional conformer IDs.
+
+On direct SMILES exports, inspect the omitted conformers and assigned
+charges under the same atom selection. The standalone preview uses
+reader defaults. To audit an explicit `remove_hs=True` request, use
+`msm.convert(..., return_report=True)` as in the
+{ref}`SMILES comparison <Cookbook_SMILES_H>`.
 
 When exporting to MolSysBuilder, also check for partial charges. A
 charge of zero is an assignment. An atom with no assigned value has
