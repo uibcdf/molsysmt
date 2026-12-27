@@ -152,7 +152,7 @@ sections:
         index_agents_file: docs/content/user/foundations/support/index.AGENTS.md
         pages:
           - name: files
-            description: File parser capabilities, eager CIF/TRJPK reading, fixed TRJPK units and topology-only AMBER box metadata.
+            description: File parser capabilities, eager CIF reading, indexed coordinate files and topology-only AMBER box metadata.
             file: docs/content/user/foundations/support/forms/files.md
             agents_file: docs/content/user/foundations/support/forms/files.md.AGENTS.md
           - name: molecular_mechanics
@@ -1153,9 +1153,6 @@ sections:
           - file: docs/content/user/tools/form/file/file_prmtop.ipynb
             agents_file: docs/content/user/tools/form/file/file_prmtop.ipynb.AGENTS.md
             description: AMBER topology attributes and box geometry without invented coordinate structures.
-          - file: docs/content/user/tools/form/file/file_trjpk.ipynb
-            agents_file: docs/content/user/tools/form/file/file_trjpk.ipynb.AGENTS.md
-            description: Header axis counts, eager structural queries and ordered subset export through StructuresDict.
           - file: docs/content/user/tools/form/file/file_tpr.md
             agents_file: docs/content/user/tools/form/file/file_tpr.md.AGENTS.md
             description: Native structural projection, mapped multi-molecule preparation and compiled particle constraints including SETTLE, and single-point GROMACS CPU evaluation.

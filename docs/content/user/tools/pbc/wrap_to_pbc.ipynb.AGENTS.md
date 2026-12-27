@@ -20,7 +20,7 @@ The canonical variable representing the molecular system is `molsys` and wrapped
    - Opening sentence introducing two LJ particles trajectory.
 4. **Cell 4 (Code)**: `import molsysmt as msm`, `import numpy as np`, `import matplotlib.pyplot as plt`
 5. **Cells 5+**:
-   - `molsys = msm.convert(msm.systems['two LJ particles']['traj_two_lj_particles.trjpk'], to_form='molsysmt.StructuresDict')`
+   - `molsys = msm.convert(msm.systems['two LJ particles']['traj_two_lj_particles.h5msm'], to_form='molsysmt.StructuresDict')`
    - Collapsible `{note}` dropdown for Demo Systems Catalog.
    - Plotting continuous trajectory before wrapping.
    - Wrapping with `molsys_wrapped = msm.pbc.wrap_to_pbc(molsys)`.

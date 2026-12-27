@@ -32,7 +32,6 @@ On-disk molecular structure, trajectory, and topology file formats supported by 
 | [top](file_top.ipynb) | GROMACS topology definition (TOP) file format |
 | [topology_yaml](file_topology_yaml.ipynb) | Human-authored declarative YAML topology file |
 | [tpr](file_tpr.md) | GROMACS compiled run input with native structural projection |
-| [trjpk](file_trjpk.ipynb) | Packaged trajectory archive file format |
 | [trr](file_trr.md) | GROMACS full-precision trajectory |
 | [xtc](file_xtc.ipynb) | GROMACS compressed binary trajectory (XTC) file format |
 | [xyz](file_xyz.ipynb) | MolSysMT ASCII XYZ Cartesian coordinate file format |
@@ -71,7 +70,6 @@ On-disk molecular structure, trajectory, and topology file formats supported by 
    top <file_top.ipynb>
    topology_yaml <file_topology_yaml.ipynb>
    tpr <file_tpr.md>
-   trjpk <file_trjpk.ipynb>
    trr <file_trr.md>
    xtc <file_xtc.ipynb>
    xyz <file_xyz.ipynb>

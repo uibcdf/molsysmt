@@ -241,13 +241,32 @@ assert Path(whole).is_file() and Path(selected).is_file()
 ```
 
 The automatic outputs follow the process-owned lifetime below. An explicit
-destination remains caller-owned. Subset support depends on the adapter:
-H5MSM and MDTraj HDF5 file subsets need a distinct explicit output destination;
-TRJPK selections are exported through StructuresDict. Use native conversion
-for an in-memory subset. A registered file form does not promise mutation or
-subset serialization. Copying or writing a subset onto source aliases is
-rejected before modifying the source; an explicit no-copy request for a complete
-selection may instead return the original path.
+destination remains caller-owned. For a MolSysMT XYZ or XYZNPY file,
+`msm.extract` keeps both axes in request order. Use
+`msm.Iterator(source, coordinates=True, chunk=10)` for a block at a time.
+The ASCII reader records structure offsets. The binary reader maps the
+coordinate array. Keep each input unchanged until traversal finishes.
+
+Use H5MSM to keep the times and periodic boxes along with the coordinates.
+For example, this two-particle trajectory has only a structural domain.
+
+```python
+source = msm.systems['two LJ particles']['traj_two_lj_particles.h5msm']
+molsys = msm.convert(source, to_form='molsysmt.StructuresDict',
+                     selection=[1], structure_indices=[19999, 0, 19999])
+assert molsys['coordinates'].shape == (3, 1, 3)
+assert molsys['time'].shape == (3,)
+assert molsys['box'].shape == (3, 3, 3)
+```
+
+A dictionary can store a constant box with shape `(1, 3, 3)`. A query
+returns a matrix for each selected structure. Editing particular boxes
+expands the shared cell so the remaining structures keep their original box.
+
+H5MSM and MDTraj HDF5 subsets require a distinct explicit destination.
+Use native conversion for an in-memory subset. A complete selection can
+reuse the original path with explicit no-copy permission. A subset written
+onto a source alias is rejected before modifying the source.
 
 For MDTraj HDF5, use
 `msm.convert(source, to_form='file:h5', selection=[3, 1], structure_indices=[2, 0, 2], output_filename=destination)`.
