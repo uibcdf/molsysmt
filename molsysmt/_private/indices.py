@@ -4,20 +4,17 @@ from .variables import is_all
 
 
 def indices_iterator(indices=None, start=0, stop=None, step=1, chunk=1):
+    """Return a cursor and allocate each index block only when requested."""
+    implicit = indices is None or is_all(indices)
 
-    output = None
-
-    if is_all(indices):
-        indices = None
-
-    if indices is None:
+    if implicit:
         if stop is None:
             raise ArgumentError(
                 argument="stop",
                 caller="molsysmt._private.indices.indices_iterator",
                 message="stop must be provided when indices is None or all.",
             )
-        output = list(range(start, stop, step))
+        output = range(start, stop, step)
     else:
         if stop is None:
             stop = len(indices)
@@ -25,16 +22,12 @@ def indices_iterator(indices=None, start=0, stop=None, step=1, chunk=1):
             stop = len(indices)
         output = indices[slice(start, stop, step)]
 
-    if chunk >= 1:
-        coutput = []
-        chunks = len(output) // chunk
-        where = 0
-        for ii in range(chunks):
-            coutput.append(output[where : where + chunk])
-            where += chunk
-        if where < len(output):
-            coutput.append(output[where:])
-        del output
-        output = coutput
+    if chunk < 1:
+        return iter(output)
 
-    return output.__iter__()
+    def blocks():
+        for offset in range(0, len(output), chunk):
+            positions = output[offset : offset + chunk]
+            yield list(positions) if implicit else positions
+
+    return blocks()
