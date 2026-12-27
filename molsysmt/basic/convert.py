@@ -439,7 +439,24 @@ def _convert_multiple_to_one(
             conversion_arguments["output_filename"] = to_form
             to_form = get_form(to_form)
 
+    from molsysmt._private.charmm_composition import compose_psf_crd, is_psf_crd_pair
     from molsysmt._private.native_composition import compose_with_coordinate_source
+
+    if is_psf_crd_pair(from_forms):
+        record_conversion(from_forms, "molsysmt.MolSys", compose_psf_crd, {})
+        native = compose_psf_crd(molecular_system, from_forms)
+        if to_form == "molsysmt.MolSys":
+            kwargs.setdefault("copy_if_all", False)
+        return _convert_one_to_one(
+            native,
+            "molsysmt.MolSys",
+            to_form=to_form,
+            selection=selection,
+            structure_indices=structure_indices,
+            syntax=syntax,
+            **conversion_arguments,
+            **kwargs,
+        )
 
     composed = compose_with_coordinate_source(
         molecular_system, from_forms, structure_indices
@@ -1435,6 +1452,12 @@ def convert(
       shared by the selected structures. Bonds and formal charges come from
       the same state. The report identifies that state and flags collapse
       of a multi-state inventory. Modeller carries the first selected pose.
+    - A CHARMM PSF and CRD can be supplied in either order as paths or OpenMM
+      objects. The PSF supplies the inventory, bonds, charges, force-field
+      labels and optional box. The CRD supplies coordinates in atom order.
+      Before selection, both sources must agree on atom counts, names and
+      group boundaries, with increasing CRD serials. Segment labels can
+      differ. The native result omits PSF particle masses.
     - A native Topology and Structures pair accepts explicit ``copy_if_all``.
       Topology always detaches; False can adopt unowned Structures for an all-axis
       request, while an already owned Structures still detaches. Subsets use the

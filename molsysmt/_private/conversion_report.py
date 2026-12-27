@@ -2,6 +2,7 @@
 
 from molsysmt.basic.conversion_report import ConversionIssue, ConversionReport
 
+from .charmm_composition import is_psf_crd_pair
 from .sequence_conversion import (
     TEXT,
     TEXT_PROJECTIONS,
@@ -2729,7 +2730,7 @@ def build_conversion_report(
                 )
             )
     if (
-        source_form in {"file:psf", "openmm.CharmmPsfFile"}
+        (source_form in {"file:psf", "openmm.CharmmPsfFile"} or is_psf_crd_pair(source_form))
         and not same_form
         and target_form
         in {
