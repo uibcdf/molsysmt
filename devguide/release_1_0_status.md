@@ -2,6 +2,46 @@
 
 ## Resume from here
 
+### Graph conversions and hydrogen policy on 26 December 2026
+
+The [runtime](https://git.uibcdf.org/MolI/molsysmt/commit/e52cc82963d24e00f2212264890455a0c288e322)
+and [reference checks](https://git.uibcdf.org/MolI/molsysmt/commit/09e455f2be84e0d28d4790c7a312792b869766a3)
+extend [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29). The
+[execution profile](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#small-molecule-projections-on-26-december-2026)
+now covers 458 of 598 directions. All 28 added directions passed both
+the adapter and public tests. Exhaustive preflight remains at 52 of 467
+direct Tier 1 directions.
+
+**Keep the direct paths.** SMILES and OpenFF Molecule retained atom map
+numbers on direct export to RDKit. Going through MolSys lost these labels
+and took longer on both measured examples. SMILES reads retain explicit
+hydrogens by default. Use `remove_hs=True` only for intentional reduction
+of the graph on reading into RDKit. [Sabueso reported](https://git.uibcdf.org/MolI/molsysmt/issues/29#issuecomment-16897)
+139 passing controls with [cfcbbd42](https://git.uibcdf.org/MolI/sabueso/commit/cfcbbd42feae2902e5b3861351acaa0f7953d77e)
+and reproduced the original 1SUX identification.
+
+**Reproduction.** The [shared receipt](shared_development_data.md#available-inputs)
+`qualification/chemistry-29-20261226-e52cc8296` has manifest SHA-256
+`11bb5e60e2850e00b5de20cf67e2ea905ce30b5229e300542884136dde0c502a`.
+The overlapping Linux Python 3.14.10 batches gave 2,242 distinct passing
+cases by JUnit class and name. Eight skips require PyTraj and one requires
+an environment without RDKit. The clean source replay passed 403 cases
+without skips and passed all 15 fast gates. Six new signature waivers
+cover optional converter keywords. The Conda environment has OpenFF
+Toolkit Base 0.19.1. Keep the full Toolkit metadata discrepancy in
+`pip-check.log` separate from the successful graph and geometry tests.
+
+**Next work.** Exercise the 15 YAML directions for MolSys, Topology,
+Structures and their dictionaries, including source preservation, missing
+domains and units. There are 140 directions outside the current profile.
+Keep the [#74 CPU](pending_proposals/chunked_triplet_and_quartet_angular_analysis.md#interruption-and-trusted-calls-on-26-december-2026)
+and [#80 geometry](pending_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md#acceptance-review-on-26-december-2026)
+acceptance decisions scoped to the reviewed providers. Both sets of checks
+passed again. [#777](pending_bugs/ccd_descriptor_stereo_correspondence.md)
+awaits confirmation from BindingMT. Forgejo still showed 100 open issues
+and one open PR, #765. The documentation walkthrough, final MolSysViewer
+pair under #49 and full-suite qualification remain paused.
+
 ### Sequence and inventory checks on 26 December 2026
 
 The [OpenMM count correction](https://git.uibcdf.org/MolI/molsysmt/commit/fcaedec67f596ed1c0ed7b774d30fdb19f603f60)
@@ -36,7 +76,7 @@ signature drift. The comparison against 0.25.0 used the existing 17
 waivers. All 15 fast gates passed. The receipt identifies the imported
 source and Rust extension independently of the editable metadata.
 
-**Next work.** Review the remaining resident paths from OpenFF and RDKit
+**Work queued at this checkpoint.** Review the remaining resident paths from OpenFF and RDKit
 against source chemistry, coordinates, missing conformers and any
 unrepresentable fields. Check the evidence for #74 and #80 and await
 BindingMT reception of #777 as described below. The Forgejo review found

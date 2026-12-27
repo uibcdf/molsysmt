@@ -29,6 +29,7 @@ SHA-256 of each dataset manifest.
 | `qualification/0.25.0-source-qualification-a1643f633df698094d1283d4069e87c6deb0a9e7` | Source tag 0.25.0 on Linux and Python 3.14. Includes the native extension, scientific checks and full test receipts. |
 | `qualification/1.0-first-closure-20261221-162e14ade` | Initial conversion audit, consumer and chemical checks for [the first closure checkpoint](release_1_0_status.md#first-closure-checkpoint-under-forgejo-49). |
 | `qualification/chemical-interactions-42-43-20261222-6b3d4bc76` | Development wheel, 2,406 installed passes with two optional skips, H5MSM bond column and state association regressions, Recorda checks and replay commands. [MolSysMT #43](https://git.uibcdf.org/MolI/molsysmt/issues/43) and [MolSysMT #42](https://git.uibcdf.org/MolI/molsysmt/issues/42). |
+| `qualification/chemistry-29-20261226-e52cc8296` | [Graph conversions](release_1_0_status.md#graph-conversions-and-hydrogen-policy-on-26-december-2026), mapped SMILES and OpenFF comparisons, conformer axes, Recorda checks, reference pages and the Linux Python 3.14.10 source receipts. |
 | `qualification/cif-block-771-20261221-0a5e2aef6` | The exact Linux ABI3 wheel exposing CIF block selection, with installed Python 3.14 receipts for the internal and public reader checks. [MolSysMT #771](https://git.uibcdf.org/MolI/molsysmt/issues/771) |
 | `qualification/cif-collection-771-20261222-3cf36e507` | The exact Linux ABI3 wheel for the public CIF block and model collection modes, with 32 installed Python 3.14 checks, wheel and import provenance, and the reproducible launcher. [MolSysMT #771](https://git.uibcdf.org/MolI/molsysmt/issues/771) |
 | `qualification/deposited-29-20261222-047390a3c` | Deposited PDB, mmCIF and BinaryCIF fidelity. Retains the 1,408-test qualification, the earlier editable-extension diagnostic, input hashes and the replay using the pinned CIF wheel's native extension. [MolSysMT #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) |
@@ -104,9 +105,9 @@ print(len(manifests), "datasets,", len(seen) - len(manifests), "payload files")
 PY
 ```
 
-**Observed on 26 December 2026.** Including the sequence comparison,
-40 manifests and 801 payload files passed verification across 4.25 GiB.
-All 92 directories used `2770`. Of the 841 files, 504 used `0640` and
+**Observed on 26 December 2026.** Including the graph comparison,
+41 manifests and 856 payload files passed verification across 4.25 GiB.
+All 93 directories used `2770`. Of the 897 files, 560 used `0640` and
 337 used `0660`. All entries belonged to `moli-users`. These checks used
 the original account. A second account has yet to repeat the check.
 

@@ -1738,3 +1738,54 @@ from 247 to 251 because the generic count attribute also has levels such as
 atom, component and molecule. These cannot be assumed for a sequence. A
 partial declaration calls for an element-level review. It is insufficient
 evidence for adding a getter or advertising a capability.
+
+## Small molecule projections on 26 December 2026
+
+The [28 additional directions](../../tests/conversion_truth/test_declared_small_molecule_edges.py)
+cover RDKit, OpenFF Molecule and Topology, SMILES strings and files and
+MolSys to RDKit. Each case invokes the registered adapter and the public
+conversion independently. Depending on the target, the checks compare
+isomeric graph, atomic inventory, formal and partial charges, stereo,
+chain labels or selected coordinates with the expected values. Rows
+`[2, 0, 2]` distinguish ordering from membership. The
+[profile](../../devtools/data/conversion_execution_baseline.json)
+now selects 458 of 598 directions. The remaining 140 include 15 YAML
+routes. Exhaustive preflight still covers 52 of 467 direct Tier 1 edges.
+The new checks establish behavior on specified projections.
+
+### Reading selected chemical graphs
+
+Use the [chemical form contract](../forms_and_conversions.md#contractual-chemical-interoperability-forms)
+when deciding whether to remove ordinary H on input. Parsing the written
+inventory first keeps selections and query results on the same atom axis.
+With two SMI records, the measured selected MolSys conversion and report
+went from eight RDKit parses to two. The analogous single SMILES call
+went from four to one. [The controls](../../tests/form/string_smiles/test_graph_projection.py)
+exercise query isolation, strict loss, isotope refusal and Recorda replay.
+The independent structure-axis probe found 15 preflight and execution
+disagreements in 112 combinations during development and zero after
+correction. The [conformer tests](../../tests/form/openff_Molecule/test_conformer_axis.py)
+check the delivered data separately.
+
+The inventory now has 3,758 declarations on 99 forms. There are 2,257
+direct, 131 derived and 1,370 delivered via conversions. None is unreachable
+by the static check. The 251 partial element levels and 131 unadvertised
+getter candidates remain subject to review. Both SMILES adapters added
+11 chemical declarations. The OpenFF adapters count structures directly.
+
+### Comparing exports to RDKit
+
+Reproduce with `python devtools/scripts/audit_native_conversion_routes.py --chemical-bridges --repetitions 3`.
+The [development receipt](../release_1_0_status.md#graph-conversions-and-hydrogen-policy-on-26-december-2026)
+includes the source, versions, command and observations.
+
+| Input | Direct median (ms) | Via MolSys median (ms) | Direct map labels |
+|---|---:|---:|---|
+| `[H:23][O:7][2H:19]` | 0.578 | 142.823 | 23, 7, 19 |
+| OpenFF Molecule with three conformer requests | 3.516 | 150.031 | 8 and 37 at positions 0 and 4 |
+
+Both paths preserved the tested chemical graph. The OpenFF round trip also
+checked the selected conformers and charges. Both native paths returned
+zero map numbers throughout. Keep these direct converters until the native
+path can reproduce the required labels. These local timings cover two
+small examples and do not predict performance for other inputs.
