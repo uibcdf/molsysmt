@@ -35,4 +35,6 @@ The [shared receipt](../release_1_0_status.md#ion-inventory-and-replacement-on-2
 covers 800, 268 and 268 distinct output IDs in the original example,
 custom string labels, multiple calls, repeated seeds, unchanged inputs,
 H5MSM, retained labels by position and the Recorda capture policy.
-The issue remains open for confirmation by MembraneMT.
+[MembraneMT confirmed](https://git.uibcdf.org/MolI/molsysmt/issues/779#issuecomment-17073)
+the 800, 268 and 268 distinct output labels on `5be89fb6e`. The open
+issue is ready for closure review.

@@ -25,8 +25,9 @@ that front matter -- edit the entries, not this list.
 - [`collantes_eci_charge_semantics.md`](collantes_eci_charge_semantics.md) — [#475](https://github.com/uibcdf/molsysmt/issues/475) — Review the Collantes ECI electric-charge and aggregation contract. *(medium, reproduced)*
 - [`macos_py312_environment_download_failure.md`](macos_py312_environment_download_failure.md) — [#671](https://github.com/uibcdf/molsysmt/issues/671) — Track the macOS Python 3.12 Conda download failure separately from tests. *(medium, upstream)*
 
-### Partially resolved (4)
+### Partially resolved (5)
 
+- [`concatenated_structure_observables.md`](concatenated_structure_observables.md) — [#780](https://git.uibcdf.org/MolI/molsysmt/issues/780) — Preserve native temperature and energy series when joining selected structures. *(high, reproduced)*
 - [`openmm_monatomic_charmm_ions.md`](openmm_monatomic_charmm_ions.md) — [#778](https://git.uibcdf.org/MolI/molsysmt/issues/778) — Recognize isolated CHARMM ions in OpenMM queries and native conversions. *(high, reproduced)*
 - [`ccd_descriptor_stereo_correspondence.md`](ccd_descriptor_stereo_correspondence.md) — [#777](https://git.uibcdf.org/MolI/molsysmt/issues/777) — Complete assessed CCD atom stereo declarations for strict graph correspondence. *(medium, reproduced)*
 - [`ion_replacement_identifiers.md`](ion_replacement_identifiers.md) — [#779](https://git.uibcdf.org/MolI/molsysmt/issues/779) — Preserve existing labels and prevent new ion ID collisions during water replacement. *(medium, reproduced)*

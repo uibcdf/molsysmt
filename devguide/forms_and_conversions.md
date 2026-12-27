@@ -2039,6 +2039,42 @@ that every attribute survives a conversion. Implementation/guards are owned by
 uibcdf/molsysmt#476, uibcdf/molsysmt#477 and the execution scope in
 [conversion execution](conversion_execution.md).
 
+## Coordinate streams and the two-particle trajectory
+
+Use `msm.systems["two LJ particles"]["traj_two_lj_particles.h5msm"]`.
+The [H5MSM demo](h5msm_format.md) holds the original 20,000 structures
+without topology, state or ID synthesis. The registry has retired
+`file:trjpk` and its three directions. Keep existing legacy inputs intact.
+Only the [pinned demo](../tests/form/file_h5msm/test_lj_trajectory.py)
+was migrated. Never pass an arbitrary pickle to a conversion reader.
+
+For MolSys or H5MSM to StructuresDict, follow the native Structures
+projection. `strict=True` can reject the discarded topology on a full
+molecular system. A single `(1, 3, 3)` periodic cell in a structural
+dictionary can serve the whole structure axis. Selected reads and
+edits resolve it against the other series. The
+[shared cell checks](../tests/form/molsysmt_StructuresDict/test_shared_box.py)
+also protect strict length agreement for other fields.
+
+The [coordinate tests](../tests/form/test_coordinate_access.py) exercise five
+queries per form for `XYZ`, `file:xyz` and `file:xyznpy`. The files are
+read-only for `set`. Write a selected trajectory to a distinct path.
+The text stream starts with two counts, structures then atoms, followed
+by rows of Cartesian triples in nm. The binary stream stores the shape
+and the numerical array as two NumPy records. A cursor retains a text
+offset index or the binary payload description and releases the open
+file between reads. Positional atom iteration supplies indices without
+claiming names, groups or bonds.
+
+Keep repetitions and request order in coordinate getters, attribute
+chunks and same-format file subsets. The text-to-XYZ conversion and
+the XYZ conversions to native Structures, MolSys or binary files sort
+atom positions by source index. Binary reads to XYZ retain request order.
+Each file-to-native bridge selects once on its first leg. Inspect
+`coordinate_document` in the recorded conversion for the method and
+effective ordering when supplied. [The route tests](../tests/conversion_truth/test_declared_coordinate_edges.py)
+use independent text, NumPy and quantity inputs.
+
 ## XYZ coordinate edits
 
 An XYZ quantity retains the selected atoms and structures as coordinates.

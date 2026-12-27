@@ -44,5 +44,6 @@ and charge values agreed with independent reads of the ion rows.
 Keep the systems separate. The second input belongs to the local
 [MembraneMT archive](https://git.uibcdf.org/MolI/membranemt/src/commit/605a7d57c21c101d6b75cb7a422958968699b1ef/legacy/README.md).
 The receipt records its checksum and member path. It does not redistribute
-that archive. Provider tests are complete. The issue remains open for
-the MembraneMT check of the published revision.
+that archive. Provider tests are complete. [MembraneMT confirmed](https://git.uibcdf.org/MolI/molsysmt/issues/778#issuecomment-17072)
+the inventory from both PSFs on `5be89fb6e`. The open issue is ready for
+closure review.

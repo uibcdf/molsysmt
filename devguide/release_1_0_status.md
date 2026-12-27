@@ -2,6 +2,50 @@
 
 ## Resume from here
 
+### Coordinate forms and structure series on 26 December 2026
+
+**Resume #29 with MDTraj.** Check advertised getters and mutable setters
+against the native values. Exercise iterator factories for positions,
+selected attributes and output objects. Keep read-only data and unsupported
+fields explicit. Follow the [four checks](forms_and_conversions.md#four-checks-per-form)
+for the graph forms next. The planned conversion profile covers 484 of 595
+directions. The remaining 111 require decisions or executable fixtures.
+[The latest access census](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#coordinate-forms-on-26-december-2026)
+includes 98 forms. It describes candidates for tests.
+
+* [Shared periodic cells](https://git.uibcdf.org/MolI/molsysmt/commit/f3c870a7ec525bb55c441d34eeaa96a250c005d5)
+  now follow the selected StructuresDict axis.
+  [The coordinate adapters](https://git.uibcdf.org/MolI/molsysmt/commit/d1848ffaaed7010aeaf20b7439ffd8289c6c8d64)
+  support ordered file subsets, chunked iteration and the native bridges.
+  [The H5MSM controls](../tests/form/file_h5msm/test_lj_trajectory.py)
+  compare all coordinates, boxes and times of the original 20,000 structures.
+  The retired TRJPK form has no reader, writer or registry entry.
+* [#780](pending_bugs/concatenated_structure_observables.md) has a
+  [provider fix](https://git.uibcdf.org/MolI/molsysmt/commit/e1889eded63b83d966a3fe8a600b5a1f4fd52c5c)
+  and two real OpenMM Reference endpoints. Await MembraneMT confirmation.
+  MembraneMT has confirmed [#778](pending_bugs/openmm_monatomic_charmm_ions.md)
+  and [#779](pending_bugs/ion_replacement_identifiers.md). Both are ready
+  for closure review. Keep [#777](pending_bugs/ccd_descriptor_stereo_correspondence.md)
+  pending BindingMT confirmation.
+* The board check found 105 open issues and one open PR, #765. Review
+  [#781](pending_proposals/charmm_force_switch.md) and
+  [#782](pending_proposals/wrapped_harmonic_restraints.md) as opt-in methods.
+  Both baselines were reproduced. No force or protocol changed. The full
+  suite remains at the end of the plan. Editorial review and the final
+  MolSysViewer pairing remain deferred.
+
+**Evidence.** [The executable revision](https://git.uibcdf.org/MolI/molsysmt/commit/534a67d132181a599ed7b1af3d2ad6217f844533)
+passed all 15 fast gates and the two API comparisons. Linux Python 3.14.10
+and pytest-receptor recorded 1,320 passes, seven skips (CuPy and PyTraj)
+and one stale source line in the Structures tutorial. The
+[three updated links](https://git.uibcdf.org/MolI/molsysmt/commit/21fb4c32ea012ec6c11e7cb7781c80044f2b6344)
+passed 33 checks including that node, for 1,321 distinct passing cases.
+A separate 18-lipid check inspected the unswitched model for #781.
+The [shared receipt](shared_development_data.md#available-inputs)
+`qualification/coordinate-29-780-20261226-534a67d13` includes the form audit,
+migration replay, commands, imported extension digest and exact results.
+Manifest SHA-256 `676746a771a6212a794db6fb46cce012f36cd70423603f2a92fcbdffed337712`.
+
 ### Ion inventory and replacement on 26 December 2026
 
 [OpenMM inventory](https://git.uibcdf.org/MolI/molsysmt/commit/1c7374cf0d2a857ab248f9121909a9e4d3a46d70)
@@ -18,7 +62,7 @@ This topology provides no coordinate series.
 * [#779](pending_bugs/ion_replacement_identifiers.md) reserves the
   source IDs for both replacement populations. The [implementation](https://git.uibcdf.org/MolI/molsysmt/commit/3b093053e0999fdced6d70350560e43112e02437)
   also exposes keyword-only `return_recorda` on `build.add_ions`.
-  MembraneMT can check both published fixes. The two issues remain open.
+  MembraneMT subsequently confirmed both published fixes on `5be89fb6e`.
 
 **Evidence.** The [reference cut](https://git.uibcdf.org/MolI/molsysmt/commit/b6bf9dd1e1a3c39b69e7e75d58ef857f963b1b7e)
 passed all 15 fast gates. The [shared receipt](shared_development_data.md#available-inputs)
@@ -32,12 +76,8 @@ in the fresh 655-case run. The receipt excludes the mixed run from totals.
 Finish each regression against one source tree before editing a lazily
 imported provider.
 
-**Resume #29.** Continue the four checks on `XYZ`, `file:xyz`,
-`file:xyznpy` and `file:trjpk` (13 directions including optional CuPy). Then resolve the MDTraj
-setter and iterator gaps and check graph forms. 125 conversion directions
-remain outside the execution profile. Keep the [#777](pending_bugs/ccd_descriptor_stereo_correspondence.md)
-handoff with BindingMT. Keep the editorial review, final MolSysViewer
-agreement and full-suite qualification deferred.
+**Next at that checkpoint.** The coordinate family followed this block.
+See [the latest results](#coordinate-forms-and-structure-series-on-26-december-2026).
 
 ### Conversion and access by form on 26 December 2026
 

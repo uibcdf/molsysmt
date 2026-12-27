@@ -1834,3 +1834,21 @@ atom-position query also has a common route independent of the inventory
 factory. Do not count that as proof that the adapter can deliver names,
 IDs or structural data. Apply the [four checks](../forms_and_conversions.md#four-checks-per-form)
 to every subsequent conversion family.
+
+## Coordinate forms on 26 December 2026
+
+The [coordinate profile](../conversion_execution.md#coordinate-execution-on-26-december-2026)
+covers eleven directions. Twenty direct and public checks executed.
+Both CuPy checks skipped. Removing TRJPK retired three registrations.
+The [shared receipt](../release_1_0_status.md#coordinate-forms-and-structure-series-on-26-december-2026)
+holds `form-access.tsv` and the complete access audit. The 98 forms
+declare 3,751 attributes. They have 519 setter candidates on declared
+fields, 17 inventory factories and 30 structure factories. These are
+static counts. Positional atom traversal can use the common index route
+without an inventory factory.
+
+Keep the [four checks](../forms_and_conversions.md#four-checks-per-form)
+together for MDTraj setters and iterators, then revisit the graph forms.
+The execution profile still excludes 111 directions. A different
+denominator applies to preflight, with exhaustive loss accounting on
+58 of 467 direct Tier 1 directions.

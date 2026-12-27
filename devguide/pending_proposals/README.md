@@ -37,12 +37,13 @@ Entries carrying front matter under
 
 <!-- generated: devguide_index -->
 
-### Open (35)
+### Open (37)
 
 - [`add_a_native_general_ligand_hydrogen_engine_for_fixed_chemical_states.md`](add_a_native_general_ligand_hydrogen_engine_for_fixed_chemical_states.md) — [#308](https://github.com/uibcdf/molsysmt/issues/308) — Add a native general ligand hydrogen engine for fixed chemical states *(inspected)*
 - [`add_an_explicit_source_form_hint_to_convert.md`](add_an_explicit_source_form_hint_to_convert.md) — [#151](https://github.com/uibcdf/molsysmt/issues/151) — Add an explicit source-form hint to convert. *(inspected)*
 - [`add_compact_molecule_to_the_wrapping_functions.md`](add_compact_molecule_to_the_wrapping_functions.md) — [#173](https://github.com/uibcdf/molsysmt/issues/173) — Add compact='molecule' to the wrapping functions *(measured)*
 - [`adopt_pyunitwizard_fast_paths_at_quantity_boundaries.md`](adopt_pyunitwizard_fast_paths_at_quantity_boundaries.md) — [#155](https://github.com/uibcdf/molsysmt/issues/155) — Audit PyUnitWizard fast-path adoption at quantity boundaries. *(inspected)*
+- [`charmm_force_switch.md`](charmm_force_switch.md) — [#781](https://git.uibcdf.org/MolI/molsysmt/issues/781) — Offer an explicit CHARMM force switch for mapped Lennard-Jones terms. *(measured)*
 - [`chunked_triplet_and_quartet_angular_analysis.md`](chunked_triplet_and_quartet_angular_analysis.md) — [#667](https://github.com/uibcdf/molsysmt/issues/667) — Bound native triplet and quartet angular analysis with chunked execution *(inspected)*
 - [`define_faithful_openmm_runtime_and_state_snapshot_copy_contracts.md`](define_faithful_openmm_runtime_and_state_snapshot_copy_contracts.md) — [#592](https://github.com/uibcdf/molsysmt/issues/592) — Define faithful OpenMM runtime and State snapshot copy contracts. *(inspected)*
 - [`define_model_aware_alphafold_sequence_and_fasta_export.md`](define_model_aware_alphafold_sequence_and_fasta_export.md) — [#733](https://github.com/uibcdf/molsysmt/issues/733) — Post-1.0 model-aware AlphaFold sequence and FASTA export *(inspected)*
@@ -74,6 +75,7 @@ Entries carrying front matter under
 - [`review_h5msm05_module_ownership_and_location.md`](review_h5msm05_module_ownership_and_location.md) — [#438](https://github.com/uibcdf/molsysmt/issues/438) — Review ownership and location of form/_h5msm05_* implementation modules *(inspected)*
 - [`shared_reporting_vocabulary_across_molsyssuite.md`](shared_reporting_vocabulary_across_molsyssuite.md) — [#156](https://github.com/uibcdf/molsysmt/issues/156) — A reporting vocabulary every MolSysSuite tool can adopt unchanged. *(measured)*
 - [`support_paired_rigid_and_flexible_receptor_pdbqt_forms.md`](support_paired_rigid_and_flexible_receptor_pdbqt_forms.md) — [#225](https://github.com/uibcdf/molsysmt/issues/225) — Support paired rigid and flexible receptor PDBQT forms *(inspected)*
+- [`wrapped_harmonic_restraints.md`](wrapped_harmonic_restraints.md) — [#782](https://git.uibcdf.org/MolI/molsysmt/issues/782) — Support detached wrapped harmonic torsions with per-quartet flat widths. *(measured)*
 
 ### In progress (2)
 

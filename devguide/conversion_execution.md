@@ -3,6 +3,20 @@
 This operational guide accompanies uibcdf/molsysmt#181. Reachability evidence,
 conversion fidelity and scientific accuracy are distinct claims.
 
+## Coordinate execution on 26 December 2026
+
+Profile `resident-files-v40` selects 484 directions from 595 registrations,
+leaving 111 outside the plan. The removed trajectory form accounts for
+three historical directions. The [coordinate module](../tests/conversion_truth/test_declared_coordinate_edges.py)
+adds 11 direct and public pairs of checks. Ten directions ran on CPU.
+The CuPy target requires its provider and an available device. Review
+[access and ordering](forms_and_conversions.md#coordinate-streams-and-the-two-particle-trajectory)
+alongside the execution checks.
+
+```bash
+python -m pytest --receptor=llm tests/conversion_truth/test_declared_coordinate_edges.py tests/form/test_coordinate_access.py tests/form/file_h5msm/test_lj_trajectory.py tests/form/molsysmt_StructuresDict/test_shared_box.py
+```
+
 ## Inventory and execution
 
 The declared graph comes from each form adapter's `_convert_to` mapping.
