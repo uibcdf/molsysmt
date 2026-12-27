@@ -4,26 +4,29 @@
 
 ### Engineering priorities after the audit on 27 December 2026
 
-**Next work.** Start with the three remaining `biopython.PDBStructure`
-and nine `mmcif.PdbxContainers.DataContainer` directions under
-[#29](https://git.uibcdf.org/MolI/molsysmt/issues/29). Check multiple
-models, original identifiers, selections and missing values. Biopython
-declares no attributes here. Check what the public API actually exposes
-before deciding which native projections it needs. For the container,
-compare the 71 declarations with individual and grouped reads. Check
-inventory iteration, the structure iterator's refusal and edit behavior
-through the public API. Reuse fixtures for the [four checks per form](forms_and_conversions.md#four-checks-per-form).
+**Next work.** Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
+with eight OpenMM construction and copy directions. Check
+`molsysmt.MolSys` and `openmm.Topology` to `openmm.System`,
+`openmm.Context` and `openmm.Simulation`, then `openmm.System` to itself
+and `openmm.Context`. Confirm particle order and parameter identity,
+the source of coordinates and box, state and copy independence, and
+early rejection when required information is missing. Use a small
+local Reference control. Follow with `string:pdb_text` to
+`openmm.PDBFile` and `pdbfixer.PDBFixer`, and the native MolSys to
+PDBFixer route. Check edits and both iterator axes separately using
+the [four controls](forms_and_conversions.md#four-checks-per-form).
 
 Use the [cross-check of the three inventories](conversion_execution.md#comparing-conversion-and-access-coverage)
-at `c27b7b47d` to follow two independent work lists.
+and its [updated counts](conversion_execution.md#parsed-pdb-and-mmcif-execution-on-27-december-2026)
+to follow two independent work lists.
 
-1. **Conversion and fidelity.** After the 12 directions above, the snapshot
-   leaves 24 other local directions, 38 from PDB, AlphaFold and UniProt
-   identifiers and 15 involving PyTraj. Prioritize local cases with atom
-   maps, chemical assignments or engine state at risk. Replay identifier
-   inputs offline with fixed provenance. Keep PyTraj deferred. Revisit
-   scoped loss checks even for routes already in the execution profile.
-   Check reported losses, strict refusal before writing, readback and
+1. **Conversion and fidelity.** The 76 remaining directions include
+   23 local ones, 38 from PDB, AlphaFold and UniProt identifiers and
+   15 involving PyTraj. Prioritize local cases with atom maps, chemical
+   assignments or engine state at risk. Replay identifier inputs offline
+   with fixed provenance. Keep PyTraj deferred. Revisit scoped loss
+   checks even for routes already in the execution profile. Check
+   reported losses, strict refusal before writing, readback and
    [Recorda](recorda_provenance.md) where the operation makes a decision.
 2. **Access across all forms.** Include forms with every outgoing direction
    already assigned. Start with reads that depend on conversion, partial
@@ -73,6 +76,40 @@ remain paused. When the maintainer resumes them, review MolSysMT content
 first, then agree the producers. Reserve the full suite, scientific
 execution certificate and installed qualification for the final
 [release checks](release_gate.md).
+
+### Parsed PDB and mmCIF on 27 December 2026
+
+[Implementation and tests](https://git.uibcdf.org/MolI/molsysmt/commit/1d821d0d4fe66f11a710646b58fdcdb6e90d6146)
+exercise 13 more directions, including the reverse Bio.PDB export.
+The [execution profile](conversion_execution.md#parsed-pdb-and-mmcif-execution-on-27-december-2026)
+covers 524 of 600 directions. Exhaustive preflight remains 63 of 472
+Tier 1 pairs.
+
+* Both forms have [access controls](forms_and_conversions.md#querying-parsed-molecular-structures)
+  for individual and grouped queries, refused atom and coordinate edits
+  and both iterator axes. The checks cover 20 Bio.PDB and 74 DataContainer
+  declarations on the selected fixtures. Resident iteration keeps a
+  snapshot in memory.
+* Bio.PDB rows now follow site identity across reordered models.
+  The reverse export keeps multiple selected models and observations.
+  Incompatible models, missing geometry on export and unrepresentable
+  residue labels have explicit failure controls.
+* CIF projections keep the requested observation order, separate
+  incompatible chains and restrict assembly operations to retained
+  chains. [Repeated atom and structure positions](../tests/native/test_structure_copy.py)
+  own independent alternate-site observations. The OpenMM route
+  retains mapped chemistry. Asking for a report cannot enable bond
+  inference in an explicit-only request.
+
+Linux Python 3.14.10 with pytest-receptor recorded 2,190 passes and
+five PyTraj skips in the focused run. Another 52 documentation checks
+and 16 doctests passed. Strict Sphinx and all three
+rendered reference checks passed. There were 2,261 distinct passes
+in total. All 15 fast gates passed.
+The [shared receipt](shared_development_data.md) is
+`qualification/parsed-pdb-cif-29-20261227-1d821d0d4`.
+The Forgejo check found no newer issue than #783. Its larger case
+remains open, as does the separate MolSysViewer add-on PR #765.
 
 ### Parsed GROMACS topologies on 27 December 2026
 

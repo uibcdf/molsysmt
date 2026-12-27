@@ -53,6 +53,30 @@ for subset in (rows, [r for r in rows if r["form"] not in pending_sources]):
             for axis in ("inventory", "structures")))
 ```
 
+## Parsed PDB and mmCIF execution on 27 December 2026
+
+Profile `resident-files-v46` adds three Bio.PDB input directions, the
+reverse native system export and nine DataContainer directions. The
+[Bio.PDB models](../tests/form/biopython_PDBStructure/test_model_axes.py)
+and [parsed mmCIF routes](../tests/form/mmcif_PdbxContainers_DataContainer/test_resident_routes.py)
+exercise the registered converter and public dispatcher independently.
+Use the [access controls](forms_and_conversions.md#querying-parsed-molecular-structures)
+to check how those inputs behave between conversions.
+
+The comparison above now gives the following counts.
+
+| Direct directions | Exhaustive Tier 1 preflight | Scoped Tier 1 preflight | Outside the Tier 1 pair audit | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Assigned to the execution profile | 63 | 351 | 110 | 524 |
+| Outside the execution profile | 0 | 58 | 18 | 76 |
+
+Across 99 forms, the census identifies 3,858 declarations, 531 candidate
+setters and 27 inventory and 39 structure iterator candidates. The 83
+forms with all outgoing directions assigned still account for 3,176
+declarations, 313 candidate setters and 23 inventory and 35 structure
+iterator candidates. These need separate behavioral checks. Neither the
+profile nor the static census measures lossless conversion.
+
 ## Parsed GROMACS execution on 27 December 2026
 
 Profile `resident-files-v45` selects **511 of 600** directions.

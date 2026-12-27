@@ -1930,3 +1930,13 @@ The reverse ParmEd route now owns its graph and carries the requested
 coordinate and box rows. Preserve direct paths for interaction terms
 and serial number handling. The [receipt](../release_1_0_status.md#parsed-gromacs-topologies-on-27-december-2026)
 identifies the tests and five-repetition comparison.
+
+## Resident structures on 27 December 2026
+
+The [parsed structure receipt](../release_1_0_status.md#parsed-pdb-and-mmcif-on-27-december-2026)
+adds 13 tested directions. The [two form contracts](../forms_and_conversions.md#querying-parsed-molecular-structures)
+also cover reads, refusals to edit, inventory traversal and structure
+traversal. Reuse the native chemical state for OpenMM from a parsed
+block. Keep a standalone structural projection when repeated atom
+positions are significant. Next compare the eight OpenMM construction
+and copy routes against their required input and state domains.

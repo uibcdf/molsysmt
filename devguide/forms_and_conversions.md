@@ -551,6 +551,47 @@ conversion, the record identifies the disabled inference policy.
 
 Guard: `tests/form/mmcif_PdbxContainers_DataContainer/test_tpo_connectivity.py`.
 
+### Querying parsed molecular structures
+
+Both `biopython.PDBStructure` and `mmcif.PdbxContainers.DataContainer`
+are read-only through `msm.set`. Convert to a native system before editing.
+Both support inventory and structure iteration on resident data. The
+source and its native projection can coexist in memory. A small chunk
+limits the number of structures returned together. These adapters do
+not provide file streaming.
+
+* [Bio.PDB checks](../tests/form/biopython_PDBStructure/test_model_axes.py)
+  use the first model as the stable inventory. Match selected children by
+  chain, residue tuple including the insertion code and hetero flag,
+  residue name, atom name and element. Atom serials are labels from the
+  reference model. Reordered models must agree on all identities. Reject
+  an incompatible model before pairing coordinates. Keep measured zeros,
+  sparse occupancy and B factors, including the square in the unit
+  conversion. The reverse route needs coordinates, representable group
+  IDs and a contiguous hierarchy. It exports independent models. There
+  is no round-trip guarantee for alternate children, bond tables or cells.
+* [Parsed CIF queries](../tests/form/mmcif_PdbxContainers_DataContainer/test_resident_queries.py)
+  resolve inventory, observations and chemistry together once per grouped
+  request. Cheap model and cell queries can read their own categories.
+  The container is mutable outside MolSysMT, so a later call must inspect
+  it again. Check the selected model's chain membership and labels before
+  combining it with another model.
+* [Parsed CIF conversions](../tests/form/mmcif_PdbxContainers_DataContainer/test_resident_routes.py)
+  export an OpenMM topology through the common native chemical state of
+  the selected models. Preserve mapped bonds, charges and the shared cell.
+  A preflight examines deposited chemistry with missing-bond inference
+  disabled. A complete same-form copy is independent by default. Subsets
+  require a native projection. An entry identifier needs one valid
+  `_entry.id`.
+
+A standalone `Structures` projection preserves requested atom positions,
+including repeats. Keep alternate observations independent for every
+occurrence, restrict assembly operations to retained chains and compare
+the [direct CIF reader](../tests/form/file_cif/test_native_structures.py)
+against observations in source order and explicitly permuted positions.
+A system with a topology keeps its canonical inventory order. Do not infer
+atom correspondence from equal row counts.
+
 ### Deposited CIF model labels
 
 The shared DataContainer reader and structural getter retain exact
