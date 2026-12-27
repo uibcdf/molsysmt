@@ -300,7 +300,7 @@ _CHEMICAL_CLASS_OPERATIONS = {
     "openff_Topology": (_FILE_HOOKS - {"append_structures"})
     | {"get_mechanical_attributes"},
     "parmed_Structure": _FILE_HOOKS | {"get_mechanical_attributes"},
-    "parmed_GromacsTopologyFile": _FILE_HOOKS,
+    "parmed_GromacsTopologyFile": _FILE_HOOKS | {"get_mechanical_attributes"},
 }
 _EXTERNAL_CLASS_OPERATIONS.update(_CHEMICAL_CLASS_OPERATIONS)
 _REMAINING_CLASS_OPERATIONS = {

@@ -67,6 +67,69 @@ Structures can keep the original positions as structure IDs and retain an
 irregular time array. An independent MDAnalysis inventory requires unique
 parent atoms. Use `msm.get(..., coordinates=True)` to gather repeated atoms.
 
+(cookbook-parsed-top)=
+## Comparing two parsed GROMACS topologies
+
+This example requires ParmEd and OpenMM. Two copies of the same
+two-atom molecule have the same atom names. Use the molecule index
+to select the second copy. Query positions can repeat.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from openmm.app import GromacsTopFile
+from parmed.gromacs import GromacsTopologyFile
+
+import molsysmt as msm
+
+with TemporaryDirectory() as folder:
+    path = Path(folder) / "copies.top"
+    path.write_text("""[ defaults ]
+1 2 yes 0.5 0.8333333333
+[ atomtypes ]
+C1 6 12.011 0.0 A 0.34 0.42
+O1 8 15.999 0.0 A 0.30 0.88
+[ moleculetype ]
+LIG 3
+[ atoms ]
+1 C1 1 LIG C1 1  0.25 12.011
+2 O1 1 LIG O1 1 -0.25 15.999
+[ bonds ]
+1 2 1 0.145 135000
+[ system ]
+Two copies
+[ molecules ]
+LIG 2
+""")
+    parsed = GromacsTopologyFile(str(path))
+    reader = GromacsTopFile(str(path))
+
+for source in (parsed, reader):
+    assert msm.get(source, n_atoms=True, n_molecules=True) == [4, 2]
+    names = msm.get(source, element="atom", selection=[3, 2, 3], atom_name=True)
+    assert names == ["O1", "C1", "O1"]
+    molsys, report = msm.convert(source, selection="molecule_index == 1", return_report=True)
+    assert msm.get(molsys, n_atoms=True, n_bonds=True) == [2, 1]
+    assert report.outcome == "lossy"
+
+charges = msm.get(parsed, element="atom", selection=[3, 2], partial_charge=True)
+assert list(charges) == [-0.25, 0.25]
+assert "force_field_parameters" in {issue.attribute for issue in report.issues}
+plain, loss = msm.convert(parsed, to_form="parmed.Structure", return_report=True)
+assert "molecule_templates" in {issue.attribute for issue in loss.issues}
+rebuilt = msm.convert(plain, to_form="parmed.GromacsTopologyFile")
+assert rebuilt.atoms[0] is not plain.atoms[0]
+```
+
+These parsed forms are read-only through MolSysMT. Keep the original
+TOP and includes for parameterization. A complete reader copy retains
+its templates. A native projection can lose the force-field terms.
+Inspect the {ref}`ParmEd <Tutorial_Form_parmed_GromacsTopologyFile>` and
+{ref}`OpenMM <Tutorial_Form_openmm_GromacsTopFile>` fields before relying
+on a charge, graph annotation or cell. To verify that cell edges are
+equal, compare `box_lengths`. The `box_shape` label uses angles alone.
+
 (cookbook-top-inventory)=
 ## Checking a GROMACS inventory
 

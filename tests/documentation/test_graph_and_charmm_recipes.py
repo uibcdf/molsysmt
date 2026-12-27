@@ -9,6 +9,7 @@ import pytest
 @pytest.mark.parametrize(
     "label, provider",
     [
+        ("parsed-top", "parmed"),
         ("top-inventory", "parmed"),
         ("mdcrd-layout", "numpy"),
         ("charmm-psf-crd", "openmm"),
@@ -18,6 +19,8 @@ import pytest
 )
 def test_coordinate_recipe(label, provider):
     pytest.importorskip(provider)
+    if label == "parsed-top":
+        pytest.importorskip("openmm")
     page = (
         Path(__file__).parents[2]
         / "docs/content/user/cookbook/delivering_coordinates.md"
