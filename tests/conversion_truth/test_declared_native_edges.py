@@ -15,6 +15,9 @@ from devtools.scripts.audit_conversion_execution import (
     read_plan,
 )
 from tests.conversion_truth.test_declared_sequence_edges import EDGES as sequence_edges
+from tests.conversion_truth.test_declared_small_molecule_edges import (
+    EDGES as small_molecule_edges,
+)
 from tests.conversion_truth.test_deferred_route_requirements import (
     EDGES as deferred_route_edges,
 )
@@ -74,6 +77,7 @@ SELECTED_ADAPTER_EDGES = (
     selected_adapter_edges
     | deferred_route_edges
     | sequence_edges
+    | small_molecule_edges
     | resident_pose_edges
     | amber_reader_edges
     | openmm_pdb_edges

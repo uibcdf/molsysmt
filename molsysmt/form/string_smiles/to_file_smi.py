@@ -3,7 +3,9 @@ from molsysmt._private.smonitor import ArgumentError
 
 
 @arg_digest(form="string:smiles")
-def to_file_smi(item, output_filename=None, name=None, skip_digestion=False):
+def to_file_smi(
+    item, output_filename=None, name=None, skip_digestion=False, *, atom_indices="all"
+):
     """
     Converting from string:smiles to file:smi.
 
@@ -18,6 +20,9 @@ def to_file_smi(item, output_filename=None, name=None, skip_digestion=False):
         Optional single-line label to write after the SMILES string.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    atom_indices : int, list, tuple, or numpy.ndarray, default='all'
+        Positions of written atoms, including explicit hydrogens. A graph
+        subset uses RDKit and may change implicit hydrogen counts.
 
     Returns
     -------
@@ -35,7 +40,10 @@ def to_file_smi(item, output_filename=None, name=None, skip_digestion=False):
             message="output_filename is required to write a file:smi.",
         )
 
-    smiles = item[len("smiles:") :] if item.startswith("smiles:") else item
+    from .extract import extract
+
+    selected = extract(item, atom_indices=atom_indices, skip_digestion=True)
+    smiles = selected.removeprefix("smiles:")
 
     line = smiles if name is None else f"{smiles} {name}"
 

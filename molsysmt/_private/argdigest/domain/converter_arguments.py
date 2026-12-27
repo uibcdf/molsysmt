@@ -1140,6 +1140,7 @@ CONVERTER_ARGUMENTS = {
         "float_precision",
         "get_missing_bonds",
         "int_precision",
+        "remove_hs",
         "skip_digestion",
         "structure_indices",
     ),

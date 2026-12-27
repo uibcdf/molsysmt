@@ -17,6 +17,11 @@ from molsysmt._private.sequence_conversion import (
     reject_axis,
     unsupported_axis,
 )
+from molsysmt._private.smiles_conversion import (
+    SMILES,
+    reject_smiles_axis,
+    unsupported_smiles_axis,
+)
 from molsysmt._private.smonitor import (
     NotCompatibleConversionError,
     NotImplementedConversionError,
@@ -41,12 +46,22 @@ def _uses_openmm_pdb_reader(source, target):
 
 def _conversion_rejection(error):
     """Expose the failed leg and missing inputs without logging a path or file contents."""
+    if isinstance(error, (NotCompatibleConversionError, NotImplementedMethodError)):
+        if rejection := error.extra.get("smiles_axis") or error.extra.get("graph_loss"):
+            return rejection
     if isinstance(error, NotCompatibleConversionError):
         if rejection := error.extra.get("sequence_loss"):
             return rejection
         source = error.extra.get("from_form")
         target = error.extra.get("to_form")
         fields = error.extra.get("missing_arguments")
+        if source in ("string:smiles", "rdkit.Mol") and target == "openff.Molecule":
+            if fields == {"isotope"}:
+                return dict(source=source, target=target, fields=["isotope"],
+                            reason="unsupported_isotope", scope="chemical_state")
+            if fields == {"partial_charge"}:
+                return dict(source=source, target=target, fields=["partial_charge"],
+                            reason="incompatible_charges", scope="molecular_mechanics")
         if _uses_openmm_pdb_reader(source, target) and fields == {
             "connectivity_policy"
         }:
@@ -97,6 +112,7 @@ def _convert_one_to_one(
 ):
     """Internal helper: convert a single input from one form to another (one-to-one path)."""
 
+    from molsysmt._private.conversion_route import selection_structures
     from molsysmt.attribute import attributes
     from molsysmt.element import _element_indices
     from molsysmt.form import _dict_modules, load_converter
@@ -172,7 +188,7 @@ def _convert_one_to_one(
                         molecular_system,
                         element=element,
                         selection=selection,
-                        structure_indices=structure_indices,
+                        structure_indices=selection_structures(from_form, structure_indices, options),
                         syntax=syntax,
                         skip_digestion=True,
                     )
@@ -1242,6 +1258,13 @@ def convert(
       a molecule to declare groups. Insertion codes separate groups and are
       omitted from the native fields. Export to OpenMM from MolSys requires
       declared groups on the selected atoms.
+    - SMILES text and files retain written hydrogen atoms. Select positions
+      on the original graph. For an RDKit comparison, pass ``remove_hs=True``
+      to convert ordinary hydrogens to counts after selection. Atom maps,
+      isotopes, hydrides, molecular hydrogen and stereo-defining hydrogen
+      atoms are protected. Use ``return_report=True`` to check for a changed
+      atom inventory. Native imports omit map numbers and record names.
+      OpenFF cannot retain isotope labels and rejects them.
     - RDKit export from MolSys and OpenFF Molecule keeps unique atoms in
       request order and carries independent fractional bond orders. The
       direct OpenFF route also keeps atom map numbers on their atoms.
@@ -1669,8 +1692,16 @@ def convert(
 
     from ._index_validation import validate_structure_indices
 
+    count_getter = None
+    if from_form == "openff.Topology" and kwargs.get("use_first_conformers") is True:
+        from molsysmt.form.openff_Topology._geometry import describe_geometry
+
+        # The caller has identified the first conformers as one common pose.
+        def count_getter(_element):
+            return describe_geometry(molecular_system, use_first_conformers=True).n_structures
+
     structure_indices = validate_structure_indices(
-        molecular_system, structure_indices, "molsysmt.convert"
+        molecular_system, structure_indices, "molsysmt.convert", count_getter=count_getter
     )
 
     # If to_form is a list, convert is invoked iteratively
@@ -1788,6 +1819,11 @@ def convert(
         if problem := unsupported_axis(from_form, selection, structure_indices, kwargs):
             reject_axis(from_form, canonical_target_form(to_form), problem)
 
+    if isinstance(from_form, str) and from_form in SMILES:
+        target = canonical_target_form(to_form)
+        if problem := unsupported_smiles_axis(from_form, target, selection, structure_indices, kwargs):
+            reject_smiles_axis(from_form, target, problem)
+
     report = None
     if strict or return_report:
         from molsysmt._private.conversion_report import build_conversion_report
@@ -1807,7 +1843,8 @@ def convert(
 
             report = replace(report, from_form=cif_source_form or composite_forms)
         sequence_audit = isinstance(from_form, str) and from_form in SEQUENCES
-        if sequence_audit:
+        graph_audit = isinstance(from_form, str) and from_form in (*SMILES, "rdkit.Mol", "openff.Molecule")
+        if sequence_audit or graph_audit:
             facts = dict(
                 source=report.from_form,
                 target=report.to_form,
@@ -1815,7 +1852,7 @@ def convert(
                 fields=sorted({issue.attribute for issue in report.issues}),
                 scopes=list(report.audited_scopes),
             )
-            record_execution("sequence_preflight", **facts)
+            record_execution("sequence_preflight" if sequence_audit else "graph_preflight", **facts)
         if strict and report.is_lossy:
             error = NotCompatibleConversionError(
                 report.from_form,
@@ -1829,6 +1866,8 @@ def convert(
             )
             if sequence_audit:
                 error.extra["sequence_loss"] = dict(reason="strict_loss", **facts)
+            elif graph_audit:
+                error.extra["graph_loss"] = dict(reason="strict_loss", **facts)
             raise error
 
     if from_naming_scheme is not None:

@@ -62,6 +62,10 @@ def get_conversion_report(
     or unknown codes. FASTA and PIR projections to plain sequences can drop
     record headers. Selecting part of an annotated record or requesting
     coordinate structures on a sequence produces a rejected report.
+    A SMILES import reports omitted atom maps and record names. OpenFF
+    rejects retained isotope labels and incompatible partial charges. This
+    preview uses the default reader options. To inspect a conversion with
+    ``remove_hs=True``, use ``convert(..., return_report=True)``.
     A bare native or OpenMM topology reports a rejected PSF route
     because working charges and force-field types are unavailable.
     A PSF import into MolSys reports omitted source particle masses.

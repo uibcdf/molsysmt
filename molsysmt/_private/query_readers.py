@@ -1,11 +1,11 @@
-"""Share decoded input files only for the lifetime of a query."""
+"""Share decoded inputs only for the lifetime of a query."""
 
 from contextvars import ContextVar
 from functools import wraps
 from os import PathLike, fspath
 
 _ACTIVE = ContextVar("molsysmt_query_inputs", default=None)
-_SUFFIXES = (".yaml", ".yml", ".fasta", ".fa", ".pir")
+_SUFFIXES = (".yaml", ".yml", ".fasta", ".fa", ".pir", ".smi")
 
 
 def with_query_readers(function):
@@ -20,7 +20,8 @@ def with_query_readers(function):
         paths = {
             fspath(item)
             for item in items
-            if isinstance(item, (str, PathLike)) and str(item).endswith(_SUFFIXES)
+            if isinstance(item, (str, PathLike))
+            and (str(item).endswith(_SUFFIXES) or str(item).startswith("smiles:"))
         }
         if not paths:
             return function(*args, **kwargs)

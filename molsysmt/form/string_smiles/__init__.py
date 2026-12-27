@@ -39,4 +39,4 @@ _convert_to = {
     "openff.Molecule": "to_openff_Molecule",
 }
 
-_conversion_opt_kwargs = {"file:smi": ["name"]}
+_conversion_opt_kwargs = {"file:smi": ["name"], "rdkit.Mol": ["remove_hs"]}

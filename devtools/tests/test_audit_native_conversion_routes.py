@@ -124,7 +124,7 @@ def test_chemical_bridges_check_charges_graph_and_parent_labels():
     from devtools.scripts.audit_native_conversion_routes import chemical_bridges
 
     routes = chemical_bridges(1)["routes"]
-    assert len(routes) == 12
+    assert len(routes) == 16
     assert {r["via"] for r in routes} == {None, "molsysmt.MolSys"}
     for row in routes:
         if row["source"] == "parmed.Structure":
@@ -137,6 +137,16 @@ def test_chemical_bridges_check_charges_graph_and_parent_labels():
             assert row["isomeric_graph_matches"], row
             if row["source"] == "openff.Molecule":
                 assert row["openff_graph_matches"], row
+    for fixture, labels in (
+        ("mapped_hydrogens", [23, 7, 19]),
+        ("mapped_conformers", [8, 0, 0, 0, 37] + [0] * 7),
+    ):
+        witnesses = {
+            row["via"]: row["atom_map"]
+            for row in routes
+            if row.get("fixture") == fixture
+        }
+        assert witnesses == {None: labels, "molsysmt.MolSys": [0] * len(labels)}
 
 
 def test_runtime_bridges_distinguish_live_cell_from_declared_topology():

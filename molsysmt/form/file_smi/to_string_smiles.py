@@ -2,7 +2,7 @@ from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="file:smi")
-def to_string_smiles(item, skip_digestion=False):
+def to_string_smiles(item, skip_digestion=False, *, atom_indices="all"):
     """
     Converting from file:smi to string:smiles.
 
@@ -13,26 +13,21 @@ def to_string_smiles(item, skip_digestion=False):
         Argument item.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    atom_indices : int, list, tuple, or numpy.ndarray, default='all'
+        Positions of written atoms, including explicit hydrogens. A graph
+        subset uses RDKit and may change implicit hydrogen counts.
 
     Returns
     -------
-    string:smiles
-        Resulting object in string:smiles form.
+    str or list of str
+        One string per retained record in file order. A single retained
+        record returns a scalar. Record names are omitted.
 
 
     .. versionadded:: 1.0.0
     """
 
-    results = []
-    with open(item, "r") as fff:
-        for line in fff:
-            line = line.strip()
-            if not line or line.startswith("#"):
-                continue
-            smiles = line.split()[0]
-            results.append("smiles:" + smiles)
+    from molsysmt.form._smiles import projected_records
 
-    if len(results) == 1:
-        return results[0]
-
-    return results
+    results = ["smiles:" + text for text, _ in projected_records(item, atom_indices)]
+    return results[0] if len(results) == 1 else results

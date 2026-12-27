@@ -87,3 +87,12 @@ def conversion_targets(source, target):
     if _MOLSYS in routes and target in _dict_modules[_MOLSYS]._convert_to:
         return (_MOLSYS, target)
     return ()
+
+
+def selection_structures(source, structure_indices, options):
+    """Separate the source selection axis from an opted-in OpenFF position set."""
+    if source == "openff.Topology" and options.get("use_first_conformers") is True:
+        # A multi-molecule source has no default common conformer. Repetition
+        # of the requested pose applies to the output, after atom selection.
+        return "all"
+    return structure_indices

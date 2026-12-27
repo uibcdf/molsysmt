@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v37",
+  "profile": "resident-files-v38",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -149,15 +149,6 @@
         "pytraj.Trajectory"
       ]
     },
-    "file:smi": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:smi",
-        "molsysmt.Topology",
-        "rdkit.Mol",
-        "string:smiles"
-      ]
-    },
     "file:structures_yaml": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -238,8 +229,7 @@
         "openmm.System",
         "pdbfixer.PDBFixer",
         "pytraj.Topology",
-        "pytraj.Trajectory",
-        "rdkit.Mol"
+        "pytraj.Trajectory"
       ]
     },
     "molsysmt.MolSysDict": {
@@ -296,28 +286,6 @@
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
         "networkx.Graph"
-      ]
-    },
-    "openff.Molecule": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "molsysmt.MolSys",
-        "molsysmt.Structures",
-        "molsysmt.Topology",
-        "openff.Molecule",
-        "openff.Topology",
-        "rdkit.Mol",
-        "string:smiles"
-      ]
-    },
-    "openff.Topology": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "molsysmt.MolSys",
-        "molsysmt.Structures",
-        "molsysmt.Topology",
-        "openff.Molecule",
-        "openmm.Topology"
       ]
     },
     "openmm.GromacsTopFile": {
@@ -378,18 +346,6 @@
         "pytraj.Trajectory"
       ]
     },
-    "rdkit.Mol": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:smi",
-        "molsysmt.MolSys",
-        "molsysmt.Structures",
-        "molsysmt.Topology",
-        "openff.Molecule",
-        "rdkit.Mol",
-        "string:smiles"
-      ]
-    },
     "string:alphafold_id": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
@@ -440,15 +396,6 @@
       "targets": [
         "openmm.PDBFile",
         "pdbfixer.PDBFixer"
-      ]
-    },
-    "string:smiles": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "molsysmt.Topology",
-        "openff.Molecule",
-        "rdkit.Mol",
-        "string:smiles"
       ]
     },
     "string:uniprot_id": {
@@ -1208,6 +1155,118 @@
     [
       "string:amino_acids_3",
       "string:amino_acids_3"
+    ],
+    [
+      "file:smi",
+      "file:smi"
+    ],
+    [
+      "file:smi",
+      "molsysmt.Topology"
+    ],
+    [
+      "file:smi",
+      "rdkit.Mol"
+    ],
+    [
+      "file:smi",
+      "string:smiles"
+    ],
+    [
+      "molsysmt.MolSys",
+      "rdkit.Mol"
+    ],
+    [
+      "openff.Molecule",
+      "molsysmt.MolSys"
+    ],
+    [
+      "openff.Molecule",
+      "molsysmt.Structures"
+    ],
+    [
+      "openff.Molecule",
+      "molsysmt.Topology"
+    ],
+    [
+      "openff.Molecule",
+      "openff.Molecule"
+    ],
+    [
+      "openff.Molecule",
+      "openff.Topology"
+    ],
+    [
+      "openff.Molecule",
+      "rdkit.Mol"
+    ],
+    [
+      "openff.Molecule",
+      "string:smiles"
+    ],
+    [
+      "openff.Topology",
+      "molsysmt.MolSys"
+    ],
+    [
+      "openff.Topology",
+      "molsysmt.Structures"
+    ],
+    [
+      "openff.Topology",
+      "molsysmt.Topology"
+    ],
+    [
+      "openff.Topology",
+      "openff.Molecule"
+    ],
+    [
+      "openff.Topology",
+      "openmm.Topology"
+    ],
+    [
+      "rdkit.Mol",
+      "file:smi"
+    ],
+    [
+      "rdkit.Mol",
+      "molsysmt.MolSys"
+    ],
+    [
+      "rdkit.Mol",
+      "molsysmt.Structures"
+    ],
+    [
+      "rdkit.Mol",
+      "molsysmt.Topology"
+    ],
+    [
+      "rdkit.Mol",
+      "openff.Molecule"
+    ],
+    [
+      "rdkit.Mol",
+      "rdkit.Mol"
+    ],
+    [
+      "rdkit.Mol",
+      "string:smiles"
+    ],
+    [
+      "string:smiles",
+      "molsysmt.Topology"
+    ],
+    [
+      "string:smiles",
+      "openff.Molecule"
+    ],
+    [
+      "string:smiles",
+      "rdkit.Mol"
+    ],
+    [
+      "string:smiles",
+      "string:smiles"
     ]
   ]
 }

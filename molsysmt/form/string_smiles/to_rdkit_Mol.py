@@ -1,13 +1,11 @@
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import FormatError
-from molsysmt._private.variables import is_all
 
 
 @arg_digest(form="string:smiles")
 @dep_digest("rdkit")
-def to_rdkit_Mol(item, atom_indices="all", skip_digestion=False):
+def to_rdkit_Mol(item, atom_indices="all", skip_digestion=False, *, remove_hs=False):
     """
     Converting from string:smiles to rdkit.Mol.
 
@@ -20,36 +18,20 @@ def to_rdkit_Mol(item, atom_indices="all", skip_digestion=False):
         Atom indices (0-based) to include.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    remove_hs : bool, default=False
+        Convert ordinary hydrogens to counts with RDKit after selection.
+        Keep mapped atoms, isotope labels, hydrides, molecular hydrogen
+        and hydrogens required for double-bond stereo.
 
     Returns
     -------
     rdkit.Mol
-        Resulting object in rdkit.Mol form.
+        Graph retaining written hydrogens by default.
 
 
     .. versionadded:: 1.0.0
     """
 
-    from rdkit import Chem
+    from molsysmt.form._smiles import read_graph
 
-    smiles = item[len("smiles:") :] if item.startswith("smiles:") else item
-
-    mol = Chem.MolFromSmiles(smiles)
-
-    if mol is None:
-        raise FormatError(
-            reason=f"Could not parse SMILES string: {smiles!r}",
-            caller="molsysmt.form.string_smiles.to_rdkit_Mol",
-        )
-
-    if not is_all(atom_indices):
-        from molsysmt.form.rdkit_Mol.extract import extract
-
-        mol = extract(
-            mol,
-            atom_indices=atom_indices,
-            structure_indices="all",
-            skip_digestion=True,
-        )
-
-    return mol
+    return read_graph(item, "string:smiles", atom_indices, remove_hs)

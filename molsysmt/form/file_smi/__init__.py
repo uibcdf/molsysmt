@@ -37,3 +37,5 @@ _convert_to = {
     "rdkit.Mol": "to_rdkit_Mol",
     "molsysmt.Topology": "to_molsysmt_Topology",
 }
+
+_conversion_opt_kwargs = {"rdkit.Mol": ["remove_hs"]}

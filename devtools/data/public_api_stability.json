@@ -206,6 +206,30 @@
       "reason": "MolI/molsysmt#769 checks the requested inventory, conformer order and copy policy on a single-molecule topology.",
       "added_keyword_only": {"atom_indices": "all", "structure_indices": "all", "copy_if_all": true}
     },
+    "molsysmt/form/string_smiles/to_rdkit_Mol.py:to_rdkit_Mol": {
+      "reason": "MolI/molsysmt#29 and MolI/sabueso#23 retain written atoms by default and allow explicit normalization of ordinary hydrogen atoms.",
+      "added_keyword_only": {"remove_hs": false}
+    },
+    "molsysmt/form/file_smi/to_rdkit_Mol.py:to_rdkit_Mol": {
+      "reason": "MolI/molsysmt#29 and MolI/sabueso#23 retain written atoms by default and allow explicit normalization of ordinary hydrogen atoms.",
+      "added_keyword_only": {"remove_hs": false}
+    },
+    "molsysmt/form/file_smi/to_string_smiles.py:to_string_smiles": {
+      "reason": "MolI/molsysmt#29 preserves complete records by default and projects global atom positions in file order when requested.",
+      "added_keyword_only": {"atom_indices": "all"}
+    },
+    "molsysmt/form/string_smiles/to_string_smiles.py:to_string_smiles": {
+      "reason": "MolI/molsysmt#29 retains the full text by default and projects a selected SMILES graph on request.",
+      "added_keyword_only": {"atom_indices": "all"}
+    },
+    "molsysmt/form/string_smiles/to_file_smi.py:to_file_smi": {
+      "reason": "MolI/molsysmt#29 keeps the existing destination and label positions while forwarding selected atoms to the writer.",
+      "added_keyword_only": {"atom_indices": "all"}
+    },
+    "molsysmt/form/string_smiles/to_openff_Molecule.py:to_openff_Molecule": {
+      "reason": "MolI/molsysmt#29 keeps the whole graph by default and checks isotope labels on the selected atoms.",
+      "added_keyword_only": {"atom_indices": "all"}
+    },
     "molsysmt/form/openff_Molecule/to_string_smiles.py:to_string_smiles": {
       "reason": "MolI/molsysmt#29 makes SMILES projection respect explicit atom selections while retaining the full graph by default.",
       "added_keyword_only": {"atom_indices": "all"}

@@ -18,7 +18,7 @@ def to_molsysmt_Structures(
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Conformer positions to retain in request order. None omits coordinates.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -36,6 +36,8 @@ def to_molsysmt_Structures(
     from molsysmt.native import Structures
 
     tmp_item = Structures()
+    if structure_indices is None:
+        return tmp_item
     conformers = item.conformers
     if conformers is None:
         return tmp_item

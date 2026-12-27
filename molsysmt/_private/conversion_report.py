@@ -9,6 +9,7 @@ from .sequence_conversion import (
     audit_text,
     unsupported_axis,
 )
+from .smiles_conversion import SMILES, audit_smiles, unsupported_smiles_axis
 
 _CHEMICAL_ATTRIBUTES = (
     "isotope",
@@ -1882,10 +1883,25 @@ def _audit_imported_geometry(item, source, first, target, structure_indices, opt
     return issues
 
 
-def _audit_rdkit_to_openff(item, selection, structure_indices, syntax):
+def _audit_rdkit_to_openff(item, selection, structure_indices, syntax, source):
     """Audit the selected isotope, hydrogen and conformer axes of the direct bridge."""
     from molsysmt._private.variables import is_all
     from molsysmt.form.rdkit_Mol._annotations import selected_isotopes
+
+    if source == "string:smiles":
+        from importlib.util import find_spec
+
+        from molsysmt.form._smiles import has_isotope, parse
+
+        if is_all(selection) and has_isotope(item):
+            return [ConversionIssue(
+                attribute="isotope", kind="unsupported", scope="chemical_state",
+                reason="OpenFF cannot preserve the selected SMILES isotope labels.",
+            )], True
+        # A full SMILES read can use a different OpenFF toolkit backend.
+        if find_spec("rdkit") is None:
+            return None, False
+        item = parse(item, item.removeprefix("smiles:"))
 
     retained = _retained_atoms(
         item, selection, syntax, structure_indices=structure_indices
@@ -1900,11 +1916,22 @@ def _audit_rdkit_to_openff(item, selection, structure_indices, syntax):
             )
         ], True
 
-    atoms = [
-        atom
-        for atom in item.GetAtoms()
-        if retained is None or atom.GetIdx() in retained
-    ]
+    from molsysmt.form.rdkit_Mol.extract import extract
+    from molsysmt.form.rdkit_Mol.get_mechanical_attributes import _openff_charges
+
+    # Cutting a bond can change H counts. Inspect the same sanitized graph
+    # used in delivery without creating an OpenFF object.
+    positions = "all" if retained is None else sorted(retained)
+    graph = item if retained is None else extract(
+        item, atom_indices=positions, structure_indices=[], skip_digestion=True
+    )
+    _, _, problem = _openff_charges(item, graph, positions)
+    if problem:
+        return [ConversionIssue(
+            attribute="partial_charge", kind="unsupported", scope="molecular_mechanics",
+            reason=problem,
+        )], True
+    atoms = list(graph.GetAtoms())
     issues = []
     n_hydrogens = sum(
         atom.GetNumExplicitHs() + atom.GetNumImplicitHs() for atom in atoms
@@ -1935,22 +1962,20 @@ def _audit_rdkit_to_openff(item, selection, structure_indices, syntax):
     return issues, False
 
 
-def _audit_openff_molecule_subset(item, selection, structure_indices, syntax):
-    """Check metadata lost when a same-form graph subset passes through RDKit."""
+def _audit_openff_molecule_subset(item, selection, structure_indices, syntax, target):
+    """Check metadata lost when the graph passes through RDKit."""
     from molsysmt._private.variables import is_all
     from molsysmt.basic import select
     from molsysmt.form.openff_Molecule._projection import has_full_atom_axis
 
     if is_all(selection):
-        return None
-    atoms = select(
-        item,
-        selection=selection,
-        structure_indices=structure_indices,
-        syntax=syntax,
-        skip_digestion=True,
-    )
-    if has_full_atom_axis(atoms, item.n_atoms):
+        atoms = range(item.n_atoms)
+    else:
+        atoms = select(
+            item, selection=selection, structure_indices=structure_indices,
+            syntax=syntax, skip_digestion=True,
+        )
+    if target == "openff.Molecule" and has_full_atom_axis(atoms, item.n_atoms):
         return None
     issues = []
     if any(
@@ -2049,6 +2074,7 @@ def build_conversion_report(
         conversion_targets,
         missing_conversion_inputs,
         missing_psf_assignments,
+        selection_structures,
     )
     from molsysmt._private.variables import is_all
     from molsysmt.form import _dict_modules
@@ -2058,6 +2084,8 @@ def build_conversion_report(
 
     if problem := unsupported_axis(
         source_form, selection, structure_indices, converter_options or {}
+    ) or unsupported_smiles_axis(
+        source_form, target_form, selection, structure_indices, converter_options or {}
     ):
         field, scope, reason = problem
         return ConversionReport(
@@ -2144,23 +2172,33 @@ def build_conversion_report(
     )
     analysis_issues = audit_analysis_projection(molecular_system, target_form)
     issues = [*naming_issues, *analysis_issues]
+    graph_scopes = ()
+    if source_item is not None and source_form in SMILES:
+        route = conversion_targets(source_form, target_form)
+        if route:
+            graph_issues, graph_scopes = audit_smiles(
+                source_item, source_form, route[0], atom_selection, syntax, converter_options or {}
+            )
+            issues.extend(graph_issues)
     rdkit_openff = (
         source_item is not None
-        and source_form == "rdkit.Mol"
+        and source_form in {"rdkit.Mol", "string:smiles"}
         and target_form == "openff.Molecule"
         and conversion_targets(source_form, target_form) == (target_form,)
     )
     if rdkit_openff:
         bridge_issues, rejected = _audit_rdkit_to_openff(
-            source_item, atom_selection, structure_indices, syntax
+            source_item, atom_selection, structure_indices, syntax, source_form
         )
-        issues.extend(bridge_issues)
+        if bridge_issues is not None:
+            issues.extend(bridge_issues)
+            graph_scopes = ("topology",) if source_form == "string:smiles" else (
+                "topology", "structures", "molecular_mechanics"
+            )
         if rejected:
             return ConversionReport(
-                from_form=source_form,
-                to_form=target_form,
-                outcome="rejected",
-                audited_scopes=("chemical_state",),
+                from_form=source_form, to_form=target_form, outcome="rejected",
+                audited_scopes=tuple(dict.fromkeys(i.scope for i in issues)),
                 issues=tuple(issues),
             )
     stored_molecule_to_smiles = source_item is not None and (
@@ -2168,9 +2206,13 @@ def build_conversion_report(
         or (source_form == "openff.Molecule" and target_form == "string:smiles")
     )
     openff_subset = None
-    if source_item is not None and source_form == target_form == "openff.Molecule":
+    if source_item is not None and source_form == "openff.Molecule" and (
+        target_form == "openff.Molecule" or (
+            target_form == "rdkit.Mol" and conversion_targets(source_form, target_form) == (target_form,)
+        )
+    ):
         openff_subset = _audit_openff_molecule_subset(
-            source_item, atom_selection, structure_indices, syntax
+            source_item, atom_selection, structure_indices, syntax, target_form
         )
         if openff_subset is not None:
             issues.extend(openff_subset)
@@ -2615,8 +2657,7 @@ def build_conversion_report(
     if record_issues is not None:
         issues.extend(record_issues)
         audited_scopes = (*audited_scopes, "source_metadata")
-    if rdkit_openff:
-        audited_scopes = (*audited_scopes, "topology", "structures")
+    audited_scopes = (*audited_scopes, *graph_scopes)
     if openff_subset is not None:
         audited_scopes = (*audited_scopes, "source_metadata")
     if (
@@ -2769,7 +2810,7 @@ def build_conversion_report(
                     route[0],
                     target_form,
                     atom_selection,
-                    structure_indices,
+                    selection_structures(source_form, structure_indices, options),
                     syntax,
                 )
                 issues.extend(atom_issues)
@@ -2826,9 +2867,11 @@ def build_conversion_report(
     # converter preserves its complete representation. At runtime, an actual
     # single-form identity instance supplies stronger evidence: the conversion
     # stays within the same representation and can be classified exhaustively.
+    selected_graph = source_form in {"rdkit.Mol", "string:smiles"} and not is_all(atom_selection)
     if (
         source_item is not None
         and same_form
+        and not selected_graph
         and not mdanalysis_subset
         and openff_subset is None
     ):
@@ -2878,6 +2921,7 @@ def build_conversion_report(
         else (
             "exact"
             if same_form
+            and not selected_graph
             and not interpreted_identity
             and not mdanalysis_subset
             and openff_subset is None

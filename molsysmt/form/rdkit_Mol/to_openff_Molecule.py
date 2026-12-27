@@ -44,12 +44,10 @@ def to_openff_Molecule(
     .. versionadded:: 1.0.0
     """
 
-    import numpy as np
     from openff.toolkit.topology import Molecule
     from rdkit import Chem
 
     from molsysmt._private.smonitor import NotCompatibleConversionError
-    from molsysmt._private.variables import is_all
     from molsysmt._recorda import (
         _recorded_indices,
         captures_outputs,
@@ -58,7 +56,7 @@ def to_openff_Molecule(
 
     from ._annotations import explicit_fractional_order, selected_isotopes
     from .extract import extract
-    from .get_mechanical_attributes import _partial_charge_series
+    from .get_mechanical_attributes import _openff_charges
 
     source = Chem.Mol(item)
     converted = _normalize_double_bonds(source)
@@ -77,43 +75,20 @@ def to_openff_Molecule(
             caller=to_openff_Molecule,
             message=f"OpenFF cannot preserve explicit isotopes at {len(isotopes)} selected atom positions.",
         )
-    # Select the native column before projection. Otherwise a subset with
-    # only gaps could silently switch to an unrelated external model.
-    if any(atom.HasProp("_MolSysMTPartialCharge") for atom in source.GetAtoms()):
-        charge_source, charges = _partial_charge_series(source)
-        if not is_all(atom_indices):
-            charges = charges[atom_indices]
-        if not np.isfinite(charges).any():
-            charge_source, charges = None, None
-            for atom in selected.GetAtoms():
-                atom.ClearProp("PartialCharge")
-    else:
-        charge_source, charges = _partial_charge_series(selected)
-    if (charges is not None and not np.isfinite(charges).all()) or (
-        charges is None
-        and any(atom.HasProp("PartialCharge") for atom in selected.GetAtoms())
-    ):
+    charge_source, charges, problem = _openff_charges(source, selected, atom_indices)
+    if problem:
         raise NotCompatibleConversionError(
             "rdkit.Mol",
             "openff.Molecule",
             {"partial_charge"},
             caller=to_openff_Molecule,
-            message="OpenFF requires a complete finite partial charge series on the selected atoms.",
-        )
-    if charges is not None and any(
-        atom.GetNumImplicitHs() or atom.GetNumExplicitHs()
-        for atom in selected.GetAtoms()
-    ):
-        raise NotCompatibleConversionError(
-            "rdkit.Mol",
-            "openff.Molecule",
-            {"partial_charge"},
-            caller=to_openff_Molecule,
-            message="OpenFF hydrogen expansion would add atoms without partial charges. Supply an explicit hydrogen inventory with charges.",
+            message=problem,
         )
     for index, atom in enumerate(selected.GetAtoms()):
         if charges is not None:
             atom.SetDoubleProp("PartialCharge", float(charges[index]))
+        elif atom.HasProp("PartialCharge"):
+            atom.ClearProp("PartialCharge")
         if atom.HasProp("_MolSysMTAtomName"):
             atom.SetProp("_Name", atom.GetProp("_MolSysMTAtomName"))
     for bond in selected.GetBonds():

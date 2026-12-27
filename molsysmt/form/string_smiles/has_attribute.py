@@ -31,9 +31,8 @@ def has_attribute(
 
     from . import attributes
 
-    output = attributes[attribute]
+    if attribute == "isotope" and not include_none:
+        from molsysmt.form._smiles import has_isotope
 
-    if not include_none:
-        pass
-
-    return output
+        return has_isotope(molecular_system)
+    return attributes[attribute]

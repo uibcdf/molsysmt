@@ -61,6 +61,42 @@ def _partial_charge_series(item):
     return None, None
 
 
+def _openff_charges(source, selected, atom_indices):
+    """Use the same charge model and compatibility test for preview and delivery."""
+    # Select native assignments before projection. A subset with only gaps
+    # must never switch to an unrelated external model.
+    if any(atom.HasProp("_MolSysMTPartialCharge") for atom in source.GetAtoms()):
+        name, charges = _partial_charge_series(source)
+        if not is_all(atom_indices):
+            charges = charges[list(atom_indices)]
+        if not np.isfinite(charges).any():
+            return None, None, None
+    else:
+        name, charges = _partial_charge_series(selected)
+    if (charges is not None and not np.isfinite(charges).all()) or (
+        charges is None
+        and any(atom.HasProp("PartialCharge") for atom in selected.GetAtoms())
+    ):
+        return (
+            name,
+            None,
+            "OpenFF requires a complete finite partial charge series on the selected atoms.",
+        )
+    if charges is not None and any(
+        atom.GetNumImplicitHs() or atom.GetNumExplicitHs()
+        for atom in selected.GetAtoms()
+    ):
+        return (
+            name,
+            None,
+            (
+                "OpenFF hydrogen expansion would add atoms without partial charges. "
+                "Supply an explicit hydrogen inventory with charges."
+            ),
+        )
+    return name, charges, None
+
+
 @arg_digest(form="rdkit.Mol")
 def get_partial_charge_from_atom(item, indices="all", skip_digestion=False):
     """
