@@ -507,11 +507,14 @@ and preparation history retain the detailed native evidence.
 
 `third_party.openmm.forces.build_dihedral_restraint` uses the
 `molecular_mechanics` profile. The `dihedral_restraint` output records
-the method, signed angle convention, amplitude, mapping mode, counts, spatial
+the method, signed angle convention, amplitude or stiffness, mapping mode, counts, spatial
 periodicity, force group and software. Up to 32 terms include the ordered
 axes and targets. For all sizes `terms_sha256` hashes the source quartets,
 particle quartets and target radians, in that order, as C-order little-endian
-int64, int64 and float64 arrays. Keep the complete `return_report=True` result
+int64, int64 and float64 arrays. The wrapped harmonic profile appends
+half-widths in radians as little-endian float64 to the digest. Small
+records also include the widths. The stiffness in kJ/(mol rad²) and
+antipodal branch are recorded at every size. Keep the complete `return_report=True` result
 under `report` for replay. Construction does not establish that a caller
 attached the force or used it during minimization.
 

@@ -7,6 +7,8 @@ from ._quantity_parsing import parse_quantity_string
 
 
 def digest_amplitude(amplitude, caller=None):
+    if amplitude is None:
+        return None
     try:
         q = (
             parse_quantity_string("amplitude", amplitude, caller)

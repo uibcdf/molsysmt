@@ -772,7 +772,10 @@ particle map to move data between the two axes. See
 A mapped CHARMM36 model can apply a
 {ref}`force switch <Tutorial_CHARMM_Force_Switch>`. The custom forces and their
 effective settings belong to that OpenMM model. The input MolSys retains
-its original parameters and assignments.
+its original parameters and assignments. The same particle map supports
+{ref}`detached angular restraints <Tutorial_OpenMM_Dihedral_restraints>`.
+Choose a cosine amplitude or a wrapped harmonic stiffness and explicit
+half-widths. The restraint belongs to the System that receives it.
 
 {ref}`Projecting hydrogen positions <Tutorial_Apply_Hydrogen_Addition>`
 preserves original coordinates and chemical assignments. The returned

@@ -299,3 +299,169 @@ def test_bounded_provenance_preserves_complete_report(tmp_path, monkeypatch):
         assert "target_angles_rad" not in facts
         digests.append(facts["terms_sha256"])
     assert digests[0] != digests[1]
+
+
+@pytest.mark.parametrize(
+    "angle,target,width",
+    [
+        (0, 0, 0),
+        (1, 0, 2.5),
+        (-2.5, 0, 2.5),
+        (2.5, 0, 2.5),
+        (-5, 0, 2.5),
+        (5, 0, 2.5),
+        (110, 120, 2.5),
+        (130, 120, 2.5),
+        (179, -179, 1),
+        (-179, 179, 1),
+        (-179, 179, 2.5),
+        (0, 180, 0),
+        (180, 0, 180),
+        (0, 720, 0),
+        (26, 390, 0),
+    ],
+)
+def test_wrapped_energy_and_derivative(angle, target, width):
+    xyz = _sites(angle)
+    force = build(
+        _source(xyz),
+        4,
+        Q,
+        f"{target} degrees",
+        potential="wrapped_harmonic",
+        stiffness="4 kcal/mol/radian**2",
+        half_widths=f"{width} degrees",
+        force_group=29,
+    )
+    assert isinstance(force, mm.CustomTorsionForce)
+    system = _system(4)
+    system.addForce(force)
+    energy, forces = _evaluate(system, xyz, 29)
+    delta = (angle - target + 180) % 360 - 180
+    excess = np.deg2rad(max(abs(delta) - width, 0))
+    k = 4 * 4.184
+    assert energy == pytest.approx(0.5 * k * excess**2, abs=1.0e-12)
+    tangent = [0, -xyz[3, 2], xyz[3, 1]]
+    assert forces[3] @ tangent == pytest.approx(
+        -np.sign(delta) * k * excess, abs=1.0e-10
+    )
+    np.testing.assert_allclose(forces.sum(axis=0), 0, atol=1.0e-11)
+    if excess == 0:
+        np.testing.assert_allclose(forces, 0, atol=1.0e-11)
+
+
+def test_wrapped_mapping_periodic_edges_release_and_replay(tmp_path, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    xyz = np.vstack([_sites(1), _sites(121) + 0.5])
+    xyz[3, 2] -= 2
+    forward = np.array([3, 7, 1, 4, 0, 2, 6, 5])
+    ordered = np.empty_like(xyz)
+    ordered[forward] = xyz
+    system = _system(8)
+    system.setDefaultPeriodicBoxVectors(*np.diag([2.0, 2.0, 2.0]))
+    bond = mm.HarmonicBondForce()
+    bond.addBond(0, 2, 0.2, 40.0)
+    system.addForce(bond)
+    before = _evaluate(system, ordered, 0)
+    result, view = build(
+        _source(xyz),
+        8,
+        [Q, [4, 5, 6, 7]],
+        puw.quantity([0.0, 120.0], "deg"),
+        potential="wrapped_harmonic",
+        half_widths=puw.quantity([0.0, 2.5], "deg"),
+        stiffness="2 kJ/mol/degree**2",
+        atom_to_particle=forward,
+        force_group=30,
+        pbc=True,
+        return_report=True,
+        return_recorda=True,
+    )
+    assert system.getNumForces() == 1
+    report = json.loads(json.dumps(result["report"], allow_nan=False))
+    facts = recorda.inspect_operation(view.journal_path, view.operation_id).operations[
+        0
+    ]["outputs"]["dihedral_restraint"]
+    for key in (
+        "method",
+        "force_class",
+        "potential",
+        "target_angles_rad",
+        "half_widths_rad",
+        "stiffness_kj_mol_rad2",
+        "particle_quartets",
+        "source_atom_quartets",
+        "force_group",
+        "pbc",
+    ):
+        assert report[key] == facts[key]
+    assert report["method"] == "wrapped_harmonic"
+    assert report["particle_quartets"] == forward.reshape(2, 4).tolist()
+    assert report["half_widths_rad"] == pytest.approx(np.deg2rad([0, 2.5]))
+    assert report["stiffness_kj_mol_rad2"] == pytest.approx(2 / np.deg2rad(1) ** 2)
+    assert "amplitude_kj_mol" not in report
+    index = system.addForce(result["force"])
+    energy, forces = _evaluate(system, ordered, 30)
+    assert energy == pytest.approx(1.0)
+    np.testing.assert_allclose(forces[forward[4:]], 0, atol=1.0e-10)
+    system.removeForce(index)
+    after = _evaluate(system, ordered, 0)
+    assert after[0] == before[0] > 0
+    np.testing.assert_array_equal(after[1], before[1])
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"amplitude": "10 kJ/mol"},
+        {"potential": "cosine", "amplitude": "1 kJ/mol"},
+        {"potential": "linear"},
+        {"stiffness": None},
+        {"stiffness": "1 kJ/mol"},
+        {"stiffness": "0 kJ/mol/rad**2"},
+        {"stiffness": puw.quantity([1.0], "kJ/mol/rad**2")},
+        {"stiffness": puw.quantity(np.inf, "kJ/mol/rad**2")},
+        {"half_widths": None},
+        {"half_widths": "-1 degree"},
+        {"half_widths": "181 deg"},
+        {"half_widths": "1 dimensionless"},
+        {"half_widths": puw.quantity([1.0, 2.0], "degrees")},
+        {"half_widths": puw.quantity(np.nan, "degrees")},
+        {"atom_to_particle": [1, 1, 2, 3]},
+        {"force_group": 32},
+    ],
+)
+def test_reject_invalid_wrapped_parameters(changes):
+    args = dict(
+        potential="wrapped_harmonic",
+        stiffness="2 kJ/mol/rad**2",
+        half_widths="2.5 degrees",
+    )
+    with pytest.raises(ArgumentError):
+        build(_source(_sites(17)), 4, Q, "0 degrees", **(args | changes))
+
+
+def test_width_digest_is_bounded_and_distinguishes_wide_profiles(tmp_path, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    digests = []
+    for last in (0.0, 2.5):
+        output, view = build(
+            _source(np.zeros((36, 3))),
+            36,
+            [list(range(i, i + 4)) for i in range(33)],
+            puw.quantity(np.zeros(33), "degrees"),
+            potential="wrapped_harmonic",
+            stiffness="2 kJ/mol/rad**2",
+            half_widths=puw.quantity([0.0] * 32 + [last], "degrees"),
+            return_recorda=True,
+            return_report=True,
+        )
+        assert len(output["report"]["half_widths_rad"]) == 33
+        facts = recorda.inspect_operation(
+            view.journal_path, view.operation_id
+        ).operations[0]["outputs"]["dihedral_restraint"]
+        assert not facts["terms_included"] and "half_widths_rad" not in facts
+        digests.append(facts["terms_sha256"])
+    assert digests[0] != digests[1]

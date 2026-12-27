@@ -60,8 +60,11 @@ def build_dihedral_restraint(
     n_particles,
     quartets,
     target_angles,
-    amplitude,
+    amplitude=None,
     *,
+    potential="cosine",
+    stiffness=None,
+    half_widths=None,
     atom_to_particle=None,
     pbc=False,
     force_group=None,
@@ -83,9 +86,20 @@ def build_dihedral_restraint(
     target_angles : quantity or str
         One signed target per row as a vector in degrees or radians. A scalar
         is accepted for one quartet. No target is inferred or broadcast.
-    amplitude : quantity or str
-        Positive scalar molar energy k, shared by the torsions, in kJ/mol
-        or compatible units. Each term ranges from zero to 2k.
+    amplitude : quantity or str or None, default=None
+        Required only for the cosine. Positive scalar molar energy shared
+        by all torsions in kJ/mol or compatible units.
+    potential : {'cosine', 'wrapped_harmonic'}, default='cosine'
+        Choose a periodic cosine or a quadratic penalty on the shortest
+        angular displacement outside a flat interval.
+    stiffness : quantity or str or None, default=None
+        Required only for the wrapped harmonic potential. Positive finite
+        scalar shared by all rows, in kJ or kcal per mole per squared radian
+        or degree. Supply angular units explicitly.
+    half_widths : quantity or str or None, default=None
+        Required only for the wrapped harmonic potential. One half-width in
+        degrees or radians per quartet, from zero to pi radians inclusive.
+        A scalar covers one quartet. Zero gives a point target.
     atom_to_particle : array-like of int or None, default=None
         Particle index for each source atom in source order. Use -1 only
         for omitted atoms outside the restrained population. None declares
@@ -104,10 +118,10 @@ def build_dihedral_restraint(
 
     Returns
     -------
-    openmm.PeriodicTorsionForce or dict
+    openmm.PeriodicTorsionForce or openmm.CustomTorsionForce or dict
         Detached force or a dictionary with keys ``force`` and ``report``.
-        The report retains both ordered axes, targets in radians, amplitude
-        in kJ/mol and effective OpenMM settings.
+        The report retains both ordered axes, angles in radians, the potential,
+        amplitude in kJ/mol or stiffness in kJ/mol/rad², and OpenMM settings.
 
     Raises
     ------
@@ -117,7 +131,12 @@ def build_dihedral_restraint(
 
     Notes
     -----
-    Each term has periodicity one and energy ``k * (1 - cos(theta - target))``.
+    The default energy is ``amplitude * (1 - cos(theta - target))``.
+    The wrapped harmonic energy is ``stiffness * max(abs(d) - width, 0)^2 / 2``.
+    The signed difference d is wrapped to [-pi, pi). At the antipodal cusp
+    the force uses the negative-pi branch. The two limiting derivatives
+    differ there unless the half-width is pi. The edges of the flat interval
+    have zero force.
     The angle follows ``get_dihedral_angles``. The builder creates no Context
     and attaches nothing to a System. Use a fresh force for each System.
 
@@ -137,6 +156,12 @@ def build_dihedral_restraint(
     ...     '60 degrees', '5 kJ/mol', force_group=7)
     >>> force.getNumTorsions(), force.getForceGroup()
     (1, 7)
+    >>> flat = msm.third_party.openmm.forces.build_dihedral_restraint(
+    ...     molsys, msm.get(molsys, n_atoms=True), [0, 1, 2, 3], '120 degrees',
+    ...     potential='wrapped_harmonic', stiffness='10 kJ/mol/rad**2',
+    ...     half_widths='2.5 degrees')
+    >>> flat.getNumTorsions()
+    1
 
     .. admonition:: User guide
 
@@ -161,15 +186,46 @@ def build_dihedral_restraint(
         )
     n_atoms = get(molecular_system, n_atoms=True)
     particles = _particle_quartets(quartets, n_atoms, n_particles, atom_to_particle)
-    force = PeriodicTorsionForce()
-    for row, target in zip(particles, target_angles, strict=True):
-        # OpenMM uses 1 + cos(theta - phase). Reduce before shifting by pi.
-        phase = float(target % (2 * np.pi) - np.pi)
-        force.addTorsion(*map(int, row), 1, phase, amplitude)
+    if potential == "cosine":
+        if amplitude is None or stiffness is not None or half_widths is not None:
+            raise ArgumentError(
+                "amplitude",
+                caller=_CALLER,
+                message="The cosine requires amplitude and accepts neither stiffness nor half_widths.",
+            )
+        force = PeriodicTorsionForce()
+        for row, target in zip(particles, target_angles, strict=True):
+            # OpenMM uses 1 + cos(theta - phase). Reduce before shifting by pi.
+            phase = float(target % (2 * np.pi) - np.pi)
+            force.addTorsion(*map(int, row), 1, phase, amplitude)
+        context = {"method": "periodic_dihedral", "force_class": "PeriodicTorsionForce"}
+        parameters = dict(
+            potential="k*(1-cos(theta-target))", amplitude_kj_mol=amplitude
+        )
+    else:
+        if amplitude is not None or stiffness is None:
+            raise ArgumentError(
+                "stiffness",
+                caller=_CALLER,
+                message="The wrapped harmonic potential requires stiffness and excludes amplitude.",
+            )
+        if half_widths is None or half_widths.shape != target_angles.shape:
+            raise ArgumentError(
+                "half_widths",
+                caller=_CALLER,
+                message="Supply one angular half-width per ordered quartet.",
+            )
+        force = _wrapped_harmonic(particles, target_angles, stiffness, half_widths)
+        context = {"method": "wrapped_harmonic", "force_class": "CustomTorsionForce"}
+        parameters = dict(
+            potential="0.5*k*max(abs(wrap(theta-target))-half_width,0)^2",
+            stiffness_kj_mol_rad2=stiffness,
+            displacement_interval_rad="[-pi,pi)",
+            antipodal_branch="negative_pi",
+        )
     force.setUsesPeriodicBoundaryConditions(pbc)
     if force_group is not None:
         force.setForceGroup(force_group)
-    context = {"method": "periodic_dihedral", "force_class": "PeriodicTorsionForce"}
     references = [executed_software_reference("openmm", version.version)]
     with _ackredit.scope(_CALLER) as provider:
         _ackredit.credit(
@@ -182,12 +238,11 @@ def build_dihedral_restraint(
         **context,
         periodicity=1,
         angle_convention="molsysmt.structure.get_dihedral_angles",
-        potential="k*(1-cos(theta-target))",
+        **parameters,
         n_atoms=int(n_atoms),
         n_particles=n_particles,
         mapping="identity" if atom_to_particle is None else "explicit",
         n_quartets=len(quartets),
-        amplitude_kj_mol=amplitude,
         pbc=pbc,
         force_group=force.getForceGroup(),
         software={"molsysmt": __version__, "openmm": version.version},
@@ -202,13 +257,15 @@ def build_dihedral_restraint(
             (target_angles, "<f8"),
         ):
             digest.update(np.asarray(values, dtype=dtype).tobytes())
+        if half_widths is not None:
+            digest.update(np.asarray(half_widths, dtype="<f8").tobytes())
         record_execution(
             "dihedral_restraint",
             **settings,
             terms_sha256=digest.hexdigest(),
             terms_included=len(quartets) <= 32,
             **(
-                _terms(quartets, particles, target_angles)
+                _terms(quartets, particles, target_angles, half_widths)
                 if len(quartets) <= 32
                 else {}
             ),
@@ -219,15 +276,36 @@ def build_dihedral_restraint(
         "force": force,
         "report": {
             **settings,
-            **_terms(quartets, particles, target_angles),
+            **_terms(quartets, particles, target_angles, half_widths),
             "attribution": result_attribution(references, _CALLER, context),
         },
     }
 
 
-def _terms(quartets, particles, targets):
-    return dict(
+def _wrapped_harmonic(particles, targets, stiffness, widths):
+    from openmm import CustomTorsionForce
+
+    force = CustomTorsionForce(
+        "0.5*k*max(abs(d)-width,0)^2;"
+        f"d=x-{2 * np.pi!r}*floor((x+{np.pi!r})/{2 * np.pi!r});x=theta-target"
+    )
+    for name in ("target", "width", "k"):
+        force.addPerTorsionParameter(name)
+    for row, target, width in zip(particles, targets, widths, strict=True):
+        # Keep the engine subtraction near zero even for a multi-turn input.
+        reduced = float(target % (2 * np.pi))
+        if reduced >= np.pi:
+            reduced -= 2 * np.pi
+        force.addTorsion(*map(int, row), [reduced, float(width), stiffness])
+    return force
+
+
+def _terms(quartets, particles, targets, widths):
+    result = dict(
         source_atom_quartets=quartets.tolist(),
         particle_quartets=particles.tolist(),
         target_angles_rad=targets.tolist(),
     )
+    if widths is not None:
+        result["half_widths_rad"] = widths.tolist()
+    return result

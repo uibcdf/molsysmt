@@ -59,7 +59,7 @@ OpenMM computes energies and forces through `CustomCentroidBondForce`.
 
 Use {func}`molsysmt.third_party.openmm.forces.build_dihedral_restraint` for
 any ordered atom quartets. Supply the target vector in the same order.
-Each term contributes $k[1-\cos(\theta-\theta_0)]$ with positive molar
+With the default cosine, each term contributes $k[1-\cos(\theta-\theta_0)]$ with positive molar
 energy $k$. The sign follows {func}`molsysmt.structure.get_dihedral_angles`.
 At +179° relative to a target of −179° the shorter angular separation is
 2°, even when `pbc=False`. The `pbc` option controls the use of periodic
@@ -88,6 +88,33 @@ torsion twice and is rejected. The returned `force` is detached. Its
 `report` retains both ordered axes, radians and kJ/mol in JSON-compatible
 values. Attach the force to a separate System before creating a Context.
 See {ref}`cookbook-delivering-coordinates` for a complete mapped example.
+
+### Allowing a flat angular interval
+
+Pass `potential="wrapped_harmonic"` with a stiffness and a half-width per
+row. Omit `amplitude`. The signed difference $d$ wraps to $[-\pi,\pi)$,
+so the energy is $k\max(|d|-w,0)^2/2$. Here $w$ is the half-width and
+$k$ is shared by all terms. To reproduce a coefficient $C$ multiplying
+the squared excess directly, pass $k=2C$ in matching angular units.
+
+```python
+q = msm.pyunitwizard.quantity
+result = msm.third_party.openmm.forces.build_dihedral_restraint(
+    molsys, model["system"].getNumParticles(),
+    quartets=[[0, 1, 2, 3], [1, 2, 3, 4]],
+    target_angles=q([0, 120], "degrees"), half_widths=q([0, 2.5], "degrees"),
+    potential="wrapped_harmonic", stiffness="2000 kJ/mol/rad**2",
+    atom_to_particle=model["report"]["atom_map"]["source_to_output_atom_indices"],
+    force_group=30, return_report=True,
+)
+```
+
+The first term penalizes any departure from its target. The second has
+zero energy and force from 117.5° through 122.5°. Exactly opposite the
+target, the derivative generally has two one-sided limits. The implementation
+uses the negative-pi branch at equality. The report stores widths in radians
+and stiffness in kJ/(mol rad²). Request `return_recorda=True` to inspect
+`dihedral_restraint` in the operation record.
 
 ## Force and restraint tools
 

@@ -7,11 +7,15 @@ from ._quantity_parsing import parse_quantity_string
 
 
 def digest_target_angles(target_angles, caller=None):
+    return _quartet_angles(target_angles, "target_angles", caller)
+
+
+def _quartet_angles(angles, argument, caller):
     try:
         q = (
-            parse_quantity_string("target_angles", target_angles, caller)
-            if isinstance(target_angles, str)
-            else target_angles
+            parse_quantity_string(argument, angles, caller)
+            if isinstance(angles, str)
+            else angles
         )
         if not puw.is_quantity(q):
             raise ValueError
@@ -31,8 +35,8 @@ def digest_target_angles(target_angles, caller=None):
         return values
     except Exception as error:
         raise ArgumentError(
-            "target_angles",
-            value=target_angles,
+            argument,
+            value=angles,
             caller=caller,
             message="Supply one finite angle per quartet in degrees or radians.",
             cause=error,

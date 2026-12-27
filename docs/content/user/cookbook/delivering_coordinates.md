@@ -1762,6 +1762,21 @@ Use the model coordinates in particle order for both systems. Query
 Context built from `system` measures the physical energy at the same
 coordinates. Save `result["report"]` alongside the chosen targets.
 
+To allow a band around the target, construct a detached harmonic
+restraint on the same particle map. The 2.5° half-width below leaves
+both 179° and −179° inside the allowed interval.
+
+```python
+band = msm.third_party.openmm.forces.build_dihedral_restraint(
+    molsys, system.getNumParticles(), junction["atom_quartets"],
+    "180 degrees", potential="wrapped_harmonic", stiffness="2000 kJ/mol/rad**2",
+    half_widths="2.5 degrees", force_group=30, return_report=True,
+    atom_to_particle=model["report"]["atom_map"]["source_to_output_atom_indices"],
+)
+assert band["report"]["stiffness_kj_mol_rad2"] == 2000
+assert band["report"]["particle_quartets"] == result["report"]["particle_quartets"]
+```
+
 ## Assigning a coordinate quantity
 
 ```python
