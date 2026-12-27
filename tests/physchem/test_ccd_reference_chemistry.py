@@ -575,3 +575,79 @@ def test_strict_aromatic_correspondence_uses_a_declared_copy_and_bounded_receipt
     assert checked["search_complete"]
     assert checked["atom_correspondences"].shape == (2, 9, 2)
     assert source.chemical_states.get_bonds().equals(before)
+
+
+@pytest.mark.parametrize("acquisition_first", [True, False])
+def test_ccd_article_is_shared_with_an_independent_acquisition(acquisition_first):
+    """A shared Ackredit session records one source with both consumer roles."""
+    ackredit = pytest.importorskip("ackredit")
+    doi = "10.1093/bioinformatics/btu789"
+    article = {
+        "id": "doi:" + doi,
+        "type": "article",
+        "title": "The chemical component dictionary: complete descriptions of constituent molecules in experimentally determined 3D macromolecules in the Protein Data Bank",
+        "authors": [
+            "Westbrook, John D.",
+            "Shao, Chenghua",
+            "Feng, Zukang",
+            "Zhuravleva, Marina",
+            "Velankar, Sameer",
+            "Young, Jasmine",
+        ],
+        "year": 2015,
+        "journal": "Bioinformatics",
+        "volume": "31",
+        "number": "8",
+        "pages": "1274-1278",
+        "doi": doi,
+        "url": "https://doi.org/" + doi,
+    }
+
+    def acquire():
+        ackredit.register_item(**article)
+        ackredit.track_item(
+            article["id"],
+            used_by="sabueso.source_access",
+            roles=["resource_description"],
+        )
+
+    with ackredit.session("shared CCD"), ackredit.capture("two consumers") as captured:
+        if acquisition_first:
+            acquire()
+        result = msm.physchem.get_chemical_template("BTN", DATA / "BTN.cif")
+        if not acquisition_first:
+            acquire()
+
+    payload = captured.attribution.to_dict()
+    assert [entry for entry in payload["items"] if entry["id"] == article["id"]] == [
+        article
+    ]
+    users = {
+        use["used_by"] for use in payload["uses"] if use["item_id"] == article["id"]
+    }
+    assert users == {"sabueso.source_access", result["report"]["attribution"]["target"]}
+
+
+def test_saved_ccd_citation_is_not_refreshed_on_read(tmp_path, monkeypatch):
+    from molsysmt import _ackredit
+    from molsysmt._private.scientific_citations import ARTICLES
+
+    with monkeypatch.context() as legacy:
+        # Produce an old file offline, without registering two editions in today's session.
+        legacy.setattr(_ackredit, "backend", lambda: None)
+        legacy.delitem(ARTICLES["westbrook_2015"], "url")
+        legacy.delitem(ARTICLES["westbrook_2015"], "number")
+        old = msm.physchem.get_chemical_template("BTN", DATA / "BTN.cif")
+        path = tmp_path / "archived.h5msm"
+        msm.convert(old["template"], to_form=path)
+    restored = msm.convert(path, to_form="molsysmt.MolSys")
+    saved = restored.chemical_states.get_preparation_history()[0]["report"][
+        "attribution"
+    ]
+    assert saved == old["report"]["attribution"]
+    article = next(
+        entry
+        for entry in saved["items"]
+        if entry["id"] == "doi:10.1093/bioinformatics/btu789"
+    )
+    assert "number" not in article and "url" not in article

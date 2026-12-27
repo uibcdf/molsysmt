@@ -77,7 +77,9 @@ ARTICLES = {
         year=2015,
         journal="Bioinformatics",
         volume="31",
+        number="8",
         pages="1274-1278",
+        url="https://doi.org/10.1093/bioinformatics/btu789",
     ),
     "onufriev_2004": dict(
         doi="10.1002/prot.20033",
