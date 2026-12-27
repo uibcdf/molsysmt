@@ -115,6 +115,22 @@ operation. It records either the resolved-index export or the final selection
 axis. Evaluations used as inputs to other operations still contribute facts to
 the owning operation unless the caller requests a separate receipt.
 
+### Recording declarative access
+
+`msm.set(..., return_recorda=True)` returns `(None, operation)`. Read
+`selected_elements`, `structures` and `assignments` in the operation
+outputs for the selected axes, requested chemical state and provider
+of each field. A successful standalone typed edit adds `dictionary_edit`
+with source and output versions, native owner and publication outcome.
+Large selections use the shared bounded representation. The operation
+records scope and field names without copying assigned coordinate arrays.
+
+On conversion, inspect `yaml_document` on the writing leg. The
+`byte_copy` method preserves the complete source. The `serialize` method
+records the emitted kind and version. Use the conversion report to
+inspect schema losses. A cursor's native snapshot is an implementation
+detail. Traversing chunks adds no separate scientific decisions.
+
 ### Checking sequence projections
 
 When `msm.convert` builds a report for a sequence input, its optional

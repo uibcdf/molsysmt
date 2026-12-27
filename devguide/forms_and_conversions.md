@@ -187,6 +187,50 @@ the selected axis. Capability declarations, presence checks, getters, and form
 detection must agree on those fields: an adapter cannot advertise per-atom
 attributes while its detector rejects an object containing them.
 
+### Four checks per form
+
+Run `python devtools/scripts/audit_form_attributes.py --access` for the
+static inventory across the whole registry, including optional engines.
+Use `--form molsysmt.StructuresDict` to limit it. A candidate is a place
+to test. A callable can delegate to a refusal, depend on an unavailable
+engine or implement just one schema. The two iterator columns describe
+adapter factories. The common positional iterator can enumerate selected
+atoms without a topology factory.
+
+For each fixture, keep independent evidence for the following operations.
+
+| Operation | Positive control | Failure or preservation control |
+| --- | --- | --- |
+| Conversion | Execute direct and public routes, check identity, units, selection and readback. Compare against a native route when deciding whether to keep an adapter. | Check the source, losses, exact preflight scope and the existing destination after refusal. |
+| Read | Compare availability, individual and grouped getters at the intended element. Use stored values and native domains as independent checks. | Distinguish absent fields, zero, null, empty selections and unsupported element levels. |
+| Edit | Write a nontrivial value and read it back at the same and related levels. Reopen a saved copy where supported. | Check untouched axes, invalid edits, read-only forms and state selection. Never edit an unpublished temporary owner. |
+| Iterate | Compare concatenated results to explicit selections on each supported axis. Keep old chunks, change stride and use a short final chunk. | Check empty input, unavailable axes, source cursor restoration and resource ownership. Establish whether reading is resident or bounded. |
+
+Record skipped providers and unresolved comparisons separately. Keep
+single-field checks even when a grouped getter can fall back to native
+conversion. A route has to deliver the asserted values to qualify.
+See the [YAML routes](../tests/conversion_truth/test_declared_yaml_edges.py),
+[declarative access](../tests/basic/test_declarative_access.py) and
+[index assignments](../tests/basic/test_native_index_assignments.py).
+
+### Native YAML boundaries
+
+Whole-document identity conversions preserve bytes. A projection applies
+the native selection rules before serializing. Stable inventory follows
+source order. Standalone structural arrays preserve ordered atom positions.
+Both structural routes preserve repeated structure positions. Validate
+aligned series before writing. Version 0.2 structural YAML now retains
+temperature and both energy terms as physical quantities. The three
+native writers share the preflight profiles of their dictionary encoders.
+Check for bioassembly loss on the Structures route and stored mechanics
+on the MolSys route. An exhaustive profile on these writers does not
+certify every external document or arbitrary metadata.
+
+Queries reuse parsed input only within one call. A declarative cursor
+decodes each input into its resident native domain at construction.
+Chunking bounds the returned observations. Use the file-backed trajectory
+readers for bounded input memory. YAML paths are read-only in `msm.set`.
+
 ## Discovery and dependencies
 
 Adapters are discovered lazily. Optional dependency ownership is defined by

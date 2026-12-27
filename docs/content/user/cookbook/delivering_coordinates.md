@@ -21,6 +21,38 @@ when assigning coordinates back to either system. Saving that subset as PDB
 generates new atom serials. Reopen the file and match the retained atom labels
 before using its coordinates with the original inventory.
 
+## Editing a small structures document
+
+With PyYAML installed, assign one measured displacement factor, write three
+observations in a different order and check both chunks after reopening.
+The other atom has no observation. Its value should remain missing.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import numpy as np
+import molsysmt as msm
+
+puw = msm.pyunitwizard
+molsys = {"coordinates": puw.quantity(np.zeros((3, 2, 3)), "nm")}
+msm.set(molsys, selection=[1], structure_indices=[2],
+        b_factor=puw.quantity([[25.0]], "angstrom**2"))
+
+with TemporaryDirectory() as directory:
+    path = Path(directory) / "observations.structures.yaml"
+    msm.convert(molsys, to_form="file:structures_yaml", output_filename=path,
+                structure_indices=[2, 0, 2], strict=True)
+    blocks = list(msm.Iterator(path, chunk=2, b_factor=True))
+    first, last = (puw.get_value(block, to_unit="nm**2") for block in blocks)
+    np.testing.assert_allclose(first, [[np.nan, 0.25], [np.nan, np.nan]])
+    np.testing.assert_allclose(last, [[np.nan, 0.25]])
+```
+
+The cursor reads the whole YAML file on opening. The chunk size limits
+the number of observations in each result. For large trajectories use
+a file format that supports streaming.
+
 ## Reading a few MDAnalysis structures
 
 For an open {ref}`Universe <Tutorial_Form_MDAnalysis_Universe>`, request

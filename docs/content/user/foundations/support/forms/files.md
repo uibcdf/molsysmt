@@ -7,7 +7,11 @@ MolSysMT supports a comprehensive set of disk file forms spanning native binary 
 
 ## Native
 
-Native file formats are specifically engineered for high-performance storage, trajectory streaming, and lossy-free persistence. For complete format specifications and dataset layouts, see the [{doc}`Native World Files Section </content/user/foundations/native_world/files/index>`].
+Use H5MSM for a multidomain archive or a large trajectory. The three
+native YAML forms hold small, human-readable declarations. A query or
+iterator reads the whole document into memory. An iterator sees the
+snapshot taken when it opens. See {doc}`Native files </content/user/foundations/native_world/files/index>`
+for the format specifications.
 
 | Form Name | Extension | Description | Native Handler / Parser | Streaming Support |
 | :--- | :--- | :--- | :--- | :--- |

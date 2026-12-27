@@ -24,6 +24,12 @@ Native MolSysMT objects are engineered for high-performance indexing, zero-loss 
 
 ---
 
+For native dictionary edits, check the schema as well as the form.
+{func}`molsysmt.basic.set` can edit a standalone MolSysDict 0.2 or
+TopologyDict 0.2 or 0.3. StructuresDict holds arrays and quantities and
+accepts selected observations. To persist an edit, write the result
+explicitly with {func}`molsysmt.basic.convert`.
+
 ## External
 
 MolSysMT seamlessly digests and converts object instances from major ecosystem packages:

@@ -83,6 +83,17 @@ legacy MolSys decoding retains its written reference chemistry in ChemicalStates
 Topology output is stable inventory only. No reader can recover assignments that
 were absent from the old file.
 
+## Editing data
+
+Use `msm.set` on a standalone 0.2 or 0.3 dictionary to change
+inventory labels or memberships. Edits are published as one checked
+payload. To change a label, assign its ID. The row index describes a
+position. Convert legacy 0.1 declarations to MolSys before editing
+chemical state.
+
+{class}`molsysmt.basic.Iterator` traverses a resident snapshot. Open a new
+cursor to see later changes to the source dictionary.
+
 ## Invariants and Performance
 
 `copy()`, Python `copy.copy`/`copy.deepcopy` and `to_dict(copy=True)` detach mutable

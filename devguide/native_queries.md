@@ -259,6 +259,36 @@ decode the independent owner before resolving it; this path is not advertised
 as a bounded chemical-column query. Full decoding validates schema/typed fields
 and refuses unrepresented metadata and extensions.
 
+### Editing declarations and traversing them
+
+For standalone MolSysDict 0.2 and TopologyDict 0.2/0.3, `msm.set`
+decodes a private native owner before chemical-state resolution. It
+publishes an encoded replacement only after the entire edit succeeds.
+Refuse legacy dictionary edits and unsupported mechanical assignments.
+A path to a modular H5MSM file cannot supply a writable chemical state
+through an implicit read. Load the native system and save explicitly.
+
+StructuresDict edits publish one series at a time. Preserve stored units
+and promote numeric arrays when a partial write needs fractional values.
+Allocate unknown occupancy and B factors for unmeasured sites. The typed
+B-factor record uses binary encoding when missing observations require it.
+Coordinates, velocities, occupancy and B factors can each establish the
+atom axis. Time and box alone establish only the structure axis.
+
+An element's own index can confirm its existing positions in selection
+order. Changing a row label uses its ID. At group level, chain and
+component assignments expand a scalar or aligned values to the atoms of
+distinct nonempty groups, then use the existing atom-level membership
+checks. Changing chain membership never requires bond connectivity.
+A component assignment targets the selected chemical state and leaves
+stable molecules independent.
+
+Keep independently returned dictionary chunks and check them after
+exhaustion. The [access tests](../tests/basic/test_declarative_access.py)
+exercise ordered, repeated, empty and strided selections, file replacement
+and grouped structural queries. Check [the four operations](forms_and_conversions.md#four-checks-per-form)
+for every additional provider.
+
 ## Evidence and remaining scope
 
 The semantic and mechanism guards live in

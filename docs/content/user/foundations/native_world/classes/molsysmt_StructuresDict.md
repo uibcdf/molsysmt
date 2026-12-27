@@ -63,6 +63,18 @@ Atom extraction remaps alternate-site keys to the new local atom axis.
 Structure selections preserve order and repetitions. Source labels remain
 labels; they must not be substituted for selection indices.
 
+## Editing data
+
+Use `msm.set` to assign coordinates, velocities, occupancy, B factors,
+box vectors, times or structure labels. Each series is updated separately.
+An initial assignment of occupancy or B factors to selected sites leaves
+the other sites unknown. Existing quantities keep their stored units.
+An atom-aligned series such as velocities gives the atom count even when
+coordinates are absent.
+
+{class}`molsysmt.basic.Iterator` traverses a resident snapshot. Open a new
+cursor to see later changes to the source dictionary.
+
 ## Invariants and Performance
 
 Use `msm.get()`/`msm.info()` for molecular queries. `structures_dict.get(key)`

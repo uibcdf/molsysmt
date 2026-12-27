@@ -136,3 +136,21 @@ def test_structures_dictionary_table_matches_real_payload_types():
         else:
             assert declared_type == "sequence of dictionaries"
             assert len(value) == 2 and all(isinstance(sites, dict) for sites in value)
+
+
+def test_structures_yaml_selected_observations_recipe():
+    pytest.importorskip("yaml")
+    page = (
+        Path(__file__).resolve().parents[2]
+        / "docs/content/user/cookbook/delivering_coordinates.md"
+    )
+    section = (
+        page.read_text()
+        .split("## Editing a small structures document\n", 1)[1]
+        .split("\n## ", 1)[0]
+    )
+    (example,) = re.findall(r"```python\n(.*?)\n```", section, re.S)
+    namespace = {}
+    exec(compile(example, str(page), "exec"), namespace)
+    assert [block.shape for block in namespace["blocks"]] == [(2, 2), (1, 2)]
+    np.testing.assert_allclose(namespace["last"], [[np.nan, 0.25]])

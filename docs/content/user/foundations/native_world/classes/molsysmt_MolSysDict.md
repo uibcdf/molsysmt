@@ -142,6 +142,17 @@ H5MSM 0.5 and MolSysDict 0.2 still reject mechanical parameter values; the
 report-only refusal gap is tracked above. A checkpoint does
 not satisfy a workflow that explicitly requires a complete H5MSM round trip.
 
+## Editing data
+
+On a standalone 0.2 dictionary, `msm.set` decodes a private MolSys,
+applies the selection and the requested chemical state, then publishes
+the new payload after all assignments and serialization succeed. A failed
+batch leaves the dictionary unchanged. Keep mechanical parameters in a
+form that can store them. Convert legacy 0.1 declarations before editing.
+
+{class}`molsysmt.basic.Iterator` traverses a resident snapshot. Open a new
+cursor to see later changes to the source dictionary.
+
 ## Invariants and Performance
 
 `copy()`, Python `copy.copy`/`copy.deepcopy` and `to_dict(copy=True)` detach mutable
