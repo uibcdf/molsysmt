@@ -167,6 +167,15 @@ _OPERATIONS = {
         "has_attribute",
         "is_form",
     },
+    "MDCRDFileHandler": {
+        "__init__",
+        "extract",
+        "copy",
+        "get_structural_attributes",
+        "iterators",
+        "has_attribute",
+        "is_form",
+    },
     "GROFileHandler": {
         "__init__",
         "extract",

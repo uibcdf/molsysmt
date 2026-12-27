@@ -16,6 +16,7 @@ Native MolSysMT objects are engineered for high-performance indexing, zero-loss 
 | **`molsysmt.MolSysDict`** | Declarative, serializable dictionary representation of a complete molecular system. |
 | **`molsysmt.Topology`** | Native topological graph managing atom inventories, residue groups, and chemical state attributes. |
 | **`molsysmt.TopologyDict`** | Declarative, serializable dictionary representation of molecular topology. |
+| **`molsysmt.MDCRDFileHandler`** | Read-only {ref}`AMBER trajectory <cookbook-mdcrd-layout>` with a known layout. |
 | **`molsysmt.Structures`** | Native 3D coordinate, periodic cell box, and trajectory frame container. |
 | **`molsysmt.StructuresDict`** | Declarative, serializable dictionary representation of structural and trajectory data. |
 | **`molsysmt.MolecularMechanics`** | Native molecular mechanics object managing force field terms, partial charges, and masses. |

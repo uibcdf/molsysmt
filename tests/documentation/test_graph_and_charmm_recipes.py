@@ -9,6 +9,8 @@ import pytest
 @pytest.mark.parametrize(
     "label, provider",
     [
+        ("top-inventory", "parmed"),
+        ("mdcrd-layout", "numpy"),
         ("charmm-psf-crd", "openmm"),
         ("graph-labels", "networkx"),
         ("rdkit-conformers", "rdkit.Chem"),

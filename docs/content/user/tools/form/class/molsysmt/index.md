@@ -6,6 +6,7 @@ Form adapters for MolSysMT in-memory classes and objects.
 | :--- | :--- |
 | [GROFileHandler](molsysmt_GROFileHandler.ipynb) | Form adapter for `GROFileHandler` |
 | [H5MSMFileHandler](molsysmt_H5MSMFileHandler.ipynb) | Form adapter for `H5MSMFileHandler` |
+| [MDCRDFileHandler](molsysmt_MDCRDFileHandler.ipynb) | Read AMBER structures with a declared atom count and box convention |
 | [MolSys](molsysmt_MolSys.ipynb) | Form adapter for `MolSys` |
 | [MolSysBuilder](molsysmt_MolSysBuilder.ipynb) | Form adapter for `MolSysBuilder` |
 | [MolSysDict](molsysmt_MolSysDict.ipynb) | Form adapter for `MolSysDict` |
@@ -25,6 +26,7 @@ Form adapters for MolSysMT in-memory classes and objects.
 
    GROFileHandler <molsysmt_GROFileHandler.ipynb>
    H5MSMFileHandler <molsysmt_H5MSMFileHandler.ipynb>
+   MDCRDFileHandler <molsysmt_MDCRDFileHandler.ipynb>
    MolSys <molsysmt_MolSys.ipynb>
    MolSysBuilder <molsysmt_MolSysBuilder.ipynb>
    MolSysDict <molsysmt_MolSysDict.ipynb>

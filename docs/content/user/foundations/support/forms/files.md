@@ -41,8 +41,8 @@ MolSysMT supports the following external file forms. Reading, writing and stream
 | **`file:mol2`** | `.mol2` | Tripos MOL2 chemical format | Third-Party Adapter | In-Memory Parsing |
 | **`file:prmtop`** | `.prmtop` | AMBER topology file | `openmm_AmberPrmtopFile` | Full Topology Parsing |
 | **`file:inpcrd`** | `.inpcrd` | AMBER coordinate file | `openmm_AmberInpcrdFile` | Full Coordinate Parsing |
-| **`file:mdcrd`** | `.mdcrd` | AMBER trajectory coordinate file | Third-Party Adapter | Trajectory Parsing |
-| **`file:top`** | `.top` | GROMACS topology file | `openmm_GromacsTopFile` | Full Topology Parsing |
+| **`file:mdcrd`** | `.mdcrd` | AMBER coordinates in angstroms | {ref}`MDCRDFileHandler <Tutorial_Form_molsysmt_MDCRDFileHandler>` | Read selected blocks after declaring the atom count and box convention |
+| **`file:top`** | `.top` | GROMACS molecule inventory | {ref}`TOP adapter <Tutorial_Form_file_top>` with ParmEd preprocessing | Inventory snapshot with explicit connections |
 | **`file:psf`** | `.psf` | CHARMM topology file | `openmm_CharmmPsfFile` | Full Topology Parsing |
 | **`file:crd`** | `.crd` | CHARMM coordinate file | `openmm_CharmmCrdFile` | Full Coordinate Parsing |
 | **`file:smi`** | `.smi` | SMILES records with optional names | RDKit for graph operations | Atom indices span records in file order |

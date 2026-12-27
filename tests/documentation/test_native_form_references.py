@@ -26,6 +26,7 @@ ADDITIONAL_FORMS = [
     "MolecularMechanics",
     "ViewerJSON",
     "GROFileHandler",
+    "MDCRDFileHandler",
 ]
 
 

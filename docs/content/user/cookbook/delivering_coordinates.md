@@ -67,6 +67,67 @@ Structures can keep the original positions as structure IDs and retain an
 irregular time array. An independent MDAnalysis inventory requires unique
 parent atoms. Use `msm.get(..., coordinates=True)` to gather repeated atoms.
 
+(cookbook-top-inventory)=
+## Checking a GROMACS inventory
+
+A molecule can occur many times in a TOP. Its local atom numbers repeat.
+Compare the expanded counts to the independently compiled TPR, then use
+positions to identify copies. This example uses the optional ParmEd
+preprocessor with `FLEXIBLE` defined.
+
+```python
+import molsysmt as msm
+
+demo = msm.systems["187L GROMACS"]
+molsys, report = msm.convert(demo["187l.top"], return_report=True)
+compiled = msm.convert(demo["187l.tpr"])
+counts = dict(n_atoms=True, n_groups=True, n_molecules=True, n_bonds=True)
+assert msm.get(molsys, **counts) == msm.get(compiled, **counts)
+assert msm.get(molsys, **counts) == [38280, 12046, 11883, 26419]
+assert "force_field_parameters" in {issue.attribute for issue in report.issues}
+```
+
+Keep the source files to reproduce the parameters. These counts check the
+inventory and the explicit graph. They cannot establish agreement of energies
+or completeness of chemical assignments.
+
+(cookbook-mdcrd-layout)=
+## Reading an AMBER trajectory in blocks
+
+Choose the atom count from the matching topology. In this small example,
+one particle has two positions and the simulation has no box. Interpreting
+the second line of numbers as three box lengths would give a different
+answer with exactly the same bytes.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import numpy as np
+import molsysmt as msm
+
+with TemporaryDirectory() as directory:
+    path = Path(directory) / "example.mdcrd"
+    path.write_text("example\n   0.100   0.200   0.300\n   1.000   2.000   3.000\n")
+    reader = msm.convert(
+        path, to_form="molsysmt.MDCRDFileHandler", n_atoms=1, box_shape="none"
+    )
+    assert msm.get(reader, n_structures=True) == 2
+    blocks = msm.Iterator(reader, structure_indices=[1, 0], chunk=1, coordinates=True)
+    xyz = msm.pyunitwizard.get_value(next(blocks), to_unit="nm")
+    np.testing.assert_allclose(xyz[0, 0], [0.1, 0.2, 0.3])
+    molsys, report = msm.convert(reader, structure_indices=[1], return_report=True)
+    assert {issue.attribute for issue in report.issues} == {"title"}
+    assert reader.title == b"example"
+
+assert msm.get(molsys, n_structures=True) == 1
+```
+
+Read the source while it exists. Use the resident result afterwards.
+For periodic input choose `box_shape="orthorhombic"` only if every record
+includes three lengths and the simulation used right angles. This reader
+does not reconstruct triclinic cells or synthesize times.
+
 (cookbook-charmm-psf-crd)=
 ## Combining a CHARMM PSF and CRD
 

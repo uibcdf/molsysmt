@@ -20,7 +20,7 @@ Comprehensive matrix of third-party packages bridged by MolSysMT, their target o
 | **MDTraj** | `mdtraj.Trajectory`, `mdtraj.Topology` | Inventory and coordinate iteration, serial edits, trajectory slicing, coordinate, time and cell edits, selection translation and file readers. See {ref}`the resident example <cookbook-resident-mdtraj>`. | Soft Dependency |
 | **OpenMM** | `openmm.Topology`, `openmm.System`, `openmm.Modeller`, `openmm.CharmmCrdFile` | {ref}`CHARMM card iteration and PSF composition <cookbook-charmm-psf-crd>`, force field system creation, OpenMM state extraction, solvation modeling, simulation context bridge and {ref}`complementary PSF/CRD input <cookbook-charmm-psf-crd>`. | Soft Dependency |
 | **MDAnalysis** | `MDAnalysis.Universe`, `MDAnalysis.AtomGroup` | Trajectory ensemble digestion, selection expression parsing, Universe extraction. | Soft Dependency |
-| **ParmEd** | `parmed.Structure`, `parmed.gromacs.GromacsTopology` | Force field parameter editing, format conversion (`mol2`, `top`), molecular topology graph. | Soft Dependency |
+| **ParmEd** | `parmed.Structure`, `parmed.GromacsTopologyFile` | Force-field editing, MOL2 conversion and {ref}`GROMACS TOP preprocessing <cookbook-top-inventory>`. | Soft Dependency |
 | **PyTraj** | `pytraj.Trajectory`, `pytraj.Topology` | CPPTRAJ analysis acceleration, trajectory coordinate extraction. | Soft Dependency |
 | **BioPython** | `Bio.PDB.Structure`, `Bio.Seq`, `Bio.SeqRecord` | Structural PDB hierarchy parsing, biological sequence alignment, FASTA/PIR parsing. | Soft Dependency |
 | **OpenFF** | `openff.toolkit.topology.Molecule`, `Topology` | Small molecule stereochemistry, SMIRNOFF forcefield assignment. | Soft Dependency |
