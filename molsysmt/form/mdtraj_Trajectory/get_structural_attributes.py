@@ -1,8 +1,12 @@
 import types
 
+import numpy as np
+from depdigest import dep_digest
+
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
+from molsysmt.form._coordinate_files import select_coordinates
 
 form = "mdtraj.Trajectory"
 
@@ -20,9 +24,9 @@ def get_coordinates_from_atom(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Resident MDTraj trajectory.
     indices : object, default='all'
-        Argument indices.
+        Atom positions in output order, including repetitions.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -31,21 +35,17 @@ def get_coordinates_from_atom(
     Returns
     -------
     object
-        Resulting object in object form.
+        Cartesian positions with shape (n_structures, n_atoms, 3) in nm.
 
 
     .. versionadded:: 1.0.0
     """
-    coordinates = item.xyz
-
-    if not is_all(structure_indices):
-        coordinates = coordinates[structure_indices, :, :]
-    if not is_all(indices):
-        coordinates = coordinates[:, indices, :]
-
-    coordinates = coordinates * puw.unit("nanometer")
-
-    return coordinates
+    if indices is None or structure_indices is None:
+        return None
+    data = select_coordinates(item.xyz, indices, structure_indices)
+    if data is item.xyz:
+        data = data.copy()
+    return puw.quantity(data, "nm")
 
 
 ## From system
@@ -60,7 +60,7 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Resident MDTraj trajectory.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -69,7 +69,7 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
     Returns
     -------
     object
-        Resulting object in object form.
+        Count of requested structures, including repetitions.
 
 
     .. versionadded:: 1.0.0
@@ -81,6 +81,7 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
 
 
 @arg_digest(form=form)
+@dep_digest("mdtraj")
 def get_box_from_system(item, structure_indices="all", skip_digestion=False):
     """
     Getting box from system in form mdtraj.Trajectory.
@@ -89,7 +90,7 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Resident MDTraj trajectory.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -98,7 +99,7 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
     Returns
     -------
     object
-        Resulting object in object form.
+        Cell vectors in standard length units, or None if the cell is absent.
 
 
     .. versionadded:: 1.0.0
@@ -106,15 +107,17 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
     if structure_indices is None:
         return None
 
-    output = None
+    from mdtraj.utils import lengths_and_angles_to_box_vectors
 
-    if item.unitcell_vectors is not None:
-        output = item.unitcell_vectors * puw.unit("nanometers")
-        if not is_all(structure_indices):
-            output = output[structure_indices, :, :]
-        output = puw.standardize(output)
-
-    return output
+    lengths, angles = item.unitcell_lengths, item.unitcell_angles
+    if lengths is None or angles is None:
+        return None
+    if not is_all(structure_indices):
+        lengths, angles = lengths[structure_indices], angles[structure_indices]
+    if len(lengths) == 0:
+        return puw.standardize(puw.quantity(np.empty((0, 3, 3)), "nm"))
+    vectors = lengths_and_angles_to_box_vectors(*lengths.T, *angles.T)
+    return puw.standardize(puw.quantity(np.stack(vectors, axis=1), "nm"))
 
 
 @arg_digest(form=form)
@@ -126,7 +129,7 @@ def get_time_from_system(item, structure_indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Resident MDTraj trajectory.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -135,17 +138,17 @@ def get_time_from_system(item, structure_indices="all", skip_digestion=False):
     Returns
     -------
     object
-        Resulting object in object form.
+        MDTraj times converted from picoseconds to standard time units.
 
 
     .. versionadded:: 1.0.0
     """
-    if item.time is not None:
-        output = item.time * puw.unit("picoseconds")
-        if not is_all(structure_indices):
-            output = output[structure_indices]
-        return puw.standardize(output)
-    return None
+    if item.time is None or structure_indices is None:
+        return None
+    times = (
+        item.time.copy() if is_all(structure_indices) else item.time[structure_indices]
+    )
+    return puw.standardize(puw.quantity(times, "ps"))
 
 
 @arg_digest(form=form)
@@ -157,7 +160,7 @@ def get_structure_id_from_system(item, structure_indices="all", skip_digestion=F
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Resident MDTraj trajectory.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -166,7 +169,7 @@ def get_structure_id_from_system(item, structure_indices="all", skip_digestion=F
     Returns
     -------
     object
-        Resulting object in object form.
+        MDTraj does not store independent structure labels.
 
 
     .. versionadded:: 1.0.0

@@ -119,6 +119,12 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     native.rebuild_components()
     native.rebuild_molecules()
     tmp_item.rebuild_entities()
+    tmp_item.rebuild_chains(
+        redefine_indices=False,
+        redefine_ids=False,
+        redefine_names=False,
+        redefine_types=True,
+    )
 
     if not is_all(atom_indices):
         native = native.extract(atom_indices=atom_indices, skip_digestion=True)

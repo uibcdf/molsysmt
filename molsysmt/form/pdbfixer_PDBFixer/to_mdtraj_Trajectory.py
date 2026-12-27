@@ -63,7 +63,9 @@ def to_mdtraj_Trajectory(
     trajectory = Trajectory(puw.get_value(coordinates, to_unit="nm"), topology)
     box = _box_quantity(item.topology, "all")
     if box is not None:
-        trajectory.unitcell_vectors = puw.get_value(box, to_unit="nm")
+        from molsysmt.form.mdtraj_Trajectory.set import set_box_to_system
+
+        set_box_to_system(trajectory, value=box)
 
     if is_all(structures):
         return trajectory

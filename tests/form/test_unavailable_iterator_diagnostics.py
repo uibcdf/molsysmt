@@ -141,24 +141,6 @@ ROUTES = [
         "mdtraj.Topology",
     ),
     (
-        "molsysmt.form.mdtraj_Topology.iterators",
-        "TopologyIterator",
-        "__next__",
-        "mdtraj.Topology",
-    ),
-    (
-        "molsysmt.form.mdtraj_Trajectory.iterators",
-        "StructuresIterator",
-        "__next__",
-        "mdtraj.Trajectory",
-    ),
-    (
-        "molsysmt.form.mdtraj_Trajectory.iterators",
-        "TopologyIterator",
-        "__next__",
-        "mdtraj.Trajectory",
-    ),
-    (
         "molsysmt.form.mmcif_PdbxContainers_DataContainer.iterators",
         "StructuresIterator",
         "__next__",

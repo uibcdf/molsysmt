@@ -4,10 +4,11 @@ import importlib
 import json
 import re
 
+import numpy as np
 import pytest
 
+import molsysmt as msm
 from molsysmt._private.smonitor import (
-    NotImplementedIteratorError,
     NotImplementedMethodError,
 )
 from tests.documentation._form_reference_checks import (
@@ -44,7 +45,7 @@ def test_mdtraj_tutorial_declarations_match_the_adapter(name):
 @pytest.mark.parametrize(
     "operation", ["add", "merge", "append_structures", "iterators"]
 )
-def test_resident_mdtraj_unavailable_hooks_match_the_documented_limits(
+def test_resident_mdtraj_hooks_match_the_documented_limits(
     name, operation, mdtraj_selection_ensemble
 ):
     item = mdtraj_selection_ensemble
@@ -53,13 +54,18 @@ def test_resident_mdtraj_unavailable_hooks_match_the_documented_limits(
     module = importlib.import_module(f"molsysmt.form.{name}")
     assert module.is_form(item)
     if operation == "iterators":
-        iterator_class = (
-            module.TopologyIterator
-            if name == "mdtraj_Topology"
-            else module.StructuresIterator
-        )
-        with pytest.raises(NotImplementedIteratorError):
-            next(iterator_class(item))
+        assert list(
+            module.TopologyIterator(item, indices=[3, 1, 3], chunk=2, atom_index=True)
+        ) == [[3, 1], [3]]
+        if name == "mdtraj_Trajectory":
+            block = next(
+                module.StructuresIterator(item, structure_indices=[2, 0], chunk=2)
+            )
+            np.testing.assert_array_equal(
+                msm.pyunitwizard.get_value(block, to_unit="nm"), item.xyz[[2, 0]]
+            )
+        else:
+            assert not hasattr(module, "StructuresIterator")
     else:
         arguments = ([item],) if operation == "merge" else (item, item)
         with pytest.raises(NotImplementedMethodError):

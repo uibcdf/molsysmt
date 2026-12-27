@@ -37,22 +37,12 @@ def to_mdtraj_Topology(item, atom_indices="all", skip_digestion=False):
     )
 
 
-def _identifier(label):
-    """Keep an integer where the spelling survives a round trip."""
-    if label is None:
-        return None
-    try:
-        number = int(label)
-    except ValueError:
-        return label
-    return number if str(number) == str(label) else label
-
-
 def _selected_topology(item, atom_indices):
     """Restore the source labels omitted or renumbered by MDTraj."""
     from mdtraj import Topology
 
     from molsysmt._recorda import captures_outputs, record_conversion_result
+    from molsysmt.form._mdtraj_resident import identifier as _identifier
 
     from .extract import extract
 

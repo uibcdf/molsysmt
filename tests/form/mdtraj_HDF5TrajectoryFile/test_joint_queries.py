@@ -244,3 +244,14 @@ def test_failed_joint_query_restores_borrowed_cursor(
                 time=True,
             )
         assert reader.tell() == 3
+
+
+def test_chain_identity_does_not_advertise_a_stored_name(mdtraj_hdf5_small_files):
+    path = str(mdtraj_hdf5_small_files["complete"])
+    with md.formats.HDF5TrajectoryFile(path, "r") as reader:
+        reader.seek(2)
+        for source in (path, reader):
+            assert "chain_id" in msm.get_attributes(source, include_none=True)
+            assert not msm.has_attribute(source, "chain_name", include_none=True)
+            assert "chain_name" not in msm.get_attributes(source)
+        assert reader.tell() == 2

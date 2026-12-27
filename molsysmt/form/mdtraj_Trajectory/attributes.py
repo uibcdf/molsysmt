@@ -26,7 +26,7 @@ attributes["molecule_name"] = True
 attributes["molecule_type"] = True
 attributes["chain_index"] = True
 attributes["chain_id"] = True
-attributes["chain_name"] = True
+attributes["chain_name"] = False
 attributes["chain_type"] = True
 attributes["entity_index"] = True
 attributes["entity_id"] = True
@@ -67,7 +67,7 @@ attributes["n_bonds"] = True
 ###
 
 attributes["structure_index"] = True
-attributes["structure_id"] = True
+attributes["structure_id"] = False
 attributes["time"] = True
 attributes["box"] = True
 attributes["box_shape"] = True

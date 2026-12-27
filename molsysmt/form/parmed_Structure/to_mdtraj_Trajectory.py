@@ -70,6 +70,8 @@ def to_mdtraj_Trajectory(
         item, structure_indices=structure_indices, skip_digestion=True
     )
     if box is not None:
-        tmp_item.unitcell_vectors = puw.get_value(box, to_unit="nm")
+        from molsysmt.form.mdtraj_Trajectory.set import set_box_to_system
+
+        set_box_to_system(tmp_item, value=box)
 
     return tmp_item

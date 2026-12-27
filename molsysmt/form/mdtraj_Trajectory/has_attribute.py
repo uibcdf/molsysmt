@@ -36,8 +36,6 @@ def has_attribute(
         return attributes[attribute]
     if attribute in ANNOTATIONS:
         return has_annotation(molecular_system.topology, attribute)
-    if attribute == "structure_id":
-        return False
     if attribute == "box" or attribute.startswith("box_"):
         return (
             molecular_system.unitcell_lengths is not None

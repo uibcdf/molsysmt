@@ -3910,25 +3910,25 @@ def get_component_name_from_component(item, indices="all", skip_digestion=False)
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Source topology used to reconstruct component membership.
     indices : object, default='all'
-        Argument indices.
+        Component positions in output order, including repetitions.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    list of str
+        Names assigned by the native component reconstruction.
 
 
     .. versionadded:: 1.0.0
     """
-    output = get_component_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
+    from molsysmt.element.component import get_component_name
 
-    return output
+    return get_component_name(
+        item, element="component", selection=indices, skip_digestion=True
+    )
 
 
 @arg_digest(form=form)

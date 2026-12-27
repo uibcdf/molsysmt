@@ -114,6 +114,15 @@ def set(
     dictionaries require explicit conversion before editing. Ordinary
     native assignments in a multi-attribute call remain sequential.
 
+    For resident MDTraj objects, setting ``atom_id`` updates the serial
+    on the attached topology, including any other owner sharing it.
+    ``mdtraj.Trajectory`` also accepts coordinates, time and box edits.
+    Select distinct destinations. Position arrays use the Cartesian product
+    of selected structures and atoms. Times can contain fractional ps.
+    MDTraj stores lengths and angles. Use lower-triangular cell vectors
+    with positive diagonal entries and supply every structure when creating
+    or clearing the box. Validation precedes each individual field edit.
+
     A native element's own index is a position. An assignment can only
     confirm the selected positions in order. To relabel rows, set their IDs.
     With ``element="group"``, assigning a chain or component index applies

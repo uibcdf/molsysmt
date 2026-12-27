@@ -72,12 +72,14 @@ def to_mdtraj_Trajectory(
 
     tmp_time = get_time_from_system(item, structure_indices="all", skip_digestion=True)
     if tmp_time is not None:
-        tmp_time = puw.get_value(tmp_time, to_unit="ps")
+        tmp_time = puw.get_value(tmp_time, to_unit="ps").copy()
 
     tmp_item = mdtraj_Trajectory(tmp_coordinates, tmp_item_topology, tmp_time)
     if box is not None:
         # Export the cell before the reporting getters round angles in radians.
-        tmp_item.unitcell_vectors = puw.get_value(box, to_unit="nm")
+        from molsysmt.form.mdtraj_Trajectory.set import set_box_to_system
+
+        set_box_to_system(tmp_item, value=box)
 
     from molsysmt._recorda import captures_outputs, record_conversion_result
 

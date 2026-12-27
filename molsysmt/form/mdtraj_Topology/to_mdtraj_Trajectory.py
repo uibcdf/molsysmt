@@ -27,7 +27,8 @@ def to_mdtraj_Trajectory(
         Optional periodic cell vectors with shape (n_structures, 3, 3),
         one row per cell vector. Lengths are converted to nanometers.
         A single cell is shared across structures; otherwise the structure
-        count must match the coordinate array.
+        count must match the coordinate array. Cells must round-trip through
+        the MDTraj lengths and angles in lower-triangular orientation.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -68,7 +69,6 @@ def to_mdtraj_Trajectory(
     .. versionadded:: 1.0.0
     """
 
-    import numpy as np
     from mdtraj.core.trajectory import Trajectory
 
     from molsysmt import pyunitwizard as puw
@@ -88,12 +88,11 @@ def to_mdtraj_Trajectory(
         positions = positions[
             :, [atom.index for atom in item.atoms if atom.index in selected], :
         ]
+    else:
+        positions = positions.copy()
     result = Trajectory(positions, topology)
     if box is not None:
-        cells = puw.get_value(box, to_unit="nm")
-        if cells.shape[0] == 1 and result.n_frames != 1:
-            cells = np.broadcast_to(cells, (result.n_frames, 3, 3))
-        elif cells.shape[0] != result.n_frames:
-            raise ArgumentError("box", value=box)
-        result.unitcell_vectors = cells
+        from molsysmt.form.mdtraj_Trajectory.set import set_box_to_system
+
+        set_box_to_system(result, value=box)
     return result

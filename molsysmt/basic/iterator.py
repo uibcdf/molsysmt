@@ -43,6 +43,11 @@ class Iterator:
     Notes
     -----
     - Supported molecular-system forms are summarized in :ref:`Introduction_Forms`.
+    - Resident MDTraj trajectories support inventory traversal and ordered
+      structural blocks. Coordinate queries retain repeated atom positions.
+      For ``output_form="mdtraj.Trajectory"`` each block is converted
+      independently with unique atoms in source order. Positions come
+      from ``structure_index``. MDTraj has no separate structure IDs.
     - For XYZ quantities and MolSysMT XYZ or XYZNPY files, request
       ``coordinates=True`` to retain atom order and repeated positions.
       Each chunk has shape (n_structures, n_atoms, 3). With native
@@ -66,7 +71,7 @@ class Iterator:
       through conversion with aligned state associations, observations and analysis maps.
       Keeping an earlier chunk does not make it change on the next iteration. Native
       conversion reads only the selected structure scope; retaining every chunk can
-      still materialize the full trajectory. Other output forms retain their existing
+      still materialize the full trajectory. Remaining output forms use their existing
       reusable-container behavior. Request coordinates/time explicitly for a
       geometry-only loop that avoids converting stable domains per chunk.
 
@@ -191,7 +196,7 @@ class Iterator:
         self._output_type = output_type
         self._output_form = output_form
         self._output_molecular_system = None
-        self._native_output_indices = None
+        self._converted_indices = None
 
         for ii, key in enumerate(kwargs.keys()):
             if kwargs[key]:
@@ -201,9 +206,13 @@ class Iterator:
 
         if not explicitly_requested:
             self.arguments = ["structure_id", "time", "coordinates", "box"]
-            # Non-native outputs keep their existing reusable container. Native
-            # chunks instead use selected conversion below, including associated domains.
-            if self._output_form not in {"molsysmt.MolSys", "molsysmt.Structures"}:
+            # Fixed-length trajectories need a fresh conversion for the last,
+            # possibly shorter block. Native chunks also carry selected domains.
+            if self._output_form not in {
+                "molsysmt.MolSys",
+                "molsysmt.Structures",
+                "mdtraj.Trajectory",
+            }:
                 self._output_molecular_system = convert(
                     self._source,
                     selection=selection,
@@ -259,25 +268,22 @@ class Iterator:
 
         self._output_dictionary = {ii: None for ii in self.arguments}
 
-        if not explicitly_requested and self._output_form in {
-            "molsysmt.MolSys",
-            "molsysmt.Structures",
-        }:
+        if not explicitly_requested and self._output_molecular_system is None:
             from molsysmt._private.indices import indices_iterator
             from molsysmt._private.variables import is_all
 
             from . import get
 
-            native_stop = self.stop
-            if native_stop is None and (
+            axis_stop = self.stop
+            if axis_stop is None and (
                 self.structure_indices is None or is_all(self.structure_indices)
             ):
-                native_stop = get(self._source, n_structures=True)
+                axis_stop = get(self._source, n_structures=True)
             self._trajectory_readers = trajectory_readers()
-            self._native_output_indices = indices_iterator(
+            self._converted_indices = indices_iterator(
                 indices=self.structure_indices,
                 start=self.start,
-                stop=native_stop,
+                stop=axis_stop,
                 step=self.step,
                 chunk=self.chunk,
             )
@@ -407,11 +413,11 @@ class Iterator:
             When no further items are available.
         """
 
-        if self._native_output_indices is not None:
+        if self._converted_indices is not None:
             from . import convert
             from . import set as set_attributes
 
-            structure_indices = next(self._native_output_indices)
+            structure_indices = next(self._converted_indices)
             # Selected conversion already coordinates geometry, state associations,
             # other observables and named-analysis remapping on the same axes.
             with reader_scope(self._trajectory_readers):
@@ -421,6 +427,8 @@ class Iterator:
                     structure_indices=structure_indices,
                     to_form=self._output_form,
                 )
+            if self._output_form == "mdtraj.Trajectory":
+                return output
             absent = {
                 name: None
                 for name in ("structure_id", "time", "coordinates", "box")

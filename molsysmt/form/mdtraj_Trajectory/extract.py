@@ -20,13 +20,13 @@ def extract(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Resident trajectory. A subset copies only the requested samples.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atoms to retain once each in source order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     copy_if_all : object, default=True
-        Argument copy_if_all.
+        Copy the source even when both selections cover the full system.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -39,22 +39,34 @@ def extract(
     .. versionadded:: 1.0.0
     """
 
+    from mdtraj import Trajectory
+
+    from molsysmt.form._coordinate_files import select_coordinates
+    from molsysmt.form.mdtraj_Topology._selection import retained_atoms
+    from molsysmt.form.mdtraj_Topology.extract import extract as extract_topology
+
     if is_all(atom_indices) and is_all(structure_indices):
-        if copy_if_all:
-            from copy import deepcopy
+        if not copy_if_all:
+            return item
+        from copy import deepcopy
 
-            tmp_item = deepcopy(item)
-        else:
-            tmp_item = item
-    else:
-        tmp_item = item
-        if not is_all(atom_indices):
-            # MDTraj retains source-sorted inventory; submit that same order
-            # to its topology subsetter as well as its coordinate slicer.
-            from molsysmt.form.mdtraj_Topology._selection import retained_atoms
+        return deepcopy(item)
 
-            tmp_item = tmp_item.atom_slice(retained_atoms(item, atom_indices, extract))
-        if not is_all(structure_indices):
-            tmp_item = tmp_item.slice(structure_indices)
+    # Slice both axes together. MDTraj atom_slice first copies every structure
+    # and its trajectory slice can carry over traces for the unselected axis.
+    atoms = retained_atoms(item, atom_indices, extract)
+    topology = extract_topology(item.topology, atom_indices=atoms, skip_digestion=True)
+    xyz = select_coordinates(item.xyz, atoms, structure_indices)
 
-    return tmp_item
+    def selected(values):
+        if values is None:
+            return None
+        return values.copy() if is_all(structure_indices) else values[structure_indices]
+
+    return Trajectory(
+        xyz,
+        topology,
+        time=selected(item.time),
+        unitcell_lengths=selected(item.unitcell_lengths),
+        unitcell_angles=selected(item.unitcell_angles),
+    )
