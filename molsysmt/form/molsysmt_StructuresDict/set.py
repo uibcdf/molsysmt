@@ -57,7 +57,9 @@ def set_coordinates_to_atom(item, indices="all", structure_indices="all", value=
 def _set_series(item, name, value, rows, atoms="all"):
     """Prepare one replacement while preserving units and untouched array storage."""
     from molsysmt._private.smonitor import ArgumentError
-    from molsysmt.native.structures import Structures, _assign_atom_observation
+    from molsysmt.native.structures import _assign_atom_observation
+
+    from ._axes import dimensions
 
     current = item.get(name)
     partial = not (_is_all(rows) and _is_all(atoms))
@@ -85,11 +87,13 @@ def _set_series(item, name, value, rows, atoms="all"):
     if not partial:
         candidate = block.copy()
     else:
-        shape = Structures._payload_dimensions(item, caller)
+        shape = dimensions(item, caller)
         if current is None:
             candidate = None
         else:
             raw = _puw.get_value(current) if unit is not None else current
+            if name == "box" and len(raw) == 1 and shape[0] > 1:
+                raw = np.broadcast_to(raw, (shape[0], 3, 3))
             candidate = np.array(
                 raw, dtype=np.result_type(np.asarray(raw), block), copy=True
             )
@@ -109,7 +113,7 @@ def _set_series(item, name, value, rows, atoms="all"):
             candidate[np.ix_(rows, atoms)] = block
 
     result = _puw.quantity(candidate, unit) if unit is not None else candidate
-    Structures._payload_dimensions({**item, name: result}, caller)
+    dimensions({**item, name: result}, caller)
     item[name] = result
 
 
@@ -241,6 +245,7 @@ def set_box_to_system(item, structure_indices="all", value=None, skip_digestion=
         Positions on the first axis in assignment order.
     value : quantity or None, default=None
         One length-valued matrix per selected structure with vectors as rows.
+        A single stored matrix applies to all structures until a partial edit.
         None clears the complete series.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.

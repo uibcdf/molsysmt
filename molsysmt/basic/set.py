@@ -217,7 +217,9 @@ def set(
       occupancy, B factors, box, time and structure labels. The original
       units of an existing series are preserved. A first partial occupancy
       or B-factor assignment leaves unselected sites unknown. Initialize
-      other series in full before editing a subset.
+      other series in full before editing a subset. One stored box can
+      describe a constant cell. Editing selected boxes expands that cell
+      into one matrix per structure before applying the change.
     - ``structure_chemical_state_index`` sets the nullable MolSys association
       aligned to `structure_indices`. A partial assignment keeps the resolved
       states of untouched structures, including an implicit single state.

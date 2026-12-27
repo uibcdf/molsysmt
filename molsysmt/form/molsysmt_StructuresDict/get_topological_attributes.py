@@ -58,9 +58,9 @@ def get_n_atoms_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.native import Structures
+    from ._axes import dimensions
 
-    return Structures._payload_dimensions(item, "molsysmt.get")[1]
+    return dimensions(item, "molsysmt.get")[1]
 
 
 @arg_digest(form=form)

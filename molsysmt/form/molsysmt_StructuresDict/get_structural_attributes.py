@@ -77,9 +77,9 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
     if structure_indices is None:
         return None
     if is_all(structure_indices):
-        from molsysmt.native import Structures
+        from ._axes import dimensions
 
-        return Structures._payload_dimensions(item, "molsysmt.get")[0]
+        return dimensions(item, "molsysmt.get")[0]
     return len(structure_indices)
 
 
@@ -117,7 +117,10 @@ def get_coordinates_from_system(item, structure_indices="all", skip_digestion=Fa
 @arg_digest(form=form)
 def get_box_from_system(item, structure_indices="all", skip_digestion=False):
     """
-    Getting box from system in form molsysmt.StructuresDict.
+    Getting per-structure box vectors from a structural dictionary.
+
+    A single (1, 3, 3) box applies to all structures. The result includes
+    one independent matrix per requested position, in the stored units.
 
 
     Parameters
@@ -137,14 +140,9 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    box = item.get("box", None)
-    if box is None or structure_indices is None:
-        return None
+    from ._axes import selected_box
 
-    box = copy(box)
-    if is_all(structure_indices):
-        return box
-    return box[structure_indices, :, :]
+    return selected_box(item, structure_indices)
 
 
 @arg_digest(form=form)

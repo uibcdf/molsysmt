@@ -27,6 +27,7 @@ def to_molsysmt_Structures(
 
     Notes
     -----
+    A single periodic box is repeated on the selected structure axis.
     Atom selections remap sparse alternate-site keys to the resulting local
     atom axis. Source dictionary keys and entry atom IDs are unchanged.
 
@@ -48,7 +49,9 @@ def to_molsysmt_Structures(
         get_time_from_system,
         get_velocities_from_atom,
     )
+    from ._axes import dimensions
 
+    size, _ = dimensions(item, "molsysmt.convert")
     tmp_item = Structures()
 
     structure_id = get_structure_id_from_system(
@@ -123,4 +126,10 @@ def to_molsysmt_Structures(
         skip_digestion=True,
     )
 
+    if size > 1 and box is not None and len(item["box"]) == 1:
+        from molsysmt._recorda import record_conversion_result
+
+        record_conversion_result(
+            "periodic_box", method="broadcast", input_count=1, output_count=len(box)
+        )
     return tmp_item
