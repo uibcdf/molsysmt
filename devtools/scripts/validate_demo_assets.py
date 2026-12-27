@@ -53,17 +53,28 @@ def validate() -> None:
         with h5py.File(path, "r") as file:
             assert file.attrs["type"] == "h5msm", path
             assert file.attrs["version"] == version, path
-            observed = [_column_length(file[paths[name]]) for name in order]
-            assert observed == artifact["expected"], (path.name, observed)
             expected = dict(zip(order, artifact["expected"], strict=True))
-            states = file["chemical_states"]
-            assert states.attrs["n_chemical_states"] == 1, path
-            assert states.attrs["reference_chemical_state_index"] == 0, path
-            assert states.attrs["n_atoms"] == expected["atoms"], path
-            state = states["0"]
-            assert state.attrs["connectivity_completeness"] == "complete", path
-            assert state.attrs["component_evidence"] == "unknown", path
-            assert "formal_charge" not in state["atom_attributes"], path
+            if artifact.get("domains") == ["structures"]:
+                assert set(file) == {"structures"}, path
+                assert set(file["structures"]) == {"coordinates", "time", "box"}, path
+                assert {
+                    key for key, count in expected.items() if count is not None
+                } == {"atoms", "structures"}, path
+                assert file["structures/time"].shape == (expected["structures"],), path
+                assert file["structures/box"].shape == (expected["structures"], 3, 3), (
+                    path
+                )
+            else:
+                observed = [_column_length(file[paths[name]]) for name in order]
+                assert observed == artifact["expected"], (path.name, observed)
+                states = file["chemical_states"]
+                assert states.attrs["n_chemical_states"] == 1, path
+                assert states.attrs["reference_chemical_state_index"] == 0, path
+                assert states.attrs["n_atoms"] == expected["atoms"], path
+                state = states["0"]
+                assert state.attrs["connectivity_completeness"] == "complete", path
+                assert state.attrs["component_evidence"] == "unknown", path
+                assert "formal_charge" not in state["atom_attributes"], path
             coordinates = file["structures/coordinates"]
             assert coordinates.shape == (
                 expected["structures"],

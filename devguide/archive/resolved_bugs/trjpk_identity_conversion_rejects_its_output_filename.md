@@ -7,7 +7,7 @@ closed: 2026-10-10
 severity: medium
 verification: inspected
 area: [form, convert]
-guard: tests/form/file_trjpk/test_queries_and_roundtrip.py::test_identity_conversion_copies_to_requested_filename
+guard: tests/form/file_h5msm/test_lj_trajectory.py::test_lj_identity_conversion_honors_the_requested_destination
 normative:
 blocked_by: []
 supersedes: []
@@ -101,3 +101,11 @@ positional arguments and verifies destination bytes; another assertion rejects
 an extra positional filename. The validated output_name alias remains supported.
 This records an intentional compatibility repair rather than weakening or
 suppressing the parent-comparison guard. No frozen candidate or artifact changes.
+
+## Guard relocation on 2026-12-26
+
+The [original control](https://git.uibcdf.org/MolI/molsysmt/src/commit/5be89fb6edc5f723af4c8c6cd532f731b6f6f94d/tests/form/file_trjpk/test_queries_and_roundtrip.py)
+`test_identity_conversion_copies_to_requested_filename` remains in the last
+revision before the retirement work. The live guard now checks the same
+operation on the two-particle trajectory migrated to H5MSM. The form
+registry also rejects the retired extension.

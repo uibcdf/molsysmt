@@ -7,7 +7,7 @@ closed: 2026-10-10
 severity: medium
 verification: reproduced
 area: [form, convert]
-guard: tests/form/file_trjpk/test_queries_and_roundtrip.py::test_export_selects_both_axes_with_consistent_header
+guard: tests/form/file_h5msm/test_lj_trajectory.py::test_lj_file_subset_preserves_both_axes
 normative:
 blocked_by: []
 supersedes: []
@@ -114,3 +114,11 @@ The accompanying query and dictionary regressions are included in the 328-case
 focused selection for #139. TRJPK identity/copy dispatch is a distinct bounded
 repair in uibcdf/molsysmt#370; file-level subset extraction, append and bounded
 streaming remain excluded. No format or release artifact is rebuilt.
+
+## Guard relocation on 2026-12-26
+
+The [original control](https://git.uibcdf.org/MolI/molsysmt/src/commit/5be89fb6edc5f723af4c8c6cd532f731b6f6f94d/tests/form/file_trjpk/test_queries_and_roundtrip.py)
+`test_export_selects_both_axes_with_consistent_header` remains in the last
+revision before the retirement work. The live guard now checks the same
+operation on the two-particle trajectory migrated to H5MSM. The form
+registry also rejects the retired extension.

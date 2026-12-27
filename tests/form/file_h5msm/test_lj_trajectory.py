@@ -33,9 +33,9 @@ SERIES = {
 }
 
 
-def test_two_particle_demo_has_only_the_original_series():
-    assert msm.get_form(TRAJECTORY) == "file:h5msm"
-    molsys = msm.convert(TRAJECTORY)
+def _check_original_series(path):
+    assert msm.get_form(path) == "file:h5msm"
+    molsys = msm.convert(path)
     assert molsys.topology is None and molsys.chemical_states is None
     assert msm.get(molsys, structure_id=True) is None
     for name, (unit, shape, digest) in SERIES.items():
@@ -45,6 +45,10 @@ def test_two_particle_demo_has_only_the_original_series():
             hashlib.sha256(np.asarray(values, dtype="<f8").tobytes()).hexdigest()
             == digest
         )
+
+
+def test_two_particle_demo_has_only_the_original_series():
+    _check_original_series(TRAJECTORY)
 
 
 @pytest.mark.parametrize("target", ["molsysmt.Structures", "molsysmt.StructuresDict"])
@@ -110,3 +114,33 @@ def test_dictionary_bridge_preserves_geometry_and_reports_topology_loss(
     )
     with pytest.raises(msm.NotCompatibleConversionError):
         msm.convert(full, to_form="molsysmt.StructuresDict", strict=True)
+
+
+def test_lj_identity_conversion_honors_the_requested_destination(tmp_path):
+    from pathlib import Path
+
+    destination = tmp_path / "replica.h5msm"
+    output = msm.convert(TRAJECTORY, to_form=str(destination))
+    assert Path(output) == destination
+    # A fresh H5MSM has its own creation timestamp. Verify every scientific value.
+    assert not destination.samefile(TRAJECTORY)
+    _check_original_series(destination)
+
+
+def test_lj_file_subset_preserves_both_axes(tmp_path):
+    rows = [19999, 1, 1, 0]
+    destination = tmp_path / "selection.h5msm"
+    msm.convert(
+        TRAJECTORY, to_form=str(destination), selection=[1], structure_indices=rows
+    )
+    selected = msm.convert(destination)
+    assert selected.topology is None and selected.chemical_states is None
+    assert msm.get(selected, n_atoms=True, n_structures=True) == [1, len(rows)]
+    original = msm.convert(TRAJECTORY)
+    for name, (unit, _, _) in SERIES.items():
+        expected = puw.get_value(msm.get(original, **{name: True}), to_unit=unit)[rows]
+        if name == "coordinates":
+            expected = expected[:, [1]]
+        np.testing.assert_array_equal(
+            puw.get_value(msm.get(selected, **{name: True}), to_unit=unit), expected
+        )

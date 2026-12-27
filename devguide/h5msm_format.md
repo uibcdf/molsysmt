@@ -622,6 +622,16 @@ receipts. To reproduce the upgrade, recover those inputs from the recorded
 commit and use public `msm.convert(source, to_form=destination, format_version="1.0")`
 with a new destination. The 0.4 path decodes and writes the native domains.
 The 1.0 `migration_source` field is reserved for modular 0.5/0.6 inputs.
+
+The two-particle trajectory has a separate source digest and revision in
+the manifest. Its only domain is Structures. The atom count comes from the
+coordinate shape and absent inventory counts are null. The original 20,000
+structures retain coordinates, time and periodic cells, with no assigned
+structure IDs. [The demo controls](../tests/form/file_h5msm/test_lj_trajectory.py)
+compare the three series in nm and ps with the original realization.
+The [generator](../molsysmt/data/_make/two_lj_particles.py) creates a new
+stochastic realization. Reproduction of the migration uses the pinned
+source and the replay stored in the [shared receipt](shared_development_data.md#available-inputs).
 The immutable 0.3 fixture and the 0.4 fixtures required by the legacy handler
 tests are isolated under `tests/form/file_h5msm/data/`.
 
