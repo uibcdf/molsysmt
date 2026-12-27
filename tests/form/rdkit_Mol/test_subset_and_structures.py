@@ -10,9 +10,14 @@ from molsysmt import pyunitwizard as puw  # noqa: E402
 
 
 @pytest.mark.parametrize("smiles", ["", "CO", "c1ccccc1"])
-def test_all_atom_selection_uses_graph_count_and_empty_group_inventory(
-    smiles,
+def test_all_atom_selection_uses_a_declared_attribute_pipe_without_a_direct_count_getter(
+    smiles, monkeypatch
 ):
+    from molsysmt.form import _dict_modules
+
+    # Preserve the fallback contract of #266 now that real graphs can
+    # supply the count directly without constructing a native molecule.
+    monkeypatch.delattr(_dict_modules["rdkit.Mol"], "get_n_atoms_from_system")
     molecule = Chem.MolFromSmiles(smiles)
     assert msm.has_attribute(molecule, "n_atoms")
     assert msm.get(molecule, n_atoms=True) == molecule.GetNumAtoms()
