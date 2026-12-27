@@ -43,6 +43,11 @@ class Iterator:
     Notes
     -----
     - Supported molecular-system forms are summarized in :ref:`Introduction_Forms`.
+    - NetworkX atom inventory uses node iteration order. RDKit inventory
+      follows atom positions. With RDKit conformers, select structures by
+      position even when conformer IDs repeat. Request coordinates for
+      repeated atom positions. Each ``output_form="rdkit.Mol"`` block owns an
+      independent graph and preserves conformer IDs.
     - Resident MDTraj trajectories support inventory traversal and ordered
       structural blocks. Coordinate queries retain repeated atom positions.
       For ``output_form="mdtraj.Trajectory"`` each block is converted
@@ -212,6 +217,7 @@ class Iterator:
                 "molsysmt.MolSys",
                 "molsysmt.Structures",
                 "mdtraj.Trajectory",
+                "rdkit.Mol",
             }:
                 self._output_molecular_system = convert(
                     self._source,
@@ -427,7 +433,7 @@ class Iterator:
                     structure_indices=structure_indices,
                     to_form=self._output_form,
                 )
-            if self._output_form == "mdtraj.Trajectory":
+            if self._output_form in {"mdtraj.Trajectory", "rdkit.Mol"}:
                 return output
             absent = {
                 name: None

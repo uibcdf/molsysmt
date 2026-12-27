@@ -31,42 +31,24 @@ def to_molsysmt_Structures(
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt import pyunitwizard as puw
-    from molsysmt._private.variables import is_all
+    from molsysmt._recorda import record_conversion_result
     from molsysmt.native import Structures
 
-    tmp_item = Structures()
-    if structure_indices is None:
-        return tmp_item
+    from ._conformers import conformers, coordinates
 
-    conformers = list(item.GetConformers())
-    n_conformers = len(conformers)
-
-    if n_conformers > 0:
-        if is_all(structure_indices):
-            structure_indices = range(n_conformers)
-
-        coords = []
-        structure_id = []
-        for conformer_index in structure_indices:
-            conf = conformers[conformer_index]
-            coords.append(conf.GetPositions())
-            structure_id.append(conf.GetId())
-
-        # RDKit uses Angstroms
-        output = np.asarray(coords, dtype=float).reshape(
-            len(coords), item.GetNumAtoms(), 3
-        )
-        output = puw.quantity(output, "angstroms")
-        output = puw.standardize(output)
-
-        if not is_all(atom_indices):
-            output = output[:, atom_indices, :]
-
-        tmp_item.append(
-            structure_id=np.asarray(structure_id, dtype=np.int64),
-            coordinates=output,
+    result = Structures()
+    if structure_indices is not None and item.GetNumConformers():
+        records = conformers(item, structure_indices)
+        result.append(
+            structure_id=np.asarray([conf.GetId() for conf in records], dtype=np.int64),
+            coordinates=coordinates(records, item.GetNumAtoms(), atom_indices),
             skip_digestion=True,
         )
-
-    return tmp_item
+    record_conversion_result(
+        "rdkit_conformers",
+        axis="position",
+        source_unit="angstrom",
+        n_source_conformers=item.GetNumConformers(),
+        n_delivered_conformers=result.n_structures,
+    )
+    return result

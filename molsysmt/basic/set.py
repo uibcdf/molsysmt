@@ -105,6 +105,12 @@ def set(
 
     Notes
     -----
+    On NetworkX graphs and RDKit molecules, assign ``atom_id`` and
+    ``atom_name`` by atom position. Graph keys and RDKit atom maps stay
+    unchanged. RDKit stores these labels in MolSysMT atom properties.
+    Set Cartesian coordinates on existing RDKit conformers by structure
+    position. Supply distinct positions on both destination axes.
+
     A readable attribute may lack an editing route. Supply bioassembly
     metadata through the Structures constructor. To edit a YAML document,
     convert it to a native object and write the result to a new destination.

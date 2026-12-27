@@ -96,6 +96,11 @@ def get(
     without a sequence returns None. A known length remains available when
     the sequence letters are undefined. FASTA and PIR queries share one read
     within the call and preserve repeated record positions.
+    NetworkX graph queries use zero-based positions in node and edge
+    iteration order. Node keys may have arbitrary types. RDKit conformers
+    use structure positions independently of their IDs. The instance check
+    with ``has_attribute`` distinguishes assigned values from nullable fields.
+
     An OpenMM PDBFile supplies atom, group and chain counts from its topology.
 
     ``particle_parameters=True`` reads a complete detached mechanical table
