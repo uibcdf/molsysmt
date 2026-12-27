@@ -2,14 +2,79 @@
 
 ## Resume from here
 
-### Parsed GROMACS topologies on 27 December 2026
+### Engineering priorities after the audit on 27 December 2026
 
-**Pause for the maintainer's assessment.** The next proposed block for
-[#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) is the three
-`biopython.PDBStructure` and nine `mmcif.PdbxContainers.DataContainer`
-directions. Use the [four checks per form](forms_and_conversions.md#four-checks-per-form).
-Keep PyTraj deferred, the complete suite at the end of the plan and the
-editorial walkthrough and final MolSysViewer pair on hold.
+**Next work.** Start with the three remaining `biopython.PDBStructure`
+and nine `mmcif.PdbxContainers.DataContainer` directions under
+[#29](https://git.uibcdf.org/MolI/molsysmt/issues/29). Check multiple
+models, original identifiers, selections and missing values. Biopython
+declares no attributes here. Check what the public API actually exposes
+before deciding which native projections it needs. For the container,
+compare the 71 declarations with individual and grouped reads. Check
+inventory iteration, the structure iterator's refusal and edit behavior
+through the public API. Reuse fixtures for the [four checks per form](forms_and_conversions.md#four-checks-per-form).
+
+Use the [cross-check of the three inventories](conversion_execution.md#comparing-conversion-and-access-coverage)
+at `c27b7b47d` to follow two independent work lists.
+
+1. **Conversion and fidelity.** After the 12 directions above, the snapshot
+   leaves 24 other local directions, 38 from PDB, AlphaFold and UniProt
+   identifiers and 15 involving PyTraj. Prioritize local cases with atom
+   maps, chemical assignments or engine state at risk. Replay identifier
+   inputs offline with fixed provenance. Keep PyTraj deferred. Revisit
+   scoped loss checks even for routes already in the execution profile.
+   Check reported losses, strict refusal before writing, readback and
+   [Recorda](recorda_provenance.md) where the operation makes a decision.
+2. **Access across all forms.** Include forms with every outgoing direction
+   already assigned. Start with reads that depend on conversion, partial
+   element coverage and editable objects. Check independent and grouped
+   reads against source values, edit readback and isolation, and both
+   iterator axes against explicit selections. For large inputs also check
+   [bounded memory and resource ownership](SCALABILITY.md). Link existing
+   test nodes or receipts for each supported operation in the batch record.
+   For each form distinguish verified behavior, tested refusals, missing
+   evidence and unavailable providers. Add tests where the evidence falls
+   short. A passing conversion gives no credit for the other three checks.
+
+**Before the editorial review.** Apply the existing
+[triage rules](pending_proposals/release_1_0_execution_plan.md#segment-a--restore-conversion-fidelity-coherence).
+Fix or explicitly reject silent loss, wrong axes, unintended mutation and
+broken advertised behavior. Keep accepted, reported limits visible. The
+remaining counts alone do not determine release readiness.
+
+* **Scientific interpretation.** Review the [orthogonal cell example](#parsed-gromacs-topologies-on-27-december-2026)
+  against the [add-on expectation](../tests/molsysviewer_molsysmt/test_pbc_tools.py)
+  before deciding how to distinguish angle conventions from cell geometry.
+  Reconcile [partial scientific claims](scientific_evidence_matrix.md)
+  with independent references or limit the claim to the supported cases.
+  Keep the [surface units](pending_bugs/physchem_surface_area_unit_contract.md),
+  [ECI interpretation](pending_bugs/collantes_eci_charge_semantics.md)
+  and [historical charges](https://git.uibcdf.org/MolI/molsysmt/issues/764)
+  separate. Check the units and atom map at the source before changing
+  historical assignments. The [DSSP comparison](#engineering-corrections-on-26-december-2026)
+  already covers the recorded backbone projections.
+* **Maintenance and speed.** Compare direct and [native routes](forms_and_conversions.md#choosing-a-native-route)
+  on the same selected input before consolidating adapters. Check semantics
+  first, then measure end-to-end time and peak memory. Use the
+  [kernel contract](performance_and_jit.md) for measured bottlenecks.
+  Keep wider rewrites outside the stabilization pass.
+* **Receiving and handoff.** Check the larger MembraneMT case for
+  [#783](pending_bugs/charmm_psf_crd_composition.md) and revisit the
+  [open decisions](#forgejo-decisions-still-open) against incoming issues,
+  PRs and receipts. For [interaction families](https://git.uibcdf.org/MolI/molsysmt/issues/42)
+  and [ChemicalStates](https://git.uibcdf.org/MolI/molsysmt/issues/43),
+  separate outstanding implementation from checks that require the
+  installed candidates.
+
+Use focused pytest-receptor runs during development. Both the
+[editorial walkthrough](#documentation-preflight-on-26-december-2026) and
+the final MolSysViewer agreement under [#49](https://git.uibcdf.org/MolI/molsysmt/issues/49)
+remain paused. When the maintainer resumes them, review MolSysMT content
+first, then agree the producers. Reserve the full suite, scientific
+execution certificate and installed qualification for the final
+[release checks](release_gate.md).
+
+### Parsed GROMACS topologies on 27 December 2026
 
 * [Parsed readers](https://git.uibcdf.org/MolI/molsysmt/commit/ef22ae7b3a6f549e255b7ec7f07ed1639d6d5293)
   and the [ParmEd reverse route](https://git.uibcdf.org/MolI/molsysmt/commit/077d81de5119bf330cc87a5ce2a45f942c2f4b3a)

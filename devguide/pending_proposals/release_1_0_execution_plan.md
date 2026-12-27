@@ -20,7 +20,18 @@ The plan deliberately separates:
 - expensive work that can continue after 1.0;
 - independent investigations that must not destabilize the release candidate.
 
-## Current coordination — 2026-11-11
+## Current coordination
+
+Follow the [active engineering queue](../release_1_0_status.md#resume-from-here).
+The [27 December audit follow-up](../release_1_0_status.md#engineering-priorities-after-the-audit-on-27-december-2026)
+tracks conversion fidelity and access on each form independently. Apply
+the [Segment A triage rules](#segment-a--restore-conversion-fidelity-coherence)
+to regressions. Keep the scientific scope, documentation review and
+installed qualification distinct. The maintainer paused both the editorial
+review and final producer agreement. When resumed, the MolSysMT review
+comes first.
+
+## Historical coordination — 2026-11-11
 
 The agreed final pair is **MolSysMT 1.0.0 / MolSysViewer 1.0.0**; exact
 replacement sources, builds and artifact identities are not yet frozen.

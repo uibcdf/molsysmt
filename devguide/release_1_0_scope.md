@@ -10,6 +10,10 @@ queue below. The [execution ledger](release_1_0_status.md) records completion
 and evidence. The [exact-candidate release gate](release_gate.md) defines
 the conditions for tagging a qualified release.
 
+For the order of work after 0.25.0, follow the [current engineering
+priorities](release_1_0_status.md#resume-from-here). The dated milestones
+below record earlier decisions.
+
 ## Development target — 2026-12-02
 
 The maintainer selected **MolSysMT 0.24.0** as the next development
@@ -18,7 +22,7 @@ milestone and deferred the coordinated 1.0 review. The
 November decision to defer that intermediate MolSysMT version. A
 MolSysViewer version can be selected in its own release process.
 
-## Current coordinated target — 2026-11-11
+## Coordinated target — 2026-11-11
 
 The agreed release target at that checkpoint was **MolSysMT 1.0.0 /
 MolSysViewer 1.0.0**. The owners had yet to agree on the producer commits,

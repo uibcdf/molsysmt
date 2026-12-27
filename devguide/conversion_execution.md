@@ -3,6 +3,56 @@
 This operational guide accompanies uibcdf/molsysmt#181. Reachability evidence,
 conversion fidelity and scientific accuracy are distinct claims.
 
+## Comparing conversion and access coverage
+
+At [c27b7b47d](https://git.uibcdf.org/MolI/molsysmt/commit/c27b7b47d6e70fef70ad120257cedf7c3fded863)
+on 27 December 2026, joining the execution plan to the fidelity audit by
+ordered source and target gave the following counts.
+
+| Direct directions | Exhaustive Tier 1 preflight | Scoped Tier 1 preflight | Outside the Tier 1 pair audit | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Assigned to the execution profile | 63 | 343 | 105 | 511 |
+| Outside the execution profile | 0 | 66 | 23 | 89 |
+
+All outgoing directions of 81 of the 99 forms were already assigned.
+Those 81 still account for 3,082 attribute declarations, 313 candidate
+setters on declared attributes and 21 inventory and 33 structure iterator
+candidates. Reviewing only the 18 remaining sources misses these operations.
+The counts describe registrations and planned checks. Use the
+[four controls](forms_and_conversions.md#four-checks-per-form) and dated
+results to establish which operations work on a given input.
+
+Run this comparison from the repository root after a profile change.
+
+```python
+from devtools.scripts import audit_conversion_execution as execution
+from devtools.scripts import audit_conversion_fidelity as fidelity
+from devtools.scripts import audit_form_attributes as access
+from molsysmt import configure
+from molsysmt.attribute import attributes
+from molsysmt.form import _dict_modules
+
+graph = execution.declared_edges()
+planned = execution.planned_edges(graph, execution.read_plan())
+pending_sources = {source for source, target in graph - planned}
+edges = fidelity.build_audit()["edges"]
+tier = {(e["source"], e["target"]) for e in edges}
+full = {(e["source"], e["target"]) for e in edges if e["is_exhaustive"]}
+for routes in (planned, graph - planned):
+    print(len(routes & full), len(routes & (tier - full)), len(routes - tier), len(routes))
+
+with configure.context(show_all_capabilities=True):
+    rows = [access.describe_access(form, _dict_modules, attributes) for form in _dict_modules]
+for subset in (rows, [r for r in rows if r["form"] not in pending_sources]):
+    setters = sum(
+        m["declared"] and m["implementation"] == "candidate"
+        for r in subset for m in r["set"]["methods"].values()
+    )
+    print(len(subset), sum(r["get"]["declared"] for r in subset), setters,
+          *(sum(r["iterator"][axis] == "candidate" for r in subset)
+            for axis in ("inventory", "structures")))
+```
+
 ## Parsed GROMACS execution on 27 December 2026
 
 Profile `resident-files-v45` selects **511 of 600** directions.
