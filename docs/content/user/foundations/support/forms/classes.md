@@ -46,7 +46,7 @@ MolSysMT seamlessly digests and converts object instances from major ecosystem p
 | **`mdtraj.GroTrajectoryFile`** | MDTraj | GRO trajectory file handle. |
 | **`mdtraj.AmberRestartFile`** | MDTraj | AMBER restart file handle. |
 | **`openmm.Topology`** | OpenMM | Molecular topology object representation. |
-| **`openmm.System`** | OpenMM | Physical forcefield system and force terms object. |
+| **`openmm.System`** | OpenMM | Particle and force model with default box vectors. It has no positions. Full conversions to the same form copy it unless `copy_if_all=False`. |
 | **`openmm.State`** | OpenMM | Captured snapshot containing only the requested observations; independent copying is currently unsupported. A snapshot is not a complete live runtime/model. |
 | **`openmm.Modeller`** | OpenMM | Structural editing, residue addition, and solvation object. |
 | **`openmm.Simulation`** | OpenMM | Topology and engine runtime with workflow/reporters; independent copying is currently unsupported. |
