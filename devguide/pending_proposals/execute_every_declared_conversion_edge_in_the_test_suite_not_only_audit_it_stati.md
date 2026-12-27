@@ -1789,3 +1789,48 @@ checked the selected conformers and charges. Both native paths returned
 zero map numbers throughout. Keep these direct converters until the native
 path can reproduce the required labels. These local timings cover two
 small examples and do not predict performance for other inputs.
+
+## Declarative forms on 26 December 2026
+
+Profile 39 exercises all 15 directions between YAML files, typed
+dictionaries and native MolSys, Topology and Structures, including file
+identity. Run the [edge tests](../../tests/conversion_truth/test_declared_yaml_edges.py)
+with [access checks](../../tests/basic/test_declarative_access.py) and
+[index assignments](../../tests/basic/test_native_index_assignments.py).
+The [receipt](../release_1_0_status.md#conversion-and-access-by-form-on-26-december-2026)
+contains the commands, versions, measured fields and the full static census.
+125 directions remain outside this profile.
+
+* Compare native selected axes, including structures `[2, 0, 2, 1]`.
+  Preserve source order for stable inventory, supplied atom positions
+  for isolated structural arrays and unchanged bytes for whole-file copies.
+  Verify temperature, energy, time, units and partially missing observations.
+  Reject incompatible destination writes before replacing existing content.
+* Read one snapshot per declarative cursor. Check stride, final partial
+  chunk, empty axes, repeated positions and continued availability of
+  previously returned dictionaries. Compare against a source replaced
+  between cursors. Test composite inventory and coordinates.
+* Exercise actual edits on typed dictionaries and check a failed batch
+  before publication. Reopen the converted files. Never silently accept
+  an index change, a read-only path edit or a change to a transient
+  chemical state. Verify Recorda evidence for the selected axes.
+
+The static getter census includes 2,257 direct, 131 derived and 1,370
+piped declarations. Review 251 partial element-level routes and 131
+unadvertised getters on actual examples. The setter inventory has 519
+candidates for declared attributes across 16 forms. Five bodies directly
+raise on entry. Verify the MDTraj atom ID, coordinate and box setters,
+PDBFixer group name and OpenMM State coordinates separately. A captured
+State is immutable. Its system-level wrapper delegates to the same
+refusal, illustrating the limit of classifying functions by their bodies.
+
+| Iterator factory | Candidate | Direct refusal | Absent |
+| --- | ---: | ---: | ---: |
+| Inventory | 16 | 48 | 35 |
+| Structures | 26 | 40 | 33 |
+
+These counts include native delegation for declarative inputs. A pure
+atom-position query also has a common route independent of the inventory
+factory. Do not count that as proof that the adapter can deliver names,
+IDs or structural data. Apply the [four checks](../forms_and_conversions.md#four-checks-per-form)
+to every subsequent conversion family.

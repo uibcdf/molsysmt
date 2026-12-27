@@ -2,6 +2,51 @@
 
 ## Resume from here
 
+### Conversion and access by form on 26 December 2026
+
+The [YAML converters](https://git.uibcdf.org/MolI/molsysmt/commit/e46b9d4c14bfc687da460ab0237d0a52364b1a06)
+and [access fixes](https://git.uibcdf.org/MolI/molsysmt/commit/b99c5befbb2662f9643d26c6c2e8430e171d7454)
+cover the three typed documents and their three dictionary counterparts.
+The [#29 execution profile](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#declarative-forms-on-26-december-2026)
+now covers 473 of 598 conversion directions. All 15 new directions
+passed direct and public checks. Exhaustive preflight covers 55 of
+467 direct Tier 1 directions. Keep these two denominators separate.
+
+**Check all four operations for every form.** Follow the
+[form checklist](forms_and_conversions.md#four-checks-per-form).
+Start with `python devtools/scripts/audit_form_attributes.py --access`
+or the archived `form-access.tsv` for all 99 forms. Treat the 3,758
+attribute declarations, 519 setter candidates on declared attributes
+and 16 inventory and 26 structure iterator factories as a work list.
+The six declarative fixtures matched native availability for 390
+declarations and delivered matching values for the 266 present fields.
+Their iterators read a resident snapshot. YAML files remain read-only
+through `set`. Test real inputs before describing any other form as verified.
+
+**Reproduction.** The [source cut](https://git.uibcdf.org/MolI/molsysmt/commit/8f4f1b314a6b986b8564eb507fd633c017f76ace)
+passed 2,292 targeted cases with four PyTraj skips on Linux with
+Python 3.14.10 and all 15 fast gates. Nine doctests passed separately.
+The [shared receipt](shared_development_data.md#available-inputs)
+`qualification/declarative-29-20261226-b99c5befb` has manifest SHA-256
+`5f616e1663c4029d934adf2487476286393deebb162978384b45ed4825ae5d49`. It includes both orders of G3P acquisition and template use
+with [the CCD citation update](https://git.uibcdf.org/MolI/molsysmt/commit/9a094251cbf46110e8253c7b88ab104008b5c903).
+Sabueso confirmed one article with both roles using its local author
+correction. Previously recorded H5MSM attributions remain unchanged.
+
+**Work order.** Forgejo listed 102 issues and PR #765 as the only open
+PR at this checkpoint. Prioritize the two reproduced MembraneMT inputs
+[#778](https://git.uibcdf.org/MolI/molsysmt/issues/778) and
+[#779](https://git.uibcdf.org/MolI/molsysmt/issues/779) for ion recognition
+and label collisions. Keep [#777](pending_bugs/ccd_descriptor_stereo_correspondence.md)
+pending BindingMT confirmation. Resume #29 with the typed and raw
+coordinate forms `XYZ`, `file:xyz`, `file:xyznpy` and `file:trjpk`
+(13 directions including the optional CuPy destination). Review the
+MDTraj setters and iterator factories, then check SMILES, SMI, RDKit and
+OpenFF against the graph fixtures. Track inability to edit immutable
+objects separately from a missing mutable adapter. Reserve the full suite
+for the end of the plan. The editorial review and final MolSysViewer
+agreement under #49 remain paused.
+
 ### Graph conversions and hydrogen policy on 26 December 2026
 
 The [runtime](https://git.uibcdf.org/MolI/molsysmt/commit/e52cc82963d24e00f2212264890455a0c288e322)
@@ -31,7 +76,7 @@ cover optional converter keywords. The Conda environment has OpenFF
 Toolkit Base 0.19.1. Keep the full Toolkit metadata discrepancy in
 `pip-check.log` separate from the successful graph and geometry tests.
 
-**Next work.** Exercise the 15 YAML directions for MolSys, Topology,
+**Follow-up at that checkpoint.** Exercise the 15 YAML directions for MolSys, Topology,
 Structures and their dictionaries, including source preservation, missing
 domains and units. There are 140 directions outside the current profile.
 Keep the [#74 CPU](pending_proposals/chunked_triplet_and_quartet_angular_analysis.md#interruption-and-trusted-calls-on-26-december-2026)
