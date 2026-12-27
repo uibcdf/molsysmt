@@ -61,6 +61,7 @@ SHA-256 of each dataset manifest.
 | `qualification/source-tag-preflight-20261221-f2e0d98862944354d9647717126a9103f9887df1` | Preparatory checks for the 0.25.0 source tag. The final source receipt is under a1643f633. |
 | `qualification/stabilization-29-49-20261226-95e83a3a9` | [Engineering corrections](release_1_0_status.md#engineering-corrections-on-26-december-2026) with the conversion replay, TOP and TPR comparison, 181L archive audit, L7C correspondence, per-batch pytest-receptor records and reproduction steps. |
 | `qualification/technical-audit-49-20261226-46f6e5ad6` | [Engineering audit](release_1_0_status.md#engineering-audit-on-26-december-2026) with the Forgejo inventory, five focused selections, independent conversion and structure-axis probes, YAML read counts and replay instructions. Includes the failing cases. |
+| `qualification/top-mdcrd-29-20261227-b2e755550` | [GROMACS TOP and AMBER MDCRD](release_1_0_status.md#gromacs-top-and-amber-mdcrd-on-27-december-2026). Eight direct and public conversion checks, inventory and trajectory queries, read-only contracts, H5MSM, 859 distinct passes, four PyTraj skips and fast checks. |
 | `qualification/trajectory-29-20261222-68b8fe04b` | The 319-test trajectory fidelity receipt for XTC, DCD, GRO and MDTraj HDF5. Includes source and native runtime hashes, the replay command and the independent GROMACS readback of the extended GRO control. [MolSysMT #29](https://git.uibcdf.org/MolI/molsysmt/issues/29) |
 | `qualification/view-772-773-20261224-80f95425a` | Presentation destinations and View migration checks, including the shared 44-case run on [the integrated revisions](viewers_and_visualization.md#checking-a-coordinated-source-change). |
 
@@ -109,6 +110,12 @@ for entry in root.rglob("*"):
 print(len(manifests), "datasets,", len(seen) - len(manifests), "payload files")
 PY
 ```
+
+**Observed on 27 December 2026.** Including TOP and MDCRD, verification
+covered 47 manifests and 1,063 payload files across 4.26 GiB. All 99
+directories used `2770`. Of 1,110 files, 773 used `0640` and 337 used
+`0660`. All entries belonged to `moli-users`. The same account verified
+the inventory. A second-account check remains independent.
 
 **Observed on 26 December 2026.** Including the graph comparison,
 41 manifests and 856 payload files passed verification across 4.25 GiB.

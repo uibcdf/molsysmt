@@ -157,6 +157,24 @@ records the direct reader-to-trajectory edge with this bounded preflight scope.
 
 ### Checking GROMACS topology routes
 
+The [file reader](../molsysmt/form/file_top/_inventory.py) expands
+`[ molecules ]` in order. Its ParmEd preprocessor resolves includes and
+macros with `FLEXIBLE` defined. Read the main TOP at its original location.
+A byte copy does not carry included files. Preserve local atom and group
+IDs as string labels. Repeated molecules have distinct indices.
+
+The native inventory accepts unresolved force-field terms. A MolSys
+retains working charges where supplied, atom type labels and partial
+explicit connectivity. The chemical subset includes bond functions
+1–5, 7 and 8, type 1 constraints and the two O–H connections in SETTLE.
+Keep special pairs, exclusions and distance restraints out of the graph.
+The reader refuses dual-state atom rows and intermolecular sections.
+A Topology projection keeps only the stable inventory. Report a lost
+edge only when its endpoints survive the selection. The inventory
+iterator takes a snapshot. A setter cannot edit the TOP. The
+[187L control](../tests/form/file_top/test_inventory.py) compares
+occurrences and edges with the compiled TPR, without testing energies.
+
 Reading a `file:top` as `parmed.GromacsTopologyFile` and writing that
 form to `file:top` require the complete atom inventory in source order.
 Both accept `"all"` or explicit source-order indices and refuse structure
@@ -177,6 +195,30 @@ routes for these two destinations and for parameter-bearing ParmEd
 projections. These checks cover topology and parameter transport.
 Run the comparison with
 `python devtools/scripts/audit_native_conversion_routes.py --gromacs-bridges --repetitions 5`.
+
+### Reading AMBER MDCRD records
+
+Use `msm.convert(path, to_form="molsysmt.MDCRDFileHandler", n_atoms=n, box_shape="none")`
+for a coordinate-only stream. For records with three trailing lengths,
+`"orthorhombic"` requires independent evidence of right angles. A complete
+file copy requires neither input. The raw path alone cannot support
+position queries. See the [ambiguous one-particle case](../tests/form/file_mdcrd/test_layout.py).
+
+The [reader](../molsysmt/native/mdcrd_file_handler.py) opens an uncompressed
+file with one title line, uses the fixed `10F8.3` stride, and checks the
+first and requested structures. Each block uses one file handle and a
+single-record decoding buffer in addition to the selected output. A
+changed file requires a new reader. Query and iterate on the bound
+form. The atom and structure selectors preserve request order and
+repetitions. There are no groups, atom labels, measured times or stored
+structure IDs. Copying a reader retains the same path. Editing requires
+a resident projection.
+
+A direct projection to `molsysmt.Structures` accepts the same layout
+inputs and positional selections. The bound reader reaches MolSys and
+H5MSM through Structures. Preflight flags a discarded nonempty title.
+Recorda stores the layout, source unit, counts and omission flag. The
+source is in angstroms and the default output unit is nm.
 
 ## Form adapter contract
 

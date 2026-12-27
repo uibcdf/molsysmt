@@ -1893,3 +1893,28 @@ and the [receipt](../release_1_0_status.md#graphs-and-charmm-cards-on-27-decembe
 Profile v42 leaves 102 of 596 registered directions outside the plan.
 Next review `file:mdcrd` and `file:top` with all four checks. Treat
 PyTraj as deferred.
+
+## TOP and MDCRD on 27 December 2026
+
+[TOP occurrence expansion](https://git.uibcdf.org/MolI/molsysmt/commit/f0cf3458813980601ab4a5ac329d96cab732dc81)
+and [MDCRD binding](https://git.uibcdf.org/MolI/molsysmt/commit/ac4b932ba124ccda1225516b3b27395968c401da)
+add eight tested directions to [the plan](../conversion_execution.md#top-and-mdcrd-execution-on-27-december-2026).
+See the [receipt](../release_1_0_status.md#gromacs-top-and-amber-mdcrd-on-27-december-2026)
+for 16 corresponding node IDs and the complete static access table.
+
+* TOP declares 21 fields. Three direct getters cover the count, working
+  charges and atom force-field types. Native projections serve the rest.
+  The [tests](../../tests/form/file_top/test_inventory.py) check repeated
+  copies, the explicit graph, selection order, immutability, snapshot
+  iteration and Recorda.
+* A raw MDCRD has zero addressable fields. Its handler has six. The two
+  partial levels in the static audit are expected. Atom positions and
+  counts cannot be grouped without topology. The
+  [tests](../../tests/form/file_mdcrd/test_layout.py) compare values
+  with ParmEd and exercise box absence, selected reads, refused edits,
+  truncated records, units, independent chunks, H5MSM and Recorda.
+
+Continue with both resident GROMACS topology providers. Compare direct
+and native routes before consolidating any converter. Preserve the
+distinction between local labels, occurrence indices and force-field
+terms.

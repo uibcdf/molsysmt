@@ -2,16 +2,49 @@
 
 ## Resume from here
 
-### Graphs and CHARMM cards on 27 December 2026
+### GROMACS TOP and AMBER MDCRD on 27 December 2026
 
 **Resume [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) with
-`file:mdcrd` and `file:top`.** Check the conversion, getters and
-instance attributes, permitted writes and iterators for each.
-[Execution coverage](conversion_execution.md#graph-and-charmm-execution-on-27-december-2026)
-lists the six outstanding file-source directions. Keep the two PDB
-outputs requiring PyTraj deferred. Run the complete suite at the end
-of the plan. The editorial review and final pairing with MolSysViewer
-remain on hold.
+`parmed.GromacsTopologyFile` and `openmm.GromacsTopFile`.** Check the
+eight remaining direct outputs from these two forms, including their
+identity routes. Apply the [four checks](forms_and_conversions.md#four-checks-per-form)
+and compare the direct and native paths on the same input. Keep
+PyTraj deferred. Run the complete suite at the end of the plan.
+The editorial review and final pairing with MolSysViewer remain on hold.
+
+* [TOP](forms_and_conversions.md#checking-gromacs-topology-routes)
+  matches the compiled 187L inventory and graph for 38,280 atoms,
+  12,046 groups, 11,883 molecules and 26,419 explicit links. The
+  native projection omits full force-field parameters.
+* [MDCRD](forms_and_conversions.md#reading-amber-mdcrd-records)
+  requires a known atom count and box convention for indexed access.
+  Both sources are read-only. The [execution plan](conversion_execution.md#top-and-mdcrd-execution-on-27-december-2026)
+  covers 502 of 600 directions. Tier 1 preflight is exhaustive for 63
+  of 472 direct directions. The static inventory across 99 forms
+  has 3,776 declarations, 531 setter candidates on declared fields,
+  24 inventory and 35 structure iterator candidates.
+* Forgejo showed 106 open issues and one open PR,
+  [#765](https://git.uibcdf.org/MolI/molsysmt/pulls/765). No newer
+  intake superseded [#783](pending_bugs/charmm_psf_crd_composition.md).
+  The larger MembraneMT case still awaits reception.
+
+Linux Python 3.14.10 through
+[b2e755550](https://git.uibcdf.org/MolI/molsysmt/commit/b2e755550e3126cb1acf48cb406a6e21a427c9c2).
+Pytest-receptor recorded 859 distinct passes, comprising 704 form and
+API checks, 150 reference and example tests and five doctests. Four
+PyTraj tests skipped. Both signature comparisons against `0.25.0` and
+`663b25b6a` and all 15 fast checks passed. The
+[shared receipt](shared_development_data.md) under
+`qualification/top-mdcrd-29-20261227-b2e755550`
+records the test commands, per-route evidence, JUnit, event streams and
+the access table. SHA-256 of `SHA256SUMS`
+`50d9220660fcc0538cbd067c24241b596705f8b50c4d1cc379adf2e60013061d`.
+
+### Graphs and CHARMM cards on 27 December 2026
+
+This checkpoint identified the remaining TOP and MDCRD file routes.
+The [next review](#gromacs-top-and-amber-mdcrd-on-27-december-2026)
+covers those routes and the new bound reader.
 
 * [NetworkX and RDKit](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#graphs-and-cards-on-27-december-2026)
   now have tests for all four checks. Inspect `routes.json` and

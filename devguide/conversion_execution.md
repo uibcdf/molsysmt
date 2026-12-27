@@ -3,6 +3,26 @@
 This operational guide accompanies uibcdf/molsysmt#181. Reachability evidence,
 conversion fidelity and scientific accuracy are distinct claims.
 
+## TOP and MDCRD execution on 27 December 2026
+
+Profile `resident-files-v44` selects **502 of 600** registered directions.
+[Eight additions](release_1_0_status.md#gromacs-top-and-amber-mdcrd-on-27-december-2026)
+have separate adapter and public tests. Four are existing file routes
+and four involve explicit MDCRD layouts. The graph grew by four. Only
+the two PDB to PyTraj directions remain outside the plan among file
+sources. Across all sources, 15 of the 98 remaining directions touch
+PyTraj. Next exercise the five remaining outputs of
+`parmed.GromacsTopologyFile` and the three of `openmm.GromacsTopFile`.
+
+```bash
+python -m pytest --receptor=llm tests/form/file_top tests/form/file_mdcrd tests/form/parmed_GromacsTopologyFile
+```
+
+The Tier 1 audit classifies **63 of 472** direct directions as having
+exhaustive preflight, including the four MDCRD binding and value routes.
+The other 409 have narrower checks. An audited layout cannot establish
+that the caller chose the correct topology or box convention.
+
 ## Graph and CHARMM execution on 27 December 2026
 
 Profile `resident-files-v42` selects 494 of 596 directions. The 102
