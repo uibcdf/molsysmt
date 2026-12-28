@@ -62,4 +62,9 @@ Beyond data conversion and selection translation, MolSysMT provides dedicated he
 | **`msm.third_party.openmm`** | OpenMM | Helper functions to construct custom OpenMM forces (`add_harmonic_bond_force`, `pin_atoms`, region restraints) and specialized trajectory reporters (`H5MSMReporter`, `StructuresDictReporter`, `TQDMReporter`). |
 | **`msm.third_party.tleap`** | AMBER LEaP | Helper wrappers to streamline system parameterization and LEaP script generation. |
 
+In OpenMM, force groups identify energy contributions. Context parameters
+can be shared across those groups. Use a different named
+{ref}`restraint scale <Tutorial_OpenMM_Restraint_scales>` for each set of
+mapped particles or torsions that you need to release independently.
+
 Use `msm.view(molsys)` to open a MolSysViewer scene. See {ref}`user-foundations-support-viewers`.

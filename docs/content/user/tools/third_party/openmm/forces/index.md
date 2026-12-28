@@ -116,6 +116,62 @@ uses the negative-pi branch at equality. The report stores widths in radians
 and stiffness in kJ/(mol rad²). Request `return_recorda=True` to inspect
 `dihedral_restraint` in the operation record.
 
+(Tutorial_OpenMM_Restraint_scales)=
+## Releasing restraints independently
+
+OpenMM shares a global parameter across forces with the same parameter
+name. Force groups separate energy queries. If a plane and a pin both
+use `k`, changing that parameter changes both energies. Keep the existing
+helpers for intentional sharing. For independent changes, build each force
+with its own `scale_parameter` suffix before creating the Context.
+
+```python
+import molsysmt as msm
+import openmm as mm
+from molsysmt.native import Structures
+
+forces = msm.third_party.openmm.forces
+reference = Structures(coordinates=msm.pyunitwizard.quantity(
+    [[[0., 0., 0.], [0., 0., 0.]]], "nm"))
+system = mm.System()
+for mass in (12., 12.):
+    system.addParticle(mass)
+
+plane = forces.build_position_restraint(
+    reference, 2, "200 kJ/mol/nm**2", "head", selection=[0],
+    normal_vector=[0, 0, 1], force_group=1, return_report=True,
+)
+pin = forces.build_position_restraint(
+    reference, 2, "200 kJ/mol/nm**2", "protein", selection=[1],
+    force_group=2, return_report=True,
+)
+for restraint in (plane, pin):
+    system.addForce(restraint["force"])
+
+context = mm.Context(system, mm.VerletIntegrator(0.001),
+                     mm.Platform.getPlatformByName("Reference"))
+context.setPositions([[0., 0., 0.1], [0.2, 0., 0.]])
+change = forces.set_restraint_scale(context, plane, 0.25)
+assert context.getParameter(change["scale_parameter"]) == 0.25
+assert context.getParameter(pin["report"]["scale_parameter"]) == 1.0
+```
+
+The plane energy falls from 1 to 0.25 kJ/mol while the pin stays at
+4 kJ/mol. The suffix `head` gives the global parameter `msm_scale_head`.
+Zero disables the penalty and one restores its original stiffness. Use
+`change["previous_scale"]` to restore another stage. Each plane passes
+through its atom's position in `structure_index`. With `pbc=True` the
+plane uses periodic distance on the displacement projected onto its normal.
+
+For mapped forces, supply the complete `atom_to_particle` vector. Only
+unselected atoms may map to -1. The wrapped harmonic dihedral builder
+accepts the same `scale_parameter` option for its entire set of terms.
+The cosine profile has no such control. Keep each original force and
+report together. The updater verifies force ownership, parameter uniqueness
+and the complete force definition before setting a single live parameter.
+It leaves System defaults intact. A trusted checkpoint for the same Context
+can restore the live values. A newly built System needs its own forces.
+
 ## Force and restraint tools
 
 | Force / Restraint | Description |
@@ -130,7 +186,9 @@ and stiffness in kJ/(mol rad²). Request `return_recorda=True` to inspect
 | [add_point_harmonic_restraint](add_point_harmonic_restraint.ipynb) | Tethering atoms to target 3D Cartesian coordinates with harmonic positional restraints |
 | {ref}`build_distance_restraint <Tutorial_OpenMM_Distance_restraints>` | Restraining the distance between two weighted centers with an OpenMM force |
 | {ref}`build_dihedral_restraint <Tutorial_OpenMM_Dihedral_restraints>` | Restraining ordered atom quartets to explicit signed angles |
-| [pin_atoms](pin_atoms.ipynb) | Freezing atom positions by setting their masses to zero in OpenMM simulation systems |
+| {func}`molsysmt.third_party.openmm.forces.build_position_restraint` | Build mapped point or plane restraints with a dedicated scale |
+| {func}`molsysmt.third_party.openmm.forces.set_restraint_scale` | Set and verify one live restraint multiplier |
+| [pin_atoms](pin_atoms.ipynb) | Biasing selected atoms toward their starting positions with a harmonic force |
 
 ```{eval-rst}
 .. toctree::

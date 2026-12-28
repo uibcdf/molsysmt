@@ -524,6 +524,19 @@ External completion has no exact atom map.
 The [reconstruction report](BUILD_ECOSYSTEM.md#buildadd_missing_terminal_cappings)
 and preparation history retain the detailed native evidence.
 
+### Changing one restraint scale
+
+For `third_party.openmm.forces.build_position_restraint` inspect
+`outputs.position_restraint`. The source and particle positions and reference
+coordinates are inline for up to 32 terms. Larger calls retain a source axis
+digest, the force digest and the number of terms. The native report carries
+the complete axes. The named wrapped harmonic builder adds `scale_parameter`,
+`default_scale` and `force_sha256` to `dihedral_restraint`.
+After a successful `set_restraint_scale` call inspect `outputs.restraint_scale`
+for the previous and verified scale, parameter, force index, group,
+OpenMM version and the same construction digest. The journal cannot replace
+the installed force or an OpenMM checkpoint.
+
 ### Checking detached torsions
 
 `third_party.openmm.forces.build_dihedral_restraint` uses the

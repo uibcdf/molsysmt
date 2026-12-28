@@ -16,7 +16,9 @@ API Forces
    add_point_harmonic_restraint
    build_dihedral_restraint
    build_distance_restraint
+   build_position_restraint
    build_rmsd_force
    pin_atoms
    set_pinned_atom_centers
+   set_restraint_scale
 

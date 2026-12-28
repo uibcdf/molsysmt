@@ -4,8 +4,7 @@
 
 ### Engineering priorities after the audit on 27 December 2026
 
-**Next work.** Prioritize [independent OpenMM restraints](pending_proposals/independent_restraint_controls.md)
-before MembraneMT combines release stages. Then address [contact counts](pending_proposals/group_contact_counts.md)
+**Next work.** Address [contact counts](pending_proposals/group_contact_counts.md)
 and [group minima](pending_proposals/group_minimum_distances.md) together.
 Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) with eight
 local directions involving `molsysmt.ViewerJSON` and `molsysviewer.View`.
@@ -121,10 +120,11 @@ pending.
   partial connectivity guard. Await the consumer check in
   [#799](https://git.uibcdf.org/MolI/molsysmt/issues/799#issuecomment-18832).
 
-* Prioritize [independent OpenMM restraints](pending_proposals/independent_restraint_controls.md)
-  before combining a plane with pins in a staged release. In Reference,
-  changing the shared `k` affected both energies. Separate force groups
-  do not isolate global parameter updates.
+* [Independent OpenMM restraints](pending_proposals/independent_restraint_controls.md)
+  are available for MembraneMT to receive. Plane and pin energies changed
+  from [1, 4] to [0.25, 4] kJ/mol when scaling only the plane. Existing
+  global `k` parameters still share their value. The independent option
+  also covers wrapped harmonic torsions. The 156 selected checks passed.
 * The [group minima](pending_proposals/group_minimum_distances.md) from
   ProteinMT and [contact counts](pending_proposals/group_contact_counts.md)
   from ElastNetMT can use the same sparse atom-to-group reduction.

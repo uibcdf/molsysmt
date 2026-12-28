@@ -12,4 +12,6 @@ from .pin_atoms import pin_atoms, set_pinned_atom_centers
 from .build_rmsd_force import build_rmsd_force
 from .build_distance_restraint import build_distance_restraint
 from .build_dihedral_restraint import build_dihedral_restraint
+from .build_position_restraint import build_position_restraint
+from .set_restraint_scale import set_restraint_scale
 # isort: on

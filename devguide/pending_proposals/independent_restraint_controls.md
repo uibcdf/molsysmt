@@ -1,12 +1,12 @@
 ---
 summary: Control mapped restraint strengths without unintended changes to other forces.
 issue: MolI/molsysmt#798
-status: open
+status: partial
 opened: 2026-12-27
 closed:
 verification: measured
 area: [openmm, molecular_mechanics]
-guard:
+guard: tests/third_party/openmm/forces/test_restraint_scale.py::test_independent_controls_and_checkpoint
 normative:
 blocked_by: []
 supersedes: []
@@ -81,4 +81,35 @@ velocities, time, step and box, and rejection without partial edits. Keep the
 wrapped torsion targets, widths, particles and PBC from [the restraint
 contract](wrapped_harmonic_restraints.md) independent of the release schedule.
 
-The proposed operation and its Recorda coverage remain pending.
+## Provider check on 27 December 2026
+
+In the [two-force recipe](../../docs/content/user/tools/third_party/openmm/forces/index.md),
+build each point or plane with `build_position_restraint`. Supply the full
+source-to-particle map when needed, a unique scale suffix, and
+`return_report=True`. Planes use the projection onto the unit normal
+through each atom's own reference. Reference coordinates and normal components
+are internal term values. Only the dedicated multiplier is global.
+After installing the forces, call `set_restraint_scale(context, plane, 0.25)`.
+In OpenMM Reference 8.6.1.dev-b399af4 the group energies changed from
+[1, 4] to [0.25, 4] kJ/mol.
+
+The same operation accepts the result of `build_dihedral_restraint` with
+`potential="wrapped_harmonic"`, a unique `scale_parameter` and
+`return_report=True`. Each update checks ownership on the live System,
+the complete force XML digest, declared particle count and uniqueness
+of the global name. It reads back the scale and attempts restoration on
+write failure. Existing calls without this option retain their behavior.
+
+```bash
+python -m pytest --receptor=llm -m "not network" tests/third_party/openmm/forces \
+    tests/third_party/openmm/test_build_parameterized_system.py \
+    molsysmt/third_party/openmm/forces/{build_position_restraint,set_restraint_scale,build_dihedral_restraint}.py
+```
+
+On Linux with Python 3.14.10 all 156 selected checks passed. The
+[control](../../tests/third_party/openmm/forces/test_restraint_scale.py)
+covers two normals, a pin, two torsions, an unrelated bond, a permuted
+particle axis, Context and Simulation, independent force and energy changes,
+checkpoint restoration, rejected inputs and a simulated write failure.
+See [Recorda](../recorda_provenance.md#changing-one-restraint-scale).
+MembraneMT owns the release schedule and the independent receiving check.

@@ -2050,6 +2050,19 @@ assert band["report"]["stiffness_kj_mol_rad2"] == 2000
 assert band["report"]["particle_quartets"] == result["report"]["particle_quartets"]
 ```
 
+### Releasing a mapped restraint
+
+To release several wrapped terms together, give the wrapped harmonic builder
+a unique `scale_parameter="torsions"` and keep `return_report=True`. Add its
+force to the target System before creating the Context. Keep the complete
+builder result in `band`. On that Context, call
+`change = msm.third_party.openmm.forces.set_restraint_scale(context, band, 0.25)`.
+The multiplier applies to every original stiffness. Targets, widths and
+the complete mapped particle inventory stay fixed. Restore the preceding
+value with the same call and `change["previous_scale"]`. See the
+{ref}`two-force example <Tutorial_OpenMM_Restraint_scales>` for independent
+point and plane controls.
+
 ## Assigning a coordinate quantity
 
 ```python

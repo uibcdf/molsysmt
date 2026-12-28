@@ -24,32 +24,9 @@ def _particle_quartets(quartets, n_atoms, n_particles, forward):
                 message="Use four distinct atoms and supply each quartet only once, including its reverse.",
             )
         seen.add(key)
-    if forward is None:
-        if n_atoms != n_particles:
-            raise ArgumentError(
-                "atom_to_particle",
-                caller=_CALLER,
-                message="Provide a map when the two axes differ in size.",
-            )
-        return quartets
-    if forward.shape != (n_atoms,):
-        raise ArgumentError(
-            "atom_to_particle",
-            caller=_CALLER,
-            message="Supply one particle position per source atom.",
-        )
-    mapped = forward[forward >= 0]
-    if (
-        np.any(mapped >= n_particles)
-        or len(np.unique(mapped)) != len(mapped)
-        or np.any(forward[quartets] < 0)
-    ):
-        raise ArgumentError(
-            "atom_to_particle",
-            caller=_CALLER,
-            message="Map every restrained atom and use each mapped particle at most once.",
-        )
-    return forward[quartets]
+    from ._particle_axes import project_atoms
+
+    return project_atoms(quartets, n_atoms, n_particles, forward, _CALLER)
 
 
 @recorded_call(_CALLER, "molecular_mechanics")
@@ -68,6 +45,7 @@ def build_dihedral_restraint(
     atom_to_particle=None,
     pbc=False,
     force_group=None,
+    scale_parameter=None,
     return_report=False,
     return_recorda=False,
     skip_digestion=False,
@@ -109,6 +87,11 @@ def build_dihedral_restraint(
         independently of this setting.
     force_group : int or None, default=None
         Force group from 0 through 31. None retains OpenMM group zero.
+    scale_parameter : str or None, default=None
+        Optional unique suffix for a dimensionless Context scale on a wrapped
+        harmonic force. Use ASCII letters, digits or underscores, beginning
+        with a letter. The default keeps the original force unchanged. For
+        live control keep the result with return_report=True.
     return_report : bool, default=False
         Return a dictionary with the force and a JSON-compatible report.
     return_recorda : bool, default=False
@@ -187,6 +170,12 @@ def build_dihedral_restraint(
     n_atoms = get(molecular_system, n_atoms=True)
     particles = _particle_quartets(quartets, n_atoms, n_particles, atom_to_particle)
     if potential == "cosine":
+        if scale_parameter is not None:
+            raise ArgumentError(
+                "scale_parameter",
+                caller=_CALLER,
+                message="Live scaling requires the wrapped harmonic potential.",
+            )
         if amplitude is None or stiffness is not None or half_widths is not None:
             raise ArgumentError(
                 "amplitude",
@@ -226,6 +215,10 @@ def build_dihedral_restraint(
     force.setUsesPeriodicBoundaryConditions(pbc)
     if force_group is not None:
         force.setForceGroup(force_group)
+    if scale_parameter is not None:
+        from .set_restraint_scale import _enable_scale
+
+        parameters.update(_enable_scale(force, scale_parameter))
     references = [executed_software_reference("openmm", version.version)]
     with _ackredit.scope(_CALLER) as provider:
         _ackredit.credit(
