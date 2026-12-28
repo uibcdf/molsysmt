@@ -124,6 +124,11 @@ is standardized to the square of the configured standard length unit (nm² by
 default), independently of coordinate or probe input units. Use explicit area
 conversion for exports and comparisons.
 
+Every atom needs finite coordinates in each requested structure. A missing
+occluder makes the exposed area uncertain even for distant output selections.
+Both engines raise `StructuralInconsistencyError` before sampling. A valid
+buried site may still return zero area.
+
 For a two-partner geometric interface, extract the dry pair and each isolated
 partner at the same coordinates. Their total loss of SASA is
 `SASA(A) + SASA(B) - SASA(A ∪ B)`; its half is the mean interface-area convention.

@@ -116,6 +116,18 @@ operation. It records either the resolved-index export or the final selection
 axis. Evaluations used as inputs to other operations still contribute facts to
 the owning operation unless the caller requests a separate receipt.
 
+### Checking solvent exposure
+
+`physchem.get_sasa(..., return_recorda=True)` returns areas and the
+operation view. In captured outputs, `sasa_axis` identifies requested
+structures. The `sasa` summary distinguishes all occluders from the
+returned elements and records the engine, effective search, sphere point
+count, probe radius in nm and requested and effective periodicity.
+If any requested coordinate is nonfinite, `rejection` identifies the
+engine, source structure index and atom index. No areas were sampled.
+The [181L control](../tests/physchem/get_sasa/test_finite_occluders.py)
+also checks the diagnostic after reopening the journal.
+
 ### Recording declarative access
 
 `msm.set(..., return_recorda=True)` returns `(None, operation)`. Read
