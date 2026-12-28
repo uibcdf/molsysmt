@@ -198,17 +198,22 @@ def pilot(repetitions):
     }
     rows = []
     for target, sequence in targets.items():
-        hubs = [None, "molsysmt.MolSys"]
+        routes = [(None, {}), ("molsysmt.MolSys", {})]
         if sequence is not None:
-            hubs.append("molsysmt.Topology")
-        for hub in hubs:
+            routes.append(("molsysmt.Topology", {}))
+        if target == "pdbfixer.PDBFixer":
+            # Preserve the default comparison alongside the explicit ID policy.
+            routes.append(("molsysmt.MolSys", {"pdb_chain_id": "chain_id"}))
+        for hub, options in routes:
+            route = dict(target=target, via=hub, output_options=options)
 
-            def run(hub=hub, target=target):
+            def run(hub=hub, target=target, options=options):
                 if hub is None:
                     return msm.convert(source, to_form=target, selection=selection)
                 return msm.convert(
                     msm.convert(source, to_form=hub, selection=selection),
                     to_form=target,
+                    **options,
                 )
 
             try:
@@ -220,15 +225,10 @@ def pilot(repetitions):
                         sequence_matches=str(getattr(result, "seq", result)) == sequence
                     )
                 )
-                rows.append(dict(target=target, via=hub, **metrics, **facts))
+                rows.append({**route, **metrics, **facts})
             except Exception as error:
                 rows.append(
-                    dict(
-                        target=target,
-                        via=hub,
-                        error=type(error).__name__,
-                        detail=str(error)[:300],
-                    )
+                    {**route, "error": type(error).__name__, "detail": str(error)[:300]}
                 )
             if (
                 not (source.xyz == expected).all()

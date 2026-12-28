@@ -52,6 +52,26 @@ def test_pose_comparison_detects_same_shape_coordinate_swap_and_missing_bond():
     assert not facts["coordinates_exact"] and facts["max_coordinate_error_nm"] == 3.0
 
 
+def test_pdbfixer_comparison_keeps_default_and_explicit_chain_id_results_separate():
+    import pytest
+
+    for package in ("mdtraj", "openmm", "pdbfixer"):
+        pytest.importorskip(package)
+    from devtools.scripts.audit_native_conversion_routes import pilot
+
+    poses = {
+        (row["via"], row["output_options"].get("pdb_chain_id")): row
+        for row in pilot(1)["rows"]
+        if row["target"] == "pdbfixer.PDBFixer"
+    }
+    assert poses[None, None]["chain_ids_match"]
+    assert not poses["molsysmt.MolSys", None]["chain_ids_match"]
+    assert poses["molsysmt.MolSys", "chain_id"]["chain_ids_match"]
+    for pose in poses.values():
+        assert pose["atom_ids_match"] and pose["labels_match"]
+        assert pose["coordinates_exact"] and pose["box_matches"] and pose["bonds_match"]
+
+
 def test_xtc_verifier_rejects_label_and_structure_exchanges():
     import numpy as np
     import pytest
