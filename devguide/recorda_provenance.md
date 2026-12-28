@@ -544,6 +544,23 @@ capture policy. See [the journal replay](../tests/build/test_add_ions.py).
 
 ### Inspecting OpenMM conversions
 
+For construction from MolSys or OpenMM Topology, read
+`openmm_inventory.source_atom_indices` on the conversion leg to recover
+the retained source order. A nested conversion of the full projected
+topology keeps those indices. Compare `chemical_state_projection` on a
+native conversion and `openmm_initial_pose` on Simulation construction.
+The pose index belongs to the selected native source or to the supplied
+coordinate series as indicated by its source field.
+
+Inspect `openmm_context` or `openmm_simulation` for the effective
+platform and position initialization. `openmm_integrator` includes the
+step in ps. OpenMM Langevin integrators also supply the bath temperature
+in K and friction in inverse ps. For an explicit preflight the operation
+outputs include `openmm_preflight`. On strict loss read the fields and
+scopes under `rejection`. An ensuing `msm.set` records the selected
+particles on the new runtime axis. The [journal checks](../tests/form/openmm_Topology/test_engine_construction.py)
+reopen both operations and a strict refusal.
+
 For a PDB path, compare the requested `adapter_indices` with
 `pdb_projection.source_structure_indices` and
 `openmm_inventory.source_atom_indices` on the recorded conversion leg.

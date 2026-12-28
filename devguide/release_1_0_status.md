@@ -5,25 +5,20 @@
 ### Engineering priorities after the audit on 27 December 2026
 
 **Next work.** Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
-with the six OpenMM construction directions. Check
-`molsysmt.MolSys` and `openmm.Topology` to `openmm.System`,
-`openmm.Context` and `openmm.Simulation`. Reuse the
-[System controls](../tests/form/openmm_System/test_system_snapshot.py) and
-[configured integrator checks](../tests/form/openmm_Topology/test_configured_integrator.py).
-Confirm particle order and parameter identity,
-the source of coordinates and box, state and copy independence, and
-early rejection when required information is missing. Use a small
-local Reference control. Follow with `string:pdb_text` to
-`openmm.PDBFile` and `pdbfixer.PDBFixer`, and the native MolSys to
-PDBFixer route. Check edits and both iterator axes separately using
-the [four controls](forms_and_conversions.md#four-checks-per-form).
+with `string:pdb_text` to `openmm.PDBFile` and `pdbfixer.PDBFixer`,
+then `molsysmt.MolSys` to `pdbfixer.PDBFixer`. Use the same multi-model
+input as the [PDB controls](../tests/form/file_pdb/test_openmm_exports.py).
+Verify selected model and atom order, cell, explicit bonds, retained
+identifiers, missing-residue metadata and source isolation. Check which
+data survive a native intermediate. Verify edits and both iterator axes
+separately using the [four controls](forms_and_conversions.md#four-checks-per-form).
 
 Use the [cross-check of the three inventories](conversion_execution.md#comparing-conversion-and-access-coverage)
-and its [updated counts](conversion_execution.md#openmm-system-execution-on-27-december-2026)
+and its [updated counts](conversion_execution.md#openmm-construction-on-27-december-2026)
 to follow two independent work lists.
 
-1. **Conversion and fidelity.** The 74 remaining directions include
-   21 local ones, 38 from PDB, AlphaFold and UniProt identifiers and
+1. **Conversion and fidelity.** The 68 remaining directions include
+   15 local ones, 38 from PDB, AlphaFold and UniProt identifiers and
    15 involving PyTraj. Prioritize local cases with atom maps, chemical
    assignments or engine state at risk. Replay identifier inputs offline
    with fixed provenance. Keep PyTraj deferred. Revisit scoped loss
@@ -78,6 +73,45 @@ remain paused. When the maintainer resumes them, review MolSysMT content
 first, then agree the producers. Reserve the full suite, scientific
 execution certificate and installed qualification for the final
 [release checks](release_gate.md).
+
+### OpenMM construction and access on 27 December 2026
+
+The [six construction routes](https://git.uibcdf.org/MolI/molsysmt/commit/5b152997120cfa21181a5c2bfcb444c918447b88)
+take the [execution profile](conversion_execution.md#openmm-construction-on-27-december-2026)
+to 532 of 600. On two distinct TIP3P waters, the selected group
+retained masses, charges, Lennard-Jones parameters, constraints, source
+positions and the triclinic cell. Both the adapter and public call were
+checked. The low-level topology adapter previously overwrote its
+nonbonded choice with CutoffNonPeriodic when the method was absent.
+The fallback is now NoCutoff. Explicit choices remain effective. The
+Context adapter resolves an absent named Langevin bath from configuration.
+A new Simulation owns its topology, rejects an empty pose selection and
+reads only the first selected positions and box after checking state scope.
+
+The [preflight change](https://git.uibcdf.org/MolI/molsysmt/commit/7b447eaf4b4ba68cec9a918e9456e61e68a588fb)
+reports selected labels, omitted native observations and additional poses
+within the [documented scope](forms_and_conversions.md#constructing-openmm-models-and-reading-a-live-pose).
+The [Reference tests](../tests/form/openmm_Topology/test_engine_construction.py)
+check strict refusal before parameterization and reopen
+[Recorda](recorda_provenance.md#inspecting-openmm-conversions) evidence
+on the original atom axis and the subsequent edited particle axis.
+The exhaustive Tier 1 count remains 63 of 472.
+
+| Form | Access checks and limits |
+| --- | --- |
+| OpenMM Topology | [Inventory and box](../tests/form/openmm_Topology/test_inventory_ions.py) plus single-box edit bounds. Inventory rows support repetitions. The box has no structure iterator. |
+| OpenMM System | [Particle queries and default box](../tests/form/openmm_System/test_system_snapshot.py), read-only assignment, index traversal and explicit structural refusal. |
+| OpenMM Context and Simulation | [Live reads and assignments](../tests/form/openmm_Simulation/test_runtime_exports.py) and [Context units](../tests/form/openmm_Context/test_position_assignment.py). Check the pose snapshot separately from Simulation labels and Context particle indices. [Direct cursors](https://git.uibcdf.org/MolI/molsysmt/commit/0549a8265695ecddca5084e9dce67346038aad0b) also support context managers. |
+| MolSys | [Chemical state and group controls](../tests/form/openmm_Topology/test_runtime_provider_contract.py), [box handling](../tests/form/molsysmt_MolSys/test_openmm_box_basis.py) and [iterator checks](../tests/basic/iterator/test_iterator.py). This batch covers the constructor inputs. A complete native attribute review remains separate. |
+
+On Linux with Python 3.14.10, pytest-receptor recorded 2,651 distinct
+passing test nodes across four engineering runs. One distinct PyTraj
+case was skipped. The [documentation revision](https://git.uibcdf.org/MolI/molsysmt/commit/e9ff45037d263edc810c4aafe4f6a3461d46474e)
+passed 76 reference checks and doctests, strict Sphinx and five rendered
+reference checks. All 15 fast checks passed. See the [shared receipt](shared_development_data.md)
+at `qualification/openmm-construction-29-20261227-0549a8265` for each revision, command and count.
+The Forgejo review found no new report requiring reprioritization.
+The full suite and installed pair remain deferred.
 
 ### OpenMM particle models on 27 December 2026
 

@@ -1707,6 +1707,54 @@ not an additional required dependency or a claim of full compatibility.
 
 ## OpenMM coordinate projections and runtime snapshots
 
+### Constructing OpenMM models and reading a live pose
+
+The [constructor checks](../tests/form/openmm_Topology/test_engine_construction.py)
+compare a selected TIP3P group against known masses, charges, Lennard-Jones
+parameters, constraints, positions and a triclinic cell. The registered
+adapter and `msm.convert` each receive independent inputs. Select whole
+groups recognized by the force field. Each selected atom appears once in
+source order. With an OpenMM topology supply positions on the original
+axis or the retained axis in that order. The low-level topology builder
+uses NoCutoff for an unspecified method. The public dispatcher resolves
+stored settings and library defaults first. A periodic box alone does
+not authorize a periodic force calculation.
+
+A System carries the default box and parameters. A Context may await
+positions or receive one pose. A Simulation owns an independent topology
+and takes the first selected pose, including its cell. Establish a common
+chemical state across the whole selection before reading just that pose.
+The choices of a named integrator are independent of stored observations.
+Give the temperature and step explicitly to compare low-level and public
+calls. The default public configuration sets a bath of 0 K and a step
+of 1 fs for Context or 2 fs for Simulation. A supplied Context integrator
+keeps its own settings. See the [configured controls](../tests/form/openmm_Topology/test_configured_integrator.py).
+
+When reviewing `return_report=True`, distinguish the selected atom labels
+omitted from System and Context, the coordinates omitted from System,
+the extra poses omitted from Simulation, and native observation fields
+such as velocities and times. The report covers specific losses. A strict
+refusal precedes force-field construction. See [Recorda](recorda_provenance.md#inspecting-openmm-conversions)
+for the actual selection and settings.
+
+The [live access checks](../tests/form/openmm_Simulation/test_runtime_exports.py)
+compare getters, ordered writes and both iterator axes with a Reference
+Context. Structural field iteration reads the requested buffers once at
+cursor creation. Repeating structure zero yields repeated observations
+of that instant, even after the live positions change. For inventory
+labels use a separate cursor on the Simulation. A bare Context exposes
+particle indices. Its System has no structure traversal. A standalone
+Topology supports inventory traversal and a separately addressable box.
+Use `get` for that box, including repeated or empty reads. An edit
+requires the full record or row zero.
+
+Position edits through Simulation or Context require distinct selected
+indices and one length vector per particle. They leave time, velocities,
+unselected positions and box unchanged. No constraint projection or
+dynamics is performed. A Simulation with unequal topology and particle
+counts rejects vector reads, edits and structure exports. Equal counts
+alone cannot identify an external reordering.
+
 ### Traversing an OpenMM inventory
 
 Use the provider's own selected getters to build a resident inventory

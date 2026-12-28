@@ -53,6 +53,28 @@ for subset in (rows, [r for r in rows if r["form"] not in pending_sources]):
             for axis in ("inventory", "structures")))
 ```
 
+## OpenMM construction on 27 December 2026
+
+Profile `resident-files-v48` assigns 532 of 600 directions. The
+[constructor tests](../tests/form/openmm_Topology/test_engine_construction.py)
+add MolSys and OpenMM Topology to System, Context and Simulation. See
+the [access rules](forms_and_conversions.md#constructing-openmm-models-and-reading-a-live-pose)
+and the [execution record](release_1_0_status.md#openmm-construction-and-access-on-27-december-2026).
+The six new directions have scoped checks, including explicit losses
+and strict refusals. They do not qualify for exhaustive preflight.
+
+| Direction | Exhaustive Tier 1 | Scoped Tier 1 | Outside Tier 1 | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Assigned | 63 | 359 | 110 | 532 |
+| Still unassigned | 0 | 50 | 18 | 68 |
+
+The 99 forms have 3,858 declared attributes, 533 candidate setters on
+declared attributes and 28 inventory and 40 structure iterator candidates.
+Of those forms, 85 have all outgoing directions assigned. They account
+for 3,234 declarations, 316 candidate setters and 25 inventory and 36
+structure iterator candidates. Use the four checks per form to verify
+each candidate on the relevant instances.
+
 ## OpenMM System execution on 27 December 2026
 
 Profile `resident-files-v47` adds both outgoing directions of

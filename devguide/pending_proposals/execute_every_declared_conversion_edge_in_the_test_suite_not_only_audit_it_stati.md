@@ -1948,3 +1948,11 @@ now have checks for snapshots and Reference contexts. The [receipt](../release_1
 includes the reproducer for partial coordinates and the result with
 the complete particle axis. Continue with the six directions from
 native systems and OpenMM topologies.
+
+## OpenMM construction on 27 December 2026
+
+Profile v48 covers the [six construction directions](../conversion_execution.md#openmm-construction-on-27-december-2026).
+The [record](../release_1_0_status.md#openmm-construction-and-access-on-27-december-2026)
+also covers selected atom order in Recorda, live coordinate assignments,
+snapshot traversal, and an independent Simulation topology. Continue with
+PDB text to PDBFile and PDBFixer, then MolSys to PDBFixer.
