@@ -1025,6 +1025,24 @@ def test_live_iterator_freezes_one_snapshot_and_keeps_both_axes(
 
 
 @pytest.mark.parametrize("source", [SIM, CTX])
+def test_direct_snapshot_cursor_retains_context_manager_support(runtime, source):
+    cursor = _dict_modules[source].StructuresIterator
+    options = {"interval": 2} if source == SIM else {"step": 2}
+    with cursor(
+        runtime[source],
+        atom_indices=[2, 0, 2],
+        structure_indices=[0, 0, 0],
+        chunk=2,
+        coordinates=True,
+        **options,
+    ) as snapshots:
+        check_quantity(next(snapshots), [XYZ[[2, 0, 2]]] * 2, "nm")
+        with pytest.raises(StopIteration):
+            next(snapshots)
+    check_quantity(msm.get(runtime[source], time=True), [3.75], "ps")
+
+
+@pytest.mark.parametrize("source", [SIM, CTX])
 def test_live_structure_iteration_empty_and_invalid(runtime, source):
     assert list(msm.Iterator(runtime[source], structure_indices=[], time=True)) == []
     with pytest.raises(ArgumentError):

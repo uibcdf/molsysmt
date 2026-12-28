@@ -42,6 +42,12 @@ class _SnapshotRows:
     def __iter__(self):
         return self
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
     def __next__(self):
         indices = next(self._blocks)
         result = {}
