@@ -431,13 +431,15 @@ def test_text_uses_selected_openmm_pose_and_records_the_reader(
 
 @pytest.mark.parametrize("as_text", [False, True])
 @pytest.mark.parametrize(
-    "target", [READER, "openmm.Topology", "openmm.Modeller", SYSTEM, SIMULATION]
+    "target", [READER, "openmm.Topology", "openmm.Modeller", SYSTEM, SIMULATION, FIXER]
 )
 def test_direct_reader_refuses_conflicting_connectivity_options(
     ensemble, as_text, target
 ):
     from molsysmt._private.smonitor import NotCompatibleConversionError
 
+    if target == FIXER:
+        pytest.importorskip("pdbfixer")
     source = ensemble.read_text() if as_text else ensemble
     with pytest.raises(NotCompatibleConversionError, match="standard bonds"):
         msm.convert(source, to_form=target, get_missing_bonds=False)

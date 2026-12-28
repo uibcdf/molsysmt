@@ -150,6 +150,11 @@ def set(
     place without advancing time or enforcing constraints. A Simulation
     must have one topology atom per Context particle. An OpenMM Topology
     accepts one box matrix for its single record, or None to clear it.
+    PDBFixer accepts a finite coordinate structure of shape
+    (1, n_selected_atoms, 3) with length units. Distinct atom positions
+    are assigned in selection order. The topology, periodic cell and
+    previous repair decisions remain unchanged. PDB text and an OpenMM
+    PDBFile are read-only. Convert to a native system for editable models.
 
     Native box assignment requires one matrix per addressed structure, with
     shape (n_selected_structures, 3, 3) and explicit length units. A single

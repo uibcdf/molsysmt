@@ -89,6 +89,7 @@ from tests.form.pdbfixer_PDBFixer.test_native_conversion_axes import (
 from tests.form.pdbfixer_PDBFixer.test_pdb_and_inventory_exports import (
     EDGES as pdbfixer_export_edges,
 )
+from tests.form.string_pdb_text.test_pose_exports import EDGES as pdb_pose_edges
 from tests.native.test_molsys import build_minimal_molsys
 
 CIF_FORMS = {"file:cif", "file:cif.gz", "file:bcif", "file:bcif.gz"}
@@ -117,6 +118,7 @@ SELECTED_ADAPTER_EDGES = (
     | mdcrd_edges
     | h5md_edges
     | pdb_path_edges
+    | pdb_pose_edges
     | system_edges
     | construction_edges
     | openmm_runtime_edges

@@ -37,6 +37,7 @@ from molsysmt.configure import default_attribute
 def _uses_openmm_pdb_reader(source, target):
     return source in ("file:pdb", "string:pdb_text") and target in (
         "openmm.PDBFile",
+        "pdbfixer.PDBFixer",
         "openmm.Topology",
         "openmm.Modeller",
         "openmm.System",
@@ -1250,6 +1251,8 @@ def convert(
       match reordered records by site when the site identities are consistent.
       Direct OpenMM readers assign standard bonds. For declared bonds alone,
       read a MolSys with get_missing_bonds=False before exporting to OpenMM.
+      To retain that graph in PDBFixer, export the OpenMM Modeller to
+      PDBFixer. The direct MolSys to PDBFixer route uses the PDB reader.
       Supply coordinates when exporting an OpenMM Topology to a coordinate
       carrier. A bare MDTraj Topology lacks the force-field parameters needed
       for a GROMACS topology export.

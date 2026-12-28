@@ -718,7 +718,7 @@ def _audit_openmm_construction(item, source, target, selection, rows, syntax, op
     from molsysmt._private.variables import is_all
     from molsysmt.basic import select
 
-    simulation = target == "openmm.Simulation"
+    single_pose = target in {"openmm.Simulation", "pdbfixer.PDBFixer"}
     issues = []
     structures = None
     if source == "molsysmt.MolSys":
@@ -732,12 +732,17 @@ def _audit_openmm_construction(item, source, target, selection, rows, syntax, op
             if target == "openmm.System":
                 fields.append(("coordinates", "structures"))
             count = structures.n_structures if is_all(rows) else len(rows)
-            multiple_poses = simulation and count > 1
+            multiple_poses = single_pose and count > 1
+            if (
+                target == "pdbfixer.PDBFixer"
+                and structures.alternate_location is not None
+            ):
+                fields.append(("alternate_location", "structures"))
         else:
             multiple_poses = False
     else:
         fields = []
-        if not simulation:
+        if not single_pose:
             selected = (
                 None
                 if is_all(selection)
@@ -758,10 +763,10 @@ def _audit_openmm_construction(item, source, target, selection, rows, syntax, op
             fields = [(name, "topology") for name in sorted(present)]
         companion = options.get("coordinates")
         multiple_poses = (
-            simulation and getattr(companion, "ndim", None) == 3 and len(companion) > 1
+            single_pose and getattr(companion, "ndim", None) == 3 and len(companion) > 1
         )
     for name, scope in fields:
-        if name == "box" or (simulation and scope == "topology"):
+        if name == "box" or (single_pose and scope == "topology"):
             continue
         issues.append(
             ConversionIssue(
@@ -781,7 +786,7 @@ def _audit_openmm_construction(item, source, target, selection, rows, syntax, op
                     attribute=name,
                     kind="adapter_limitation",
                     scope="structures",
-                    reason=f"Only the first selected structure supplies {name} to the Simulation.",
+                    reason=f"Only the first selected structure supplies {name} to {target}.",
                 )
             )
     return issues
@@ -1157,6 +1162,68 @@ def _selected_pdb_site_indices(handler, selection, syntax):
     topology = _build_topology_from_content(handler, get_missing_bonds=False)
     indices = select(topology, selection=selection, syntax=syntax, skip_digestion=True)
     return [int(index) for index in indices], canonical_atoms
+
+
+def _audit_pdb_pose(item, source, target, selection, rows, syntax):
+    """Inspect deposited records before the OpenMM reader discards them."""
+    from molsysmt._private.variables import is_all
+    from molsysmt.basic._index_validation import validate_structure_indices
+
+    handler, opened_here = _pdb_handler(item, source)
+    try:
+        indices, sites = _selected_pdb_site_indices(handler, selection, syntax)
+        keys = {sites[index].site_key for index in indices}
+        models = handler.content.models
+        rows = validate_structure_indices(
+            item, rows, _audit_pdb_pose, count_getter=lambda _: len(models)
+        )
+        if is_all(rows):
+            rows = range(len(models))
+        if rows is None or not len(rows):
+            return []
+        dropped = set()
+        if handler.content.explicit_models:
+            dropped.add("structure_id")
+        for index in set(rows):
+            for atom in models[index].atoms:
+                if atom.site_key not in keys:
+                    continue
+                if atom.occupancy is not None:
+                    dropped.add("occupancy")
+                if atom.b_factor is not None:
+                    dropped.add("b_factor")
+                if atom.alternate_location:
+                    dropped.add("alternate_location")
+        issues = [
+            _schema_limitation(field, target, scope="structures")
+            for field in sorted(dropped)
+        ]
+        fixer = target == "pdbfixer.PDBFixer"
+        if fixer and len(rows) > 1:
+            issues.append(
+                ConversionIssue(
+                    attribute="coordinates",
+                    kind="adapter_limitation",
+                    scope="structures",
+                    reason="PDBFixer reads the first model by default and accepts one explicit model.",
+                )
+            )
+        if not fixer or len(keys) < len(sites):
+            headers = handler.entry.primary_structure
+            for field in ("SEQRES", "MODRES"):
+                if getattr(headers, field.lower(), None):
+                    issues.append(
+                        ConversionIssue(
+                            attribute=field,
+                            kind="target_projection",
+                            scope="source_metadata",
+                            reason=f"This {target} projection omits the deposited {field} records.",
+                        )
+                    )
+        return issues
+    finally:
+        if opened_here:
+            handler.close()
 
 
 def _audit_pdb_read(
@@ -2433,10 +2500,29 @@ def build_conversion_report(
                 source_item, source_form, atom_selection, structure_indices, syntax
             )
         )
+    pdb_pose = (
+        source_item is not None
+        and source_form in {"file:pdb", "string:pdb_text"}
+        and target_form in {"openmm.PDBFile", "pdbfixer.PDBFixer"}
+    )
+    if pdb_pose:
+        issues.extend(
+            _audit_pdb_pose(
+                source_item,
+                source_form,
+                target_form,
+                atom_selection,
+                structure_indices,
+                syntax,
+            )
+        )
     openmm_construction = (
         source_item is not None
         and source_form in {"molsysmt.MolSys", "openmm.Topology"}
-        and target_form in {"openmm.System", "openmm.Context", "openmm.Simulation"}
+        and (
+            target_form in {"openmm.System", "openmm.Context", "openmm.Simulation"}
+            or (source_form == "molsysmt.MolSys" and target_form == "pdbfixer.PDBFixer")
+        )
     )
     if openmm_construction:
         issues.extend(
@@ -2886,6 +2972,8 @@ def build_conversion_report(
         audited_scopes = (*audited_scopes, "structures")
     if openmm_inventory:
         audited_scopes = (*audited_scopes, "source_metadata")
+    if pdb_pose:
+        audited_scopes = tuple(dict.fromkeys((*audited_scopes, "structures", "source_metadata")))
     if openmm_construction:
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, "topology", "structures")))
     if source_item is not None and {source_form, target_form} == {

@@ -29,19 +29,15 @@ def to_molsysmt_Structures(
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.molsysmt_PDBFileHandler.to_molsysmt_PDBFileHandler import (
-        to_molsysmt_PDBFileHandler,
-    )
+    from molsysmt._private.pdb_reader import pdb_reader
     from molsysmt.form.molsysmt_PDBFileHandler.to_molsysmt_Structures import (
-        to_molsysmt_Structures as molsysmt_PDBFileHandler_to_molsysmt_Structures,
+        to_molsysmt_Structures as read_structures,
     )
 
-    tmp_item = to_molsysmt_PDBFileHandler(item, skip_digestion=True)
-    tmp_item = molsysmt_PDBFileHandler_to_molsysmt_Structures(
-        tmp_item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
-    )
-
-    return tmp_item
+    with pdb_reader(item) as reader:
+        return read_structures(
+            reader,
+            atom_indices=atom_indices,
+            structure_indices=structure_indices,
+            skip_digestion=True,
+        )

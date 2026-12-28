@@ -37,6 +37,9 @@ def _coordinates(item, indices, structure_indices):
     )
     if atoms is None or structure_indices is None or item.positions is None:
         return None
+    from ._selection import check_positions
+
+    check_positions(item, _coordinates)
     return _coordinates_quantity(item, atoms, structure_indices)
 
 

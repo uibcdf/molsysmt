@@ -57,6 +57,9 @@ def get(
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     get_missing_bonds : bool, default=True
         Whether to infer missing covalent bonds before resolving derived attributes.
+        For PDB files and text this applies to bond and component queries.
+        Adding a bond query leaves the stable molecule inventory unchanged.
+        Convert to MolSys with inference enabled to use the reconstructed inventory.
     output_type : str, default='values'
         Representation used for the returned result.
     chemical_state : {'reference', 'structure'}, int, or None, default='reference'
@@ -656,6 +659,7 @@ def _get(
             in_attributes,
             indices=indices,
             chemical_state=chemical_state,
+            get_missing_bonds=get_missing_bonds,
         )
     else:
         piped_molecular_systems, piped_attributes = None, None
@@ -737,11 +741,16 @@ def _get(
             if aux_molecular_system is None:
                 aux_molecular_system = molecular_system
 
+            # Inventory-only pipes can deliberately carry zero structures.
+            # The source has already resolved the selection on its own axis.
+            needs_rows = chemical_state == "structure" or any(
+                attributes[name]["runs_on_structures"] for name in aux_attributes
+            )
             aux_dict = query(
                 aux_molecular_system,
                 element=element,
                 selection=indices,
-                structure_indices=structure_indices,
+                structure_indices=structure_indices if needs_rows else "all",
                 chemical_state=chemical_state,
                 mask=mask,
                 syntax=syntax,
@@ -999,10 +1008,12 @@ def _piped_molecular_system(
     *,
     indices="all",
     chemical_state="reference",
+    get_missing_bonds=True,
 ):
     """Resolve piped attributes across items for get(); returns tuple (item, attribute list) or (None, None)."""
 
     from molsysmt.attribute import (
+        attributes,
         bonds_are_required_to_get_attribute,
         is_structural_attribute,
         is_topological_attribute,
@@ -1020,6 +1031,36 @@ def _piped_molecular_system(
     if not isinstance(molecular_system, (list, tuple)):
         molecular_system = [molecular_system]
         form = [form]
+
+    # Inferring edges in a deposited structure can also create a molecule
+    # inventory. Only graph queries should see that reconstruction.
+    if len(form) == 1:
+        adapter = _dict_modules[form[0]]
+        graph_pipe = getattr(adapter, "piped_graph_attribute", None)
+        if graph_pipe is not None:
+            graph = [
+                key
+                for key in in_attributes
+                if adapter.attributes.get(key, False)
+                and bonds_are_required_to_get_attribute(
+                    key, element, skip_digestion=True
+                )
+            ]
+            if graph:
+                needs_rows = chemical_state == "structure" or any(
+                    attributes[name]["runs_on_structures"] for name in graph
+                )
+                native = convert(
+                    molecular_system[0],
+                    to_form=graph_pipe,
+                    structure_indices="all" if needs_rows else [],
+                    get_missing_bonds=get_missing_bonds,
+                    skip_digestion=True,
+                )
+                other = [key for key in in_attributes if key not in graph]
+                if other:
+                    return [native, None], [graph, other]
+                return [native], [graph]
 
     # A form can prove that this particular bulk query reads stored fields.
     # Retain its ordinary conversion pipes for derived or defaulted values.

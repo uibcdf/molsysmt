@@ -11,10 +11,15 @@ def selected_coordinates(item, retained, caller):
         _coordinates_quantity,
     )
 
-    if len(item.positions) != item.topology.getNumAtoms():
+    check_positions(item, caller)
+    return _coordinates_quantity(item, retained, "all")
+
+
+def check_positions(item, caller):
+    """Require the same number of sites for the pose and its topology."""
+    if item.positions is None or len(item.positions) != item.topology.getNumAtoms():
         raise ArgumentError(
             "positions",
             caller=caller,
             message=f"The number of {type(item).__name__} positions must match the source topology.",
         )
-    return _coordinates_quantity(item, retained, "all")

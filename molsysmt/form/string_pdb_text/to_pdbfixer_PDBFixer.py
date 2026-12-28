@@ -11,18 +11,18 @@ def to_pdbfixer_PDBFixer(
     """
     Converting PDB text to a PDBFixer object.
 
-    The requested atom and structure subset is extracted from the PDB text
-    before constructing the object. PDBFixer is imported only when this
-    conversion is requested.
+    Read one model with the original serials, cell and explicit bonds.
+    A complete inventory keeps deposited sequences and modifications.
 
     Parameters
     ----------
     item : str
         PDB-formatted text containing the molecular system to read.
     atom_indices : str, int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include. Use 'all' to retain every atom.
+        Positions to retain once in source order. A subset clears sequence
+        and modification records tied to the full source inventory.
     structure_indices : str, int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        One zero-based model position. The default selects model zero.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion and validation mechanism.
 
@@ -33,6 +33,11 @@ def to_pdbfixer_PDBFixer(
 
     Raises
     ------
+    NotImplementedMethodError
+        If the request selects zero or multiple models explicitly.
+    StructuralInconsistencyError
+        If the chosen model differs in atom record identity or order from
+        the first model.
     LibraryNotFoundError
         If the optional PDBFixer package is unavailable.
     ImportError
@@ -59,25 +64,8 @@ def to_pdbfixer_PDBFixer(
     .. versionadded:: 1.0.0
     """
 
-    from io import StringIO
+    from ..file_pdb._openmm_models import read_pdbfixer
 
-    from pdbfixer.pdbfixer import PDBFixer
-
-    from . import extract
-
-    tmp_item = extract(
-        item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        copy_if_all=False,
-        skip_digestion=True,
+    return read_pdbfixer(
+        item, atom_indices, structure_indices, to_pdbfixer_PDBFixer, text=True
     )
-
-    tmp_io = StringIO()
-    tmp_io.write(tmp_item)
-    tmp_io.seek(0)
-    # tmp_io.close()
-
-    tmp_item = PDBFixer(pdbfile=tmp_io)
-
-    return tmp_item

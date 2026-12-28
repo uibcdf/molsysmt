@@ -24,9 +24,10 @@ def to_pdbfixer_PDBFixer(
     item : molecular system
         Native system with coordinates and optional periodic cells.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Atom positions to retain once each in source order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Positions on the native structure axis. The first selected pose supplies
+        coordinates and box. The reference chemical state supplies the bonds.
     pdb_chain_id : object, default='chain_name'
         Select chain_name or chain_id as the PDB chain label.
     skip_digestion : bool, default=False
@@ -51,17 +52,46 @@ def to_pdbfixer_PDBFixer(
 
     from pdbfixer.pdbfixer import PDBFixer
 
-    from molsysmt._private.smonitor import StructuralInconsistencyError
+    from molsysmt._private.resident_inventory import record_inventory
+    from molsysmt._private.smonitor import (
+        NotCompatibleConversionError,
+        StructuralInconsistencyError,
+    )
     from molsysmt._recorda import record_conversion_result
+    from molsysmt.basic._index_validation import validate_structure_indices
+    from molsysmt.form.openmm_Topology._from_native import native_atom_order
     from molsysmt.form.pdbfixer_PDBFixer._from_openmm import apply_pose_box
 
     from .to_string_pdb_text import to_string_pdb_text
 
     # Use the same projected chemistry for the PDB records and bond recovery.
-    if not (is_all(atom_indices) and is_all(structure_indices)):
+    if (
+        item.structures is None
+        or item.structures.coordinates is None
+        or not item.structures.n_structures
+        or structure_indices is None
+        or (not is_all(structure_indices) and not len(structure_indices))
+    ):
+        raise NotCompatibleConversionError(
+            "molsysmt.MolSys",
+            "pdbfixer.PDBFixer",
+            {"coordinates"},
+            caller=to_pdbfixer_PDBFixer,
+            message="PDBFixer requires a coordinate structure.",
+        )
+    rows = validate_structure_indices(
+        item,
+        structure_indices,
+        to_pdbfixer_PDBFixer,
+        count_getter=lambda _: item.structures.n_structures,
+    )
+    first = 0 if is_all(rows) else rows[0]
+    atom_indices = native_atom_order(atom_indices)
+    record_inventory("openmm", atom_indices, item.topology.n_atoms)
+    if not is_all(atom_indices) or item.structures.n_structures > 1:
         item = item.extract(
             atom_indices=atom_indices,
-            structure_indices=structure_indices,
+            structure_indices=[first],
             copy_if_all=True,
             skip_digestion=True,
         )
@@ -75,7 +105,7 @@ def to_pdbfixer_PDBFixer(
             reason="PDBFixer changed the selected atom count.", caller=__name__
         )
     box = item.structures.get_box(structure_indices=[0])
-    apply_pose_box(fixer, box, "molsysmt.MolSys", structure_indices)
+    apply_pose_box(fixer, box, "molsysmt.MolSys", [first])
     verified = item.structures.alternate_location is None
     n_charges = _restore_pose(item, fixer, atoms) if verified else 0
     existing = {
@@ -107,6 +137,7 @@ def to_pdbfixer_PDBFixer(
             n_annotated += int(annotated)
     record_conversion_result(
         "pdbfixer_pose",
+        source_structure_index=first,
         positions="native_positions" if verified else "pdb_alternate_location",
         chemical_state_index=(
             None

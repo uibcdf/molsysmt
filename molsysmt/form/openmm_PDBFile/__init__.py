@@ -9,7 +9,6 @@ piped_any_attribute = None
 
 # Form metadata and export initialization retain their established import order.
 # isort: off
-from .._bond_projection import engine_bulk as _get_bond_fields  # noqa: E402, F401
 from .is_form import is_form  # noqa: E402
 
 from .attributes import attributes  # noqa: E402
@@ -54,3 +53,23 @@ def _can_get_without_conversion(item, element, requested_attributes, indices="al
         "n_structures",
         "structure_index",
     }
+
+
+def _get_bond_fields(adapter, item, element, indices, fields):
+    """Keep the reader's live edge order and OpenMM labels for all bond queries."""
+    from molsysmt.form._bond_projection import FIELDS
+
+    requested = {
+        key: True for key in fields if key in FIELDS and adapter.attributes[key]
+    }
+    if not requested:
+        return None
+    from molsysmt.basic import get
+
+    return get(
+        item.topology,
+        element=element,
+        selection=indices,
+        output_type="dictionary",
+        **requested,
+    )

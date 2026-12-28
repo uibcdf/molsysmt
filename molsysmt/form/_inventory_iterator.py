@@ -14,6 +14,50 @@ _INVENTORY_DIGEST = {
 class _InventoryRows:
     """Slice one resident query without changing the source or reusing result dicts."""
 
+    def _prepare_inventory(
+        self,
+        form,
+        item,
+        element,
+        indices,
+        start,
+        stop,
+        step,
+        chunk,
+        output_type,
+        kwargs,
+    ):
+        """Read selected rows once and reject mixing independent axes."""
+        from functools import partial
+
+        from molsysmt.attribute import is_structural_attribute, is_topological_attribute
+        from molsysmt.basic import get
+
+        for key, enabled in kwargs.items():
+            if (
+                enabled
+                and is_structural_attribute(key)
+                and not is_topological_attribute(key)
+            ):
+                raise NotWithThisFormError(
+                    form=form,
+                    requested_attribute=key,
+                    message="Read inventory rows and structures in separate iterators.",
+                )
+        self._prepare(
+            form,
+            partial(get, item),
+            item,
+            element,
+            indices,
+            start,
+            stop,
+            step,
+            chunk,
+            output_type,
+            kwargs or {f"{element}_index": True},
+        )
+
     def _prepare(
         self,
         form,

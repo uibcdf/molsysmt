@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v48",
+  "profile": "resident-files-v49",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -118,7 +118,6 @@
         "XYZ",
         "molsysmt.ViewerJSON",
         "molsysviewer.View",
-        "pdbfixer.PDBFixer",
         "pytraj.Topology",
         "pytraj.Trajectory"
       ]
@@ -212,13 +211,6 @@
         "pdbfixer.PDBFixer",
         "string:pdb_id",
         "string:pdb_text"
-      ]
-    },
-    "string:pdb_text": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "openmm.PDBFile",
-        "pdbfixer.PDBFixer"
       ]
     },
     "string:uniprot_id": {
@@ -1386,6 +1378,18 @@
     [
       "openmm.Topology",
       "openmm.System"
+    ],
+    [
+      "molsysmt.MolSys",
+      "pdbfixer.PDBFixer"
+    ],
+    [
+      "string:pdb_text",
+      "openmm.PDBFile"
+    ],
+    [
+      "string:pdb_text",
+      "pdbfixer.PDBFixer"
     ]
   ]
 }

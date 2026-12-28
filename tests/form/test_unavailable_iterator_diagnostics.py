@@ -256,18 +256,6 @@ ROUTES = [
         "openmm.Modeller",
     ),
     (
-        "molsysmt.form.openmm_PDBFile.iterators",
-        "StructuresIterator",
-        "__next__",
-        "openmm.PDBFile",
-    ),
-    (
-        "molsysmt.form.openmm_PDBFile.iterators",
-        "TopologyIterator",
-        "__next__",
-        "openmm.PDBFile",
-    ),
-    (
         "molsysmt.form.openmm_State.iterators",
         "TopologyIterator",
         "__next__",
@@ -296,18 +284,6 @@ ROUTES = [
         "TopologyIterator",
         "__next__",
         "parmed.Structure",
-    ),
-    (
-        "molsysmt.form.pdbfixer_PDBFixer.iterators",
-        "StructuresIterator",
-        "__next__",
-        "pdbfixer.PDBFixer",
-    ),
-    (
-        "molsysmt.form.pdbfixer_PDBFixer.iterators",
-        "TopologyIterator",
-        "__next__",
-        "pdbfixer.PDBFixer",
     ),
     (
         "molsysmt.form.pytraj_Topology.iterators",
@@ -368,18 +344,6 @@ ROUTES = [
         "TopologyIterator",
         "__next__",
         "string:pdb_id",
-    ),
-    (
-        "molsysmt.form.string_pdb_text.iterators",
-        "StructuresIterator",
-        "__next__",
-        "string:pdb_text",
-    ),
-    (
-        "molsysmt.form.string_pdb_text.iterators",
-        "TopologyIterator",
-        "__next__",
-        "string:pdb_text",
     ),
     (
         "molsysmt.form.string_smiles.iterators",

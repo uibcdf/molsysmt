@@ -100,6 +100,7 @@ class PDBContent:
     cryst1: tuple | None = None
     bioassemblies: dict = field(default_factory=dict)
     issues: list = field(default_factory=list)
+    explicit_models: bool = False
 
 
 def _parse_float(field):
@@ -290,7 +291,6 @@ def parse_pdb_content(lines, parse_serial):
     normalized_lines = [line.rstrip("\r\n").ljust(80) for line in lines]
     content = PDBContent()
     current_model = None
-    explicit_models = False
     chain_segment = 0
 
     def ensure_model():
@@ -310,7 +310,7 @@ def parse_pdb_content(lines, parse_serial):
         record = line[0:6].strip()
         if record == "MODEL":
             finish_model()
-            explicit_models = True
+            content.explicit_models = True
             current_model = PDBModel(structure_id=line[10:14].strip())
             continue
         if record == "ENDMDL":
@@ -398,7 +398,7 @@ def parse_pdb_content(lines, parse_serial):
             )
 
     finish_model()
-    if explicit_models:
+    if content.explicit_models:
         for index, model in enumerate(content.models, start=1):
             if not model.structure_id:
                 model.structure_id = str(index)

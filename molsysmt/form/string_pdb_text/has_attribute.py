@@ -13,10 +13,10 @@ def has_attribute(
     ----------
     molecular_system : molecular system
         Molecular system in any supported MolSysMT format.
-    attribute : object
-        Argument attribute.
-    include_none : object, default=False
-        Argument include_none.
+    attribute : str
+        Catalog field to check on the PDB document.
+    include_none : bool, default=False
+        Return form support even for absent observations.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -31,9 +31,32 @@ def has_attribute(
 
     from . import attributes
 
-    output = attributes[attribute]
+    if include_none or not attributes[attribute]:
+        return attributes[attribute]
+    if attribute == "box" or attribute.startswith("box_"):
+        return molecular_system.startswith("CRYST1") or "\nCRYST1" in molecular_system
+    if attribute in {
+        "occupancy",
+        "b_factor",
+        "alternate_location",
+        "formal_charge",
+        "bioassembly",
+    }:
+        from molsysmt._private.pdb_reader import pdb_reader
 
-    if not include_none:
-        pass
-
-    return output
+        with pdb_reader(molecular_system) as reader:
+            if attribute == "bioassembly":
+                return bool(reader.content.bioassemblies)
+            models = reader.content.models
+            if attribute == "formal_charge":
+                models = models[:1]
+            return any(
+                (
+                    bool(atom.alternate_location)
+                    if attribute == "alternate_location"
+                    else getattr(atom, attribute) is not None
+                )
+                for model in models
+                for atom in model.atoms
+            )
+    return True

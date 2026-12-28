@@ -78,9 +78,29 @@ def get_coordinates_from_atom(
 
     item = _ensure_pdbfile(item)
 
-    models = np.arange(item.getNumFrames())
-    if not is_all(structure_indices):
-        models = models[structure_indices]
+    from molsysmt.basic._index_validation import (
+        validate_element_indices,
+        validate_structure_indices,
+    )
+
+    if indices is None or structure_indices is None:
+        return None
+    indices = validate_element_indices(
+        item,
+        indices,
+        "atom",
+        "indices",
+        get_coordinates_from_atom,
+        count_getter=lambda _: item.topology.getNumAtoms(),
+    )
+    models = validate_structure_indices(
+        item,
+        structure_indices,
+        get_coordinates_from_atom,
+        count_getter=lambda _: item.getNumFrames(),
+    )
+    if is_all(models):
+        models = range(item.getNumFrames())
     output = np.asarray(
         [
             puw.get_value(item.getPositions(frame=int(index)), to_unit="nm")
@@ -118,6 +138,8 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
 
     item = _ensure_pdbfile(item)
 
+    if structure_indices is None:
+        return None
     tmp_box = item.getTopology().getPeriodicBoxVectors()
     if tmp_box is not None:
         tmp_box = np.array(puw.get_value(tmp_box, to_unit="nanometers"))
@@ -210,13 +232,22 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
 
     .. versionadded:: 1.0.0
     """
-    import numpy as np
+    from molsysmt.basic._index_validation import validate_structure_indices
 
+    if structure_indices is None:
+        return 0
     item = _ensure_pdbfile(item)
     count = item.getNumFrames()
     if is_all(structure_indices):
         return count
-    return len(np.arange(count)[structure_indices])
+    return len(
+        validate_structure_indices(
+            item,
+            structure_indices,
+            get_n_structures_from_system,
+            count_getter=lambda _: count,
+        )
+    )
 
 
 # List of functions to be imported
