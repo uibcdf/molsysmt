@@ -16,7 +16,8 @@ Governance rules and frozen contracts for the paired `molsysmt_GROFileHandler.ip
 - Retain the 62 declarations and five conversion references, while distinguishing
   declared/piped query capability from source field presence and mutation support.
 - The operation table must state whole-handler extraction/copy and unavailable
-  add, merge, append, setters and iterators. Do not advertise unsupported streaming.
+  add, merge, append, setters and low-level iterators. Describe public
+  iteration through a resident first-entry snapshot separately from streaming.
 - Markdown-only corrections preserve code, outputs and execution metadata. The
   actual Foundations copy/query example is executed under two unit policies.
 

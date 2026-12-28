@@ -76,6 +76,12 @@ hooks are unavailable; the setter module has no editing routes. Their presence
 in an adapter module does not mean those operations are supported. `dump()`
 produces no records. Convert to an appropriate supported native form to edit.
 
+For public iteration, {class}`molsysmt.basic.Iterator` takes a resident
+snapshot of the first entry. Request `element="group", molecule_index=True`
+for the molecule owning each group. With `coordinates=True`, repeating
+structure zero repeats the same stored positions. The cursor leaves a
+caller-owned handler open. A file path uses a temporary buffer.
+
 The resident buffer and parsed entry are loaded eagerly; a selected public
 coordinate query may construct resident structures before selecting its result.
 A small result does not establish a bounded input working set. No large-file or
@@ -91,6 +97,12 @@ uses {func}`molsysmt.build.get_missing_bonds` unless `get_missing_bonds=False`.
 Inference occurs on the complete first entry before atom extraction. Consecutive
 groups with equal IDs remain distinct when their names differ. Candidate bonds
 carry inferred evidence and the graph has partial coverage when they are added.
+
+Molecule ownership is inferred independently of candidate bonds. Each
+recognized POPC, DOPC, DSPC or DMPC group starts a separate molecule,
+including with `get_missing_bonds=False`. A shared chain or entity can
+contain many copies. Use a matching TOP for explicit molecule boundaries,
+especially for lipids that span multiple groups. GRO has no molecule table.
 
 Supply `from_naming_scheme='amber'` to {func}`molsysmt.basic.convert` only when
 Amber is the source group-name convention. Native file/handler readers apply

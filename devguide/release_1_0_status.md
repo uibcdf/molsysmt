@@ -4,7 +4,23 @@
 
 ### Engineering priorities after the audit on 27 December 2026
 
-**Incoming work.** [BindingMT confirmed #802](archive/resolved_bugs/ccd_descriptor_chemistry_conflicts.md)
+**Incoming work.** [MembraneMT #804](pending_proposals/gro_lipid_molecule_membership.md)
+has a [verified GRO correction](#gro-lipid-membership-on-27-december-2026)
+awaiting consumer confirmation. MembraneMT confirmed independent restraint
+control and restart for [#798](archive/resolved_proposals/independent_restraint_controls.md).
+
+[BindingMT reported a consumer need on Forgejo #655](https://git.uibcdf.org/MolI/molsysmt/issues/655#issuecomment-19877)
+for [BindingMT #100](https://git.uibcdf.org/MolI/bindingmt/issues/100).
+This is the recovered GitHub #685 peptide template proposal. At
+`a55951533` the one-ALA control returns OXT for ammonium/carboxylate
+and rejects ACE and NME independently with `ArgumentError`.
+Review the scope of the coordinate-free reference, atom mapping, cap
+linkage and hydrogen representation before extending support. Keep
+the original stereochemistry request separate. A cap placement alone
+does not establish a chemical assignment. The XR7 diagnostic is resolved
+independently.
+
+[BindingMT confirmed #802](archive/resolved_bugs/ccd_descriptor_chemistry_conflicts.md)
 on the original XR7 component after the [provider correction](https://git.uibcdf.org/MolI/molsysmt/commit/565e1b08d0770f8f766c68dd5599190052f2c94b).
 All eight matches disagree on the same eight CCD atom aromaticity flags.
 The strict rejection stands. BindingMT also confirmed
@@ -29,7 +45,7 @@ For [MolSysSketcher](#provider-requests-on-27-december-2026), check
 [recomputing geometry](pending_proposals/stored_interaction_geometry.md).
 
 Use the [cross-check of the three inventories](conversion_execution.md#comparing-conversion-and-access-coverage)
-and its [updated counts](conversion_execution.md#graphics-projections-on-27-december-2026)
+and its [updated counts](conversion_execution.md#gro-access-on-27-december-2026)
 to follow two independent work lists.
 
 1. **Conversion and fidelity.** The 55 remaining directions include
@@ -87,6 +103,31 @@ remain paused. When the maintainer resumes them, review MolSysMT content
 first, then agree the producers. Reserve the full suite, scientific
 execution certificate and installed qualification for the final
 [release checks](release_gate.md).
+
+### GRO lipid membership on 27 December 2026
+
+[a55951533](https://git.uibcdf.org/MolI/molsysmt/commit/a55951533de1b6beeec86fb2fad91ad1e18c829c)
+separates the 128 POPC molecules in [#804](pending_proposals/gro_lipid_molecule_membership.md).
+With and without bond inference, the first GRO entry agrees with the TOP
+on all 32,512 atom names and group indices and all 5,248 group names and
+molecule indices. Direct group reads and iteration reproduce that axis.
+The new lipid nitrogen limits remove ten spurious N–H pairs. All 27,264
+pairs agree on this input. Inferred connectivity still carries partial
+coverage. The [access contract](forms_and_conversions.md#gro-bridge-ownership-and-selected-axes)
+covers read-only files, resident iteration and repeated selections.
+
+Four overlapping pytest-receptor runs on Linux and Python 3.14.10
+covered 1,997 distinct passing cases and one PyTraj skip by latest
+outcome. The first run found a stale example count.
+[d34b34b65](https://git.uibcdf.org/MolI/molsysmt/commit/d34b34b653c0011e66c5c599f158b0308504a72c)
+checks the seven calls and results independently of setup. The broader
+reference tests exposed three stale Topology and ViewerJSON expectations.
+Updated those references, the live View inventory and the standalone
+setter link. All 307 cases in the expanded repeat passed. Strict Sphinx
+and the HTML checks covered eleven pages, including the operation and
+converter tables of five forms. The notebook changes affected prose only.
+The [shared replay](shared_development_data.md) is under
+`qualification/gro-804-20261227-a55951533`.
 
 ### Graphics and CCD checks on 27 December 2026
 
@@ -173,8 +214,8 @@ leave final qualification pending.
   partial connectivity guard. [The consumer](https://git.uibcdf.org/MolI/molsysmt/issues/799#issuecomment-19201)
   recovered all five N–H pairs and verified all 2,637 positions and both maps.
 
-* [Independent OpenMM restraints](pending_proposals/independent_restraint_controls.md)
-  are available for MembraneMT to receive. Plane and pin energies changed
+* [Independent OpenMM restraints](archive/resolved_proposals/independent_restraint_controls.md)
+  passed the [MembraneMT receiving check](https://git.uibcdf.org/MolI/molsysmt/issues/798#issuecomment-19805). Plane and pin energies changed
   from [1, 4] to [0.25, 4] kJ/mol when scaling only the plane. Existing
   global `k` parameters still share their value. The independent option
   also covers wrapped harmonic torsions. The 156 selected checks passed.

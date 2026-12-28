@@ -165,6 +165,7 @@ _OPERATIONS = {
         "append_structures",
         "get_topological_attributes",
         "get_structural_attributes",
+        "set",
         "has_attribute",
         "is_form",
     },

@@ -292,7 +292,16 @@ The TPR supplies the inventory and chemical graph.
 
 For GRO, `gro_read` identifies the first native entry, its coordinate
 field width, time and step sources, observed velocity count and inferred
-edge count before selection. For an MDTraj HDF5 projection to a resident
+edge count before selection. The scope is
+`native_first_entry_before_output_selection`. The `molecule_membership`
+source, `n_molecules` and `n_single_group_lipids` describe the group and
+chain inventory even when `inference_enabled` is false. That switch
+controls bond inference. When inferring bonds with lipids present,
+`lipid_nitrogen_pair_limits_nm` gives the N–C and N–H thresholds.
+The [GRO comparison](pending_proposals/gro_lipid_molecule_membership.md)
+checks both records against the same inventory.
+
+For an MDTraj HDF5 projection to a resident
 Trajectory, `hdf5_trajectory` identifies the provider, retained atom
 positions, source intervals, omitted fields and origin of time.
 

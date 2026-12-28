@@ -2270,6 +2270,23 @@ uibcdf/molsysmt#301.
 
 ## GRO bridge ownership and selected axes
 
+When reconstructing missing molecule indices from the native inventory,
+each group typed as a lipid and named POPC, DOPC, DSPC or DMPC forms a
+boundary on both sides. Other lipid groups may represent fragments.
+Keep explicit owners when completing a partial assignment. The first
+native GRO entry supplies group and chain context even when
+`get_missing_bonds=False`. Bond inference is a separate, partial estimate.
+Use an explicit topology when available. See the [POPC comparison](pending_proposals/gro_lipid_molecule_membership.md).
+
+For `file:gro` and `molsysmt.GROFileHandler`, public `msm.get` and
+`msm.Iterator` can read owner indices by group. Both iterator axes use
+a resident first-entry snapshot per cursor, including repeated positions.
+Simple indexed inventory and coordinate requests can skip bond inference.
+Selection expressions and whole structure objects can require conversion.
+Use an independent MolSys for editing. Both GRO forms reject `msm.set`.
+The [access controls](../tests/form/file_gro/test_lipid_membership.py)
+also cover absent time, step and velocities and caller-owned buffers.
+
 The native GRO handler loads the first coordinate entry into a resident buffer.
 Its whole-handler copy isolates mutable parsed arrays and stream ownership;
 subsets or output-file serialization remain explicitly unsupported. Native

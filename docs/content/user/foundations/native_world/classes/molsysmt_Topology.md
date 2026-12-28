@@ -68,6 +68,13 @@ declares positional molecule indices without creating groups or molecules.
 Use `None` for unknown membership; missing information is never replaced by
 the currently selected chemical state's components during a query.
 
+When reconstructing missing owners, each group typed as a lipid and named
+POPC, DOPC, DSPC or DMPC starts a separate molecule. Repeated POPC groups
+can still share one entity. A lipid type alone gives no evidence that a
+group represents an entire molecule. To retain declared owners and fill
+gaps, use `topology.rebuild_molecules(redefine_indices=False)`. Also pass
+`redefine_ids=False` to retain existing molecule IDs.
+
 An atom query such as `msm.select(molsys, "molecule_index==0")` follows
 both declarations. You can also select by molecule name or entity.
 A group name still requires a group. Check the selected atom indices

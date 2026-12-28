@@ -53,6 +53,17 @@ for subset in (rows, [r for r in rows if r["form"] not in pending_sources]):
             for axis in ("inventory", "structures")))
 ```
 
+## GRO access on 27 December 2026
+
+After [the GRO change](https://git.uibcdf.org/MolI/molsysmt/commit/a55951533de1b6beeec86fb2fad91ad1e18c829c)
+the execution profile still covers 545 of 600 directions. The 89 sources
+with every direction assigned account for 3,484 of 3,942 declared reads,
+333 of 541 candidate setters, 32 of 35 inventory and 44 of 47 structure
+iterator candidates. The file adapter declares 38 attributes and the native
+handler declares 62. Public cursors reuse resident conversion. Review
+[the tested scope](release_1_0_status.md#gro-lipid-membership-on-27-december-2026)
+before interpreting the declaration counts.
+
 ## Graphics projections on 27 December 2026
 
 Profile `resident-files-v51` at [9ec48d0db](https://git.uibcdf.org/MolI/molsysmt/commit/9ec48d0db56aaeae9e05b797fad0a3055505c85f)

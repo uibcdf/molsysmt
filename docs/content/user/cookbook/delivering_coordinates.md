@@ -160,6 +160,13 @@ Keep the source files to reproduce the parameters. These counts check the
 inventory and the explicit graph. They cannot establish agreement of energies
 or completeness of chemical assignments.
 
+For a matching {ref}`GRO entry <Tutorial_Form_file_gro>`, compare
+`msm.get(molsys, element="group", group_name=True, molecule_index=True)`
+on the two systems after checking atom order and group boundaries.
+Adjacent POPC groups receive distinct molecule indices even with
+`get_missing_bonds=False`. Use the TOP as the source of explicit assignments.
+The same molecule count can hide different group assignments or bonds.
+
 (cookbook-mdcrd-layout)=
 ## Reading an AMBER trajectory in blocks
 

@@ -1,9 +1,9 @@
 ---
 summary: Control mapped restraint strengths without unintended changes to other forces.
 issue: MolI/molsysmt#798
-status: partial
+status: resolved
 opened: 2026-12-27
-closed:
+closed: 2026-12-27
 verification: measured
 area: [openmm, molecular_mechanics]
 guard: tests/third_party/openmm/forces/test_restraint_scale.py::test_independent_controls_and_checkpoint
@@ -79,11 +79,11 @@ and the complete term inventory before writing. Test different defaults,
 independent zeroing, force and energy recovery, unchanged positions,
 velocities, time, step and box, and rejection without partial edits. Keep the
 wrapped torsion targets, widths, particles and PBC from [the restraint
-contract](wrapped_harmonic_restraints.md) independent of the release schedule.
+contract](../../pending_proposals/wrapped_harmonic_restraints.md) independent of the release schedule.
 
 ## Provider check on 27 December 2026
 
-In the [two-force recipe](../../docs/content/user/tools/third_party/openmm/forces/index.md),
+In the [two-force recipe](../../../docs/content/user/tools/third_party/openmm/forces/index.md),
 build each point or plane with `build_position_restraint`. Supply the full
 source-to-particle map when needed, a unique scale suffix, and
 `return_report=True`. Planes use the projection onto the unit normal
@@ -107,9 +107,22 @@ python -m pytest --receptor=llm -m "not network" tests/third_party/openmm/forces
 ```
 
 On Linux with Python 3.14.10 all 156 selected checks passed. The
-[control](../../tests/third_party/openmm/forces/test_restraint_scale.py)
+[control](../../../tests/third_party/openmm/forces/test_restraint_scale.py)
 covers two normals, a pin, two torsions, an unrelated bond, a permuted
 particle axis, Context and Simulation, independent force and energy changes,
 checkpoint restoration, rejected inputs and a simulated write failure.
-See [Recorda](../recorda_provenance.md#changing-one-restraint-scale).
+See [Recorda](../../recorda_provenance.md#changing-one-restraint-scale).
 MembraneMT owns the release schedule and the independent receiving check.
+
+## Receiving check on 27 December 2026
+
+[MembraneMT confirmed the provider](https://git.uibcdf.org/MolI/molsysmt/issues/798#issuecomment-19805)
+at [8fead3756](https://git.uibcdf.org/MolI/molsysmt/commit/8fead3756059bd212283ee652a9dd43bde17d86b)
+with its local working tree based on `605a7d57`. On 18 POPC molecules,
+the six stages released the phosphate planes before the 36 torsional
+terms. The restraint energy reached zero on final release and remained
+zero on restart. A separate Reference pin held 40 kJ/mol through all
+plane changes. Two older checkpoints also resumed with their original
+force layout. The receiving checks cover independent control and restart.
+The choice of release schedule and its physical assessment stay with
+MembraneMT.
