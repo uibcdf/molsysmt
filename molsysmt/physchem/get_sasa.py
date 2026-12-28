@@ -3,17 +3,55 @@ from smonitor import signal
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import NotImplementedMethodError, warn
+from molsysmt._private.smonitor import (
+    NotImplementedMethodError,
+    StructuralInconsistencyError,
+    warn,
+)
 from molsysmt._private.variables import is_all
+from molsysmt._recorda import (
+    captures_outputs,
+    record_execution,
+    record_selection,
+    recorded_call,
+)
 from molsysmt.configure import with_configure_overrides
 
 # Atom-count threshold above which ``use_cell_list='auto'`` enables the
 # cell-list occlusion search on the native CPU path. Below it the brute-force
 # kernel is used, where the neighbour-list build does not pay off.
 CELL_LIST_MIN_ATOMS = 1000
+_CALLER = "molsysmt.physchem.get_sasa"
+
+
+def _check_occluders(xyz, rows, engine):
+    """Check every requested pose before sampling, with one pose of scratch."""
+    for position, coordinates in enumerate(xyz):
+        finite = np.isfinite(coordinates)
+        if finite.all():
+            continue
+        atom = int(finite.argmin()) // 3
+        row = position if rows is None or is_all(rows) else int(rows[position])
+        error = StructuralInconsistencyError(
+            reason=f"Nonfinite SASA occluder coordinates at structure index {row}, atom index {atom}",
+            caller=_CALLER,
+        )
+        error.extra["sasa"] = {
+            "reason": "nonfinite_occluder_coordinates",
+            "engine": engine,
+            "structure_index": row,
+            "atom_index": atom,
+        }
+        raise error
+
+
+def _rejection(error):
+    if isinstance(error, StructuralInconsistencyError):
+        return error.extra.get("sasa")
 
 
 @signal(tags=["api", "physchem"])
+@recorded_call(_CALLER, "physchem", rejection=_rejection)
 @arg_digest()
 @with_configure_overrides
 def get_sasa(
@@ -33,6 +71,7 @@ def get_sasa(
     skip_digestion=False,
     *,
     pbc=True,
+    return_recorda=False,
 ):
     """
     Computing solvent-accessible surface areas with Shrake–Rupley sampling.
@@ -87,19 +126,26 @@ def get_sasa(
         Cartesian coordinates. False requests Cartesian SASA for either
         engine, ignoring the box. MDTraj with a box and pbc=True raises an
         error rather than silently ignoring periodicity.
+    return_recorda : bool, default=False
+        Return the areas together with their Recorda operation view.
 
     Returns
     -------
-    quantity
+    quantity or tuple
         Areas with shape ``(n_structures, n_elements)`` in the square of the
         configured standard length unit (nm² by default). Convert explicitly
-        with PyUnitWizard when a particular area unit is required.
+        with PyUnitWizard when a particular area unit is required. With
+        return_recorda enabled, the second tuple item is the operation view.
 
     Raises
     ------
     NotImplementedMethodError
         If the engine is unsupported, or periodic MDTraj SASA is requested
         for a system with a box.
+    StructuralInconsistencyError
+        If any atom in a requested structure has a nonfinite coordinate.
+        The check includes occluders outside the output selection. Unrequested
+        structures do not participate.
 
     Notes
     -----
@@ -190,6 +236,7 @@ def get_sasa(
             to_form="mdtraj.Trajectory",
             structure_indices=structure_indices,
         )
+        _check_occluders(tmp_item.xyz, structure_indices, engine)
 
         from mdtraj import shrake_rupley
 
@@ -252,6 +299,7 @@ def get_sasa(
             coordinates=True,
         )
         coordinates, length_unit = extract_coordinates_value_and_unit(coordinates)
+        _check_occluders(coordinates, structure_indices, engine)
 
         radii = get_atomic_radius(
             molecular_system, element="atom", selection="all", definition="vdw"
@@ -418,4 +466,32 @@ def get_sasa(
     else:
         raise NotImplementedMethodError()
 
+    if captures_outputs():
+        native = engine == "MolSysMT"
+        if native:
+            radius_nm = puw.get_value(
+                puw.quantity(probe_radius, length_unit), to_unit="nm"
+            )
+            method = (
+                "gpu"
+                if _use_gpu
+                else ("cell_list" if _use_cell_list else "brute_force")
+            )
+        else:
+            radius_nm = mdtraj_probe_radius
+            method = "mdtraj_per_structure"
+        record_selection("sasa_axis", structure_indices=structure_indices)
+        record_execution(
+            "sasa",
+            engine=engine,
+            method=method,
+            element=element,
+            n_structures=int(sasa_array.shape[0]),
+            n_elements=int(sasa_array.shape[1]),
+            n_occluders=int(coordinates.shape[1] if native else tmp_item.n_atoms),
+            n_sphere_points=int(n_sphere_points),
+            probe_radius_nm=float(radius_nm),
+            pbc_requested=bool(pbc),
+            minimum_image=periodic_box is not None,
+        )
     return sasa_array
