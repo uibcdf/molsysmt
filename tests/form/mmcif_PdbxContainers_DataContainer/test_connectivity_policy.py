@@ -179,3 +179,36 @@ def test_omitted_and_true_policy_have_the_same_graph_and_observations():
         puw.get_value(default.structures.coordinates, to_unit="nm"),
         puw.get_value(explicit.structures.coordinates, to_unit="nm"),
     )
+
+
+@pytest.mark.parametrize(
+    "form", ["container", "cif", "cif.gz", "bcif", "bcif.gz", "identifier"]
+)
+@pytest.mark.parametrize("selection", [[0], "atom_index == 0"])
+def test_disabled_inference_also_applies_to_selection(
+    tmp_path, monkeypatch, form, selection
+):
+    """Even validating a position or evaluating an expression must respect the policy."""
+    source = _container([[0.8, 1.0]])
+    item = source
+    if form == "identifier":
+        reader = importlib.import_module(
+            "molsysmt.form.string_pdb_id.to_mmcif_PdbxContainers_DataContainer"
+        )
+        monkeypatch.setattr(
+            reader,
+            "to_mmcif_PdbxContainers_DataContainer",
+            lambda *args, **kwargs: source,
+        )
+        item = "pdb_id:1abc"
+    elif form != "container":
+        item = _as_file(source, tmp_path, form)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Selection invoked disabled connectivity inference")
+
+    monkeypatch.setattr(msm.build, "get_missing_bonds", forbidden)
+    monkeypatch.setattr(msm.element.group, "get_bonded_atom_pairs", forbidden)
+    result = msm.convert(item, selection=selection, get_missing_bonds=False)
+    assert result.topology.atoms.atom_name.tolist() == ["C1"]
+    assert msm.get(result, n_bonds=True) == 0

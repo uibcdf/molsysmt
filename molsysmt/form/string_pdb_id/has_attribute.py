@@ -14,9 +14,9 @@ def has_attribute(
     molecular_system : molecular system
         Molecular system in any supported MolSysMT format.
     attribute : object
-        Argument attribute.
+        Canonical attribute name.
     include_none : object, default=False
-        Argument include_none.
+        Check declared support without downloading the deposition.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -29,11 +29,28 @@ def has_attribute(
     .. versionadded:: 1.0.0
     """
 
-    from . import attributes
+    from .attributes import attributes
 
-    output = attributes[attribute]
+    if include_none or not attributes.get(attribute):
+        return attributes.get(attribute, False)
+    if attribute in {"time", "velocities", "partial_charge"}:
+        return False
 
-    if not include_none:
-        pass
+    from ._entry import container, native
 
-    return output
+    if attribute in {
+        "n_structures",
+        "structure_id",
+        "structure_index",
+        "bioassembly",
+        "n_bioassemblies",
+    } or attribute.startswith("box"):
+        from ..mmcif_PdbxContainers_DataContainer.has_attribute import (
+            has_attribute as assigned,
+        )
+
+        return assigned(container(molecular_system), attribute, skip_digestion=True)
+
+    from ..molsysmt_MolSys.has_attribute import has_attribute as assigned
+
+    return assigned(native(molecular_system), attribute, skip_digestion=True)

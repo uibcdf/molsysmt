@@ -55,3 +55,10 @@ _convert_to = {
     "openmm.PDBFile": "to_openmm_PDBFile",
     "string:pdb_text": "to_string_pdb_text",
 }
+
+
+def _native_for_get(item, requested, *, get_missing_bonds):
+    """Let the container handle metadata and joint queries with the caller's bond policy."""
+    from ._entry import container
+
+    return container(item)

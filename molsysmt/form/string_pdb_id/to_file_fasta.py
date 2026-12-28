@@ -2,7 +2,14 @@ from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="string:pdb_id")
-def to_file_fasta(item, output_filename=None, skip_digestion=False):
+def to_file_fasta(
+    item,
+    output_filename=None,
+    skip_digestion=False,
+    *,
+    atom_indices="all",
+    structure_indices="all",
+):
     """
     Converting from string:pdb_id to file:fasta.
 
@@ -10,11 +17,16 @@ def to_file_fasta(item, output_filename=None, skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        PDB accession, with or without an identifier prefix.
     output_filename : str or pathlib.Path, default=None
         Output file path for serialization.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    atom_indices : str, default='all'
+        Only the complete entry has a deposited sequence.
+    structure_indices : str, default='all'
+        Only the complete entry can be requested.
 
     Returns
     -------
@@ -25,15 +37,20 @@ def to_file_fasta(item, output_filename=None, skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
-    import urllib.request
+    from ._entry import download_entry
 
-    url = "https://www.rcsb.org/fasta/entry/" + item
-    request = urllib.request.Request(url)
+    return download_entry(
+        item, "fasta", _download, output_filename, atom_indices, structure_indices
+    )
 
-    with urllib.request.urlopen(request) as response:
-        tmp_item = response.read().decode("utf-8")
 
-    with open(output_filename, "w") as fff:
-        fff.write(tmp_item)
+def _download(code, output_filename):
+    from molsysmt._private.download import download_with_retries
 
-    return output_filename
+    return download_with_retries(
+        url=f"https://www.rcsb.org/fasta/entry/{code}",
+        output_filename=output_filename,
+        resource=f"{code}.fasta",
+        provider="RCSB PDB",
+        caller="molsysmt.form.string_pdb_id.to_file_fasta",
+    )

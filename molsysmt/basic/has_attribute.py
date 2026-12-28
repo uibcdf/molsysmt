@@ -55,6 +55,9 @@ def has_attribute(
 
     Notes
     -----
+    - For PDB identifiers, checking assigned observations retrieves the
+      deposited entry. Use ``include_none=True`` for a local check of
+      declared support without contacting RCSB.
     - With complementary forms, a mechanical annotation cannot fill a
       missing formal charge on a provider of chemical assignments.
     - Supported molecular-system forms are summarized in :ref:`Introduction_Forms`.

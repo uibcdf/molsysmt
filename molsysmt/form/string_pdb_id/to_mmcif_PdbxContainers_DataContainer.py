@@ -7,7 +7,12 @@ from molsysmt._private.files_and_directories import temp_filename
 
 @arg_digest(form="string:pdb_id")
 def to_mmcif_PdbxContainers_DataContainer(
-    item, atom_indices="all", structure_indices="all", skip_digestion=False
+    item,
+    atom_indices="all",
+    structure_indices="all",
+    skip_digestion=False,
+    *,
+    copy_if_all=True,
 ):
     """
     Converting from string:pdb_id to mmcif.PdbxContainers.DataContainer.
@@ -15,24 +20,47 @@ def to_mmcif_PdbxContainers_DataContainer(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+    item : str
+        PDB accession such as ``1VII`` or ``pdb_id:1VII``.
+    atom_indices : str, default='all'
+        Only the full atom inventory can be represented.
+    structure_indices : str, default='all'
+        Only the complete set of deposited models can be represented.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    copy_if_all : bool, default=True
+        Return an independent container. Internal projections can borrow
+        the parsed document for the lifetime of the caller's query.
 
     Returns
     -------
     mmcif.PdbxContainers.DataContainer
-        Resulting object in mmcif.PdbxContainers.DataContainer form.
+        Complete deposition from the first readable response in the order
+        BinaryCIF.gz, BinaryCIF, CIF.gz, CIF.
 
 
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt._private.query_readers import read_input
+    from molsysmt._recorda import record_conversion_result
+
+    from ._entry import require_whole_entry
+
+    require_whole_entry(atom_indices, structure_indices)
+    document, source = read_input(item, _read_container)
+    record_conversion_result("pdb_entry", **source)
+    if copy_if_all:
+        from copy import deepcopy
+
+        return deepcopy(document)
+    return document
+
+
+def _read_container(item):
+    from hashlib import file_digest
+
+    from molsysmt._recorda import captures_outputs
     from molsysmt.form.file_bcif.to_mmcif_PdbxContainers_DataContainer import (
         to_mmcif_PdbxContainers_DataContainer as file_bcif_to_mmcif_PdbxContainers_DataContainer,
     )
@@ -46,6 +74,7 @@ def to_mmcif_PdbxContainers_DataContainer(
         to_mmcif_PdbxContainers_DataContainer as file_cif_gz_to_mmcif_PdbxContainers_DataContainer,
     )
 
+    from ._entry import accession
     from .to_file_bcif import to_file_bcif
     from .to_file_bcif_gz import to_file_bcif_gz
     from .to_file_cif import to_file_cif
@@ -76,7 +105,16 @@ def to_mmcif_PdbxContainers_DataContainer(
             tmp_item = downloader(
                 item, output_filename=output_filename, skip_digestion=True
             )
-            return converter(tmp_item, skip_digestion=True)
+            document = converter(tmp_item, skip_digestion=True)
+            source = {
+                "accession": accession(item),
+                "format": format_name,
+                "failed_formats": [name for name, _ in errors],
+            }
+            if captures_outputs():
+                with open(tmp_item, "rb") as stream:
+                    source["sha256"] = file_digest(stream, "sha256").hexdigest()
+            return document, source
         except Exception as exc:
             errors.append((format_name, exc))
         finally:

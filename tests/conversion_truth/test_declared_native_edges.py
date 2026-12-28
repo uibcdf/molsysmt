@@ -91,6 +91,7 @@ from tests.form.pdbfixer_PDBFixer.test_native_conversion_axes import (
 from tests.form.pdbfixer_PDBFixer.test_pdb_and_inventory_exports import (
     EDGES as pdbfixer_export_edges,
 )
+from tests.form.string_pdb_id.test_offline_access import EDGES as pdb_id_edges
 from tests.form.string_pdb_text.test_pose_exports import EDGES as pdb_pose_edges
 from tests.native.test_molsys import build_minimal_molsys
 
@@ -133,6 +134,7 @@ SELECTED_ADAPTER_EDGES = (
     | gromacs_reader_edges
     | biopython_model_edges
     | container_edges
+    | pdb_id_edges
     | parmed_gromacs_edges
     | pdbfixer_export_edges
     | pdbfixer_mdtraj_edges

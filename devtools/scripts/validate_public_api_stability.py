@@ -269,6 +269,32 @@ def is_waiver_matched(
     return False, ""
 
 
+def _delegated_getters(path, relative, names):
+    """Compare migrated getter definitions with their real, exported signatures."""
+    from importlib import import_module
+    from inspect import isfunction, signature
+
+    module = import_module(relative[:-3].replace("/", "."))
+    if Path(module.__file__).resolve() != path.resolve():
+        raise RuntimeError(
+            f"Getter module loaded from outside the checkout: {relative}"
+        )
+    result = {}
+    for name in names.intersection(module.__all__):
+        getter = getattr(module, name, None)
+        if (
+            not isfunction(getter)
+            or getter.__module__ != module.__name__
+            or getter.__name__ != name
+        ):
+            continue
+        # Parse the signature for the same argument and literal checks as
+        # regular definitions. No source text from the signature is executed.
+        parsed = ast.parse(f"def {name}{signature(getter)}: pass")
+        result.update(extract_function_signatures(parsed))
+    return result
+
+
 def validate_api_stability(
     base_ref: str = "HEAD~1", repo_root: Path | None = None
 ) -> tuple[int, list[str]]:
@@ -308,6 +334,21 @@ def validate_api_stability(
 
         old_sigs = extract_function_signatures(old_tree)
         new_sigs = extract_function_signatures(new_tree)
+        missing = {
+            name
+            for name in old_sigs.keys() - new_sigs.keys()
+            if name.startswith("get_")
+        }
+        if (
+            missing
+            and rel_path.startswith("molsysmt/form/")
+            and any(
+                isinstance(node, ast.ImportFrom)
+                and node.module == "molsysmt.form._query_delegation"
+                for node in new_tree.body
+            )
+        ):
+            new_sigs.update(_delegated_getters(file_path, rel_path, missing))
 
         for func_name, old_sig in old_sigs.items():
             waived, reason = is_waiver_matched(

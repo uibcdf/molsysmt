@@ -14,12 +14,12 @@ def to_pdbfixer_PDBFixer(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : str
+        PDB accession such as ``1VII`` or ``pdb_id:1VII``.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        A single model position in the deposited PDB file. The default uses the first model.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -32,19 +32,25 @@ def to_pdbfixer_PDBFixer(
     .. versionadded:: 1.0.0
     """
 
-    from pdbfixer import PDBFixer
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
 
-    from molsysmt.form.string_pdb_id import _extract_pdb_id
+    from ..file_pdb.download import _rcsb_url
+    from ..file_pdb.to_pdbfixer_PDBFixer import to_pdbfixer_PDBFixer as read_pdb
+    from ._entry import accession
+    from .to_file_pdb import to_file_pdb
 
-    from ..pdbfixer_PDBFixer.extract import extract
-
-    tmp_item = PDBFixer(pdbid=_extract_pdb_id(item))
-    tmp_item = extract(
-        tmp_item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        copy_if_all=False,
-        skip_digestion=True,
-    )
-
-    return tmp_item
+    with TemporaryDirectory() as directory:
+        path = to_file_pdb(
+            item,
+            output_filename=str(Path(directory) / "entry.pdb"),
+            skip_digestion=True,
+        )
+        result = read_pdb(
+            path,
+            atom_indices=atom_indices,
+            structure_indices=structure_indices,
+            skip_digestion=True,
+        )
+    result.source = _rcsb_url(accession(item))
+    return result

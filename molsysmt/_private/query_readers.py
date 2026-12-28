@@ -27,7 +27,14 @@ def with_query_readers(function):
             fspath(item)
             for item in items
             if isinstance(item, (str, PathLike))
-            and (str(item).endswith(_SUFFIXES) or str(item).startswith("smiles:"))
+            and (
+                str(item).endswith(_SUFFIXES)
+                or str(item).startswith("smiles:")
+                # Scope possible PDB accessions without importing a form or
+                # deciding whether a short literal is a molecular identifier.
+                or len(str(item)) == 4
+                or str(item)[:3].lower() == "pdb"
+            )
         }
         if not paths:
             return function(*args, **kwargs)

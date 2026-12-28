@@ -11,8 +11,8 @@ def to_molsysmt_Topology(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : str
+        PDB accession such as ``1VII`` or ``pdb_id:1VII``.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     skip_digestion : bool, default=False
@@ -32,20 +32,14 @@ def to_molsysmt_Topology(
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.mmcif_PdbxContainers_DataContainer.to_molsysmt_Topology import (
-        to_molsysmt_Topology as mmcif_PdbxContainers_DataContainer_to_molsysmt_Topology,
+    from ..mmcif_PdbxContainers_DataContainer.to_molsysmt_Topology import (
+        to_molsysmt_Topology as project,
     )
+    from ._entry import container
 
-    from .to_mmcif_PdbxContainers_DataContainer import (
-        to_mmcif_PdbxContainers_DataContainer,
-    )
-
-    tmp_item = to_mmcif_PdbxContainers_DataContainer(item, skip_digestion=True)
-    tmp_item = mmcif_PdbxContainers_DataContainer_to_molsysmt_Topology(
-        tmp_item,
+    return project(
+        container(item),
         atom_indices=atom_indices,
         get_missing_bonds=get_missing_bonds,
         skip_digestion=True,
     )
-
-    return tmp_item

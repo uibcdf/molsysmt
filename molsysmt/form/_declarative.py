@@ -1,6 +1,7 @@
 """Resolve resident documents to their native owners for traversal."""
 
 ITERATION_TARGETS = {
+    "string:pdb_id": "molsysmt.MolSys",
     "file:gro": "molsysmt.MolSys",
     "molsysmt.GROFileHandler": "molsysmt.MolSys",
     "molsysmt.ViewerJSON": "molsysmt.MolSys",

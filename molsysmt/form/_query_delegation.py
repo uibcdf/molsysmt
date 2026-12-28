@@ -5,7 +5,7 @@ import inspect
 from molsysmt._private.argdigest import arg_digest
 
 
-def make_native_getter(name, target, form, read_source):
+def make_native_getter(name, target, form, read_source, *, module=None):
     """Preserve a known getter signature and validate once at the source boundary."""
     parameters = inspect.signature(target).parameters
     declaration = ", ".join(str(value) for value in parameters.values())
@@ -18,7 +18,8 @@ def make_native_getter(name, target, form, read_source):
         for key in parameters
     )
     namespace = {
-        "__name__": "molsysmt.form."
+        "__name__": module
+        or "molsysmt.form."
         + form.replace(".", "_", 1).replace(":", "_")
         + ".get_topological_attributes",
         "arg_digest": arg_digest,

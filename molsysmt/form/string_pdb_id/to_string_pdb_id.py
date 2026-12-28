@@ -15,21 +15,21 @@ def to_string_pdb_id(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+    item : str
+        PDB accession such as ``1VII`` or ``pdb_id:1VII``.
+    atom_indices : str, default='all'
+        Only the full atom inventory can be represented.
+    structure_indices : str, default='all'
+        Only the complete set of deposited models can be represented.
     copy_if_all : object, default=True
-        Argument copy_if_all.
+        Both choices preserve the immutable identifier.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     string:pdb_id
-        Resulting object in string:pdb_id form.
+        Original identifier with its exact spelling, without a network request.
 
 
     .. versionadded:: 1.0.0

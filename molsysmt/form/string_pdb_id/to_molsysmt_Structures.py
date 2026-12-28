@@ -11,8 +11,8 @@ def to_molsysmt_Structures(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : str
+        PDB accession such as ``1VII`` or ``pdb_id:1VII``.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
@@ -23,25 +23,21 @@ def to_molsysmt_Structures(
     Returns
     -------
     molsysmt.Structures
-        Resulting object in molsysmt.Structures form.
+        Coordinates in nm and available observations in the requested
+        order, including repeated positions on either axis.
 
 
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.mmcif_PdbxContainers_DataContainer.to_mmcif_PdbxContainers_DataContainer import (
-        to_mmcif_PdbxContainers_DataContainer,
+    from ..mmcif_PdbxContainers_DataContainer.to_molsysmt_Structures import (
+        to_molsysmt_Structures as project,
     )
-    from molsysmt.form.mmcif_PdbxContainers_DataContainer.to_molsysmt_Structures import (
-        to_molsysmt_Structures as mmcif_PdbxContainers_DataContainer_to_molsysmt_Structures,
-    )
+    from ._entry import container
 
-    tmp_item = to_mmcif_PdbxContainers_DataContainer(item, skip_digestion=True)
-    tmp_item = mmcif_PdbxContainers_DataContainer_to_molsysmt_Structures(
-        tmp_item,
+    return project(
+        container(item),
         atom_indices=atom_indices,
         structure_indices=structure_indices,
         skip_digestion=True,
     )
-
-    return tmp_item

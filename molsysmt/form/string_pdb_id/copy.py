@@ -1,5 +1,4 @@
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import NotImplementedMethodError
 
 
 @arg_digest(form="string:pdb_id")
@@ -10,18 +9,18 @@ def copy(item, skip_digestion=False):
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : str
+        PDB accession such as ``1VII`` or ``pdb_id:1VII``.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     string:pdb_id
-        Resulting object in string:pdb_id form.
+        The original immutable identifier, with its exact spelling.
 
 
     .. versionadded:: 1.0.0
     """
 
-    raise NotImplementedMethodError()
+    return item

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v51",
+  "profile": "resident-files-v52",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -161,30 +161,6 @@
         "openmm.Topology",
         "string:alphafold_id",
         "string:amino_acids_1",
-        "string:pdb_text"
-      ]
-    },
-    "string:pdb_id": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:bcif",
-        "file:bcif.gz",
-        "file:cif",
-        "file:cif.gz",
-        "file:fasta",
-        "file:h5msm",
-        "file:pdb",
-        "mdtraj.Topology",
-        "mdtraj.Trajectory",
-        "mmcif.PdbxContainers.DataContainer",
-        "molsysmt.MolSys",
-        "molsysmt.Structures",
-        "molsysmt.Topology",
-        "openmm.Modeller",
-        "openmm.PDBFile",
-        "openmm.Topology",
-        "pdbfixer.PDBFixer",
-        "string:pdb_id",
         "string:pdb_text"
       ]
     },
@@ -1405,6 +1381,82 @@
     [
       "molsysviewer.View",
       "molsysviewer.View"
+    ],
+    [
+      "string:pdb_id",
+      "file:bcif"
+    ],
+    [
+      "string:pdb_id",
+      "file:bcif.gz"
+    ],
+    [
+      "string:pdb_id",
+      "file:cif"
+    ],
+    [
+      "string:pdb_id",
+      "file:cif.gz"
+    ],
+    [
+      "string:pdb_id",
+      "file:fasta"
+    ],
+    [
+      "string:pdb_id",
+      "file:h5msm"
+    ],
+    [
+      "string:pdb_id",
+      "file:pdb"
+    ],
+    [
+      "string:pdb_id",
+      "mdtraj.Topology"
+    ],
+    [
+      "string:pdb_id",
+      "mdtraj.Trajectory"
+    ],
+    [
+      "string:pdb_id",
+      "mmcif.PdbxContainers.DataContainer"
+    ],
+    [
+      "string:pdb_id",
+      "molsysmt.MolSys"
+    ],
+    [
+      "string:pdb_id",
+      "molsysmt.Structures"
+    ],
+    [
+      "string:pdb_id",
+      "molsysmt.Topology"
+    ],
+    [
+      "string:pdb_id",
+      "openmm.Modeller"
+    ],
+    [
+      "string:pdb_id",
+      "openmm.PDBFile"
+    ],
+    [
+      "string:pdb_id",
+      "openmm.Topology"
+    ],
+    [
+      "string:pdb_id",
+      "pdbfixer.PDBFixer"
+    ],
+    [
+      "string:pdb_id",
+      "string:pdb_id"
+    ],
+    [
+      "string:pdb_id",
+      "string:pdb_text"
     ]
   ]
 }

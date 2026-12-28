@@ -505,3 +505,23 @@ def test_graphics_iterator_snapshot_survives_subsequent_edits(molsys):
         puw.get_value(next(positions), to_unit="nm"), XYZ[[2, 0]]
     )
     assert msm.get(item, element="atom", atom_name=True)[1] == "later"
+
+
+def test_recorda_identifies_the_edited_graphics_owner(molsys, tmp_path, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    original = msm.get(molsys, element="atom", atom_name=True)
+    payload = msm.convert(molsys, to_form=JSON)
+    result, view = msm.set(
+        payload, selection=[1], atom_name=["ZZ"], return_recorda=True
+    )
+    assert result is None
+    assert msm.get(payload, element="atom", atom_name=True)[1] == "ZZ"
+    assert msm.get(molsys, element="atom", atom_name=True) == original
+    saved = recorda.inspect_operation(view.journal_path, view.operation_id)
+    assert saved.status == "succeeded"
+    (edit,) = [op for op in saved.operations if op["name"] == "molsysmt.set"]
+    assert edit["outputs"]["selected_elements"] == {"atom": [1]}
+    assert edit["outputs"]["assignments"]["fields"] == {
+        "atom_name": {"form": JSON, "element": "atom"}
+    }

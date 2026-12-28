@@ -16,8 +16,8 @@ def to_molsysmt_MolSys(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : str
+        PDB accession such as ``1VII`` or ``pdb_id:1VII``.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
@@ -32,28 +32,23 @@ def to_molsysmt_MolSys(
 
     Returns
     -------
-    molsysmt.MolSys
-        Resulting object in molsysmt.MolSys form.
+    molsysmt.MolSys or list
+        Aligned models on a shared atom inventory, or separate systems
+        when the deposited models have incompatible inventories.
 
 
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.mmcif_PdbxContainers_DataContainer.to_molsysmt_MolSys import (
-        to_molsysmt_MolSys as mmcif_PdbxContainers_DataContainer_to_molsysmt_MolSys,
+    from ..mmcif_PdbxContainers_DataContainer.to_molsysmt_MolSys import (
+        to_molsysmt_MolSys as project,
     )
+    from ._entry import container
 
-    from .to_mmcif_PdbxContainers_DataContainer import (
-        to_mmcif_PdbxContainers_DataContainer,
-    )
-
-    tmp_item = to_mmcif_PdbxContainers_DataContainer(item, skip_digestion=True)
-    tmp_item = mmcif_PdbxContainers_DataContainer_to_molsysmt_MolSys(
-        tmp_item,
+    return project(
+        container(item),
         atom_indices=atom_indices,
         structure_indices=structure_indices,
         get_missing_bonds=get_missing_bonds,
         skip_digestion=True,
     )
-
-    return tmp_item

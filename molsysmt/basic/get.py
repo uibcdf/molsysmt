@@ -37,6 +37,8 @@ def get(
     A structure index gives a position on the source axis. A structure ID
     is a separate label and may be absent. For native systems and PDB text,
     an explicit list of structure indices counts each requested row.
+    A PDB identifier resolves to one deposited entry per query. Model
+    positions and atom indices refer to that entry's aligned inventory.
     For example, ``structure_indices=[1, 0, 1]`` gives ``n_structures=3``
     and returns the second structure twice.
 

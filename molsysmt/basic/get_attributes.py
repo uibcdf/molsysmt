@@ -53,6 +53,9 @@ def get_attributes(
 
     Notes
     -----
+    - For PDB identifiers, checking assigned observations retrieves the
+      deposited entry. Use ``include_none=True`` for a local check of
+      declared support without contacting RCSB.
     - For complementary inputs with a chemical formal-charge provider,
       discovery excludes the standalone mechanical formal-charge column.
     - For an MDTraj HDF5 path or reader, field discovery checks the stored

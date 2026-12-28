@@ -35,6 +35,8 @@ from molsysmt.configure import default_attribute
 
 
 def _uses_openmm_pdb_reader(source, target):
+    if source == "string:pdb_id":
+        return target in {"openmm.PDBFile", "pdbfixer.PDBFixer"}
     return source in ("file:pdb", "string:pdb_text") and target in (
         "openmm.PDBFile",
         "pdbfixer.PDBFixer",
@@ -125,7 +127,7 @@ def _convert_one_to_one(
 ):
     """Internal helper: convert a single input from one form to another (one-to-one path)."""
 
-    from molsysmt._private.conversion_route import selection_structures
+    from molsysmt._private.conversion_route import selection_input
     from molsysmt.attribute import attributes
     from molsysmt.element import _element_indices
     from molsysmt.form import _dict_modules, load_converter
@@ -197,14 +199,18 @@ def _convert_one_to_one(
                         )
                     break
                 if not is_all(selection):
+                    source, rows = selection_input(
+                        molecular_system, from_form, structure_indices, options
+                    )
                     conversion_arguments[axis] = select(
-                        molecular_system,
+                        source,
                         element=element,
                         selection=selection,
-                        structure_indices=selection_structures(from_form, structure_indices, options),
+                        structure_indices=rows,
                         syntax=syntax,
                         skip_digestion=True,
                     )
+                    del source
                 else:
                     conversion_arguments[axis] = "all"
                 break
@@ -1254,6 +1260,12 @@ def convert(
       constructor, Recorda output capture identifies the populated sources
       of each supported setting in 'control_providers'. Explicit arguments
       take precedence over the last populated source.
+    - For PDB identifiers, raw files and parsed containers represent complete
+      entries. Convert to MolSys for a subset. MDTraj and OpenMM topology
+      exports use the aligned native inventory. On CIF inputs and PDB IDs,
+      ``get_missing_bonds=False`` also disables inference during selection.
+      PDBFixer reads the deposited PDB file and uses the first model unless
+      a single model position is supplied.
     - For a PDB path or PDB text, OpenMM PDBFile preserves model order and repetitions.
       Modeller and Simulation use the first selected model. PDBFixer reads
       model zero by default or a single explicit position. The direct readers

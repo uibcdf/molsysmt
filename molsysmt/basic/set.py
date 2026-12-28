@@ -116,6 +116,7 @@ def set(
     Set Cartesian coordinates on existing RDKit conformers by structure
     position. Supply distinct positions on both destination axes.
 
+    A PDB identifier is read-only. Convert it to a MolSys before editing.
     A readable attribute may lack an editing route. Supply bioassembly
     metadata through the Structures constructor. To edit a YAML document,
     convert it to a native object and write the result to a new destination.
@@ -359,6 +360,19 @@ def set(
     from . import select, where_is_attribute
 
     in_attributes = kwargs.keys()
+    if in_attributes and isinstance(molecular_system, str):
+        from . import get_form
+
+        # Check the owner before a selection or an axis check can trigger
+        # a remote retrieval for an immutable string.
+        source = get_form(molecular_system)
+        module = _dict_modules[source]
+        if module.form_type == "string":
+            for name in in_attributes:
+                _attribute_setter(
+                    module, name, element or attributes[name]["set_to"], source
+                )
+
     if "particle_parameters" in in_attributes and not is_all(selection):
         from molsysmt._private.smonitor import ArgumentError
 

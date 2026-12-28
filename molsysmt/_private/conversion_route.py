@@ -114,3 +114,36 @@ def selection_structures(source, structure_indices, options):
         # of the requested pose applies to the output, after atom selection.
         return "all"
     return structure_indices
+
+
+def selection_input(item, source, structure_indices, options):
+    """Resolve selection against the same connectivity policy as the export."""
+    if options.get("get_missing_bonds") is False and source in {
+        "string:pdb_id",
+        "mmcif.PdbxContainers.DataContainer",
+        "file:cif",
+        "file:cif.gz",
+        "file:bcif",
+        "file:bcif.gz",
+    }:
+        from molsysmt.form import _dict_modules, load_converter
+        from molsysmt.form.mmcif_PdbxContainers_DataContainer._model_axis import (
+            project_ensemble,
+        )
+
+        # Both validation of positions and expression evaluation can otherwise
+        # invoke the default reader before the requested policy takes effect.
+        container = "mmcif.PdbxContainers.DataContainer"
+        if source == "string:pdb_id":
+            from molsysmt.form.string_pdb_id._entry import container as read_entry
+
+            item = read_entry(item)
+        elif source != container:
+            module = _dict_modules[source]
+            reader = load_converter(module, module._convert_to[container])
+            item = reader(item, skip_digestion=True)
+        native = project_ensemble(
+            item, structure_indices=structure_indices, get_missing_bonds=False
+        )
+        return native, "all"
+    return item, selection_structures(source, structure_indices, options)

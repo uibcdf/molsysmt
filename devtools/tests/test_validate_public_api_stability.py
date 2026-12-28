@@ -274,3 +274,37 @@ def test_private_module_is_not_frozen_and_public_method_remains_protected(
         "MolSys.copy" in message and "Dropped positional" in message
         for message in messages
     )
+
+
+def test_delegated_getter_must_still_be_exported_with_its_original_signature(
+    monkeypatch,
+):
+    from pathlib import Path
+
+    from devtools.scripts.validate_public_api_stability import _delegated_getters
+    from molsysmt.form.string_pdb_id import get_structural_attributes as adapter
+
+    path = Path(adapter.__file__)
+    relative = adapter.__name__.replace(".", "/") + ".py"
+    name = "get_coordinates_from_atom"
+    before = extract_function_signatures(
+        ast.parse(
+            f"def {name}(item, indices='all', structure_indices='all', skip_digestion=False): pass"
+        )
+    )[name]
+    assert not compare_signatures(
+        before, _delegated_getters(path, relative, {name})[name], name
+    )
+
+    def get_coordinates_from_atom(item, indices="all", skip_digestion=False):
+        return []
+
+    get_coordinates_from_atom.__module__ = adapter.__name__
+    monkeypatch.setattr(adapter, name, get_coordinates_from_atom)
+    assert compare_signatures(
+        before, _delegated_getters(path, relative, {name})[name], name
+    )
+    monkeypatch.setattr(adapter, "__all__", [])
+    assert not _delegated_getters(path, relative, {name})
+    with pytest.raises(RuntimeError, match="outside the checkout"):
+        _delegated_getters(path.with_suffix(".other"), relative, {name})

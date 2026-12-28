@@ -1,5 +1,4 @@
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import NotImplementedMethodError
 
 
 @arg_digest(form="string:pdb_id")
@@ -11,29 +10,37 @@ def extract(
     skip_digestion=False,
 ):
     """
-    Extracting a subset of elements or structures from form string:pdb_id.
+    Retaining a whole PDB identifier without fetching the entry.
 
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+    item : str
+        PDB accession such as ``1VII`` or ``pdb_id:1VII``.
+    atom_indices : str, default='all'
+        Only the full atom inventory can be represented.
+    structure_indices : str, default='all'
+        Only the complete set of deposited models can be represented.
     copy_if_all : object, default=True
-        Argument copy_if_all.
+        The identifier is immutable, so both values preserve its spelling.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     string:pdb_id
-        Resulting object in string:pdb_id form.
+        The original immutable identifier, with its exact spelling.
 
+
+    Raises
+    ------
+    NotImplementedMethodError
+        A subset of an entry cannot be represented by its accession.
 
     .. versionadded:: 1.0.0
     """
 
-    raise NotImplementedMethodError()
+    from ._entry import require_whole_entry
+
+    require_whole_entry(atom_indices, structure_indices)
+    return item
