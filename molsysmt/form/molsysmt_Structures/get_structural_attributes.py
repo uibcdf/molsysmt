@@ -764,17 +764,9 @@ def get_structure_id_from_system(item, structure_indices="all", skip_digestion=F
 
     .. versionadded:: 1.0.0
     """
-    if structure_indices is None:
-        return None
-
-    if item.structure_id is None:
-        return None
-
-    if is_all(structure_indices):
-        output = copy(item.structure_id)
-    else:
-        output = item.structure_id[structure_indices]
-    return output
+    return item.get_structure_id(
+        structure_indices=structure_indices, skip_digestion=True
+    )
 
 
 @arg_digest(form=form)

@@ -37,6 +37,16 @@ def _raw_value(quantity, canonical_unit):
     return quantity
 
 
+def _structure_labels(value):
+    """Keep integer steps indexable and preserve labels in legacy Python lists."""
+    if value is None or isinstance(value, np.ndarray):
+        return value
+    labels = np.asarray(value)
+    if labels.dtype.kind in "iu":
+        return labels
+    return np.asarray(value, dtype=object)
+
+
 def _assign_atom_observation(current, value, indices, structure_indices, shape):
     """Prepare absent/integer observation storage without materializing geometry."""
     if current is None:
@@ -639,7 +649,7 @@ class Structures(NativeQueries):
         # constructed object validate before publishing a replacement.
         self._initializing_geometry = True
         try:
-            self.structure_id = structure_id
+            self.structure_id = _structure_labels(structure_id)
             self.time = time
             self.coordinates = coordinates
             self.velocities = velocities
@@ -766,6 +776,8 @@ class Structures(NativeQueries):
                     value = value._fork(deep=True)
                 elif value is not None:
                     value = _StructureArray(_raw_value(value, "nm"))
+            elif name == "structure_id":
+                value = deepcopy(_structure_labels(value))
             else:
                 value = deepcopy(value)
             key = name if name in {"structure_id", "alternate_location"} else "_" + name
@@ -1078,7 +1090,7 @@ class Structures(NativeQueries):
     ):
         if self.structure_id is None:
             if is_all(structure_indices):
-                self.structure_id = structure_id
+                self.structure_id = _structure_labels(structure_id)
             else:
                 raise NotImplementedMethodError()
         else:
@@ -1335,10 +1347,9 @@ class Structures(NativeQueries):
         tmp_item = Structures()
 
         if self.structure_id is not None:
-            if is_all(structure_indices):
-                tmp_item.structure_id = deepcopy(self.structure_id)
-            else:
-                tmp_item.structure_id = deepcopy(self.structure_id[structure_indices])
+            tmp_item.structure_id = self.get_structure_id(
+                structure_indices=structure_indices, skip_digestion=True
+            )
 
         if self.time is not None:
             if is_all(structure_indices):
@@ -1835,23 +1846,87 @@ class Structures(NativeQueries):
 
     @arg_digest()
     def get_structure_id(self, structure_indices="all", skip_digestion=False):
-        if is_all(structure_indices):
-            return self.structure_id.copy()
-        else:
-            return self.structure_id[structure_indices].copy()
+        """Reading detached labels in selected order, including repeated positions.
 
-        pass
+        Parameters
+        ----------
+        structure_indices : int, list, tuple or numpy.ndarray, default='all'
+            Zero-based positions to read. Pass None to omit the structure axis.
+        skip_digestion : bool, default=False
+            Whether to skip MolSysMT's internal argument digestion mechanism.
+
+        Returns
+        -------
+        numpy.ndarray or None
+            Stored labels, including integer trajectory steps, or None if absent.
+            Use `msm.get` for the public string presentation of IDs.
+        """
+        if self.structure_id is None or structure_indices is None:
+            return None
+        ids = _structure_labels(self.structure_id)
+        if is_all(structure_indices):
+            return ids.copy()
+        return ids[structure_indices].copy()
 
     @arg_digest()
     def set_structure_id(
         self, structure_indices="all", value=None, skip_digestion=False
     ):
-        if is_all(structure_indices):
-            self.structure_id = value
-        else:
-            self.structure_id[structure_indices] = value
+        """Setting labels without narrowing new values to the old storage width.
 
-        pass
+        Parameters
+        ----------
+        structure_indices : int, list, tuple or numpy.ndarray, default='all'
+            Distinct zero-based positions to edit.
+        value : array-like, default=None
+            Labels in destination order. A single label can be repeated over a
+            selection. None clears the selected labels.
+        skip_digestion : bool, default=False
+            Whether to skip MolSysMT's internal argument digestion mechanism.
+
+        Notes
+        -----
+        Unassigned positions stay missing when starting a new column.
+        Numeric steps remain integers until a different label type is needed.
+        """
+        from molsysmt._private.smonitor import ArgumentError
+
+        labels = _structure_labels(value)
+        if labels is not None and labels.ndim != 1:
+            raise ArgumentError("value", caller="Structures.set_structure_id")
+        if is_all(structure_indices):
+            candidate = None if labels is None else labels.copy()
+        else:
+            rows = column_positions(structure_indices, self.n_structures)
+            if not len(rows):
+                return
+            if len(np.unique(rows)) != len(rows) or (
+                labels is not None and len(labels) not in (1, len(rows))
+            ):
+                raise ArgumentError(
+                    "value",
+                    caller="Structures.set_structure_id",
+                    message="Supply one label or one per distinct destination.",
+                )
+            current = _structure_labels(self.structure_id)
+            if current is None:
+                candidate = np.full(self.n_structures, None, dtype=object)
+            else:
+                # Never turn a text ID such as '001' into an integer step.
+                dtype = np.dtype(object)
+                if labels is not None:
+                    common = np.result_type(current.dtype, labels.dtype)
+                    if common.kind in "iu" or current.dtype.kind == labels.dtype.kind:
+                        dtype = common
+                candidate = current.astype(dtype, copy=True)
+            candidate[rows] = labels
+        payload = self._frame_payload()
+        payload["structure_id"] = candidate
+        count, _ = self._payload_dimensions(
+            payload, caller="Structures.set_structure_id"
+        )
+        validate_column_lengths(self._structure_columns, count)
+        self.structure_id = candidate
 
     @arg_digest()
     def get_time(self, structure_indices="all", skip_digestion=False):
