@@ -91,7 +91,9 @@ def make_bioassembly(
     Each transformation in the bioassembly consists of a rotation matrix and a
     translation vector. The function extracts the relevant chains, applies each
     rotation and translation in sequence, and merges all transformed copies into
-    a single molecular system.
+    a single molecular system. In a native MolSys, every stored alternate
+    observation follows its atom's operator. Selecting its location before
+    assembly or on the corresponding copy gives the same coordinates.
 
     Source ``chain_id`` values are preserved for their first occurrence. Generated
     copies that would repeat an identifier receive the next unused uppercase
@@ -193,6 +195,7 @@ def make_bioassembly(
     )
 
     units = []
+    n_alternate_positions = 0
     for rotation, translation in zip(
         bioassembly["rotations"], bioassembly["translations"], strict=True
     ):
@@ -203,9 +206,16 @@ def make_bioassembly(
         )
         transformed = copy(subsystem, skip_digestion=True)
         transformed = rotate(transformed, rotation=rotation, skip_digestion=True)
-        units.append(
-            translate(transformed, translation=translation, skip_digestion=True)
+        transformed = translate(
+            transformed, translation=translation, skip_digestion=True
         )
+        if isinstance(transformed, MolSys):
+            n_alternate_positions += _move_alternate_positions(
+                transformed.structures.alternate_location,
+                rotation[0, 0],
+                translation[0, 0],
+            )
+        units.append(transformed)
 
     _make_chain_ids_unique(units)
 
@@ -240,10 +250,34 @@ def make_bioassembly(
             include_atom_correspondence=return_report,
         )
     if recording:
-        _record_assembly(bioassembly, assembly_id, chains, structure_indices, report)
+        _record_assembly(
+            bioassembly,
+            assembly_id,
+            chains,
+            structure_indices,
+            report,
+            n_alternate_positions,
+        )
     if return_report:
         return {"molecular_system": output, "report": report}
     return output
+
+
+def _move_alternate_positions(series, rotation, translation):
+    """Apply the same rigid operator to sparse observations on the owned copy."""
+    if series is None:
+        return 0
+    count = 0
+    for sites in series:
+        for site in sites.values():
+            coordinates = site["coordinates"]
+            values, unit = puw.get_value_and_unit(coordinates)
+            shift = puw.get_value(translation, to_unit=unit)
+            site["coordinates"] = puw.quantity(
+                np.asarray(values) @ rotation.T + shift, unit
+            )
+            count += len(values)
+    return count
 
 
 def _assembly_report(
@@ -349,7 +383,9 @@ def _assembly_operations(assembly):
         )
 
 
-def _record_assembly(assembly, assembly_id, chains, structure_indices, report):
+def _record_assembly(
+    assembly, assembly_id, chains, structure_indices, report, n_alternate_positions
+):
     from itertools import islice
 
     operations = (
@@ -376,6 +412,7 @@ def _record_assembly(assembly, assembly_id, chains, structure_indices, report):
         if assembly_id is None
         else "stored_assembly",
         n_operations=len(assembly["rotations"]),
+        n_transformed_alternate_positions=n_alternate_positions,
         operations=[
             {
                 "operation_index": operation["operation_index"],

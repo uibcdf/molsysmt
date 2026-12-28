@@ -352,6 +352,11 @@ selected structure; operation copies are combined along the atom axis. Structure
 labels and times follow the selected source structures. Omitting
 `structure_indices` selects structure 0; `"all"` selects the complete axis.
 
+For alternate sites, choose the observation on the asymmetric unit or the
+corresponding assembled copy. Both orders give the same position for a
+supported label. Use `return_report=True` to find the copy by source atom
+and operation before selecting it.
+
 You can supply the complete H5MSM path directly instead of `molsys`; the builder
 loads a native in-memory system and leaves the source file unchanged. Its default
 result for a file input is a `MolSys`. This resident load may materialize the

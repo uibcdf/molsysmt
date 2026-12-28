@@ -101,6 +101,18 @@ pending.
 
 ### Provider requests on 27 December 2026
 
+* [BindingMT #100](https://git.uibcdf.org/MolI/bindingmt/issues/100) reported
+  [incorrect alternate positions in assembly copies](pending_bugs/bioassembly_alternate_positions.md).
+  On 7QC5, resolving A on the generated ligand shifted it by 3.56514 Å
+  before correction. Both orders now agree for all 344 stored positions.
+  The offline selection passed 167 tests. The 3U71 network case also
+  passed separately after a DNS failure in the sandbox.
+  Keep the independent BindingMT replay as the receiving check.
+* [PR #801](https://git.uibcdf.org/MolI/molsysmt/pulls/801) synchronized
+  only the DepDigest guide at `1749e0149`. Its bytes agree with the
+  provider's `321022d8`. The 29 registry and support-library checks passed.
+  The unreleased runtime still needs separate qualification.
+
 * [PharmacophoreMT #194](https://git.uibcdf.org/MolI/pharmacophoremt/issues/194)
   can receive the [187L protein and correspondence](pending_proposals/mapped_187l_protein.md)
   at [cf41abf8e](https://git.uibcdf.org/MolI/molsysmt/commit/cf41abf8ebc88d30859e352e81f9dbe2341a4d41).

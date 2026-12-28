@@ -188,6 +188,10 @@ also read selected values from a file using
 
 ## Assembly Operations
 
+In a native MolSys, {func}`molsysmt.build.make_bioassembly` moves each
+alternate position with its primary atom. The observation's occupancy,
+label, atom ID and B factor remain attached to it.
+
 `bioassembly` maps assembly names to dictionaries with `chain_indices`,
 `rotations` and `translations`. Rotations have shape `(n_operations, 3, 3)`
 and must be finite, orthonormal matrices with determinant +1. Translations are

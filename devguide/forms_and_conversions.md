@@ -668,6 +668,10 @@ construction axes for the selected structures and each output chain. The
 two columns of `atom_correspondence` hold source and assembled atom indices.
 Each chain copy references an operation by position in the source catalogue.
 Its rotation, translation in nm and identity flag identify the transform.
+The operator acts on the primary coordinates and each stored alternate
+observation of the selected atoms. Resolving a label on the native copy
+must agree with resolving the same source observation before assembly.
+Occupancies, atom IDs, labels and B factors travel with the observation.
 The catalogue stores expanded operations without deposited operator IDs, so
 `operator_ids` is None. Reporting requires a native MolSys output and a
 native or file input. Heterogeneous chain scopes still fail explicitly.

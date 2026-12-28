@@ -197,3 +197,100 @@ def test_report_uses_chain_indices_for_interleaved_atoms_with_repeated_labels(mo
         assembled = assembly["molecular_system"]
         expected = msm.select(assembled, selection=f"chain_index=={index}")
         np.testing.assert_array_equal(copy["atom_correspondence"][:, 1], expected)
+
+
+@pytest.mark.parametrize("label", ["A", "occupancy"])
+@pytest.mark.parametrize("report", [False, True])
+def test_assembly_moves_alternate_observations_before_resolution(molsys, label, report):
+    """A copied observation stays in the coordinate frame of its operator."""
+    rows = [2, 0, 2]
+    molsys.structures.b_factor = puw.quantity(np.full((3, 4), 0.2), "nm**2")
+    sites = [
+        {
+            atom: dict(
+                location_id=["A", "B"][:n],
+                atom_id=[str(10 * atom + k) for k in range(n)],
+                occupancy=np.array([0.4, 0.6])[:n],
+                b_factor=puw.quantity([11.0, 22.0][:n], "angstrom**2"),
+                coordinates=puw.quantity(
+                    [[atom, 4 + row, 5], [6 + row, 7, 8]][:n], "angstrom"
+                ),
+            )
+            for atom, n in [(0, 1), (2, 2), (3, 1)]
+        }
+        for row in range(3)
+    ]
+    molsys.structures.alternate_location = sites
+    before = msm.copy(molsys)
+    kwargs = dict(bioassembly=_operation([1]), structure_indices=rows)
+    with puw.context(standard_units=["angstrom", "ns", "kcal/mol", "K"]):
+        result = msm.build.make_bioassembly(molsys, **kwargs, return_report=report)
+    if report:
+        np.testing.assert_array_equal(
+            result["report"]["chain_copies"][1]["atom_correspondence"], [[2, 2], [3, 3]]
+        )
+        result = result["molecular_system"]
+    actual = result.structures.alternate_location
+    for row, original in enumerate(rows):
+        assert set(actual[row]) == {0, 1, 2, 3}
+        for atom in (2, 3):
+            src = before.structures.alternate_location[original][atom]
+            xyz = puw.get_value(src["coordinates"], to_unit="angstrom")
+            np.testing.assert_array_equal(
+                puw.get_value(sites[original][atom]["coordinates"], to_unit="angstrom"),
+                xyz,
+            )
+            for target in (atom - 2, atom):
+                site = actual[row][target]
+                expected = (
+                    xyz if target < 2 else xyz[:, [1, 0, 2]] * [-1, 1, 1] + [10, 20, 30]
+                )
+                np.testing.assert_allclose(
+                    puw.get_value(site["coordinates"], to_unit="angstrom"), expected
+                )
+                for field in ("atom_id", "location_id", "occupancy"):
+                    np.testing.assert_array_equal(site[field], src[field])
+                np.testing.assert_allclose(
+                    puw.get_value(site["b_factor"], to_unit="angstrom**2"),
+                    [11, 22][: len(xyz)],
+                )
+    resolve = msm.build.solve_atoms_with_alternate_location
+    resolve(before, location_id=label)
+    expected = msm.build.make_bioassembly(before, **kwargs)
+    resolve(result, location_id=label)
+    for field, unit in (("coordinates", "nm"), ("b_factor", "nm**2")):
+        np.testing.assert_allclose(
+            puw.get_value(getattr(result.structures, field), to_unit=unit),
+            puw.get_value(getattr(expected.structures, field), to_unit=unit),
+        )
+    np.testing.assert_array_equal(
+        result.structures.occupancy, expected.structures.occupancy
+    )
+    assert msm.get(result, element="atom", atom_id=True) == msm.get(
+        expected, element="atom", atom_id=True
+    )
+
+
+def test_alternate_observations_counted_per_structure_and_copy(molsys, tmp_path):
+    recorda = pytest.importorskip("recorda")
+    molsys.structures.alternate_location = [
+        {},
+        {},
+        {
+            2: {
+                "coordinates": puw.quantity([[0, 0, 0], [1, 2, 3]], "nm"),
+                "location_id": ["A", "B"],
+            }
+        },
+    ]
+    with recorda.session("assembly", path=tmp_path / "events"):
+        _, view = msm.build.make_bioassembly(
+            molsys,
+            bioassembly=_operation([1]),
+            structure_indices=[2, 0, 2],
+            return_recorda=True,
+        )
+    operation = recorda.inspect_operation(
+        tmp_path / "events", view.operation_id
+    ).operations[0]
+    assert operation["outputs"]["bioassembly"]["n_transformed_alternate_positions"] == 8
