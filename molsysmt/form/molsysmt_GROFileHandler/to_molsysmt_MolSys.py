@@ -20,13 +20,14 @@ def to_molsysmt_MolSys(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Parsed native GRO handler.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Source atom positions retained after inventory reconstruction.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
-    get_missing_bonds : object, default=True
-        Argument get_missing_bonds.
+        Positions in the single-entry structure axis. Zero may repeat.
+    get_missing_bonds : bool, default=True
+        Infer candidate bonds on the complete first entry. Group-based
+        molecule membership is reconstructed independently of this option.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
     from_naming_scheme : str or none, optional
@@ -37,7 +38,8 @@ def to_molsysmt_MolSys(
     Returns
     -------
     molsysmt.MolSys
-        Resulting object in molsysmt.MolSys form.
+        Selected system with inferred molecule membership. The reader
+        separates lipid groups named POPC, DOPC, DSPC or DMPC.
 
     Notes
     -----
@@ -105,18 +107,21 @@ def to_molsysmt_MolSys(
             tmp_item.chemical_states._resolve_chemical_state().connectivity_completeness = "partial"
 
         tmp_item.rebuild_components()
-        tmp_item.topology.rebuild_molecules()
-        tmp_item.topology.rebuild_chains(
-            redefine_indices=False,
-            redefine_ids=False,
-            redefine_types=True,
-            redefine_names=False,
-        )
-        tmp_item.topology.rebuild_entities()
+
+    tmp_item.topology.rebuild_molecules()
+    tmp_item.topology.rebuild_chains(
+        redefine_indices=False,
+        redefine_ids=False,
+        redefine_types=True,
+        redefine_names=False,
+    )
+    tmp_item.topology.rebuild_entities()
 
     from molsysmt._recorda import captures_outputs, record_conversion_result
 
     if captures_outputs():
+        from molsysmt.native._topology_infer import single_group_lipid_mask
+
         n_velocities = (
             0
             if entry.velocities is None
@@ -128,6 +133,21 @@ def to_molsysmt_MolSys(
                 )
             )
         )
+        n_lipids = int(single_group_lipid_mask(tmp_item.topology).sum())
+        policy = {}
+        if n_lipids and get_missing_bonds:
+            from molsysmt.element.bond import (
+                bond_length_tolerance,
+                max_expected_bond_length,
+            )
+
+            nitrogen = max_expected_bond_length["lipid"]["N"]
+            policy["lipid_nitrogen_pair_limits_nm"] = {
+                f"N-{other}": float(
+                    puw.get_value(nitrogen[other] + bond_length_tolerance, to_unit="nm")
+                )
+                for other in ("C", "H")
+            }
         record_conversion_result(
             "gro_read",
             scope="native_first_entry_before_output_selection",
@@ -138,6 +158,10 @@ def to_molsysmt_MolSys(
             step_source="title" if entry.step is not None else "absent",
             inference_enabled=get_missing_bonds,
             inferred_bond_count=n_inferred,
+            molecule_membership="inferred_from_group_and_chain_inventory",
+            n_molecules=tmp_item.topology.n_molecules,
+            n_single_group_lipids=n_lipids,
+            **policy,
         )
 
     tmp_item = tmp_item.extract(

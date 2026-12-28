@@ -35,12 +35,13 @@ def to_molsysmt_Structures(
 
     from .to_molsysmt_GROFileHandler import to_molsysmt_GROFileHandler
 
-    tmp_item = to_molsysmt_GROFileHandler(item, skip_digestion=True)
-    tmp_item = molsysmt_GROFileHandler_to_molsysmt_Structures(
-        tmp_item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
-    )
-
-    return tmp_item
+    handler = to_molsysmt_GROFileHandler(item, skip_digestion=True)
+    try:
+        return molsysmt_GROFileHandler_to_molsysmt_Structures(
+            handler,
+            atom_indices=atom_indices,
+            structure_indices=structure_indices,
+            skip_digestion=True,
+        )
+    finally:
+        handler.close()

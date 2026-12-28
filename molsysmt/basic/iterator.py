@@ -65,6 +65,9 @@ class Iterator:
       output the conversion order applies. ASCII readers index line
       offsets and XYZNPY readers map the numeric array. Keep the input
       unchanged for the lifetime of the cursor.
+    - A GRO file or native GRO handler supplies a resident snapshot of
+      the first entry. Repeating structure zero repeats that entry.
+      Inventory and coordinate rows selected by index require no bonds.
     - Native YAML files and their dictionaries are decoded into a private
       in-memory snapshot when the cursor opens. Later source edits apply to
       the next cursor. The complete YAML document resides in memory even
@@ -184,7 +187,12 @@ class Iterator:
         from . import convert, get_form, select, where_is_attribute
 
         self.molecular_system = molecular_system
-        molecular_system = self._source = iteration_source(molecular_system)
+        molecular_system = self._source = iteration_source(
+            molecular_system,
+            element=element,
+            attributes=tuple(name for name, enabled in kwargs.items() if enabled),
+            selection=selection,
+        )
         self.element = element
         self.indices = select(
             molecular_system, element=element, selection=selection, syntax=syntax

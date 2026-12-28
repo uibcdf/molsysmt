@@ -167,4 +167,7 @@ def test_gro_journal_captures_inferred_connectivity_before_selection(
         "step_source": "absent",
         "inference_enabled": True,
         "inferred_bond_count": 2,
+        "molecule_membership": "inferred_from_group_and_chain_inventory",
+        "n_molecules": 1,
+        "n_single_group_lipids": 0,
     }

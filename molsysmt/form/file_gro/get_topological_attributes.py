@@ -8,31 +8,30 @@ form = "file:gro"
 @arg_digest(form=form)
 def get_n_atoms_from_system(item, skip_digestion=False):
     """
-    Getting n atoms from system in form file:gro.
+    Reading the first GRO entry's atom count without inferring bonds.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Path to the GRO file.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    int
+        Number of atoms in the first coordinate entry.
 
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.basic import convert
-    from molsysmt.form.molsysmt_MolSys.get_topological_attributes import (
-        get_n_atoms_from_system as aux_get,
-    )
+    from contextlib import closing
 
-    tmp_item = convert(item, to_form="molsysmt.MolSys", skip_digestion=True)
-    return aux_get(tmp_item, skip_digestion=True)
+    from .to_molsysmt_GROFileHandler import to_molsysmt_GROFileHandler
+
+    with closing(to_molsysmt_GROFileHandler(item, skip_digestion=True)) as handler:
+        return handler.entry.n_atoms
 
 
 # List of functions to be imported

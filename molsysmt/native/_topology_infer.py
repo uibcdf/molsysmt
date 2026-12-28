@@ -78,17 +78,24 @@ def project_group_type_from_topology(
     raise NotImplementedError
 
 
+def single_group_lipid_mask(topology):
+    """Identify reviewed whole-lipid groups using both stored type and name."""
+    from molsysmt.element.group.lipid.lipid_names import _single_group_lipids
+
+    groups = topology.groups
+    return (
+        groups["group_type"].isin(["lipid"])
+        & groups["group_name"].isin(_single_group_lipids)
+    ).to_numpy(dtype=bool)
+
+
 def infer_molecule_indices_from_topology(topology):
     """
     Partition groups into molecules, decoupled from connected components.
 
-    A new molecule begins whenever:
-    - the chain changes, or
-    - the group_type transitions out of or into the chain-polymer category
-      {'amino acid', 'terminal capping', 'unknown', 'nucleotide',
-       'saccharide', 'lipid'}, or
-    - the group_type is standalone {'ion', 'water', 'small molecule'}
-      (each group = its own molecule).
+    A chain change starts a new run. Water, ions, small molecules and
+    recognized single-group lipids form boundaries on both sides. Other
+    groups may share a molecule within their chain.
 
     Stable molecule membership is independent of the selected chemical state's
     component partition. Participating stored bonds can place several stable
@@ -100,18 +107,6 @@ def infer_molecule_indices_from_topology(topology):
     topology : object
         Argument topology.
     """
-    _CHAIN_POLYMER = frozenset(
-        {
-            "amino acid",
-            "terminal capping",
-            "unknown",
-            "nucleotide",
-            "saccharide",
-            "lipid",
-        }
-    )
-    _STANDALONE = frozenset({"ion", "water", "small molecule"})
-
     n_groups = topology.n_groups
     if n_groups == 0:
         return np.empty(0, dtype=np.int64)
@@ -139,34 +134,14 @@ def infer_molecule_indices_from_topology(topology):
         chain_indices[grp_chain.index.to_numpy(dtype=np.int64)] = grp_chain.to_numpy(
             dtype=np.int64
         )
-    group_types = topology.groups["group_type"].to_numpy(dtype=object)
-
-    molecule_index_of_groups = np.empty(n_groups, dtype=np.int64)
-    current_mol = 0
-    prev_chain = -2  # sentinel: guaranteed ≠ any real chain
-    prev_gtype = None
-
-    for g in range(n_groups):
-        gtype = "unknown" if pd.isna(group_types[g]) else group_types[g]
-        chain = chain_indices[g]
-
-        if gtype in _STANDALONE:
-            # Each standalone group is its own molecule; always bump counter.
-            if g > 0:
-                current_mol += 1
-        else:
-            # Chain-polymer (or completely unknown) type.
-            new_chain = chain != prev_chain
-            leaving_standalone = prev_gtype in _STANDALONE
-            if g == 0 or new_chain or leaving_standalone:
-                if g > 0:
-                    current_mol += 1
-
-        molecule_index_of_groups[g] = current_mol
-        prev_chain = chain
-        prev_gtype = gtype
-
-    return molecule_index_of_groups
+    standalone = topology.groups["group_type"].isin(
+        ["ion", "water", "small molecule"]
+    ).to_numpy(dtype=bool) | single_group_lipid_mask(topology)
+    boundaries = np.zeros(n_groups, dtype=bool)
+    boundaries[1:] = (
+        (chain_indices[1:] != chain_indices[:-1]) | standalone[1:] | standalone[:-1]
+    )
+    return np.cumsum(boundaries, dtype=np.int64)
 
 
 def complete_missing_molecule_membership(topology):
@@ -204,6 +179,8 @@ def infer_molecule_types_from_topology(topology):
         _get_component_type_from_group_names_and_types,
     )
 
+    from ._membership import lookup, pack
+
     if topology.n_groups == 0 and topology.n_atoms == 0:
         return np.array(["unknown"] * topology.n_molecules, dtype=object)
     if topology.n_groups == 0:
@@ -218,14 +195,15 @@ def infer_molecule_types_from_topology(topology):
     group_names = topology.groups["group_name"].to_numpy(dtype=object)
     group_types = topology.groups["group_type"].to_numpy(dtype=object)
 
+    packed = pack(molecule_index_of_groups, topology.n_molecules)
     output = np.empty(topology.n_molecules, dtype=object)
     for molecule_index in range(topology.n_molecules):
-        mask = molecule_index_of_groups == molecule_index
-        if not np.any(mask):
+        members = lookup(molecule_index, packed)
+        if not len(members):
             output[molecule_index] = "unknown"
             continue
         output[molecule_index] = _get_component_type_from_group_names_and_types(
-            group_names[mask], group_types[mask]
+            group_names[members], group_types[members]
         )
     return output
 
@@ -239,6 +217,8 @@ def infer_molecule_names_from_topology(topology):
     topology : object
         Argument topology.
     """
+    from ._membership import lookup, pack
+
     if topology.n_groups == 0 and topology.n_atoms == 0:
         return np.array(
             [f"unknown {i}" for i in range(topology.n_molecules)], dtype=object
@@ -257,18 +237,19 @@ def infer_molecule_names_from_topology(topology):
 
     counters = {"peptide": 0, "protein": 0, "small molecule": 0, "unknown": 0}
     peptides = {}
+    packed = pack(molecule_index_of_groups, topology.n_molecules)
     output = np.empty(topology.n_molecules, dtype=object)
 
     for molecule_index in range(topology.n_molecules):
-        mask = molecule_index_of_groups == molecule_index
-        if not np.any(mask):
+        members = lookup(molecule_index, packed)
+        if not len(members):
             output[molecule_index] = f"unknown {counters['unknown']}"
             counters["unknown"] += 1
             continue
         mol_type = molecule_types[molecule_index]
         if mol_type is pd.NA or mol_type is None:
             mol_type = "unknown"
-        names_in_mol = group_names[mask].tolist()
+        names_in_mol = group_names[members].tolist()
 
         if mol_type == "peptide":
             peptide_key = ",".join(names_in_mol)
@@ -503,11 +484,10 @@ def prepare_topology_for_molecule_queries(
         tmp_topology.rebuild_groups(redefine_ids=False, redefine_types=True)
     if need_molecules:
         tmp_topology.rebuild_molecules(
-            redefine_indices=True,
+            redefine_indices=redefine_indices,
             redefine_ids=False,
             redefine_names=True,
             redefine_types=True,
-            force=True,
         )
     if need_chains:
         tmp_topology.rebuild_chains(

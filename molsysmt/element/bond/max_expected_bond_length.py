@@ -78,6 +78,10 @@ aux_dict["C"]["C"] = puw.quantity(
     1.54, "angstroms"
 )  # 1.54 single bond, 1.34 double bond, 1.20 triple bond
 aux_dict["P"]["O"] = puw.quantity(1.61, "angstroms")
+# The CHARMM36 POPC headgroup uses 0.151 nm for both NTL-CTL2 and
+# NTL-CTL5 (Melcr, doi:10.5281/zenodo.153944, toppar/charmm36.itp).
+aux_dict["C"]["N"] = puw.quantity(1.51, "angstroms")
+aux_dict["N"]["H"] = puw.quantity(1.01, "angstroms")
 aux_dict["O"]["H"] = puw.quantity(0.96, "angstroms")
 aux_dict["C"]["O"] = puw.quantity(
     1.43, "angstroms"

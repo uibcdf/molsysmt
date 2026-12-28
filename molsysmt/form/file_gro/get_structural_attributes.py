@@ -10,15 +10,15 @@ def get_coordinates_from_atom(
     item, indices="all", structure_indices="all", skip_digestion=False
 ):
     """
-    Getting coordinates from atom in form file:gro.
+    Reading selected positions from the first GRO entry.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Path to a GRO file.
+    indices : int, list, tuple, or numpy.ndarray, default='all'
+        Atom positions in the first entry.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
         Structure indices (0-based) to include or process.
     skip_digestion : bool, default=False
@@ -26,18 +26,19 @@ def get_coordinates_from_atom(
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    quantity or none
+        Coordinates with shape (n_structures, n_atoms, 3), stored in nm.
+        Disabled axes return None.
 
 
     .. versionadded:: 1.0.0
     """
     from molsysmt.basic import convert
-    from molsysmt.form.molsysmt_MolSys.get_structural_attributes import (
+    from molsysmt.form.molsysmt_Structures.get_structural_attributes import (
         get_coordinates_from_atom as aux_get,
     )
 
-    tmp_item = convert(item, to_form="molsysmt.MolSys", skip_digestion=True)
+    tmp_item = convert(item, to_form="molsysmt.Structures", skip_digestion=True)
     return aux_get(
         tmp_item,
         indices=indices,

@@ -1,6 +1,8 @@
 """Resolve resident documents to their native owners for traversal."""
 
 ITERATION_TARGETS = {
+    "file:gro": "molsysmt.MolSys",
+    "molsysmt.GROFileHandler": "molsysmt.MolSys",
     "molsysmt.ViewerJSON": "molsysmt.MolSys",
     "molsysviewer.View": "molsysmt.MolSys",
     "biopython.PDBStructure": "molsysmt.MolSys",
@@ -13,17 +15,33 @@ ITERATION_TARGETS = {
 }
 
 
-def iteration_source(molecular_system):
+def iteration_source(
+    molecular_system, *, element="atom", attributes=(), selection="all"
+):
     """Decode once per cursor, including declarative parts of a composite."""
     from molsysmt.basic import convert, get_form
 
     if isinstance(molecular_system, (list, tuple)):
         return type(molecular_system)(
-            iteration_source(item) for item in molecular_system
+            iteration_source(
+                item, element=element, attributes=attributes, selection=selection
+            )
+            for item in molecular_system
         )
-    target = ITERATION_TARGETS.get(get_form(molecular_system))
+    source = get_form(molecular_system)
+    target = ITERATION_TARGETS.get(source)
     if target is None:
         return molecular_system
+    if source in {"file:gro", "molsysmt.GROFileHandler"} and attributes:
+        from molsysmt._private.variables import is_all
+        from molsysmt.attribute import bonds_are_required_to_get_attribute
+
+        # A free selection expression may refer to a chemical component.
+        needs_graph = (isinstance(selection, str) and not is_all(selection)) or any(
+            bonds_are_required_to_get_attribute(name, element, skip_digestion=True)
+            for name in attributes
+        )
+        return convert(molecular_system, to_form=target, get_missing_bonds=needs_graph)
     return convert(molecular_system, to_form=target)
 
 

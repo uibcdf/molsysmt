@@ -105,7 +105,10 @@ def get_missing_bonds(
     small molecule, saccharide), intra-group bonds are taken from the corresponding
     template. For groups without a template, bonds are inferred by a distance-based
     neighbor search using ``max_bond_length`` and element-pair thresholds stored in
-    ``molsysmt.element.bond``.
+    ``molsysmt.element.bond``. For lipids, the C–N and N–H limits including
+    the 0.02 nm tolerance are 0.171 nm and 0.121 nm respectively. The
+    search radius still limits candidates. These geometric limits do
+    not assign a protonation state or validate valence.
 
     Peptidic C–N candidates connect source group indices ``g`` and ``g + 1``
     only when both have one defined, identical chain index. Missing or ambiguous

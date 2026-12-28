@@ -18,13 +18,14 @@ def to_molsysmt_MolSys(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Path to a GRO file.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Source atom positions retained after inventory reconstruction.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
-    get_missing_bonds : object, default=True
-        Argument get_missing_bonds.
+        Positions in the single-entry structure axis. Zero may repeat.
+    get_missing_bonds : bool, default=True
+        Infer candidate bonds on the complete first entry. Group-based
+        molecule membership is reconstructed independently of this option.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
     from_naming_scheme : str or none, optional
@@ -34,7 +35,8 @@ def to_molsysmt_MolSys(
     Returns
     -------
     molsysmt.MolSys
-        Resulting object in molsysmt.MolSys form.
+        Selected system with inferred molecule membership. The reader
+        separates lipid groups named POPC, DOPC, DSPC or DMPC.
 
 
     .. versionadded:: 1.0.0
@@ -46,14 +48,15 @@ def to_molsysmt_MolSys(
 
     from .to_molsysmt_GROFileHandler import to_molsysmt_GROFileHandler
 
-    tmp_item = to_molsysmt_GROFileHandler(item, skip_digestion=True)
-    tmp_item = molsysmt_GROFileHandler_to_molsysmt_MolSys(
-        tmp_item,
-        atom_indices=atom_indices,
-        structure_indices=structure_indices,
-        get_missing_bonds=get_missing_bonds,
-        from_naming_scheme=from_naming_scheme,
-        skip_digestion=True,
-    )
-
-    return tmp_item
+    handler = to_molsysmt_GROFileHandler(item, skip_digestion=True)
+    try:
+        return molsysmt_GROFileHandler_to_molsysmt_MolSys(
+            handler,
+            atom_indices=atom_indices,
+            structure_indices=structure_indices,
+            get_missing_bonds=get_missing_bonds,
+            from_naming_scheme=from_naming_scheme,
+            skip_digestion=True,
+        )
+    finally:
+        handler.close()

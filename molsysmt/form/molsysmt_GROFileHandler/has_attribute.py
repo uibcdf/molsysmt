@@ -1,5 +1,7 @@
 from molsysmt._private.argdigest import arg_digest
 
+_OPTIONAL_FIELDS = {"structure_id": "step", "time": "time", "velocities": "velocities"}
+
 
 @arg_digest(form="molsysmt.GROFileHandler")
 def has_attribute(
@@ -12,18 +14,19 @@ def has_attribute(
     Parameters
     ----------
     molecular_system : molecular system
-        Molecular system in any supported MolSysMT format.
-    attribute : object
-        Argument attribute.
-    include_none : object, default=False
-        Argument include_none.
+        Parsed native GRO handler.
+    attribute : str
+        Canonical attribute name to check.
+    include_none : bool, default=False
+        Check declared support even if the first entry lacks the observation.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     bool
-        True if condition is satisfied, False otherwise.
+        True for supported queries. Time, step and velocities require a stored
+        value unless include_none is True.
 
 
     .. versionadded:: 1.0.0
@@ -31,9 +34,6 @@ def has_attribute(
 
     from . import attributes
 
-    output = attributes[attribute]
-
-    if not include_none:
-        pass
-
-    return output
+    if include_none or attribute not in _OPTIONAL_FIELDS:
+        return attributes[attribute]
+    return getattr(molecular_system.entry, _OPTIONAL_FIELDS[attribute]) is not None

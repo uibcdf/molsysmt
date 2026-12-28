@@ -1068,9 +1068,12 @@ class Topology(NativeQueries):
 
         Notes
         -----
-        Membership is inferred only from stable group/chain inventory when
-        requested. Explicit group-free atom-to-molecule membership is retained;
-        this method neither reads components nor chooses a chemical state.
+        Membership is inferred from stable group and chain inventory.
+        Each lipid group named POPC, DOPC, DSPC or DMPC supplies one
+        molecule during inference. Pass ``redefine_indices=False`` to keep
+        declared owners and fill gaps without repartitioning them.
+        Explicit group-free atom-to-molecule membership is retained.
+        This method neither reads components nor chooses a chemical state.
         Atom-free groups and empty declared molecule slots remain representable.
         Establish component-derived membership explicitly during construction,
         rather than refreshing it after chemical connectivity edits. This native
@@ -1084,7 +1087,11 @@ class Topology(NativeQueries):
             infer_molecule_types_from_topology,
         )
 
-        if self.n_atoms == 0:
+        if self.n_atoms == 0 or (
+            not redefine_indices
+            and not force
+            and self.groups["molecule_index"].notna().any()
+        ):
             complete_missing_molecule_membership(self)
         elif self.n_groups and (
             redefine_indices or force or self.groups["molecule_index"].isna().any()
