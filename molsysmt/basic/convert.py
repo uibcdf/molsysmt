@@ -1112,14 +1112,19 @@ def _convert_to_h5msm(
         if target == "molsysmt.Structures"
         else getattr(native, "structures", None)
     )
-    if (
+    selected_assembly = (
         not is_all(selection)
         and structures is not None
         and structures.bioassembly is not None
+    )
+    # A single native projection with topology remaps assembly operations
+    # during extraction. Independent providers cannot certify a shared chain axis.
+    if selected_assembly and (
+        not isinstance(from_form, str) or getattr(native, "topology", None) is None
     ):
         raise ValueError(
-            f"H5MSM {version} cannot write an atom selection with bioassembly until "
-            "its chain indices can be remapped."
+            f"H5MSM {version} cannot write an atom selection with bioassembly "
+            "without a single source supplying the chain mapping."
         )
     if target == "molsysmt.Structures":
         return h5msm.write_layers(
@@ -1129,7 +1134,21 @@ def _convert_to_h5msm(
         return h5msm.write_layers(
             output_filename, chemical_states=native, format_version=version
         )
-    return h5msm.write(native, output_filename, format_version=version)
+    result = h5msm.write(native, output_filename, format_version=version)
+    if selected_assembly:
+        from molsysmt._recorda import captures_outputs
+
+        if captures_outputs():
+            record_execution(
+                "h5msm_selected_assembly",
+                format_version=version,
+                n_chains=len(native.topology.chains),
+                n_assemblies=len(structures.bioassembly),
+                n_operations=sum(
+                    len(entry["rotations"]) for entry in structures.bioassembly.values()
+                ),
+            )
+    return result
 
 
 # Keep the decorator import beside the public conversion boundary.
@@ -1484,6 +1503,12 @@ def convert(
       layers into memory. Legacy 0.3 and 0.4 files remain readable and can be
       converted to a new H5MSM path. Version-specific migration helpers keep
       their named 0.5 destination.
+    - When a single source projects to MolSys with topology, H5MSM can
+      store a selected atom inventory and its remapped biological assemblies.
+      Each retained operation requires all its referenced chains. Structures
+      alone cannot supply this mapping. A selection that retains assembly
+      metadata from independent providers also requires a single aligned
+      MolSys before writing.
     - Modular H5MSM writing uses field-specific stored dtypes. Structural
       floating series use float64; typed chemistry/mechanics payloads retain
       their declared encodings. Explicit ``int_precision`` or

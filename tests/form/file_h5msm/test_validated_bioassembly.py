@@ -28,6 +28,100 @@ def _operation(scope="common", array_translations=False):
     }
 
 
+@pytest.mark.parametrize("version", ["0.5", "0.6", "1.0"])
+def test_selected_molsys_writes_remapped_assembly_scopes(tmp_path, version):
+    source = build_minimal_molsys(n_structures=1)
+    keep = _operation()
+    keep["chain_indices"] = [1]
+    source.structures = Structures(
+        coordinates=source.structures.coordinates,
+        bioassembly={
+            "retained": keep,
+            "both": _operation(),
+            "split": _operation("per_operation", array_translations=True),
+        },
+    )
+    filename = tmp_path / "selected.h5msm"
+    msm.convert(source, to_form=str(filename), selection=[2, 3], format_version=version)
+    result = msm.convert(filename)
+    assert (
+        result.topology.chains.chain_id.tolist()
+        == source.topology.chains.chain_id.tolist()[1:]
+    )
+    assert result.topology.atoms.chain_index.tolist() == [0, 0]
+    assemblies = result.structures.bioassembly
+    assert set(assemblies) == {"retained", "split"}
+    assert assemblies["retained"]["chain_indices"] == [0]
+    assert assemblies["split"]["chain_indices"] == [[0]]
+    np.testing.assert_array_equal(
+        assemblies["split"]["rotations"], keep["rotations"][1:]
+    )
+    np.testing.assert_allclose(
+        puw.get_value(assemblies["split"]["translations"], to_unit="nm"),
+        [[1.0, 2.0, 3.0]],
+    )
+    assert source.structures.bioassembly["split"]["chain_indices"] == [[0], [1]]
+    assert source.structures.bioassembly["retained"]["chain_indices"] == [1]
+
+
+def test_selected_assembly_requires_a_joint_chain_axis_before_projection(tmp_path):
+    source = build_minimal_molsys(n_structures=1)
+    source.structures = Structures(
+        coordinates=source.structures.coordinates,
+        bioassembly={"split": _operation("per_operation")},
+    )
+    protected = tmp_path / "original.h5msm"
+    protected.write_bytes(b"original")
+    with pytest.raises(
+        ValueError, match="cannot write an atom selection with bioassembly"
+    ):
+        msm.convert(
+            [source.topology, source.structures],
+            to_form=str(protected),
+            selection=[2, 3],
+        )
+    assert protected.read_bytes() == b"original"
+
+    # Complementary H5MSM layers compose into one MolSys before selection.
+    topology = tmp_path / "topology.h5msm"
+    structures = tmp_path / "structures.h5msm"
+    destination = tmp_path / "selection.h5msm"
+    msm.h5msm.write_layers(topology, topology=source.topology)
+    msm.h5msm.write_layers(structures, structures=source.structures)
+    msm.convert(
+        [str(topology), str(structures)], to_form=str(destination), selection=[2, 3]
+    )
+    projected = msm.convert(destination)
+    assert projected.structures.bioassembly["split"]["chain_indices"] == [[0]]
+    assert protected.read_bytes() == b"original"
+
+
+def test_h5msm_records_only_assembly_operations_on_retained_chains(
+    tmp_path, monkeypatch
+):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    source = build_minimal_molsys(n_structures=1)
+    source.structures = Structures(
+        coordinates=source.structures.coordinates,
+        bioassembly={"both": _operation(), "split": _operation("per_operation")},
+    )
+    _, view = msm.convert(
+        source,
+        to_form=str(tmp_path / "saved.h5msm"),
+        selection=[3],
+        return_recorda=True,
+    )
+    saved = recorda.inspect_operation(view.journal_path, view.operation_id)
+    assert saved.status == "succeeded"
+    assert saved.operations[0]["outputs"]["h5msm_selected_assembly"] == {
+        "format_version": "1.0",
+        "n_chains": 1,
+        "n_assemblies": 1,
+        "n_operations": 1,
+    }
+
+
 @pytest.mark.parametrize("scope", ["common", "per_operation"])
 @pytest.mark.parametrize("array_translations", [False, True])
 def test_validated_constructor_round_trips_operations_and_units(

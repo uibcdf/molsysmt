@@ -278,6 +278,49 @@ def test_structure_positions_and_observations(replay):
     assert calls == [url] * 2
 
 
+@pytest.mark.parametrize("route", ["direct", "public"])
+def test_selected_entry_keeps_assembly_and_repeated_models_in_h5msm(
+    replay, tmp_path, route
+):
+    from tests.conversion_truth.test_declared_native_edges import _execute_direct
+
+    calls, _ = replay
+    atoms, rows = [0, 1, 3, 8], [37, 0, 37]
+    path = str(tmp_path / "projected.h5msm")
+    if route == "direct":
+        _execute_direct(
+            FORM,
+            "file:h5msm",
+            ENSEMBLE,
+            output_filename=path,
+            atom_indices=atoms,
+            structure_indices=rows,
+        )
+    else:
+        msm.convert(ENSEMBLE, to_form=path, selection=atoms, structure_indices=rows)
+    assert calls == ["https://models.rcsb.org/1l2y.bcif.gz"]
+    source = msm.convert(msm.systems["Trp-Cage"]["1l2y.bcif.gz"])
+    result = msm.convert(path)
+    assert result.topology.atoms.atom_id.tolist() == ["1", "2", "4", "9"]
+    assert list(result.structures.structure_id) == ["38", "1", "38"]
+    assert result.structures.bioassembly
+    for key, original in source.structures.bioassembly.items():
+        assert (
+            result.structures.bioassembly[key]["chain_indices"]
+            == original["chain_indices"]
+        )
+    np.testing.assert_array_equal(
+        result.structures.occupancy, source.structures.occupancy[rows][:, atoms]
+    )
+    for field, unit in (("coordinates", "nm"), ("b_factor", "nm**2")):
+        np.testing.assert_array_equal(
+            puw.get_value(getattr(result.structures, field), to_unit=unit),
+            puw.get_value(getattr(source.structures, field), to_unit=unit)[rows][
+                :, atoms
+            ],
+        )
+
+
 def test_iterators_read_one_entry_each_and_keep_axis_order(replay):
     calls, _ = replay
     groups = msm.Iterator(
