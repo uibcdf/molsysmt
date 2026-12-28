@@ -234,6 +234,12 @@
       },
       {
         "class": "analytic",
+        "test": "tests/scientific_truth/structure/test_pair_reductions.py::test_neighbor_group_minima_across_the_periodic_boundary",
+        "oracle": "Five points in an 8 nm cube give group minima of 1 and 0.5 nm from three direct contacts and two periodic images at an inclusive 2 nm cutoff.",
+        "tolerance": "float64_kernel_atol"
+      },
+      {
+        "class": "analytic",
         "test": "tests/scientific_truth/structure/test_neighbor_cell_bounds.py::test_sparse_small_cutoff_retains_known_pairs_and_periodic_images",
         "oracle": "Five declared points: 0.0004/0.0006 nm close pairs and a 0.0007 nm image across a triclinic lattice row; exact hand-specified neighbor/contact tables at 0.001 nm.",
         "tolerance": "float64_kernel_atol"

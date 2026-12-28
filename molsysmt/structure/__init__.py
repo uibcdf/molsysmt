@@ -5,6 +5,7 @@ from .get_vectors import get_vectors
 from .get_minimum_distances import get_minimum_distances
 from .get_maximum_distances import get_maximum_distances
 from .get_contacts import get_contacts
+from .get_group_contacts import get_group_contacts
 from .get_neighbors import get_neighbors
 from .get_center import get_center
 from .get_least_squares_plane import get_least_squares_plane

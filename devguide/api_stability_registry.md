@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 220 |
+| experimental | 221 |
 | outside-contract | 13 |
 | deprecated lifecycle | 0 |
 
@@ -154,6 +154,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.structure.get_dihedral_angles` | stable | active | pre-1.0 |
 | `molsysmt.structure.get_distance_clusters` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_distances` | stable | active | pre-1.0 |
+| `molsysmt.structure.get_group_contacts` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_least_rmsd` | stable | active | pre-1.0 |
 | `molsysmt.structure.get_least_squares_plane` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_maximum_distances` | stable | active | pre-1.0 |

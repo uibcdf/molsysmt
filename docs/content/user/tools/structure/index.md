@@ -11,7 +11,8 @@
 | [Flip](flip.ipynb) | Flipping a molecular system over a plane |
 | [Get angles](get_angles.ipynb) | Getting the angles between specific triplets of atoms of a molecular system |
 | [Get center](get_center.ipynb) | Getting the center of a molecular system |
-| [Get contacts](get_contacts.ipynb) | Getting the contact matrix of specific elements of a molecular system or two different molecular systems |
+| [Get contacts](get_contacts.ipynb) | Finding atom contacts or binary group contacts in a molecular system |
+| [Count contacts between groups](distance_family.md#contacts-between-groups) | Identifying the closest atoms and counting all contacts per group pair |
 | [Measure steric overlaps](get_steric_overlaps.md) | Measuring radius overlaps with explicit exclusions and bounded witnesses |
 | [Get dihedral angles](get_dihedral_angles.ipynb) | Getting the dihedral angles of a molecular system |
 | [Summarize periodic angles](get_circular_statistics.md) | Measuring the mean direction and concentration of one torsion series |

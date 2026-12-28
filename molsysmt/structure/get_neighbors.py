@@ -22,6 +22,9 @@ def _threshold_neighbors_via_cell_list(
     threshold,
     same_set,
     output_type,
+    *,
+    memory_budget=None,
+    sort_by_distance=True,
 ):
     """Threshold-mode neighbour search via the shared multi-structure cell list.
 
@@ -83,7 +86,7 @@ def _threshold_neighbors_via_cell_list(
             )
 
     _validate_coordinate_pair(q_val, r_val)
-    budget = int(configure.max_ram_usage)
+    budget = int(configure.max_ram_usage if memory_budget is None else memory_budget)
     row_bytes = (
         neighbor_object_bytes(q_val.shape[0] * q_val.shape[1])
         if output_type != "csr"
@@ -106,7 +109,7 @@ def _threshold_neighbors_via_cell_list(
             box=box,
             cutoff=threshold_val,
             exclude_self=same_set,
-            sort_by_distance=True,
+            sort_by_distance=sort_by_distance,
             memory_budget=budget - row_bytes,
         )
 
@@ -212,12 +215,10 @@ def get_neighbors(
         Whether to take periodic boundary conditions into account.
     output_type : str, default='numpy.ndarray'
         Representation used for the returned result.
-    output_indices : {'selection', 'atom'} or None, default=None
-        Label pair output by selection positions or source atoms. Leave
-        unset for array or CSR output. Group labels are unsupported here.
-        For binary group contacts, use get_contacts with group indices.
-        For a single pair of groups, pass their atom selections to
-        get_minimum_distances.
+    output_indices : {'selection', 'atom', 'group'} or None, default=None
+        Label pair output by selection positions or source atoms. For
+        threshold pairs on one system, 'group' gives one minimum distance
+        per distinct contacting group pair. Leave unset for array or CSR output.
     output_structure_indices : {'selection', 'structure'} or None, default=None
         Structure-index convention included with the returned values.
     sorted : bool, default=True
@@ -287,6 +288,13 @@ def get_neighbors(
     threshold cell-list route. Internal disk distance storage is retired after
     reduction. The primary system supplies the periodic box.
 
+    For group labels, use flat atom populations on a common structure axis
+    without centers, weights or pair filters. Group rows always follow
+    lexicographic order. One population gives unordered inter-group pairs.
+    Two populations preserve side order even when they overlap. Atoms without
+    a group and same-group contacts are omitted. See get_group_contacts for
+    counts, excluded atoms and the source atom pair witnessing each minimum.
+
     Examples
     --------
     >>> import molsysmt as msm
@@ -336,6 +344,49 @@ def get_neighbors(
                 caller=caller,
                 message="Cutoffs must be finite nonnegative scalar lengths.",
             )
+
+    if output_indices == "group":
+        if (
+            output_type != "pairs"
+            or threshold is None
+            or molecular_system_2 is not None
+            or structure_indices_2 is not None
+            or output_structure_indices is not None
+            or center_of_atoms
+            or center_of_atoms_2
+            or weights is not None
+            or weights_2 is not None
+            or unique_pairs
+            or mutual_only
+            or engine != "MolSysMT"
+        ):
+            raise NotImplementedMethodError(caller=caller)
+        from molsysmt import configure
+
+        from ._compatibility_output import _PAIR_BYTES, require_output_budget
+        from .get_group_contacts import get_group_contacts
+
+        rows = get_group_contacts(
+            molecular_system,
+            selection=selection,
+            selection_2=selection_2,
+            structure_indices=structure_indices,
+            threshold=threshold,
+            pbc=pbc,
+            syntax=syntax,
+        )["structures"]
+        # The numeric reduction and the boxed lists coexist during projection.
+        require_output_budget(
+            4096
+            + 2304 * len(rows)
+            + (_PAIR_BYTES + 48) * sum(len(row["counts"]) for row in rows),
+            int(configure.max_ram_usage),
+            caller,
+        )
+        return (
+            [row["group_pairs"].tolist() for row in rows],
+            [row["minimum_distances"] for row in rows],
+        )
 
     if pbc:
         pbc = has_pbc(molecular_system)

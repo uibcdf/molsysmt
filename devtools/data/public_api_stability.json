@@ -2286,6 +2286,13 @@
       "documentation": "docs/content/user/tools/structure",
       "contract_tests": "tests/structure"
     },
+    "molsysmt.structure.get_group_contacts": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "structure",
+      "documentation": "docs/content/user/tools/structure/distance_family.md",
+      "contract_tests": "tests/structure/get_group_contacts/test_get_group_contacts.py"
+    },
     "molsysmt.structure.get_neighbors": {
       "stability": "stable",
       "introduced": "pre-1.0",

@@ -75,8 +75,34 @@ name rule itself. The receiving system evaluates its own names and positions.
 ca_query = msm.select(selection='atom_name == "CA"', syntax="MolSysMT", to_syntax="VMD")
 ```
 
+## Keep the original group pairs across structures
+
+In Trp-Cage, compare groups 4 and 15 in structures 1 and 2. Repeat
+structure 1 to check that the output follows the requested order.
+
+```python
+import molsysmt as msm
+
+molsys = msm.convert(msm.systems["Trp-Cage"]["1l2y.pdb"], get_missing_bonds=True)
+a, b = msm.get(molsys, element="group", selection=[4, 15], atom_index=True,
+               get_missing_bonds=False)
+options = dict(selection=a, selection_2=b, structure_indices=[1, 2, 1],
+               threshold="4 angstroms", pbc=False)
+pairs, distances = msm.structure.get_neighbors(
+    molsys, **options, output_type="pairs", output_indices="group"
+)
+assert pairs == [[[4, 15]], [], [[4, 15]]]
+rows = msm.structure.get_group_contacts(molsys, **options)["structures"]
+assert [row["group_pairs"].tolist() for row in rows] == pairs
+assert rows[0]["counts"].tolist() == rows[2]["counts"].tolist()
+```
+
+In structure 1 the closest selected atoms lie about 0.37455 nm apart.
+In structure 2 the closest approach exceeds the cutoff. Its empty
+distance vector keeps the second position in the result.
+
 With PBC, the primary source supplies the box. Compound centers use the supplied
 positions; reconstruct participants before taking a center when they span periodic
 images. For large distance outputs, consume disk-backed handles in blocks and
-clean them up. Contacts require a resident map and coordinate workspace.
+clean them up. Dense contacts require a resident map and coordinate workspace.
 See {ref}`user-tools-distance-family` for output, empty-input and error contracts.

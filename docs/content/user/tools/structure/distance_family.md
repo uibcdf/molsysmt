@@ -16,6 +16,7 @@ selection and structure arguments are omitted.
 | {func}`molsysmt.structure.get_minimum_distances` | Minimum over the selected reduction axes | Local positions in the reduced population(s) |
 | {func}`molsysmt.structure.get_maximum_distances` | Maximum over the selected reduction axes | Local positions in the reduced population(s) |
 | {func}`molsysmt.structure.get_neighbors` | Nearest count or inclusive distance cutoff | Local target positions; optional labeled pairs or flat CSR |
+| {func}`molsysmt.structure.get_group_contacts` | Counts and minimum distances between distinct groups | Source group and atom indices for each structure |
 | {func}`molsysmt.structure.get_contacts` | Inclusive boolean distance cutoff | Matrix positions or labeled contacting pairs |
 
 ## Independent endpoints
@@ -74,6 +75,49 @@ index comes first, and a group can contact itself through a retained atom pair.
 An unassigned atom contributes no group pair. `"pairs"` follows first-contact
 order, while `"sorted pairs"` sorts by group index. The projection requires atom
 endpoints and uses the atom cutoff directly.
+
+## Contacts between groups
+
+The detailed report from `get_group_contacts` is experimental.
+To find the closest atoms **for each contacting group pair**, call
+{func}`molsysmt.structure.get_group_contacts`. The search includes distances
+equal to the cutoff. Each structure gives one row per distinct pair of
+different groups. Within a population the smaller group index comes first
+and every atom pair counts once. With two selections the first column
+belongs to the first selection. If both selections contain both atoms,
+the two directions count separately. Duplicate indices within a selection
+count once. Check `unassigned_atom_indices` on sides A and B to see which
+atoms lacked a group and were excluded.
+
+```python
+import molsysmt as msm
+
+molsys = msm.build.build_peptide("AlaValPro", engine="MolSysMT")
+options = dict(selection=[0], selection_2=[10, 11, 12], threshold="10 nm", pbc=False)
+report = msm.structure.get_group_contacts(molsys, **options, include_atom_pairs=True)
+row = report["structures"][0]
+assert row["group_pairs"].tolist() == [[0, 1]]
+assert row["counts"].tolist() == [3]
+start, stop = row["atom_pair_offsets"][:2]
+contributors = row["atom_pairs"][start:stop]
+assert contributors[0].tolist() == row["minimum_atom_pairs"][0].tolist()
+```
+
+The deliberately wide cutoff includes all three target atoms. Group pairs
+sort by source indices. Within each pair the shortest distance comes first,
+with exact ties resolved by the two source atom indices in column order.
+The optional offsets delimit all contributors. The search keeps a sparse
+neighbor list for one structure at a time and retains the requested results.
+An empty structure row has pair arrays of shape `(0, 2)`, empty counts and
+distances, and optional offsets `[0]`.
+
+For just the group pairs and their minimum distances, use
+{func}`molsysmt.structure.get_neighbors` with `output_type="pairs"` and
+`output_indices="group"`. This mode uses the same reduction, including
+lexicographic order, for a threshold on atom selections in one system
+and a common structure axis. Centers, weights, pair filters and fixed
+neighbor counts are outside this mode. The binary projection in
+`get_contacts` can also include contacts within the same group.
 
 ## Units and periodicity
 

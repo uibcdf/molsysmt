@@ -66,7 +66,7 @@ belong to both. APIs outside these scopes are not certified by this matrix.
 | `molsysmt.structure.get_least_rmsd` | stable | validated | Computing RMSD after optimal rigid superposition. | external: `tests/scientific_truth/external/mdtraj/test_geometry.py::test_least_rmsd_agrees_with_mdtraj_for_a_rigid_transform` (external_float32_atol) | — |
 | `molsysmt.structure.get_maximum_distances` | stable | validated | Computing maximum pair distances between selected element sets. | analytic: `tests/scientific_truth/structure/test_pair_reductions.py::test_maximum_distance_selects_the_closed_form_pair` (float64_kernel_atol) | — |
 | `molsysmt.structure.get_minimum_distances` | stable | validated | Computing minimum pair distances between selected element sets. | analytic: `tests/scientific_truth/structure/test_pair_reductions.py::test_minimum_distance_selects_the_closed_form_pair` (float64_kernel_atol) | — |
-| `molsysmt.structure.get_neighbors` | stable | validated | Finding neighboring elements under a distance criterion. | analytic: `tests/scientific_truth/structure/test_pair_reductions.py::test_neighbors_are_sorted_by_closed_form_distance` (float64_kernel_atol)<br>analytic: `tests/scientific_truth/structure/test_neighbor_cell_bounds.py::test_sparse_small_cutoff_retains_known_pairs_and_periodic_images` (float64_kernel_atol) | — |
+| `molsysmt.structure.get_neighbors` | stable | validated | Finding neighboring elements under a distance criterion. | analytic: `tests/scientific_truth/structure/test_pair_reductions.py::test_neighbors_are_sorted_by_closed_form_distance` (float64_kernel_atol)<br>analytic: `tests/scientific_truth/structure/test_pair_reductions.py::test_neighbor_group_minima_across_the_periodic_boundary` (float64_kernel_atol)<br>analytic: `tests/scientific_truth/structure/test_neighbor_cell_bounds.py::test_sparse_small_cutoff_retains_known_pairs_and_periodic_images` (float64_kernel_atol) | — |
 | `molsysmt.structure.get_principal_axes` | stable | validated | Computing ordered geometric covariance or inertia principal axes. | analytic: `tests/scientific_truth/structure/test_principal_axes.py::test_inertia_axes_and_moments_match_closed_form` (float64_kernel_atol) | — |
 | `molsysmt.structure.get_radius_of_gyration` | stable | validated | Computing geometric or weighted radius of gyration. | analytic: `tests/scientific_truth/structure/test_ensemble_observables.py::test_radius_of_gyration_matches_closed_form_and_rigid_invariance` (float64_kernel_atol) | — |
 | `molsysmt.structure.get_rmsd` | stable | validated | Computing raw coordinate RMSD without optimal superposition. | external: `tests/scientific_truth/external/mdanalysis/test_geometry.py::test_raw_and_least_rmsd_agree_with_mdanalysis` (external_float32_atol) | — |
@@ -208,6 +208,7 @@ after reviewing each operation's claim and available evidence.
 - `molsysmt.structure.get_alpha_carbon_chirality`
 - `molsysmt.structure.get_circular_statistics`
 - `molsysmt.structure.get_distance_clusters`
+- `molsysmt.structure.get_group_contacts`
 - `molsysmt.structure.get_least_squares_plane`
 - `molsysmt.structure.get_pairwise_rmsd`
 - `molsysmt.structure.get_steric_overlaps`
