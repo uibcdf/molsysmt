@@ -430,11 +430,13 @@ enables near-miss suggestions and introspection. Either is enough.
 
 ### A domain that depends on another argument
 
-Sometimes which keywords are admissible depends on a value in the same call: an engine, an
-output type, a mode. Declare the table and the argument it keys on:
+A **delegating domain** selects the allowed keywords from a table. Here the
+bound value of `engine` determines whether the caller may pass `platform`.
 
 ```python
-Domain(
+from argdigest import Domain
+
+domain = Domain(
     name="engine_options",
     depends_on="engine",
     by_value={
@@ -442,22 +444,23 @@ Domain(
         "OpenMM": ("threshold", "platform"),
     },
 )
+
+assert domain.admits("platform", {"engine": "OpenMM"}) is True
+assert domain.admits("platform", {"engine": "MolSysMT"}) is False
+assert domain.admits("platform", {"engine": "unknown"}) is None
 ```
 
-`depends_on` may name several arguments, in which case the table is keyed by a tuple.
+The contract reads bound arguments, including defaults, before value digestion.
+For several arguments, list their names in `depends_on` and use tuple keys in
+the same order in `by_value`. `describe_contract` exposes the whole table.
 
-It is still data: `describe_contract` renders the whole table, so the options each value
-accepts can be documented rather than discovered by reading code.
+**Validate the selector separately.** If the engine has no entry or its value
+is unhashable, `admits` returns `None`. The contract defers the keyword check.
+If your API must reject unknown engines, register a digester for `engine`.
 
-**A value with no entry does not refuse anything.** It means the domain cannot decide for
-this call — usually because that value is itself wrong — and the argument carrying it is
-about to be rejected by its own digester, which explains the real problem far better than
-a complaint about an unknown argument would.
-
-**Key on an argument, not on a derivation.** The table is consulted per call, so the value
-must be cheap to read. If deciding the domain requires computing something expensive from
-another argument, the mechanism costs more than it saves and the function is better left
-permissive with the reason recorded.
+The table uses argument values directly. If selecting an engine requires an
+expensive computation on every call, use a coarser argument that groups the
+allowed keywords or document why the function remains permissive.
 
 ### Declaring a contract
 
@@ -502,13 +505,6 @@ should not be there is wasted work ending in a confusing failure.
 declarative rather than an opaque callable: the accepted domain of a `**kwargs` function
 is invisible to `inspect.signature`, and this is what makes it readable again for
 documentation, IDEs and agents.
-
-### Known gap
-
-A **delegating** domain, whose admissible keywords depend on values resolved at call time
--- a converter chosen by a `to_form` argument, for instance -- is not expressible, because
-a `Domain` decides membership from the keyword alone. Those functions keep the permissive
-default.
 
 ## 5. Required behavior (non-negotiable)
 

@@ -10,8 +10,9 @@ Source of truth for integrating and using **DepDigest** in this library.
 Metadata
 - Source repository: `depdigest`
 - Source document: `standards/DEPDIGEST_GUIDE.md`
-- Source version: `depdigest@0.15.2`
-- Unreleased runtime revision: `b27966a1eca6476d8b84d750f5dc0dac1eccf625`
+- Source version: `depdigest@0.16.0` (internal Forgejo source only)
+- Public package baseline: `depdigest@0.15.2`
+- Runtime implementation: `b27966a1eca6476d8b84d750f5dc0dac1eccf625`
 - Publication tracking: `uibcdf/depdigest#49` (0.15.2 public Conda qualification); base registry: `uibcdf/depdigest#34`
 - Adapter-inspection publication tracking: `uibcdf/depdigest#37`; implementation
   `uibcdf/depdigest#36`. Public 0.14.0 does not provide this option.
@@ -24,10 +25,12 @@ Metadata
 DepDigest manages **optional dependencies** and **lazy loading**. Hosts can
 defer backend imports by guarding the operation that requests each capability.
 
-## Migration from 0.15.2 to the development source
+## Migration from 0.15.2 to the 0.16.0 source
 
-The following changes apply to the unreleased runtime revision above.
-Check the installed version before relying on them.
+The following changes apply to the internal 0.16.0 source. Keep public
+dependencies on a qualified package version. For a source evaluation,
+check the tag and the imported version, review any upper bound such as
+`<0.16`, and validate the host operation in an isolated environment.
 
 - Check the audit exit code before parsing JSON. An incomplete scan returns
   2 and writes to stderr, even with `--allow-violations`. Completed audits
@@ -226,7 +229,7 @@ needing the same registry. Mutation, discovery, retry/refresh and configuration
 changes require external exclusive coordination. Metadata/views do not promise
 atomic multi-operation snapshots; arbitrary cyclic cross-registry/import/thread
 interactions are outside this scope. The 0.15.1 synchronization change
-applied only to declared registries. The unreleased lazy scan is described
+applied only to declared registries. The 0.16.0 lazy scan is described
 in the migration notes above.
 
 Public adoption requires DepDigest >=0.15.1, publicly admitted under #39. Published 0.15.0
@@ -354,7 +357,7 @@ the adapter against a direct upstream run. Full adoption examples are in
 
 ## SMonitor Integration
 
-The development source keeps first-use setup and leaves global logging and
+The 0.16.0 source keeps first-use setup and leaves global logging and
 warning capture off by default. SMonitor 0.19.0 and later preserve existing
 application policy and support scoped capture. In a restrictive
 `smonitor.diagnostic_scope()`, DepDigest checks permission before rendering
