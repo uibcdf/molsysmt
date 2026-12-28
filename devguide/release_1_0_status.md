@@ -76,11 +76,11 @@ execution certificate and installed qualification for the final
 
 ### ProteinMT handoff on 27 December 2026
 
-[Nonfinite SASA occluders](pending_bugs/nonfinite_sasa_occluders.md) took
+[Nonfinite SASA occluders](archive/resolved_bugs/nonfinite_sasa_occluders.md) took
 priority because silently wrong areas can pass downstream filters. At
 `e95ca8775` both native CPU searches and MDTraj check every atom in the
 requested structures. The targeted run passed 308 tests, including
-before-sampling rejection and Recorda readback. Await ProteinMT reception.
+before-sampling rejection and Recorda readback. ProteinMT [confirmed reception](https://git.uibcdf.org/MolI/molsysmt/issues/789#issuecomment-18322) with 216 passing tests.
 
 [ProteinMT received the 187L fix](archive/resolved_bugs/composed_structure_ids.md)
 for ordered and repeated structure IDs. The separate [merge and PDB export fix](https://git.uibcdf.org/MolI/molsysmt/pulls/785)

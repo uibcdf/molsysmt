@@ -1,9 +1,9 @@
 ---
 summary: Check the complete occluder population before sampling solvent-accessible areas.
 issue: MolI/molsysmt#789
-status: partial
+status: resolved
 opened: 2026-12-27
-closed:
+closed: 2026-12-27
 severity: high
 verification: reproduced
 area: [physchem, structure]
@@ -43,4 +43,12 @@ An unchanged finite result cannot certify a complete occluder population.
 At `e95ca8775` both engines reject the first invalid source structure and
 atom before sampling any requested row. A structure omitted from the request
 remains irrelevant. Scratch for validation is bounded by one structure.
-Keep the report active until ProteinMT checks its caller.
+
+## Resolution
+
+The [181L guard](../../../tests/physchem/get_sasa/test_finite_occluders.py)
+requires rejection for each invalid copy even where the measured area would
+be unchanged. It independently requires the real MDTraj zero to survive in
+the original. [ProteinMT received both revisions](https://git.uibcdf.org/MolI/molsysmt/issues/789#issuecomment-18322)
+at `e95ca8775` and `721ceb486`, including both native CPU paths at the latter
+revision, an invalid unrequested structure and 216 consumer tests.
