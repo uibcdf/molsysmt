@@ -21,6 +21,16 @@ from molsysmt._private.smonitor import (
 from molsysmt.native import Structures
 
 
+def test_merge_keeps_selected_labels_from_the_first_structure_axis(
+    builder_trajectory_molsys,
+):
+    source = builder_trajectory_molsys.structures
+    source.structure_id = ["03", "17", "42"]
+    merged = msm.merge([source, source], structure_indices=[[2, 0, 2], [2, 0, 2]])
+    assert list(merged.structure_id) == ["42", "03", "42"]
+    assert source.structure_id == ["03", "17", "42"]
+
+
 def test_merge_retains_occupancy_on_both_selected_axes():
     first = Structures(
         coordinates=msm.pyunitwizard.quantity(np.zeros((3, 3, 3)), "nm"),
