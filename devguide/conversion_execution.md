@@ -53,6 +53,27 @@ for subset in (rows, [r for r in rows if r["form"] not in pending_sources]):
             for axis in ("inventory", "structures")))
 ```
 
+## Graphics projections on 27 December 2026
+
+Profile `resident-files-v51` at [9ec48d0db](https://git.uibcdf.org/MolI/molsysmt/commit/9ec48d0db56aaeae9e05b797fad0a3055505c85f)
+adds MolSys to both graphics forms, Topology and Structures to ViewerJSON,
+and each graphics form to itself and MolSys. The
+[eight directions](../tests/form/molsysmt_ViewerJSON/test_graphics_routes.py)
+ran through the registered converter and `msm.convert`. All eight have
+scoped preflight. See the [graphics contract](forms_and_conversions.md#resident-graphics-forms)
+and [execution record](release_1_0_status.md#graphics-and-ccd-checks-on-27-december-2026).
+
+| Direction | Exhaustive Tier 1 | Scoped Tier 1 | Outside Tier 1 | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Assigned | 63 | 372 | 110 | 545 |
+| Still unassigned | 0 | 37 | 18 | 55 |
+
+Of 99 forms, 89 have all outgoing directions assigned. Those 89 account
+for 3,468 of 3,926 read declarations, 333 of 541 candidate setters,
+30 of 33 inventory iterator candidates and 42 of 45 structure iterator
+candidates. These figures measure the plan. Use the dated runs for
+evidence of actual execution and individual access checks.
+
 ## Native XYZ projections on 27 December 2026
 
 Profile `resident-files-v50` at [dd3534bc2](https://git.uibcdf.org/MolI/molsysmt/commit/dd3534bc2274e57ff013c2acfc03024d66f0ac66)

@@ -1173,6 +1173,28 @@ selected groups whose insertion codes were omitted on import.
 unrestricted reuse of the same object. The [journal test](../tests/form/openmm_Simulation/test_runtime_exports.py)
 checks these facts against the delivered objects and reopened operation.
 
+### Graphics conversions and CCD disagreements
+
+With `return_report=True` or `strict=True` on a graphics route, inspect
+`outputs.graphics_preflight` for source, target, outcome, fields and
+audited scopes. For a successful MolSys projection to ViewerJSON,
+`outputs.conversion_path[-1].graphics_projection` counts the emitted
+atoms, bonds and structures. The [reopening test](../tests/form/molsysmt_ViewerJSON/test_graphics_routes.py)
+checks that two selected atoms and three requested structures appear
+in these counts. On strict refusal, inspect `outputs.rejection.reason`
+for `strict_loss` and `fields` for the observed losses.
+
+For `physchem.get_chemical_template` with a canonical CCD descriptor,
+check `report["descriptor"]["search_complete"]` before interpreting the
+absence of a compatible match. When a completed comparison rejects all
+graph matches on atom criteria, the descriptor's `chemistry_conflicts`
+also appears under `outputs.chemical_template.chemistry_conflicts`.
+`matches_by_field` counts a map once per differing field. At most 32
+distinct examples carry the original atom indices and IDs. Check
+`witnesses_truncated` separately from search completeness. The
+[CCD tests](../tests/physchem/test_ccd_reference_chemistry.py) compare
+reopened evidence with the report, including a truncated witness list.
+
 ### Projecting native coordinates
 
 When converting MolSys or Structures to XYZ, inspect

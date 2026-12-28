@@ -19,23 +19,23 @@ The guide hashes matched ArgDigest `a08854335` and DepDigest `3bb2364aa`
 before and after integration. Both installed dependency baselines stay
 unchanged.
 
-**Next work.** Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) with eight
-local directions involving `molsysmt.ViewerJSON` and `molsysviewer.View`.
-Check source identities, snapshot ownership, edits and both iterator axes
-separately using the
-[four controls](forms_and_conversions.md#four-checks-per-form).
-Recheck incoming client blockers at the end of each batch and follow
-the [new provider requests](#provider-requests-on-27-december-2026).
+**Next work.** For [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29),
+start with offline replay of `string:pdb_id` on pinned input bytes. Check
+the identifier, selected atoms and structures against the same input
+opened locally. Apply the [four controls](forms_and_conversions.md#four-checks-per-form)
+to each source. Recheck incoming client blockers at each checkpoint.
+For [MolSysSketcher](#provider-requests-on-27-december-2026), check
+[declared limits](pending_proposals/saved_interaction_limits.md) before
+[recomputing geometry](pending_proposals/stored_interaction_geometry.md).
 
 Use the [cross-check of the three inventories](conversion_execution.md#comparing-conversion-and-access-coverage)
-and its [updated counts](conversion_execution.md#native-xyz-projections-on-27-december-2026)
+and its [updated counts](conversion_execution.md#graphics-projections-on-27-december-2026)
 to follow two independent work lists.
 
-1. **Conversion and fidelity.** The 63 remaining directions include
-   10 local ones (eight above and two CuPy), 38 from PDB, AlphaFold and UniProt identifiers and
-   15 involving PyTraj. Prioritize local cases with atom maps, chemical
-   assignments or engine state at risk. Replay identifier inputs offline
-   with fixed provenance. Keep PyTraj deferred. Revisit scoped loss
+1. **Conversion and fidelity.** The 55 remaining directions include
+   38 from PDB, AlphaFold and UniProt identifiers, two involving CuPy
+   and 15 involving PyTraj. Continue with the other identifiers after PDB.
+   CuPy is unavailable here. Keep PyTraj deferred. Revisit scoped loss
    checks even for routes already in the execution profile. Check
    reported losses, strict refusal before writing, readback and
    [Recorda](recorda_provenance.md) where the operation makes a decision.
@@ -87,6 +87,36 @@ remain paused. When the maintainer resumes them, review MolSysMT content
 first, then agree the producers. Reserve the full suite, scientific
 execution certificate and installed qualification for the final
 [release checks](release_gate.md).
+
+### Graphics and CCD checks on 27 December 2026
+
+[9ec48d0db](https://git.uibcdf.org/MolI/molsysmt/commit/9ec48d0db56aaeae9e05b797fad0a3055505c85f)
+adds [eight directions](conversion_execution.md#graphics-projections-on-27-december-2026)
+to profile v51. All three native exports to ViewerJSON used to return
+all 24 caffeine atoms when asked for two. Each now returns two. The
+MolSys projection retains the one connecting bond. The
+[route tests](../tests/form/molsysmt_ViewerJSON/test_graphics_routes.py)
+check direct and public calls, repeated structures, charges, state loss,
+missing time and box, and [Recorda](recorda_provenance.md#graphics-conversions-and-ccd-disagreements).
+Separate checks cover grouped reads, edit rollback, isolation from a
+live view and both [iterator axes](forms_and_conversions.md#resident-graphics-forms).
+The three native exporters gained only keyword-only axis options.
+
+The [shared receipt](shared_development_data.md) under
+`qualification/graphics-29-802-20261227-9ec48d0db` includes replay inputs
+and commands for [XR7](archive/resolved_bugs/ccd_descriptor_chemistry_conflicts.md)
+and a reference to the existing L7C input. Both descriptor programs and
+both hydrogen policies gave the expected result for each component.
+The four focused pytest-receptor runs on Linux and Python 3.14.10 had
+536 distinct passes and three PyTraj skips. See `checks.json` for overlaps.
+The MolSysViewer development checkout advanced from `d499b807` to
+`8d3bba53` during the work. The final selection repeated the entire
+graphics route module on the latter checkout. The pair remains unfrozen.
+
+All 15 fast checks passed. Strict Sphinx built the site and the 11
+changed pages passed rendered checks. Notebook edits were prose only.
+Code cells were left unexecuted. Ruff lint passed. Four touched files
+retain pre-existing formatting differences, listed in `format.log`.
 
 ### Native XYZ projections on 27 December 2026
 

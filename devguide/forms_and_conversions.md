@@ -2327,6 +2327,38 @@ Each file-to-native bridge selects once on its first leg. Inspect
 effective ordering when supplied. [The route tests](../tests/conversion_truth/test_declared_coordinate_edges.py)
 use independent text, NumPy and quantity inputs.
 
+## Resident graphics forms
+
+The [graphics tests](../tests/form/molsysmt_ViewerJSON/test_graphics_routes.py)
+exercise the following boundaries independently.
+
+* **Conversion.** MolSys with topology, Topology and a loaded
+  `molsysviewer.View` use native inventory order for atom subsets.
+  Standalone Structures retains requested atom order and labels atoms
+  with source positions as strings. A `molsysmt.ViewerJSON` subset
+  preserves requested atom order, rejects duplicate atom positions and
+  remaps both endpoints of every surviving bond. Preserve structure
+  order and repetitions. A ViewerJSON projection carries one chemical
+  state. Check the [scoped report](recorda_provenance.md#graphics-conversions-and-ccd-disagreements)
+  for omitted observations and state coverage.
+* **Reading.** Check grouped atom labels and memberships against the
+  source as well as coordinates, time and box. An absent time or box
+  yields `None`. A stored zero time is meaningful. Native recovery rejects
+  inconsistent atom columns, malformed coordinate rows and a time or
+  box series covering only some selected structures. A request for
+  zero rows of a populated field retains its trailing dimensions.
+* **Editing.** On standalone ViewerJSON, `msm.set` validates all requested
+  changes to atom IDs, names, coordinates, time and box before committing
+  any. Require distinct destinations. Create or clear optional series
+  over the entire structure axis. A live view refuses `msm.set`. Use
+  `msm.convert(view)` to obtain a detached, editable MolSys. Same-form
+  conversion with both axes set to `"all"` returns the original view.
+  A subset creates a new molecular view without copying the presentation.
+* **Iteration.** Each cursor uses one resident MolSys snapshot. Inventory
+  chunks follow requested positions. Structure chunks preserve repeated
+  indices and the short final block. Later edits leave the snapshot
+  unchanged. Budget for a resident system even with a small chunk size.
+
 ## XYZ coordinate edits
 
 Both `molsysmt.MolSys` and `molsysmt.Structures` supply independent XYZ
