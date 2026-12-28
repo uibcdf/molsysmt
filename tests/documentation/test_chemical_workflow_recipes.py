@@ -163,6 +163,20 @@ def test_terminal_repair_recipe_retains_only_supplied_measurements():
         }
 
 
+def test_cap_transfer_recipe_keeps_context_outside_the_assignment():
+    page, blocks = _blocks("applying_chemical_templates")
+    (recipe,) = (
+        block for block in blocks if 'hydrogen_policy="explicit_caps"' in block
+    )
+    result = _execute(page, [recipe])
+    assigned = result["assigned"]
+    assert assigned["report"]["coverage"]["scope"] == "selected_with_context"
+    fields = assigned["molecular_system"].chemical_states._states[0].atom_attributes
+    assert fields.formal_charge.count() == 12
+    assert fields.formal_charge.iloc[result["cap_indices"]].tolist() == [0] * 12
+    assert not np.array_equal(result["pairs"][:, 0], result["pairs"][:, 1])
+
+
 def test_template_reconstruction_example_retains_original_coordinate_map():
     page, blocks = _blocks("applying_chemical_templates")
     (reconstruction,) = (block for block in blocks if "molsys_completed =" in block)

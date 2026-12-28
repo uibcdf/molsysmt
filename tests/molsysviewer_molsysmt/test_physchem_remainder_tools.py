@@ -400,6 +400,42 @@ def test_explicit_factory_works_without_primary_and_preserves_lifetime(skip):
         factory(["GLY"], "ammonium", "carboxylate")
 
 
+def test_reference_operations_forward_recorda_without_adopting_results(
+    aromatic_view, tmp_path, monkeypatch
+):
+    from pathlib import Path
+
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    view, aromatic = aromatic_view
+    before = scientific_snapshot(view)
+    tools = view.addons.molsysmt.physchem
+    peptide, caps = tools.get_peptide_chemical_template(
+        ["ALA"], "ACE", "NME", hydrogen_policy="explicit_caps", return_recorda=True
+    )
+    ccd, component = tools.get_chemical_template(
+        "BTN",
+        source=Path(__file__).parents[1] / "physchem/data/chemical_templates/BTN.cif",
+        method="ccd_tables",
+        return_recorda=True,
+    )
+    _, normalized = tools.normalize_aromatic_bond_orders(return_recorda=True)
+
+    def facts(receipt, key):
+        return recorda.inspect_operation(
+            receipt.journal_path, receipt.operation_id
+        ).operations[0]["outputs"][key]
+
+    assert peptide["template"].get_n_atoms() == 17
+    assert facts(caps, "peptide_template")["n_indexed_hydrogens"] == 7
+    assert (
+        facts(component, "chemical_template")["n_atoms"]
+        == ccd["template"].get_n_atoms()
+    )
+    assert facts(normalized, "aromatic_normalization")["n_changed"] == len(aromatic)
+    unchanged(view, before)
+
+
 def test_explicit_factory_forwards_declared_disulfides_without_geometry(sites_view):
     before = scientific_snapshot(sites_view)
     result = sites_view.addons.molsysmt.physchem.get_peptide_chemical_template(

@@ -225,6 +225,13 @@
         "return_recorda": false
       }
     },
+    "molsysmt/physchem/get_peptide_chemical_template.py:get_peptide_chemical_template": {
+      "reason": "MolI/molsysmt#655 adds explicit H representations and optional Recorda capture. The free-terminal default retains the original stored counts, graph hash and result. See tests/physchem/test_peptide_terminal_references.py.",
+      "added_keyword_only": {
+        "hydrogen_policy": "stored_counts",
+        "return_recorda": false
+      }
+    },
     "molsysmt/physchem/normalize_aromatic_bond_orders.py:normalize_aromatic_bond_orders": {
       "reason": "MolI/molsysmt#777 allows optional Recorda capture of the explicitly normalized bonds and unassessed flags while preserving the ordinary result.",
       "added_keyword_only": {

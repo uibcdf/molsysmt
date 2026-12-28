@@ -888,13 +888,14 @@ class _PhyschemTools:
     @signal(tags=["addon", "physchem"])
     @arg_digest(config="molsysviewer_molsysmt._argdigest")
     def normalize_aromatic_bond_orders(
-        self, chemical_state="reference", skip_digestion=False
+        self, chemical_state="reference", skip_digestion=False, *, return_recorda=False
     ):
         return self._call(
             "normalize_aromatic_bond_orders",
             {
                 "chemical_state": chemical_state,
                 "skip_digestion": skip_digestion,
+                "return_recorda": return_recorda,
             },
         )
 
@@ -911,6 +912,8 @@ class _PhyschemTools:
         skip_digestion=False,
         *,
         disulfide_group_pairs=None,
+        hydrogen_policy="stored_counts",
+        return_recorda=False,
     ):
         from molsysmt import physchem
 
@@ -921,6 +924,8 @@ class _PhyschemTools:
             c_terminal_state=c_terminal_state,
             skip_digestion=skip_digestion,
             disulfide_group_pairs=disulfide_group_pairs,
+            hydrogen_policy=hydrogen_policy,
+            return_recorda=return_recorda,
         )
 
     @_native_documentation(
@@ -937,6 +942,8 @@ class _PhyschemTools:
         descriptor_program="CACTVS",
         max_matches=4096,
         skip_digestion=False,
+        *,
+        return_recorda=False,
     ):
         from molsysmt import physchem
 
@@ -949,4 +956,5 @@ class _PhyschemTools:
             descriptor_program=descriptor_program,
             max_matches=max_matches,
             skip_digestion=skip_digestion,
+            return_recorda=return_recorda,
         )

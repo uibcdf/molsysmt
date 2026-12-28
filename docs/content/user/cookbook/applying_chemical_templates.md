@@ -523,8 +523,8 @@ For a linear peptide, construct a coordinate-free reference with
 terminal chemistry and any disulfide group pairs. Inspect the
 {ref}`factory contract <Tutorial_Get_Peptide_Chemical_Template>` before mapping
 observed atoms. HIS alone is insufficient: choose HID, HIE or HIP explicitly.
-The factory includes terminal OXT and no indexed H; missing observed heavy atoms
-must be repaired separately. It leaves stereochemistry unspecified and does not
+Free carboxyl ends include OXT. The default stores H as counts. Repair missing
+heavy atoms separately. The factory leaves stereochemistry unspecified and does not
 certify L residues or peptide cis/trans. Use a separately prepared template when
 your workflow requires those assignments.
 
@@ -543,6 +543,57 @@ in the selected state. Whole-input completion regenerates IDs; scoped completion
 preserves them for unchanged atom sets. Names/types of unchanged atom sets are
 preserved; labels of merged or split components become missing. Group and molecule
 inventory, other states, existing structure/state associations and pose remain intact.
+
+## Assigning only the caps and their links
+
+Consider an Ala–Gly fragment with only heavy atoms. Native cap placement
+adds ACE and NME with seven indexed H. Declare `explicit_caps` to match that
+inventory. In this example the reference and source have the same group
+order but different atom orders. Confirm the group correspondence first.
+Then map each group separately so repeated names like C remain unambiguous.
+
+```python
+import numpy as np
+import molsysmt as msm
+
+molsys = msm.build.build_peptide("AG")
+molsys = msm.extract(molsys, selection='atom_type != "H" and atom_name != "OXT"')
+molsys.molecular_mechanics = None  # This example uses only the molecular graph and pose.
+molsys = msm.build.add_missing_terminal_cappings(
+    molsys, N_terminal="ACE", C_terminal="NME", engine="MolSysMT")
+definition = msm.physchem.get_peptide_chemical_template(
+    ["ALA", "GLY"], "ACE", "NME", hydrogen_policy="explicit_caps")
+template = definition["template"]
+for system in (template, molsys):
+    assert msm.get(system, element="group", group_name=True) == ["ACE", "ALA", "GLY", "NME"]
+groups = msm.get(template, element="group", atom_index=True)
+observed = msm.get(molsys, element="group", atom_index=True)
+pairs = np.vstack([
+    msm.topology.get_atom_name_correspondence(
+        template, selection=i, reference_molecular_system=molsys, reference_selection=j)
+    for i, j in zip(groups, observed, strict=True)
+])
+
+cap_indices = msm.select(molsys, 'group_name == "ACE" or group_name == "NME"')
+on_cap = np.isin(pairs[:, 1], cap_indices)
+on_link = np.isin(pairs[:, 0], definition["report"]["cap_bond_pairs"])
+options = dict(
+    template=template, template_provenance=definition["template_provenance"],
+    selection=cap_indices, atom_correspondence=pairs[on_cap],
+    context_atom_correspondence=pairs[on_link & ~on_cap])
+check = msm.physchem.assess_chemical_template(molsys, **options)
+assert check["status"] == "compatible", check["issues"]
+assigned = msm.physchem.apply_chemical_template(molsys, **options)
+assert len(assigned["report"]["coverage"]["external_source_bond_indices"]) == 2
+```
+
+The two context atoms are Ala N and Gly C. Their bonds to the caps receive
+assignments. Their own atom fields remain unchanged. The copy retains the
+original positions and partial connectivity declaration. For a larger
+complex, keep the source indices on the full input axis and identify the
+chain as well as the group. A mismatch in the incident bonds prevents
+transfer. For an already closed, exhaustively mapped peptide, pass all
+`pairs` as `atom_correspondence` and omit both selection and context.
 
 ## Applying, recognizing and saving
 

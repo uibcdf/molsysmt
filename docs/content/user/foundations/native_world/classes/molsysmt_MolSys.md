@@ -812,6 +812,13 @@ Inspect the construction method and check contacts before simulation.
 A planar starting model still needs a choice of chemical state and
 mechanical parameters.
 
+A {ref}`peptide chemical reference <Tutorial_Get_Peptide_Chemical_Template>`
+can have a complete graph in `ChemicalStates` without any coordinates.
+ACE, NME and NHE each occupy a separate group in `Topology`. An indexed
+hydrogen occupies an atom position. A hydrogen stored as a count belongs
+to its parent atom's chemical state. Match these representations before
+transferring assignments to observed coordinates.
+
 When you {ref}`partition a native interaction <Cookbook_Native_partition_energies>`,
 choose atoms on the MolSys and supply one structure and an explicit
 nonperiodic potential. A water with three atoms can have five particles.

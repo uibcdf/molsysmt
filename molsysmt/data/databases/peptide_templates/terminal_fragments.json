@@ -1,0 +1,721 @@
+{
+  "schema": "molsysmt.peptide_terminal_fragments@1",
+  "units": {
+    "formal_charge": "elementary_charge"
+  },
+  "source_sha256": "535dc75a2cc5db579a3114090c9ab1273892c556cb7cc1a850ce2c4cd57c7cde",
+  "curation": {
+    "script": "molsysmt/data/_make/make_peptide_chemical_templates.py",
+    "rdkit_version": "2026.09.2"
+  },
+  "caps": {
+    "ACE": {
+      "upstream_variant": "ACE",
+      "atoms": [
+        {
+          "name": "C",
+          "element": "C",
+          "formal_charge": 0,
+          "is_aromatic": false,
+          "hydrogen_count": 0
+        },
+        {
+          "name": "O",
+          "element": "O",
+          "formal_charge": 0,
+          "is_aromatic": false,
+          "hydrogen_count": 0
+        },
+        {
+          "name": "CH3",
+          "element": "C",
+          "formal_charge": 0,
+          "is_aromatic": false,
+          "hydrogen_count": 3
+        }
+      ],
+      "bonds": [
+        {
+          "atom_names": [
+            "C",
+            "O"
+          ],
+          "bond_order": 2,
+          "fractional_bond_order": null,
+          "is_aromatic": false,
+          "is_conjugated": false
+        },
+        {
+          "atom_names": [
+            "C",
+            "CH3"
+          ],
+          "bond_order": 1,
+          "fractional_bond_order": null,
+          "is_aromatic": false,
+          "is_conjugated": false
+        }
+      ],
+      "ports": {
+        "peptide_C": "C"
+      },
+      "source_atom_names": [
+        "C",
+        "O",
+        "CH3",
+        "H1",
+        "H2",
+        "H3"
+      ],
+      "atom_names": [
+        "C",
+        "O",
+        "CH3",
+        "HH31",
+        "HH32",
+        "HH33"
+      ]
+    },
+    "NME": {
+      "upstream_variant": "NME",
+      "atoms": [
+        {
+          "name": "C",
+          "element": "C",
+          "formal_charge": 0,
+          "is_aromatic": false,
+          "hydrogen_count": 3
+        },
+        {
+          "name": "N",
+          "element": "N",
+          "formal_charge": 0,
+          "is_aromatic": false,
+          "hydrogen_count": 1
+        }
+      ],
+      "bonds": [
+        {
+          "atom_names": [
+            "C",
+            "N"
+          ],
+          "bond_order": 1,
+          "fractional_bond_order": null,
+          "is_aromatic": false,
+          "is_conjugated": false
+        }
+      ],
+      "ports": {
+        "peptide_N": "N"
+      },
+      "source_atom_names": [
+        "CH3",
+        "HH31",
+        "HH32",
+        "HH33",
+        "N",
+        "H"
+      ],
+      "atom_names": [
+        "C",
+        "H1",
+        "H2",
+        "H3",
+        "N",
+        "H"
+      ]
+    },
+    "NHE": {
+      "upstream_variant": "NHE",
+      "atoms": [
+        {
+          "name": "N",
+          "element": "N",
+          "formal_charge": 0,
+          "is_aromatic": false,
+          "hydrogen_count": 2
+        }
+      ],
+      "bonds": [],
+      "ports": {
+        "peptide_N": "N"
+      },
+      "source_atom_names": [
+        "N",
+        "HN1",
+        "HN2"
+      ],
+      "atom_names": [
+        "N",
+        "H1",
+        "H2"
+      ]
+    }
+  },
+  "hydrogen_names": {
+    "ALA": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB1",
+        "HB2",
+        "HB3"
+      ]
+    },
+    "ARG": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB3",
+        "HB2"
+      ],
+      "CG": [
+        "HG2",
+        "HG3"
+      ],
+      "CD": [
+        "HD2",
+        "HD3"
+      ],
+      "NE": [
+        "HE"
+      ],
+      "NH1": [
+        "HH12",
+        "HH11"
+      ],
+      "NH2": [
+        "HH22",
+        "HH21"
+      ]
+    },
+    "ASN": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB2",
+        "HB3"
+      ],
+      "ND2": [
+        "HD22",
+        "HD21"
+      ]
+    },
+    "ASP": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB2",
+        "HB3"
+      ]
+    },
+    "ASH": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB2",
+        "HB3"
+      ],
+      "OD2": [
+        "HD2"
+      ]
+    },
+    "CYS": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB2",
+        "HB3"
+      ],
+      "SG": [
+        "HG"
+      ]
+    },
+    "CYX": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB2",
+        "HB3"
+      ]
+    },
+    "CYM": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB2",
+        "HB3"
+      ]
+    },
+    "GLN": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB2",
+        "HB3"
+      ],
+      "CG": [
+        "HG2",
+        "HG3"
+      ],
+      "NE2": [
+        "HE22",
+        "HE21"
+      ]
+    },
+    "GLU": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB2",
+        "HB3"
+      ],
+      "CG": [
+        "HG2",
+        "HG3"
+      ]
+    },
+    "GLH": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB2",
+        "HB3"
+      ],
+      "CG": [
+        "HG2",
+        "HG3"
+      ],
+      "OE2": [
+        "HE2"
+      ]
+    },
+    "GLY": {
+      "CA": [
+        "HA2",
+        "HA3"
+      ],
+      "N": [
+        "H"
+      ]
+    },
+    "HID": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB2",
+        "HB3"
+      ],
+      "ND1": [
+        "HD1"
+      ],
+      "CE1": [
+        "HE1"
+      ],
+      "CD2": [
+        "HD2"
+      ]
+    },
+    "HIE": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB2",
+        "HB3"
+      ],
+      "CE1": [
+        "HE1"
+      ],
+      "NE2": [
+        "HE2"
+      ],
+      "CD2": [
+        "HD2"
+      ]
+    },
+    "HIP": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB2",
+        "HB3"
+      ],
+      "ND1": [
+        "HD1"
+      ],
+      "CE1": [
+        "HE1"
+      ],
+      "NE2": [
+        "HE2"
+      ],
+      "CD2": [
+        "HD2"
+      ]
+    },
+    "ILE": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB"
+      ],
+      "CG2": [
+        "HG21",
+        "HG22",
+        "HG23"
+      ],
+      "CG1": [
+        "HG12",
+        "HG13"
+      ],
+      "CD1": [
+        "HD11",
+        "HD12",
+        "HD13"
+      ]
+    },
+    "LEU": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB2",
+        "HB3"
+      ],
+      "CG": [
+        "HG"
+      ],
+      "CD1": [
+        "HD11",
+        "HD12",
+        "HD13"
+      ],
+      "CD2": [
+        "HD21",
+        "HD22",
+        "HD23"
+      ]
+    },
+    "LYS": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB3",
+        "HB2"
+      ],
+      "CG": [
+        "HG2",
+        "HG3"
+      ],
+      "CD": [
+        "HD2",
+        "HD3"
+      ],
+      "CE": [
+        "HE2",
+        "HE3"
+      ],
+      "NZ": [
+        "HZ1",
+        "HZ2",
+        "HZ3"
+      ]
+    },
+    "LYN": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB3",
+        "HB2"
+      ],
+      "CG": [
+        "HG2",
+        "HG3"
+      ],
+      "CD": [
+        "HD2",
+        "HD3"
+      ],
+      "CE": [
+        "HE2",
+        "HE3"
+      ],
+      "NZ": [
+        "HZ2",
+        "HZ3"
+      ]
+    },
+    "MET": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB3",
+        "HB2"
+      ],
+      "CG": [
+        "HG2",
+        "HG3"
+      ],
+      "CE": [
+        "HE1",
+        "HE2",
+        "HE3"
+      ]
+    },
+    "PHE": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB2",
+        "HB3"
+      ],
+      "CD1": [
+        "HD1"
+      ],
+      "CE1": [
+        "HE1"
+      ],
+      "CZ": [
+        "HZ"
+      ],
+      "CE2": [
+        "HE2"
+      ],
+      "CD2": [
+        "HD2"
+      ]
+    },
+    "PRO": {
+      "CA": [
+        "HA"
+      ],
+      "CB": [
+        "HB3",
+        "HB2"
+      ],
+      "CG": [
+        "HG2",
+        "HG3"
+      ],
+      "CD": [
+        "HD2",
+        "HD3"
+      ]
+    },
+    "SER": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB2",
+        "HB3"
+      ],
+      "OG": [
+        "HG"
+      ]
+    },
+    "THR": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB"
+      ],
+      "CG2": [
+        "HG21",
+        "HG22",
+        "HG23"
+      ],
+      "OG1": [
+        "HG1"
+      ]
+    },
+    "TRP": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB2",
+        "HB3"
+      ],
+      "CD1": [
+        "HD1"
+      ],
+      "NE1": [
+        "HE1"
+      ],
+      "CE3": [
+        "HE3"
+      ],
+      "CZ3": [
+        "HZ3"
+      ],
+      "CH2": [
+        "HH2"
+      ],
+      "CZ2": [
+        "HZ2"
+      ]
+    },
+    "TYR": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB2",
+        "HB3"
+      ],
+      "CD1": [
+        "HD1"
+      ],
+      "CE1": [
+        "HE1"
+      ],
+      "OH": [
+        "HH"
+      ],
+      "CE2": [
+        "HE2"
+      ],
+      "CD2": [
+        "HD2"
+      ]
+    },
+    "VAL": {
+      "CA": [
+        "HA"
+      ],
+      "N": [
+        "H"
+      ],
+      "CB": [
+        "HB"
+      ],
+      "CG1": [
+        "HG11",
+        "HG12",
+        "HG13"
+      ],
+      "CG2": [
+        "HG21",
+        "HG22",
+        "HG23"
+      ]
+    },
+    "ACE": {
+      "CH3": [
+        "HH31",
+        "HH32",
+        "HH33"
+      ]
+    },
+    "NME": {
+      "C": [
+        "H1",
+        "H2",
+        "H3"
+      ],
+      "N": [
+        "H"
+      ]
+    },
+    "NHE": {
+      "N": [
+        "H1",
+        "H2"
+      ]
+    }
+  }
+}

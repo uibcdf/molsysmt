@@ -3273,7 +3273,9 @@ See {ref}`Tutorial_Normalize_Aromatic_Bond_Orders`.
 
 `get_peptide_chemical_template()` keeps every native scientific input explicit.
 It can run in an empty, open view because it does not use the primary system.
-The template has stored H counts and no geometry; it is not loaded automatically.
+The template has no geometry. The view keeps its current system. The default
+stores H counts. Use `hydrogen_policy="explicit_caps"` for indexed cap H alone
+or `"explicit_atoms"` for all H.
 
 ```python
 import molsysviewer as msv
@@ -3283,8 +3285,16 @@ with msv.new_view() as view:
     result = factory(["GLY", "GLY"], "ammonium", "carboxylate")
     assert result["template"].get_n_atoms() == 9
     assert result["report"]["n_stored_hydrogens"] == 8
+    capped = factory(["ALA"], "ACE", "NME", hydrogen_policy="explicit_caps")
+    assert capped["report"]["n_indexed_hydrogens"] == 7
     assert view.molsys is None
 ```
+
+With Recorda installed, this factory, `get_chemical_template()` and
+`normalize_aromatic_bond_orders()` forward `return_recorda=True`. Unpack
+the native result and the operation record. See the
+{ref}`peptide reference <Tutorial_Get_Peptide_Chemical_Template>` for the
+cap links, disulfide positions and H policies.
 
 Sequence names, terminal states and disulfide group pairs are declarations.
 This factory does not infer pH, L stereochemistry, H positions, atom matches or

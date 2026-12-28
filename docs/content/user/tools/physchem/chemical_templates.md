@@ -335,7 +335,7 @@ require separate decisions; template assessment still rejects known conflicts.
 ## Constructing a peptide template
 
 `msm.physchem.get_peptide_chemical_template()` constructs one linear peptide's
-heavy graph from bundled, versioned residue fragments. You supply ordered states
+graph from bundled, versioned fragments. You supply ordered amino-acid states
 and both terminal choices. It returns a coordinate-free native template,
 `template_provenance` and a construction report. No source atoms are matched,
 no coordinates generated, and no chemical state chosen from pH or a residue alias.
@@ -352,9 +352,8 @@ assert peptide_definition['report']['n_indexed_hydrogens'] == 0
 ```
 
 This declares C4H8N2O3 with charged termini. The eight H are counts on its nine
-heavy atoms, not coordinate rows. The template always contains a terminal OXT;
-an absent source OXT or sidechain atom requires a separate repair before an
-exhaustive correspondence can succeed.
+heavy atoms. Both free carboxyl states include OXT. If your input lacks a
+required atom, repair the inventory before an exhaustive transfer.
 
 Supported exact, case-sensitive states are:
 
@@ -367,11 +366,55 @@ Supported exact, case-sensitive states are:
 | Arginine | ARG (guanidinium, +1). |
 | Other supported states | ALA, ASN, GLN, GLY, ILE, LEU, MET, PHE, PRO, SER, THR, TRP, TYR and VAL. |
 
-The first amino terminus is explicitly `ammonium` or `amine`; the last carboxyl
-terminus is `carboxylate` or `carboxylic_acid`. Proline uses the corresponding
-secondary-amine H inventory. These choices apply even for one residue. This
-factory does not add caps, model an unobserved biological terminus or select
-histidine tautomers from their environment.
+Choose each end independently, even for one amino acid. Use `ammonium` or
+`amine` for a free N terminus. Proline has one fewer nitrogen-bound H.
+`ACE` adds a separate acetyl group and uses the residue's amide inventory.
+At the C terminus, choose `carboxylate` or `carboxylic_acid` for a free end.
+`NME` adds an N-methylamide and `NHE` adds a primary amide. Both replace
+OXT with a C–N link. Only the reference factory accepts `NHE` here.
+{ref}`Native cap placement <Tutorial_Add_missing_terminal_cappings>` supports
+ACE and NME. Supply exact labels and keep caps out of `residue_names`.
+
+| `hydrogen_policy` | Atoms in the ACE–ALA–NME template | Indexed H | H stored on heavy atoms |
+| --- | ---: | ---: | ---: |
+| `stored_counts` (default) | 10 | 0 | 12 |
+| `explicit_caps` | 17 | 7 | 5 |
+| `explicit_atoms` | 22 | 12 | 0 |
+
+Match the H inventory of the system that will receive the assignments.
+For example, native cap placement on a heavy-atom peptide adds indexed
+cap H. Choose `explicit_caps` for that case. It requires at least one cap.
+
+```python
+import molsysmt as msm
+
+definition = msm.physchem.get_peptide_chemical_template(
+    ["ALA"], "ACE", "NME", hydrogen_policy="explicit_caps")
+report = definition["report"]
+assert report["residue_group_indices"].tolist() == [1]
+assert report["cap_bond_pairs"].shape == (2, 2)
+assert report["n_indexed_hydrogens"] == 7
+```
+
+For caps or indexed H, rule 2 records the input residue positions as
+`residue_group_indices` on the template axis. ACE occupies group 0.
+`cap_bond_pairs` lists the cap links in chain order with carbonyl C first
+and amide N second. `peptide_bond_pairs` lists only residue-to-residue
+links. Each `template_provenance["terminal_caps"]` entry maps the upstream
+names, in source order, to native names and template indices. A stored
+H has index `None`. Use an independent correspondence to the observed atoms.
+The {ref}`recipe <Cookbook_Applying_Chemical_Templates>` shows how to
+apply these links without changing the rest of a peptide.
+
+The provenance field `peptide_hydrogen_policy` gives the exact choice for
+rule 2. The generic transfer field `hydrogen_policy` is `stored_counts`
+whenever counts are permitted, including on a peptide with indexed cap H.
+Free ends with the default policy retain rule 1 and its original graph hash.
+With Recorda installed, pass `return_recorda=True` and unpack
+`definition, operation`. The entry
+`operation.operations[0]["outputs"]["peptide_template"]` records the
+terminal choices, H inventory, cap links, source and graph hashes and
+checks left open. The full declaration stays with the reference.
 
 For disulfides, declare pairs of **template group indices**, starting at zero:
 
@@ -382,8 +425,8 @@ disulfide_definition = msm.physchem.get_peptide_chemical_template(
 assert disulfide_definition['report']['disulfide_bond_pairs'].shape == (1, 2)
 ```
 
-Every CYX must be paired exactly once; CYS/CYM cannot be silently turned into
-CYX. Sulfur proximity is not a bond declaration. Pair order is normalized for a
+With an additional ACE the same pair would be `[[1, 3]]`. Pair every CYX
+exactly once. CYS and CYM do not declare disulfides. Pair order is normalized for a
 deterministic result. The report gives actual template atom pairs for peptide and
 disulfide links, with empty int64 arrays of shape `(0, 2)` when appropriate.
 
@@ -398,7 +441,7 @@ is declared during assembly; other assignments use the curated fragment model.
 **Stereochemistry remains unspecified**, including residue enantiomers and
 peptide cis/trans: this factory does not certify an L peptide. An already declared
 source stereo assignment needs a compatible, explicitly prepared template rather
-than being overwritten. Modified residues, caps, cyclic backbones, arbitrary
+than being overwritten. Modified residues, other caps, cyclic backbones, arbitrary
 crosslinks and multiple chains are outside this factory's current scope.
 
 Supply `peptide_definition['template']` and its `template_provenance` to the

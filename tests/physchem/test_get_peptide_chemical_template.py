@@ -112,6 +112,37 @@ def test_glycylglycine_terminal_choices(n_terminal, c_terminal, charge, hydrogen
     assert result["template_provenance"]["stereochemistry"] == "unspecified"
 
 
+def test_all_residue_states_keep_the_same_graph_across_hydrogen_policies():
+    pytest.importorskip("rdkit")
+    from rdkit import Chem
+
+    names = [*SIDE_CHARGES, "CYX", "CYX"]
+    graphs = set()
+    for policy, indexed in (
+        ("stored_counts", 0),
+        ("explicit_caps", 7),
+        ("explicit_atoms", 215),
+    ):
+        result = msm.physchem.get_peptide_chemical_template(
+            names,
+            "ACE",
+            "NME",
+            hydrogen_policy=policy,
+            disulfide_group_pairs=[[27, 28]],
+        )
+        assert result["report"]["n_indexed_hydrogens"] == indexed
+        assert result["report"]["n_stored_hydrogens"] == 215 - indexed
+        molecule = msm.convert(result["template"], to_form="rdkit.Mol")
+        Chem.SanitizeMol(molecule)
+        assert Chem.GetFormalCharge(molecule) == sum(SIDE_CHARGES.values())
+        assert not any(
+            atom.GetNumImplicitHs() or atom.GetNumRadicalElectrons()
+            for atom in molecule.GetAtoms()
+        )
+        graphs.add(Chem.MolToSmiles(Chem.RemoveHs(molecule)))
+    assert len(graphs) == 1
+
+
 def test_proline_and_declared_disulfide_inventory():
     peptide = construct(["GLY", "PRO", "GLY"])
     assert peptide["report"]["n_stored_hydrogens"] == 15  # C9H15N3O4.
@@ -226,6 +257,24 @@ def test_recuration_from_original_bytes_preserves_chemistry_and_producer_identit
         stored["curation"], rdkit_version=rdBase.rdkitVersion
     )
     assert stored["curation"]["rdkit_version"] == "2025.09.5"
+    extensions = json.loads(generator.EXTENSIONS.read_text())
+    regenerated = generator.curate(extensions=True)
+    assert regenerated["curation"].pop("rdkit_version") == rdBase.rdkitVersion
+    assert extensions["curation"].pop("rdkit_version") == "2026.09.2"
+    assert extensions == regenerated
+    for cap, fragment in extensions["caps"].items():
+        variants = msm.element.group.terminal_capping.get_group_db(cap)["topology"]
+        edges = {frozenset(b["atom_names"]) for b in fragment["bonds"]}
+        edges.update(
+            frozenset((parent, h))
+            for parent, names in extensions["hydrogen_names"][cap].items()
+            for h in names
+        )
+        assert any(
+            sorted(variant["atoms"]) == sorted(fragment["atom_names"])
+            and {frozenset(pair) for pair in variant["bonds"]} == edges
+            for variant in variants
+        )
     import hashlib
 
     assert (
@@ -270,6 +319,10 @@ result = msm.physchem.get_peptide_chemical_template(['GLY','HID','GLY'],
 assert result['report']['status'] == 'constructed'
 assert result['report']['n_indexed_hydrogens'] == 0
 assert result['report']['attribution']['items'][1]['type'] == 'dataset'
+capped = msm.physchem.get_peptide_chemical_template(
+    ['ALA'], 'ACE', 'NME', hydrogen_policy='explicit_atoms')
+assert capped['report']['n_indexed_hydrogens'] == 12
+assert capped['report']['n_stored_hydrogens'] == 0
 assert not any(name in sys.modules for name in ('rdkit','meeko','ackredit'))
 """
     run = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True)
