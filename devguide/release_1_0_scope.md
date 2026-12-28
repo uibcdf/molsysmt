@@ -14,6 +14,18 @@ For the order of work after 0.25.0, follow the [current engineering
 priorities](release_1_0_status.md#resume-from-here). The dated milestones
 below record earlier decisions.
 
+## Architectural simplification before editorial review
+
+On 27 December 2026 the maintainer admitted a bounded
+[consolidation phase](pending_proposals/release_1_0_execution_plan.md#architectural-simplification-and-consolidation).
+Review existing conversions, reads, writes and iterators together. Simplify
+duplicate implementations where comparison supports it and retain the
+specialized paths needed for fidelity, performance or resource ownership.
+The scope includes the developer tools and regressions needed to make
+those decisions. Public compatibility, native domain ownership and
+scientific tolerances remain in force. New feature families, changes to
+the support floor and release operations keep their existing review rules.
+
 ## Development target — 2026-12-02
 
 The maintainer selected **MolSysMT 0.24.0** as the next development

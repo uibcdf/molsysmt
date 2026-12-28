@@ -32,11 +32,10 @@ and [pre-write checks](../tests/form/rdkit_Mol/test_chemical_metadata.py).
 
 Run `python devtools/scripts/audit_native_conversion_routes.py --routes`
 for the graph. It counts nonidentity pairs with neither endpoint in the
-`molsysmt.` namespace. On 11 December, 162 of 230 such edges had at least one
-two-step path through the four domains. MolSys accounted for 159, Topology for
-94, Structures for 11 and ChemicalStates for zero. Paths can overlap.
-Reachability leaves required arguments, dependencies, loss and runtime
-behavior untested.
+`molsysmt.` namespace. A pair can have paths through several domains.
+The [combined inventory](conversion_execution.md#reproducing-the-combined-inventory)
+shows which legs have assigned cases. Reachability leaves required
+arguments, dependencies, loss and runtime behavior untested.
 
 Use `--runtime-bridges --repetitions 5` to check the
 [OpenMM runtime routes](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#openmm-runtime-routes-through-native-domains).
@@ -50,9 +49,11 @@ the cell, time and velocities. Recorda retains the step and the list of
 omitted fields on the snapshot leg. Keep the original State when its full
 captured contents are needed.
 
-Use `--pilot --repetitions 3` to compare public routes from MDTraj. Each
+Use `--pilot --repetitions 5` to compare public routes from MDTraj. Each
 variant starts from the same original trajectory. Apply the selection on the
-first leg only. The second receives the retained axes. The script measures
+first leg only. The second receives the retained axes. For PDBFixer, inspect
+`output_options` to distinguish the native default chain name from explicit
+`pdb_chain_id="chain_id"`. Keep the default comparison visible. The script measures
 median elapsed time after warmup and a separate Python allocation peak.
 Backend allocations and process RSS need separate measurements.
 See the [execution report](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-atom-axes-and-native-routes).
@@ -290,6 +291,10 @@ to test. A callable can delegate to a refusal, depend on an unavailable
 engine or implement just one schema. The two iterator columns describe
 adapter factories. The common positional iterator can enumerate selected
 atoms without a topology factory.
+
+Use the [combined inventory](conversion_execution.md#reproducing-the-combined-inventory)
+to review the same access declarations alongside conversion alternatives.
+The read, write and iterator owners can differ on a single form.
 
 For each fixture, keep independent evidence for the following operations.
 

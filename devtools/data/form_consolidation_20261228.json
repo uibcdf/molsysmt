@@ -1,0 +1,277 @@
+{
+  "issues": [
+    "MolI/molsysmt#49",
+    "MolI/molsysmt#29"
+  ],
+  "date": "2026-12-28",
+  "source_commit": "efeed223fc506a8bea7a00ea6e2995ede27352fb",
+  "platform": "Ixtlilton, Linux x86_64, Intel Xeon E5-2630 v4 at 2.20 GHz",
+  "thread_policy": "Pinned to logical CPU 1. OMP_NUM_THREADS, RAYON_NUM_THREADS, OPENMM_CPU_THREADS, MKL_NUM_THREADS and OPENBLAS_NUM_THREADS set to 1.",
+  "dependencies": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "openmm": "8.6.1",
+    "mdtraj": "1.11.2",
+    "pdbfixer": "1.12.0",
+    "biopython": "1.88",
+    "pyunitwizard": "0.29.5+5.g4b68ca4"
+  },
+  "commands": [
+    "taskset -c 1 python -B devtools/scripts/audit_form_attributes.py --consolidation",
+    "taskset -c 1 python -B devtools/scripts/audit_native_conversion_routes.py --pilot --repetitions 5"
+  ],
+  "fixture": {
+    "path": "molsysmt/data/h5msm/traj_pentalanine.h5msm",
+    "sha256": "dc4059415fd150416d6cfdfee797ed5b92077b8b95e2b5f8ea5aa0cd95acbd98",
+    "storage": "Bundled H5MSM, loaded into RAM as one MDTraj structure before timing."
+  },
+  "method": "One untimed call per variant, then median of five end-to-end calls in ms. One additional call under tracemalloc measures peak traced Python bytes. Process RSS, cold startup and I/O are outside these measurements.",
+  "static_inventory": {
+    "profile": "resident-files-v51",
+    "scope": "static_candidates",
+    "assigned": {
+      "total": 545,
+      "exhaustive_preflight": 63,
+      "scoped_preflight": 372,
+      "outside_tier1": 110
+    },
+    "unassigned": {
+      "total": 55,
+      "exhaustive_preflight": 0,
+      "scoped_preflight": 37,
+      "outside_tier1": 18
+    },
+    "external_nonidentity": {
+      "total": 228,
+      "with_native_path": 163,
+      "direct_and_both_legs_assigned": 140
+    },
+    "access": {
+      "forms": 99,
+      "reads": {
+        "declared": 3942,
+        "direct": 2333,
+        "derived": 152,
+        "pipe_only": 1457,
+        "unreachable": 0,
+        "partial_levels": 269,
+        "unadvertised_getters": 90
+      },
+      "declared_setter_candidates": 541,
+      "iterator_candidates": {
+        "inventory": 35,
+        "structures": 47
+      }
+    },
+    "access_all_outgoing_assigned": {
+      "forms": 89,
+      "reads": {
+        "declared": 3484,
+        "direct": 2017,
+        "derived": 131,
+        "pipe_only": 1336,
+        "unreachable": 0,
+        "partial_levels": 226,
+        "unadvertised_getters": 77
+      },
+      "declared_setter_candidates": 333,
+      "iterator_candidates": {
+        "inventory": 32,
+        "structures": 44
+      }
+    }
+  },
+  "native_comparison": {
+    "declared": 600,
+    "external": 228,
+    "with_native_path": 163,
+    "by_hub": {
+      "molsysmt.MolSys": 160,
+      "molsysmt.Topology": 92,
+      "molsysmt.ChemicalStates": 0,
+      "molsysmt.Structures": 12
+    },
+    "pilot": {
+      "source": "mdtraj.Trajectory",
+      "fixture": "traj_pentalanine.h5msm",
+      "structure_index": 0,
+      "selection": "all atoms reversed",
+      "identifiers": "synthetic atom serials 901 + 3*i and chain labels from K",
+      "atoms": 62,
+      "repetitions": 5,
+      "python": "3.14.10",
+      "mdtraj": "1.11.2",
+      "openmm": "8.6.1",
+      "rows": [
+        {
+          "target": "openmm.Modeller",
+          "via": null,
+          "output_options": {},
+          "median_ms": 2.444,
+          "python_peak_bytes": 91720,
+          "atom_ids_match": true,
+          "chain_ids_match": true,
+          "labels_match": true,
+          "bonds_match": true,
+          "box_matches": true,
+          "coordinates_exact": true,
+          "max_coordinate_error_nm": 0.0
+        },
+        {
+          "target": "openmm.Modeller",
+          "via": "molsysmt.MolSys",
+          "output_options": {},
+          "median_ms": 132.113,
+          "python_peak_bytes": 276175,
+          "atom_ids_match": true,
+          "chain_ids_match": true,
+          "labels_match": true,
+          "bonds_match": true,
+          "box_matches": true,
+          "coordinates_exact": true,
+          "max_coordinate_error_nm": 0.0
+        },
+        {
+          "target": "pdbfixer.PDBFixer",
+          "via": null,
+          "output_options": {},
+          "median_ms": 15.116,
+          "python_peak_bytes": 533516,
+          "atom_ids_match": true,
+          "chain_ids_match": true,
+          "labels_match": true,
+          "bonds_match": true,
+          "box_matches": true,
+          "coordinates_exact": true,
+          "max_coordinate_error_nm": 0.0
+        },
+        {
+          "target": "pdbfixer.PDBFixer",
+          "via": "molsysmt.MolSys",
+          "output_options": {},
+          "median_ms": 177.108,
+          "python_peak_bytes": 703523,
+          "atom_ids_match": true,
+          "chain_ids_match": false,
+          "labels_match": true,
+          "bonds_match": true,
+          "box_matches": true,
+          "coordinates_exact": true,
+          "max_coordinate_error_nm": 0.0
+        },
+        {
+          "target": "pdbfixer.PDBFixer",
+          "via": "molsysmt.MolSys",
+          "output_options": {
+            "pdb_chain_id": "chain_id"
+          },
+          "median_ms": 175.573,
+          "python_peak_bytes": 713481,
+          "atom_ids_match": true,
+          "chain_ids_match": true,
+          "labels_match": true,
+          "bonds_match": true,
+          "box_matches": true,
+          "coordinates_exact": true,
+          "max_coordinate_error_nm": 0.0
+        },
+        {
+          "target": "string:amino_acids_1",
+          "via": null,
+          "output_options": {},
+          "median_ms": 1.162,
+          "python_peak_bytes": 48437,
+          "sequence_matches": true
+        },
+        {
+          "target": "string:amino_acids_1",
+          "via": "molsysmt.MolSys",
+          "output_options": {},
+          "median_ms": 130.254,
+          "python_peak_bytes": 275013,
+          "sequence_matches": true
+        },
+        {
+          "target": "string:amino_acids_1",
+          "via": "molsysmt.Topology",
+          "output_options": {},
+          "median_ms": 102.554,
+          "python_peak_bytes": 283477,
+          "sequence_matches": true
+        },
+        {
+          "target": "string:amino_acids_3",
+          "via": null,
+          "output_options": {},
+          "median_ms": 0.932,
+          "python_peak_bytes": 46179,
+          "sequence_matches": true
+        },
+        {
+          "target": "string:amino_acids_3",
+          "via": "molsysmt.MolSys",
+          "output_options": {},
+          "median_ms": 128.385,
+          "python_peak_bytes": 274933,
+          "sequence_matches": true
+        },
+        {
+          "target": "string:amino_acids_3",
+          "via": "molsysmt.Topology",
+          "output_options": {},
+          "median_ms": 101.689,
+          "python_peak_bytes": 283088,
+          "sequence_matches": true
+        },
+        {
+          "target": "biopython.Seq",
+          "via": null,
+          "output_options": {},
+          "median_ms": 1.239,
+          "python_peak_bytes": 48853,
+          "sequence_matches": true
+        },
+        {
+          "target": "biopython.Seq",
+          "via": "molsysmt.MolSys",
+          "output_options": {},
+          "median_ms": 126.97,
+          "python_peak_bytes": 275035,
+          "sequence_matches": true
+        },
+        {
+          "target": "biopython.Seq",
+          "via": "molsysmt.Topology",
+          "output_options": {},
+          "median_ms": 104.597,
+          "python_peak_bytes": 283178,
+          "sequence_matches": true
+        },
+        {
+          "target": "biopython.SeqRecord",
+          "via": null,
+          "output_options": {},
+          "median_ms": 1.237,
+          "python_peak_bytes": 48349,
+          "sequence_matches": true
+        },
+        {
+          "target": "biopython.SeqRecord",
+          "via": "molsysmt.MolSys",
+          "output_options": {},
+          "median_ms": 127.283,
+          "python_peak_bytes": 275822,
+          "sequence_matches": true
+        },
+        {
+          "target": "biopython.SeqRecord",
+          "via": "molsysmt.Topology",
+          "output_options": {},
+          "median_ms": 101.844,
+          "python_peak_bytes": 283051,
+          "sequence_matches": true
+        }
+      ]
+    }
+  }
+}

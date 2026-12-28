@@ -2,11 +2,13 @@
 
 **Role:** operational completion plan under uibcdf/molsysmt#334.
 **Accepted objective:** maintainer decision of 2026-11-12.
-**State on 26 December 2026.** The maintainer paused both the editorial
-review and the coordinated producer review for a further technical audit.
-When resumed, the MolSysMT content review comes first. The original
-checklist below still describes final qualification. Follow the
-[current checkpoint](release_1_0_status.md#resume-from-here) for scheduling.
+**State on 28 December 2026.** Both reviews remain paused. Complete
+[architectural simplification and consolidation](pending_proposals/release_1_0_execution_plan.md#architectural-simplification-and-consolidation)
+within technical preparation. Include the decisions for direct and native
+paths and the evidence for reads, edits and iterators in the handoff.
+On resumption, review MolSysMT content before agreeing the final producers.
+The [current checkpoint](release_1_0_status.md#resume-from-here) owns the
+schedule. The original checklist below still describes final qualification.
 
 ## Original destination and authority
 
@@ -30,6 +32,11 @@ the concrete final-pair proposal and obtain the agreed resumption before those
 operations; routine source correction and bounded local checks can continue.
 
 ## Finite work order
+
+The original stages below describe the qualification packet. Under the
+current schedule the editorial walkthrough can begin after technical
+closeout and maintainer resumption. Stages 3 and 4 then apply to the
+reviewed sources.
 
 | Stage | Required work | Exit evidence and owner |
 | --- | --- | --- |

@@ -22,36 +22,46 @@ The counts describe registrations and planned checks. Use the
 [four controls](forms_and_conversions.md#four-checks-per-form) and dated
 results to establish which operations work on a given input.
 
-Run this comparison from the repository root after a profile change.
+### Reproducing the combined inventory
 
-```python
-from devtools.scripts import audit_conversion_execution as execution
-from devtools.scripts import audit_conversion_fidelity as fidelity
-from devtools.scripts import audit_form_attributes as access
-from molsysmt import configure
-from molsysmt.attribute import attributes
-from molsysmt.form import _dict_modules
+Run from the repository root after changing the execution profile or an adapter.
 
-graph = execution.declared_edges()
-planned = execution.planned_edges(graph, execution.read_plan())
-pending_sources = {source for source, target in graph - planned}
-edges = fidelity.build_audit()["edges"]
-tier = {(e["source"], e["target"]) for e in edges}
-full = {(e["source"], e["target"]) for e in edges if e["is_exhaustive"]}
-for routes in (planned, graph - planned):
-    print(len(routes & full), len(routes & (tier - full)), len(routes - tier), len(routes))
-
-with configure.context(show_all_capabilities=True):
-    rows = [access.describe_access(form, _dict_modules, attributes) for form in _dict_modules]
-for subset in (rows, [r for r in rows if r["form"] not in pending_sources]):
-    setters = sum(
-        m["declared"] and m["implementation"] == "candidate"
-        for r in subset for m in r["set"]["methods"].values()
-    )
-    print(len(subset), sum(r["get"]["declared"] for r in subset), setters,
-          *(sum(r["iterator"][axis] == "candidate" for r in subset)
-            for axis in ("inventory", "structures")))
+```bash
+python devtools/scripts/audit_form_attributes.py --consolidation
+python devtools/scripts/audit_form_attributes.py --consolidation --form string:pdb_id
+python devtools/scripts/audit_form_attributes.py --consolidation --json
 ```
+
+The first command summarizes all forms. The second includes the selected
+source's registered targets, read counts, individual setter candidates,
+cursor owners and native paths. Repeat `--form` for additional sources.
+The last includes all source and route rows. For getter paths by element,
+run `python devtools/scripts/audit_form_attributes.py --form string:pdb_id`.
+
+The [report](../devtools/scripts/audit_form_attributes.py) checks the
+[execution plan](../devtools/scripts/audit_conversion_execution.py)
+against the live graph before joining it to [Tier 1 preflight](../devtools/scripts/audit_conversion_fidelity.py)
+by ordered pair. Assigned means covered by the smoke plan. Outside Tier 1
+means the pair is outside that audit. Neither says how a conversion ran.
+`access_all_outgoing_assigned` covers forms with at least one outgoing
+direction and none unassigned. A read declaration can be reachable at
+one element level and missing at another. The `partial_levels` count
+overlaps the read path counts.
+
+For [external nonidentity pairs](../devtools/scripts/audit_native_conversion_routes.py),
+`native_paths` lists the intermediate domains with both legs registered.
+The empty object means no path through the domains checked. Null marks
+an identity or a pair with a native endpoint. The source filter applies
+after finding paths in the full graph. Each direction counts once,
+including when several domains connect it. For
+`direct_and_both_legs_assigned`, the direct case and both legs through
+one common domain must all appear in the plan. See the
+[regression cases](../devtools/tests/test_form_consolidation.py).
+
+Use the [decision criteria](pending_proposals/release_1_0_execution_plan.md#deciding-between-a-direct-and-a-native-route)
+and [first comparison](release_1_0_status.md#consolidation-on-28-december-2026)
+to turn a candidate into a tested decision. The inventory reads metadata
+and leaves runtime dispatch unchanged.
 
 ## GRO access on 27 December 2026
 

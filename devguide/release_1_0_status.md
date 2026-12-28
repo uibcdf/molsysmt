@@ -2,6 +2,84 @@
 
 ## Resume from here
 
+### Consolidation on 28 December 2026
+
+**Active phase.** [Architectural simplification and consolidation](pending_proposals/release_1_0_execution_plan.md#architectural-simplification-and-consolidation)
+is in progress under [#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
+The inventory and a first comparison are complete. Per-family verification
+and implementation decisions remain open. No F4 credit or release approval
+follows from these results. Keep the editorial walkthrough and final
+MolSysViewer agreement paused.
+
+**Next batch.** Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
+with `string:pdb_id`. Its 19 outgoing directions remain outside the execution
+profile. Eight of the 15 external nonidentity directions have native paths.
+Start with the [existing parity controls](../tests/form/string_pdb_id/test_parity.py).
+Replay pinned bytes offline, check the ID and selected axes against the
+same local file, and keep live network checks separate. The inventory
+reports 67 read declarations, no candidate setter on declared attributes
+and two refusing cursor factories. Exercise the public operations on the
+same input before deciding which limitations to document or repair.
+Preserve [incoming requests and remaining work](#engineering-priorities-after-the-audit-on-27-december-2026).
+
+**First simplification review.** Inspect shared write handling in
+[`basic.set`](../molsysmt/basic/set.py) and the
+[declarative adapters](../molsysmt/form/_declarative.py). A dictionary
+edit decodes a versioned owner. A standalone ViewerJSON edit stages
+columns. A live view rejects the edit. Keep those differences explicit.
+Use the [dictionary tests](../tests/basic/test_declarative_access.py)
+and [graphics tests](../tests/form/molsysmt_ViewerJSON/test_graphics_routes.py)
+to verify rollback, state selection, ownership, readback and recorded
+outcomes before moving any policy out of the public dispatcher. Retain
+the current implementation if a proposed abstraction merely moves the
+same special cases elsewhere.
+
+#### Inventory and first route decisions
+
+[efeed223f](https://git.uibcdf.org/MolI/molsysmt/commit/efeed223fc506a8bea7a00ea6e2995ede27352fb)
+joins existing declarations, execution assignments and preflight.
+[Instructions](conversion_execution.md#reproducing-the-combined-inventory)
+and [machine-readable results](../devtools/data/form_consolidation_20261228.json)
+include the commands, source, fixture digest and environment.
+
+| Static observation | Interpretation |
+| --- | --- |
+| 545 of 600 directions assigned | The [outstanding 55](#engineering-priorities-after-the-audit-on-27-december-2026) still need execution work or a documented boundary. |
+| 228 direct external nonidentity directions | 163 have a two-step native alternative. For 140 the direct direction and both legs through a common domain have assigned cases. No equivalence is implied. |
+| 3,942 read declarations across 99 forms | 1,457 rely on conversion alone. 269 cover only some element levels. Check the promised levels individually. |
+| 541 candidate setters on declared attributes | Check the writable owner and readback independently from the getters. |
+| 35 inventory and 47 structure cursor candidates | Only 27 forms have candidates on both axes. Include the public positional fallback when testing. |
+
+The [MDTraj comparison](../devtools/scripts/audit_native_conversion_routes.py)
+used the first bundled pentalanine structure, all 62 atoms requested
+in reverse order, synthetic serials and distinct chain labels. On one
+Ixtlilton CPU, five timed calls after warmup gave these medians.
+
+| Destination | Direct | Via MolSys | Decision on this workload |
+| --- | ---: | ---: | --- |
+| OpenMM Modeller | 2.444 ms | 132.113 ms | Keep the direct adapter. Both recovered the measured labels, atom IDs, bonds, cell and coordinates. |
+| PDBFixer | 15.116 ms | 177.108 ms | Keep the direct adapter. The default native path uses chain names. With explicit chain IDs it recovered the IDs in 175.573 ms. |
+| One- and three-letter sequences, Biopython Seq and SeqRecord | 0.932–1.239 ms | 126.970–130.254 ms | Keep the thin adapters. All strings agreed. Via Topology the medians were 101.689–104.597 ms. |
+
+These controls exercise small resident inputs. They measure Python
+allocation peaks separately. Large trajectories, process RSS and full
+chemical equivalence remain outside this comparison. No runtime route
+was removed. The [PDBFixer regression](../devtools/tests/test_audit_native_conversion_routes.py)
+retains both default and explicit results.
+
+The focused run passed 140 cases on Linux with Python 3.14.10. Nine
+overlapping audit tests passed again after the CLI adjustment. All 15
+fast checks passed with `python devtools/scripts/release_gate.py`. This
+run excludes the full suite and installed qualification.
+
+```bash
+python -m pytest --receptor=llm -q -m "not network" \
+  devtools/tests/test_form_consolidation.py devtools/tests/test_audit_conversion_execution.py \
+  devtools/tests/test_validate_form_adapters.py devtools/tests/test_audit_native_conversion_routes.py \
+  tests/form/mdtraj_Trajectory/test_resident_access.py tests/form/molsysmt_ViewerJSON/test_graphics_routes.py \
+  tests/basic/test_declarative_access.py tests/form/file_gro/test_lipid_membership.py
+```
+
 ### Engineering priorities after the audit on 27 December 2026
 
 **Incoming work.** [MembraneMT #804](pending_proposals/gro_lipid_molecule_membership.md)

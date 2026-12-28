@@ -24,12 +24,94 @@ The plan deliberately separates:
 
 Follow the [active engineering queue](../release_1_0_status.md#resume-from-here).
 The [27 December audit follow-up](../release_1_0_status.md#engineering-priorities-after-the-audit-on-27-december-2026)
-tracks conversion fidelity and access on each form independently. Apply
+tracks conversion fidelity and access on each form independently. Complete
+the [consolidation phase](#architectural-simplification-and-consolidation)
+before handing the contracts to the maintainer for editorial review. Apply
 the [Segment A triage rules](#segment-a--restore-conversion-fidelity-coherence)
 to regressions. Keep the scientific scope, documentation review and
 installed qualification distinct. The maintainer paused both the editorial
 review and final producer agreement. When resumed, the MolSysMT review
 comes first.
+
+## Architectural simplification and consolidation
+
+The maintainer admitted this [bounded phase](../release_1_0_scope.md#architectural-simplification-before-editorial-review)
+under [MolI/molsysmt#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
+It belongs to the technical preparation for F4. It leaves the historical
+Segment A result, A–F weights and exact-candidate gates unchanged. Use
+the [ledger](../release_1_0_status.md#resume-from-here) for progress and
+[MolI/molsysmt#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) for the
+conversion execution work.
+
+### Order of work
+
+| Step | Work | Evidence to retain |
+| --- | --- | --- |
+| 1. Establish the inventory | Generate the [combined report](../conversion_execution.md#comparing-conversion-and-access-coverage) for all registered forms. Include sources whose outgoing conversions already have assigned cases. | Revision, profile, outstanding directions, read paths, write owners and both iterator axes. Identify unsupported and untested cases separately. |
+| 2. Verify a family | Start from a pinned input and independent expected values. Run [four checks per form](../forms_and_conversions.md#four-checks-per-form). Prioritize silent loss, incorrect axes, unintended edits and client blockers. | Named tests for direct and public conversions, single and grouped reads, edit and readback or refusal, inventory and structure traversal. Classify missing providers and unverified claims. |
+| 3. Compare implementations | Compare direct conversion with the smallest compatible native composition on the same input. Include the options the caller actually uses. Separate a registered shortcut from a second implementation of the same logic. | Source comparisons, differences, timings, memory and a decision for each route reviewed. Preserve counterexamples. |
+| 4. Simplify the owner | Consolidate proven duplicates in one adapter or shared domain operation. Keep format policy in its adapter. Share dispatch and validation where the semantics coincide. | A focused change, paired before/after results, a regression that detects the original failure or ambiguity, and a way to revert the change independently. |
+| 5. Stabilize the contract | Recheck affected forms, their callers, dependency loading and the [public API registry](../api_surface.md). Update affected examples and support limits with the change. | Record the remaining exceptions, consumer impact and deferred work before editorial review. |
+
+Run steps 2–5 by family. A newly reported integrity defect takes priority.
+Return to the interrupted family and its unfinished checks afterwards.
+Cover the whole registry in the inventory. Reuse dated evidence for
+unchanged paths with the same inputs and contract. Start new comparisons
+with the identifier readers, resident graphics and dictionary edits, and
+the MDTraj pose exports. Expand to other families when the four checks
+expose a gap in the supported scope or a proposed change affects them.
+The remaining graph alternatives form a review queue. Only a proposed
+replacement needs a full equivalence and cost comparison.
+
+### Deciding between a direct and a native route
+
+Use the [native ownership rules](../forms_and_conversions.md#choosing-a-native-route).
+Try Topology for inventory, Structures for coordinates, ChemicalStates for
+assignments with the required context, and MolSys for joined domains.
+Preserve separately mapped mechanics and the dedicated H5MSM writer.
+The graph enumerates candidate paths. Inspect required inputs, source
+selection, writer options and actual dispatch before comparing them.
+
+Compare both results independently with the input. Include repeated
+structure indices, nontrivial IDs, units, absent fields, stored zeroes,
+chemical state and maps where applicable. Exercise failure before writing,
+source isolation, handle lifetime, reported loss and [Recorda](../recorda_provenance.md).
+Use the same boundaries for timing, including both native steps. Measure
+resident and streamed workloads separately. Follow the [benchmark contract](../performance_and_jit.md#benchmark-evidence)
+and measure process memory or provider reads for decisions involving large
+inputs. A small warm example cannot establish bounded memory.
+
+| Finding | Decision |
+| --- | --- |
+| The direct route preserves extra information, avoids another dependency, streams, or has a measured resource advantage. | Keep it and guard the distinguishing property. |
+| Two adapters implement the same rule. Callers need both entry points. | Delegate to one implementation and test both entry points. |
+| The native composition preserves the promised behavior and costs are acceptable. | Consider removing the duplicate implementation. First verify that public dispatch, preflight, options, errors and discovery still work without it. Keep a thin adapter if needed. |
+| A required input, provider, comparison or consumer check is missing. | Retain the current route and record the missing evidence. Apply Segment A triage to any known defect. |
+
+### Responsibility and exit
+
+Keep `basic` responsible for public argument and selection handling,
+cross-form orchestration and result assembly. Review format-specific
+branches in conversion, grouped reads and staged writes against the
+adapter's existing ownership. Compare the read, write and cursor owners
+before sharing a helper. A writable snapshot, a live view and a borrowed
+file can require different policies. Use existing declarations and
+adapter hooks to generate the capability view. Avoid a second hand-edited
+registry, speculative intermediate conversions or automatic promotion
+of a getter to a setter.
+
+For each family record the source revision, fixture, form and operation,
+selected axes, expected behavior, observed outcome, test or receipt,
+decision and any outstanding owner. Close this phase in the ledger when
+every admitted family has a recorded
+decision, implemented changes pass their focused checks, and every remaining
+gap has a stated impact and owner. Resolve or explicitly reject advertised
+cases with silent loss, corrupt state or wrong axes. Keep diagnostic and
+post-1.0 work visible with its reason for deferral. Removing a particular
+number of adapters earns no credit. Recheck the issue and PR queues, record
+the stable scope and wait for the maintainer to resume the editorial
+walkthrough. The final producer agreement and full qualification follow
+that review.
 
 ## Historical coordination — 2026-11-11
 
@@ -488,7 +570,8 @@ After the conversion and Rust-only blockers are green:
    behavior changes;
 3. clarify function support-tier policy without creating a competing registry;
 4. archive completed proposals and move durable rules into normative guides;
-5. rebuild demos and documentation affected by conversion or runtime changes;
+5. complete [architectural consolidation](#architectural-simplification-and-consolidation)
+   and rebuild demos and documentation affected by conversion or runtime changes;
 6. run the exact release procedure in [`release_gate.md`](../release_gate.md);
 7. tag only the clean commit that passed the full Python 3.11–3.14 matrix and
    installed-wheel tests.
@@ -653,6 +736,8 @@ backend switch.
 
 MolSysMT is ready for the 1.0 release candidate only when:
 
+- the [consolidation decisions](#responsibility-and-exit) and remaining
+  limitations are recorded against the supported contracts;
 - conversion fidelity is coherent and the release audit executes;
 - the Rust extension ships and installs on every declared platform;
 - Numba is absent from the active runtime, dependencies, build, tests,
