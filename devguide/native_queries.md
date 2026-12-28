@@ -43,6 +43,13 @@ Use `"all"` for the total across forms. See the
 [selection regressions](../tests/basic/get/test_selection_structure_scope.py)
 for [#775](https://git.uibcdf.org/MolI/molsysmt/issues/775).
 
+A structure ID labels a source row. Queries for `structure_id` through
+`msm.get` preserve the selected order, repeated positions, leading zeros
+and missing labels. Present IDs are strings there. Native storage and
+the structures iterator can retain integer trajectory steps for export.
+A partial edit must preserve untouched labels and allow longer text
+without truncation. See the [187L regression](../tests/form/molsysmt_Structures/test_selected_structure_ids.py).
+
 ## Incident and internal bonds
 
 Read parent membership from the native owner and pairs from the selected

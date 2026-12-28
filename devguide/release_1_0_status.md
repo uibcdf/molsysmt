@@ -58,7 +58,8 @@ remaining counts alone do not determine release readiness.
   first, then measure end-to-end time and peak memory. Use the
   [kernel contract](performance_and_jit.md) for measured bottlenecks.
   Keep wider rewrites outside the stabilization pass.
-* **Receiving and handoff.** Check the larger MembraneMT case for
+* **Receiving and handoff.** Confirm [#784](pending_bugs/composed_structure_ids.md)
+  with ProteinMT, check the larger MembraneMT case for
   [#783](pending_bugs/charmm_psf_crd_composition.md) and revisit the
   [open decisions](#forgejo-decisions-still-open) against incoming issues,
   PRs and receipts. For [interaction families](https://git.uibcdf.org/MolI/molsysmt/issues/42)
