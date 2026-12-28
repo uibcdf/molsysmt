@@ -65,10 +65,12 @@ def merge(items, atom_indices="all", structure_indices="all", skip_digestion=Fal
 
     # We need to set n_structures before checking it
     first_structure_indices = structure_indices[0]
+    output.structure_id = items[0].get_structure_id(
+        structure_indices=first_structure_indices, skip_digestion=True
+    )
     if is_all(first_structure_indices):
         n_structures = items[0].n_structures
         output.box = deepcopy(items[0].box)
-        output.structure_id = deepcopy(items[0].structure_id)
         output.time = deepcopy(items[0].time)
     else:
         n_structures = len(first_structure_indices)
@@ -76,11 +78,6 @@ def merge(items, atom_indices="all", structure_indices="all", skip_digestion=Fal
             None
             if items[0].box is None
             else items[0].box[first_structure_indices, :, :]
-        )
-        output.structure_id = (
-            None
-            if items[0].structure_id is None
-            else items[0].structure_id[first_structure_indices]
         )
         output.time = (
             None if items[0].time is None else items[0].time[first_structure_indices]

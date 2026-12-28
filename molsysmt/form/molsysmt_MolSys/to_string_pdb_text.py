@@ -212,10 +212,8 @@ def to_string_pdb_text(
     chains = item.topology.chains
     chain_column = "chain_name" if pdb_chain_id == "chain_name" else "chain_id"
 
-    structure_ids = (
-        None
-        if item.structures.structure_id is None
-        else item.structures.structure_id[selected_structures]
+    structure_ids = item.structures.get_structure_id(
+        structure_indices=selected_structures, skip_digestion=True
     )
     model_ids = _model_ids(structure_ids, len(selected_structures))
     multiple_models = len(selected_structures) > 1

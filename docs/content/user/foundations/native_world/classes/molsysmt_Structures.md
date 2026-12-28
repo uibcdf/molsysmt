@@ -40,6 +40,13 @@ fluctuate around a thermostat target. In H5MSM 1.0 each reported structure
 has its actual OpenMM step ID. The first stored structure has index zero
 even when a simulation starts at a later step.
 
+Use `structure_indices` to select positions and `structure_id=True` to
+read their labels. For example, the bundled 187L GROMACS topology and
+trajectory have the labels `["0", "10", "20"]` after conversion to a
+native system. Requesting positions `[2, 0, 2]` returns `["20", "0", "20"]`.
+Extraction keeps that order and the repeated label. Labels can repeat,
+and a missing ID series stays `None`.
+
 Occupancy and B-factor queries return `None` for an absent field. In a present
 array, NaN marks an unmeasured atom and a numeric zero remains a value. Both
 axes are preserved through H5MSM queries and round trips. B-factor values carry

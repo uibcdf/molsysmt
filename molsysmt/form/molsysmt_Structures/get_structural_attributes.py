@@ -743,38 +743,27 @@ def get_total_energy_from_system(item, structure_indices="all", skip_digestion=F
 
 @arg_digest(form=form)
 def get_structure_id_from_system(item, structure_indices="all", skip_digestion=False):
-    """
-    Getting structure id from system in form molsysmt.Structures.
-
+    """Getting stored structure labels in the requested order.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+    item : molsysmt.Structures
+        Native structures supplying the labels.
+    structure_indices : int, array-like, 'all' or None, default='all'
+        Zero-based positions, including repetitions.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list, tuple, numpy.ndarray or None
+        Selected labels, or None for absent labels or a suppressed query.
 
     .. versionadded:: 1.0.0
     """
-    if structure_indices is None:
-        return None
-
-    if item.structure_id is None:
-        return None
-
-    if is_all(structure_indices):
-        output = copy(item.structure_id)
-    else:
-        output = item.structure_id[structure_indices]
-    return output
+    return item.get_structure_id(
+        structure_indices=structure_indices, skip_digestion=True
+    )
 
 
 @arg_digest(form=form)
