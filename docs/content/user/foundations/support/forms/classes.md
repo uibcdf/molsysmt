@@ -118,6 +118,11 @@ distinction between counting existing ions and adding new ones.
 
 An OpenMM PDBFile supplies `n_atoms`, `n_groups` and `n_chains` directly from
 its topology. You can request all three counts together with `n_structures`.
+A {ref}`PDBFile <Tutorial_Form_openmm_PDBFile>` retains coordinate models.
+A {ref}`PDBFixer object <Tutorial_Form_pdbfixer_PDBFixer>` has one editable
+pose. Neither object retains the original MODEL labels, occupancies or B
+factors. Keep the PDB source for these observations. When deposited sequences
+matter, read the complete PDB directly into PDBFixer before subsetting.
 
 Local indices in an external topology identify positions rather than source
 labels. Extracting a `mdtraj.Topology` atom subset produces dense atom, group

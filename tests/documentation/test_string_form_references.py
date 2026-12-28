@@ -67,13 +67,22 @@ def test_string_merge_is_documented_as_an_unavailable_hook(name):
 
 
 @pytest.mark.parametrize("name", tuple(_STRING_OPERATIONS))
-def test_string_iterator_is_documented_as_unavailable(name):
+def test_string_iterator_matches_the_documented_behavior(name):
     module = importlib.import_module(f"molsysmt.form.{name}.iterators")
     item = _SAMPLES[name]
     assert importlib.import_module(f"molsysmt.form.{name}").is_form(item)
-    with pytest.raises(NotImplementedIteratorError):
-        next(module.TopologyIterator(item))
     page = ROOT / f"docs/content/user/tools/form/string/{name}.ipynb"
     operations = "".join(json.loads(page.read_text())["cells"][3]["source"])
     row = next(line for line in operations.splitlines() if "/iterators.py#L" in line)
+    if name == "string_pdb_text":
+        assert next(module.TopologyIterator(item, atom_name=True)) == ["CA"]
+        assert next(module.StructuresIterator(item, coordinates=True)).shape == (
+            1,
+            1,
+            3,
+        )
+        assert "inventory" in row and "structure blocks" in row
+        return
+    with pytest.raises(NotImplementedIteratorError):
+        next(module.TopologyIterator(item))
     assert "Unavailable" in row and "NotImplementedIteratorError" in row

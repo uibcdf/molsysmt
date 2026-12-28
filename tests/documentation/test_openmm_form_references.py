@@ -47,7 +47,7 @@ def test_openmm_tutorial_declarations_match_the_adapter(name):
 @pytest.mark.parametrize(
     "operation", ["add", "merge", "append_structures", "iterators"]
 )
-def test_openmm_unavailable_hooks_match_actual_refusals(name, operation, request):
+def test_openmm_hooks_match_the_documented_behavior(name, operation, request):
     from openmm import System
     from openmm.app import Modeller
 
@@ -63,6 +63,20 @@ def test_openmm_unavailable_hooks_match_actual_refusals(name, operation, request
         )
     module = importlib.import_module(f"molsysmt.form.{name}")
     assert module.is_form(item)
+    page = ROOT / f"docs/content/user/tools/form/class/openmm/{name}.ipynb"
+    operations = "".join(json.loads(page.read_text())["cells"][3]["source"])
+    row = next(line for line in operations.splitlines() if f"/{operation}.py#L" in line)
+    if operation == "iterators" and name == "openmm_PDBFile":
+        assert next(module.TopologyIterator(item, atom_name=True)) == [
+            next(item.topology.atoms()).name
+        ]
+        assert next(module.StructuresIterator(item, coordinates=True)).shape == (
+            1,
+            item.topology.getNumAtoms(),
+            3,
+        )
+        assert "models" in row and "inventory" in row
+        return
     if operation == "iterators":
         with pytest.raises(NotImplementedIteratorError):
             next(module.TopologyIterator(item))
@@ -72,9 +86,6 @@ def test_openmm_unavailable_hooks_match_actual_refusals(name, operation, request
         )
         with pytest.raises(NotImplementedMethodError):
             getattr(module, operation)(*arguments, skip_digestion=True)
-    page = ROOT / f"docs/content/user/tools/form/class/openmm/{name}.ipynb"
-    operations = "".join(json.loads(page.read_text())["cells"][3]["source"])
-    row = next(line for line in operations.splitlines() if f"/{operation}.py#L" in line)
     assert "Unavailable" in row
 
 
