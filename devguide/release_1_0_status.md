@@ -11,8 +11,7 @@ and implementation decisions remain open. No F4 credit or release approval
 follows from these results. Keep the editorial walkthrough and final
 MolSysViewer agreement paused.
 
-**Next batch.** Review the [BindingMT request on #655](#engineering-priorities-after-the-audit-on-27-december-2026)
-before expanding a chemical template. For [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
+**Next batch.** For [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
 continue with `file:fasta` and `file:pir`. Compare their read and iteration
 axes with the UniProt topology on a single record and on distinct records
 with repeated labels. Each currently advertises 15 fields and both
@@ -20,6 +19,52 @@ low-level cursor hooks refuse iteration. Check public behavior before
 deciding which projections to share. Preserve record boundaries and test
 the writable owner or refusal independently. Revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
 between batches.
+
+#### Declared terminal chemistry on 28 December 2026
+
+[a2ed8803e](https://git.uibcdf.org/MolI/molsysmt/commit/a2ed8803ef96691e185228e938305158efbb9255)
+adds [mapped cap references](pending_proposals/capped_peptide_references.md)
+to the existing peptide factory. The [BindingMT control](pending_proposals/capped_peptide_references.md#replaying-the-7la9-control)
+received the chemistry of 24 cap atoms and 24 incident bonds, including
+four terminal C–N links. All 1,955 coordinates survived H5MSM readback.
+Connectivity stayed partial. Independent BindingMT receiving and the
+original request for declared stereochemistry remain open under
+[Forgejo #655](https://git.uibcdf.org/MolI/molsysmt/issues/655).
+The next conversion batch can proceed independently.
+
+**Verification.** Linux and Python 3.14.10 passed 654 distinct pytest
+cases by JUnit class and name. The following selections overlap. The
+first block passed 537 cases. The next two passed 112 and 85. The last
+ran the public doctest. The integration selection initially caught two
+missing `return_recorda` parameters in the MolSysViewer add-on. The
+[forwarding test](../tests/molsysviewer_molsysmt/test_physchem_remainder_tools.py)
+now reopens the CCD, peptide and aromatic normalization records. The
+broader run retains pandas deprecation, attribute loss and unassessed
+residue warnings. The 7LA9 replay checks all outside fields explicitly.
+
+```bash
+python -m pytest --receptor=llm -q -m "not network" \
+  tests/physchem/test_*template*.py tests/physchem/test_ccd_reference_chemistry.py \
+  tests/physchem/test_normalize_aromatic_bond_orders.py tests/physchem/test_chemical_preparation_evidence.py \
+  tests/build/add_missing_terminal_cappings tests/molsysviewer_molsysmt/test_physchem_remainder_tools.py \
+  tests/test_argument_contract.py
+python -m pytest --receptor=llm -q -m "not network" \
+  tests/physchem/test_peptide_terminal_references.py tests/physchem/test_get_peptide_chemical_template.py \
+  tests/documentation/test_chemical_workflow_recipes.py::test_cap_transfer_recipe_keeps_context_outside_the_assignment
+python -m pytest --receptor=llm -q -m "not network" \
+  tests/documentation/test_chemical_workflow_recipes.py tests/documentation/test_native_molsys_tutorial.py \
+  tests/documentation/test_chemical_form_references.py devtools/tests/test_smoke_addon_test_command.py \
+  devtools/tests/test_molsysviewer_tools_api_inventory.py devtools/tests/test_native_viewer_integration.py \
+  devtools/tests/test_validate_public_api_stability.py
+python -m pytest --receptor=llm -q --doctest-modules molsysmt/physchem/get_peptide_chemical_template.py
+```
+
+The first block preceded the last all-state test, included in the second
+block. A fresh combined run will include that node in both. Ruff and
+the signature checks against `c4aab71b0` and `0.25.0` passed. Sphinx
+built with warnings treated as errors. Six rendered pages were checked
+and the course notebook retained its code, outputs and metadata. All 15
+fast gates passed. Full qualification remains pending.
 
 #### UniProt and AlphaFold entry checks
 
@@ -177,11 +222,10 @@ for [BindingMT #100](https://git.uibcdf.org/MolI/bindingmt/issues/100).
 This is the recovered GitHub #685 peptide template proposal. At
 `a55951533` the one-ALA control returns OXT for ammonium/carboxylate
 and rejects ACE and NME independently with `ArgumentError`.
-Review the scope of the coordinate-free reference, atom mapping, cap
-linkage and hydrogen representation before extending support. Keep
-the original stereochemistry request separate. A cap placement alone
-does not establish a chemical assignment. The XR7 diagnostic is resolved
-independently.
+The [28 December update](#declared-terminal-chemistry-on-28-december-2026)
+addresses the cap chemistry and maps. Keep the original stereochemistry
+request separate. A cap placement alone does not establish a chemical
+assignment. The XR7 diagnostic is resolved independently.
 
 [BindingMT confirmed #802](archive/resolved_bugs/ccd_descriptor_chemistry_conflicts.md)
 on the original XR7 component after the [provider correction](https://git.uibcdf.org/MolI/molsysmt/commit/565e1b08d0770f8f766c68dd5599190052f2c94b).

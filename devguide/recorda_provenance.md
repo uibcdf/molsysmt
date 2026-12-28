@@ -56,6 +56,7 @@ capture policy for inputs, outputs and profiles.
 | --- | --- | --- |
 | `physchem.get_charge`, `physchem.get_surface_area` | `physchem` | Effective population, interpretation, source units and aggregation. The Collantes records mark disputed names and pending primary evidence. OpenMM records distinguish a supplied model from a newly constructed one and identify base charges before offsets. |
 | `physchem.get_chemical_template`, `physchem.normalize_aromatic_bond_orders` | `physchem` | CCD resource and definition hashes, consensus, missing stereo assignments and outcome. The separate normalization record identifies changed and unassessed bonds on the source axis. The caller retains full native reports. |
+| `physchem.get_peptide_chemical_template` | `physchem` | [Declared peptide chemistry](#declared-peptide-chemistry), terminal states, H representation, link indices and graph hash. |
 | `structure.get_secondary_structure` | `structure` | Selected structure and group axes, full context size, actual MDTraj version and mode, simplified vocabulary flag and unassigned count. Empty axes record skipped execution. |
 | `structure.get_group_contacts` | `structure` | Inspect `outputs["contact_axes"]` for the structure sequence and the two retained and unassigned atom populations. `outputs["group_contacts"]` records the neighbor method, inter-group and direction rules, inclusive cutoff in nm, periodic request and use, tie rule, contributor request, total pairs on each axis and empty structure count. Detailed witnesses remain in the result. Threshold group pairs in `get_neighbors` delegate to this boundary. |
 | `structure.get_secondary_structure_segments` | `structure` | `segment_axis` keeps source group occurrences and one structure. `secondary_structure_segments` stores the resolved state, assignment and path methods, versions, outcome, counts by selection status and incomplete and total run counts. The returned report holds individual boundaries. |
@@ -1243,6 +1244,25 @@ distinct examples carry the original atom indices and IDs. Check
 `witnesses_truncated` separately from search completeness. The
 [CCD tests](../tests/physchem/test_ccd_reference_chemistry.py) compare
 reopened evidence with the report, including a truncated witness list.
+
+### Declared peptide chemistry
+
+Pass `return_recorda=True` for a separate view or enable the `physchem`
+profile. Reopen with `recorda.inspect_operation(view.journal_path, view.operation_id)`
+and inspect `operations[0]["outputs"]["peptide_template"]`. Compare
+`graph_definition_sha256` with `template_provenance["checksum"]`.
+The record identifies the assembly rule, source snapshot and fragment
+hashes, both terminal choices, the effective H policy, indexed and stored
+H counts, disulfide count, up to two cap links and checks left open.
+The full sequence and atom inventory stay out of the journal. The template's
+preparation history retains the original declaration. Each subsequent
+application has its own history and maps on the receiving system.
+
+The [7LA9 replay](../devtools/scripts/replay_7la9_cap_assignments.py)
+checks the two constructor records independently of four context transfers.
+The [MolSysViewer add-on control](../tests/molsysviewer_molsysmt/test_physchem_remainder_tools.py)
+also checks forwarding from the peptide and CCD factories and aromatic
+normalization. All three delegate capture to the native operation.
 
 ### Projecting native coordinates
 

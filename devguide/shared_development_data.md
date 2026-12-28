@@ -155,6 +155,7 @@ were checked and how.
 
 | Owner | Relative location | Evidence |
 | --- | --- | --- |
+| BindingMT | `openplbind-xr7-model-20261227/protein/tp-phi-60.h5msm` | The [#655 cap replay](pending_proposals/capped_peptide_references.md#replaying-the-7la9-control) checks this file against the SHA-256 from the owner's `manifest.json` before and after assignment. |
 | BindingMT | `mmgbsa-terminal-controls-20261214` | All 49 files matched the [dry input manifest](development_plan_0_24_0.md#verifying-the-periodic-amber-model). |
 | BindingMT | `mmgbsa-solvated-181l-187l-20261215` | All 11 files matched the [initial model receipt](https://git.uibcdf.org/MolI/bindingmt/src/commit/de20049f73cdd905bb04e244480a4bed2febc125/devguide/validation/data/free_energy_solvated_2026-12-15/README.md). |
 | BindingMT | `validation-data-2026-12-04/retained-runs/site-interface-9442a721.wtoSuH/mapped-t1` | The three 2PK4 charge-audit artifacts matched the owner manifest in `validation-data-2026-12-04/manifest.json`. The [replay](development_plan_0_24_0.md#auditing-historical-charge-assignments) checks their original assignment and projection by atom. |
